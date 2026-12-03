@@ -2,58 +2,59 @@ library: plotnine
 language: python
 specification_id: network-transport-static
 created: '2026-01-10T01:56:09Z'
-updated: '2026-05-18T14:36:47Z'
-generated_by: claude-haiku
-workflow_run: 26039645880
+updated: '2026-12-03T13:25:08Z'
+generated_by: claude-sonnet
+workflow_run: 47113877131
 issue: 3463
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 68
+quality_score: 80
 review:
   strengths:
-  - Every station sits at its given coordinates and edges stop short of the nodes
-    so arrowheads stay visible
-  - Theme tokens flip the chrome correctly; data colors identical in both themes
+  - 'Every service has its own offset edge: opposite directions and the four-service
+    Marlow Central-Eastvale bundle separate cleanly, each with its own arrowhead'
+  - Arrowheads end at the border of station boxes sized to each name (trim against
+    the box half-width), so direction is always visible
+  - Station nodes and inner labels use native geom_label boxes with theme-token fills,
+    readable in both themes
+  - 'Imprint palette in data order with #009E73 first, named in a single-row legend'
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800x2700 → 3200x1800 (−1600 × −900). Likely cause:
-    plot.save with dpi=300 at figure_size=(16, 9) instead of 8x4.5 in at dpi 400.'
-  - 'VQ-02 (both): the labels of opposite-direction services (RE1, RE2, RE3, RE4,
-    AE1 pairs) print on top of each other and cannot be read → each label readable
-    on its own. Likely cause: the offset counts cumcount per ordered source/target
-    pair, so the return service gets offset 0 like the outbound one.'
-  - 'VQ-07 (both): the first route type is blue #4467A3 and the Regional routes use
-    #AE3030, the red loss anchor → Imprint positions 1-4 in data order starting with
-    #009E73. Likely cause: the hand-written route_colors dict.'
-  - 'SC-02 (both): opposite-direction services of a station pair share one line and
-    read as a single double-headed arrow (C5) → a separate offset or curved edge per
-    service, each with its own arrowhead and label. Likely cause: route_pairs grouped
-    by ordered (source, target) rather than the unordered pair.'
-  - 'DQ-02 (both): the stations are named Central, North, South, East, West, Northeast…
-    → real-sounding place names for a fictional network. Likely cause: the stations
-    label list.'
-  - 'CQ-01 (code): the file has no column-0 # Data marker → one block between column-0
-    # Data and # Plot markers that ends by binding df, with no plotting, styling or
-    theme token inside and no plotting call above it. Likely cause: the data generation
-    is not marked as one block.'
+  - 'VQ-02 (both): the S2 Marlow Central→Thornby Works line runs through the text
+    of ''RE2 | 06:15→06:40'' and ''S2 | 09:30→09:45'', and the RB4 Kelby Heath→Westmere
+    line through ''S1 | 08:55→09:10'' and ''RB4 | 08:20→08:40'' → every edge label
+    clear of other edges'' strokes (0 crossed labels, now 4). Likely cause: the outer
+    labels are drawn with geom_text without a page-colored box, unlike the inner geom_label
+    ones.'
+  - 'SC-02 (both): ''RB4 | 08:20→08:40'' sits between the S1 Marlow Central→Kestrel
+    Univ. line and its own RB4 edge, closer to S1, so it is not plain which edge it
+    belongs to (C4) → the label on or directly beside its own edge. Likely cause:
+    LABEL_GAP offset applied at the segment midpoint where the S1 line passes.'
+  - 'VQ-05 (both): an empty band of about 240 px lies between Thornby Works and the
+    legend while the title sits flush with the top edge → balance the margins (smaller
+    bottom y padding, a few points of title margin). Likely cause: y_pad = 10 % of
+    the y range plus legend_position=''bottom'' without plot_title margin.'
+  - 'Suggestion: station names at 6.4 pt and edge labels at 5.6 pt read smaller than
+    the 8 pt legend text; raising the network labels would put the hierarchy on the
+    data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 4800x2700, no axes.
-      Chrome: bold dark title at the top; 12 bold dark station names (Central hub, North, South, East, West, Northeast, Northwest, Southeast, Southwest, Airport, University, Industrial); 'Route Type' legend with a thin frame touching the right canvas edge. Text readable except where edge labels overprint each other.
-      Data: 24 directed edges with large closed arrowheads, colored RE blue #4467A3, RB red #AE3030, AE purple #C475FD, S green #009E73, with colored 'ID | hh:mm→hh:mm' labels. Opposite-direction services share one line, so pairs read as double-headed arrows; their labels are stacked on top of each other (RE1, RE2, RE3, RE4, AE1) and cannot be read.
-      Legibility verdict: FAIL (overprinted edge labels)
+      Background: warm off-white #FAF8F1, 3200x1800, no axes.
+      Chrome: bold dark title centred at the top edge; 12 station names in bold dark ink inside framed #FFFDF6 boxes sized to the names; single-row 'Route type' legend on an elevated band at the bottom. All text readable.
+      Data: 24 directed services as offset parallel segments with closed arrowheads stopping at the station boxes: RE #009E73 (first series), RB #C475FD, AE #4467A3, S #BD8233. Every edge carries 'ID | hh:mm→hh:mm' in dark ink; inner labels of the Marlow-Eastvale bundle sit in a page-colored gap in their own line. The S2 and RB4 lines cross four outer labels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, station names and legend title in light ink, legend entries in soft grey; no dark-on-dark text.
-      Data: edge colors identical to the light render; the same stacked labels.
-      Legibility verdict: FAIL (overprinted edge labels)
+      Chrome: title, station names and edge labels in light ink #F0EFE8, station boxes #242420 with light frames, legend entries soft grey; no dark-on-dark text.
+      Data: route colors identical to the light render; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -61,69 +62,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly; text on its own is readable in both themes
+        comment: Sizes set explicitly (title 12, legend 8/9, station labels 6.4 bold,
+          edge labels 5.6); all text readable in both themes, ink tokens on page and
+          elevated fills
       - id: VQ-02
         name: No Overlap
-        score: 1
+        score: 4
         max: 6
-        passed: false
-        comment: Labels of opposite-direction services print on top of each other
-          and are unreadable (defect line)
+        passed: true
+        comment: S2 and RB4 lines run through four outer edge labels (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes, edges and arrowheads clearly visible
+        comment: Edges at size 1.0 with closed arrowheads at each station box; legend
+          line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hue families plus text labels
+        comment: Green, purple, blue and ochre differ in lightness and every edge
+          also carries its route id as text
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 3
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not a required size (defect line)
+        passed: true
+        comment: 3200x1800; empty band between Thornby Works and the legend and the
+          title flush with the top edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; station names are reader text
+        comment: 'N/A: no axes; station and route labels are reader text'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: First series is blue and the red loss anchor is an ordinary series
-          (defect line); backgrounds correct
+        passed: true
+        comment: 'RE #009E73, then #C475FD, #4467A3, #BD8233 in data order; backgrounds
+          and chrome theme-correct; identical data colors in both themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Style-guide baseline
+        passed: true
+        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: theme_void baseline, nothing beyond
+        passed: true
+        comment: Inner labels of a parallel bundle sit in a page-colored gap cut into
+          their own line, and outer labels are anchored away from the bundle (ha/va
+          per side); partly undone by the crossed labels
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,28 +139,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Directed transport network
+        comment: Directed transport network with labeled station nodes and arrowed
+          edges
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
-        passed: false
-        comment: 'C5 and C4 missed for opposite-direction pairs: shared line, unreadable
-          stacked labels (defect line)'
+        passed: true
+        comment: 'C1, C2, C3, C5 met; C4 partly missed: ''RB4 | 08:20→08:40'' sits
+          nearer the S1 line than its own edge (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stations at their coordinates
+        comment: Every station at its given x/y; edge offsets only separate parallel
+          services
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names the route types
+        comment: Mandated title; 'Route type' legend names RE/RB/AE/S with their meaning
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -160,35 +170,39 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hub, branches and parallel services present
+        comment: Hub, branches, opposite-direction pairs, a four-service bundle and
+          multi-leg routes
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Compass-point station names read generic (defect line)
+        passed: true
+        comment: Fictional regional rail network with plausible place names (Marlow
+          Central, Irwell Airport, Kestrel Univ.)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No check values; times ordered and 15-25 min legs
+        comment: No Check values in the Notes; legs of 15-25 min, arrival after departure,
+          return services after outbound; 12 stations, 24 services inside 8-20 / 15-60
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'No column-0 # Data marker (defect line)'
+        passed: true
+        comment: Top to bottom; one short trim() helper above its first use, called
+          twice
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded, deterministic data
+        comment: Deterministic hand-written data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -200,23 +214,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Offset and trim geometry is needed for the layout; no available call
+          computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi 400
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Layered ggplot grammar
+        comment: 'Layered grammar: geom_segment with arrow(), geom_label boxes (label_size,
+          label_padding) for stations and inner labels, scale_color_manual with limits/labels,
+          guides(guide_legend(nrow=1))'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -225,16 +242,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-bf70a1c05e
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T13:21:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
