@@ -1,7 +1,7 @@
 """ anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 82/100 | Updated: 2026-12-03
 """
 
 import os
@@ -45,6 +45,7 @@ lower_loa = mean_diff - 1.96 * std_diff
 
 x_margin = (mean_values.max() - mean_values.min()) * 0.05
 x_range = [mean_values.min() - x_margin, mean_values.max() + x_margin]
+x_label_pos = x_range[1] - (x_range[1] - x_range[0]) * 0.2  # where each line's value label sits
 
 # Custom style with theme-adaptive colors (canonical pygal sizing, see
 # prompts/library/pygal.md "Sizing + Theme for 3200x1800 px")
@@ -62,6 +63,9 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
+    value_label_font_size=40,
+    value_colors=(INK,) * 4,
+    value_label_colors=(INK,) * 4,
     dot_opacity=0.65,  # spec: scatter points at moderate transparency to reveal overlap
     stroke_width=3,
 )
@@ -73,6 +77,7 @@ chart = pygal.XY(
     title="bland-altman-basic · python · pygal · anyplot.ai",
     x_title="Mean of Two Methods (mmHg)",
     y_title="Difference, Method 1 - Method 2 (mmHg)",
+    print_labels=True,
     show_legend=True,
     legend_at_bottom=True,
     dots_size=10,
@@ -84,24 +89,36 @@ chart = pygal.XY(
 
 chart.add("Measurements", list(zip(mean_values.tolist(), differences.tolist(), strict=True)))
 
-# Bias and limits of agreement: two-point series spanning the plot, values in the legend
+# Bias and limits of agreement: two-point series spanning the plot, values labelled on the plot
 chart.add(
     f"Mean Bias ({mean_diff:.1f})",
-    [(x_range[0], mean_diff), (x_range[1], mean_diff)],
+    [
+        (x_range[0], mean_diff),
+        {"value": (x_label_pos, mean_diff), "label": f"Bias {mean_diff:.1f}"},
+        (x_range[1], mean_diff),
+    ],
     stroke=True,
     dots_size=0,
     stroke_style={"width": 3},
 )
 chart.add(
     f"Upper LoA (+1.96 SD: {upper_loa:.1f})",
-    [(x_range[0], upper_loa), (x_range[1], upper_loa)],
+    [
+        (x_range[0], upper_loa),
+        {"value": (x_label_pos, upper_loa), "label": f"+1.96 SD {upper_loa:.1f}"},
+        (x_range[1], upper_loa),
+    ],
     stroke=True,
     dots_size=0,
     stroke_style={"width": 2, "dasharray": "10, 5"},
 )
 chart.add(
     f"Lower LoA (-1.96 SD: {lower_loa:.1f})",
-    [(x_range[0], lower_loa), (x_range[1], lower_loa)],
+    [
+        (x_range[0], lower_loa),
+        {"value": (x_label_pos, lower_loa), "label": f"-1.96 SD {lower_loa:.1f}"},
+        (x_range[1], lower_loa),
+    ],
     stroke=True,
     dots_size=0,
     stroke_style={"width": 2, "dasharray": "10, 5"},
