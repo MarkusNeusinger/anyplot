@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: plotly 7.1.0 | Python 3.13.15
 Quality: 89/100 | Created: 2026-10-01
@@ -16,8 +16,9 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
-SPIN_ALLOWED = "#009E73"  # Imprint palette position 1 — spin-allowed (triplet) terms
-SPIN_FORBIDDEN = "#C475FD"  # Imprint palette position 2 — spin-forbidden (singlet) terms
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SPIN_ALLOWED = IMPRINT_PALETTE[0]  # spin-allowed (triplet) terms
+SPIN_FORBIDDEN = IMPRINT_PALETTE[1]  # spin-forbidden (singlet) terms
 
 # Data — d² (V³⁺) in an octahedral field at C/B = 4.5.
 # Diagonal elements of the Tanabe-Sugano matrices are in units of B relative to the
@@ -104,7 +105,7 @@ fig.update_layout(
     ),
     xaxis=dict(
         title=dict(text="Δ<sub>o</sub>/B  (reduced ligand-field strength)", font=dict(size=12, color=INK)),
-        tickfont=dict(size=10, color=INK_SOFT),
+        tickfont=dict(size=12, color=INK_SOFT),
         range=[0, 40],
         tick0=0,
         dtick=10,
@@ -115,7 +116,7 @@ fig.update_layout(
     ),
     yaxis=dict(
         title=dict(text="E/B  (reduced term energy)", font=dict(size=12, color=INK)),
-        tickfont=dict(size=10, color=INK_SOFT),
+        tickfont=dict(size=12, color=INK_SOFT),
         range=[-2, 80],
         tick0=0,
         dtick=10,
