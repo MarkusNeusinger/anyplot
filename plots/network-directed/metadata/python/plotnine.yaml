@@ -2,138 +2,135 @@ library: plotnine
 language: python
 specification_id: network-directed
 created: '2026-08-24T22:51:08Z'
-updated: '2026-08-24T23:05:33Z'
+updated: '2026-12-03T06:26:13Z'
 generated_by: claude-sonnet
-workflow_run: 32786191690
+workflow_run: 47049189985
 issue: 2858
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 79
 review:
   strengths:
-  - Native plotnine construction (geom_path with arrow() + geom_point + geom_text)
-    instead of a matplotlib fallback, correctly respecting the library's no-workaround
-    rule for network visualizations
-  - 'Repair addressed attempt 1''s DE-03 feedback: edges are now quadratic-Bezier
-    arcs (fanning parallel/overlapping straight lines into distinguishable curves)
-    instead of plain straight geom_segment lines'
-  - Node ID label size increased from 3.3 to 4.2 (bold), improving legibility at the
-    ~400px mobile thumbnail per attempt 1's VQ-01 feedback
-  - Tighter plot_margin/legend_box_spacing and adjusted coord_cartesian limits reduce
-    the dead space attempt 1 flagged around the graph and before the legend
-  - 'Correct Imprint palette in canonical order with Foundation tier mapped to #009E73,
-    correct theme-adaptive backgrounds (#FAF8F1 light / #1A1A17 dark), fully legible
-    chrome in both renders'
-  - Realistic, neutral software module-dependency dataset (15 nodes, 23 directed edges)
-    sized within the spec's recommended 10-50 node range, with arrowheads trimmed
-    by arc length so they land just outside target markers
+  - Draws the network entirely with plotnine geoms (geom_path with arrow(), geom_point,
+    geom_text) instead of a matplotlib fallback
+  - 'Hierarchical tier layout reads bottom-up as build order, with tier color in Imprint
+    canonical order starting at #009E73'
+  - Edges are trimmed by arc length so arrowheads land at the target border rather
+    than under the node
+  - Theme tokens threaded through title, labels, legend and edges; both renders fully
+    theme-correct
   weaknesses:
-  - Mid-graph edge crossing is still moderate around the auth/user_service and database/cache/http_client
-    fan-in region — the CURVATURE=0.12 bow differentiates overlapping lines but doesn't
-    meaningfully reduce crossings for skip-tier edges; consider a larger curvature
-    specifically for edges spanning more than one tier row
-  - Optional edge `weight` attribute from the spec is still unused — arrow thickness/style
-    is uniform across all 23 edges, so DQ-01/SC-02 leave a small amount of feature
-    coverage on the table
-  - 'LM-02 remains modest: beyond the Bezier arcs, there''s no further distinctive
-    plotnine technique (e.g. weight-driven line width, curvature direction alternating
-    per tier-skip distance) to set this apart'
+  - 'VQ-01 (both): the 15 node labels, the plot''s main text, are set at about 4 pt
+    and read about half the size of the 8 pt legend text → about 8 pt (+4 pt). Likely
+    cause: geom_text(size=4.2), which plotnine takes in points.'
+  - 'VQ-02, SC-02 (both): arrowheads of edges arriving from above run through the
+    labels of auth, database, config, types, http_client and notification_service,
+    breaking C5 (edges and arrowheads kept out of the text) → labels clear of incoming
+    edges. Likely cause: labels placed above the node (nudge_y=0.046, va=''bottom'')
+    exactly where top-down edges arrive; place them beside or below the node, or trim
+    edges at the label.'
+  - 'Suggestion: map the optional edge weight to line width to use the Data''s weight
+    column.'
+  - 'Suggestion: a larger bow for edges that skip a tier would separate the auth/cache
+    and payment_service/database arcs further.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "network-directed · python · plotnine · anyplot.ai" in dark ink, centered at top, fully readable. No axis lines/ticks/grid (correctly omitted for a spatial network layout). "Build tier" legend at the right on a subtle elevated-cream box with dark, readable swatach labels.
-      Data: Fifteen tier-colored node circles (green #009E73 Foundation, purple Data access, blue Domain services, amber Gateway, red Application — canonical Imprint order) connected by grey Bezier-curved directed edges with closed arrowheads that land just outside the target markers; bold dark node-ID labels sit just above each marker and are clearly legible.
-      Legibility verdict: PASS — all text (title, node labels, legend) is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, no axes, grid or spines.
+      Chrome: title 'network-directed · python · plotnine · anyplot.ai' in dark ink centered at top; 'Build tier' legend at the right on an elevated cream box with dark readable text.
+      Data: 15 module nodes in five tier rows (Foundation #009E73 bottom, Data access purple, Domain services blue, Gateway ochre, Application red top), 23 grey curved edges with closed arrowheads pointing to the imported module. Small bold dark node labels above each node; arrowheads from above enter the labels of auth, database, config, types, http_client and notification_service.
+      Legibility verdict: PASS (node labels small but readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title, now rendered in light ink, clearly visible. Legend box uses a lighter elevated-dark fill with light, readable text.
-      Data: Identical graph topology, node positions, and node/edge colors as the light render — only chrome (background, text, legend box fill) flips, confirming the categorical palette is theme-invariant.
-      Legibility verdict: PASS — no dark-on-dark failures anywhere; title, node labels, tier legend, and grey edges all read clearly against the near-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, node labels and legend text in light ink; legend box on the elevated dark fill. No dark-on-dark text.
+      Data: identical node colors and positions to the light render; edges lighter grey, still thinner and lighter than the nodes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Node labels bumped from size 3.3 to 4.2 (bold), improving mobile-thumbnail
-          legibility per attempt 1 feedback; all text readable in both themes
+        passed: false
+        comment: Title 12 pt, legend 8/9 pt set explicitly and readable in both themes;
+          the 15 node labels (main content) are set at geom_text size=4.2 (points
+          in plotnine) and read about half the legend text size (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: No text-on-text overlap, but moderate edge crossing remains around
-          auth/user_service and the database/cache/http_client fan-in
+        passed: false
+        comment: Arrowheads arriving from above run into the node labels of auth,
+          database, config, types, http_client and notification_service (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers and closed arrowheads well-sized for 15 nodes / 23 edges;
-          alpha=0.6 on edges keeps overlapping arcs distinguishable
+        comment: 15 nodes at size 8 and 23 edges at 0.5 lw / alpha 0.6 suit the density;
+          closed arrowheads visible in both themes; legend swatches match nodes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, tier also positionally encoded by row
+        comment: Tier color is redundant with the row position, so no hue-only signal;
+          grey edges contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tighter plot_margin/legend_box_spacing and adjusted coord_cartesian
-          limits removed the dead space flagged in attempt 1; no clipping/overflow,
-          canvas gate passed
+        comment: Graph fills the canvas left of a compact legend; balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes correctly omitted for a spatial network layout; title matches
-          mandated format
+        comment: 'N/A: axes correctly omitted for a layout-positioned network'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Foundation = #009E73 first, canonical Imprint order, correct theme
-          backgrounds in both renders'
+        comment: 'Foundation #009E73 first, Imprint canonical order, #FAF8F1 / #1A1A17
+          backgrounds, theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Bezier-curved edges with arc-length-trimmed arrowheads read more
-          polished than attempt 1's straight geom_segment lines
+        comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
+          sizes; bold node labels add little beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Grid/spines/ticks/border removed, subtle legend box, tightened margins
+        comment: Edges trimmed by arc length so lines start clear of the source and
+          stop at the target border, with one uniform bow fanning skip-tier edges
+          apart
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Bottom-up tier narrative is clear, but the curvature (0.12) only
-          mildly reduces the mid-graph crossing clutter attempt 1 flagged
+        passed: true
+        comment: Tier rows read bottom-up as build order, with color repeating the
+          tier so the layering is the focal structure
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,48 +138,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct directed network graph with arrows
+        comment: Directed network graph with arrows
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Nodes with ids/tier attribute, directed edges, consistent closed
-          arrow style, curved edges to reduce overlap per spec notes
+        passed: false
+        comment: 'C1, C2, C4 met; C3 not applicable (no bidirectional pair); C5 broken:
+          arrowheads enter six node labels (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout positions and all nodes/edges correctly represented
+        comment: Layout-positioned type; all 15 nodes and 23 edges drawn
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match tier names
+        comment: Mandated title; 'Build tier' legend with readable tier names
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Optional edge-weight attribute still unused
+        comment: Fan-in hubs (database, payment_service), source-only and sink-only
+          nodes, skip-tier edges; weight is optional
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral software module-dependency dataset
+        comment: Python web-service module import graph, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15 nodes / 23 edges, within the spec's 10-50 range
+        comment: 'No check values; checked: the import graph is acyclic and every
+          import points to an equal or lower tier, consistent with the bottom-up build-order
+          comment'
     code_quality:
       score: 10
       max: 10
@@ -192,60 +192,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, all top-level
+        comment: Top-level cells, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for hand-rolled network layout, no fake UI
+        comment: Bezier edges written out; plotnine 0.15 has no curved-edge geom and
+          nothing available computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with correct dpi/width/height
+        comment: Saves plot-{THEME}.png at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: geom_path + arrow() + geom_point/geom_text is the idiomatic grammar-of-graphics
-          way to hand-roll a network layout
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: Quadratic-Bezier curve construction with arc-length trimming is a
-          genuinely distinctive technique, but nothing beyond that (e.g. weight-driven
-          styling) differentiates further
+        passed: true
+        comment: Correct layered grammar (geom_path with arrow(), geom_point, geom_text,
+          scale_color_manual), nothing beyond the usual
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Arrows are what the Notes ask for; generic usage
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T06:22:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
+  - layer-composition
+  - annotations
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep:
-  - interpolation
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
-  - publication-ready
