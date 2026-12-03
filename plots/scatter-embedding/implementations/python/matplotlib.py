@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -57,8 +57,8 @@ for i, (label, rows) in enumerate(groups):
         rows[X_COL],
         rows[Y_COL],
         c=IMPRINT_PALETTE[i],
-        s=90,
-        alpha=0.65,
+        s=28,
+        alpha=0.6,
         edgecolors="none",
         marker=MARKERS[i % len(MARKERS)],
         label=label,
@@ -75,17 +75,10 @@ for label, rows in groups:
         color=INK,
         ha="center",
         va="center",
-        bbox={
-            "facecolor": ELEVATED_BG,
-            "edgecolor": INK_SOFT,
-            "alpha": 0.85,
-            "boxstyle": "round,pad=0.3",
-            "linewidth": 0.8,
-        },
     )
-    # PathEffects halo keeps the bold label crisp against the box even where
-    # dense, overlapping markers sit directly beneath the centroid text
-    txt.set_path_effects([pe.withStroke(linewidth=2, foreground=ELEVATED_BG)])
+    # PathEffects halo keeps the bold label crisp over the markers beneath it
+    # without an opaque box hiding the cluster
+    txt.set_path_effects([pe.withStroke(linewidth=3, foreground=ELEVATED_BG)])
 
 # Outlier callout: in the cluster whose centroid is nearest the overall center, the point
 # farthest from that centroid
