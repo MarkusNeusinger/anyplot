@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-11-22
+Quality: 81/100 | Updated: 2026-12-03
 """
 
 import os
@@ -36,7 +36,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-EDGES = ["Source", "Target"]  # role: edges
+SOURCE = "Source"  # role: edges
+TARGET = "Target"  # role: edges
 WEIGHT = "Trade volume (billion USD)"  # role: weight
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
@@ -65,28 +66,46 @@ df = pd.DataFrame(
         ("Brazil", "China", 95),
         ("Australia", "Japan", 55),
     ],
-    columns=[*EDGES, WEIGHT],
+    columns=[SOURCE, TARGET, WEIGHT],
 )
 
 # Plot: reads only df and the constants above
-# Nodes in order of first appearance, placed on a slightly wobbling circle
-names = list(pd.unique(df[EDGES].to_numpy().ravel()))
-angles = np.linspace(0, 2 * np.pi, len(names), endpoint=False)
-radius = 4.0 + 0.3 * np.sin(np.arange(len(names)) * 1.5)
-nodes = pd.DataFrame({"id": names, "x": radius * np.cos(angles), "y": radius * np.sin(angles)})
+# Nodes in order of first appearance, placed by a weighted Fruchterman-Reingold spring layout
+names = list(pd.unique(df[[SOURCE, TARGET]].to_numpy().ravel()))
+index = {n: i for i, n in enumerate(names)}
+src = df[SOURCE].map(index).to_numpy()
+dst = df[TARGET].map(index).to_numpy()
+strength = df[WEIGHT].to_numpy() / df[WEIGHT].max()
+rng = np.random.default_rng(3)
+xy = rng.normal(size=(len(names), 2))
+k = 1.0
+for step in range(300):
+    delta = xy[:, None, :] - xy[None, :, :]
+    dist = np.linalg.norm(delta, axis=2) + np.eye(len(names))
+    force = (k**2 / dist**2)[:, :, None] * delta  # repulsion between all pairs
+    disp = force.sum(axis=1)
+    pull = xy[src] - xy[dst]
+    pull_len = np.linalg.norm(pull, axis=1, keepdims=True)
+    attract = (pull_len * pull * (0.3 + strength[:, None])) / k  # heavier edges pull harder
+    np.add.at(disp, src, -attract)
+    np.add.at(disp, dst, attract)
+    length = np.linalg.norm(disp, axis=1, keepdims=True) + 1e-9
+    xy += disp / length * np.minimum(length, 0.3 * (1 - step / 300) + 0.005)
+xy = (xy - xy.mean(axis=0)) / np.abs(xy - xy.mean(axis=0)).max(axis=0) * [5.2, 3.0]
+nodes = pd.DataFrame({"id": names, "x": xy[:, 0], "y": xy[:, 1]})
 pos = nodes.set_index("id")
 
 # Weighted degree (sum of connected edge weights) sizes each node
-nodes["weighted_degree"] = [df.loc[(df[EDGES[0]] == n) | (df[EDGES[1]] == n), WEIGHT].sum() for n in names]
+nodes["weighted_degree"] = [df.loc[(df[SOURCE] == n) | (df[TARGET] == n), WEIGHT].sum() for n in names]
 span = nodes["weighted_degree"].max() - nodes["weighted_degree"].min()
 nodes["node_size"] = 2.5 + (nodes["weighted_degree"] - nodes["weighted_degree"].min()) / span * 5.5
 
 edges = pd.DataFrame(
     {
-        "x": pos.loc[df[EDGES[0]], "x"].to_numpy(),
-        "y": pos.loc[df[EDGES[0]], "y"].to_numpy(),
-        "xend": pos.loc[df[EDGES[1]], "x"].to_numpy(),
-        "yend": pos.loc[df[EDGES[1]], "y"].to_numpy(),
+        "x": pos.loc[df[SOURCE], "x"].to_numpy(),
+        "y": pos.loc[df[SOURCE], "y"].to_numpy(),
+        "xend": pos.loc[df[TARGET], "x"].to_numpy(),
+        "yend": pos.loc[df[TARGET], "y"].to_numpy(),
         "weight": df[WEIGHT].to_numpy(),
     }
 )
@@ -117,7 +136,7 @@ plot = (
     + scale_size_continuous(range=(0.4, 3), name=f"{WEIGHT}".replace(" (", "\n("), breaks=legend_breaks)
     + labs(
         title="network-weighted · python · plotnine · anyplot.ai",
-        subtitle="Edge thickness represents bilateral trade volume between countries",
+        subtitle="Edge thickness = bilateral trade volume; node size = total trade (weighted degree)",
     )
     + theme_void()
     + theme(
@@ -127,7 +146,8 @@ plot = (
         plot_title=element_text(size=12, ha="center", weight="bold", color=INK),
         plot_subtitle=element_text(size=9, ha="center", color=INK_SOFT),
         legend_title=element_text(size=8, color=INK),
-        legend_text=element_text(size=7, color=INK_SOFT),
+        legend_text=element_text(size=8, color=INK_SOFT),
+        legend_margin=8,
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_position="right",
         plot_margin=0.05,
