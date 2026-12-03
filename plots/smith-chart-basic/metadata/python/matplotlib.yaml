@@ -2,177 +2,162 @@ library: matplotlib
 language: python
 specification_id: smith-chart-basic
 created: '2026-01-15T21:52:42Z'
-updated: '2026-05-20T01:23:47Z'
+updated: '2026-12-03T15:06:52Z'
 generated_by: claude-sonnet
-workflow_run: 26134831506
+workflow_run: 47133475544
 issue: 3792
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 62
+quality_score: 88
 review:
   strengths:
-  - LineCollection with Normalize feeds a continuous gradient locus straight into
-    plt.colorbar
-  - Smith grid computed from the closed-form circle equations with a unit-disk mask,
-    converging on Γ = 1 inside a true circle
-  - Theme tokens threaded through title, labels, legend and colorbar in both renders
-  - Frequency labels tied to their points with arrows
+  - LineCollection with Normalize gives a continuous imprint_seq gradient locus that
+    feeds fig.colorbar directly, with the theme's own stops in each render
+  - Resistance values sit on their own circles' real-axis crossings and reactance
+    values just outside the rim at each arc's end
+  - Frequency labels tied to their points by arrows with per-point offsets, readable
+    over the grid on soft page-colored boxes
+  - Exact 2400x2400 canvas via figsize x dpi and subplots_adjust, no Cartesian frame
+  - Theme tokens threaded through boundary, grid, labels, legend and colorbar in both
+    renders
+  - Every reactance arc is the full circle masked to |Γ| ≤ 1, so all arcs run from
+    Γ = 1 to the boundary
   weaknesses:
-  - 'VQ-05 (both): the canvas is 2360x2212 instead of the 2400x2400 square target
-    (signed delta -40 x -188 px) → 2400x2400. Likely cause: savefig(..., bbox_inches=''tight'').'
-  - 'CQ-05 (code): savefig uses bbox_inches=''tight'', which the matplotlib library
-    prompt forbids → default bbox. Likely cause: the savefig call.'
-  - 'VQ-07 (both): the locus and its colorbar use the cividis colormap, outside the
-    Imprint maps; the matched marker is #4467A3 instead of the first Imprint color
-    #009E73; the colorbar tick marks render pure black on the dark page → imprint_seq,
-    #009E73 and INK_SOFT ticks. Likely cause: cmap=''cividis'', OI_3 on the matched
-    marker, cbar.ax.tick_params without color.'
-  - 'VQ-02, SC-02 (both): every resistance value 0.2–5 is drawn at Γ = 1 and they
-    pile into an illegible stack beside ''Open'', not on their own circles (C4); ''6.0
-    GHz'' overlaps the 3.4 GHz marker and the locus → each value at its own circle''s
-    real-axis crossing and frequency labels clear of the locus. Likely cause: label_x
-    = center + radius, which is 1 for every r.'
-  - 'VQ-03, SC-04 (both): the legend''s ''Impedance Locus'' glyph is matplotlib''s
-    default blue #1f77b4, a colour that appears nowhere on the cividis locus, and
-    the locus'' butt-capped segments notch every joint → a legend glyph in the locus
-    colormap and continuous joints. Likely cause: label on the LineCollection without
-    a matching handle; no capstyle.'
-  - 'VQ-01 (both): resistance, reactance and VSWR labels at 6 pt, below the 8 pt tick
-    reference, read small → 8 pt (+2 pt). Likely cause: fontsize=6 on those ax.text
-    calls.'
-  - 'DE-02 (both): all four spines draw a rectangular frame around the circular chart
-    → remove the spines. Likely cause: the spine loop sets a colour instead of set_visible(False).'
-  - 'SC-01 (both): the cardinal callouts Short/Open/+jX (Inductive)/-jX (Capacitive)
-    are an annotation layer the basic variant excludes → remove them. Likely cause:
-    the cardinal-direction ax.text block.'
+  - 'Suggestion: clip the real-axis line to −1..1 so it does not run past the boundary
+    circle (ax.axhline spans the whole axes).'
+  - 'Suggestion: more sweep points (within the spec''s 10–200) would make the locus
+    read as a smooth curve rather than a polygon.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a 2360x2212 canvas, framed by four dark-grey spines.
-      Chrome: title in dark ink, axis titles Real(Γ) / Imag(Γ), cardinal labels Short/Open/+jX (Inductive)/-jX (Capacitive) in grey; reactance values ±j0.2, ±j0.5, ±j1 at 6 pt; the resistance values all stack illegibly at Γ=1 beside 'Open'; legend upper left; colorbar 'Frequency (GHz)' at right. Text readable apart from that stack.
-      Data: dark unit circle, subtle grey grid, lavender dashed VSWR circles 1.5/2/3, blue #4467A3 matched dot, locus in cividis from navy (1 GHz) through grey to yellow (6 GHz); five arrowed labels 1.0, 2.2, 3.4, 4.7, 6.0 GHz; the legend's locus glyph is default blue.
+      Background: warm off-white #FAF8F1 on a 2400x2400 canvas, no axes frame.
+      Chrome: dark title 'smith-chart-basic · python · matplotlib · anyplot.ai', resistance values 0.2/0.5/1/2/5 below the real axis at their circle crossings, reactance values ±j0.2/±j0.5/±j1 just outside the rim, colorbar 'Frequency (GHz)' 1-6 at right, legend upper left (Matched, VSWR circles). All readable.
+      Data: dark INK_SOFT boundary circle, light grey grid; all resistance circles and reactance arcs converge at the right-hand point, and the x=2 and x=5 arcs now run all the way to the boundary; lavender #C475FD dashed VSWR 1.5/2/3 circles with labels; #009E73 matched dot at center; 3 px locus in imprint_seq from green (1 GHz) through navy to dark plum (6 GHz); five outlined key points with arrowed labels 1.0, 2.2, 3.4, 4.7, 6.0 GHz. Real axis line runs past the rim to the canvas sides.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, with light-grey spines.
-      Chrome: title, axis titles and frequency labels in light ink; grid values and cardinal labels in light grey; no dark-on-dark text; the colorbar tick marks render black.
-      Data: cividis locus, markers and VSWR purple identical to the light render; only chrome flipped.
+      Background: warm near-black #1A1A17.
+      Chrome: title, frequency labels and grid values in light ink; boundary light grey; colorbar ticks and outline light; no dark-on-dark text.
+      Data: same layout; locus uses the dark imprint_seq stops (olive at 1 GHz, #009E73, to pale blue at 6 GHz); matched dot and VSWR purple identical to the light render; grid subtle but traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 16
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Resistance, reactance and VSWR labels at 6 pt, 2 pt below the 8 pt
-          tick reference, read small; legend and frequency labels at 7 pt (defect
-          line)
+        passed: true
+        comment: Title 12 pt, grid values, VSWR, frequency and legend labels 8 pt,
+          colorbar label 10 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 6
         max: 6
-        passed: false
-        comment: The resistance values 0.2–5 are all drawn at Γ=1 and pile into an
-          illegible stack beside 'Open'; '6.0 GHz' overlaps the 3.4 GHz marker and
-          locus; '+j0.2'/'-j0.2' sit on the boundary (defect line)
+        passed: true
+        comment: Frequency labels sit clear of the locus on arrows with soft page-colored
+          boxes; grid values and VSWR labels collide with no text or data
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Locus prominent but butt-capped segments notch every joint; the
-          legend''s ''Impedance Locus'' glyph is default blue #1f77b4, a colour that
-          appears nowhere on the cividis locus (defect line)'
+        passed: true
+        comment: 3 px round-capped gradient locus with outlined key markers stands
+          out over the 0.4-alpha grid; legend glyphs match the center marker and VSWR
+          circles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Cividis is CVD-safe with strong luminance contrast; frequency also
-          carried by text labels
+        comment: imprint_seq has a strong luminance ramp in both themes; frequency
+          is also carried by text labels
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas is 2360x2212, off the 2400x2400 target (-40 x -188 px) because
-          of bbox_inches='tight' (defect line)
+        passed: true
+        comment: 2400x2400 square; the disc fills the canvas with the colorbar at
+          right; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real(Γ) / Imag(Γ) descriptive; colorbar 'Frequency (GHz)' with unit
+        comment: No Cartesian axes (permitted by the spec); colorbar 'Frequency (GHz)'
+          with its unit
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Continuous locus uses cividis, a forbidden non-Imprint colormap;
-          matched marker #4467A3 instead of #009E73; colorbar tick marks pure black
-          in dark (defect line)'
+        passed: true
+        comment: 'Matched marker #009E73, VSWR circles Imprint #C475FD, locus imprint_seq
+          with each theme''s mark stops, backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 4
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 2
+        score: 5
         max: 8
         passed: false
-        comment: 'Short of the baseline: a non-Imprint colormap carries the main data'
+        comment: 'Hierarchy beyond the baseline: bold gradient locus over a 0.4-alpha
+          grid, a heavier INK_SOFT boundary, reactance values set just outside the
+          rim'
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 3
         max: 6
         passed: false
-        comment: 'Short of the baseline: all four spines draw a rectangular frame
-          around the circular chart'
+        comment: Resistance values on their own circles' real-axis crossings, per-point
+          label offsets chosen to clear the locus with soft boxes
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        passed: false
+        comment: The frequency gradient with its colorbar makes the sweep direction
+          readable at a glance beyond the five required labels
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct Smith chart, but the cardinal callouts Short/Open/+jX (Inductive)/-jX
-          (Capacitive) are an annotation layer the basic spec excludes (defect line)
+        passed: true
+        comment: Standard Smith chart with one locus, the allowed VSWR circles and
+          a matched-center mark; nothing the basic variant excludes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Grid, locus, frequency labels, VSWR circles and matched mark present,
-          but the printed resistance values do not sit on their own circles (C4) (defect
-          line)
+        passed: true
+        comment: Resistance circles and reactance arcs all converge at Γ=1 and every
+          arc runs to the boundary (C1); connected locus (C2); arrowed frequency labels
+          (C3); light grid with values on their own circles/arcs (C4); basic scope
+          (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Γ computed correctly from Z/Z0, marks at their values
+        comment: Γ computed from Z/Z0; marks at their values; matched point at the
+          center
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; the legend's locus glyph in default blue does not
-          match the cividis locus (defect line)
+        passed: true
+        comment: Title in the mandated format; legend entries match their marks; colorbar
+          keys the locus color
     data_quality:
       score: 15
       max: 15
@@ -182,22 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Locus loops across both halves and several VSWR circles
+        comment: Locus loops through inductive and capacitive halves across several
+          VSWR circles
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 1–6 GHz 50 Ω impedance sweep, the spec's example scenario
+        comment: 1-6 GHz antenna impedance sweep at 50 ohm, the spec's example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Z0 = 50, Γ formula, R 10–90 Ω keeps |Γ| < 1, matched marker
-          at Γ = 0'
+        comment: 'Checked: Z0=50, gamma=(z-1)/(z+1), R stays about 10-90 ohm so |gamma|<1,
+          matched marker at gamma=0, labels 1.0 and 6.0 GHz at the sweep ends'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat structure
+        comment: Flat Imports, Constants, Data, Plot, Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,14 +209,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; full-circle arcs masked to the unit disk
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: savefig with bbox_inches='tight', which the library prompt forbids
-          and which drifts the canvas (defect line)
+        passed: true
+        comment: plot-{THEME}.png at default bbox, current API
     library_mastery:
       score: 7
       max: 10
@@ -239,31 +224,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic ax API, set_aspect('equal'), annotate with arrowprops
+        passed: false
+        comment: ax API throughout, set_aspect('equal'), annotate with arrowprops
+          and offset points, fig.colorbar from the collection
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: LineCollection + Normalize feeding the colorbar, mpatches.Circle
-          VSWR patches
+        passed: false
+        comment: LineCollection with a Normalize-driven gradient feeding the colorbar;
+          mpatches.Circle VSWR patches
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-03T15:03:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-legend
   - patches
   patterns:
   - data-generation
-  - iteration-over-groups
-  - explicit-figure
   dataprep:
   - normalization
   styling:
-  - custom-colormap
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
+  - gradient-fill
