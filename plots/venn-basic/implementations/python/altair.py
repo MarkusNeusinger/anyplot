@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -87,7 +87,7 @@ centers = np.array([[0.0, 0.0], [d01, 0.0], [x2, math.sqrt(max(d02**2 - x2**2, 0
 # Scale the layout to the view and center its bounding box on the origin
 lo_xy = (centers - radii_unit[:, None]).min(axis=0)
 hi_xy = (centers + radii_unit[:, None]).max(axis=0)
-scale = min(0.68 * VIEW_W / (hi_xy[0] - lo_xy[0]), 0.72 * VIEW_H / (hi_xy[1] - lo_xy[1]))
+scale = min(0.92 * VIEW_W / (hi_xy[0] - lo_xy[0]), 0.80 * VIEW_H / (hi_xy[1] - lo_xy[1]))
 centers = (centers - (lo_xy + hi_xy) / 2) * scale
 radii = radii_unit * scale
 
@@ -104,13 +104,12 @@ for row, count in zip(membership, counts, strict=True):
         region_rows.append({"x": gx.ravel()[k], "y": gy.ravel()[k], "text": f"{count:g}"})
 regions = pd.DataFrame(region_rows)
 
-# Set names sit outside their circle, pushed away from the middle of the layout
+# Set names sit just above or below their circle, on the side facing away from the middle of the layout
 LABEL_SIZE = 14
 outward = centers - centers.mean(axis=0)
 outward /= np.linalg.norm(outward, axis=1, keepdims=True)
 half_w = 0.3 * LABEL_SIZE * np.array([len(name) for name in SET_COLUMNS])
-reach = radii + 8 + np.abs(outward[:, 0]) * half_w + np.abs(outward[:, 1]) * LABEL_SIZE * 0.6
-label_xy = centers + outward * reach[:, None]
+label_xy = centers + np.column_stack([np.zeros(len(centers)), np.sign(outward[:, 1]) * (radii + 8 + LABEL_SIZE * 0.6)])
 label_xy[:, 0] = np.clip(label_xy[:, 0], -VIEW_W / 2 + half_w + 4, VIEW_W / 2 - half_w - 4)
 
 sets = pd.DataFrame(
