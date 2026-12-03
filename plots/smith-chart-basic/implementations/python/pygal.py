@@ -1,7 +1,7 @@
 """anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: pygal 3.1.0 | Python 3.13.13
-Quality: 75/100 | Updated: 2026-05-20
+Quality: pending | Updated: 2026-05-20
 """
 
 import os
