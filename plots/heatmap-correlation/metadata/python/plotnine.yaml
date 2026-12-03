@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:58Z'
-updated: '2026-12-03T06:07:26Z'
+updated: '2026-12-03T06:14:26Z'
 generated_by: claude-sonnet
-workflow_run: 47046917088
+workflow_run: 47047794306
 issue: 1948
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,81 +12,67 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - Masks the redundant upper triangle and keeps the diagonal as a neutral grey, reserving
-    the ramp's poles for informative pairs
-  - scale_fill_gradient2 with the imprint_div fields stops, midpoint=0 and limits=(-1,
-    1) gives a fixed colorbar with a visible zero
+  - scale_fill_gradient2 with the imprint_div fields stops, midpoint=0, limits=(-1,
+    1) and na_value for the masked diagonal gives a fixed color bar with a visible
+    zero
+  - The annotation ink is judged against the actual cell fill (LinearSegmentedColormap
+    mirror plus WCAG luminance at the 0.18 crossover), so every value is legible in
+    both themes
   - A second geom_tile layer on the |r| >= 0.7 subset with fill=None outlines the
     strongest correlations in theme ink, a clear focal point
   - Square cells via coord_fixed, same order on both axes, rotated x labels so no
-    name is truncated
+    name is truncated; realistic asset-class names
   weaknesses:
-  - 'VQ-01 (both): the cell values are set at 6.5 pt, below the 8 pt tick-label reference,
-    and read small beside the 9 pt ticks although they are the plot''s main content;
-    worse, the ink switch misfires — light #F0EFE8 text on the mid-blue 0.42, 0.45,
-    0.48 and 0.52 cells in the light render and light text on the #A8A79F diagonal
-    cells in the dark render are faint → 8 pt (+1.5 pt) and dark ink on every fill
-    whose luminance is above about 0.18 (the midpoint of the two inks'' contrast).
-    Likely cause: geom_text(size=6.5) and the 0.5 threshold in text_color_for().'
-  - 'DQ-02 (both): three assets are labelled Stock_A, Stock_B and Stock_C and every
-    label is an underscored identifier (Real_Estate, Tech_Index) → named asset classes
-    such as ''US Large Cap'', ''Intl Equity'', ''Small Cap'', ''Real Estate'', ''Tech
-    Index''. Likely cause: the variables list.'
-  - 'CQ-04 (code): lines 44–72 parse hex, interpolate in sRGB and compute luminance
-    by hand to mirror scale_fill_gradient2 → matplotlib.colors.LinearSegmentedColormap.from_list(''imprint_div'',
-    [DIV_LOW, PAGE_BG, DIV_HIGH]) for the fill and matplotlib.colors.to_rgb for the
-    luminance. Likely cause: hand-rolled helpers _hex_to_rgb/_lerp_hex/cell_fill_hex.'
-  - 'Suggestion: the top and bottom margins leave room to grow the matrix slightly
-    on the square canvas.'
+  - 'Suggestion: the frame drawn around the full panel encloses the empty upper triangle;
+    dropping the panel border would let the triangle stand on its own.'
+  - 'Suggestion: the long-format rows could be built with df.where(np.tril(np.ones(df.shape,
+    bool))).stack() instead of the nested loop.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'heatmap-correlation · python · plotnine · anyplot.ai', 'Portfolio Asset' axis titles, soft-ink tick labels (x rotated 45°), framed colorbar 'Correlation Coefficient' -1.0..1.0 — all readable.
-      Data: lower-triangle 8x8 tiles on the imprint_div ramp (red #AE3030 -> page -> blue #4467A3), grey diagonal 1.00 cells, heavy dark outlines on the five |r| >= 0.7 cells; values at 2 decimals. Values on the mid-blue cells (0.42, 0.45, 0.48, 0.52) are in light ink and faint; the value text is smaller than the ticks.
-      Legibility verdict: PASS (chrome); cell labels partially faint
+      Chrome: bold dark title 'heatmap-correlation · python · plotnine · anyplot.ai', 'Portfolio Asset' axis titles, soft-ink tick labels (x rotated 45°, none truncated), framed color bar 'Correlation Coefficient' fixed -1.0..1.0 with visible 0.0 midpoint — all readable.
+      Data: lower-triangle 8x8 matrix of named asset classes on the imprint_div fields ramp (red #AE3030 -> page -> blue #4467A3), neutral grey diagonal, heavy dark outlines on the five |r| >= 0.7 cells; 2-decimal values in dark ink on pale/mid cells and light ink on strong blues and the grey diagonal.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink, no dark-on-dark.
-      Data: same ramp poles with the dark fields midpoint (page colour), so near-zero cells sink into the page; strong-cell outlines switch to light ink; diagonal cells light grey #A8A79F with light '1.00' text that is faint; all other values readable in light ink.
-      Legibility verdict: PASS (chrome); diagonal labels faint
+      Chrome: title, axis titles, ticks and legend in light ink; no dark-on-dark.
+      Data: same ramp poles with the dark fields midpoint (page colour), so near-zero cells sink toward the page; light-grey #A8A79F diagonal with dark '1.00' text; other values in light ink; strong-cell outlines in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
         passed: true
-        comment: 'Chrome text explicitly sized and readable in both themes, but the
-          cell values are set at 6.5 pt (below the 8 pt tick reference) and several
-          use the wrong ink for their fill: light text on the mid-blue 0.42/0.45/0.48/0.52
-          cells (light) and light text on the light-grey #A8A79F diagonal (dark) (defect
-          line)'
+        comment: All text explicitly sized and readable in both themes; cell values
+          at the tick size with ink switched by the cell's luminance
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits clear of the matrix
+        comment: No text collisions; legend clear of the matrix
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Tiles, hairline borders and strong-correlation outlines visible in
-          both themes; colorbar swatch clear
+          both themes; color bar swatch clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp is CVD-safe; numbers carry the value redundantly
+        comment: Red-blue diverging ramp is CVD-safe; values printed redundantly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -105,10 +91,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields ramp (#AE3030 / page colour / #4467A3) at the
+        comment: 'imprint_div fields ramp (#AE3030 / page colour / #4467A3) with the
           theme''s midpoint, limits -1..1; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -116,23 +102,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: diagonal deliberately neutralised to a grey so the
-          ramp''s poles are reserved for informative pairs; bold title over lighter
-          soft-ink ticks'
+        comment: 'Above baseline: diagonal neutralised to grey so the ramp''s poles
+          are reserved for informative pairs; fill-aware annotation ink; bold title
+          over soft-ink ticks'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Hairline INK_SOFT tile borders separate cells and the masked triangle
-          frees whitespace for the legend
+        comment: Spine and grid rules met; hairline tile borders, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Own focal point: |r| >= 0.7 cells get a heavy theme-ink outline,
-          drawing the eye to the equity cluster'
+        comment: 'Own focal point: heavy theme-ink outlines on |r| >= 0.7 cells draw
+          the eye to the equity cluster'
     spec_compliance:
       score: 15
       max: 15
@@ -149,15 +134,14 @@ review:
         max: 4
         passed: true
         comment: Diverging map centred at zero, 2-decimal annotations, same names
-          in same order on both axes, lower triangle masked, colorbar fixed -1..1
-          with visible 0.0 midpoint, rotated x labels (C1, C3, C5 shown; C4 legibility
-          scored in VQ-01)
+          in same order on both axes, lower triangle masked, color bar fixed -1..1
+          with visible 0.0, rotated x labels (C1, C3, C4, C5 shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 8 variables on both axes; colour bar ticks at 0.5 steps readable
+        comment: All 8 variables on both axes; color bar ticks at 0.5 steps
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,7 +149,7 @@ review:
         passed: true
         comment: Mandated title exact; legend titled 'Correlation Coefficient'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,11 +161,11 @@ review:
           correlations
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible portfolio scenario, but three assets are generic 'Stock_A/B/C'
-          and all labels are underscored identifiers (defect line)
+        comment: Plausible portfolio of named asset classes (US Large Cap, Intl Equity,
+          Bonds, Gold, ...)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -190,7 +174,7 @@ review:
         comment: All values in [-1,1], diagonal 1.00, matrix symmetric (checked in
           the data block); no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -198,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save; short colour helpers above first
+        comment: Imports -> data -> plot -> save; one short colour helper above first
           use
       - id: CQ-02
         name: Reproducibility
@@ -214,11 +198,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written hex parsing and sRGB interpolation duplicate the scale
-          (defect line)
+        passed: true
+        comment: Fill mirror via LinearSegmentedColormap.from_list and to_rgb; appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -241,12 +225,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Second geom_tile layer on a data subset with fill=None for outlines,
+        comment: Second geom_tile layer on a data subset with fill=None for outlines;
           na_value masking of the diagonal through the scale
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T06:04:07Z'
+  rendered_at: '2026-12-03T06:11:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -254,11 +238,11 @@ impl_tags:
   - colorbar
   - layer-composition
   patterns:
-  - matrix-construction
+  - wide-to-long
   - iteration-over-groups
   dataprep:
   - correlation-matrix
   styling:
+  - publication-ready
   - custom-colormap
   - edge-highlighting
-  - minimal-chrome
