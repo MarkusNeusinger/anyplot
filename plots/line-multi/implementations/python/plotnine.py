@@ -1,9 +1,10 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 92/100 | Updated: 2026-08-05
 """
 
+import calendar
 import os
 
 import numpy as np
@@ -21,7 +22,7 @@ from plotnine import (
     labs,
     scale_color_manual,
     scale_fill_manual,
-    scale_x_continuous,
+    scale_x_discrete,
     theme,
     theme_minimal,
 )
@@ -34,71 +35,74 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (brand green always first)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, brand green first
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Monthly sales for 4 product lines over 12 months, category order
-# matches the year-end ranking so the legend reads top-to-bottom like the lines
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: x
+SALES = "Sales (thousands USD)"  # role: extra
+SALES_COLUMNS = ["Sales (thousands USD)"]  # role: y
+PRODUCT = "Product Line"  # role: series
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+# Monthly sales for 4 product lines over 12 months, listed in year-end ranking
+# order so the legend reads top-to-bottom like the lines
 np.random.seed(42)
 months = np.arange(1, 13)
-month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 electronics = 100 + months * 9 + np.cumsum(np.random.normal(0, 3, 12)) * 0.4
 accessories = 85 + months * 3.2 + np.cumsum(np.random.normal(0, 2.5, 12)) * 0.4
 furniture = 95 + np.sin(months * 0.4) * 6 + np.cumsum(np.random.normal(0, 2, 12)) * 0.3
 clothing = 128 - months * 3.8 + np.cumsum(np.random.normal(0, 2.5, 12)) * 0.4
 
-# Long-format DataFrame for plotnine
 df = pd.DataFrame(
     {
-        "Month": np.tile(months, 4),
-        "Sales": np.concatenate([electronics, accessories, furniture, clothing]),
-        "Product": np.repeat(["Electronics", "Accessories", "Furniture", "Clothing"], 12),
+        MONTH: np.tile([calendar.month_abbr[m] for m in months], 4),
+        SALES: np.concatenate([electronics, accessories, furniture, clothing]),
+        PRODUCT: np.repeat(["Electronics", "Accessories", "Furniture", "Clothing"], 12),
     }
 )
-df["Product"] = pd.Categorical(
-    df["Product"], categories=["Electronics", "Accessories", "Furniture", "Clothing"], ordered=True
-)
 
-color_map = dict(zip(["Electronics", "Accessories", "Furniture", "Clothing"], IMPRINT, strict=True))
-brand_only = df[df["Product"] == "Electronics"]
+# Plot
+groups = df[PRODUCT].unique().tolist()
+x_order = df[MONTH].unique().tolist()
+brand_only = df[df[PRODUCT] == groups[0]]
 
-# Direct end-of-line value labels (year-end sales) so the crossover story reads
+# Direct end-of-line value labels (last x) so the crossover story reads
 # without relying on the legend alone. Labels are spread apart with a minimum
-# gap so the close Furniture/Clothing pair at month 12 doesn't collide.
+# gap so close year-end values don't collide.
+LABEL = "label"
+LABEL_Y = "label_y"
 end_labels = (
-    df.loc[df["Month"] == 12, ["Product", "Sales"]].sort_values("Sales", ascending=False).reset_index(drop=True)
+    df.loc[df[MONTH] == x_order[-1], [PRODUCT, MONTH, SALES]].sort_values(SALES, ascending=False).reset_index(drop=True)
 )
-end_labels["label_y"] = end_labels["Sales"]
-min_gap = 14
+end_labels[LABEL_Y] = end_labels[SALES]
+min_gap = (df[SALES].max() - df[SALES].min()) * 0.1
 for i in range(1, len(end_labels)):
-    if end_labels.loc[i - 1, "label_y"] - end_labels.loc[i, "label_y"] < min_gap:
-        end_labels.loc[i, "label_y"] = end_labels.loc[i - 1, "label_y"] - min_gap
-end_labels["Month"] = 12
-end_labels["Label"] = end_labels["Sales"].round(0).astype(int).astype(str)
+    if end_labels.loc[i - 1, LABEL_Y] - end_labels.loc[i, LABEL_Y] < min_gap:
+        end_labels.loc[i, LABEL_Y] = end_labels.loc[i - 1, LABEL_Y] - min_gap
+end_labels[LABEL] = end_labels[SALES].round(0).astype(int).astype(str)
 
-# Plot - base lines for all series, brand series (Electronics) redrawn
-# thicker on top to lead the eye, plus direct end-of-line value labels
+# Base lines for all series, brand series redrawn thicker on top to lead the
+# eye, plus direct end-of-line value labels
 plot = (
-    ggplot(df, aes(x="Month", y="Sales", color="Product", group="Product"))
+    ggplot(df, aes(x=MONTH, y=SALES, color=PRODUCT, group=PRODUCT))
     + geom_line(size=1.3)
-    + geom_point(aes(fill="Product"), shape="o", color=PAGE_BG, stroke=0.6, size=2.9)
+    + geom_point(aes(fill=PRODUCT), shape="o", color=PAGE_BG, stroke=0.6, size=2.9)
     + geom_line(data=brand_only, size=2.1, show_legend=False)
     + geom_text(
         data=end_labels,
-        mapping=aes(x="Month", y="label_y", label="Label", color="Product"),
+        mapping=aes(x=MONTH, y=LABEL_Y, label=LABEL, color=PRODUCT),
         ha="left",
         nudge_x=0.35,
-        size=2.8,
+        size=5.5,
         fontweight="bold",
         show_legend=False,
     )
-    + scale_color_manual(values=color_map)
-    + scale_fill_manual(values=color_map, guide=None)
-    + scale_x_continuous(breaks=months, labels=month_labels, expand=(0.02, 0, 0.1, 0.6))
-    + labs(
-        x="Month", y="Sales (thousands USD)", title="line-multi · python · plotnine · anyplot.ai", color="Product Line"
-    )
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups, guide=None)
+    + scale_x_discrete(limits=x_order, expand=(0, 0.6, 0, 1.3))
+    + labs(title="line-multi · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
