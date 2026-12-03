@@ -1,7 +1,7 @@
 """ anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import os
@@ -101,6 +101,10 @@ bed_levels = np.sort(df[BEDROOMS].dropna().unique())
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
+# Opacity falls from 1 at the low end of the ramp to 0.35 at the high end
+level_pos = (bed_levels - bed_levels.min()) / (bed_levels.max() - bed_levels.min())
+line_colors = {level: (*imprint_seq(pos)[:3], 1 - 0.65 * pos) for level, pos in zip(bed_levels, level_pos, strict=True)}
+
 # ICE lines: one per house via units, colored by bedrooms (a second feature)
 sns.lineplot(
     data=df,
@@ -109,9 +113,8 @@ sns.lineplot(
     units=OBSERVATION,
     hue=BEDROOMS,
     estimator=None,
-    palette=imprint_seq,
+    palette=line_colors,
     linewidth=0.6,
-    alpha=0.35,
     legend=False,
     ax=ax,
 )
