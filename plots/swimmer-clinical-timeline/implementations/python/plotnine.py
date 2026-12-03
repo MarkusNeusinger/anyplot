@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-08
@@ -26,7 +26,6 @@ from plotnine import (
     scale_color_manual,
     scale_fill_manual,
     scale_shape_manual,
-    scale_x_continuous,
     scale_y_discrete,
     theme,
     theme_minimal,
@@ -41,137 +40,118 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — Simulated Phase II oncology trial with 25 patients across two arms
+# Imprint palette: all eight positions, in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+# Semantic event styles (shape, color): response in blue/ochre, progression in matte red, ongoing in the muted anchor
+EVENT_STYLE = {
+    "Partial Response": ("^", IMPRINT_PALETTE[2]),
+    "Complete Response": ("D", IMPRINT_PALETTE[3]),
+    "Progressive Disease": ("s", IMPRINT_PALETTE[4]),
+    "Ongoing": (">", INK_MUTED),
+}
+RESPONSE_EVENTS = ["Partial Response", "Complete Response"]  # events that count towards the response rate
+
+# Columns: set these to your table's column names
+PATIENT_ID = "Patient ID"  # role: patient_id
+DURATION = "Time on Study (weeks)"  # role: duration
+ARM = "Treatment Arm"  # role: group
+EVENT_TIME = "Event time (weeks)"  # role: extra
+EVENT_TYPE = "Clinical Event"  # role: extra
+
+# Data: replace this block with your own table, one row per patient event
+# (a patient without events keeps one row with empty event columns), for example df = pd.read_csv("trial.csv")
 np.random.seed(42)
 
 n_patients = 25
-patient_ids = [f"PT-{i + 1:03d}" for i in range(n_patients)]
 arms = np.random.choice(["Arm A (Combo)", "Arm B (Mono)"], size=n_patients, p=[0.52, 0.48])
-durations = np.round(np.random.uniform(4, 48, size=n_patients), 1)
-durations = np.sort(durations)[::-1]
+durations = np.sort(np.round(np.random.uniform(4, 48, size=n_patients), 1))[::-1]
 ongoing = np.random.choice([True, False], size=n_patients, p=[0.24, 0.76])
 
-bar_df = pd.DataFrame({"patient_id": patient_ids, "duration": durations, "arm": arms, "ongoing": ongoing})
-bar_df = bar_df.sort_values("duration", ascending=True).reset_index(drop=True)
-bar_df["patient_id"] = pd.Categorical(bar_df["patient_id"], categories=bar_df["patient_id"].tolist(), ordered=True)
+patients = pd.DataFrame(
+    {PATIENT_ID: [f"PT-{i + 1:03d}" for i in range(n_patients)], DURATION: durations, ARM: arms, "ongoing": ongoing}
+).sort_values(DURATION)
 
-events = []
-for _, row in bar_df.iterrows():
-    pid = row["patient_id"]
-    dur = row["duration"]
+rows = []
+for _, patient in patients.iterrows():
+    dur = patient[DURATION]
+    base = {PATIENT_ID: patient[PATIENT_ID], DURATION: dur, ARM: patient[ARM]}
+    events = []
     if np.random.random() < 0.60:
-        t = np.round(np.random.uniform(4, min(dur * 0.5, 16)), 1)
-        events.append({"patient_id": pid, "time": t, "event_type": "Partial Response"})
+        events.append((np.round(np.random.uniform(4, min(dur * 0.5, 16)), 1), "Partial Response"))
     if np.random.random() < 0.25:
-        t = np.round(np.random.uniform(min(dur * 0.3, 12), min(dur * 0.7, 30)), 1)
-        events.append({"patient_id": pid, "time": t, "event_type": "Complete Response"})
+        events.append((np.round(np.random.uniform(min(dur * 0.3, 12), min(dur * 0.7, 30)), 1), "Complete Response"))
     if np.random.random() < 0.35:
-        t = np.round(np.random.uniform(dur * 0.5, dur * 0.95), 1)
-        events.append({"patient_id": pid, "time": t, "event_type": "Progressive Disease"})
-    if row["ongoing"]:
-        events.append({"patient_id": pid, "time": dur, "event_type": "Ongoing"})
+        events.append((np.round(np.random.uniform(dur * 0.5, dur * 0.95), 1), "Progressive Disease"))
+    if patient["ongoing"]:
+        events.append((dur, "Ongoing"))
+    if not events:
+        events.append((np.nan, None))
+    rows.extend({**base, EVENT_TIME: time, EVENT_TYPE: kind} for time, kind in events)
 
-events_df = pd.DataFrame(events)
-events_df["patient_id"] = pd.Categorical(
-    events_df["patient_id"], categories=bar_df["patient_id"].tolist(), ordered=True
+df = pd.DataFrame(rows)
+
+# Plot: reads only df and the constants above
+bar_df = df.drop_duplicates(PATIENT_ID).sort_values(DURATION)
+patient_order = bar_df[PATIENT_ID].tolist()
+events_df = df.dropna(subset=[EVENT_TYPE])
+medians = df.drop_duplicates(PATIENT_ID).groupby(ARM)[DURATION].median()
+arm_levels = sorted(medians.index)
+arm_colors = {arm: IMPRINT_PALETTE[i] for i, arm in enumerate(arm_levels)}
+event_levels = [e for e in EVENT_STYLE if e in set(events_df[EVENT_TYPE])] + sorted(
+    set(events_df[EVENT_TYPE]) - set(EVENT_STYLE)
 )
+event_shapes = {e: EVENT_STYLE.get(e, ("o", IMPRINT_PALETTE[i % 8]))[0] for i, e in enumerate(event_levels)}
+event_colors = {e: EVENT_STYLE.get(e, ("o", IMPRINT_PALETTE[i % 8]))[1] for i, e in enumerate(event_levels)}
 
-# Summary statistics for storytelling annotations
-median_a = bar_df.loc[bar_df["arm"] == "Arm A (Combo)", "duration"].median()
-median_b = bar_df.loc[bar_df["arm"] == "Arm B (Mono)", "duration"].median()
-n_responders = events_df[events_df["event_type"].isin(["Partial Response", "Complete Response"])][
-    "patient_id"
-].nunique()
+# Summary statistics for the annotations, derived from df
+n_patients = len(bar_df)
+n_responders = events_df.loc[events_df[EVENT_TYPE].isin(RESPONSE_EVENTS), PATIENT_ID].nunique()
 response_rate = n_responders / n_patients * 100
-
-# Imprint palette — arms use positions 1-2, events use positions 3/4/5 + muted anchor
-arm_colors = {
-    "Arm A (Combo)": "#009E73",  # Imprint position 1 — brand green
-    "Arm B (Mono)": "#C475FD",  # Imprint position 2 — lavender
-}
-event_colors = {
-    "Partial Response": "#4467A3",  # Imprint position 3 — blue
-    "Complete Response": "#BD8233",  # Imprint position 4 — ochre
-    "Progressive Disease": "#AE3030",  # Imprint position 5 — matte red (semantic: bad outcome)
-    "Ongoing": INK_MUTED,  # semantic anchor — neutral/ongoing
-}
-event_shapes = {"Partial Response": "^", "Complete Response": "D", "Progressive Disease": "s", "Ongoing": ">"}
+x_max = bar_df[DURATION].max()
 
 title = "swimmer-clinical-timeline · python · plotnine · anyplot.ai"
 
-# Plot
 plot = (
     ggplot()
-    # Median reference lines for storytelling
-    + geom_vline(xintercept=median_a, linetype="dashed", color=arm_colors["Arm A (Combo)"], alpha=0.45, size=0.5)
-    + geom_vline(xintercept=median_b, linetype="dotted", color=arm_colors["Arm B (Mono)"], alpha=0.45, size=0.5)
     # Patient bars colored by treatment arm
     + geom_segment(
-        data=bar_df,
-        mapping=aes(x=0, xend="duration", y="patient_id", yend="patient_id", color="arm"),
-        size=4,
-        lineend="butt",
+        data=bar_df, mapping=aes(x=0, xend=DURATION, y=PATIENT_ID, yend=PATIENT_ID, color=ARM), size=4, lineend="butt"
     )
     # Clinical event markers — white stroke for contrast against bars
     + geom_point(
         data=events_df,
-        mapping=aes(x="time", y="patient_id", shape="event_type", fill="event_type"),
+        mapping=aes(x=EVENT_TIME, y=PATIENT_ID, shape=EVENT_TYPE, fill=EVENT_TYPE),
         size=3,
         color="white",
         stroke=0.5,
     )
-    + scale_color_manual(values=arm_colors, name="Treatment Arm")
-    + scale_shape_manual(values=event_shapes, name="Clinical Event")
-    + scale_fill_manual(values=event_colors, name="Clinical Event")
-    + scale_y_discrete(limits=bar_df["patient_id"].tolist())
-    + scale_x_continuous(breaks=range(0, 55, 6))
-    + coord_cartesian(xlim=(0, max(durations) + 2))
+    + scale_color_manual(values=arm_colors, limits=arm_levels, name=ARM)
+    + scale_shape_manual(values=event_shapes, limits=event_levels, name=EVENT_TYPE)
+    + scale_fill_manual(values=event_colors, limits=event_levels, name=EVENT_TYPE)
+    + scale_y_discrete(limits=patient_order)
+    + coord_cartesian(xlim=(0, x_max * 1.04))
     + guides(
         color=guide_legend(order=1, override_aes={"size": 4}),
         shape=guide_legend(order=2, override_aes={"size": 3, "stroke": 0.3}),
         fill=guide_legend(order=2),
     )
-    # Median annotations — colored text, theme-adaptive fill
+    # ORR annotation
     + annotate(
         "label",
-        x=median_a + 0.5,
-        y=2,
-        label=f"Median A: {median_a:.0f}w",
-        size=2.5,
-        color=arm_colors["Arm A (Combo)"],
-        fill=ELEVATED_BG,
-        fontweight="bold",
-        ha="left",
-        va="center",
-        label_padding=0.3,
-    )
-    + annotate(
-        "label",
-        x=median_b + 0.5,
-        y=4,
-        label=f"Median B: {median_b:.0f}w",
-        size=2.5,
-        color=arm_colors["Arm B (Mono)"],
-        fill=ELEVATED_BG,
-        fontweight="bold",
-        ha="left",
-        va="center",
-        label_padding=0.3,
-    )
-    + annotate(
-        "label",
-        x=max(durations) - 1,
-        y=n_patients - 1,
+        x=x_max - 1,
+        y=3,
         label=f"ORR: {response_rate:.0f}% ({n_responders}/{n_patients})",
-        size=2.8,
-        color=arm_colors["Arm A (Combo)"],
+        size=4,
+        color=arm_colors[arm_levels[0]],
         fill=ELEVATED_BG,
         ha="right",
-        va="top",
+        va="center",
         alpha=0.95,
         label_padding=0.5,
     )
-    + labs(title=title, x="Time on Study (weeks)", y="Patient ID")
+    + labs(title=title, x=DURATION, y=PATIENT_ID)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -194,6 +174,28 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG),
     )
 )
+
+# Median reference lines and labels per arm, drawn under the bars' labels
+for i, arm in enumerate(arm_levels):
+    plot = (
+        plot
+        + geom_vline(
+            xintercept=medians[arm], linetype=["dashed", "dotted"][i % 2], color=arm_colors[arm], alpha=0.45, size=0.5
+        )
+        + annotate(
+            "label",
+            x=medians[arm] + 0.5,
+            y=2 + 2 * i,
+            label=f"Median {arm.split(' (')[0].removeprefix('Arm ')}: {medians[arm]:.0f}w",
+            size=4,
+            color=arm_colors[arm],
+            fill=ELEVATED_BG,
+            fontweight="bold",
+            ha="left",
+            va="center",
+            label_padding=0.3,
+        )
+    )
 
 # Save
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in")
