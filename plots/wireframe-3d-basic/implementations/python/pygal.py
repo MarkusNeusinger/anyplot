@@ -1,7 +1,7 @@
 """ anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-08
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -12,6 +12,7 @@ import sys
 sys.path = [p for p in sys.path if not (p == "" or p == "." or p.endswith("implementations/python"))]
 
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
@@ -20,46 +21,56 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 BRAND = "#009E73"  # Imprint palette position 1 — wireframe surface color
 
-# Data — a 20x20 grid, the lower end of the spec's range, keeps the see-through mesh open
-grid_size = 20
-x = np.linspace(-5, 5, grid_size)
-y = np.linspace(-5, 5, grid_size)
-X, Y = np.meshgrid(x, y)
-Z = np.sin(np.sqrt(X**2 + Y**2))
+# Columns: set these to your table's column names
+X_COL = "X"  # role: x
+Y_COL = "Y"  # role: y
+Z_COL = "Z = sin(√(X² + Y²))"  # role: z
 
-# Plot: orthographic view from elevation 30°, azimuth 45° (world x, y, z → screen u, v)
+# Data: replace this block with your own table, for example df = pd.read_csv("surface.csv")
+# A 20x20 grid, the lower end of the spec's range, keeps the see-through mesh open
+grid_size = 20
+gx, gy = np.meshgrid(np.linspace(-5, 5, grid_size), np.linspace(-5, 5, grid_size))
+df = pd.DataFrame({X_COL: gx.ravel(), Y_COL: gy.ravel(), Z_COL: np.sin(np.hypot(gx, gy)).ravel()})
+
+# Plot: one row per grid point, pivoted back into the 2D grid (rows = y, columns = x)
+table = df.dropna(subset=[X_COL, Y_COL]).pivot(index=Y_COL, columns=X_COL, values=Z_COL)
+x, y = table.columns.to_numpy(dtype=float), table.index.to_numpy(dtype=float)
+X, Y = np.meshgrid(x, y)
+Z = table.to_numpy(dtype=float)
+z_lo, z_hi = np.nanmin(Z), np.nanmax(Z)
+z_span, x_span = z_hi - z_lo, x.max() - x.min()
+
+# Orthographic view from elevation 30°, azimuth 45° (world x, y, z → screen u, v)
 ELEV, AZIM = np.radians(30), np.radians(45)
 PROJ = np.array(
-    [
-        [np.cos(AZIM), -np.sin(AZIM), 0.0],
-        [np.sin(AZIM) * np.sin(ELEV), np.cos(AZIM) * np.sin(ELEV), np.cos(ELEV)],
-    ]
+    [[np.cos(AZIM), -np.sin(AZIM), 0.0], [np.sin(AZIM) * np.sin(ELEV), np.cos(AZIM) * np.sin(ELEV), np.cos(ELEV)]]
 )
-z_scale = 0.5 * np.ptp(x) / np.ptp(Z)  # the box is drawn half as tall as it is wide
+z_scale = 0.5 * x_span / z_span  # the box is drawn half as tall as it is wide
 
 # Mesh: one polyline per grid row and per grid column, joined into one series with gaps
 screen = np.stack([X, Y, Z * z_scale], axis=-1) @ PROJ.T
 mesh = []
 for line in [*screen, *screen.transpose(1, 0, 2)]:
-    mesh += [tuple(p) for p in line] + [None]
+    mesh += [tuple(p) if np.isfinite(p).all() else None for p in line] + [None]  # a missing z leaves a gap
 
 # Axes along the front floor edges (X, Y) and up the left corner (Z), just below the surface,
 # so their ticks and numbers stay clear of the mesh
 x0, x1, y0, y1 = x.min(), x.max(), y.min(), y.max()
-z_ticks = np.linspace(Z.min(), Z.max(), 5)
+z_ticks = np.linspace(z_lo, z_hi, 5)
 x_ticks = np.linspace(x0, x1, 5)
 y_ticks = np.linspace(y0, y1, 5)
-z_floor = (Z.min() - 0.25 * np.ptp(Z)) * z_scale
-tick_len = 0.04 * np.ptp(x)
+z_floor = (z_lo - 0.25 * z_span) * z_scale
+tick_len = 0.04 * x_span
 corner_out = np.array([-1.0, 1.0, 0.0]) / np.sqrt(2)  # outward from the left corner, straight left on screen
 
 axis_world = [
     [(x0, y0, z_floor), (x1, y0, z_floor)],
     [(x0, y0, z_floor), (x0, y1, z_floor)],
-    [(x0, y1, z_floor), (x0, y1, Z.max() * z_scale)],
+    [(x0, y1, z_floor), (x0, y1, z_hi * z_scale)],
 ]
 tick_world = (
     [[(t, y0, z_floor), (t, y0 - tick_len, z_floor)] for t in x_ticks]
@@ -79,9 +90,9 @@ tick_labels = (
     + [(np.array((x0, y1, t * z_scale)) + gap * corner_out, f"{t:.1f}") for t in z_ticks]
 )
 name_labels = [
-    (((x0 + x1) / 2, y0 - 2.4 * gap, z_floor), "X"),
-    ((x0 - 2.4 * gap, (y0 + y1) / 2, z_floor), "Y"),
-    ((x0, y1, Z.max() * z_scale + 1.6 * gap), "Z = sin(√(X² + Y²))"),
+    (((x0 + x1) / 2, y0 - 2.4 * gap, z_floor), X_COL),
+    ((x0 - 2.4 * gap, (y0 + y1) / 2, z_floor), Y_COL),
+    ((x0, y1, z_hi * z_scale + 1.6 * gap), Z_COL),
 ]
 
 # Canvas: equal screen units per pixel on both axes so the projection is not stretched.
@@ -92,8 +103,8 @@ title = "wireframe-3d-basic · python · pygal · anyplot.ai"
 view_w, view_h = WIDTH - 2 * MARGIN, HEIGHT - 2 * MARGIN - (SPACING + TITLE_FS)
 anchors = np.array([np.asarray(p, dtype=float) for p, _ in tick_labels + name_labels]) @ PROJ.T
 extent = np.vstack([screen.reshape(-1, 2), anchors])
-pad = np.array([0.9, 0.35]) * np.ptp(x) / 10  # room for the label text around its anchor
-lo, hi = extent.min(axis=0) - pad, extent.max(axis=0) + pad
+pad = np.array([0.9, 0.35]) * x_span / 10  # room for the label text around its anchor
+lo, hi = np.nanmin(extent, axis=0) - pad, np.nanmax(extent, axis=0) + pad
 px_per_unit = min(view_w / (hi[0] - lo[0]), view_h / (hi[1] - lo[1]))
 center = (lo + hi) / 2
 half = np.array([view_w, view_h]) / px_per_unit / 2
@@ -101,7 +112,9 @@ half = np.array([view_w, view_h]) / px_per_unit / 2
 # pygal prints a point's label value_font_size px right of and 4/3 value_font_size px below the point;
 # shift each label point back so the (centered) text sits on its anchor
 shift = np.array([-LABEL_FS, (4 / 3) * LABEL_FS - 0.35 * LABEL_FS]) / px_per_unit
-label_points = [{"value": tuple(a + shift), "label": text} for a, (_, text) in zip(anchors, tick_labels + name_labels)]
+label_points = [
+    {"value": tuple(a + shift), "label": text} for a, (_, text) in zip(anchors, tick_labels + name_labels, strict=True)
+]
 tick_points, name_points = label_points[: len(tick_labels)], label_points[len(tick_labels) :]
 
 custom_style = Style(
@@ -110,6 +123,8 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_SOFT,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=(INK, INK, BRAND, INK_SOFT, INK_SOFT),
     value_colors=(INK, INK, INK, INK, INK),
     opacity=1,

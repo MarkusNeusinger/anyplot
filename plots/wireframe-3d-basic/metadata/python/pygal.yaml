@@ -2,10 +2,9 @@ library: pygal
 language: python
 specification_id: wireframe-3d-basic
 created: '2026-05-06T05:29:17Z'
-updated: '2026-11-08T22:22:32Z'
-generated_by: claude-opus-5-5
-adopted_from: 365ba75e404fcff41bbfe9ad1009cb74471b78d3 (365ba75e404fcff41bbfe9ad1009cb74471b78d3)
-workflow_run: 42526402158
+updated: '2026-12-03T17:16:30Z'
+generated_by: claude-sonnet
+workflow_run: 47159244338
 issue: 1015
 language_version: 3.14.10
 library_version: 3.1.3
@@ -13,36 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - 'Builds a true 3D wireframe in a 2D library: a 20x20 mesh projected from elevation
-    30° / azimuth 45°, drawn as one pygal XY series with None gaps (allow_interruptions=True),
-    so rows and columns meet at the grid points with open cells'
-  - Axes are drawn along the front floor edges and the left vertical corner, below
-    the surface, with outward ticks and world-unit tick numbers (X/Y at -5..5, Z at
-    -1.0..1.0) kept clear of the mesh
-  - Equal screen units per pixel on both axes (px_per_unit from the projected extent),
-    so the projection is not stretched on the 3200x1800 canvas
-  - 'Single brand-green #009E73 mesh at 4 px stroke reads clearly in both themes;
-    axes and ticks use the INK / INK_SOFT tokens, so chrome flips correctly'
-  - 'Clear text hierarchy: bold 52 px axis names over 44 px tick numbers, and the
-    Z axis named with the function itself, Z = sin(√(X² + Y²))'
+  - 'Builds a true 3D wireframe in pygal: a 20x20 mesh projected from elevation 30°
+    / azimuth 45°, drawn as one XY series with None gaps (allow_interruptions=True),
+    rows and columns meeting at the grid points with open cells'
+  - Axes along the front floor edges and the left vertical corner, below the surface,
+    with outward ticks and world-unit tick numbers kept clear of the mesh
+  - Equal screen units per pixel on both axes, so the projection is not stretched
+    on the 3200x1800 canvas
+  - 'Single brand-green #009E73 mesh at 4 px reads clearly in both themes; chrome
+    uses INK / INK_SOFT / INK_MUTED tokens'
+  - 'Clear text hierarchy: bold axis names over tick numbers, Z axis named with the
+    function'
   weaknesses:
   - 'Suggestion: pass world coordinates as each label point''s tooltip (or disable
     tooltips on the label series) so the HTML view does not show projected screen
     coordinates on hover.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white or dark panels.
-      Chrome: bold dark title "wireframe-3d-basic · python · pygal · anyplot.ai" centered at the top (~60 % of the width); thin dark axis lines along the two front floor edges and up the left corner; tick numbers -5, -2.5, 0, 2.5, 5 on X and Y and -1.0..1.0 on Z; bold axis names X, Y and "Z = sin(√(X² + Y²))". All readable, none touches the mesh.
-      Data: a 20x20 wireframe of the sin(r) ripple in brand green #009E73, seen obliquely: raised far corner peak, the crest ring around the centre, the trough sweeping round the front, corners rising again; rows and columns cross at grid points with open cells; lines bunch where the surface turns edge-on (permitted).
+      Background: warm off-white #FAF8F1, no white panels.
+      Chrome: bold dark title "wireframe-3d-basic · python · pygal · anyplot.ai" centered at the top (~60 % of the width); thin dark axis lines along the two front floor edges and up the left corner with outward ticks; tick numbers -5, -2.5, 0, 2.5, 5 on X and Y and -1.0..1.0 on Z; bold axis names X, Y and "Z = sin(√(X² + Y²))". All readable, none touches the mesh.
+      Data: a 20x20 wireframe of the sin(r) ripple in brand green #009E73 seen obliquely: central peak, crest ring, trough sweeping round the front, corners rising again; rows and columns cross at grid points with open cells; lines bunch where the surface turns edge-on (permitted).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, tick numbers and axis names in light ink (#F0EFE8), axis and tick lines in the soft light tone; no dark-on-dark text anywhere.
-      Data: identical #009E73 mesh, same geometry as the light render; only chrome flipped.
+      Chrome: title, tick numbers and axis names in light ink, axis and tick lines in a soft light tone; no dark-on-dark text.
+      Data: identical #009E73 mesh and geometry as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,47 +52,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, ticks 44, axis names 52 bold); readable
-          in both themes
+        comment: Explicit sizes (title 66 px bold, tick numbers 44 px, axis names
+          52 px bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or mesh; mesh line crossings are the permitted
-          see-through overlap
+        comment: Tick numbers and axis names sit outside the mesh; no text collisions;
+          mesh line crossings are permitted (C5)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4 px mesh lines clearly visible on both backgrounds; axes thinner
-          as chrome
+        comment: 4 px brand-green mesh clearly visible on both backgrounds; axes at
+          thinner 2.5 px
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single color, high contrast on both surfaces
+        comment: Single hue, high contrast on both surfaces; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; undistorted projection fills the canvas with
-          balanced margins; nothing cut off
+        comment: Canvas gate passed (3200x1800); equal-aspect projection fills the
+          height, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X, Y and Z named, Z with its function; unitless math domain
+        comment: X, Y and Z = sin(√(X² + Y²)) are reader text for a dimensionless
+          math surface
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Mesh #009E73; backgrounds #FAF8F1 / #1A1A17; theme-correct chrome'
+        comment: 'Mesh #009E73, backgrounds #FAF8F1 / #1A1A17, chrome from INK tokens
+          in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -104,21 +104,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate type hierarchy: bold, larger axis names over tick numbers,
-          function as Z axis name'
+        comment: 'Deliberate type hierarchy: bold 52 px axis names over 44 px ticks,
+          Z axis named with the function itself'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Axes placed along the front floor edges below the surface with outward
-          ticks; axis strokes thinner than the mesh
+        comment: Axes placed on the front floor edges below the surface with outward
+          ticks so no chrome touches the mesh; equal px per unit
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: Surface shown as data; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -128,27 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single wireframe mesh, no filled surface, contours or extra layers
+        comment: 'True wireframe: rows and columns of one mesh, no fill, no extra
+          layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Lines in both directions, consistent color, oblique view at elev
-          30 / azim 45, all three axes labeled and ticked, open mesh at 20x20
+        comment: Both grid directions, single color, oblique view (elev 30 / azim
+          45), all three axes labeled and ticked (C1–C4, C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every vertex at its projected z value; Z ticks align (left corner
-          z=0.70 sits between 0.5 and 1.0)
+        comment: Every vertex projected from its z; ticks -5..5 and -1.0..1.0 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend N/A for a single mesh
+        comment: Mandated title; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -158,20 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ripple shows peaks, crest ring, trough and rising corners — the see-through
-          structure
+        comment: Ripple shows peak, crest ring, trough and rising corners; see-through
+          cells
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: The spec's example function, neutral
+        comment: The spec's example function sin(√(x²+y²)); neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: x, y in -5..5, z in about -1..1 as sin(r) gives on this grid
+        comment: 20x20 grid over -5..5, z in [-1, 1] read off the Z ticks; matches
+          the computation
     code_quality:
       score: 10
       max: 10
@@ -187,7 +188,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic grid, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -199,46 +200,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Projection as a single matrix product; pygal has no 3D, so the hand
-          projection is necessary
+        comment: Projection via one matrix product; nothing a library call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, pygal 3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: XY chart with None-gapped series and allow_interruptions, Style tokens,
-          print_labels with value dicts
+        comment: pygal.XY with Style tokens; default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: pygal's css= inline rules to style per-series label text and stroke
-          widths
+        comment: allow_interruptions with None gaps for the mesh polylines, print_labels
+          for tick text, inline css overrides
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-9afec7eaef
-  rendered_at: '2026-11-08T21:42:05Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-03T17:13:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - manual-ticks
-  - annotations
-  - html-export
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - pivot
   styling:
   - minimal-chrome
+  - publication-ready
