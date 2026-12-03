@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -80,7 +80,8 @@ sns.scatterplot(
     size=POPULATION,
     hue=TIER,
     hue_order=tiers,
-    sizes=(50, 650),
+    sizes=(0, 650),
+    size_norm=(0, df[POPULATION].max()),
     alpha=0.58,
     palette=IMPRINT_PALETTE[: len(tiers)],
     edgecolor=PAGE_BG,
