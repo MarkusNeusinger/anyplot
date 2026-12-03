@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 91/100 | Updated: 2026-11-08
@@ -37,7 +37,7 @@ LEVEL = "Level"  # role: level
 ENERGY = "Energy (eV)"  # role: energy
 LOWER_LEVEL = "Lower level"  # role: extra
 LOWER_ENERGY = "Lower energy (eV)"  # role: extra
-SERIES = "Series"  # role: transitions
+SERIES = "Series"  # role: extra
 LINE = "Line"  # role: extra
 
 # Data: hydrogen emission lines, E(n) = −13.6 / n² eV; replace with e.g. df = pd.read_csv("lines.csv")
@@ -91,11 +91,9 @@ steps.iloc[0] = 0
 drawn["x"] = 1.8 + steps.cumsum()
 level_x_start, level_x_end = 1.0, drawn["x"].max() + 0.4
 
-region_bins = [0, *(upper_nm for _, upper_nm, _ in REGIONS)]
-region_names = [name for name, *_ in REGIONS]
 region_color = {name: color for name, _, color in REGIONS}
 drawn["wavelength"] = HC_EV_NM / (drawn[ENERGY] - drawn[LOWER_ENERGY]).abs()
-drawn["region"] = pd.cut(drawn["wavelength"], region_bins, labels=region_names).astype(str)
+drawn["region"] = drawn["wavelength"].map(lambda nm: next(name for name, upper_nm, _ in REGIONS if nm <= upper_nm))
 drawn["color"] = drawn["region"].map(region_color)
 
 HEAD_W, HEAD_H = 0.09, 0.42  # arrowhead half-width (x units) and length (y units), about 46 x 52 px
