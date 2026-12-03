@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-yield-curve: Yield Curve (Interest Rate Term Structure)
-Library: seaborn 0.13.2 | Python 3.13.16
-Quality: pending | Updated: 2026-10-09
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
