@@ -2,58 +2,52 @@ library: plotly
 language: python
 specification_id: heatmap-correlation
 created: '2025-12-26T10:03:27Z'
-updated: '2026-08-18T17:07:19Z'
+updated: '2026-12-03T06:14:50Z'
 generated_by: claude-sonnet
-workflow_run: 32161426606
+workflow_run: 47047732911
 issue: 1948
-language_version: 3.13.15
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/python/plotly/plot-dark.html
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - Correct diverging Imprint colorscale (imprint_div) centered exactly at zero, with
-    the strict upper triangle masked so each unique variable pair is shown once, satisfying
-    the spec's symmetric-matrix and redundancy-reduction notes
-  - 'Theme-adaptive cell-text contrast is computed correctly: cell_text_color() re-derives
-    the actual interpolated RGB for each cell (accounting for the theme-adaptive midpoint
-    stop) and picks ink vs. off-white text by luminance, so annotations stay legible
-    on both the lightest and most saturated cells in both themes'
-  - 'Genuine data storytelling: outlined rectangles highlight |r| >= 0.7 pairs (Heart
-    Rate/Blood Pressure = 0.83, Sleep Hours/Resting O2 = 0.70) with a theme-adaptive
-    INK stroke, giving the viewer an immediate focal point instead of a flat data
-    dump'
-  - Realistic, domain-plausible healthcare correlation data with meaningful directional
-    relationships (Blood Pressure ~ Heart Rate, Sleep Hours ~ -Stress, Exercise inversely
-    related to Heart Rate/Stress) and a fixed -1..1 colorbar range as required
-  - All font sizes explicitly set (title 18, axis titles 13, tick labels 10, colorbar
-    9-11, cell annotations 11) and both PNG/HTML outputs saved with theme-suffixed
-    filenames per the plotly output contract
+  - Imprint diverging ramp with the theme's page-colored fields midpoint, centered
+    at zero and fixed to -1..1, so sign and strength read from color in both themes
+  - Cell-value ink chosen from the actually interpolated fill color, keeping every
+    2-decimal label legible on page-colored and saturated cells in both renders
+  - Strict upper triangle masked and the identity diagonal kept, with 2 px page-colored
+    cell gaps replacing gridlines
+  - 'Plotly-native interactivity in the HTML: customdata hovertemplate naming the
+    pair, r to 3 decimals and strength/direction, with hoverongaps=False on the masked
+    cells'
+  - Data and column-label blocks separated from the plot code (df and VARIABLES/CORRELATION
+    constants), so the chart takes any square correlation DataFrame
   weaknesses:
-  - Near-zero correlation cells (e.g. r=0.02, -0.03, -0.01) interpolate almost exactly
-    to PAGE_BG, so they render as nearly blank squares distinguishable from the page
-    background only by the thin 2px gap/border — an inherent property of a zero-centered
-    diverging scale on weakly-correlated pairs rather than a bug, but worth a light
-    touch (e.g. a hairline cell border) if a future pass wants to make the full matrix
-    boundary more legible at a glance.
-  - The two small helper functions (hex_to_rgb, cell_text_color) mildly depart from
-    a strict single-script KISS structure — justified here by the theme-adaptive contrast
-    requirement, but worth remembering as a minor CQ-01 deduction.
+  - 'CQ-04 (code): cell_text_color re-implements the colorscale interpolation by hand
+    (lines 29-43) and the data block reassigns BMI and Stress after other columns
+    were derived from them (lines 69 and 74), so the commented ''Sleep ~ -Stress''
+    and ''Exercise ~ -Stress'' relationships never reach the matrix (Sleep/Stress
+    renders -0.03) → sample the fill with plotly.colors.sample_colorscale and generate
+    the independent columns before the dependent ones. Likely cause: hex_to_rgb/cell_text_color
+    helpers and the order of the base[:, k] assignments.'
+  - 'Suggestion: a strong negative pair (e.g. Sleep Hours vs Stress Level around -0.7,
+    as the data comments intend) would show the red pole of the ramp at full strength.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "heatmap-correlation · python · plotly · anyplot.ai" centered at top in dark ink, clearly legible. X-axis title "Health Metrics" below rotated tick labels (45deg: Heart Rate, Blood Pressure, Cholesterol, BMI, Sleep Hours, Exercise (hrs), Stress Level, Resting O2); Y-axis title "Health Metrics" rotated on the left with the same variable names as row labels. Colorbar on the right titled "Pearson r" with ticks at -1, -0.5, 0, 0.5, 1.
-      Data: Lower-triangular 8x8 correlation matrix (strict upper triangle masked/empty). Diagonal cells are all dark blue (r=1.00). Off-diagonal cells range from moderate blue (positive, e.g. 0.83, 0.70, 0.55) through near-white/background (weak, e.g. 0.02, -0.04) to muted red (negative, e.g. -0.54, -0.47, -0.40). Each cell is annotated with its 2-decimal correlation value in a text color that auto-contrasts against that cell's fill. Two cells (Blood Pressure/Heart Rate = 0.83 and Resting O2/Sleep Hours = 0.70) carry a black outlined rectangle to highlight the strongest pairs.
-      Legibility verdict: PASS — all title, axis, tick, and cell-annotation text is clearly readable against the light background; no light-on-light text observed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'heatmap-correlation · python · plotly · anyplot.ai' centered in dark ink; y and x axis titles 'Health Metrics'; tick labels Heart Rate, Blood Pressure, Cholesterol, BMI, Sleep Hours, Exercise (hrs), Stress Level, Resting O2 (x rotated 45 degrees, not truncated) in INK_SOFT; colorbar 'Pearson r' with ticks -1, -0.5, 0, 0.5, 1 on the right. All readable.
+      Data: lower-triangular 8x8 matrix, upper triangle masked; diagonal 1.00 in blue #4467A3; blue cells for positives (0.83, 0.70, 0.55, 0.48, 0.33), muted red for negatives (-0.54, -0.47, -0.40), near-page cells for near-zero pairs; 2 px page-colored gaps; ink outlines on Blood Pressure/Heart Rate 0.83 and Resting O2/Sleep Hours 0.70. Cell values in dark ink on light cells, off-white on saturated cells. No categorical series (continuous imprint_div).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis titles, and tick labels as the light render, now rendered in light ink/gray, clearly legible against the dark background. Colorbar labeling and ticks are also light-colored and readable.
-      Data: Identical cell colors and correlation values to the light render (blue-white-red diverging scale unchanged) — confirming the palette itself does not flip with theme. The two highlighted-pair rectangles now use a light/white stroke instead of black, correctly following the theme-adaptive INK token so the border remains visible against the dark chrome.
-      Legibility verdict: PASS — no dark-on-dark failures found; tick labels, axis titles, colorbar text, and cell annotations are all legible against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, axis titles, tick labels and colorbar in light ink (#F0EFE8 / #B8B7B0); no dark-on-dark text.
+      Data: same values; the diverging ramp uses the dark page-colored midpoint, so weak cells are near-black and saturated cells keep the same red/blue poles; cell values all in off-white and legible; strong-pair outlines flip to light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -64,72 +58,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; title occupies
-          ~60% of width, well within range for the mandated string
+        comment: Every font size set (title 18, axis titles 13, ticks 10, cell values
+          11, colorbar 9-11); all text readable in both themes, cell values switch
+          ink with fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text; rotated x tick labels are cleanly spaced
+        comment: No text collisions; 45-degree x tick labels cleanly spaced; cell
+          values centered in their cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8x8 cells appropriately sized for the canvas; annotations clear
+        comment: 8x8 cells large and clear; colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging scale is CVD-safe; no red-green sole signal
+        comment: Red-blue diverging ramp, CVD-safe, sign also readable from the value
+          labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Heatmap fills ~80% of the square canvas with balanced margins; nothing
-          cut off
+        comment: Square 2400x2400 canvas well used; matrix, colorbar and labels fit
+          with balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles; colorbar labeled with the correct statistical
-          unit (Pearson r)
+        comment: Axis titles 'Health Metrics' and colorbar title 'Pearson r' are reader
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_div used correctly for diverging continuous data; theme-correct
-          backgrounds/chrome in both renders
+        comment: 'imprint_div with the page-colored fields midpoint per theme (#FAF8F1
+          / #1A1A17); backgrounds theme-correct'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom diverging palette plus theme-adaptive contrast logic shows
-          intentional, above-default design
+        comment: 'Beyond baseline: per-cell ink chosen from the actually interpolated
+          fill, so labels stay legible on both the page-colored and saturated cells
+          in both themes'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Grid replaced by subtle cell gaps, no axis lines/spines, generous
-          margins
+        comment: Grid replaced by 2 px page-colored cell gaps (xgap/ygap) that read
+          as a deliberate tiling; no axis lines
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Outlined highlight boxes on |r|>=0.7 pairs create a clear focal point
-          beyond raw data display
+        comment: Ink outlines on the |r| >= 0.7 pairs (0.83, 0.70) give the matrix
+          a focal point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -139,26 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct correlation heatmap
+        comment: Correct correlation matrix heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diverging cmap centered at zero, 2-decimal annotations, symmetric
-          matrix with masked triangle, fixed -1..1 colorbar range — all present
+        comment: Diverging map centered at 0, 2-decimal cell annotations, same names
+          on both axes (rotated, not truncated), masked upper triangle, colorbar fixed
+          -1..1 with midpoint tick; C1, C3, C4, C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y both show all variable names; all unique pairs visible
+        comment: Rows and columns map variables in the same order; zmin/zmax -1..1
+          with readable ticks at -1, -0.5, 0, 0.5, 1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec exactly; colorbar correctly labeled
+        comment: Title matches the mandated format; colorbar titled 'Pearson r'
     data_quality:
       score: 15
       max: 15
@@ -168,31 +168,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows strong/moderate/weak, positive and negative correlations, plus
-          the identity diagonal
+        comment: Strong positive (0.83, 0.70), moderate negative (-0.54, -0.47, -0.40),
+          weak and near-zero pairs plus the identity diagonal
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world healthcare metrics scenario
+        comment: Neutral, plausible health-metrics scenario with real variable names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correlation directions and magnitudes are domain-plausible
+        comment: Values are real np.corrcoef output inside -1..1; magnitudes plausible
+          for the domain
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions for color math, justified by theme-adaptive
-          contrast need
+        comment: Imports -> data -> plot -> save; two short color helpers above their
+          first use cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,38 +205,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only numpy, plotly.graph_objects, os used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Hand-written colorscale interpolation (lines 29-43) that plotly.colors.sample_colorscale
+          computes, and data columns reassigned after use (lines 69 and 74) so the
+          commented Sleep~-Stress relationship never appears (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current API
+        comment: write_image plot-{THEME}.png (600x600 at scale 4 = 2400x2400) and
+          write_html plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert go.Heatmap usage: colorbar config, tickvals/ticktext, xgap/ygap,
-          custom hovertemplate with customdata'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: add_shape overlay for data-driven highlight boxes is a genuinely
-          plotly-specific technique
+        comment: 'Idiomatic go.Heatmap: zmin/zmax, xgap/ygap, configured colorbar,
+          tickvals/ticktext, autorange reversed'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Plotly-specific hovertemplate with customdata strength/direction
+          text and hoverongaps=False for the masked triangle in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T06:11:04Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,10 +252,9 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - correlation-matrix
   styling:
   - custom-colormap
   - edge-highlighting
-  - grid-styling
