@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -18,7 +18,7 @@ if Path(__file__).name == "bokeh.py":
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, LegendItem, LinearColorMapper
+from bokeh.models import ColorBar, ColumnDataSource, LinearColorMapper
 from bokeh.plotting import figure
 from scipy.optimize import minimize
 from selenium import webdriver
@@ -184,12 +184,17 @@ key_portfolios = [
     (min_var_row, 70, "star", IMPRINT_PALETTE[3], "Minimum variance"),
     (max_sharpe_row, 60, "diamond", IMPRINT_PALETTE[1], f"Maximum Sharpe ({max_sharpe:.2f})"),
 ]
-legend_keys = []
 for row, size, marker, color, label in key_portfolios:
-    p.scatter([row[RISK]], [row[RETURN]], size=size, marker=marker, color=color, line_color=INK, line_width=3)
-    # Legend twin at a size that fits the legend key; the larger marker above covers it on the plot
-    key = p.scatter([row[RISK]], [row[RETURN]], size=30, marker=marker, color=color, line_color=INK, line_width=2)
-    legend_keys.append(LegendItem(label=label, renderers=[key]))
+    p.scatter(
+        [row[RISK]],
+        [row[RETURN]],
+        size=size,
+        marker=marker,
+        color=color,
+        line_color=INK,
+        line_width=3,
+        legend_label=label,
+    )
 
 # Style
 title_pt = round(50 * min(1.0, 67 / len(p.title.text)))
@@ -216,15 +221,14 @@ p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = INK_SOFT
 
-p.legend.items.extend(legend_keys)
 p.legend.location = "bottom_right"
-p.legend.label_text_font_size = "30pt"
+p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.95
 p.legend.border_line_color = INK_SOFT
-p.legend.glyph_height = 40
-p.legend.glyph_width = 50
+p.legend.glyph_height = 80  # bokeh draws a scatter key at ~0.4 of the glyph box
+p.legend.glyph_width = 80
 p.legend.spacing = 10
 p.legend.padding = 18
 
@@ -233,7 +237,7 @@ color_bar = ColorBar(
     title="Sharpe ratio",
     title_text_font_size="34pt",
     title_text_color=INK,
-    major_label_text_font_size="30pt",
+    major_label_text_font_size="34pt",
     major_label_text_color=INK_SOFT,
     label_standoff=15,
     width=50,
