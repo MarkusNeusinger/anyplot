@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 count-basic: Basic Count Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -53,7 +53,7 @@ fig = go.Figure(
     go.Bar(
         x=sorted_categories,
         y=sorted_counts,
-        marker=dict(color=BRAND, opacity=0.9, line=dict(color=INK_SOFT, width=1.5)),
+        marker=dict(color=BRAND, line=dict(color=INK_SOFT, width=1.5)),
         text=bar_labels,
         textposition="outside",
         textfont=dict(size=14, color=INK),
@@ -89,7 +89,7 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     bargap=0.3,
     showlegend=False,  # single series — a legend would be redundant chrome
-    margin=dict(l=90, r=50, t=100, b=90),
+    margin=dict(l=90, r=50, t=65, b=90),
 )
 
 # Save as PNG — hard target 3200 x 1800 (landscape)
