@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-22
@@ -31,19 +31,15 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SEPAL_LENGTH = "Sepal length (cm)"  # role: features
-SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
-PETAL_LENGTH = "Petal length (cm)"  # role: extra
-PETAL_WIDTH = "Petal width (cm)"  # role: extra
+FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 SPECIES = "Species"  # role: labels
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 iris = load_iris()
-df = pd.DataFrame(iris.data, columns=[SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH])
+df = pd.DataFrame(iris.data, columns=FEATURES)
 df[SPECIES] = iris.target_names[iris.target]
 
 # Plot: reads only df and the constants above
-FEATURES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
 clean = df.dropna(subset=FEATURES)
 X_scaled = StandardScaler().fit_transform(clean[FEATURES])
 pca = PCA(n_components=2)
@@ -128,6 +124,11 @@ p.legend.title_text_font_size = "30pt"
 p.legend.title_text_color = INK
 p.legend.label_text_font_size = "30pt"
 p.legend.label_text_color = INK_SOFT
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
 p.legend.location = "top_left"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.9
@@ -168,8 +169,6 @@ for name, (x_end, y_end), text_y in zip(FEATURES, loadings_scaled, label_y, stri
             text_font_size="30pt",
             text_font_style="bold",
             text_color=INK,
-            background_fill_color=PAGE_BG,
-            background_fill_alpha=0.75,
             text_align="left" if direction[0] >= 0 else "right",
         )
     )
@@ -195,6 +194,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
