@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: line-multi
 created: '2025-12-24T21:28:57Z'
-updated: '2026-12-02T23:56:25Z'
+updated: '2026-12-03T00:02:24Z'
 generated_by: claude-sonnet
-workflow_run: 46998244402
+workflow_run: 46999215465
 issue: 1825
 language_version: 3.14.10
 library_version: 3.11.2
@@ -17,32 +17,28 @@ review:
   strengths:
   - 'Imprint positions 1-3 in canonical order (#009E73, #C475FD, #4467A3), identical
     across light and dark renders'
-  - Triple encoding (color + line style + marker) keeps the three series distinct
-    without relying on hue
-  - patheffects.withStroke halo in the page color separates markers and lines where
-    series cross
+  - Color, line style and marker shape together keep the three series distinct without
+    relying on hue alone
+  - patheffects.withStroke halo in the page color separates lines and markers where
+    the series cross
   - 'Theme-adaptive chrome correct in both renders: warm backgrounds, readable title,
-    labels, ticks, legend frame'
-  - Plot reads only df through column constants and loops over PRODUCTS with all eight
-    Imprint positions listed
+    labels, ticks, legend and callout'
+  - Series named as real product lines (Laptops, Washing Machines, Cloud Suite) in
+    a legend whose glyphs match each line
   weaknesses:
-  - 'DQ-02 (both): the series are labelled ''Product A (Electronics)'', ''Product
-    B (Appliances)'', ''Product C (Software)'', where the ''Product A/B/C'' prefix
-    reads as a placeholder → name the product lines themselves (e.g. ''Laptops'',
-    ''Washing Machines'', ''Cloud Suite''). Likely cause: the PRODUCTS label list.'
-  - 'Suggestion: a direct end-of-line label per series could replace the legend lookup
-    for a 3-series chart.'
+  - 'Suggestion: direct end-of-line labels per series could replace the legend lookup
+    for a three-series chart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'line-multi · python · matplotlib · anyplot.ai' dark and centered (~45% width); axis titles 'Month' and 'Sales ($ thousands)' dark; month and value tick labels in soft gray; subtle y-only grid; legend upper-left in a cream frame; '$107K' callout box with arrow at the December peak. All readable.
-      Data: three lines - Product A solid #009E73 with circles (51 -> 107), Product B dashed #C475FD with squares (81, dip to ~56, recover to ~79), Product C dash-dot #4467A3 with triangles (28 -> 69); first series is #009E73; page-colored halo outlines on lines and markers.
+      Chrome: title 'line-multi · python · matplotlib · anyplot.ai' in dark ink, centered; axis titles 'Month' and 'Sales ($ thousands)' dark; month and value tick labels in soft gray; subtle y-only grid; legend upper-left in a cream frame; '$107K' callout box with arrow at the December peak. All readable.
+      Data: three lines - Laptops solid #009E73 with circles (51 -> 107), Washing Machines dashed #C475FD with squares (81, dip to ~56, recovery to ~79), Cloud Suite dash-dot #4467A3 with triangles (28 -> 69); first series is #009E73; page-colored halos around lines and markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, tick labels light gray, faint grid, legend and callout boxes in dark elevated fill with light text and border; no dark-on-dark text.
-      Data: the three line colors are identical to the light render; halos now near-black.
+      Chrome: title and axis titles in light ink, tick labels light gray, faint grid, legend and callout in a dark elevated fill with light text and border; no dark-on-dark text.
+      Data: the three line colors are identical to the light render; halos are now near-black.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,28 +57,27 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits above the data in the upper-left,
-          callout clear of lines
+        comment: No text collisions; legend in the empty upper-left, callout clear
+          of the lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines 3 pt with 9 pt markers suit 12 sparse points per series; legend
-          glyphs match line color, style and marker in both themes
+        comment: 3 pt lines with 9 pt markers suit 12 sparse points per series; legend
+          glyphs match color, style and marker in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color plus line style plus marker shape distinguish the three series
+        comment: Color plus line style plus marker shape separate the three series
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the 3200x1800 canvas with balanced margins; nothing
-          cut off
+        comment: 3200x1800 canvas well used, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,7 +90,7 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-3 in canonical order, identical in both renders;
-          #FAF8F1/#1A1A17 backgrounds, theme-correct chrome'
+          #FAF8F1/#1A1A17 backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -111,15 +106,15 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the baseline: page-colored patheffects halo outlines separate
-          markers and lines at crossings, tick marks removed (length=0)'
+        comment: 'Beyond the baseline: page-colored patheffects halo separates lines
+          and markers where series cross; tick marks removed (length=0)'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the peak callout is an unrequested annotation and
-          earns no credit
+        comment: Data displayed; a generic max-value callout, no hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -129,20 +124,20 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-line comparison on shared axes
+        comment: Multi-line comparison on one shared pair of axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, varied line styles and markers all present
-          (C1-C5 met)
+        comment: Distinct colors, legend, varied line styles and markers present;
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on x in order, sales on y, auto limits fitted to the data,
+        comment: Months in order on x, sales on y, auto limits fitted to the data,
           readable ticks
       - id: SC-04
         name: Title & Legend
@@ -151,7 +146,7 @@ review:
         passed: true
         comment: Exact mandated title; legend names every series with matching glyphs
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -159,22 +154,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Three distinct shapes: steady growth, dip-and-recover, exponential
-          launch; lines cross'
+        comment: Steady growth, dip-and-recover and exponential launch shapes; lines
+          cross
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible monthly product sales, but series named 'Product A/B/C'
-          read as placeholders (defect line)
+        passed: true
+        comment: 'Plausible monthly sales of three named product lines: Laptops, Washing
+          Machines, Cloud Suite'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: values 28-107 $K plausible for monthly product-line sales;
-          Dec peak callout $107K matches the axis'
+          the $107K callout matches the December peak on the axis'
     code_quality:
       score: 10
       max: 10
@@ -208,9 +203,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png with the current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -218,18 +213,18 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes-level API, ax.plot with per-series color/linestyle/marker kwargs,
-          annotate with bbox/arrowprops, legend frame styling via get_frame()
+        comment: 'Axes-level API: ax.plot with per-series color/linestyle/marker kwargs,
+          ax.annotate with bbox and arrowprops, legend frame styled via get_frame()'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: patheffects.withStroke halo outlines, a matplotlib-specific technique
+        passed: false
+        comment: patheffects.withStroke halo, a matplotlib-specific technique
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T23:53:21Z'
+  rendered_at: '2026-12-02T23:59:44Z'
 impl_tags:
   dependencies: []
   techniques:

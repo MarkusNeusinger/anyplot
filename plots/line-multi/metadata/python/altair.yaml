@@ -2,56 +2,55 @@ library: altair
 language: python
 specification_id: line-multi
 created: '2025-12-24T21:30:29Z'
-updated: '2026-08-05T07:44:09Z'
+updated: '2026-12-03T00:04:21Z'
 generated_by: claude-sonnet
-workflow_run: 30984917449
+workflow_run: 46999187739
 issue: 1825
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/altair/plot-dark.html
-quality_score: 94
+quality_score: 85
 review:
   strengths:
-  - 'Effective visual hierarchy: the Electronics (hero) series is emphasized via conditional
-    strokeWidth (3.4 vs 1.8) and opacity (1.0 vs 0.7), plus a direct end-of-line value
-    label — creates a clear focal point without external annotation tools'
-  - 'Correct Imprint palette in canonical order (#009E73, #C475FD, #4467A3, #BD8233),
-    first series is the mandated brand green, identical data colors across both theme
-    renders'
-  - 'Theme-adaptive chrome is fully correct in both renders: warm off-white/near-black
-    backgrounds, readable ink-soft axis/tick colors, subtle y-axis-only grid with
-    x-axis grid disabled'
-  - Idiomatic altair layered composition (lines + hero_points + hero_label combined
-    via '+') with alt.condition() for data-driven conditional encoding
-  - 'Both attempt-1 weaknesses are now fixed: the ''182k'' label no longer overlaps
-    the hero marker, and the rectangular view-stroke border around the plot area is
-    removed (stroke=None)'
+  - 'Data-driven focal series: the line that ends highest is picked in code and drawn
+    with alt.condition on a datum predicate (3.4 px, full opacity) against thinner
+    0.7-opacity lines, a clear hierarchy built from one shared encoding'
+  - 'Imprint palette in canonical order with Electronics on #009E73, identical data
+    colors in both renders and fully theme-correct chrome'
+  - Idiomatic Altair layering (lines + hero_points + hero_label) reusing one base
+    encoding, with tooltips and an interactive() HTML export
+  - Four series with clearly different levels and shapes make levels, trends and divergences
+    easy to compare on one shared axis pair
   weaknesses:
-  - Title omits the required {language} token — should read "line-multi · python ·
-    altair · anyplot.ai" per prompts/plot-generator.md's mandated format, not "line-multi
-    · altair · anyplot.ai"
-  - Hero series still places a marker at every one of its 24 monthly points rather
-    than just the labeled endpoint — busier than needed next to the plain lines for
-    the other three series; consider marking only the final point if the goal is purely
-    the end-label callout
+  - 'VQ-02 (both): the legend has no inner padding - the ''Product Line'' title touches
+    the frame''s top and left edges, the swatches sit on the left edge and ''Electronics''
+    runs into the right edge → 6-10 px of padding inside the frame (+6 to +10 px).
+    Likely cause: alt.Legend sets fillColor and strokeColor but no padding.'
+  - 'VQ-03 (dark): the de-emphasized Clothing line (#4467A3 at opacity 0.7) sinks
+    toward the #1A1A17 surface and reads visibly darker than its full-opacity legend
+    swatch → keep non-focal lines at opacity 0.85 or above so each line matches its
+    swatch. Likely cause: alt.condition(is_hero, alt.value(1.0), alt.value(0.7)) for
+    opacity.'
+  - 'Suggestion: markers on every one of the 24 hero points could be thinned to the
+    last point if the end label is the intended focus.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "line-multi · altair · anyplot.ai" centered at top in bold dark ink. X-axis "Month" (Feb 2023 - Dec 2024, monthly ticks), Y-axis "Sales (thousands USD)" (0-200). Tick labels and axis titles rendered in soft dark ink, clearly legible. Subtle horizontal-only gridlines. Bordered legend "Product Line" box on the right with 4 color swatches (Electronics/Furniture/Clothing/Books) on an elevated off-white fill.
-      Data: Four lines — Electronics (brand green #009E73, thick/bold, full opacity, circular markers at every point, direct "182k" end-value label positioned cleanly above the final marker with no overlap), Furniture (lavender), Clothing (blue), Books (ochre), all thinner and semi-transparent, unmarked by design. First series confirmed as #009E73.
-      Legibility verdict: PASS — all text (title, axes, ticks, legend, end-label) reads clearly against the light background; no light-on-light issues; the attempt-1 label/marker overlap defect is fixed (verified via pixel crop).
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: centered bold title 'line-multi · python · altair · anyplot.ai' in dark ink; x-axis 'Month' with ticks Feb 2023 - Oct 2024; y-axis 'Sales (thousands USD)' 0-200; soft-ink tick labels; subtle horizontal grid only; framed legend 'Product Line' on the right on an elevated off-white fill. All text readable; the legend has no inner padding, so its title, swatches and 'Electronics' touch the frame.
+      Data: four lines - Electronics in #009E73, bold with filled markers at all 24 months and a bold '182k' end value above the last point; Furniture (#C475FD), Clothing (#4467A3) and Books (#BD8233) thinner at 0.7 opacity. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, now in light ink. Axis labels and ticks rendered in light soft-ink, clearly legible against the dark background — no dark-on-dark failures observed. Gridlines subtle and still visible. Legend box now uses a dark elevated fill (#242420) with light text, fully readable.
-      Data: Same four line colors as light render — Electronics is still #009E73, Furniture/Clothing/Books unchanged — confirming data colors are identical across themes; only chrome (background, text, legend fill) flipped.
-      Legibility verdict: PASS — no dark-on-dark issues; "182k" label clears the marker identically to the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: same title and axis titles in light ink, tick labels in light soft ink, subtle dark-grey grid, legend on a #242420 fill with light text. No dark-on-dark text. Same legend padding collision as the light render.
+      Data: categorical colors identical to the light render; brand green stands out clearly. The 0.7-opacity Clothing blue reads noticeably darker than its legend swatch against the dark surface but stays traceable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -59,82 +58,83 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (labelFontSize=10, titleFontSize=12/16);
-          fully readable in both themes; prior end-label/marker overlap that partially
-          obscured text is fixed.
+        comment: Font sizes set explicitly (title 16, axis titles 12, ticks and legend
+          10, end label 11 bold); every text element reads clearly in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 'Fixed from attempt 1: ''182k'' callout now uses align=''center'',
-          dy=-16 and clears the Electronics marker dot cleanly in both renders (verified
-          via pixel crop).'
+        passed: false
+        comment: 'The legend has no inner padding: the ''Product Line'' title touches
+          the frame''s top and left edges, the swatches touch the left edge and ''Electronics''
+          runs into the right edge (defect line).'
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Hero series markers (size=70) clearly visible; other three lines
-          clean and unmarked by design. Still slightly busy with a marker at every
-          one of the 24 hero points, not addressed this round.
+        passed: false
+        comment: In the dark render the de-emphasized Clothing line (#4467A3 at 0.7
+          opacity) sinks toward the background and no longer matches its full-opacity
+          legend swatch (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated, CVD-safe hues; no red-green reliance.
+        comment: Green, lavender, blue and ochre are well separated in hue and lightness;
+          no red-green pair carries meaning.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 target hit, no canvas gate failure, balanced margins,
-          legend adjacent to plot.
+        comment: Chart fills the 3200x1800 canvas with even margins; title, axes and
+          legend all fit.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units ('Sales (thousands USD)'); X-axis 'Month' self-evident
-          for a temporal axis.
+        comment: '''Month'' for the temporal axis and ''Sales (thousands USD)'' with
+          units on the value axis.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order, first series #009E73, backgrounds
-          correct, chrome theme-correct in both renders.'
+        comment: 'Imprint palette in canonical order with Electronics on #009E73;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across renders, only
+          chrome flips.'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Deliberate hero-series emphasis via conditional stroke/opacity, styled
-          legend swatches, calibrated grid opacity — above library defaults, not quite
-          publication-tier.
+        comment: 'Raised one above the default: a deliberate typographic and weight
+          hierarchy - the leading series at 3.4 px full opacity against 1.8 px at
+          0.7 opacity, and a bold end value in the series'' own green.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: 'Fixed from attempt 1: configure_view(stroke=None) removes the rectangular
-          view-stroke border; x-grid removed, y-grid softened (verified via pixel
-          crop: only y-axis domain line remains).'
+        comment: 'Style-guide baseline: x-grid off, y-grid at 0.15 opacity, view stroke
+          removed; the legend box has no inner padding, so nothing beyond the baseline
+          is earned.'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Hero-series emphasis (bold stroke, full opacity, markers, direct
-          end-value label) immediately draws the eye to Electronics as the leading
-          product line.
+        comment: 'Raised two: the implementation itself picks the series that ends
+          highest as the focal line (computed, not hard-coded) and gives it weight,
+          markers and an end value, guiding the eye to the leader.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,27 +142,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-line comparison plot.
+        comment: Correct multi-line comparison chart; line-multi is not a -basic variant.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors per line, clear legend identifying each series; line-style
-          variation was only 'consider'-level optional in the spec.
+        comment: Distinct colors per line and a legend naming every series (Notes);
+          C1-C5 all shown; line-style variation and markers are optional ('consider').
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Month (temporal), Y=Sales; all data visible within axis bounds.
+        comment: Month on x (temporal), sales on y from zero to 200; all 96 values
+          drawn at their data positions in x order.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Legend labels correct, but title omits the mandated {language} token
-          — should read 'line-multi · python · altair · anyplot.ai' per prompts/plot-generator.md.
+        passed: true
+        comment: Title 'line-multi · python · altair · anyplot.ai' in the mandated
+          format; legend 'Product Line' names every series.
     data_quality:
       score: 15
       max: 15
@@ -172,23 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four genuinely distinct trend shapes (steady climb w/ noise, cyclical
-          dip/rise, sinusoidal seasonality, gradual climb), not parallel/near-identical
-          lines.
+        comment: Four series with different levels, volatility and shapes (steady
+          climb, cyclical dip and recovery, flat drift, slow rise) show levels, trends
+          and divergences.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral, comprehensible business scenario: monthly sales across
-          4 retail product categories.'
+        comment: 'Monthly sales of four retail product lines: neutral, plausible business
+          scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sales magnitudes (40k-200k) and relative category ordering are plausible
-          for a retail sales context.
+        comment: Sales between about 40k and 195k per month for product lines over
+          24 months are plausible; no Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -198,67 +199,71 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports -> data -> chart -> canvas-pad -> save, no
-          functions/classes.'
+        comment: 'Flat notebook order: constants, Data block, Plot block, Save; no
+          functions or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random draws.
+        comment: np.random.seed(42) before every draw.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image all used (PIL required for the
-          mandatory canvas-pad step).
+        comment: os, altair, numpy, pandas and PIL.Image are all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a layered, conditionally-styled chart;
-          no fake UI or over-engineering.
+        comment: Proportionate complexity; no fake UI, no hand-written algorithm a
+          call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png via vl-convert and plot-{THEME}.html; current
-          altair 6.x API.
+          Altair 6 API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of alt.Chart layering ('+'), alt.condition(), alt.Scale/Axis/Legend
-          configuration objects, transform_filter — high-level, recommended altair
-          patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Vega-Lite's declarative conditional encoding (alt.condition on a
-          datum predicate) driving strokeWidth/opacity together is genuinely distinctive
-          to altair's grammar.
+        comment: 'Raised one: idiomatic layered composition with +, a shared base
+          encoding reused for lines and points, transform_filter for the hero subset,
+          alt.Scale/Axis/Legend objects.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'Raised one: Vega-Lite''s alt.condition on a datum predicate drives
+          strokeWidth and opacity together; interactive() HTML with tooltips.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-03T00:00:37Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - wide-to-long
   dataprep:
-  - cumulative-sum
   - time-series
+  - cumulative-sum
   styling:
   - alpha-blending
   - grid-styling
