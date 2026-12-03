@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-08-11
@@ -7,6 +7,7 @@ Quality: 88/100 | Updated: 2026-08-11
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 from scipy import stats
@@ -19,15 +20,23 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette
-BRAND = "#009E73"  # First series
-ACCENT = "#C475FD"  # Second series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
+# Columns: set these to your table's column names
+SUNLIGHT = "Sunlight Exposure (hours)"  # role: x
+GROWTH = "Plant Growth (cm)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("growth.csv")
 np.random.seed(42)
 n_points = 80
-x = np.linspace(2, 14, n_points)
-y_true = -2.5 * x**2 + 45 * x - 80
-y = y_true + np.random.randn(n_points) * 12
+x_sample = np.linspace(2, 14, n_points)
+y_sample = -2.5 * x_sample**2 + 45 * x_sample - 80 + np.random.randn(n_points) * 12
+df = pd.DataFrame({SUNLIGHT: x_sample, GROWTH: y_sample})
+
+# Plot
+observed = df.dropna(subset=[SUNLIGHT, GROWTH])  # a missing value can't be fitted or drawn
+x = observed[SUNLIGHT].to_numpy()
+y = observed[GROWTH].to_numpy()
 
 # Fit polynomial (degree 2), with covariance for the confidence band below
 coeffs, cov = np.polyfit(x, y, 2, cov=True)
@@ -81,9 +90,11 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(INK_MUTED, PAGE_BG, BRAND, ACCENT),
+    colors=(INK_MUTED, PAGE_BG, IMPRINT_PALETTE[0], IMPRINT_PALETTE[1]),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=40,
     stroke_width=2.5,
@@ -97,8 +108,8 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title=title,
-    x_title="Sunlight Exposure (hours)",
-    y_title="Plant Growth (cm)",
+    x_title=SUNLIGHT,
+    y_title=GROWTH,
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=3,
@@ -120,8 +131,9 @@ chart = pygal.XY(
     css=(
         "file://style.css",
         "file://graph.css",
-        "inline:.serie-0 .reactive { fill-opacity: 0.25 !important; stroke-width: 1.5 !important; stroke-opacity: 0.4 !important; }"
-        " .serie-1 .reactive { fill-opacity: 1 !important; stroke-width: 0 !important; }",
+        "inline:.serie-0 .reactive { fill-opacity: 0.25 !important; stroke-width: 1.5 !important; }",
+        "inline:.serie-0 .reactive { stroke-opacity: 0.4 !important; }",
+        "inline:.serie-1 .reactive { fill-opacity: 1 !important; stroke-width: 0 !important; }",
     ),
 )
 
