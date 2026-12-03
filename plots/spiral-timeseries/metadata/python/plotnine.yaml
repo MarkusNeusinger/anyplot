@@ -2,143 +2,128 @@ library: plotnine
 language: python
 specification_id: spiral-timeseries
 created: '2026-05-07T15:37:23Z'
-updated: '2026-08-18T00:33:15Z'
+updated: '2026-12-03T03:55:15Z'
 generated_by: claude-sonnet
-workflow_run: 32040035622
+workflow_run: 47030637335
 issue: 5243
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - 'Correct Archimedean spiral geometry: earliest data sits at the center, radius
-    grows linearly with elapsed time, and the angle wraps once per year — exactly
-    matching the spec''s ''expand outward from center'' and ''one revolution per cycle
-    period'' requirements.'
-  - Deliberate radial grid lines at month boundaries with outward month labels for
-    orientation, plus explicitly positioned year labels marking the start of each
-    revolution (nudged into the gap between rings to avoid overlapping the spiral).
-  - 'Correct Imprint diverging colormap (imprint_div: matte-red ↔ theme-adaptive neutral
-    ↔ blue) mapped to temperature, matching the hot→red / cold→blue domain convention
-    called out in the style guide.'
-  - 'Clean minimal chrome: axis ticks/lines/text fully removed, symmetric plot bounds
-    keep the spiral centered rather than drifting toward the year-label side, legend
-    cleanly separated to the right.'
-  - 'Both renders are fully theme-compliant: correct page backgrounds, correct ink
-    tokens for all text, identical data colors (red/blue hues) across light and dark.'
+  - 'Correct Archimedean spiral: Jan 1 at 12 o''clock, radius grows linearly with
+    elapsed time, one revolution per calendar year with leap years normalised through
+    day_of_year / days_in_year, so seasons line up along radii.'
+  - 'Uses the imprint_div marks ramp with the theme''s grey midpoint (#6B6A63 light,
+    #686762 dark), so every day stays visible against both pages while cold reads
+    blue and hot reads red.'
+  - Year labels sit in the gaps between revolutions just left of the Jan grid line,
+    clear of the path; the radial month grid starts at an inner hole and stays translucent
+    behind the spiral.
+  - 'Theme-adaptive chrome throughout: title, month and year labels, color bar box
+    and grid all follow the ink tokens; both renders are readable.'
   weaknesses:
-  - 'The diverging color scale''s midpoint (~13°C) is set to the exact page-background
-    color (mid=PAGE_BG). Spiral segments whose temperature is near that midpoint —
-    visible around the Apr and Oct radial grid lines in BOTH renders — nearly disappear
-    into the canvas background, effectively hiding that data. Fix: blend the midpoint
-    partway toward INK_SOFT instead of using the raw page background, or add a thin
-    ink-colored stroke to geom_path so the line silhouette stays visible even when
-    the fill color matches the background.'
-  - Month labels (geom_text size=3.2) and year labels (size=2.8) are legible at full
-    2400×2400 resolution but become hard to read once scaled to the ~400px mobile
-    thumbnail. Consider bumping both sizes by ~20-30% for better mobile legibility.
-  - 'Library Mastery is generic: the spiral construction (trig-computed x/y fed into
-    geom_path/geom_segment) would look and behave identically in ggplot2 (R) or another
-    grammar-of-graphics library — no plotnine-distinctive capability is leveraged.'
+  - 'Suggestion: the slow warming trend could be made easier to read, e.g. by noting
+    it in the legend title or a subtitle.'
+  - 'Suggestion: the color bar box could drop its INK_SOFT outline (legend_background
+    color=''none'') to match the library prompt''s frameless legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "spiral-timeseries · python · plotnine · anyplot.ai" in dark ink, top-left, ~66% of canvas width, no overflow or clipping. Month labels (Jan-Dec) in soft ink around the outer perimeter, year labels (2019-2023) in muted ink placed inside each ring near its Jan-1 start. Legend box "Temp (°C)" with colorbar (red/white/blue) and tick labels 0/10/20/30 to the right, clearly separated from the spiral. All chrome text is dark-on-cream and readable.
-      Data: Five concentric spiral revolutions (2019-2023) built from daily temperature, colored via the Imprint diverging colormap — cold winters render blue near the top (Jan), hot summers render red at the bottom (Jul), consistent with the mandated hot=red/cold=blue convention; radial grid lines mark month boundaries.
-      Legibility verdict: PASS overall, with one caveat — the ring segments whose temperature is near the diverging scale's ~13°C midpoint (around the Apr and Oct grid lines) fade almost completely into the cream background because the midpoint color is set to the exact page background color. This is a data-visibility gap, not a text-legibility failure.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title 'spiral-timeseries · python · plotnine · anyplot.ai' in dark ink at top left (~75% width, no clipping). Month labels Jan-Dec in soft ink around the rim at month-boundary grid lines, now at a size close to the legend text; year labels 2019-2023 in muted ink inside the gaps between revolutions left of the Jan line. Color bar box 'Temp (°C)' with ticks 0/10/20/30 on an elevated off-white fill, right side. All text dark on light and readable.
+      Data: Five-revolution Archimedean spiral of daily temperature, 2019 at the center, expanding outward to Dec 2023 just left of the top. Continuous diverging ramp from blue #4467A3 (cold, Jan at top) through grey #6B6A63 to red #AE3030 (hot, Jul at bottom); no categorical series. Translucent radial month grid behind the path.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, now in light ink, fully readable against the dark background. Month and year labels render in light gray tones, clearly legible — no dark-on-dark failures observed. Legend box uses the dark elevated background (#242420-ish) with light text and border, readable.
-      Data: Colors are identical to the light render (same red/blue hues at the same temperature values) — only the chrome (background, text, grid, legend box) flipped, confirming theme-adaptive design.
-      Legibility verdict: PASS for all chrome text. Same caveat as the light render — the near-midpoint-temperature ring segments (Apr/Oct) blend into the near-black background because the diverging colormap's midpoint equals the page background color.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title in light ink, month and year labels in light grey, color bar box on #242420 with a light border and light text; no dark-on-dark text.
+      Data: Same spiral and same blue/red poles; the diverging midpoint uses the dark marks stop #686762 so near-mean segments stay visible. Grid lines subtle grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Explicit sizes set for title/labels/legend, readable at full 2400x2400
-          resolution in both themes; month/year labels get hard to read once scaled
-          to ~400px mobile thumbnail.
+        comment: 'All text readable in both themes: title 13 pt, month labels around
+          the rim and year labels at the revolution starts now sit close to the legend
+          text size.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap; year labels are deliberately nudged inward/right to clear
-          the spiral and the Jan grid line.
+        comment: No text collides with the spiral, grid or other text; year labels
+          sit in the gaps between revolutions left of the Jan grid line.
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Most of the spiral is clearly visible, but ring segments near the
-          diverging colormap's ~13°C midpoint (around Apr/Oct) nearly vanish into
-          the page background in both renders.
+        comment: Path at size 1.3 clearly visible along all five revolutions in both
+          renders; the grey diverging midpoint keeps near-mean days visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging Imprint pair is CVD-safe; no red-green reliance.
+        comment: Blue/red diverging pair is CVD-safe; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Spiral fills a large, balanced share of the square canvas; legend
-          sits near the plot, nothing cut off.
+        comment: Square 2400x2400 canvas; spiral centered and large, color bar clear
+          to the right, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar labeled 'Temp (°C)' with units; radial position is self-explained
-          via month/year labels since a spiral has no conventional x/y axes.
+        comment: No x/y axes on a spiral; color bar titled 'Temp (°C)' with unit;
+          months and years labeled.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_div usage (red↔theme-adaptive neutral↔blue) matching
-          hot/cold convention; both renders theme-correct chrome; data colors identical
-          across themes.
+        comment: 'imprint_div marks ramp #4467A3 / #6B6A63 (light) or #686762 (dark)
+          / #AE3030 with red on the hot side; backgrounds #FAF8F1 and #1A1A17; chrome
+          theme-correct.'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful custom diverging palette, deliberate radial grid and label
-          placement, polished typography — clearly above library defaults.
+        comment: The style-guide baseline (theme tokens, Imprint ramp, removed axis
+          chrome), nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Axis chrome fully removed, generous whitespace, subtle legend framing;
-          the background-camouflage issue and modest text sizing keep it just short
-          of perfect.
+        comment: 'Beyond baseline: radial grid begins at an inner hole radius and
+          stays translucent behind the path; year labels placed in the gaps between
+          revolutions next to the Jan line.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spiral aligns seasons across years and color encodes magnitude, letting
-          the viewer spot seasonal peaks and outward year-over-year warming at a glance;
-          no explicit annotation calls out the trend.
+        passed: false
+        comment: Data displayed as the spec asks; no hierarchy or focal point chosen
+          beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -148,53 +133,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Archimedean spiral time series.
+        comment: Archimedean spiral time series, one revolution per year.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Radial grid at month boundaries, cycle-start (year) labels, value-by-color
-          encoding, colorbar, and center-outward expansion are all present.
+        comment: 'All Notes present: one revolution per cycle, color encodes value,
+          radial month grid labeled at the rim, year labels at cycle starts, earliest
+          data at center, Archimedean spacing, color bar; all A-good-version bullets
+          met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius = elapsed time, angle = position within cycle, color = temperature
-          — all correct.
+        comment: Angle = phase within year (leap years normalised), radius = elapsed
+          time, color = temperature; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend correctly labeled
-          'Temp (°C)'.
+        comment: Title 'spiral-timeseries · python · plotnine · anyplot.ai'; color
+          bar 'Temp (°C)'.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows seasonal cycle, year-over-year warming trend, and daily noise
-          across 5 years.
+        comment: Five yearly cycles show seasonal alignment along radii, a slow warming
+          trend and daily noise.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible daily-temperature scenario.
+        comment: Neutral daily mid-latitude temperature scenario, 2019-2023.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Northern-hemisphere seasonal amplitude and phase (peak late July,
-          trough late January) are realistic; magnitudes and trend are physically
-          plausible.
+        comment: About -5 to 33 °C with a late-July peak and late-January trough;
+          plausible. No Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -204,61 +190,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes.
+        comment: Imports -> data -> plot -> save top to bottom, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports (numpy, pandas, plotnine components).
+        comment: Every import is used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for spiral geometry, no fake functionality.
+        comment: Vectorised trig geometry, no fake UI, nothing an available call would
+          compute.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, width=6, height=6 -> confirmed
-          2400x2400.
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, width=6, height=6) -> 2400x2400.
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Solid grammar-of-graphics layering: geom_path, geom_segment, geom_text,
-          scale_color_gradient2, coord_fixed, theme_minimal.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Manual trig-based spiral coordinates layered with ggplot geoms is
-          competent but not something unique to plotnine specifically — would translate
-          almost 1:1 to ggplot2 (R).
+        comment: Standard grammar-of-graphics layering (geom_path, geom_segment, geom_text,
+          coord_fixed, theme); the default, nothing beyond.
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; scale_color_gradient2
+          with midpoint is the prompt's diverging route.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T03:52:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - polar-projection
   - annotations
-  - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - minimal-chrome
   - alpha-blending
+  - publication-ready

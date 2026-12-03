@@ -1,7 +1,7 @@
 """ anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
-Library: plotnine 0.15.8 | Python 3.13.15
-Quality: 87/100 | Updated: 2026-08-18
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -39,98 +39,89 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint diverging ramp for marks: red (hot) <-> grey midpoint that keeps contrast <-> blue (cold)
+HOT, COLD = IMPRINT_PALETTE[4], IMPRINT_PALETTE[2]
+DIV_MID_MARKS = "#6B6A63" if THEME == "light" else "#686762"
 
-# Data
+# Constants
+R_BASE = 1.8  # radius of the first day
+R_EXPAND = 1.3  # radius increase per full revolution
+MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+# Column constants
+DATE = "Date"  # role: date
+TEMP = "Temp (°C)"  # role: value
+CYCLE = "Cycle period"  # role: cycle_period
+X, Y, XEND, YEND, LABEL = "x", "y", "xend", "yend", "label"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("temperatures.csv")
 np.random.seed(42)
-n_years = 5
-days_per_year = 365
-start_year = 2019
-
-total_days = n_years * days_per_year
-day_idx = np.arange(total_days, dtype=float)
-doy = (day_idx % days_per_year) + 1
-year_idx = (day_idx // days_per_year).astype(int)
-
-# Daily temperature with Northern Hemisphere seasonal pattern (°C)
-# Peak ~late July, trough ~late January
+dates = pd.date_range("2019-01-01", "2023-12-31", freq="D")
+doy = dates.day_of_year.to_numpy()
+# Daily temperature with Northern Hemisphere seasonal pattern (°C): peak late July, trough late January
 temperature = (
-    12.0 + 13.0 * np.sin(2 * np.pi * (doy - 80) / days_per_year) + 0.5 * year_idx + np.random.normal(0, 2.0, total_days)
+    12.0
+    + 13.0 * np.sin(2 * np.pi * (doy - 80) / 365)
+    + 0.5 * (dates.year.to_numpy() - 2019)
+    + np.random.normal(0, 2.0, len(dates))
 )
+df = pd.DataFrame({DATE: dates, TEMP: temperature, CYCLE: "year"})
 
-# Archimedean spiral: clockwise from top (Jan 1 = 12 o'clock position)
-r_base = 1.8
-r_expand = 1.3  # radius increase per full revolution
-theta = np.pi / 2 - 2 * np.pi * day_idx / days_per_year
-r = r_base + r_expand * (day_idx / days_per_year)
+# Plot
+# Archimedean spiral: clockwise from top (Jan 1 = 12 o'clock), earliest data at the center
+first_year = df[DATE].dt.year.min()
+cycles = df[DATE].dt.year - first_year
+days_in_year = np.where(df[DATE].dt.is_leap_year, 366, 365)
+phase = (df[DATE].dt.day_of_year - 1) / days_in_year
+elapsed = cycles + phase
+theta = np.pi / 2 - 2 * np.pi * phase
+r = R_BASE + R_EXPAND * elapsed
+spiral = pd.DataFrame({X: r * np.cos(theta), Y: r * np.sin(theta), TEMP: df[TEMP]})
+n_cycles = cycles.max() + 1
 
-spiral_df = pd.DataFrame({"x": r * np.cos(theta), "y": r * np.sin(theta), "temperature": temperature})
-
-# Radial grid lines at month boundaries
-month_doys = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
-month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-month_angles = [np.pi / 2 - 2 * np.pi * d / days_per_year for d in month_doys]
-
-r_inner = r_base * 0.55
-r_outer = r_base + r_expand * n_years + 0.2
-
-grid_df = pd.DataFrame(
+# Radial grid lines at month boundaries (non-leap reference year)
+month_phase = (pd.date_range("2019-01-01", periods=12, freq="MS").day_of_year - 1) / 365
+month_angles = np.pi / 2 - 2 * np.pi * month_phase.to_numpy()
+r_inner = R_BASE * 0.55
+r_outer = R_BASE + R_EXPAND * n_cycles + 0.2
+grid = pd.DataFrame(
     {
-        "x": [r_inner * np.cos(a) for a in month_angles],
-        "y": [r_inner * np.sin(a) for a in month_angles],
-        "xend": [r_outer * np.cos(a) for a in month_angles],
-        "yend": [r_outer * np.sin(a) for a in month_angles],
+        X: r_inner * np.cos(month_angles),
+        Y: r_inner * np.sin(month_angles),
+        XEND: r_outer * np.cos(month_angles),
+        YEND: r_outer * np.sin(month_angles),
     }
 )
 
 # Month labels just beyond the outer spiral edge
 r_label = r_outer + 0.6
-label_df = pd.DataFrame(
+month_labels = pd.DataFrame({X: r_label * np.cos(month_angles), Y: r_label * np.sin(month_angles), LABEL: MONTH_NAMES})
+
+# Year labels at the start of each revolution, nudged radially inward into the gap between
+# rings (the curve is nearly tangential at the Jan line) and left of the Jan grid line
+year_labels = pd.DataFrame(
     {
-        "x": [r_label * np.cos(a) for a in month_angles],
-        "y": [r_label * np.sin(a) for a in month_angles],
-        "label": month_names,
+        X: -0.45,
+        Y: R_BASE + R_EXPAND * np.arange(n_cycles) - 0.55 * R_EXPAND,
+        LABEL: [str(first_year + k) for k in range(n_cycles)],
     }
 )
 
-# Year labels at Jan 1 of each revolution. The spiral's local radius barely
-# changes near the Jan boundary (the curve is nearly tangential there), so an
-# x-only offset at the same radius still sits on the ring. Nudge the label
-# radially inward into the empty gap between revolutions instead, plus a
-# small x offset to clear the Jan grid line.
-year_label_df = pd.DataFrame(
-    {
-        "x": [-0.45] * n_years,
-        "y": [r_base + r_expand * yi - 0.55 * r_expand for yi in range(n_years)],
-        "label": [str(start_year + yi) for yi in range(n_years)],
-    }
-)
-
-# Symmetric plot bounds so the spiral sits centered rather than
-# drifting toward the year-label side
+# Symmetric plot bounds so the spiral sits centered
 extent = r_label + 0.7
 
-# Plot
 plot = (
-    ggplot(spiral_df, aes("x", "y", color="temperature"))
+    ggplot(spiral, aes(X, Y, color=TEMP))
     + geom_segment(
-        data=grid_df,
-        mapping=aes(x="x", y="y", xend="xend", yend="yend"),
-        color=INK_SOFT,
-        size=0.4,
-        alpha=0.35,
-        inherit_aes=False,
+        data=grid, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), color=INK_SOFT, size=0.4, alpha=0.35, inherit_aes=False
     )
     + geom_path(size=1.3)
-    + geom_text(data=label_df, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=3.2, inherit_aes=False)
+    + geom_text(data=month_labels, mapping=aes(x=X, y=Y, label=LABEL), color=INK_SOFT, size=8, inherit_aes=False)
     + geom_text(
-        data=year_label_df,
-        mapping=aes(x="x", y="y", label="label"),
-        color=INK_MUTED,
-        size=2.8,
-        ha="right",
-        inherit_aes=False,
+        data=year_labels, mapping=aes(x=X, y=Y, label=LABEL), color=INK_MUTED, size=6.5, ha="right", inherit_aes=False
     )
-    + scale_color_gradient2(low="#4467A3", mid=PAGE_BG, high="#AE3030", midpoint=13, name="Temp (°C)")
+    + scale_color_gradient2(low=COLD, mid=DIV_MID_MARKS, high=HOT, midpoint=float(df[TEMP].mean()), name=TEMP)
     + coord_fixed(ratio=1, xlim=(-extent, extent), ylim=(-extent, extent))
     + labs(title="spiral-timeseries · python · plotnine · anyplot.ai")
     + theme_minimal()
