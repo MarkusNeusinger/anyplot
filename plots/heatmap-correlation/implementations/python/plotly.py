@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: plotly 6.9.0 | Python 3.13.15
 Quality: 94/100 | Updated: 2026-08-18
@@ -7,6 +7,7 @@ Quality: 94/100 | Updated: 2026-08-18
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -19,6 +20,10 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint diverging colormap — matte red (negative) -> theme midpoint -> blue (positive)
 midpoint = PAGE_BG
 imprint_div = [[0.0, "#AE3030"], [0.5, midpoint], [1.0, "#4467A3"]]
+
+# Constants
+STRONG = 0.7  # |r| at or above this is a strong pair (outlined and labelled "Strong")
+MODERATE = 0.4  # |r| at or above this is a moderate pair
 
 
 def hex_to_rgb(hex_color):
@@ -38,9 +43,13 @@ def cell_text_color(r, mid_rgb):
     return "#1A1A17" if luminance > 140 else "#FAF8F1"
 
 
-# Data - Healthcare metrics correlation matrix
+# Columns: set these to your table's labels
+VARIABLES = "Health Metrics"  # role: variables
+CORRELATION = "Pearson r"  # role: correlation_matrix
+
+# Data: replace this block with your own square correlation DataFrame, for example df = data.corr()
 np.random.seed(42)
-variables = [
+names = [
     "Heart Rate",
     "Blood Pressure",
     "Cholesterol",
@@ -52,8 +61,7 @@ variables = [
 ]
 
 # Create realistic correlation matrix with meaningful health relationships
-n_vars = len(variables)
-base = np.random.randn(200, n_vars)
+base = np.random.randn(200, len(names))
 
 # Add realistic correlations based on health domain knowledge
 base[:, 1] = base[:, 0] * 0.65 + np.random.randn(200) * 0.4  # BP ~ Heart Rate
@@ -66,8 +74,12 @@ base[:, 5] = (
 base[:, 6] = np.random.randn(200)  # Stress (independent)
 base[:, 7] = base[:, 4] * 0.6 + np.random.randn(200) * 0.5  # O2 ~ Sleep
 
-# Calculate correlation matrix
-correlation_matrix = np.corrcoef(base.T)
+df = pd.DataFrame(np.corrcoef(base.T), index=names, columns=names)
+
+# Plot: reads only df and the constants above
+variables = list(df.index)
+n_vars = len(variables)
+correlation_matrix = df.to_numpy()
 
 # Mask the strict upper triangle so each unique pair is shown once
 mask = np.triu(np.ones_like(correlation_matrix, dtype=bool), k=1)
@@ -105,9 +117,9 @@ for i in range(n_vars):
             row.append("")
         else:
             r = correlation_matrix[i, j]
-            if abs(r) >= 0.7:
+            if abs(r) >= STRONG:
                 strength = "Strong"
-            elif abs(r) >= 0.4:
+            elif abs(r) >= MODERATE:
                 strength = "Moderate"
             else:
                 strength = "Weak"
@@ -131,7 +143,7 @@ fig = go.Figure(
         xgap=2,
         ygap=2,
         colorbar={
-            "title": {"text": "Pearson r", "font": {"size": 11, "color": INK}},
+            "title": {"text": CORRELATION, "font": {"size": 11, "color": INK}},
             "tickfont": {"size": 9, "color": INK_SOFT},
             "thickness": 15,
             "len": 0.8,
@@ -152,7 +164,7 @@ fig = go.Figure(
 for i in range(n_vars):
     for j in range(i):
         r = correlation_matrix[i, j]
-        if abs(r) >= 0.7:
+        if abs(r) >= STRONG:
             fig.add_shape(
                 type="rect",
                 x0=j - 0.5,
@@ -174,7 +186,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Health Metrics", "font": {"size": 13, "color": INK}},
+        "title": {"text": VARIABLES, "font": {"size": 13, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickmode": "array",
         "tickvals": positions,
@@ -186,7 +198,7 @@ fig.update_layout(
         "showline": False,
     },
     yaxis={
-        "title": {"text": "Health Metrics", "font": {"size": 13, "color": INK}},
+        "title": {"text": VARIABLES, "font": {"size": 13, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickmode": "array",
         "tickvals": positions,
