@@ -50,8 +50,8 @@ ARC_HEIGHT_PER_STEP = 0.4  # arc height per node of distance
 ARC_POINTS = 80  # points per drawn arc
 
 # Columns: set these to your table's column names
-SOURCE = "Gene A"  # role: edges
-TARGET = "Gene B"  # role: extra
+SOURCE = "Gene A"  # role: source
+TARGET = "Gene B"  # role: target
 WEIGHT = "Interaction confidence (1-5)"  # role: weights
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv").

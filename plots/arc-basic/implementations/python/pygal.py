@@ -1,7 +1,7 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Created: 2026-11-30
+Quality: 84/100 | Created: 2026-12-03
 """
 
 import math
@@ -22,8 +22,8 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Source word"  # role: edges
-TARGET = "Target word"  # role: extra
+SOURCE = "Source word"  # role: source
+TARGET = "Target word"  # role: target
 WEIGHT = "Co-occurrence weight"  # role: weights
 TIER = "Co-occurrence tier"  # role: extra
 
@@ -56,18 +56,23 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-nodes = list(df[SOURCE].cat.categories)
+if isinstance(df[SOURCE].dtype, pd.CategoricalDtype) and isinstance(df[TARGET].dtype, pd.CategoricalDtype):
+    node_pool = list(df[SOURCE].cat.categories) + list(df[TARGET].cat.categories)
+else:
+    node_pool = list(df[SOURCE].astype(object)) + list(df[TARGET].astype(object))
+nodes = list(pd.unique(pd.Series(node_pool, dtype=object).dropna()))
 n_nodes = len(nodes)
 x_positions = np.arange(1, n_nodes + 1, dtype=float)
 y_baseline = 0.12
-src_idx = df[SOURCE].cat.codes.to_numpy()
-tgt_idx = df[TARGET].cat.codes.to_numpy()
+node_index = {name: i for i, name in enumerate(nodes)}
+src_idx = df[SOURCE].astype(object).map(node_index).to_numpy(dtype=int)
+tgt_idx = df[TARGET].astype(object).map(node_index).to_numpy(dtype=int)
 degrees = np.bincount(np.concatenate([src_idx, tgt_idx]), minlength=n_nodes)
 
 # One palette position and one line width per weight tier, strongest first
 levels = sorted(df[WEIGHT].unique(), reverse=True)
 w_min, w_max = min(levels), max(levels)
-tier_color = {w: IMPRINT_PALETTE[i] for i, w in enumerate(levels)}
+tier_color = {w: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, w in enumerate(levels)}
 tier_width = {w: round(5 + 21 * ((w - w_min) / (w_max - w_min) if w_max > w_min else 1)) for w in levels}
 tier_label = df.groupby(WEIGHT)[TIER].first()
 
