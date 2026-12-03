@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-22
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import hex_to_rgb
 
 
 # Theme tokens
@@ -56,38 +57,34 @@ band_low = lower.cumsum(axis=1)
 band_high = upper.cumsum(axis=1)
 
 
-def rgba(hex_color, alpha):
-    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
-    return f"rgba({r}, {g}, {b}, {alpha})"
-
-
 fig = go.Figure()
+fills = [f"rgb({', '.join(map(str, hex_to_rgb(color)))})" for color in IMPRINT_PALETTE]
+# Layers first, so each tonexty fill reaches down to the edge of the layer below
 for i, name in enumerate(central.columns):
-    color = IMPRINT_PALETTE[i]
-    # Confidence band around the stacked edge
-    fig.add_trace(
-        go.Scatter(
-            x=x + x[::-1],
-            y=list(band_high[name]) + list(band_low[name][::-1]),
-            fill="toself",
-            fillcolor=rgba(color, 0.25),
-            line=dict(width=0),
-            name=f"{name} band",
-            legendgroup=name,
-            hoverinfo="skip",
-        )
-    )
-    # Layer between the edge below and this edge
     fig.add_trace(
         go.Scatter(
             x=x,
             y=edge[name],
             mode="lines",
-            line=dict(color=color, width=2),
+            line=dict(color=IMPRINT_PALETTE[i], width=2),
             fill="tozeroy" if i == 0 else "tonexty",
-            fillcolor=rgba(color, 0.6),
+            fillcolor=fills[i].replace("rgb", "rgba").replace(")", ", 0.6)"),
             name=name,
             legendgroup=name,
+        )
+    )
+# Confidence bands around each stacked edge
+for i, name in enumerate(central.columns):
+    fig.add_trace(
+        go.Scatter(
+            x=x + x[::-1],
+            y=list(band_high[name]) + list(band_low[name][::-1]),
+            fill="toself",
+            fillcolor=fills[i].replace("rgb", "rgba").replace(")", ", 0.35)"),
+            line=dict(width=0),
+            name=f"{name} band",
+            legendgroup=name,
+            hoverinfo="skip",
         )
     )
 
