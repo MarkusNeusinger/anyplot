@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -125,7 +125,13 @@ loadings_df["label_y"] = loadings_df["label_y"] + push_px / VIEW_H * 2 * y_lim
 
 label_base = alt.Chart(loadings_df).encode(x="label_x:Q", y="label_y:Q", text=f"{VARIABLE}:N")
 label_parts = []
-for side, dx, cond in (("left", 4, f"datum['{PC1}'] >= 0"), ("right", -4, f"datum['{PC1}'] < 0")):
+# a steep arrow on the right (name would land on the score cloud) is named above-left of its tip instead
+steep = f"datum['{PC1}'] >= 0 && datum['{PC2}'] > abs(datum['{PC1}']) * 0.5"
+for side, dx, dy, cond in (
+    ("left", 4, 0, f"datum['{PC1}'] >= 0 && !({steep})"),
+    ("right", -4, 0, f"datum['{PC1}'] < 0"),
+    ("right", -2, -9, steep),
+):
     # a page-colored halo under the ink text keeps names readable over score points
     halo = label_base.mark_text(
         fontSize=10,
@@ -136,8 +142,9 @@ for side, dx, cond in (("left", 4, f"datum['{PC1}'] >= 0"), ("right", -4, f"datu
         strokeOpacity=0.6,
         align=side,
         dx=dx,
+        dy=dy,
     )
-    text = label_base.mark_text(fontSize=10, fontWeight="bold", color=INK, align=side, dx=dx)
+    text = label_base.mark_text(fontSize=10, fontWeight="bold", color=INK, align=side, dx=dx, dy=dy)
     label_parts += [halo.transform_filter(cond), text.transform_filter(cond)]
 loading_labels = alt.layer(*label_parts)
 
