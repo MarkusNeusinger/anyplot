@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -53,8 +53,8 @@ raw_shipments = {
     "Africa": {"iOS": 4, "Android": 44, "Other": 2},
     "Asia": {"iOS": 45, "Android": 249, "Other": 6},
     "South America": {"iOS": 27, "Android": 117, "Other": 6},
-    "Europe": {"iOS": 44, "Android": 150, "Other": 6},
-    "North America": {"iOS": 100, "Android": 288, "Other": 12},
+    "Europe": {"iOS": 64, "Android": 130, "Other": 6},
+    "North America": {"iOS": 208, "Android": 180, "Other": 12},
 }
 df = pd.DataFrame(
     [
