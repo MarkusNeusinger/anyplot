@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: bokeh 3.10.0 | Python 3.13.15
 Quality: 88/100 | Updated: 2026-09-27
@@ -15,6 +15,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.normpath(p or ".") != os.path.normpath(_here)]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, FixedTicker, HoverTool, NumeralTickFormatter, Range1d
 from bokeh.plotting import figure
@@ -29,57 +30,67 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Semantic-status color mapping (Imprint palette "Semantic exception"): the
-# fill categories are literally pass/warning/fail labels, so we reach past
-# canonical ordinal order for the widely-expected traffic-light association.
-# The brand-green requirement ("first series is always #009E73") is still
-# satisfied since "On Time" is both semantically good AND first in the stack.
-STATUS_COLOR = {
-    "On Time": "#009E73",  # Imprint position 1 — brand green, also "good"
-    "Delayed": "#DDCC77",  # Imprint amber anchor — "warning"
-    "Cancelled": "#AE3030",  # Imprint position 5 — matte red, "bad/error"
-}
-# Text drawn on top of each status color needs its own contrast check: the
-# amber anchor is light in both themes, so it takes dark ink text while the
-# green/red fills stay dark enough for white text in both themes.
-STATUS_LABEL_COLOR = {"On Time": "#FFFFFF", "Delayed": "#1A1A17", "Cancelled": "#FFFFFF"}
+# Imprint palette: all eight positions, one per fill category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: project completion status by department
+# Constants
+# Semantic status colors (Imprint "Semantic exception"): pass/warning/fail labels take the
+# traffic-light association; any other category falls back to its palette position.
+SEMANTIC_COLOR = {"On Time": "#009E73", "Delayed": "#DDCC77", "Cancelled": "#AE3030"}
+# The amber anchor is light in both themes, so it takes dark ink; other fills take white.
+SEMANTIC_LABEL = {"Delayed": "#1A1A17"}
+MIN_LABEL_SHARE = 0.08  # segments thinner than this share of a bar stay unlabeled
+CALLOUT_Y = 1.09  # callout text height in the headroom above the 100% line
+HEADROOM = 1.3  # top of the y range, leaves room for the callout and legend
+
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: x_category
+STATUS = "Status"  # role: fill_category
+PROJECTS = "Project count"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("projects.csv")
 departments = ["Engineering", "Marketing", "Sales", "Operations"]
 statuses = ["On Time", "Delayed", "Cancelled"]
-
-# Counts per (department, status) — columns map to statuses
-counts = np.array(
-    [
-        [85, 35, 10],  # Engineering: 130 projects
-        [50, 15, 5],  # Marketing:    70 projects
-        [110, 30, 10],  # Sales:       150 projects
-        [68, 10, 2],  # Operations:   80 projects
-    ]
+counts = [
+    [85, 35, 10],  # Engineering: 130 projects
+    [50, 15, 5],  # Marketing:    70 projects
+    [110, 30, 10],  # Sales:       150 projects
+    [68, 10, 2],  # Operations:   80 projects
+]
+df = pd.DataFrame(
+    {
+        DEPARTMENT: [d for d in departments for _ in statuses],
+        STATUS: statuses * len(departments),
+        PROJECTS: [c for row in counts for c in row],
+    }
 )
 
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=DEPARTMENT, columns=STATUS, values=PROJECTS, aggfunc="sum", sort=False)
+departments = list(table.index)
+statuses = list(table.columns)
+
 # Marginal totals and normalised bar widths
-dept_totals = counts.sum(axis=1)
-grand_total = int(dept_totals.sum())
-bar_widths = dept_totals / grand_total
+dept_totals = table.sum(axis=1).to_numpy()
+bar_widths = dept_totals / dept_totals.sum()
 bar_lefts = np.concatenate([[0.0], np.cumsum(bar_widths[:-1])])
 bar_rights = bar_lefts + bar_widths
 x_centers = (bar_lefts + bar_rights) / 2
 
 # Conditional proportions within each bar
-cond_props = counts / dept_totals[:, np.newaxis]
+cond_props = table.to_numpy() / dept_totals[:, np.newaxis]
 
-# Best on-time performer — the callout annotation below
-best_idx = int(np.argmax(cond_props[:, 0]))
+# Best performer on the first fill category — the callout annotation below
+best_idx = int(np.nanargmax(cond_props[:, 0]))
 best_pct = float(cond_props[best_idx, 0])
-best_top = float(cond_props[best_idx, 0])
+best_top = best_pct
 
 # Build figure — canonical 3200x1800 landscape canvas (see prompts/library/bokeh.md)
 p = figure(
     width=3200,
     height=1800,
     x_range=Range1d(-0.01, 1.01),
-    y_range=Range1d(-0.01, 1.18),  # headroom above 100% for the callout and legend clearance
+    y_range=Range1d(-0.01, HEADROOM),
     title="Project Completion Status by Department · bar-spine · python · bokeh · anyplot.ai",
     toolbar_location=None,  # bokeh's default toolbar shrinks the saved PNG below the target height
     min_border_bottom=160,  # room for 34pt x-tick labels + 42pt x-axis label
@@ -92,19 +103,16 @@ p = figure(
 # line_color=None keeps adjacent bars/segments visually seamless — the spec
 # requires "no gaps", and a background-colored stroke reads as a visible gap.
 for j, status in enumerate(statuses):
-    bottoms = [float(cond_props[i, :j].sum()) for i in range(len(departments))]
-    tops = [float(cond_props[i, : j + 1].sum()) for i in range(len(departments))]
-
     source = ColumnDataSource(
         data={
-            "left": list(bar_lefts),
-            "right": list(bar_rights),
-            "bottom": bottoms,
-            "top": tops,
-            "department": departments,
-            "status": [status] * len(departments),
-            "count": [int(counts[i, j]) for i in range(len(departments))],
-            "pct": [f"{cond_props[i, j]:.1%}" for i in range(len(departments))],
+            "left": bar_lefts,
+            "right": bar_rights,
+            "bottom": cond_props[:, :j].sum(axis=1),
+            "top": cond_props[:, : j + 1].sum(axis=1),
+            DEPARTMENT: departments,
+            STATUS: [status] * len(departments),
+            PROJECTS: table[status].to_numpy(),
+            "pct": [f"{v:.1%}" for v in cond_props[:, j]],
         }
     )
 
@@ -113,30 +121,35 @@ for j, status in enumerate(statuses):
         right="right",
         bottom="bottom",
         top="top",
-        color=STATUS_COLOR[status],
+        color=SEMANTIC_COLOR.get(status, IMPRINT_PALETTE[j]),
         line_color=None,
         alpha=0.95,
-        legend_label=status,
+        legend_label=str(status),
         source=source,
     )
 
 # Hover tool
 hover = HoverTool(
-    tooltips=[("Department", "@department"), ("Status", "@status"), ("Projects", "@count"), ("Share", "@pct")]
+    tooltips=[
+        (DEPARTMENT, f"@{{{DEPARTMENT}}}"),
+        (STATUS, f"@{{{STATUS}}}"),
+        (PROJECTS, f"@{{{PROJECTS}}}"),
+        ("Share", "@pct"),
+    ]
 )
 p.add_tools(hover)
 
-# Percentage labels for segments >= 8% of bar height
+# Percentage labels for segments above the minimum share
 label_x, label_y, label_text, label_color = [], [], [], []
 for i in range(len(departments)):
     for j, status in enumerate(statuses):
         prop = float(cond_props[i, j])
-        if prop >= 0.08:
+        if prop >= MIN_LABEL_SHARE:
             bottom = float(cond_props[i, :j].sum())
             label_x.append(float(x_centers[i]))
             label_y.append(bottom + prop / 2)
             label_text.append(f"{prop:.0%}")
-            label_color.append(STATUS_LABEL_COLOR[status])
+            label_color.append(SEMANTIC_LABEL.get(status, "#FFFFFF"))
 
 p.text(
     x=label_x,
@@ -153,20 +166,20 @@ p.text(
 # from the segment top up to a "★ Best" label in the reserved headroom.
 p.line(
     x=[x_centers[best_idx], x_centers[best_idx]],
-    y=[best_top + 0.01, 1.055],
+    y=[best_top + 0.01, CALLOUT_Y - 0.035],
     line_color=INK_SOFT,
     line_width=2,
     line_dash="dashed",
 )
 p.text(
     x=[x_centers[best_idx]],
-    y=[1.09],
-    text=[f"★ Best: {best_pct:.0%} on-time"],
+    y=[CALLOUT_Y],
+    text=[f"★ Best: {best_pct:.0%} {str(statuses[0]).lower().replace(' ', '-')}"],
     text_align="center",
     text_baseline="middle",
     text_font_size="26pt",
     text_font_style="bold",
-    text_color=STATUS_COLOR["On Time"],
+    text_color=SEMANTIC_COLOR.get(statuses[0], IMPRINT_PALETTE[0]),
 )
 
 # X-axis: fixed ticks centred on each bar, labelled with department name
@@ -178,8 +191,8 @@ p.yaxis.ticker = FixedTicker(ticks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
 p.yaxis.formatter = NumeralTickFormatter(format="0%")
 
 # Axis labels
-p.xaxis.axis_label = "Department  (bar width ∝ project count)"
-p.yaxis.axis_label = "Proportion of Projects"
+p.xaxis.axis_label = f"{DEPARTMENT}  (bar width ∝ {PROJECTS.lower()})"
+p.yaxis.axis_label = "Proportion of projects"
 
 # Text sizes — canonical bokeh 3200x1800 values (prompts/library/bokeh.md)
 p.title.text_font_size = "50pt"
@@ -212,6 +225,12 @@ p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
+p.legend.title = STATUS
+p.legend.title_text_color = INK
+p.legend.title_text_font_size = "34pt"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
 p.legend.padding = 20
 p.legend.spacing = 12
 
@@ -238,6 +257,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
