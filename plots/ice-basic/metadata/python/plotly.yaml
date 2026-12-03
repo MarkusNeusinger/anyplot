@@ -2,139 +2,130 @@ library: plotly
 language: python
 specification_id: ice-basic
 created: '2026-05-07T16:48:06Z'
-updated: '2026-08-17T22:54:49Z'
+updated: '2026-12-03T03:34:49Z'
 generated_by: claude-sonnet
-workflow_run: 32076813774
+workflow_run: 47027746783
 issue: 5238
-language_version: 3.13.15
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - 'Title now matches the mandated format exactly: "ice-basic · python · plotly ·
-    anyplot.ai" (fixed from the prior attempt''s missing language segment)'
-  - New annotation ("House age divergence widest here") gives the house-age interaction
-    signal an explicit callout, sharpening the data story the reviewer asked for last
-    round
-  - Theme-adaptive chrome is threaded through every element (title, axes, ticks, grid,
-    legend, colorbar, annotation) — both renders pass the light/dark legibility check
-    with no dark-on-dark or light-on-light failures
-  - 'imprint_seq continuous colormap (#009E73 → #4467A3) correctly used for the house-age
-    color-coding, matching the style guide''s two-stop gradient definition exactly;
-    PDP overlay stays #009E73'
-  - 'All spec notes implemented: low-alpha semi-transparent ICE lines, bold opaque
-    PDP overlay, a rug plot for the observed square-footage distribution, and color-coding
-    by a second feature (house age) to surface interaction effects'
-  - Canvas exactly matches the landscape hard target (width=800, height=450, scale=4
-    → 3200×1800), no drift — canvas gate passed
-  - Clean, reproducible, idiomatic plotly code — dummy-trace colorbar idiom, plotly.colors.sample_colorscale
-    utility, seeded data/model (seed=42, random_state=42), no fake interactivity
+  - 'All five Notes layers handled as the spec allows: 120 semi-transparent ICE lines,
+    a bold opaque PDP, a rug of the observed square footage and color by house age
+    with a named colorbar'
+  - Continuous coloring uses imprint_seq with the theme's marks stops in each render
+    (olive -> green -> pale blue on dark), so lines stay visible against both pages
+  - Theme tokens threaded through title, axes, ticks, grid, legend and colorbar; both
+    renders pass the legibility check
+  - Real GradientBoostingRegressor ICE computation gives the expected tree-model steps;
+    seeded and reproducible
+  - Data block ends in one tidy long DataFrame with column-role constants; the plot
+    reads only df
   weaknesses:
-  - Design Excellence still leans on the standard theme-token template (bordered legend/colorbar
-    boxes) shared across the catalog — the annotation helps but a more distinctive
-    treatment (e.g. a wider perceptual color spread for house age, or subtle size/weight
-    variation among ICE lines) would push DE-01 further
-  - Title occupies only ~30-35% of the canvas width at fontsize=16 — comfortably readable
-    but conservative; a touch larger would use the available space better without
-    risking overflow
-  - LM-02 usage (sample_colorscale + dummy-trace colorbar idiom) is solid but is a
-    fairly common cross-library pattern for continuous color-coding — not something
-    unique to plotly beyond the API syntax
+  - 'SC-02 (both): the PDP line is #009E73, the same color the house-age ramp gives
+    the youngest houses (light stop 0, dark stop 0.21), so C4''s ''partial dependence
+    line stays distinct from every line color'' is not met; in the dark render the
+    PDP blends with the green ~10-yr lines → a PDP color that is not on the ramp,
+    e.g. the INK token. Likely cause: line color=BRAND on the PDP trace while SEQ_MARKS
+    passes through #009E73.'
+  - 'Suggestion: draw the ICE lines with px.line(df, line_group=HOUSE) instead of
+    a per-house go.Scatter loop.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white, not dark.
-      Chrome: Title "ice-basic · python · plotly · anyplot.ai" centered at top in dark ink, fully visible, not clipped. X-axis "Square Footage (sq ft)" and Y-axis "Predicted Sale Price (USD)" with $-formatted ticks from $200,000 to $700,000+, both in dark/soft-ink tones. Grid lines subtle warm-gray. A boxed legend (top-left, "Partial Dependence (PDP)") and a boxed colorbar labeled "House Age (yrs)" (right edge) both use the elevated cream background with a visible border, fully inside the canvas.
-      Data: 120 thin, semi-transparent (alpha 0.30) ICE lines colored on a green-to-blue gradient (#009E73 → #4467A3) by house age, forming a staircase pattern reflecting the tree-based model. A bold, opaque brand-green (#009E73) PDP line is overlaid on top as the clear focal point. A new annotation "House age divergence widest here" with an arrow points to the region of maximum spread (upper-right, high square footage). A rug plot along the bottom shows the distribution of observed square-footage values in soft-ink tick marks.
-      Legibility verdict: PASS — all title, axis, tick, legend, colorbar, and annotation text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'ice-basic · python · plotly · anyplot.ai' centered in dark ink; x-axis 'Square Footage (sq ft)' ticks 1000-3500, y-axis 'Predicted Sale Price (USD)' ticks $200,000-$700,000; subtle grid; boxed legend top-left 'Partial Dependence (PDP)'; boxed colorbar 'House Age (yrs)' at right (10-40). All text readable.
+      Data: 120 semi-transparent ICE lines colored by house age on the imprint_seq light marks ramp (#009E73 green -> #024582 deep blue -> #351E45 violet), stepped like a tree model; bold opaque #009E73 PDP on top; dark-gray rug ticks for observed square footage along the bottom.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black, not light.
-      Chrome: Identical layout to the light render. Title/axis-title text is light off-white (#F0EFE8), tick/legend/colorbar/annotation text uses the lighter secondary-ink tone (#B8B7B0), grid lines flip to a light subtle tone, and the legend/colorbar/annotation boxes use the dark elevated background (#242420) with a visible border.
-      Data: The green-to-blue ICE-line gradient and the brand-green PDP line are pixel-identical in hue to the light render — confirms only chrome flipped, not data colors. Rug-plot marks render in light gray, clearly visible against the dark background.
-      Legibility verdict: PASS — all chrome text (title, axes, ticks, legend, colorbar, annotation) is readable against the dark background; no dark-on-dark failures observed anywhere, including the annotation box and colorbar title.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title and axis titles in light ink, ticks/legend/colorbar text in light soft ink, boxes on #242420 with light borders; no dark-on-dark text.
+      Data: ICE lines on the dark marks ramp (#6F7E20 olive -> #009E73 green -> #CDD9FF pale blue), as the continuous ramp should flip; PDP stays #009E73 bold and opaque, but blends somewhat with the green ~10-yr lines; light-gray rug ticks.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; title is
-          conservatively sized (~30-35% width) but never clipped
+        comment: Explicit sizes (title 18, axis titles 13, ticks/legend/colorbar 11);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend, colorbar, and new annotation box are all clear of the ICE
-          line bundle in both renders
+        comment: Legend and colorbar sit clear of the line bundle; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 lines at width=1/alpha=0.30 with a bold width=3.5 PDP overlay
-          is well-tuned for this density
+        comment: 120 lines at width 1 / alpha 0.30 suit the density; PDP at width
+          4 stands out by weight; rug ticks visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue gradient is CVD-safe, no red-green sole signal
+        comment: Sequential ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), balanced margins, legend/colorbar
-          near the plot
+        comment: 3200x1800 canvas, drawing fills it with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes descriptive with units (sq ft, USD)
+        comment: 'Square Footage (sq ft), Predicted Sale Price (USD), House Age (yrs):
+          descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'PDP/first series is #009E73, imprint_seq (#009E73->#4467A3) used
-          for continuous house-age encoding, theme-correct backgrounds in both renders'
+        comment: 'imprint_seq marks stops per theme (light #009E73->#024582->#351E45,
+          dark #6F7E20->#009E73->#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Polished but still follows the catalog-standard theme-token template
-          rather than a distinctive treatment
+        comment: 'Style-guide baseline: theme tokens, Imprint ramp, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Subtle grid, generous margins, styled boxes; not a fully minimal
-          frame
+        comment: Spine and grid rules met; bordered legend/colorbar boxes are standard
+          chrome
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: New annotation calling out the divergence band plus the age-color
-          gradient gives the plot a clear, immediate insight
+        passed: false
+        comment: Data displayed with the Notes' layers; no hierarchy chosen beyond
+          them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,27 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct ICE plot: one line per observation plus PDP overlay'
+        comment: 'Correct ICE plot: one line per house plus PDP, rug and color by
+          a second feature, all allowed by the Notes; no unasked layers'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Low-alpha ICE lines, bold PDP overlay, rug plot, second-feature color-coding
-          all present
+        passed: false
+        comment: 'C1, C2, C5 met; C4 missed: the PDP''s #009E73 is also a color on
+          the house-age ramp (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=square footage grid, Y=predicted sale price, correct
+        comment: x = square-footage grid, y = predictions, marks at their values;
+          axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now reads "ice-basic · python · plotly · anyplot.ai" exactly;
-          legend label matches the PDP series
+        comment: Mandated title exactly; legend names the PDP; colorbar names House
+          Age (yrs)
     data_quality:
       score: 15
       max: 15
@@ -172,21 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows individual heterogeneity, average effect, feature-interaction
-          color-coding, and observed-value distribution
+        comment: Heterogeneity, average effect, interaction coloring and observed
+          distribution all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible real-estate GradientBoostingRegressor scenario
+        comment: Neutral, plausible housing-price GradientBoostingRegressor scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coefficients and resulting price ranges ($160k-$720k) are realistic
-          for the feature ranges given
+        comment: Prices $160k-$720k for 800-3500 sq ft are plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,63 +189,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> model -> plot -> save, no functions/classes
+        comment: Imports -> constants -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and random_state=42 on the regressor
+        comment: np.random.seed(42), random_state=42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: numpy, plotly.colors, plotly.graph_objects, sklearn.ensemble all
-          used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a model-backed ICE plot, no fake UI
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image(plot-{THEME}.png) + write_html, current plotly API
+        comment: write_image plot-{THEME}.png + write_html plot-{THEME}.html, current
+          API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: go.Figure/go.Scatter, sample_colorscale, dummy-trace colorbar idiom,
-          add_annotation - correct high-level API usage
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: sample_colorscale + dummy-trace colorbar + line-ns rug marker are
-          solid plotly-specific idioms but not exceptional
+        comment: go.Figure/go.Scatter traces with tickformat and a scale-only colorbar
+          trace; per-house trace loop rather than a higher-level form; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: pc.sample_colorscale and the line-ns rug marker are common idioms,
+          nothing beyond the default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-03T03:31:35Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
   - colorbar
-  - annotations
-  - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  - matrix-construction
+  - groupby-aggregation
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
-  - custom-colormap
-  - publication-ready
