@@ -1,7 +1,7 @@
 """anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-22
+Quality: pending | Updated: 2026-11-22
 """
 
 import os
