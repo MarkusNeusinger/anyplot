@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: confusion-matrix
 created: '2025-12-26T17:36:06Z'
-updated: '2026-12-03T23:16:39Z'
+updated: '2026-12-03T23:23:48Z'
 generated_by: claude-sonnet
-workflow_run: 47224742414
+workflow_run: 47225966608
 issue: 2272
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/confusion
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - imprint_seq built from the theme's SEQ_FIELDS stops, with vmin=0 and a color bar
@@ -21,33 +21,29 @@ review:
   - Minor-tick grid in the page color turns the cells into separate tiles, a native
     matplotlib idiom
   - Cell ink chosen from the luminance of each cell's own colormap color via im.norm,
-    so labels read on mint, green, violet and pale-blue cells alike
-  - Example data shows a real versicolor/virginica confusion beside a perfect setosa
+    so labels read on mint, green, violet, olive and pale-blue cells alike
+  - Real Iris data shows a versicolor/virginica confusion beside a perfect setosa
     row, the misclassification pattern the plot type exists to reveal
   weaknesses:
-  - 'VQ-05 (both): the square matrix is limited by the width of the axes box and fills
-    only about 60 % of the 2400x2400 canvas, leaving an empty band of about 200-230
-    px between the title and the grid and a similar band below the x-axis title →
-    grow the grid so the bands shrink by roughly half (e.g. left 0.22 → 0.16, right
-    0.87 → 0.91, top 0.92 → 0.9). Likely cause: aspect=''equal'' inside a subplots_adjust
-    box that is taller than it is wide, so the width limits the grid.'
   - 'Suggestion: integer color-bar ticks (cbar.locator = MaxNLocator(integer=True))
     would avoid 2.5 and 17.5 on a count scale.'
+  - 'Suggestion: the unused IMPRINT_PALETTE constant could be dropped, since the plot
+    uses only the sequential ramp.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas.
-      Chrome: title "Iris Classifier · confusion-matrix · python · matplotlib · anyplot.ai" in dark ink, not clipped; "True Label" (y) and "Predicted Label" (x) in dark ink; class tick labels setosa / versicolor / virginica in soft dark grey, x ticks rotated 30°; color bar 0.0-17.5 labelled "Count (% = share of true class)". No spines or tick marks. All readable.
-      Data: 3x3 tiles with page-colored gutters on the light imprint_seq fields ramp: zero cells pale mint #66E2B2, 5-8 in greens, setosa diagonal 19 in dark violet. Cell labels "count\n(share%)": 19 (100%) in light ink on violet; 7 (54%), 6 (46%), 5 (38%), 8 (62%), 0 (0%) in dark ink. Wide empty bands above the grid and below the x-axis title.
+      Chrome: title "Iris Classifier · confusion-matrix · python · matplotlib · anyplot.ai" in dark ink, not clipped; "True Label" (y) and "Predicted Label" (x) in dark ink; class ticks setosa / versicolor / virginica in soft grey, x ticks rotated 30°; color bar 0.0-17.5 labelled "Count (% = share of true class)". No spines or tick marks. The drawing spans the full width, y-axis title and color-bar label close to but clear of the edges.
+      Data: 3x3 tiles with page-colored gutters on the light imprint_seq fields ramp: zero cells pale mint, 5-8 in greens, setosa diagonal 19 in dark violet. Labels "count\n(share%)": 19 (100%) in light ink on violet; others in dark ink.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels and color-bar ticks in light grey; no dark-on-dark text.
-      Data: continuous ramp correctly uses the dark fields stops: zero cells dark olive #404C02 with light-ink labels, 5-8 in greens with dark ink, setosa 19 in pale blue #CDD9FF with dark ink. Gutters near-black.
+      Chrome: title and axis titles in light ink, tick and color-bar labels in light grey; no dark-on-dark text.
+      Data: continuous ramp correctly uses the dark fields stops: zero cells dark olive with light-ink labels, 5-8 in greens with dark ink, setosa 19 in pale blue with dark ink. Gutters near-black.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,14 +52,14 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 11 pt, axis titles 13 pt, ticks 12
-          pt, cell text 12 pt bold, color bar 10 pt); every text reads in both themes,
-          cell ink switches with the cell's luminance
+          pt, bold 12 pt cell labels, 10 pt color bar); every text reads in both themes,
+          cell ink flips with the cell's luminance
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated x ticks clear the axis title
+        comment: No collisions; rotated x ticks clear the axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -76,31 +72,30 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ramp changes in lightness as well as hue; every value is printed,
-          so color is never the sole signal
+        comment: Ramp changes in lightness and hue; every value is printed, so color
+          is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 2400x2400 canvas correct, but the square grid is width-limited and
-          leaves wide empty bands above the grid and below the x-axis title (defect
-          line)
+        passed: true
+        comment: 2400x2400 canvas; the grid and color bar now span the full width
+          (y-axis title to color-bar label), so the square grid cannot grow further;
+          remaining band above the grid follows from the square grid on a square canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: True Label / Predicted Label as the Notes ask; color bar names the
-          measure and the normalization of the percentages
+          count and the normalization of the percentages
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq with the theme''s fields stops (SEQ_FIELDS: mint ->
-          green -> deep blue -> violet on light, olive -> green -> pale blue on dark);
-          #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'imprint_seq built from the theme''s SEQ_FIELDS stops (mint→green→deep
+          blue→violet light, olive→green→pale blue dark); #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -110,22 +105,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised one: cells as separate tiles with page-colored gaps, a two-tier
-          bold cell label (count over row share)'
+        comment: 'Raised one: cells as separate tiles with page-colored gaps and a
+          two-tier bold cell label (count over row share)'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised one: spines and tick marks removed, minor-tick grid in the
-          page color as cell gutters, luminance-based cell ink'
+        comment: 'Raised one: minor-tick grid in the page color as cell gutters, tick
+          marks removed, luminance-based cell ink'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: 'Raised one: each count paired with its row share (recall), so per-class
-          accuracy reads directly'
+          accuracy and the versicolor/virginica confusion read directly'
     spec_compliance:
       score: 15
       max: 15
@@ -141,15 +136,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Axis titles, annotated cells, sequential map, color bar, normalization
-          named in the color bar label (C1-C4); optional diagonal highlight not drawn
+        comment: Axis titles, every cell annotated, sequential map, color bar, normalization
+          named in the color-bar label (C1-C4); optional diagonal highlight not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: True on y, predicted on x, same class order on both axes; color bar
-          from 0 with round ticks
+          from 0 with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,23 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Matrix shows correct predictions and a real versicolor/virginica
-          confusion (6 and 5 misclassified) beside a perfect setosa row
+        comment: Correct predictions beside a real versicolor/virginica confusion
+          and a perfect setosa row
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Iris dataset, random-forest classifier on a held-out split;
-          neutral
+        comment: Real Iris dataset, random forest on a held-out split; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: cells sum to 45 = 30 % of 150; rows 19/13/13; row shares
-          7/13 = 54 %, 6/13 = 46 %, 5/13 = 38 %, 8/13 = 62 %, all computed; color
-          bar 0 to 19'
+        comment: 'Checked: cells sum to 45 = 30 % of 150; rows 19/13/13; shares 7/13=54
+          %, 6/13=46 %, 5/13=38 %, 8/13=62 %, all computed; color bar 0 to 19'
     code_quality:
       score: 10
       max: 10
@@ -192,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; column constants, a Data block ending in df, plot reads
-          only df
+        comment: 'Flat script: tokens, column constants, Data block ending in df,
+          plot reads only df'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -233,24 +226,26 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: 'Raised one: minor-tick grid as cell gutters and the colormap evaluated
           through im.norm to pick cell ink'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-03T23:13:31Z'
+  rendered_at: '2026-12-03T23:20:43Z'
 impl_tags:
   dependencies:
-  - scikit-learn
+  - sklearn
   techniques:
-  - colorbar
   - annotations
-  - custom-colormap
+  - colorbar
+  - manual-ticks
   patterns:
   - dataset-loading
+  - nested-loops
   dataprep:
   - crosstab
   - normalization
   styling:
+  - custom-colormap
   - publication-ready
