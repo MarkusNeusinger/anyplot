@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Quality: 83/100 | Updated: 2026-12-03
 """
 
 import os
@@ -37,13 +37,14 @@ WEIGHT_BINS = 4  # edge thickness classes, thinnest to thickest
 EDGE_WIDTHS = [4, 9, 15, 22]  # stroke width in px per class
 
 # Columns: set these to your table's column names
-ENDPOINTS = ["Exporter", "Importer"]  # role: edges
+SOURCE = "Exporter"  # role: edges
+TARGET = "Importer"  # role: edges
 WEIGHT = "Trade volume (billion USD)"  # role: weight
 COUNTRY = "Country"  # role: nodes
 REGION = "Region"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
-np.random.seed(42)
+np.random.seed(170)
 regions = {
     "Americas": ["USA", "CAN", "MEX", "BRA"],
     "Europe": ["DEU", "FRA", "GBR", "ITA"],
@@ -83,15 +84,15 @@ df = pd.DataFrame(
         ("IND", "AUS", 30),
         ("BRA", "DEU", 20),
     ],
-    columns=[*ENDPOINTS, WEIGHT],
+    columns=[SOURCE, TARGET, WEIGHT],
 )
 
 # Plot: reads only df, nodes and the constants above
-node_list = list(pd.unique(df[ENDPOINTS].to_numpy().ravel()))
+node_list = list(pd.unique(df[[SOURCE, TARGET]].to_numpy().ravel()))
 n = len(node_list)
 node_idx = {name: i for i, name in enumerate(node_list)}
-src_idx = df[ENDPOINTS[0]].map(node_idx).to_numpy()
-tgt_idx = df[ENDPOINTS[1]].map(node_idx).to_numpy()
+src_idx = df[SOURCE].map(node_idx).to_numpy()
+tgt_idx = df[TARGET].map(node_idx).to_numpy()
 weights = df[WEIGHT].to_numpy(dtype=float)
 
 # Force-directed layout: pairwise repulsion, weighted attraction along edges
@@ -161,6 +162,7 @@ chart = pygal.XY(
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=len(region_order),
+    legend_box_size=40,
     show_x_guides=False,
     show_y_guides=False,
     show_x_labels=False,
