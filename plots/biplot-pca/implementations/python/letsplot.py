@@ -1,21 +1,45 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: letsplot 4.9.0 | Python 3.13.13
-Quality: 71/100 | Updated: 2026-05-17
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
 
 import numpy as np
 import pandas as pd
-from lets_plot import *  # noqa: F403
-from lets_plot.export import ggsave as export_ggsave
+from lets_plot import (
+    LetsPlot,
+    aes,
+    arrow,
+    coord_fixed,
+    element_blank,
+    element_line,
+    element_rect,
+    element_text,
+    geom_hline,
+    geom_path,
+    geom_point,
+    geom_segment,
+    geom_text,
+    geom_vline,
+    gggrid,
+    ggplot,
+    ggsave,
+    ggsize,
+    labs,
+    scale_color_manual,
+    scale_x_continuous,
+    scale_y_continuous,
+    theme,
+    theme_minimal,
+)
 from sklearn.datasets import load_iris
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 
 
-LetsPlot.setup_html()  # noqa: F405
+LetsPlot.setup_html()
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -23,131 +47,98 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"  # Okabe-Ito position 1
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Okabe-Ito palette
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Load Iris dataset
+# Columns: set these to your table's column names
+FEATURES = ["Sepal length", "Sepal width", "Petal length", "Petal width"]  # role: feature_
+SPECIES = "Species"  # role: labels
+
+# Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 iris = load_iris()
-X = iris.data
-y = iris.target
-feature_names = iris.feature_names
-target_names = iris.target_names
+df = pd.DataFrame(iris.data, columns=FEATURES)
+df[SPECIES] = [iris.target_names[i] for i in iris.target]
 
-# Standardize features
-scaler = StandardScaler()
-X_scaled = scaler.fit_transform(X)
-
-# Perform PCA
+# Plot: reads only df and the constants above
+complete = df.dropna(subset=FEATURES)  # PCA needs complete rows; incomplete ones are left out
+standardized = StandardScaler().fit_transform(complete[FEATURES])
 pca = PCA(n_components=2)
-scores = pca.fit_transform(X_scaled)
-loadings = pca.components_.T  # Variables x Components
+scores = pca.fit_transform(standardized)
+variance = pca.explained_variance_ratio_ * 100
+scores_df = pd.DataFrame({"PC1": scores[:, 0], "PC2": scores[:, 1], SPECIES: complete[SPECIES].to_numpy()})
 
-# Variance explained
-var_explained = pca.explained_variance_ratio_ * 100
-
-# Create dataframe for scores
-scores_df = pd.DataFrame({"PC1": scores[:, 0], "PC2": scores[:, 1], "Species": [target_names[i] for i in y]})
-
-# Scale loadings for visibility alongside scores
-score_range = max(np.abs(scores).max(), 1)
-loading_scale = score_range * 1.5
-
-# Create dataframe for loading arrows
-clean_names = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]
-loadings_df = pd.DataFrame(
+# One common factor puts the loadings (unit circle = loading 1) on the score scale
+loading_scale = 0.9 * np.abs(scores).max()
+tips = pca.components_.T * loading_scale
+direction = tips / np.linalg.norm(tips, axis=1, keepdims=True)
+pad = 0.05 * loading_scale
+# Near-parallel arrows: the higher tip's label goes above its tip, the lower one's below
+angle = np.arctan2(tips[:, 1], tips[:, 0])
+neighbours = np.abs(angle[:, None] - angle[None, :]) < 0.25
+neighbour_mean_y = neighbours @ tips[:, 1] / neighbours.sum(axis=1)
+stagger = np.sign(tips[:, 1] - neighbour_mean_y) * pad * 0.9
+arrows_df = pd.DataFrame(
     {
-        "x_start": [0] * len(feature_names),
-        "y_start": [0] * len(feature_names),
-        "x_end": loadings[:, 0] * loading_scale,
-        "y_end": loadings[:, 1] * loading_scale,
-        "variable": clean_names,
+        "x_start": 0.0,
+        "y_start": 0.0,
+        "x_end": tips[:, 0],
+        "y_end": tips[:, 1],
+        "label_x": tips[:, 0] + direction[:, 0] * pad,
+        "label_y": tips[:, 1] + direction[:, 1] * pad + stagger,
+        "hjust": np.where(direction[:, 0] >= 0, 0.0, 1.0),
+        "variable": FEATURES,
     }
 )
+theta = np.linspace(0, 2 * np.pi, 200)
+circle_df = pd.DataFrame({"x": loading_scale * np.cos(theta), "y": loading_scale * np.sin(theta)})
 
-# Label positions with smart offset to avoid overlap
-label_offsets = []
-for i, name in enumerate(clean_names):
-    x_end = loadings_df["x_end"].iloc[i]
-    y_end = loadings_df["y_end"].iloc[i]
-    if name == "Petal Width":
-        label_offsets.append((x_end * 1.15, y_end * 1.15 + 0.4))
-    elif name == "Petal Length":
-        label_offsets.append((x_end * 1.15, y_end * 1.15 - 0.3))
-    else:
-        label_offsets.append((x_end * 1.15, y_end * 1.15))
+# Limits from the data: scores, labels and the reference circle, with a margin
+extent = max(np.abs(scores).max(), loading_scale, np.abs(arrows_df[["label_x", "label_y"]]).to_numpy().max()) * 1.06
 
-loadings_df["label_x"] = [offset[0] for offset in label_offsets]
-loadings_df["label_y"] = [offset[1] for offset in label_offsets]
-
-# Unit circle for reference
-circle_theta = np.linspace(0, 2 * np.pi, 100)
-circle_df = pd.DataFrame({"x": np.cos(circle_theta), "y": np.sin(circle_theta)})
-
-# Build the plot
 plot = (
-    ggplot()  # noqa: F405
-    + geom_point(  # noqa: F405
-        data=scores_df,
-        mapping=aes(x="PC1", y="PC2", color="Species"),  # noqa: F405
-        size=5,
-        alpha=0.8,
+    ggplot()
+    + geom_hline(yintercept=0, color=GRID, size=0.5, linetype="dashed")
+    + geom_vline(xintercept=0, color=GRID, size=0.5, linetype="dashed")
+    + geom_path(aes(x="x", y="y"), data=circle_df, color=INK_SOFT, size=0.4, linetype="dotted")
+    + geom_point(aes(x="PC1", y="PC2", color=SPECIES), data=scores_df, size=3, alpha=0.75)
+    + geom_segment(
+        aes(x="x_start", y="y_start", xend="x_end", yend="y_end"),
+        data=arrows_df,
+        color=INK,
+        size=0.9,
+        arrow=arrow(length=10, angle=22, type="open"),
     )
-    + geom_segment(  # noqa: F405
-        data=loadings_df,
-        mapping=aes(x="x_start", y="y_start", xend="x_end", yend="y_end"),  # noqa: F405
-        color=INK_SOFT,
-        size=1.8,
-        arrow=arrow(length=15, type="open"),  # noqa: F405
+    + geom_text(aes(x="label_x", y="label_y", label="variable", hjust="hjust"), data=arrows_df, size=5, color=INK)
+    + scale_color_manual(values=IMPRINT_PALETTE)
+    + scale_x_continuous(limits=[-extent, extent])
+    + scale_y_continuous(limits=[-extent, extent])
+    + coord_fixed()
+    + labs(
+        x=f"PC1 ({variance[0]:.1f}% of variance)",
+        y=f"PC2 ({variance[1]:.1f}% of variance)",
+        title="biplot-pca · python · letsplot · anyplot.ai",
     )
-    + geom_text(  # noqa: F405
-        data=loadings_df,
-        mapping=aes(x="label_x", y="label_y", label="variable"),  # noqa: F405
-        size=14,
-        color=INK_SOFT,
+    + theme_minimal()
+    + theme(
+        plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_grid_major=element_line(color=GRID, size=0.3),
+        panel_grid_minor=element_blank(),
+        axis_title=element_text(size=13, color=INK),
+        axis_text=element_text(size=11, color=INK_SOFT),
+        axis_line=element_line(color=INK_SOFT),
+        plot_title=element_text(size=16, color=INK),
+        legend_position="bottom",
+        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_text=element_text(size=12, color=INK_SOFT),
+        legend_title=element_text(size=12, color=INK),
     )
-    + geom_path(  # noqa: F405
-        data=circle_df,
-        mapping=aes(x="x", y="y"),  # noqa: F405
-        color=INK_MUTED,
-        size=0.5,
-    )
-    + geom_hline(yintercept=0, color=INK_MUTED, size=0.5, linetype="dashed")  # noqa: F405
-    + geom_vline(xintercept=0, color=INK_MUTED, size=0.5, linetype="dashed")  # noqa: F405
-    + labs(  # noqa: F405
-        x=f"PC1 ({var_explained[0]:.1f}%)",
-        y=f"PC2 ({var_explained[1]:.1f}%)",
-        title="biplot-pca · letsplot · anyplot.ai",
-        color="Species",
-    )
-    + scale_color_manual(values=IMPRINT)  # noqa: F405
-    + scale_x_continuous(expand=[0.15, 0.15])  # noqa: F405
-    + scale_y_continuous(expand=[0.15, 0.15])  # noqa: F405
-    + theme_minimal()  # noqa: F405
-    + theme(  # noqa: F405
-        plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-        panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
-        panel_grid_major=element_line(  # noqa: F405
-            color=INK, size=0.3
-        ),
-        panel_grid_minor=element_blank(),  # noqa: F405
-        axis_title=element_text(size=20, color=INK),  # noqa: F405
-        axis_text=element_text(size=16, color=INK_SOFT),  # noqa: F405
-        axis_line=element_line(color=INK_SOFT, size=0.5),  # noqa: F405
-        plot_title=element_text(size=24, color=INK),  # noqa: F405
-        legend_background=element_rect(  # noqa: F405
-            fill=ELEVATED_BG, color=INK_SOFT
-        ),
-        legend_text=element_text(size=16, color=INK_SOFT),  # noqa: F405
-        legend_title=element_text(size=18, color=INK),  # noqa: F405
-    )
-    + ggsize(1600, 900)  # noqa: F405
 )
 
-# Save PNG (scale 3x for 4800x2700)
-export_ggsave(plot, filename=f"plot-{THEME}.png", path=".", scale=3)
+# The fixed aspect leaves the canvas edges transparent: the one-panel grid paints them
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
-# Save HTML for interactivity
-export_ggsave(plot, filename=f"plot-{THEME}.html", path=".")
+ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
+ggsave(plot, f"plot-{THEME}.html", path=".")
