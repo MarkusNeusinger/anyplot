@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -38,9 +38,9 @@ colorscale = [
 # Column constants
 SAMPLE = "Iris flower sample"  # role: labels
 SEPAL_LENGTH = "Sepal length (cm)"  # role: features
-SEPAL_WIDTH = "Sepal width (cm)"  # role: features
-PETAL_LENGTH = "Petal length (cm)"  # role: features
-PETAL_WIDTH = "Petal width (cm)"  # role: features
+SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
+PETAL_LENGTH = "Petal length (cm)"  # role: extra
+PETAL_WIDTH = "Petal width (cm)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
 np.random.seed(42)
@@ -115,7 +115,7 @@ fig.update_layout(
         "zeroline": False,
         "ticks": "",
     },
-    margin={"l": 80, "r": 40, "t": 80, "b": 110},
+    margin={"l": 80, "r": 40, "t": 60, "b": 110},
     hoverlabel={"bgcolor": ELEVATED_BG, "font_size": 12, "bordercolor": INK_SOFT},
 )
 
