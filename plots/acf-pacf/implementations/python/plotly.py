@@ -1,12 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: plotly 7.1.0 | Python 3.13.15
-Quality: 84/100 | Updated: 2026-10-01
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from statsmodels.tsa.stattools import acf, pacf
@@ -28,21 +29,29 @@ BRAND = "#009E73"
 band_fill = "rgba(107,106,99,0.12)" if THEME == "light" else "rgba(168,167,159,0.12)"
 band_border = "rgba(107,106,99,0.40)" if THEME == "light" else "rgba(168,167,159,0.40)"
 
-# Data — monthly retail sales AR(2) process
+# Column constants
+VALUE = "Monthly retail sales (standardized units)"  # role: value
+
+# Constants
+MAX_LAGS = 35
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
 np.random.seed(42)
 n_obs = 200
-ar1_coeff, ar2_coeff = 0.7, -0.3
+ar1_coeff, ar2_coeff = 0.6, 0.25
 series = np.zeros(n_obs)
 noise = np.random.normal(0, 1, n_obs)
 for t in range(2, n_obs):
     series[t] = ar1_coeff * series[t - 1] + ar2_coeff * series[t - 2] + noise[t]
+df = pd.DataFrame({VALUE: series})
 
-# Compute ACF and PACF
-n_lags = 35
-acf_values = acf(series, nlags=n_lags)
-pacf_values = pacf(series, nlags=n_lags, method="ldb")
+# Plot
+# ACF and PACF with the 95% bound 1.96/sqrt(N)
+n_lags = min(MAX_LAGS, len(df) // 2 - 1)
+acf_values = acf(df[VALUE], nlags=n_lags)
+pacf_values = pacf(df[VALUE], nlags=n_lags, method="ldb")
 
-conf_bound = 1.96 / np.sqrt(n_obs)
+conf_bound = 1.96 / np.sqrt(len(df))
 lags_acf = np.arange(0, n_lags + 1)
 lags_pacf = np.arange(1, n_lags + 1)
 pacf_plot = pacf_values[1:]
@@ -61,12 +70,11 @@ for lag, val, sig in zip(lags_pacf, pacf_plot, pacf_significant, strict=False):
     (pacf_sig_x if sig else pacf_nsig_x).extend([int(lag), int(lag), None])
     (pacf_sig_y if sig else pacf_nsig_y).extend([0, float(val), None])
 
-# Plot
 fig = make_subplots(
     rows=2,
     cols=1,
     shared_xaxes=True,
-    vertical_spacing=0.10,
+    vertical_spacing=0.12,
     subplot_titles=["Autocorrelation (ACF)", "Partial Autocorrelation (PACF)"],
 )
 
@@ -187,6 +195,7 @@ for row in [1, 2]:
         go.Scatter(
             x=[x_start, x_end, x_end, x_start],
             y=[conf_bound, conf_bound, -conf_bound, -conf_bound],
+            mode="lines",
             fill="toself",
             fillcolor=band_fill,
             line={"color": band_border, "width": 1, "dash": "dash"},
@@ -212,7 +221,7 @@ for row in [1, 2]:
 
 # Title (length-adaptive font size)
 title_str = "Monthly Retail Sales · acf-pacf · python · plotly · anyplot.ai"
-subtitle = "AR(2) Process (n=200, φ₁=0.7, φ₂=−0.3)"
+subtitle = f"Simulated AR(2) process, n={len(df)}, {n_lags} lags"
 n = len(title_str)
 title_size = round(16 * (67 / n)) if n > 67 else 16
 
@@ -224,7 +233,7 @@ fig.update_layout(
     template="plotly_white",
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    margin={"l": 90, "r": 50, "t": 130, "b": 100},
+    margin={"l": 90, "r": 50, "t": 80, "b": 90},
     title={
         "text": f"{title_str}<br><sup style='color:{INK_SOFT};font-size:11px'>{subtitle}</sup>",
         "font": {"size": title_size, "color": INK},
@@ -234,7 +243,7 @@ fig.update_layout(
     legend={
         "orientation": "h",
         "yanchor": "top",
-        "y": -0.18,
+        "y": -0.2,
         "xanchor": "center",
         "x": 0.5,
         "font": {"size": 10, "color": INK_SOFT},
@@ -269,6 +278,7 @@ fig.update_xaxes(
     tickfont={"size": 10, "color": INK_SOFT},
     linecolor=INK_SOFT,
     showgrid=False,
+    zeroline=False,
     showspikes=True,
     spikecolor=INK_MUTED,
     spikethickness=1,
