@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-26
@@ -15,6 +15,7 @@ from lets_plot import (
     element_rect,
     geom_polygon,
     geom_text,
+    gggrid,
     ggplot,
     ggsave,
     ggsize,
@@ -152,7 +153,8 @@ plot += theme_void() + theme(
     panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     legend_position="none",
 )
-plot += ggsize(600, 600)
+# A fixed-aspect panel leaves the canvas outside its box transparent: a one-panel grid paints it
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
