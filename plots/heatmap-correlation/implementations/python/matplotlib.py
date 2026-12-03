@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -121,6 +121,11 @@ for i in range(n_vars):
     for j in range(n_vars):
         if not mask[i, j] and i != j and abs(correlation_matrix[i, j]) > STRONG:
             positive = correlation_matrix[i, j] > 0
+            if not positive:
+                # Page-colored halo under the dashes so they separate from the red cell fill
+                ax.add_patch(
+                    Rectangle((j - 0.45, i - 0.45), 0.9, 0.9, linewidth=3.4, edgecolor=PAGE_BG, facecolor="none")
+                )
             rect = Rectangle(
                 (j - 0.45, i - 0.45),
                 0.9,
@@ -129,7 +134,7 @@ for i in range(n_vars):
                 edgecolor=EMPHASIS_POS if positive else EMPHASIS_NEG,
                 facecolor="none",
                 linestyle="-" if positive else "--",
-                alpha=0.85,
+                alpha=1.0 if not positive else 0.85,
             )
             ax.add_patch(rect)
 
