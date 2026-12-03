@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-horizontal: Horizontal Bar Chart
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import math
@@ -55,6 +55,8 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=(BRAND,),
     title_font_size=title_font_size,
     label_font_size=44,
