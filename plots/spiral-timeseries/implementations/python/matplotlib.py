@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
-Library: matplotlib 3.11.1 | Python 3.13.15
-Quality: pending | Updated: 2026-08-17
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-03
 """
 
 import calendar
