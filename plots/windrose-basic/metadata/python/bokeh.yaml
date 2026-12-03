@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: windrose-basic
 created: '2025-12-24T22:17:47Z'
-updated: '2026-12-03T01:15:25Z'
+updated: '2026-12-03T01:24:09Z'
 generated_by: claude-sonnet
-workflow_run: 47008714030
+workflow_run: 47010192933
 issue: 1880
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,44 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Native annular_wedge glyph, one vectorized ColumnDataSource per speed bin, with
     Legend/LegendItem linked to the renderers
-  - Sectors correctly centred on compass points (N spans 337.5-22.5) with north up
-    and clockwise order
-  - Ring step, extent and labels derived from the data instead of typed numbers
+  - Ordered speed bins drawn as five steps of the imprint_seq marks ramp with each
+    theme's stops, calm to strong, sampled with the library prompt's ramp_color helper
+  - Sectors centred on compass points (N spans 337.5-22.5), north up, clockwise; ring
+    step and extent derived from the data
   - Theme-correct chrome in both renders; page-colored separators and small angular
     gaps keep segments and sectors distinct
   - Realistic coastal wind-station data, 5000 observations with Weibull speeds and
     westerly prevailing winds
   weaknesses:
-  - 'VQ-07 (both): the five ordered speed bins use categorical Imprint positions 1-5
-    (green, lavender, blue, ochre, red) as if they were unrelated groups, hiding the
-    calm-to-strong order → five discrete steps of the imprint_seq marks ramp with
-    the theme''s stops (light #009E73 → #024582 → #351E45, dark #6F7E20 → #009E73
-    → #CDD9FF), calm to strong. Likely cause: fill_color=IMPRINT_PALETTE[speed_idx].'
-  - 'VQ-03 (both): legend keys at bokeh''s default ~20 px are specks beside the 34pt
-    labels → glyph_height and glyph_width 40 (+20 px), as the bokeh library prompt
-    gives. Likely cause: Legend(...) without glyph_height/glyph_width.'
   - 'Suggestion: title the legend with the SPEED constant instead of the detached
     ''Wind speed (m/s)'' caption under the rose.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark bold title 'windrose-basic · python · bokeh · anyplot.ai' centred at the top; bold dark compass labels N, NE, E, SE, S, SW, W, NW clockwise from the top; muted 5%-30% ring labels in the clear strip above the east spoke; subtle grey rings and spokes; muted 'Wind speed (m/s)' caption at the bottom; boxed cream legend at the right with five speed ranges. All readable.
-      Data: stacked annular wedges, first (calm) bin #009E73, then lavender, blue, ochre and red for 3-6, 6-9, 9-12, >12 m/s; W longest (~25%), NW and SW next, the east sectors short. Legend keys are tiny squares.
+      Chrome: bold dark title 'windrose-basic · python · bokeh · anyplot.ai' at the top; bold dark compass labels N..NW clockwise from the top; muted 5%-30% ring labels in the strip above the east spoke; subtle grey rings and spokes; muted 'Wind speed (m/s)' caption at the bottom; boxed cream legend at the right with five speed ranges and 40 px keys. All readable.
+      Data: stacked annular wedges, calm bin #009E73 then teal, blue-teal, deep blue and dark violet steps of the imprint_seq marks ramp; W longest (~25%), NW and SW next, east sectors short.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, compass and ring labels in light ink, all readable; no dark-on-dark; legend box on the elevated #242420 fill with light text and border; grid rings subtle but visible.
-      Data: the same five Imprint hex colors as the light render (fill alpha 0.85 lets them sit a touch deeper on the dark page); separators drawn in the page color.
+      Chrome: title, compass and ring labels in light ink, all readable; no dark-on-dark; legend on the elevated #242420 fill with light text and border; rings subtle but visible.
+      Data: the ordered speed steps use the dark marks stops (olive -> brand green -> teal -> light blue -> pale blue), as ordered-category steps should flip per theme; separators in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,29 +57,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the ring labels sit in the clear strip above
-          the east spoke, clear of the E wedge
+        comment: No text collisions; ring labels sit in the clear strip above the
+          east spoke
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All wedges and segments visible; legend keys at bokeh's default ~20
-          px are specks beside 34pt labels (defect line)
+        comment: All wedges visible; legend keys at 40 px match the wedges in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adjacent bins well separated by hue and by page-colored separator
+        comment: Adjacent speed steps separated by lightness and by page-colored separator
           lines; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400; rose plus legend fill the canvas, nothing cut off;
-          empty east is the permitted lopsided rose
+        comment: Square 2400x2400; rose and legend use the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,12 +87,11 @@ review:
         comment: Rings labelled in %, compass labels, legend entries carry m/s units
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Backgrounds and chrome theme-correct; but the five ordered speed
-          bins use categorical Imprint positions 1-5 instead of ordered steps of the
-          imprint_seq marks ramp (defect line)
+        comment: Theme-correct chrome; the ordered speed bins are five steps of the
+          imprint_seq marks ramp with each theme's stops, calm to strong
     design_excellence:
       score: 9
       max: 20
@@ -110,23 +101,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: clear hierarchy of bold compass labels over
-          muted ring labels, nothing beyond'
+        comment: 'Style-guide baseline: bold compass labels over muted ring labels,
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Refinement chosen for this chart: page-colored separator lines between
-          stacked segments and a small angular gap between sectors, ring labels placed
+        comment: 'Refinement chosen for this chart: page-colored separators between
+          stacked segments, a small angular gap between sectors, ring labels placed
           in the empty strip between wedges'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the lopsided rose speaks for itself, no hierarchy
-          chosen beyond that
+        comment: Data displayed; no hierarchy chosen beyond the lopsided rose itself
     spec_compliance:
       score: 15
       max: 15
@@ -136,28 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct wind rose: polar stacked histogram, no unasked layers'
+        comment: 'Correct wind rose: polar stacked histogram, no unasked layers (C5)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 8 sectors, north up clockwise, compass rim labels, % rings from zero,
-          stacked bins in order, legend with ranges (C1-C5 met)
+        comment: 8 sectors north up clockwise with rim labels (C1), % rings from zero
+          (C2), stacked bins in order (C3), legend with ranges (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sectors centred on each compass point (337.5-22.5 for N); segment
-          lengths are bin frequencies; radial axis starts at zero
+        comment: Sectors centred on compass points (N spans 337.5-22.5); segment lengths
+          are bin frequencies; radius starts at zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the required format; legend labels give each speed
-          range
+        comment: Title in the required format; legend labels give each speed range
     data_quality:
       score: 15
       max: 15
@@ -167,23 +156,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All five speed bins appear, prevailing W/NW/SW against calm east
+        comment: All five speed bins appear; prevailing W/NW/SW against calm east
           sectors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Coastal weather station with westerly prevailing winds, 5000 hourly
-          observations; neutral and plausible
+        comment: Coastal weather station, 5000 observations, westerly prevailing winds;
+          neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Weibull(k=2.2) speeds scaled to 6 m/s give a mean of about 5.3 m/s,
-          plausible for a coastal site; frequencies sum to 100%; no Check values in
-          the spec
+        comment: Weibull(k=2.2)x6 speeds, mean ~5.3 m/s, plausible coastal winds;
+          frequencies sum to 100%; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -193,8 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, constants, data, plot, save top to bottom; no functions
-          or classes
+        comment: Imports, tokens, constants, data, plot, save top to bottom; only
+          short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,16 +200,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.add.at bins the observations; cumsum stacks; concise
+        comment: np.add.at bins, cumsum stacks; concise
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium, current
-          Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -230,18 +217,18 @@ review:
         max: 5
         passed: true
         comment: Vectorized annular_wedge per speed bin from a ColumnDataSource, Legend/LegendItem
-          linked to renderers
+          linked to the renderers
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Bokeh's native annular_wedge glyph with data-driven radii carries
-          the stacked polar bars
+        comment: annular_wedge carries the stacked polar bars; nothing beyond what
+          the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T01:11:25Z'
+  rendered_at: '2026-12-03T01:21:09Z'
 impl_tags:
   dependencies:
   - selenium
@@ -249,17 +236,17 @@ impl_tags:
   - polar-projection
   - custom-legend
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   - columndatasource
   - explicit-figure
-  - iteration-over-groups
   dataprep:
   - binning
-  - cumulative-sum
   - normalization
+  - cumulative-sum
   styling:
+  - custom-colormap
   - minimal-chrome
   - alpha-blending
-  - grid-styling
-  - dark-theme
