@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -61,6 +61,39 @@ x_range = (
 y_range = (
     min(scores[:, 1].min(), loadings_scaled[:, 1].min()) - pad_y,
     max(scores[:, 1].max(), loadings_scaled[:, 1].max()) + pad_y,
+)
+
+# Label heights start at each arrow tip; near-parallel arrows get their labels spread apart
+label_y = loadings_scaled[:, 1].copy()
+min_gap = 0.07 * (y_range[1] - y_range[0])
+order = np.argsort(label_y)
+for lower, upper in zip(order[:-1], order[1:], strict=True):
+    deficit = min_gap - (label_y[upper] - label_y[lower])
+    if deficit > 0:
+        label_y[lower] -= deficit / 2
+        label_y[upper] += deficit / 2
+
+# Labels start at the arrow tip; one that would sit on score points moves right of them.
+# Sizes are estimates in pixels converted to data units through the plot's inner size.
+x_per_px = (x_range[1] - x_range[0]) * 1.1 / 2970
+y_per_px = (y_range[1] - y_range[0]) / 1530
+label_dx = np.zeros(len(FEATURES))
+for k, (name, (x_end, _), text_y) in enumerate(zip(FEATURES, loadings_scaled, label_y, strict=True)):
+    if x_end < 0:
+        continue
+    half_h = 30 * y_per_px
+    width = len(name) * 24 * x_per_px
+    left = x_end + 30 * x_per_px
+    near = scores[np.abs(scores[:, 1] - text_y) < half_h, 0]
+    while ((near > left - 20 * x_per_px) & (near < left + width)).any():
+        left = near[(near > left - 20 * x_per_px) & (near < left + width)].max() + 40 * x_per_px
+    label_dx[k] = left - x_end - 30 * x_per_px
+x_range = (
+    x_range[0],
+    max(
+        x_range[1],
+        (loadings_scaled[:, 0] + label_dx + 30 * x_per_px + np.array([len(n) for n in FEATURES]) * 24 * x_per_px).max(),
+    ),
 )
 
 p = figure(
@@ -135,18 +168,8 @@ p.legend.background_fill_alpha = 0.9
 p.legend.border_line_color = INK_SOFT
 p.legend.border_line_alpha = 0.5
 
-# Label heights start at each arrow tip; near-parallel arrows get their labels spread apart
-label_y = loadings_scaled[:, 1].copy()
-min_gap = 0.07 * (y_range[1] - y_range[0])
-order = np.argsort(label_y)
-for lower, upper in zip(order[:-1], order[1:], strict=True):
-    deficit = min_gap - (label_y[upper] - label_y[lower])
-    if deficit > 0:
-        label_y[lower] -= deficit / 2
-        label_y[upper] += deficit / 2
-
 # Loading arrows, each labeled at its tip and pushed outward along its own direction
-for name, (x_end, y_end), text_y in zip(FEATURES, loadings_scaled, label_y, strict=True):
+for name, (x_end, y_end), text_y, dx in zip(FEATURES, loadings_scaled, label_y, label_dx, strict=True):
     p.add_layout(
         Arrow(
             end=VeeHead(size=36, fill_color=INK_SOFT, line_color=INK_SOFT),
@@ -158,10 +181,12 @@ for name, (x_end, y_end), text_y in zip(FEATURES, loadings_scaled, label_y, stri
             line_color=INK_SOFT,
         )
     )
+    if dx > 0:
+        p.line(x=[x_end, x_end + dx], y=[y_end, text_y], line_width=3, line_color=INK_SOFT, line_alpha=0.6)
     direction = np.array([x_end, y_end]) / np.hypot(x_end, y_end)
     p.add_layout(
         Label(
-            x=x_end,
+            x=x_end + dx,
             y=text_y,
             x_offset=float(direction[0] * 30),
             y_offset=float(direction[1] * 30 - 14),
