@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -19,9 +19,11 @@ from plotnine import (
     geom_rug,
     ggplot,
     labs,
+    scale_x_continuous,
     theme,
 )
 from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.inspection import partial_dependence
 
 
 # Theme tokens
@@ -58,31 +60,26 @@ model = GradientBoostingRegressor(n_estimators=150, max_depth=3, random_state=42
 model.fit(X, y)
 
 # Vary area across a grid, hold all other features at their observed values
-area_grid = np.linspace(area.min(), area.max(), n_grid)
-frames = []
-for obs_id in range(n_obs):
-    X_grid = np.tile(X[obs_id], (n_grid, 1))
-    X_grid[:, 0] = area_grid
-    frames.append(
-        pd.DataFrame(
-            {
-                OBSERVATION_ID: obs_id,
-                FEATURE_VALUE: area_grid,
-                PREDICTION: model.predict(X_grid) / 1000,
-                OBSERVED_VALUE: area[obs_id],
-            }
-        )
-    )
-df = pd.concat(frames, ignore_index=True)
+pd_result = partial_dependence(model, X, [0], kind="both", grid_resolution=n_grid, percentiles=(0, 1))
+area_grid = pd_result["grid_values"][0]
+curves = pd_result["individual"][0] / 1000
+df = pd.DataFrame(
+    {
+        OBSERVATION_ID: np.repeat(np.arange(n_obs), len(area_grid)),
+        FEATURE_VALUE: np.tile(area_grid, n_obs),
+        PREDICTION: curves.ravel(),
+        OBSERVED_VALUE: np.repeat(area, len(area_grid)),
+    }
+)
 
 # Plot
 pdp = df.groupby(FEATURE_VALUE)[PREDICTION].mean().reset_index()
 rug = df.drop_duplicates(OBSERVATION_ID)
 
-# PDP label sits above the curve at 75% of the feature range
-label_row = pdp.iloc[int(len(pdp) * 0.75)]
-label_x = label_row[FEATURE_VALUE]
-label_y = label_row[PREDICTION] + 0.05 * (df[PREDICTION].max() - df[PREDICTION].min())
+# PDP label sits beside the curve's right end, past the last grid value where no lines run
+label_x = pdp[FEATURE_VALUE].iloc[-1] + 0.015 * (pdp[FEATURE_VALUE].max() - pdp[FEATURE_VALUE].min())
+label_y = pdp[PREDICTION].iloc[-1]
+x_breaks = np.arange(1000, df[FEATURE_VALUE].max() + 1, 1000)
 
 anyplot_theme = theme(
     figure_size=(8, 4.5),
@@ -105,7 +102,10 @@ plot = (
     + geom_line(alpha=0.12, color=BRAND, size=0.5)
     + geom_line(data=pdp, mapping=aes(x=FEATURE_VALUE, y=PREDICTION), color=PDP_COLOR, size=2.5, inherit_aes=False)
     + geom_rug(data=rug, mapping=aes(x=OBSERVED_VALUE), color=INK_SOFT, alpha=0.4, sides="b", inherit_aes=False)
-    + annotate("text", x=label_x, y=label_y, label="PDP (avg effect)", color=PDP_COLOR, size=7, fontweight="bold")
+    + annotate(
+        "text", x=label_x, y=label_y, label="PDP (avg effect)", color=PDP_COLOR, size=7, fontweight="bold", ha="left"
+    )
+    + scale_x_continuous(breaks=x_breaks, expand=(0.02, 0, 0.2, 0))
     + labs(title="ice-basic · python · plotnine · anyplot.ai")
     + anyplot_theme
 )
