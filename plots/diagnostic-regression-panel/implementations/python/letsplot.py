@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-Library: letsplot 4.9.0 | Python 3.13.13
-Quality: pending | Created: 2026-05-13
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-03
 """
 
 import os
