@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-stacked-percent: 100% Stacked Bar Chart
 Library: letsplot 4.11.0 | Python 3.13.15
 Quality: 90/100 | Updated: 2026-08-18
@@ -40,94 +40,85 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID_COLOR = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette (first series always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+# Semantic Imprint colors (green = renewable, ochre = fossil coal); other sources fall back to the palette
+SEMANTIC = {"Renewables": "#009E73", "Coal": "#BD8233", "Natural Gas": "#4467A3", "Nuclear": "#C475FD"}
+# Label ink per fill, chosen for WCAG AA contrast against each Imprint color
+WHITE_INK_FILLS = {"#4467A3", "#AE3030", "#954477"}
+
+COUNTRY = "Country"  # role: category
+SOURCE = "Energy Source"  # role: component
+SHARE = "Share (%)"  # role: value
 
 # Data: Energy source mix by country, ranked by renewable share (descending)
-data = {
-    "country": ["Spain"] * 5 + ["Germany"] * 5 + ["Italy"] * 5 + ["UK"] * 5 + ["France"] * 5 + ["Poland"] * 5,
-    "source": ["Coal", "Natural Gas", "Nuclear", "Renewables", "Other"] * 6,
-    "value": [
-        # Spain
-        3,
-        22,
-        21,
-        50,
-        4,
-        # Germany
-        26,
-        15,
-        6,
-        46,
-        7,
-        # Italy
-        6,
-        42,
-        0,
-        45,
-        7,
-        # UK
-        5,
-        38,
-        15,
-        39,
-        3,
-        # France
-        2,
-        7,
-        68,
-        21,
-        2,
-        # Poland
-        68,
-        10,
-        0,
-        17,
-        5,
-    ],
-}
-
-df = pd.DataFrame(data)
-
-# Set category order for proper stacking (ranked by renewable share, descending)
-df["country"] = pd.Categorical(
-    df["country"], categories=["Spain", "Germany", "Italy", "UK", "France", "Poland"], ordered=True
-)
-df["source"] = pd.Categorical(
-    df["source"], categories=["Coal", "Natural Gas", "Nuclear", "Renewables", "Other"], ordered=True
+df = pd.DataFrame(
+    {
+        COUNTRY: ["Spain"] * 5 + ["Germany"] * 5 + ["Italy"] * 5 + ["UK"] * 5 + ["France"] * 5 + ["Poland"] * 5,
+        SOURCE: ["Coal", "Natural Gas", "Nuclear", "Renewables", "Other"] * 6,
+        SHARE: [
+            3,
+            22,
+            21,
+            50,
+            4,
+            26,
+            15,
+            6,
+            46,
+            7,
+            6,
+            42,
+            0,
+            45,
+            7,
+            5,
+            38,
+            15,
+            39,
+            3,
+            2,
+            7,
+            68,
+            21,
+            2,
+            68,
+            10,
+            0,
+            17,
+            5,
+        ],
+    }
 )
 
-# In-segment percentage labels (values already sum to 100 per country); suppress
-# labels on slivers too narrow to hold text cleanly
-df["label"] = df["value"].apply(lambda v: f"{v}%" if v >= 5 else "")
+# Plot
+# Keep the data's order for bars and for the stacking of the segments
+countries = list(df[COUNTRY].dropna().unique())
+sources = list(df[SOURCE].dropna().unique())
+df[COUNTRY] = pd.Categorical(df[COUNTRY], categories=countries, ordered=True)
+df[SOURCE] = pd.Categorical(df[SOURCE], categories=sources, ordered=True)
 
-# Per-segment label ink chosen for WCAG AA contrast against each fill color
-LABEL_INK = {
-    "Coal": "#1A1A17",
-    "Natural Gas": "#1A1A17",
-    "Nuclear": "#FFFFFF",
-    "Renewables": "#1A1A17",
-    "Other": "#FFFFFF",
-}
-df["label_color"] = df["source"].map(LABEL_INK)
+fills = {s: SEMANTIC.get(s, IMPRINT_PALETTE[i]) for i, s in enumerate(sources)}
 
-# Create 100% stacked bar chart with position="fill"
+# Percentage labels inside segments, with the share normalised per country;
+# slivers under 5% are left unlabeled
+share_of_total = df[SHARE] / df.groupby(COUNTRY, observed=True)[SHARE].transform("sum") * 100
+df["label"] = share_of_total.round().astype(int).astype(str).add("%").where(share_of_total >= 5, "")
+df["label_color"] = df[SOURCE].astype(str).map(lambda s: "#FFFFFF" if fills[s] in WHITE_INK_FILLS else "#1A1A17")
+
 plot = (
-    ggplot(df, aes(x="country", y="value", fill="source"))
+    ggplot(df, aes(x=COUNTRY, y=SHARE, fill=SOURCE))
     + geom_bar(stat="identity", position="fill", width=0.75, alpha=0.9)
     + geom_text(aes(label="label", color="label_color"), position=position_fill(vjust=0.5), size=3.5, fontface="bold")
     + scale_color_identity()
-    + scale_fill_manual(values=IMPRINT)
+    + scale_fill_manual(values=[fills[s] for s in sources])
     + scale_y_continuous(format=".0%")
-    + labs(
-        title="bar-stacked-percent · python · letsplot · anyplot.ai",
-        x="Country",
-        y="Share of Energy Mix",
-        fill="Energy Source",
-    )
+    + labs(title="bar-stacked-percent · python · letsplot · anyplot.ai", x=COUNTRY, y="Share of Energy Mix")
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_border=element_blank(),
         panel_grid_major=element_line(color=GRID_COLOR, size=0.2),
         panel_grid_minor=element_blank(),
