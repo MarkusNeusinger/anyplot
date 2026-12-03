@@ -1,7 +1,7 @@
 """ anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 65/100 | Updated: 2026-05-15
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
@@ -9,362 +9,188 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
+from PIL import Image
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Okabe-Ito palette for species
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Iris dataset features for 12 representative flowers
-np.random.seed(42)
-# Diverse samples from iris-like measurements (normalized 0-1)
-data = pd.DataFrame(
+# Columns: set these to your table's column names
+OBSERVATION = "Observation"  # role: observation_id
+VARIABLES = ["Sepal length", "Sepal width", "Petal length", "Petal width"]  # role: variable_
+SPECIES = "Species"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flowers.csv")
+# Each variable is already normalized to 0-1 (iris-like measurements of 12 flowers).
+df = pd.DataFrame(
     {
-        "observation": [f"Sample {i + 1}" for i in range(12)],
-        "sepal_length": [0.22, 0.83, 0.45, 0.12, 0.91, 0.67, 0.33, 0.78, 0.55, 0.95, 0.28, 0.61],
-        "sepal_width": [0.63, 0.45, 0.78, 0.89, 0.32, 0.56, 0.71, 0.41, 0.65, 0.25, 0.82, 0.48],
-        "petal_length": [0.07, 0.69, 0.42, 0.05, 0.83, 0.55, 0.18, 0.76, 0.38, 0.95, 0.11, 0.62],
-        "petal_width": [0.04, 0.54, 0.33, 0.02, 0.79, 0.48, 0.12, 0.67, 0.29, 0.88, 0.08, 0.52],
-        "species": [
-            "setosa",
-            "virginica",
-            "versicolor",
-            "setosa",
-            "virginica",
-            "versicolor",
-            "setosa",
-            "virginica",
-            "versicolor",
-            "virginica",
-            "setosa",
-            "versicolor",
-        ],
+        OBSERVATION: [f"Sample {i + 1}" for i in range(12)],
+        VARIABLES[0]: [0.22, 0.83, 0.45, 0.12, 0.91, 0.67, 0.33, 0.78, 0.55, 0.95, 0.28, 0.61],
+        VARIABLES[1]: [0.63, 0.45, 0.78, 0.89, 0.32, 0.56, 0.71, 0.41, 0.65, 0.25, 0.82, 0.48],
+        VARIABLES[2]: [0.07, 0.69, 0.42, 0.05, 0.83, 0.55, 0.18, 0.76, 0.38, 0.95, 0.11, 0.62],
+        VARIABLES[3]: [0.04, 0.54, 0.33, 0.02, 0.79, 0.48, 0.12, 0.67, 0.29, 0.88, 0.08, 0.52],
+        SPECIES: ["setosa", "virginica", "versicolor", "setosa", "virginica", "versicolor"]
+        + ["setosa", "virginica", "versicolor", "virginica", "setosa", "versicolor"],
     }
 )
 
-# Map species to Okabe-Ito colors
-species_colors = {"setosa": IMPRINT[0], "versicolor": IMPRINT[1], "virginica": IMPRINT[2]}
-data["color"] = data["species"].map(species_colors)
-
-# Create descriptive labels including species name
-data["label"] = [f"{obs} ({sp})" for obs, sp in zip(data["observation"], data["species"], strict=True)]
-
-# Grid positions for 12 faces (4 columns x 3 rows for better canvas utilization)
-data["col"] = [i % 4 for i in range(12)]
-data["row"] = [i // 4 for i in range(12)]
-data["x_center"] = data["col"] * 200 + 130
-data["y_center"] = (2 - data["row"]) * 240 + 160
-
-# Calculate face feature dimensions based on variables with more pronounced variation
-# face_width: sepal_length, face_height: sepal_width
-# eye_size: petal_length, mouth_width: petal_width
-# eyebrow_slant: derived from petal_length (maps to eyebrow angle)
-data["face_width"] = 40 + data["sepal_length"] * 70  # 40-110
-data["face_height"] = 50 + data["sepal_width"] * 80  # 50-130
-data["eye_size"] = 6 + data["petal_length"] * 22  # 6-28
-data["mouth_width"] = 15 + data["petal_width"] * 35  # 15-50
-data["eyebrow_slant"] = -15 + data["petal_length"] * 30  # -15 to 15
-
-# Build face components using layered shapes
-face_records = []
-
-for _, r in data.iterrows():
-    xc, yc = r["x_center"], r["y_center"]
-    fw, fh = r["face_width"], r["face_height"]
-    es = r["eye_size"]
-    mw = r["mouth_width"]
-    eb_slant = r["eyebrow_slant"]
-
-    # Face outline - single smooth ellipse using many small points on perimeter
-    # This creates a clean ellipse shape instead of blobby overlapping circles
-    for angle in np.linspace(0, 2 * np.pi, 48, endpoint=False):
-        px = xc + (fw * 0.9) * np.cos(angle)
-        py = yc + (fh * 0.75) * np.sin(angle)
-        face_records.append(
-            {
-                "x": px,
-                "y": py,
-                "size": 350,
-                "color": r["color"],
-                "part": "outline",
-                "observation": r["observation"],
-                "species": r["species"],
-                "opacity": 0.7,
-            }
-        )
-
-    # Face fill - concentric rings of points to fill the ellipse smoothly
-    for scale in [0.8, 0.6, 0.4, 0.2]:
-        for angle in np.linspace(0, 2 * np.pi, int(36 * scale) + 8, endpoint=False):
-            px = xc + (fw * 0.9 * scale) * np.cos(angle)
-            py = yc + (fh * 0.75 * scale) * np.sin(angle)
-            face_records.append(
-                {
-                    "x": px,
-                    "y": py,
-                    "size": 400,
-                    "color": r["color"],
-                    "part": "face_fill",
-                    "observation": r["observation"],
-                    "species": r["species"],
-                    "opacity": 0.5,
-                }
-            )
-
-    # Center fill point
-    face_records.append(
-        {
-            "x": xc,
-            "y": yc,
-            "size": 600,
-            "color": r["color"],
-            "part": "face_fill",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 0.5,
-        }
-    )
-
-    # Left eyebrow (line represented by two points)
-    eyebrow_color = INK_SOFT
-    face_records.append(
-        {
-            "x": xc - fw * 0.38,
-            "y": yc + fh * 0.32 + eb_slant * 0.3,
-            "size": 120,
-            "color": eyebrow_color,
-            "part": "eyebrow",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 0.9,
-        }
-    )
-    face_records.append(
-        {
-            "x": xc - fw * 0.22,
-            "y": yc + fh * 0.32 - eb_slant * 0.3,
-            "size": 120,
-            "color": eyebrow_color,
-            "part": "eyebrow",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 0.9,
-        }
-    )
-    # Right eyebrow
-    face_records.append(
-        {
-            "x": xc + fw * 0.22,
-            "y": yc + fh * 0.32 - eb_slant * 0.3,
-            "size": 120,
-            "color": eyebrow_color,
-            "part": "eyebrow",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 0.9,
-        }
-    )
-    face_records.append(
-        {
-            "x": xc + fw * 0.38,
-            "y": yc + fh * 0.32 + eb_slant * 0.3,
-            "size": 120,
-            "color": eyebrow_color,
-            "part": "eyebrow",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 0.9,
-        }
-    )
-    # Left eye
-    face_records.append(
-        {
-            "x": xc - fw * 0.30,
-            "y": yc + fh * 0.15,
-            "size": es * 45,
-            "color": INK,
-            "part": "eye",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 1.0,
-        }
-    )
-    # Right eye
-    face_records.append(
-        {
-            "x": xc + fw * 0.30,
-            "y": yc + fh * 0.15,
-            "size": es * 45,
-            "color": INK,
-            "part": "eye",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 1.0,
-        }
-    )
-    # Left pupil (white/light highlight)
-    pupil_color = PAGE_BG if THEME == "light" else INK_SOFT
-    face_records.append(
-        {
-            "x": xc - fw * 0.30 + 3,
-            "y": yc + fh * 0.15 + 3,
-            "size": es * 12,
-            "color": pupil_color,
-            "part": "pupil",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 0.95,
-        }
-    )
-    # Right pupil (white/light highlight)
-    face_records.append(
-        {
-            "x": xc + fw * 0.30 + 3,
-            "y": yc + fh * 0.15 + 3,
-            "size": es * 12,
-            "color": pupil_color,
-            "part": "pupil",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 0.95,
-        }
-    )
-    # Nose
-    nose_color = INK_MUTED
-    face_records.append(
-        {
-            "x": xc,
-            "y": yc - fh * 0.05,
-            "size": 90,
-            "color": nose_color,
-            "part": "nose",
-            "observation": r["observation"],
-            "species": r["species"],
-            "opacity": 0.7,
-        }
-    )
-    # Mouth - using horizontal ellipse shape for better representation
-    mouth_color = IMPRINT[1] if THEME == "light" else IMPRINT[4]
-    mouth_y = yc - fh * 0.30
-    for dx in np.linspace(-mw * 0.4, mw * 0.4, 7):
-        # Parabolic curve for mouth (smiling effect based on width)
-        dy = -(dx**2) / (mw * 1.2) + mw * 0.08
-        face_records.append(
-            {
-                "x": xc + dx,
-                "y": mouth_y + dy,
-                "size": 80 if abs(dx) < mw * 0.3 else 50,
-                "color": mouth_color,
-                "part": "mouth",
-                "observation": r["observation"],
-                "species": r["species"],
-                "opacity": 0.9,
-            }
-        )
-
-face_df = pd.DataFrame(face_records)
-
-# Reorder facial features drawing order
-part_order = {"outline": 0, "face_fill": 1, "eyebrow": 2, "nose": 3, "mouth": 4, "eye": 5, "pupil": 6}
-face_df["order"] = face_df["part"].map(part_order)
-face_df = face_df.sort_values("order")
-
-# Create labels for each face - positioned below faces with descriptive text
-label_df = data[["x_center", "y_center", "label", "face_height"]].copy()
-label_df["y_label"] = label_df["y_center"] - label_df["face_height"] * 0.7 - 35
-
-# Face features chart (includes outline, fill, and features)
-features = (
-    alt.Chart(face_df)
-    .mark_point(filled=True)
-    .encode(
-        x=alt.X("x:Q", axis=None, scale=alt.Scale(domain=[0, 900])),
-        y=alt.Y("y:Q", axis=None, scale=alt.Scale(domain=[0, 800])),
-        size=alt.Size("size:Q", legend=None, scale=alt.Scale(range=[40, 1600])),
-        color=alt.Color("color:N", legend=None, scale=None),
-        opacity=alt.Opacity("opacity:Q", legend=None),
-        order="order:O",
-    )
+# Plot
+SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH = VARIABLES  # feature order of the key below
+VIEW_W, VIEW_H = 780, 396  # drawing area of the 800 x 450 chart after title and padding
+KEY_W = 190  # left column for the key and the species legend
+COLS = 4
+cell_w = (VIEW_W - KEY_W) / COLS
+cell_h = VIEW_H / int(np.ceil(len(df) / COLS))
+groups = sorted(df[SPECIES].dropna().astype(str).unique())
+group_color = alt.Color(
+    "group:N", scale=alt.Scale(domain=groups, range=IMPRINT_PALETTE[: len(groups)]), legend=None, title=SPECIES
 )
 
-# Labels with species info
+# Every feature is a polyline or closed polygon: kind -> rows of (shape id, point order, x, y, group)
+parts = {kind: [] for kind in ["face", "eye", "pupil", "brow", "nose", "mouth"]}
+
+
+def add(kind, shape_id, xs, ys, group):
+    parts[kind] += [
+        {"shape": f"{kind}-{shape_id}", "seq": k, "x": x, "y": y, "group": group}
+        for k, (x, y) in enumerate(zip(xs, ys, strict=True))
+    ]
+
+
+def ellipse(cx, cy, rx, ry, n=48):
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    return cx + rx * np.cos(t), cy + ry * np.sin(t)
+
+
+for i, r in df.reset_index(drop=True).iterrows():
+    cx = KEY_W + (i % COLS + 0.5) * cell_w
+    cy = VIEW_H - (i // COLS + 0.5) * cell_h + 6
+    rx = 24 + 26 * r[SEPAL_LENGTH]  # face width
+    ry = 26 + 18 * r[SEPAL_WIDTH]  # face height
+    eye_r = 2.5 + 3.5 * r[PETAL_LENGTH]  # eye size
+    slant = (r[PETAL_LENGTH] - 0.5) * 0.16 * ry  # eyebrow slant
+    half_mouth = rx * (0.2 + 0.45 * r[PETAL_WIDTH])  # mouth width
+    g = r[SPECIES]
+
+    add("face", i, *ellipse(cx, cy, rx, ry, 72), g)
+    eye_y = cy + 0.2 * ry
+    for side in (-1, 1):
+        ex = cx + side * 0.4 * rx
+        add("eye", f"{i}{side}", *ellipse(ex, eye_y, eye_r, eye_r, 24), g)
+        add("pupil", f"{i}{side}", *ellipse(ex, eye_y, eye_r * 0.5, eye_r * 0.5, 16), g)
+        brow_y = eye_y + eye_r + 3
+        # inner ends dip for large petals (a frown), rise for small ones
+        add("brow", f"{i}{side}", [ex - 0.17 * rx, ex + 0.17 * rx], [brow_y - side * slant, brow_y + side * slant], g)
+    add("nose", i, [cx, cx - 0.07 * rx, cx + 0.07 * rx], [cy + 0.08 * ry, cy - 0.16 * ry, cy - 0.16 * ry], g)
+    mx = np.linspace(-half_mouth, half_mouth, 15)
+    add("mouth", i, cx + mx, cy - 0.45 * ry - 0.18 * ry * (1 - (mx / half_mouth) ** 2), g)
+
+frames = {kind: pd.DataFrame(rows) for kind, rows in parts.items()}
+
+
+def shape_layer(kind, **mark):
+    return (
+        alt.Chart(frames[kind])
+        .mark_line(**mark)
+        .encode(
+            x=alt.X("x:Q", axis=None, scale=alt.Scale(domain=[0, VIEW_W], nice=False)),
+            y=alt.Y("y:Q", axis=None, scale=alt.Scale(domain=[0, VIEW_H], nice=False)),
+            order="seq:O",
+            detail="shape:N",
+        )
+    )
+
+
+face = shape_layer("face", interpolate="linear-closed", strokeWidth=2.5, fillOpacity=0.4).encode(
+    fill=group_color, stroke=group_color
+)
+eyes = shape_layer("eye", interpolate="linear-closed", strokeWidth=1.5, fill=PAGE_BG, stroke=INK)
+pupils = shape_layer("pupil", interpolate="linear-closed", strokeWidth=0, fill=INK)
+brows = shape_layer("brow", strokeWidth=2.5, strokeCap="round", stroke=INK)
+noses = shape_layer("nose", strokeWidth=1.5, strokeJoin="round", stroke=INK_SOFT)
+mouths = shape_layer("mouth", strokeWidth=2.5, strokeCap="round", stroke=INK)
+
+# Observation labels under each face
+label_df = pd.DataFrame(
+    {
+        "x": [KEY_W + (i % COLS + 0.5) * cell_w for i in range(len(df))],
+        "y": [VIEW_H - (i // COLS + 1) * cell_h + 8 for i in range(len(df))],
+        "label": df[OBSERVATION],
+    }
+)
 labels = (
     alt.Chart(label_df)
-    .mark_text(fontSize=13, fontWeight="bold", color=INK_SOFT)
-    .encode(x=alt.X("x_center:Q", axis=None), y=alt.Y("y_label:Q", axis=None), text="label:N")
+    .mark_text(fontSize=10, fontWeight="bold", color=INK_SOFT)
+    .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), text="label:N")
 )
 
-# Legend for species (positioned on right side, higher up to avoid overlap)
-legend_data = pd.DataFrame(
+# Key: which variable drives which facial feature, then the species legend
+key_rows = [
+    ("Face width", SEPAL_LENGTH),
+    ("Face height", SEPAL_WIDTH),
+    ("Eye size", PETAL_LENGTH),
+    ("Eyebrow slant", PETAL_LENGTH),
+    ("Mouth width", PETAL_WIDTH),
+]
+key_df = pd.DataFrame(
     {
-        "species": ["setosa", "versicolor", "virginica"],
-        "x": [850, 850, 850],
-        "y": [780, 730, 680],
-        "color": [IMPRINT[0], IMPRINT[1], IMPRINT[2]],
+        "x": 8,
+        "y": [VIEW_H - 22 - 20 * k for k in range(len(key_rows))],
+        "text": [f"{feature} ← {variable}" for feature, variable in key_rows],
     }
 )
-
-legend_points = (
-    alt.Chart(legend_data)
-    .mark_point(filled=True, size=600, opacity=0.5)
-    .encode(x=alt.X("x:Q", axis=None), y=alt.Y("y:Q", axis=None), color=alt.Color("color:N", scale=None, legend=None))
+species_head_y = VIEW_H - 4 - 20 * (len(key_rows) + 2)
+key_head = pd.DataFrame(
+    {"x": [8, 8], "y": [VIEW_H - 4, species_head_y], "text": ["Key (variables scaled 0-1)", SPECIES]}
 )
+legend_df = pd.DataFrame({"x": 14, "y": [species_head_y - 20 * (k + 1) for k in range(len(groups))], "group": groups})
 
+text_pos = {"x": alt.X("x:Q", axis=None), "y": alt.Y("y:Q", axis=None)}
+key_text = alt.Chart(key_df).mark_text(align="left", fontSize=11, color=INK_SOFT).encode(text="text:N", **text_pos)
+key_title = (
+    alt.Chart(key_head)
+    .mark_text(align="left", fontSize=12, fontWeight="bold", color=INK)
+    .encode(text="text:N", **text_pos)
+)
+legend_marks = alt.Chart(legend_df).mark_circle(size=110, opacity=1, stroke=None).encode(color=group_color, **text_pos)
 legend_text = (
-    alt.Chart(legend_data)
-    .mark_text(align="right", fontSize=14, dx=-25, fontWeight="bold", color=INK_SOFT)
-    .encode(x="x:Q", y="y:Q", text="species:N")
+    alt.Chart(legend_df).mark_text(align="left", fontSize=11, dx=12, color=INK_SOFT).encode(text="group:N", **text_pos)
 )
 
-# Feature mapping explanation - positioned at top left to avoid overlap with faces
-mapping_data = pd.DataFrame(
-    {
-        "text": [
-            "Feature Mapping:",
-            "Face width ← sepal length",
-            "Face height ← sepal width",
-            "Eye size ← petal length",
-            "Mouth width ← petal width",
-            "Eyebrow slant ← petal length",
-        ],
-        "x": [30, 30, 30, 30, 30, 30],
-        "y": [785, 760, 735, 710, 685, 660],
-    }
-)
-
-mapping_text = (
-    alt.Chart(mapping_data)
-    .mark_text(align="left", fontSize=12, color=INK_MUTED)
-    .encode(x="x:Q", y="y:Q", text="text:N")
-)
-
-# Combine all layers
 chart = (
-    (features + labels + legend_points + legend_text + mapping_text)
+    alt.layer(face, eyes, pupils, brows, noses, mouths, labels, key_text, key_title, legend_marks, legend_text)
     .properties(
-        width=1600,
-        height=900,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
-            "chernoff-basic · altair · anyplot.ai",
-            fontSize=28,
-            anchor="middle",
+            "chernoff-basic · python · altair · anyplot.ai",
+            fontSize=16,
             color=INK,
-            subtitle="Iris Dataset: Each face represents a flower sample with features encoding measurements",
-            subtitleFontSize=16,
+            subtitle="One face per flower: each measurement drives one facial feature, color marks the species",
+            subtitleFontSize=11,
             subtitleColor=INK_SOFT,
         ),
     )
-    .configure_view(strokeWidth=0, fill=PAGE_BG)
+    .configure_view(stroke=None)
 )
 
-# Save as PNG and HTML
-chart.save(f"plot-{THEME}.png", scale_factor=3.0)
+# Save
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+TW, TH = 3200, 1800
+_img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
+    _canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")

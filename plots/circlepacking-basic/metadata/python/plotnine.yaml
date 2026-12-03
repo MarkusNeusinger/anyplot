@@ -2,133 +2,136 @@ library: plotnine
 language: python
 specification_id: circlepacking-basic
 created: '2025-12-30T00:08:30Z'
-updated: '2026-05-11T15:29:48Z'
-generated_by: claude-haiku
-workflow_run: 25679494609
+updated: '2026-12-03T10:45:56Z'
+generated_by: claude-sonnet
+workflow_run: 47087903155
 issue: 2498
-python_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 69
+quality_score: 82
 review:
   strengths:
-  - 'Depth levels follow the Imprint order (#009E73 root, #C475FD, #4467A3) with theme-adaptive
-    outlines and chrome'
-  - Labels at a comfortable size, bold, readable in both themes on the blue holdings
+  - 'Real circle packing: one sqrt(value) scale for every holding, siblings tangent
+    with a padded gap, every circle inside its parent and the root enclosing all with
+    padding'
+  - 'Text colour follows the fill (#1A1A17 on the lavender asset classes, #FAF8F1
+    on the blue holdings), so every label reads in both themes'
+  - Parent names sit in a reserved empty cap at the top of each asset-class circle,
+    clear of the holdings nested inside
+  - 'Depth levels in Imprint order (#009E73, #C475FD, #4467A3) with theme-adaptive
+    outlines, chrome and legend; identical fills in both renders'
+  - 'Idiomatic grammar: one geom_polygon grouped per circle and geom_text with scale_size_identity/scale_color_identity
+    driving per-row size and ink'
   weaknesses:
-  - 'VQ-05 (both): the canvas is 3600x3600 instead of the canonical 2400x2400 square,
-    and the title presses against the top edge → 2400x2400 with a top margin. Likely
-    cause: figure_size=(12, 12) with dpi=300 in plot.save.'
-  - 'VQ-02 (both): the Bonds and Real Estate labels sit on top of the Corporate and
-    Commercial circles, and overlapping holdings (Tech/Healthcare/Finance, Corporate/Government,
-    Commercial/Residential) hide each other''s outlines → each parent label clear
-    of its children and holdings that do not overlap. Likely cause: hand-typed label_y
-    = cy + r*0.60 and fixed child offsets.'
-  - 'SC-02 (both): sibling circles overlap and Stocks crosses into Bonds, against
-    C2 (no circle crossing another or its parent''s edge) → a real packing that places
-    siblings tangent without overlap. Likely cause: hand-placed coordinates such as
-    tech_x = stocks_x - 0.10.'
-  - 'SC-02, SC-03 (both): leaf areas are not comparable across parents (Corporate
-    150k is drawn larger relative to Tech 180k than their values allow) because each
-    parent scales its children by its own factor, against C1 → one sqrt(value) scale
-    for all leaves. Likely cause: stock_scale / bond_scale / realestate_scale per
-    parent.'
-  - 'SC-04 (both): the title ''circlepacking-basic · plotnine · anyplot.ai'' lacks
-    the language segment → ''circlepacking-basic · python · plotnine · anyplot.ai''.
-    Likely cause: the labs(title=...) string.'
-  - 'VQ-01 (dark): near-white bold labels on the #C475FD asset-class fill (Stocks,
-    Bonds, Real Estate) have weak contrast, about 2.8:1 → a text color reaching at
-    least 4.5:1 on that fill. Likely cause: one color=INK for every geom_text label.'
-  - 'DQ-01 (code): the hierarchy has 11 nodes, below the spec''s 20-200 → at least
-    20 nodes. Likely cause: the nodes list.'
+  - 'VQ-01 (both): the in-circle labels render at about 3.6 pt (holdings) and 4.4
+    pt (asset classes), well below the 8 pt tick-label reference, and read small beside
+    the 13 pt title and 9 pt legend → about 8 pt for holdings and 9-10 pt for asset
+    classes (about +4.4 pt / +5 pt). Likely cause: geom_text size values 3.6 and 4.4
+    passed through scale_size_identity, which plotnine reads as points; CHAR_WIDTH
+    must grow with them so the fits-inside rule still holds.'
+  - 'Suggestion: name the root circle (Portfolio) in the render, for example in its
+    empty lower area or via the legend entry, so the green circle reads as the whole
+    portfolio.'
+  - 'Suggestion: legend entries ''Level 0/1/2'' could read ''Portfolio / Asset class
+    / Holding''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 3600x3600, not one of the canonical sizes.
-      Chrome: bold dark title 'circlepacking-basic · plotnine · anyplot.ai' pressed against the top edge; bottom legend 'Hierarchy Level' Root / Asset Classes / Holdings; all chrome text readable.
-      Data: large green #009E73 root; three purple #C475FD asset-class circles (Stocks top, Bonds left, Real Estate right) clustered in the centre, Stocks crossing into Bonds; blue #4467A3 holdings overlap each other (Tech/Healthcare/Finance, Corporate/Government, Commercial/Residential). Bonds and Real Estate labels sit on top of the Corporate and Commercial circles. Labels bold near-black, readable.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1, 2400x2400 square.
+      Chrome: bold near-black title 'circlepacking-basic · python · plotnine · anyplot.ai' at ~85% width with top margin; bottom legend 'Hierarchy level' with Level 0/1/2 swatches on an elevated panel; all chrome readable.
+      Data: large green #009E73 root circle; three lavender #C475FD asset classes (Stocks lower left, Real Estate top right, Bonds right) with dark bold names in an empty cap at their top; 18 blue #4467A3 holdings packed tangent inside them with near-white bold labels (Tech, Healthcare, Finance, ... Commercial, Residential, Logistics); Utilities and High Yield unlabeled. Labels are readable but small (~3.6-4.4 pt).
+      Legibility verdict: PASS (labels small)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend light; no dark-on-dark text.
-      Data: identical layout and fill colors to the light render; outlines light grey. Near-white labels on the lavender asset-class fill have weak contrast; on blue they read well.
-      Legibility verdict: PASS (weak contrast on lavender)
+      Chrome: title and legend title light #F0EFE8, legend text #B8B7B0 on a #242420 panel; no dark-on-dark text.
+      Data: identical layout and identical fills to the light render; circle outlines switch to light grey. Asset-class names stay dark on lavender, holding labels light on blue; both read well.
+      Legibility verdict: PASS (labels small)
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Labels sized well; near-white labels on lavender in dark have weak
-          contrast (defect line)
+        passed: false
+        comment: Sizes set explicitly and every label readable on its fill in both
+          themes, but the in-circle labels render at about 3.6-4.4 pt, well below
+          the 8 pt tick-label reference and beside a 13 pt title and 9 pt legend (defect
+          line)
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Bonds / Real Estate labels sit on child circles; overlapping holdings
-          hide each other's extent (defect line)
+        passed: true
+        comment: No text collides with text or circles; parent names sit in their
+          own empty cap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All circles visible with outlines in both themes
+        comment: All 21 circles visible with thin INK_SOFT outlines; legend swatches
+          match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Depth colors CVD-distinguishable
+        comment: Green/purple/blue levels separate by lightness and hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: 3600x3600 canvas instead of 2400x2400 (defect line)
+        passed: true
+        comment: 2400x2400 square, root circle fills the canvas between title and
+          legend; title ~85% width, expected
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design (N/A); legend title readable
+        comment: 'N/A: no axes on a packing layout; title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint order by depth, correct backgrounds
+        comment: 'Levels in Imprint order #009E73, #C475FD, #4467A3; backgrounds #FAF8F1/#1A1A17;
+          chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: Text colour chosen per fill (dark on lavender, light on blue) and
+          a bold label hierarchy between parent and leaf names
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Nothing beyond the baseline; asset classes bunched in the centre
+        comment: A reserved empty cap at the top of each parent carries its name clear
+          of the children; padded sibling gaps
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: 'Default: children sorted largest first, no hierarchy chosen beyond
+          the Notes'
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,49 +139,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nested circles, no unasked layers
+        comment: Nested circle packing, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: siblings overlap and Stocks crosses Bonds; C1 missed:
-          leaf areas not comparable across parents (defect lines)'
+        passed: true
+        comment: Area encoding, nesting with padding, depth colouring, labels on larger
+          circles (C1-C5) all present
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Per-parent scale factors distort leaf areas against their values
-          (defect line)
+        passed: true
+        comment: One sqrt(value) scale for all leaves; positions come from the packing
+          (layout type, exempt)
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line)
+        passed: true
+        comment: Title correct; legend 'Hierarchy level' explains the three fills
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 11 nodes, below the spec's 20-200 (defect line)
+        passed: true
+        comment: 21 nodes over 3 levels with varied holding sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Investment portfolio, neutral
+        comment: Investment portfolio by asset class and holding, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No check values; parent totals equal the sum of their holdings
+        comment: No Check values in the spec; holding values in USD thousand are plausible
+          for a fund
     code_quality:
       score: 10
       max: 10
@@ -188,13 +192,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Imports -> data -> layout helpers (pack, enclose, layout) -> plot
+          -> save; helpers are layout math, not plot holders
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,23 +211,25 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI
+        comment: No circle-packing call is available among the installed packages;
+          the hand-written front packing is justified
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png at 2400x2400, current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: geom_polygon + geom_text, coord_fixed, theme_void; default level
+        passed: false
+        comment: geom_polygon with group per circle, scale_size_identity/scale_color_identity
+          mapping per-row label size and ink from data, coord_fixed, theme_void
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,16 +238,16 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T10:41:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - manual-ticks
+  - annotations
   patterns:
-  - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
+  - edge-highlighting
