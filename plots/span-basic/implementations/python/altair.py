@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -36,11 +36,10 @@ WARNING_COLOR = ANYPLOT_AMBER  # amber — warning semantic anchor
 RECESSION_LABEL_COLOR = RECESSION_COLOR if THEME == "light" else "#E58A8A"  # red lightened for the dark fill
 WARNING_LABEL_COLOR = "#6B5518" if THEME == "light" else WARNING_COLOR
 
-# Constants
-WARNING_LOW = 85  # lower edge of the warning zone, in price units
-WARNING_HIGH = 95  # upper edge of the warning zone, in price units
-
 # Columns: set these to your table's column names
+START = "Start"  # role: start
+END = "End"  # role: end
+DIRECTION = "Direction"  # role: direction
 DATE = "Date"  # role: extra
 PRICE = "Stock Price ($)"  # role: extra
 
@@ -51,7 +50,17 @@ prices = [100.0]
 for i in range(1, 36):
     drift = -0.01 if 12 <= i < 24 else 0.008
     prices.append(prices[-1] * (1 + drift + np.random.randn() * 0.03))
-df = pd.DataFrame({DATE: dates, PRICE: prices})
+# One row per month; the first two rows also carry one span each (a date range, then a price range)
+span_rows = [(dates[12], dates[-1], "vertical"), (85.0, 95.0, "horizontal")]
+df = pd.DataFrame(
+    {
+        DATE: dates,
+        PRICE: prices,
+        START: pd.Series([row[0] for row in span_rows] + [None] * (len(dates) - len(span_rows)), dtype=object),
+        END: pd.Series([row[1] for row in span_rows] + [None] * (len(dates) - len(span_rows)), dtype=object),
+        DIRECTION: [row[2] for row in span_rows] + [None] * (len(dates) - len(span_rows)),
+    }
+)
 
 # Plot
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
@@ -59,15 +68,20 @@ date_field = DATE.translate(ESCAPE)
 price_field = PRICE.translate(ESCAPE)
 
 # Vertical span: from the first date of the dip to the last date of the data
-recession_start = df[DATE].iloc[len(df) // 3]
-recession_end = df[DATE].max()
+spans = df.dropna(subset=[START, END])
+vertical = spans.iloc[0]  # the first span row is the date range
+horizontal = spans.iloc[1]  # the second is the price range
+recession_start = pd.Timestamp(vertical[START])
+recession_end = pd.Timestamp(vertical[END])
 recession_middle = recession_start + (recession_end - recession_start) / 2
+warning_low = float(horizontal[START])
+warning_high = float(horizontal[END])
 
-price_lo = min(df[PRICE].min(), WARNING_LOW) * 0.9
+price_lo = min(df[PRICE].min(), warning_low) * 0.9
 price_hi = df[PRICE].max() * 1.05
 price_scale = alt.Scale(domain=[price_lo, price_hi], nice=False)
 label_top = price_hi - 0.04 * (price_hi - price_lo)
-warning_middle = (WARNING_LOW + WARNING_HIGH) / 2
+warning_middle = (warning_low + warning_high) / 2
 
 x_enc = alt.X(
     date_field,
@@ -83,8 +97,9 @@ tooltip = [
     alt.Tooltip(price_field, type="quantitative", title=PRICE, format=".2f"),
 ]
 
-line = alt.Chart(df).mark_line(strokeWidth=3, color=BRAND).encode(x=x_enc, y=y_enc, tooltip=tooltip)
-points = alt.Chart(df).mark_point(size=90, color=BRAND, filled=True).encode(x=x_enc, y=y_enc, tooltip=tooltip)
+prices_only = df[[DATE, PRICE]]  # the span columns hold mixed types the chart spec cannot serialize
+line = alt.Chart(prices_only).mark_line(strokeWidth=3, color=BRAND).encode(x=x_enc, y=y_enc, tooltip=tooltip)
+points = alt.Chart(prices_only).mark_point(size=90, color=BRAND, filled=True).encode(x=x_enc, y=y_enc, tooltip=tooltip)
 
 # Spans and their edge lines and labels
 recession = pd.DataFrame({"start": [recession_start], "end": [recession_end]})
@@ -97,14 +112,14 @@ recession_edges = (
     .encode(x=alt.X("edge:T"))
 )
 
-warning = pd.DataFrame({"low": [WARNING_LOW], "high": [WARNING_HIGH]})
+warning = pd.DataFrame({"low": [warning_low], "high": [warning_high]})
 horizontal_span = (
     alt.Chart(warning)
     .mark_rect(opacity=0.2, color=WARNING_COLOR)
     .encode(y=alt.Y("low:Q", scale=price_scale), y2=alt.Y2("high:Q"))
 )
 warning_edges = (
-    alt.Chart(pd.DataFrame({"edge": [WARNING_LOW, WARNING_HIGH]}))
+    alt.Chart(pd.DataFrame({"edge": [warning_low, warning_high]}))
     .mark_rule(strokeWidth=2, strokeDash=[6, 4], color=WARNING_COLOR)
     .encode(y=alt.Y("edge:Q", scale=price_scale))
 )
@@ -134,12 +149,7 @@ chart = (
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
-        domainColor=INK_SOFT,
-        tickColor=INK_SOFT,
-        gridColor=INK_SOFT,
-        gridOpacity=0.10,
-        labelColor=INK_SOFT,
-        titleColor=INK,
+        domainColor=INK_SOFT, tickColor=INK_SOFT, gridColor=INK, gridOpacity=0.15, labelColor=INK_SOFT, titleColor=INK
     )
     .configure_legend(
         fillColor=ELEVATED_BG,
