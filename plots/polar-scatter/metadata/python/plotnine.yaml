@@ -2,106 +2,108 @@ library: plotnine
 language: python
 specification_id: polar-scatter
 created: '2025-12-26T16:15:54Z'
-updated: '2026-05-09T10:46:34Z'
-generated_by: claude-haiku
-workflow_run: 25599111027
+updated: '2026-12-03T14:07:36Z'
+generated_by: claude-sonnet
+workflow_run: 47121460212
 issue: 2023
-python_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 74
+quality_score: 81
 review:
   strengths:
-  - Hand-built polar frame in plotnine's grammar (geom_path rings, geom_segment spokes,
-    geom_text compass labels) with north-up clockwise convention
-  - Theme tokens threaded through every chrome element; both renders readable with
-    identical data colors
-  - Translucent markers let the prevailing clusters read darker while single outliers
-    stay visible
+  - 'Polar layout built in plotnine''s grammar: geom_path speed rings, geom_segment
+    compass spokes and geom_point observations on coord_fixed, north-up and clockwise'
+  - 'scale_color_manual(limits=TIME_ORDER) keeps the legend in natural day order with
+    Morning on #009E73'
+  - Ring step and rim radius are computed from the data, so the radius axis starts
+    at 0 and always reaches past the largest speed
+  - Speed labels run along the empty 112.5 deg half-spoke between the two clusters,
+    so no marker covers them
+  - Theme tokens threaded through every text, grid and legend element; both renders
+    read cleanly
   weaknesses:
-  - 'VQ-05 (both): canvas is 3600x3600 instead of the canonical 2400x2400 (+1200 x
-    +1200 px) → 2400x2400. Likely cause: figure_size=(12, 12) saved at dpi=300; use
-    figure_size=(6, 6), dpi=400.'
-  - 'SC-04 (both): title ''polar-scatter · plotnine · anyplot.ai'' lacks the language
-    segment → ''polar-scatter · python · plotnine · anyplot.ai''. Likely cause: labs(title=...)
-    string.'
-  - 'VQ-07 (both): the legend runs alphabetically, Afternoon (#C475FD) first and Morning
-    (#009E73) last → natural time order with #009E73 as the first entry. Likely cause:
-    scale_color_manual(values=colors) without limits.'
-  - 'VQ-01 (both): speed ring labels and legend entries are small for the canvas,
-    about 5 pt and 7 pt at the canonical 2400 px scale, below the 8 pt reference →
-    8 pt equivalent. Likely cause: geom_text(size=10) and legend_text size=14 on a
-    12-inch figure at 300 dpi.'
-  - 'VQ-02 (both): the ''5'' and ''10'' speed labels on the NNE line are partly covered
-    by NE-cluster markers → place the speed-label line in an empty sector (around
-    135 deg, SE). Likely cause: label_angle = np.radians(90 - 22.5).'
+  - 'VQ-01 (both): speed ring labels at 5.5 pt and compass labels at 7 pt sit below
+    the style guide''s 8 pt tick reference and read small beside the 8 pt legend →
+    speed labels 8 pt (+2.5 pt), compass labels 8-9 pt bold (+1 to +2 pt). Likely
+    cause: geom_text(size=5.5) and geom_text(size=7).'
+  - 'VQ-05 (both): the polar disc fills only about 57 % of the canvas height, with
+    wide empty bands above the N label and below the S label → scale limits near 1.25
+    x max radius so the disc fills more of the square. Likely cause: extent = max_radius
+    * 1.4.'
+  - 'Suggestion: a little more inner padding in the legend frame; ''Time of day''
+    and ''Afternoon'' nearly touch its border.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square canvas of 3600x3600.
-      Chrome: title 'polar-scatter · plotnine · anyplot.ai' in dark ink, bold compass labels, dashed speed rings every 5 m/s labelled 5-20 and '25 m/s' along the NNE line, light spokes, boxed legend 'Time of Day' at right. All readable; speed labels small and '5'/'10' partly covered by NE markers.
-      Data: 120 translucent markers, Afternoon #C475FD, Evening #4467A3, Morning #009E73 (legend in alphabetical order); SW and NE clusters.
+      Background: warm off-white #FAF8F1, 2400x2400.
+      Chrome: title 'polar-scatter · python · plotnine · anyplot.ai' dark and centered; bold dark compass labels N..NW; small soft-gray speed labels 5-25 m/s along the ESE half-spoke; dashed rings and solid spokes subtle gray; legend 'Time of day' in an elevated box on the right. All readable.
+      Data: 120 markers, Morning #009E73, Afternoon #C475FD, Evening #4467A3, alpha 0.75 with darker edges; clusters around NE (~45 deg, 5-12 m/s) and SW (~225 deg, up to ~24 m/s); SE and NW sectors nearly empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, compass labels, legend in light ink; rings and spokes subtle but visible; no dark-on-dark text.
-      Data: marker colors identical to the light render.
+      Chrome: title and compass labels light (#F0EFE8), speed labels and legend entries light gray, rings and spokes dim gray but visible; legend box on #242420 with a light frame. No dark-on-dark text.
+      Data: identical marker colors and positions to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 6
         max: 8
-        passed: true
-        comment: Speed ring labels and legend entries are small for the canvas (about
-          5 pt and 7 pt at the canonical 2400 px scale) (defect line)
+        passed: false
+        comment: Speed ring labels at 5.5 pt and compass labels at 7 pt sit below
+          the 8 pt tick reference and read small beside the 8 pt legend (defect line);
+          title, legend readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The '5' and '10' speed labels on the NNE line are partly covered
-          by NE-cluster markers (defect line)
+        comment: No text collides with text or markers; speed labels sit in the empty
+          ESE sector; marker overlap in the clusters is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 markers with alpha 0.75; clusters read darker, single markers
-          visible
+        comment: 120 markers at size 2.2, alpha 0.75 with a darker edge; dense NE/SW
+          clusters read darker, outliers stay visible; legend glyphs match the marks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / purple / blue differ in lightness and hue; no red-green signal
+        comment: Green / purple / blue differ in hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 3
         max: 4
         passed: false
-        comment: Canvas 3600x3600 instead of 2400x2400 (defect line)
+        comment: 2400x2400 canvas (gate passed), but extent = 1.4 x max radius leaves
+          wide empty bands above and below the disc, which fills only about 57 % of
+          the canvas height (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Compass directions name the angle; outermost ring carries the unit
-          '25 m/s'; legend titled 'Time of day'
+        comment: Compass directions name the angle, outer ring label carries the unit
+          '25 m/s', legend titled 'Time of day'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Colors are Imprint, but the legend runs alphabetically: Afternoon
-          (purple) first, Morning (#009E73) last (defect line)'
+        comment: 'Imprint palette with Morning #009E73 first in natural day order;
+          #FAF8F1 / #1A1A17 backgrounds; categorical colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -111,15 +113,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy chosen beyond baseline: bold INK compass labels
-          over small INK_SOFT speed labels, unit only on the outermost ring'
+        comment: 'Typographic hierarchy beyond baseline: bold INK compass labels over
+          small INK_SOFT speed labels, unit only on the outermost ring'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Speed labels placed along the NNE half-spoke between the spokes rather
-          than on a spoke; dashed rings vs solid spokes
+        comment: Speed labels placed along the empty 112.5 deg half-spoke between
+          the two clusters; dashed rings vs solid spokes
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,7 +129,7 @@ review:
         passed: false
         comment: Data displayed with no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,28 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar scatter with north-up clockwise compass convention
+        comment: Polar scatter, north-up, clockwise compass convention
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Radial gridlines every 5 m/s, compass angular ticks, color by time
-          of day with legend
+        comment: Radial rings at regular 5 m/s steps, angular ticks every 45 deg as
+          compass labels, color by time of day with legend, centered with padding
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Each marker at its own angle and radius, no jitter; radius from 0
-          to the 25 m/s rim covers all data
+          at the center to a 25 m/s rim beyond the largest value
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title 'polar-scatter · plotnine · anyplot.ai' lacks the language
-          segment (defect line)
+        passed: true
+        comment: Title 'polar-scatter · python · plotnine · anyplot.ai' matches the
+          format; legend 'Time of day' with Morning/Afternoon/Evening
     data_quality:
       score: 15
       max: 15
@@ -166,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two prevailing directions, outliers, empty SE sector, interleaving
-          categories - all aspects shown
+        comment: Two prevailing directions, outliers, empty SE/NW sectors and interleaving
+          categories all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,8 +182,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Speeds 1-25 m/s, sensible for surface wind; no Check values in the
-          spec
+        comment: Speeds 1-25 m/s, plausible surface wind; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -191,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: 'Flat script: imports, theme tokens, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,13 +210,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; ring step computed from the data; plotnine
+          0.15 has no coord_polar, so the Cartesian transform is the only route
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png at 6x6 in, dpi 400; current API
     library_mastery:
       score: 4
       max: 10
@@ -225,8 +227,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Grammar layering with geom_path/geom_segment/geom_text/geom_point,
-          scale_color_manual, coord_fixed - library-prompt baseline
+        comment: 'Grammar layering with geom_path/geom_segment/geom_text/geom_point,
+          scale_color_manual(limits=...), coord_fixed: the library-prompt baseline'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,17 +237,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-63bb674708
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-03T14:03:47Z'
 impl_tags:
   dependencies: []
   techniques:
+  - polar-projection
   - layer-composition
   - annotations
-  - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling
+  - minimal-chrome
