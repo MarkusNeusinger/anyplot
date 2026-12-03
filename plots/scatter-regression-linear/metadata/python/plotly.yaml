@@ -12,45 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Exam-score data is now clipped to a realistic 0-100 range, matching the '(%)'
-    axis label — fixes the Attempt 1 DQ-03 finding.
-  - Regression is now computed with np.polyfit instead of manual sum-of-squares algebra
-    — cleaner and fixes the Attempt 1 CQ-04 finding.
-  - Legend and equation-callout boxes no longer carry a heavy border, giving a cleaner,
-    less chartjunk-adjacent look — fixes the Attempt 1 DE-02 finding.
-  - Marker opacity reduced to 0.55 with a thin background-colored edge added to each
-    point, meaningfully reducing overplotting in the dense x≈8.1-8.5 cluster flagged
-    in Attempt 1.
-  - 'Correct Imprint palette: brand-green (#009E73) data points as the primary series,
-    lavender (#C475FD) regression line as the accent — identical across both themes.'
-  - 'All spec-required features present and legible: 95% CI band, visually distinct
-    regression line, R² shown in both the legend and a callout annotation, fitted
-    equation displayed.'
-  - Theme-adaptive chrome threaded through consistently — title, axis labels, ticks,
-    gridlines, legend and annotation boxes all readable in both light and dark renders.
+  - Theme tokens threaded through title, axes, ticks, grid, legend and callout boxes;
+    both renders fully legible
+  - 'Imprint palette: #009E73 points with #C475FD regression line, identical across
+    themes'
+  - Confidence band built natively with go.Scatter fill='toself', semi-transparent
+    and labelled '95% CI' in the legend
+  - R² and the fitted equation shown in a borderless callout in an empty corner, sign
+    agreeing with the rising line
+  - 'Library-native interactivity: hovertemplate on points and dotted cross-axis spike
+    lines for the HTML view'
   weaknesses:
-  - Still doesn't leverage plotly's own distinctive regression shortcut (px.scatter(...,
-    trendline='ols')) — building the trendline manually with go.Figure is functionally
-    correct but misses a chance to showcase a library-unique feature (LM-02).
-  - Point opacity (0.55) sits slightly below the spec's suggested 0.6-0.7 range —
-    a minor nudge upward would still be fine now that the background-colored marker
-    edge helps separate overlapping points.
-  - Data remains a fairly generic textbook study-hours-vs-exam-score scenario with
-    no genuine outliers to visually stress-test the regression fit.
+  - 'Suggestion: plotly express px.scatter(..., trendline=''ols'') could showcase
+    the library''s native regression shortcut.'
+  - 'Suggestion: a slightly smaller top margin would close the gap between the title
+    and the plot area.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "scatter-regression-linear · python · plotly · anyplot.ai" centered at top in dark ink; axis titles "Study Hours per Day" (x) and "Exam Score (%)" (y) in dark ink; tick labels in a softer dark gray; gridlines thin and subtle. Legend box (top-left, no visible border) lists "95% CI", "Data points", "Linear Regression (R² = 0.769)"; equation callout (bottom-right, no visible border) shows "y = 4.16x + 47.0" and "R² = 0.769". All text is clearly readable against the light background — no light-on-light issues.
-      Data: Brand-green (#009E73) scatter markers with a thin background-colored edge, a semi-transparent green 95% CI band, and a lavender (#C475FD) regression line. First series is correctly #009E73.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'scatter-regression-linear · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Study Hours per Day' and 'Exam Score (%)'; tick labels in soft dark grey; subtle grid; borderless elevated legend top-left (95% CI, Data points, Linear Regression (R² = 0.769)) and callout bottom-right (y = 4.16x + 47.0, R² = 0.769). All text readable.
+      Data: 100 translucent #009E73 points with page-colored edges, a lavender #C475FD 3 px fitted line rising from ~53 to ~90, a pale green 95% CI band narrowest near x≈6 and widening at both ends; points inside the band remain visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title/axis/tick text now renders in light ink / soft-light gray, clearly visible against the dark surface; gridlines faint but visible; legend and equation-callout boxes use the elevated dark fill with light text, no visible border. No dark-on-dark drop-outs found anywhere.
-      Data: Colors confirmed identical to the light render — brand-green markers, green CI band, lavender regression line — only chrome (background, text, grid, legend/annotation fills) flipped for the theme.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink; grid faint but visible; legend and callout on the elevated dark fill with light text. No dark-on-dark text.
+      Data: identical colors to the light render (green points, lavender line, green band at low alpha); only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,69 +52,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, explicit font sizes throughout
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, legend 10, callout
+          12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data/legend collisions
+        comment: Legend top-left and equation callout bottom-right sit in empty regions;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Reduced opacity (0.55) plus background-colored marker edge resolves
-          the Attempt 1 overplotting flag at x≈8.1-8.5
+        comment: 100 points at size 8 with alpha 0.55 and page-colored edge; 3 px
+          line; legend glyphs match marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing has adequate contrast, not red-green reliant
+        comment: Green points vs lavender line differ in hue and lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, margins pinned, title well within bounds
+        comment: 3200x1800, plot area fills canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units
+        comment: '''Study Hours per Day'' and ''Exam Score (%)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, accent #C475FD, backgrounds correct in both
-          themes'
+        comment: 'Points #009E73, line #C475FD, backgrounds #FAF8F1/#1A1A17, chrome
+          theme-correct'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful Imprint colors, hover spikelines, edge-highlighted markers
-          — above default, not quite publication-tier
+        comment: Borderless elevated-surface legend and callout boxes give a quiet,
+          consistent hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Border removed from legend/annotation boxes per Attempt 1 feedback;
-          subtle grid and generous whitespace
+        comment: Page-colored marker edges separate overlapping points; CI band edge
+          drawn as a faint outline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color contrast plus equation callout create a clear focal point
+        passed: false
+        comment: Accent line over brand points is the palette order; equation callout
+          is the Notes' suggestion
     spec_compliance:
       score: 15
       max: 15
@@ -134,49 +128,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter with regression line and CI band
+        comment: Scatter with fitted line and CI band
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: CI band, distinct regression line, R², equation annotation all present
+        comment: R² in legend and callout, solid contrasting line, translucent 95%
+          CI band widening at the ends, alpha 0.55, equation shown (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, full data range shown
+        comment: Points at their values, axes fitted to data, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend labels match data series
+        comment: Mandated title; legend entries '95% CI', 'Data points', 'Linear Regression
+          (R² = 0.769)'
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Realistic noise/spread but no strong outliers to stress-test the
-          fit
+        comment: Clear positive trend with visible scatter; band narrows at center
+          and widens at ends
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Real, neutral scenario, if a generic textbook example
+        comment: Study hours vs exam score, a spec application, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Exam scores now clipped to 0-100, matching the '(%)' axis label —
-          fixes Attempt 1 finding
+        comment: 'Checked: scores clipped to 0–100 for ''(%)''; slope 4.16 positive
+          and line rising; R² 0.769 computed from data; t = 1.98 matches t(0.975,
+          98)'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Linear script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,21 +195,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only numpy, plotly.graph_objects, os — all used
+        comment: os, numpy, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.polyfit replaces the Attempt 1 manual sum-of-squares regression
+        comment: np.polyfit for the fit; closed-form CI is appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 800x450 scale=4 (3200x1800) plus plot-{THEME}.html
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -220,15 +217,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Solid go.Figure usage with hovertemplate and spikelines
+        comment: go.Scatter fill='toself' for the band, hovertemplate with <extra></extra>,
+          hoverinfo='skip' on band and line
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Still doesn't use plotly express's native trendline='ols' shortcut
-          for regression
+        comment: Plotly cross-axis dotted spike lines (spikemode='across') for HTML
+          inspection
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 16886
+    code: no_visible_improvement
+    note: '#16886 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
