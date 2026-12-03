@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -17,7 +17,7 @@ from pathlib import Path  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from bokeh.io import output_file, save  # noqa: E402
-from bokeh.models import ColumnDataSource, HoverTool, Span  # noqa: E402
+from bokeh.models import ColumnDataSource, HoverTool, Range1d  # noqa: E402
 from bokeh.plotting import figure  # noqa: E402
 from selenium import webdriver  # noqa: E402
 from selenium.webdriver.chrome.options import Options  # noqa: E402
@@ -55,6 +55,8 @@ counts = {g: np.histogram(df.loc[df[REGION] == g, LATENCY], bins=bins)[0] for g 
 means = {g: float(df.loc[df[REGION] == g, LATENCY].mean()) for g in groups}
 
 source = ColumnDataSource({"bin_left": bins[:-1], "bin_right": bins[1:], **counts})
+# Counts start at the bars' zero baseline, with headroom for the legend
+y_top = max(c.max() for c in counts.values()) * 1.12
 
 # Create figure (3200 x 1800 px, canonical landscape canvas)
 p = figure(
@@ -70,6 +72,7 @@ p = figure(
     min_border_left=180,
     min_border_top=110,
     min_border_right=50,
+    y_range=Range1d(0, y_top),
 )
 
 # Overlapping histograms, one semi-transparent quad layer per group
@@ -93,15 +96,14 @@ for i, g in enumerate(groups):
 # Dashed mean markers - a subtle focal point per region, distinguishing the
 # central tendency of each distribution beyond the raw overlapping bars
 for i, g in enumerate(groups):
-    p.add_layout(
-        Span(
-            location=means[g],
-            dimension="height",
-            line_color=IMPRINT_PALETTE[i],
-            line_dash="dashed",
-            line_width=3,
-            line_alpha=0.9,
-        )
+    p.line(
+        x=[means[g], means[g]],
+        y=[0, y_top],
+        line_color=IMPRINT_PALETTE[i],
+        line_dash="dashed",
+        line_width=3,
+        line_alpha=0.9,
+        legend_label=f"{g} mean",
     )
 
 # Configure hover tool
@@ -139,7 +141,8 @@ p.ygrid.grid_line_alpha = 0.15
 
 # Configure legend - click a label to mute that region's histogram, a
 # genuine bokeh-native interaction beyond the static HoverTool tooltips
-p.legend.location = "top_left"
+p.legend.location = "top_right"
+p.legend.ncols = 2
 p.legend.label_text_font_size = "34pt"
 p.legend.spacing = 10
 p.legend.padding = 15
