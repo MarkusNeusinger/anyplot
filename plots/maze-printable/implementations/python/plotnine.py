@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 maze-printable: Printable Maze Puzzle
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-22
@@ -17,18 +17,10 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 BRAND = "#009E73"  # Imprint palette position 1
 
-# Constants
-WIDTH = 25  # role: width
-HEIGHT = 25  # role: height
-SEED = 42  # role: seed
-
-# Columns
-X = "x"
-Y = "y"
-WALL = "wall"
-LABEL = "label"
-
-# Data
+# Data: named parameters of the generated puzzle; change them to get another maze
+WIDTH = 25
+HEIGHT = 25
+SEED = 42
 rng = np.random.default_rng(SEED)
 rows, cols = HEIGHT * 2 + 1, WIDTH * 2 + 1
 maze = np.ones((rows, cols), dtype=int)  # 1 = wall, 0 = passage
@@ -52,19 +44,16 @@ while stack:
     else:
         stack.pop()
 
-yy, xx = np.indices(maze.shape)
-df = pd.DataFrame({X: xx.ravel(), Y: -yy.ravel(), WALL: maze.ravel().astype(bool), LABEL: None})
-df.loc[(df[X] == 1) & (df[Y] == -1), LABEL] = "S"
-df.loc[(df[X] == df[X].max() - 1) & (df[Y] == df[Y].min() + 1), LABEL] = "G"
-
 # Plot
-walls = df[df[WALL]]
-markers = df[df[LABEL].notna()]
+yy, xx = np.indices(maze.shape)
+tiles = pd.DataFrame({"x": xx.ravel(), "y": -yy.ravel(), "wall": maze.ravel().astype(bool)})
+walls = tiles[tiles["wall"]]
+markers = pd.DataFrame({"x": [1, cols - 2], "y": [-1, -(rows - 2)], "label": ["S", "G"]})
 
 plot = (
     ggplot()
-    + geom_tile(data=walls, mapping=aes(x=X, y=Y), fill=INK, width=1, height=1)
-    + geom_text(data=markers, mapping=aes(x=X, y=Y, label=LABEL), size=9, color=BRAND, fontweight="bold")
+    + geom_tile(data=walls, mapping=aes(x="x", y="y"), fill=INK, width=1, height=1)
+    + geom_text(data=markers, mapping=aes(x="x", y="y", label="label"), size=9, color=BRAND, fontweight="bold")
     + coord_fixed(ratio=1)
     + labs(title="maze-printable · python · plotnine · anyplot.ai")
     + theme_void()
