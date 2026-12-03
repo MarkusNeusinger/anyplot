@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-scatter: Polar Scatter Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-03
 """
 
 import math
@@ -78,14 +78,14 @@ style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=tuple(IMPRINT_PALETTE[: len(groups)] + frame_colors + [INK_MUTED]),
+    colors=tuple(["transparent"] + IMPRINT_PALETTE[: len(groups)] + frame_colors + [INK_MUTED]),
     title_font_size=64,
     label_font_size=40,
     major_label_font_size=40,
     legend_font_size=48,
     value_font_size=44,
     value_label_font_size=44,
-    value_colors=tuple([INK_MUTED] * (len(groups) + len(frame_colors) + 1)),
+    value_colors=tuple([INK_MUTED] * (len(groups) + 1 + len(frame_colors) + 1)),
     opacity="0.72",
     opacity_hover="1",
     stroke_width=3,
@@ -99,6 +99,7 @@ chart = pygal.XY(
     x_title=f"{RADIUS} · {THETA}",
     show_legend=True,
     legend_at_bottom=True,
+    legend_at_bottom_columns=4.5,
     legend_box_size=34,
     show_x_labels=False,
     show_y_labels=False,
@@ -112,10 +113,12 @@ chart = pygal.XY(
     stroke=False,
     dots_size=15,
     margin=40,
-    margin_left=290,
-    margin_right=290,
+    margin_left=150,
+    margin_right=150,
 )
 
+# Empty first entry: pygal left-aligns its legend columns, so one blank column centers the three names
+chart.add(" ", [])
 for group in groups:
     sub = df[df[PERIOD] == group]
     chart.add(group, [to_xy(t, r) for t, r in zip(sub[THETA], sub[RADIUS], strict=True)])
