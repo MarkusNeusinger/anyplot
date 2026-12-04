@@ -12,37 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - Label side chosen per node (above, below, left or right) to keep each name clear
-    of edges, nodes and other labels; 19 of 20 labels sit clean in both themes.
-  - Curved geom_curve edges at alpha 0.6 in a theme-adaptive soft-ink color stay thinner
+  - Bowed geom_curve edges at alpha 0.6 in a theme-adaptive soft-ink color stay thinner
     and lighter than the nodes, so each bridge between departments can be followed.
   - 'Imprint palette in canonical order with #009E73 first, identical across themes;
     chrome threaded through theme tokens with correct #FAF8F1 / #1A1A17 backgrounds.'
+  - Label side chosen per node (above, below, left or right); 19 of 20 labels sit
+    clear of edges, nodes and other labels in both themes.
   - layer_tooltips() adds name, department and connection count to the HTML output.
   weaknesses:
-  - 'VQ-02, SC-02 (both): the curved Ivy–Henry edge runs through the lower half of
-    the ''Ivy'' label placed right of its node, so C4 (labels clear of edges) is missed
-    for one node → no edge stroke through any label. Likely cause: the label-side
-    search scores the right-hand slot as clear even though the bowed geom_curve path
-    enters it; the sampled arc in the label search does not match the path geom_curve
-    draws near the node.'
+  - 'VQ-02, SC-02 (both): the curved Ivy–Henry edge runs along the bottom of the ''Ivy''
+    label placed right of its node, through the descender of the ''y'', so C4 (labels
+    clear of edges) is missed for one node → no edge stroke touching any label. Likely
+    cause: the label search measures distance to straight chords (seg_dist) while
+    geom_curve draws bowed arcs.'
   - 'VQ-02 (both): the Jack–Paul bridge runs over the Quinn node and alongside the
     Quinn–Paul edge, so it reads as Jack–Quinn plus a doubled Quinn–Paul link → each
     edge clear of the nodes it does not connect. Likely cause: the Design cluster
-    is anchored right under Jack and the bridge passes through Quinn''s position.'
+    is anchored directly below Marketing and the bridge''s chord passes through Quinn''s
+    position.'
   - 'SC-04 (both): node size encodes degree (6 + 1.8·degree) but no legend or caption
-    names it, which C5 asks for → a size key or a caption such as ''node size = connections''.
-    Likely cause: scale_size_identity() with no guide.'
+    names it, which C5 asks for → a size key or a caption such as ''Node size = number
+    of connections''. Likely cause: scale_size_identity() with no guide and no caption
+    in labs().'
   - 'Suggestion: lets-plot''s geom_text_repel could replace the hand-written label-side
     search with a native label-avoidance layer.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold near-black title 'Office Social Network · network-basic · python · letsplot · anyplot.ai' at top left (about 78 % of the width); no axes or grid; 'Department' legend at right in an elevated box with readable dark-grey entries.
-      Data: 20 nodes in four department clusters (Research #009E73 top left, Marketing #C475FD top right, Engineering #4467A3 bottom left, Design #BD8233 bottom right), sized by degree (Carol, Ivy, Noah largest, David smallest), joined by grey curved edges at alpha 0.6 with seven bridges. Bold grey names placed per node: Ivy, Henry, Kate, Mia, Paul right; Olivia, Ryan, Tom below; David, Bob, Alice, Grace, Frank above; Carol, Eve, Leo, Noah, Jack, Quinn, Sara left. The Ivy–Henry edge passes through the bottom of 'Ivy'; the Jack–Paul bridge crosses the Quinn node.
+      Chrome: bold near-black title 'Office Social Network · network-basic · python · letsplot · anyplot.ai' at top left (about 78 % of the width); no axes or grid; 'Department' legend at right in an elevated box with readable dark-grey entries; no key for node size.
+      Data: 20 nodes in four department clusters (Research #009E73 top left, Marketing #C475FD top right, Engineering #4467A3 bottom left, Design #BD8233 bottom right), sized by degree (Carol, Ivy, Noah largest, David smallest), joined by grey bowed edges at alpha 0.6 with seven bridges. Bold grey names per node: Ivy, Henry, Kate, Mia, Paul right; Olivia, Ryan, Tom below; David, Bob, Alice, Grace, Frank above; Carol, Eve, Leo, Noah, Jack, Quinn, Sara left. The Ivy–Henry edge runs along the bottom of 'Ivy' through its descender; the Jack–Paul bridge crosses the Quinn node.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -60,15 +61,17 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, bold 6-size node labels, legend 12/14 pt, all explicitly
-          set; readable at full size in both themes, no dark-on-dark.
+        comment: Title 16 pt, bold node labels geom_text size 6 (about 17 pt), legend
+          12/14 pt and caption 12 pt, all set explicitly; readable at full size in
+          both themes, no dark-on-dark text.
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
         passed: false
-        comment: The curved Ivy–Henry edge runs through the lower half of 'Ivy', and
-          the Jack–Paul bridge passes over the Quinn node (defect lines).
+        comment: The curved Ivy–Henry edge runs along the lower edge of 'Ivy' through
+          its descender, and the Jack–Paul bridge passes over the Quinn node (defect
+          lines).
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -81,14 +84,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues; no red-green signal.
+        comment: Four well-separated Imprint hues on clusters that are also separated
+          by position; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the network fills the panel with the legend at right;
-          nothing cut off.
+        comment: 3200x1800; the network fills the panel, legend beside it, caption
+          bottom right; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,7 +106,7 @@ review:
         max: 2
         passed: true
         comment: 'Research #009E73 first, Imprint canonical order; #FAF8F1 / #1A1A17
-          backgrounds; node colors identical across themes.'
+          backgrounds; node colors identical across themes; chrome theme-correct.'
     design_excellence:
       score: 10
       max: 20
@@ -112,15 +116,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised by one: bold ink-soft labels, an elevated legend box and
-          curved edges form a cohesive hierarchy beyond the baseline.'
+        comment: 'Raised by one: bold soft-ink node labels, an elevated legend box
+          and bowed edges form a cohesive hierarchy beyond the baseline.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Raised by one: each label''s side (above, below, left, right) is
-          chosen per node to keep it clear of edges, nodes and other labels.'
+          chosen per node to keep it clear of edges, nodes and other labels; 19 of
+          20 sit clean.'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -145,7 +150,7 @@ review:
         max: 4
         passed: false
         comment: Spring layout, degree sizing and group colors present; C4 missed
-          for 'Ivy', which an edge crosses (defect line).
+          for 'Ivy', which the Ivy–Henry edge touches (defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,7 +163,7 @@ review:
         max: 3
         passed: false
         comment: Mandated title with a descriptive prefix and a 'Department' legend;
-          the node size by degree has no legend or caption, which C5 asks for (defect
+          node size by degree has no legend or caption, which C5 asks for (defect
           line).
     data_quality:
       score: 15
@@ -169,21 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four communities, bridge edges, hubs and degree variation all visible.
+        comment: Four communities, seven bridge edges, hubs and degree variation all
+          visible.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral office social network across four departments.
+        comment: Plausible, neutral office friendship network across four named departments.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '20 nodes / 31 edges, inside the 10–50 range and sparse; no Check
-          values in the spec. Checked degrees: Carol, Ivy, Noah at 4 are the largest
-          nodes, David at 2 the smallest.'
+        comment: '20 nodes / 31 edges, inside the 10–50 range; no Check values in
+          the spec. Checked degrees: Carol, Ivy, Noah at 4 are the largest nodes,
+          David at 2 the smallest.'
     code_quality:
       score: 10
       max: 10
@@ -200,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic layout; seed set.
+        comment: Fixed node and edge lists, deterministic layout; seed set.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,8 +218,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Spring layout written out because no network-layout package is installed;
-          the label-side search has no call that computes the same; no fake UI.
+        comment: Spring layout written out because no network-layout package is available
+          (networkx is not installed); the label-side search has no call that computes
+          the same; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,32 +229,35 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html via ggsave with the
           current API.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Raised: layered grammar with per-layer data=, scale_size_identity,
-          scale_color_manual and theme() chrome control.'
+          scale_color_manual with breaks from the data, theme() chrome control.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: 'Raised: geom_curve for curved edges and layer_tooltips() with name,
+        comment: 'Raised: geom_curve for bowed edges and layer_tooltips() with name,
           department and connection count in the HTML.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-12-02T11:45:04Z'
   last_kept:
-    pr: 17389
-    code: no_visible_improvement
-    note: '#17389 was kept because the review saw no visible improvement over the
-      live version.'
+    pr: 17668
+    code: regression
+    note: '#17668 was kept because the review found it worse than the live version
+      here: Three node labels that sat clear of edges are now crossed by them: ''Ivy''
+      moved left of its node onto the Leo–Ivy bridge (stroke through the middle of
+      the word instead of a touch at its descender), ''Mi. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
