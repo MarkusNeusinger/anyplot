@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-horizontal: Horizontal Bar Chart
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 84/100 | Updated: 2026-08-05
@@ -18,35 +18,50 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
-BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
-HIGHLIGHT = "#4467A3"  # Imprint palette position 3 — draws the eye to the leader
 
-# Data - programming language popularity survey (sorted ascending for easy ranking)
-data = pd.DataFrame(
+# Imprint palette: position 1 for the bars, position 3 draws the eye to the leader
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Columns: set these to your table's column names
+LANGUAGE = "Programming Language"  # role: category
+DEVELOPERS = "Developers Using Language (%)"  # role: value
+LEADER = "Leader"  # role: extra
+VALUE_LABEL = "Value label"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+df = pd.DataFrame(
     {
-        "language": ["Rust", "Go", "C", "PHP", "C++", "C#", "TypeScript", "Java", "Python", "JavaScript"],
-        "developers": [11.76, 13.24, 19.34, 20.87, 22.55, 29.81, 34.83, 35.35, 49.28, 65.36],
+        LANGUAGE: ["Rust", "Go", "C", "PHP", "C++", "C#", "TypeScript", "Java", "Python", "JavaScript"],
+        DEVELOPERS: [11.76, 13.24, 19.34, 20.87, 22.55, 29.81, 34.83, 35.35, 49.28, 65.36],
     }
 )
-data["language"] = pd.Categorical(data["language"], categories=data["language"].tolist(), ordered=True)
-data["is_leader"] = data["language"] == data.loc[data["developers"].idxmax(), "language"]
-data["value_label"] = data["developers"].map(lambda v: f"{v:.1f}%")
 
-# Plot — single-color bars with the top language highlighted, value labels at bar ends
-# tooltips: lets-plot-distinctive interactive labels surfaced in the HTML export
-bar_tooltips = layer_tooltips().line("@language").line("@value_label")
+# Plot: reads only df and the constants above
+# Sorted ascending so the ranking reads bottom to top; the axis keeps the data's order
+table = df.sort_values(DEVELOPERS).reset_index(drop=True)
+table[LANGUAGE] = pd.Categorical(table[LANGUAGE], categories=table[LANGUAGE].dropna().tolist(), ordered=True)
+table[LEADER] = table[DEVELOPERS] == table[DEVELOPERS].max()
+table[VALUE_LABEL] = table[DEVELOPERS].map(lambda v: f"{v:.1f}%")
+
+top = table[DEVELOPERS].max()
+leader = table.loc[table[DEVELOPERS].idxmax(), LANGUAGE]
+lowest = table.loc[table[DEVELOPERS].idxmin(), LANGUAGE]
+ratio = int(top / table[DEVELOPERS].min())
+
+# lets-plot-native hover detail, surfaced in the HTML export
+bar_tooltips = layer_tooltips().line(f"@{{{LANGUAGE}}}").line(f"@{{{VALUE_LABEL}}}")
 
 plot = (
-    ggplot(data, aes(x="developers", y="language", fill="is_leader"))
+    ggplot(table, aes(x=DEVELOPERS, y=LANGUAGE, fill=LEADER))
     + geom_bar(stat="identity", width=0.65, alpha=0.9, show_legend=False, color=PAGE_BG, tooltips=bar_tooltips)
-    + geom_text(aes(label="value_label"), hjust="left", nudge_x=1.5, size=4.2, color=INK_SOFT)
-    + scale_fill_manual(values=[BRAND, HIGHLIGHT])
-    + scale_x_continuous(limits=[0, 75], expand=[0, 0])
+    + geom_text(aes(label=VALUE_LABEL), hjust="left", nudge_x=top * 0.023, size=4.2, color=INK_SOFT)
+    + scale_fill_manual(values=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+    + scale_x_continuous(limits=[0, top * 1.148], expand=[0, 0])
     + labs(
-        x="Developers Using Language (%)",
-        y="Programming Language",
+        x=DEVELOPERS,
+        y=LANGUAGE,
         title="bar-horizontal · python · letsplot · anyplot.ai",
-        subtitle="JavaScript leads adoption, used by more than 5x as many developers as Rust",
+        subtitle=f"{leader} leads adoption, used by more than {ratio}x as many developers as {lowest}",
     )
     + ggsize(800, 450)
     + theme(
