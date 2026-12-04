@@ -16,7 +16,19 @@ from api.routers.stats import _compute_stats, _refresh_stats
 from api.schemas import SourceEntry, SpecSources, StatsResponse
 from core import palette
 from core.config import settings
-from core.constants import LANGUAGE_NAMES, LANGUAGES_METADATA, LIBRARIES_METADATA, LIBRARY_LANGUAGES, LIBRARY_NAMES
+from core.constants import (
+    IMAGE_COPYRIGHT_NOTICE,
+    IMAGE_CREATOR_NAME,
+    IMAGE_CREATOR_URL,
+    IMAGE_CREDIT_TEXT,
+    IMAGE_LICENSE_PAGE_URL,
+    IMAGE_LICENSE_URL,
+    LANGUAGE_NAMES,
+    LANGUAGES_METADATA,
+    LIBRARIES_METADATA,
+    LIBRARY_LANGUAGES,
+    LIBRARY_NAMES,
+)
 from core.database import ImplRepository, SpecRepository
 from core.database.connection import get_db_context
 from core.utils import strip_noqa_comments
@@ -768,14 +780,15 @@ def _build_source_code_node(spec, impl, lib_name: str, lang_name: str, page_url:
             "thumbnailUrl": _thumb_1200(impl.preview_url_light),
             "encodingFormat": "image/png",
             "caption": f"{spec.title} rendered with {lib_name}",
-            "license": "https://opensource.org/licenses/MIT",
+            "license": IMAGE_LICENSE_URL,
             # Google's image-metadata rich result recommends these four beside
             # `license`; Search Console flags each absence per page. /legal is
             # the page that states the MIT terms the renders are offered under.
-            "acquireLicensePage": "https://anyplot.ai/legal",
-            "creator": {"@type": "Organization", "name": "anyplot", "url": "https://anyplot.ai"},
-            "creditText": "anyplot.ai",
-            "copyrightNotice": "© anyplot.ai — MIT License",
+            # The same values are embedded as XMP in the files (core/images.py).
+            "acquireLicensePage": IMAGE_LICENSE_PAGE_URL,
+            "creator": {"@type": "Organization", "name": IMAGE_CREATOR_NAME, "url": IMAGE_CREATOR_URL},
+            "creditText": IMAGE_CREDIT_TEXT,
+            "copyrightNotice": IMAGE_COPYRIGHT_NOTICE,
         }
     if impl.updated:
         node["dateModified"] = impl.updated.date().isoformat()
