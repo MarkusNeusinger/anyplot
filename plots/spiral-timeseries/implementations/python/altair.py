@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: altair 6.1.0 | Python 3.13.13
-Quality: 76/100 | Created: 2026-05-07
+Quality: 76/100 | Updated: 2026-12-04
 """
 
 import os
@@ -14,6 +14,7 @@ sys.path = [p for p in sys.path if p != os.path.dirname(os.path.abspath(__file__
 import altair as alt
 import numpy as np
 import pandas as pd
+from PIL import Image
 
 
 # Theme tokens
@@ -23,134 +24,160 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data: daily average temperatures over 5 years (one revolution per year)
-np.random.seed(42)
-years_list = [2019, 2020, 2021, 2022, 2023]
-records = []
-for yr in years_list:
-    n_days = 366 if yr % 4 == 0 else 365
-    for doy in range(1, n_days + 1):
-        temp = 12.0 + 14.0 * np.cos(2 * np.pi * (doy - 15) / n_days) + (yr - 2019) * 0.08 + np.random.normal(0, 2.5)
-        records.append({"year": yr, "doy": doy, "n_days": n_days, "temperature": round(temp, 2)})
+# Imprint palette (continuous marks ramp for the temperature color, stops per theme)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-df = pd.DataFrame(records)
+# Constants
+BASE_R = 1.5  # radius of the first day, leaves a hub in the middle
+SPACING = 1.2  # radial gain per revolution (constant: Archimedean)
 
-# Spiral coordinates: Archimedean spiral, each year = one revolution
-BASE_R = 1.5
-SPACING = 1.2
-year_order = {yr: i for i, yr in enumerate(years_list)}
-df["year_idx"] = df["year"].map(year_order)
-df["angle"] = 2 * np.pi * (df["doy"] - 1) / df["n_days"] - np.pi / 2
-df["radius"] = BASE_R + SPACING * (df["year_idx"] + (df["doy"] - 1) / df["n_days"])
-df["x"] = df["radius"] * np.cos(df["angle"])
-df["y"] = df["radius"] * np.sin(df["angle"])
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+TEMP = "Temperature (°C)"  # role: value
+CYCLE_PERIOD = "year"  # role: cycle_period
 
-# Radial grid lines: one per month, from origin to outer edge
-month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-month_doys = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]
-outer_r = BASE_R + SPACING * len(years_list)
+# Data: replace this block with your own table, for example df = pd.read_csv("temperatures.csv", parse_dates=[DATE])
+# Daily average temperatures over 5 years of a northern-hemisphere city (warmest in mid-July)
+rng = np.random.default_rng(42)
+dates = pd.date_range("2019-01-01", "2023-12-31", freq="D")
+season = np.cos(2 * np.pi * (dates.day_of_year - 196) / np.where(dates.is_leap_year, 366, 365))
+df = pd.DataFrame(
+    {DATE: dates, TEMP: (12.0 + 14.0 * season + (dates.year - 2019) * 0.08 + rng.normal(0, 2.5, len(dates))).round(2)}
+)
+
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+n_days = np.where(df[DATE].dt.is_leap_year, 366, 365)
+phase = (df[DATE].dt.day_of_year - 1) / n_days  # position within the cycle, 0 to 1
+cycle_idx = df[DATE].dt.year - df[DATE].dt.year.min()
+radius = BASE_R + SPACING * (cycle_idx + phase)
+angle = 2 * np.pi * phase - np.pi / 2  # Jan 1 at the bottom, running counter-clockwise
+spiral = df.assign(x=radius * np.cos(angle), y=radius * np.sin(angle), cycle=df[DATE].dt.year)
+
+n_cycles = int(cycle_idx.max()) + 1
+outer_r = BASE_R + SPACING * n_cycles
 label_r = outer_r + 0.55
-
-grid_rows = []
-for i, doy in enumerate(month_doys):
-    angle = 2 * np.pi * (doy - 1) / 365 - np.pi / 2
-    grid_rows.append({"x": 0.0, "y": 0.0, "seg": i})
-    grid_rows.append({"x": outer_r * np.cos(angle), "y": outer_r * np.sin(angle), "seg": i})
-
-grid_df = pd.DataFrame(grid_rows)
-
-# Month labels at outer rim
-month_label_rows = [
-    {
-        "x": label_r * np.cos(2 * np.pi * (doy - 1) / 365 - np.pi / 2),
-        "y": label_r * np.sin(2 * np.pi * (doy - 1) / 365 - np.pi / 2),
-        "label": name,
-    }
-    for name, doy in zip(month_names, month_doys, strict=True)
-]
-month_label_df = pd.DataFrame(month_label_rows)
-
-# Year labels at start of each revolution (Jan 1 = top of spiral)
-year_label_rows = [{"x": 0.0, "y": -(BASE_R + SPACING * yi) - 0.25, "label": str(yr)} for yr, yi in year_order.items()]
-year_label_df = pd.DataFrame(year_label_rows)
-
-# Equal-axis domain so spiral stays circular
 domain_max = label_r + 0.6
+VIEW_H, VIEW_W = 540, 640  # square plot area plus a free column on the right for the color bar
+axis_scale = alt.Scale(domain=[-domain_max, domain_max])
+x_scale = alt.Scale(domain=[-domain_max, -domain_max + 2 * domain_max * VIEW_W / VIEW_H])
 
-# Plot layers
+# Radial grid lines and labels: one per month, at the month's first day
+month_starts = pd.date_range("2021-01-01", periods=12, freq="MS")
+month_phase = ((month_starts.day_of_year - 1) / 365).to_numpy()
+month_angle = 2 * np.pi * month_phase - np.pi / 2
+grid_df = pd.DataFrame(
+    {
+        "x": np.column_stack([np.zeros(12), outer_r * np.cos(month_angle)]).ravel(),
+        "y": np.column_stack([np.zeros(12), outer_r * np.sin(month_angle)]).ravel(),
+        "seg": np.repeat(np.arange(12), 2),
+    }
+)
+month_label_df = pd.DataFrame(
+    {"x": label_r * np.cos(month_angle), "y": label_r * np.sin(month_angle), "label": month_starts.strftime("%b")}
+)
+
+# Cycle labels on the start of each revolution (Jan 1 spoke)
+cycle_label_df = pd.DataFrame(
+    {
+        "x": 0.0,
+        "y": -(BASE_R + SPACING * np.arange(n_cycles)) - 0.25,
+        "label": [str(y) for y in sorted(spiral["cycle"].unique())],
+    }
+)
+
+# Temperature ramp: the stops placed by their position inside the data's range, round ticks inside it
+lo, hi = float(df[TEMP].min()), float(df[TEMP].max())
+ticks = [int(t) for t in np.arange(np.ceil(lo / 10) * 10, hi + 1e-9, 10)]
+temp_scale = alt.Scale(
+    domain=[lo + p * (hi - lo) for p, _ in SEQ_MARKS], range=[c for _, c in SEQ_MARKS], interpolate="rgb"
+)
+
 grid_chart = (
     alt.Chart(grid_df)
-    .mark_line(strokeWidth=0.7, opacity=0.20)
+    .mark_line(strokeWidth=1.2, opacity=0.25)
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[-domain_max, domain_max]), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[-domain_max, domain_max]), axis=None),
+        x=alt.X("x:Q", scale=x_scale, axis=None),
+        y=alt.Y("y:Q", scale=axis_scale, axis=None),
         detail="seg:N",
         color=alt.value(INK_SOFT),
     )
 )
 
 spiral_chart = (
-    alt.Chart(df)
-    .mark_circle(size=18)
+    alt.Chart(spiral)
+    .mark_circle(size=34)
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[-domain_max, domain_max]), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[-domain_max, domain_max]), axis=None),
+        x=alt.X("x:Q", scale=x_scale, axis=None),
+        y=alt.Y("y:Q", scale=axis_scale, axis=None),
         color=alt.Color(
-            "temperature:Q",
-            scale=alt.Scale(scheme="viridis"),
+            TEMP.translate(ESCAPE),
+            type="quantitative",
+            title=["Temperature", "(°C)"],
+            scale=temp_scale,
             legend=alt.Legend(
-                title="Temp (°C)",
-                titleFontSize=18,
-                labelFontSize=16,
-                gradientLength=220,
-                gradientThickness=18,
-                orient="right",
+                values=ticks,
+                titleFontSize=15,
+                labelFontSize=14,
+                gradientLength=170,
+                gradientThickness=16,
+                orient="none",
+                legendX=VIEW_H + 20,
+                legendY=120,
+                padding=8,
                 titleColor=INK,
                 labelColor=INK_SOFT,
             ),
         ),
         tooltip=[
-            alt.Tooltip("year:O", title="Year"),
-            alt.Tooltip("doy:Q", title="Day"),
-            alt.Tooltip("temperature:Q", title="Temp (°C)", format=".1f"),
+            alt.Tooltip("cycle:O", title=CYCLE_PERIOD.capitalize()),
+            alt.Tooltip(f"{DATE}:T".translate(ESCAPE), title=DATE, format="%b %d"),
+            alt.Tooltip(TEMP.translate(ESCAPE), type="quantitative", title=TEMP, format=".1f"),
         ],
     )
 )
 
 month_labels_chart = (
     alt.Chart(month_label_df)
-    .mark_text(fontSize=17, fontWeight="normal", align="center", baseline="middle")
+    .mark_text(fontSize=16, align="center", baseline="middle")
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[-domain_max, domain_max]), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[-domain_max, domain_max]), axis=None),
+        x=alt.X("x:Q", scale=x_scale, axis=None),
+        y=alt.Y("y:Q", scale=axis_scale, axis=None),
         text="label:N",
         color=alt.value(INK_SOFT),
     )
 )
 
-year_labels_chart = (
-    alt.Chart(year_label_df)
-    .mark_text(fontSize=15, fontWeight="bold", align="center", baseline="top")
+cycle_labels_chart = (
+    alt.Chart(cycle_label_df)
+    .mark_text(fontSize=14, fontWeight="bold", align="center", baseline="top")
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[-domain_max, domain_max]), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[-domain_max, domain_max]), axis=None),
+        x=alt.X("x:Q", scale=x_scale, axis=None),
+        y=alt.Y("y:Q", scale=axis_scale, axis=None),
         text="label:N",
         color=alt.value(INK),
     )
 )
 
+# The view stays square so the spiral stays circular; the saved PNG is centered on the 2400 x 2400 canvas below
 chart = (
-    alt.layer(grid_chart, spiral_chart, month_labels_chart, year_labels_chart)
+    alt.layer(grid_chart, spiral_chart, month_labels_chart, cycle_labels_chart)
     .properties(
-        width=1200,
-        height=1200,
+        width=VIEW_W,
+        height=VIEW_H,
+        padding=10,
         background=PAGE_BG,
         title=alt.TitleParams(
-            "Daily Temperatures 2019–2023 · spiral-timeseries · altair · anyplot.ai",
-            fontSize=24,
+            "Daily Temperatures 2019–2023 · spiral-timeseries · python · altair · anyplot.ai",
+            fontSize=16,
             color=INK,
-            anchor="start",
-            offset=12,
+            anchor="middle",
+            offset=8,
         ),
     )
     .configure_view(fill=PAGE_BG, stroke=None)
@@ -158,5 +185,13 @@ chart = (
 )
 
 # Save
-chart.save(f"plot-{THEME}.png", scale_factor=3.0)
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+TW, TH = 2400, 2400
+img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if img.size != (TW, TH):
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
