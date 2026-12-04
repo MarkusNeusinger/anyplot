@@ -1,10 +1,12 @@
 """ anyplot.ai
 waveform-audio: Audio Waveform Plot
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 86/100 | Updated: 2026-06-03
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 89/100 | Updated: 2026-12-04
 """
 
+import math
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -23,8 +25,42 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID_COLOR = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Data — synthetic audio waveform: 220 Hz tone with harmonics and ASR amplitude envelope
-np.random.seed(42)
+# Imprint palette (all eight positions) and the sequential marks ramp, sampled at 256 even steps
+# (lets-plot's gradientn takes evenly spaced colors only, so the stop positions are baked in)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Constants
+N_BINS = 800  # display resolution: each bin keeps its lowest and highest sample, so no peak is lost
+
+# Columns: set these to your table's column names
+TIME = "Time (seconds)"  # role: time
+AMPLITUDE = "Amplitude"  # role: amplitude
+SECTION = "Section"  # role: extra
+BIN_TIME = "bin_time"  # role: extra
+BIN_MIN = "bin_min"  # role: extra
+BIN_MAX = "bin_max"  # role: extra
+BIN_RANGE = "Amplitude\nRange"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("audio.csv")
+# Synthetic audio: 220 Hz tone with harmonics under an attack-sustain-dip-sustain-release envelope
 sample_rate = 22050
 duration = 1.5
 n_samples = int(sample_rate * duration)
@@ -38,43 +74,50 @@ signal = (
     + 0.05 * np.sin(2 * np.pi * fundamental * 5 * time)
 )
 
-# Attack-sustain-release amplitude envelope
 envelope = np.ones(n_samples)
 attack_samples = int(0.05 * sample_rate)
 release_samples = int(0.3 * sample_rate)
+dip_start, dip_end = int(0.4 * sample_rate), int(0.7 * sample_rate)
 envelope[:attack_samples] = np.linspace(0, 1, attack_samples)
 envelope[-release_samples:] = np.linspace(1, 0, release_samples)
-envelope[int(0.4 * sample_rate) : int(0.7 * sample_rate)] *= 0.5
+envelope[dip_start:dip_end] *= 0.5
+
+section = np.full(n_samples, "Sustain", dtype=object)
+section[:attack_samples] = "Attack"
+section[dip_start:dip_end] = "Dip"
+section[-release_samples:] = "Release"
 
 signal = signal * envelope
 signal = signal / np.max(np.abs(signal))
 
-# Downsample via min/max envelope binning to avoid aliasing at display resolution
-n_bins = 800
-bin_edges = np.linspace(0, n_samples, n_bins + 1, dtype=int)
-time_env = np.array([time[(bin_edges[i] + bin_edges[i + 1]) // 2] for i in range(n_bins)])
-amp_max = np.array([signal[bin_edges[i] : bin_edges[i + 1]].max() for i in range(n_bins)])
-amp_min = np.array([signal[bin_edges[i] : bin_edges[i + 1]].min() for i in range(n_bins)])
-amp_range = amp_max - amp_min
+df = pd.DataFrame({TIME: time, AMPLITUDE: signal, SECTION: section})
 
-df = pd.DataFrame({"time": time_env, "ymin": amp_min, "ymax": amp_max, "intensity": amp_range})
-
-ann_data = pd.DataFrame(
+# Plot
+# Min/max envelope binning keeps every true peak at display resolution
+bin_id = np.arange(len(df)) * N_BINS // len(df)
+by_bin = df.groupby(bin_id)
+bins = pd.DataFrame(
     {
-        "time": [0.025, 0.225, 0.55, 0.95, 1.35],
-        "y": [1.07, 1.07, 1.07, 1.07, 1.07],
-        "label": ["Attack", "Sustain", "Dip", "Sustain", "Release"],
+        BIN_TIME: by_bin[TIME].mean().round(3),
+        BIN_MIN: by_bin[AMPLITUDE].min().round(2),
+        BIN_MAX: by_bin[AMPLITUDE].max().round(2),
     }
 )
+bins[BIN_RANGE] = bins[BIN_MAX] - bins[BIN_MIN]
 
-section_df = pd.DataFrame({"x": [0.05, 0.4, 0.7, 1.2]})
+# Sections: boundaries where the label changes, label at the middle of each run
+run_id = (df[SECTION] != df[SECTION].shift()).cumsum()
+runs = df.groupby(run_id).agg(start=(TIME, "min"), end=(TIME, "max"), label=(SECTION, "first"))
+peak = df[AMPLITUDE].abs().max()
+section_df = pd.DataFrame({"x": runs["start"].iloc[1:].to_numpy(), "y0": -peak, "y1": peak})
+ann_data = pd.DataFrame({"x": (runs["start"] + runs["end"]) / 2, "y": peak * 1.07, "label": runs["label"]})
 
-subtitle = "220 Hz fundamental + harmonics · ASR envelope with amplitude dip at 0.4–0.7 s"
+subtitle = "220 Hz fundamental + harmonics · ASR envelope with a mid-note amplitude dip"
 
 # Theme-adaptive chrome applied after theme_minimal()
 anyplot_chrome = theme(  # noqa: F405
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-    panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
+    panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
     panel_grid_major_y=element_line(color=GRID_COLOR, size=0.3),  # noqa: F405
     panel_grid_major_x=element_blank(),  # noqa: F405
     panel_grid_minor=element_blank(),  # noqa: F405
@@ -91,28 +134,24 @@ anyplot_chrome = theme(  # noqa: F405
 )
 
 plot = (
-    ggplot(df)  # noqa: F405
-    # DAW-style vertical bars coloured by local amplitude range (Imprint sequential cmap)
+    ggplot(bins)  # noqa: F405
+    # DAW-style vertical bars coloured by local amplitude range (Imprint sequential marks ramp)
     + geom_segment(  # noqa: F405
-        mapping=aes(x="time", y="ymin", xend="time", yend="ymax", color="intensity"),  # noqa: F405
+        mapping=aes(x=BIN_TIME, y=BIN_MIN, xend=BIN_TIME, yend=BIN_MAX, color=BIN_RANGE),  # noqa: F405
         size=1.5,
         alpha=0.85,
         tooltips=layer_tooltips()  # noqa: F405
-        .format("ymax", ".2f")
-        .format("ymin", ".2f")
-        .format("time", ".3f")
-        .line("Time: @time s")
-        .line("Max: @ymax")
-        .line("Min: @ymin"),
+        .line(f"Time: @{BIN_TIME} s")
+        .line(f"Max: @{BIN_MAX}")
+        .line(f"Min: @{BIN_MIN}"),
     )
-    # Imprint sequential: brand green (#009E73) → blue (#4467A3) for single-polarity data
-    + scale_color_gradient(low="#009E73", high="#4467A3", name="Amplitude\nRange")  # noqa: F405
+    + scale_color_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)])  # noqa: F405
     # Zero reference line
     + geom_hline(yintercept=0, color=INK_MUTED, size=0.5, linetype="dashed")  # noqa: F405
-    # Envelope section boundary markers
-    + geom_vline(  # noqa: F405
+    # Envelope section boundary markers, ending below the section labels
+    + geom_segment(  # noqa: F405
         data=section_df,
-        mapping=aes(xintercept="x"),  # noqa: F405
+        mapping=aes(x="x", y="y0", xend="x", yend="y1"),  # noqa: F405
         color=INK_MUTED,
         size=0.4,
         linetype="dotted",
@@ -120,14 +159,14 @@ plot = (
     # Section labels — geom_text size is in mm (~2.845 mm = 1 pt)
     + geom_text(  # noqa: F405
         data=ann_data,
-        mapping=aes(x="time", y="y", label="label"),  # noqa: F405
+        mapping=aes(x="x", y="y", label="label"),  # noqa: F405
         size=4,
         color=INK,
         fontface="italic",
     )
-    + scale_x_continuous(name="Time (seconds)", limits=[0, duration])  # noqa: F405
+    + scale_x_continuous(name=TIME, limits=[0, df[TIME].max()])  # noqa: F405
     + scale_y_continuous(  # noqa: F405
-        name="Amplitude", limits=[-1.15, 1.18], breaks=[-1.0, -0.5, 0.0, 0.5, 1.0]
+        name=AMPLITUDE, limits=[-peak * 1.15, peak * 1.18], breaks=[-1.0, -0.5, 0.0, 0.5, 1.0]
     )
     + labs(title="waveform-audio · python · letsplot · anyplot.ai", subtitle=subtitle)  # noqa: F405
     # Canvas: 800×450 × scale=4 → 3200×1800 px (landscape 16:9)
