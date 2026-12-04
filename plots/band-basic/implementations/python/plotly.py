@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 band-basic: Basic Band Plot
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 84/100 | Updated: 2026-05-29
@@ -16,6 +16,7 @@ sys.path = [p for p in sys.path if p != "" and os.path.normpath(p) != os.path.no
 del _impl_dir
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -29,14 +30,26 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 BAND_FILL = "rgba(0,158,115,0.25)" if THEME == "light" else "rgba(0,158,115,0.4)"
 
-# Data
+# Columns: set these to your table's column names
+HOURS = "Elapsed Time (hours)"  # role: x
+TEMP = "Temperature (°C)"  # role: y_center
+TEMP_LOWER = "Lower 95% bound (°C)"  # role: y_lower
+TEMP_UPPER = "Upper 95% bound (°C)"  # role: y_upper
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sensor.csv")
 hours = np.linspace(0, 48, 100)
 # Sensor temperature reading with slight oscillation
 temperature = 20 + 0.15 * hours + 1.5 * np.sin(hours * 0.3)
 # Measurement uncertainty grows over time (sensor drift)
 uncertainty = 0.4 + 0.02 * hours
-temp_lower = temperature - 1.96 * uncertainty
-temp_upper = temperature + 1.96 * uncertainty
+df = pd.DataFrame(
+    {
+        HOURS: hours,
+        TEMP: temperature,
+        TEMP_LOWER: temperature - 1.96 * uncertainty,
+        TEMP_UPPER: temperature + 1.96 * uncertainty,
+    }
+)
 
 # Plot
 fig = go.Figure()
@@ -44,8 +57,8 @@ fig = go.Figure()
 # Band (fill between lower and upper bounds using concat/toself pattern)
 fig.add_trace(
     go.Scatter(
-        x=np.concatenate([hours, hours[::-1]]),
-        y=np.concatenate([temp_upper, temp_lower[::-1]]),
+        x=np.concatenate([df[HOURS], df[HOURS][::-1]]),
+        y=np.concatenate([df[TEMP_UPPER], df[TEMP_LOWER][::-1]]),
         fill="toself",
         fillcolor=BAND_FILL,
         line={"width": 0},
@@ -58,12 +71,12 @@ fig.add_trace(
 # Central trend line with custom hover showing confidence bounds
 fig.add_trace(
     go.Scatter(
-        x=hours,
-        y=temperature,
+        x=df[HOURS],
+        y=df[TEMP],
         mode="lines",
         line={"color": BRAND, "width": 3},
         name="Measured Temperature",
-        customdata=np.stack([temp_lower, temp_upper], axis=-1),
+        customdata=df[[TEMP_LOWER, TEMP_UPPER]].to_numpy(),
         hovertemplate=(
             "<b>Hour:</b> %{x:.1f} h<br>"
             "<b>Temp:</b> %{y:.1f} °C<br>"
@@ -83,7 +96,7 @@ fig.update_layout(
     font={"color": INK},
     title={"text": title, "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Elapsed Time (hours)", "font": {"size": 12, "color": INK}},
+        "title": {"text": HOURS, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -94,7 +107,7 @@ fig.update_layout(
         "showgrid": False,
     },
     yaxis={
-        "title": {"text": "Temperature (°C)", "font": {"size": 12, "color": INK}},
+        "title": {"text": TEMP, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "gridwidth": 1,
