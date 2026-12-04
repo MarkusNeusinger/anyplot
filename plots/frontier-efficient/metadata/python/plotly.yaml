@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: frontier-efficient
 created: '2026-01-08T22:39:25Z'
-updated: '2026-12-03T23:54:15Z'
+updated: '2026-12-04T00:01:34Z'
 generated_by: claude-sonnet
-workflow_run: 47230607911
+workflow_run: 47231717927
 issue: 3342
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,29 +12,23 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Efficient frontier is a 4 px brand-green #009E73 line along the upper-left edge
-    of the cloud, clearly set apart from the 0.65-opacity scatter and the 2 px dashed
-    capital market line'
+    of the cloud, clearly set apart from the scatter and the 2 px dashed capital market
+    line'
   - Minimum variance (blue diamond) and maximum Sharpe (amber star) are taken from
     the frontier itself, so the diamond sits at its leftmost point and the star exactly
     where the capital market line touches it
-  - Sharpe-ratio coloring uses imprint_seq's marks stops per theme (green -> deep
-    blue -> violet on light, olive -> green -> pale blue on dark), so the high-Sharpe
-    core stands out from the page in both renders, with a shortened outline-free colorbar
+  - Sharpe-ratio coloring uses imprint_seq's marks stops per theme, drawn opaque,
+    so the points show the colorbar's colors and the high-Sharpe core stands out in
+    both renders
   - Vectorised portfolio math (np.einsum quadratic form) and a pandas cut/groupby/idxmin
     frontier keep the code short and deterministic
   - Plotly-native hovertemplates format risk and return as percentages and show the
     per-point Sharpe value via %{marker.color} in the HTML view
   weaknesses:
-  - 'VQ-07 (both): the Sharpe-colored portfolio points are drawn at opacity 0.65,
-    so they no longer show the colorbar''s colors and the ramp''s low end fades (the
-    olive lowest-Sharpe points near 18.7% / 10.9% read dim on the dark page) → draw
-    the ramp-colored points opaque (opacity 1); 300 points is medium density, where
-    the style guide keeps ramp-colored marks opaque. Likely cause: marker opacity=0.65
-    on the scatter trace.'
   - 'Suggestion: colorbar ticks read 0.45 / 0.5 / 0.55; a fixed tickformat of .2f
     would give them consistent decimals.'
   - 'Suggestion: name the ramp SEQ_MARKS as the plotly prompt does, so the stops are
@@ -42,18 +36,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape canvas.
-      Chrome: centered title "frontier-efficient · python · plotly · anyplot.ai" in dark ink; axis titles "Risk (standard deviation)" and "Expected return (annual)"; percent ticks 0%-25% and 0%-16% in INK_SOFT; subtle grid; legend top-left on an elevated panel with a thin border (Random portfolios, Capital market line, Efficient frontier, Risk-free rate (3%), Minimum variance, Maximum Sharpe ratio); "Sharpe ratio" colorbar on the right, ticks 0.45-0.55, ramp brand green -> deep blue -> dark violet. All readable.
-      Data: about 300 small portfolio dots between 15% and 25% risk, low-Sharpe outliers green, dense high-Sharpe core deep navy/violet; thick #009E73 frontier along their upper-left edge from about 15% / 10% to 28% / 16.5%; purple #C475FD dashed capital market line from the grey risk-free point at 0% / 3% touching the frontier at the amber #BD8233 star (about 18.5% / 13.3%); blue #4467A3 diamond at the frontier's leftmost point (about 15% / 9.9%).
+      Chrome: centered title "frontier-efficient · python · plotly · anyplot.ai" in dark ink; axis titles "Risk (standard deviation)" and "Expected return (annual)"; percent ticks 0%-25% and 0%-16% in INK_SOFT; subtle grid; legend top-left on an elevated panel with a thin border (Random portfolios, Capital market line, Efficient frontier, Risk-free rate (3%), Minimum variance, Maximum Sharpe ratio); "Sharpe ratio" colorbar on the right, ticks 0.45-0.55. All readable.
+      Data: about 300 opaque portfolio dots between 15% and 25% risk colored by Sharpe (green low end, deep navy/violet high-Sharpe core); thick #009E73 frontier along their upper-left edge from about 15% / 10% to 28% / 16.5%; purple #C475FD dashed capital market line from the grey risk-free point at 0% / 3% touching the frontier at the amber #BD8233 star (about 18.5% / 13.3%); blue #4467A3 diamond at the frontier's leftmost point (about 15% / 9.9%).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, legend text and colorbar labels in light ink, all readable; legend panel #242420 with light border; grid subtle but visible; no dark-on-dark text.
-      Data: categorical colors identical to the light render (green frontier, purple dashed CML, blue diamond, amber star); the Sharpe ramp uses the dark marks stops olive -> green -> pale blue, so the dense core reads bright pale blue; the few lowest-Sharpe olive points are dim at opacity 0.65; risk-free marker flips to light grey as chrome.
+      Data: categorical colors identical to the light render (green frontier, purple dashed CML, blue diamond, amber star); the Sharpe ramp uses the dark marks stops olive -> green -> pale blue, opaque, so the core reads bright pale blue and the olive lowest-Sharpe points stay visible; risk-free marker flips to light grey as chrome.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,15 +55,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks/legend/colorbar 10 at scale 4 as
-          the plotly prompt sets; all text readable in both themes
+        comment: Title 16, axis titles 12, ticks/legend/colorbar 10 at scale 4; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits in the empty upper-left quadrant; no text collides with
-          data or other text
+        comment: Legend in the empty upper-left quadrant; no text collides with data
+          or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,16 +76,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Key portfolios differ by shape (diamond, star, dot) as well as color;
-          ramp varies in lightness and hue, CVD-safe
+        comment: Key portfolios differ by shape as well as color; ramp varies in lightness,
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, canvas gate passed; title about 38% of the width; the
-          empty region left of the frontier is permitted (C6) and needed for the risk-free
-          anchor
+        comment: 3200x1800, canvas gate passed; empty region left of the frontier
+          is permitted (C6) and holds the risk-free anchor
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,12 +94,11 @@ review:
           ticks
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Frontier #009E73, Imprint order for the CML and markers, imprint_seq
-          marks stops per theme for the Sharpe points, correct backgrounds; but the
-          ramp-colored points are drawn at opacity 0.65 (defect line)'
+        passed: true
+        comment: 'Frontier #009E73, Imprint order for CML and markers, imprint_seq
+          marks stops per theme drawn opaque, correct backgrounds in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -117,7 +109,7 @@ review:
         max: 8
         passed: false
         comment: 'Deliberate weight hierarchy: 4 px frontier over 2 px dashed CML
-          over the 0.65-opacity cloud; diamond and star shapes with page-colored outlines'
+          over the cloud; diamond and star shapes with page-colored outlines'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -131,7 +123,7 @@ review:
         max: 6
         passed: false
         comment: The risk-free point anchors the CML at 0% risk so the tangency at
-          the star reads as a construction, not a floating line
+          the star reads as a construction
     spec_compliance:
       score: 15
       max: 15
@@ -175,7 +167,7 @@ review:
         max: 6
         passed: true
         comment: Cloud, frontier, both key portfolios, CML and the risk-free rate
-          are all shown
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -188,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Returns 10-16.5%, risk 15-28%, Sharpe 0.43-0.56 with rf 3%, inside
-          the spec's typical ranges; no Check values in the Notes
+        comment: Returns 10-16.5%, risk 15-28%, Sharpe 0.43-0.56 with rf 3%; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -235,7 +227,7 @@ review:
         max: 5
         passed: false
         comment: graph_objects traces, axis tickformat '.0%', colorbar configured
-          on the marker of the scatter trace
+          on the scatter trace's marker
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -246,7 +238,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T23:50:50Z'
+  rendered_at: '2026-12-03T23:58:38Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -258,5 +250,4 @@ impl_tags:
   dataprep:
   - binning
   styling:
-  - alpha-blending
   - publication-ready
