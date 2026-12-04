@@ -1,7 +1,7 @@
 """ anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 76/100 | Created: 2026-06-14
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -23,52 +23,75 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — position 1 always first series
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]  # actual burndown — brand green, always first series
-IDEAL_COLOR = IMPRINT_PALETTE[2]  # ideal guideline — Imprint blue
+IDEAL_COLOR = IMPRINT_PALETTE[1]  # ideal guideline — Imprint position 2
 SCOPE_COLOR = IMPRINT_PALETTE[4]  # scope-change marker — matte red (semantic: risk/alert)
-# Slightly lighter red for annotation on dark backgrounds to improve contrast
-SCOPE_ANNOTATION_COLOR = "#AE3030" if THEME == "light" else "#D45555"
 
-# Data — 10-working-day sprint, Oct 7–18 2024
-# Initial scope: 40 story points; +8 scope added on day 4 (Oct 11, Fri)
-day_indices = list(range(12))
-day_labels = [
-    "Oct 7",
-    "Oct 8",
-    "Oct 9",
-    "Oct 10",
-    "Oct 11",
-    "Oct 12",
-    "Oct 13",
-    "Oct 14",
-    "Oct 15",
-    "Oct 16",
-    "Oct 17",
-    "Oct 18",
-]
+# Columns: set these to your table's column names
+DAY = "Sprint day"  # role: day
+REMAINING = "Actual"  # role: remaining
+IDEAL = "Ideal"  # role: ideal
+SCOPE_CHANGE = "Scope change (story points)"  # role: scope_change
+Y_TITLE = "Remaining story points"  # role: extra
 
-# Actual remaining story points — step series (flat on non-working days)
-# Day 4 (Oct 11): 30 SP remaining, 8 added, 3 burned → 35
-remaining = [40, 36, 33, 30, 35, 35, 35, 28, 22, 16, 10, 4]
+# Data: replace this block with your own table, for example df = pd.read_csv("sprint.csv")
+# 10-working-day sprint, Oct 7-18 2024, 40 story points; +8 scope added on Fri Oct 11
+df = pd.DataFrame(
+    {
+        DAY: pd.date_range("2024-10-07", "2024-10-18"),
+        REMAINING: [40, 36, 33, 30, 35, 35, 35, 28, 22, 16, 10, 4],
+        SCOPE_CHANGE: [0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0],
+    }
+)
+df[IDEAL] = (df[REMAINING].iloc[0] * (1 - df.index / (len(df) - 1))).round(2)
 
-# Ideal burndown: linear from 40 → 0 across all 12 calendar days
-ideal = [round(40 - 40 * i / 11, 2) for i in range(12)]
+# Plot: reads only df and the constants above
+day_idx = list(range(len(df)))
+y_top = df[[REMAINING, IDEAL]].max().max() * 1.2
+n_days = len(df)
 
-df_actual = pd.DataFrame({"day": day_indices, "value": remaining, "series": "Actual"})
-df_ideal = pd.DataFrame({"day": day_indices, "value": ideal, "series": "Ideal"})
+# Long format: one row per series and day
+long = df.melt(id_vars=[DAY], value_vars=[REMAINING, IDEAL], var_name="series", value_name="value")
+long["idx"] = long[DAY].map(dict(zip(df[DAY], day_idx, strict=True)))
+long = long.drop(columns=DAY)
 
-# Weekend band (Oct 12–13 = day indices 5–6)
-df_weekend = pd.DataFrame({"xmin": [4.5], "xmax": [6.5], "ymin": [0.0], "ymax": [48.0]})
+# Weekend runs (consecutive Saturday/Sunday rows) become one shaded band each
+is_weekend = df[DAY].dt.day_of_week >= 5
+run_id = (is_weekend != is_weekend.shift()).cumsum()
+weekend_idx = pd.Series(day_idx)[is_weekend]
+bands = weekend_idx.groupby(run_id[is_weekend]).agg(["min", "max"])
+df_weekend = pd.DataFrame({"xmin": bands["min"] - 0.5, "xmax": bands["max"] + 0.5, "ymin": 0.0, "ymax": y_top})
+df_wknd_label = pd.DataFrame(
+    {"x": (df_weekend["xmin"] + df_weekend["xmax"]) / 2, "y": y_top * 0.94, "label": "Weekend"}
+)
 
-# Scope change annotation (placed just right of the vertical marker)
-df_scope_label = pd.DataFrame({"x": [4.35], "y": [42.0], "label": ["+8 pts scope added"]})
+# Scope changes: a vertical marker and a note just right of it
+scope_days = df[df[SCOPE_CHANGE] != 0]
+scope_idx = [day_idx[i] for i in scope_days.index]
+df_scope_label = pd.DataFrame(
+    {
+        "xline": scope_idx,
+        "x": [i + 0.15 for i in scope_idx],
+        "y": y_top * 0.875,
+        "label": [f"+{v:g} pts scope added" for v in scope_days[SCOPE_CHANGE]],
+    }
+)
 
-# Weekend band label (top of the shaded band)
-df_wknd_label = pd.DataFrame({"x": [5.5], "y": [45.0], "label": ["Weekend"]})
+# Ahead / behind reading: below the ideal line is ahead, above it is behind
+df_status = pd.DataFrame(
+    {
+        "x": [n_days * 0.2, n_days * 0.75],
+        "y": [y_top * 0.16, y_top * 0.66],
+        "label": ["Ahead of schedule\n(below the ideal)", "Behind schedule\n(above the ideal)"],
+    }
+)
+
+x_labels = df[DAY].dt.strftime("%b ") + df[DAY].dt.day.astype(str)
+x_title = f"{DAY}  ({x_labels.iloc[0]} – {x_labels.iloc[-1]}, {df[DAY].dt.year.iloc[0]})"
 
 # Theme
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major_y=element_line(color=INK_SOFT, size=0.25),
     panel_grid_major_x=element_blank(),
     panel_grid_minor=element_blank(),
@@ -89,31 +112,30 @@ title = "burndown-sprint · python · letsplot · anyplot.ai"
 
 plot = (
     ggplot()
-    # Weekend background shading (border matches bg so only the fill shows)
+    # Weekend background shading (no outline, only the fill shows)
     + geom_rect(
         mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
         data=df_weekend,
         fill=INK_MUTED,
         alpha=0.15,
-        color=PAGE_BG,
+        size=0,
     )
-    # Weekend label inside the band
-    + geom_text(mapping=aes(x="x", y="y", label="label"), data=df_wknd_label, color=INK_MUTED, size=3.5)
-    # Ideal burndown guideline (dashed, Imprint blue)
-    + geom_line(mapping=aes(x="day", y="value", color="series"), data=df_ideal, size=1.0, linetype="dashed")
+    + geom_text(mapping=aes(x="x", y="y", label="label"), data=df_wknd_label, color=INK_MUTED, size=4)
+    # Ahead / behind annotation
+    + geom_text(mapping=aes(x="x", y="y", label="label"), data=df_status, color=INK_SOFT, size=4, fontface="italic")
+    # Ideal burndown guideline (dashed)
+    + geom_line(
+        mapping=aes(x="idx", y="value", color="series"), data=long[long["series"] == IDEAL], size=1.0, linetype="dashed"
+    )
     # Actual burndown as a step series (brand green — first series)
-    + geom_step(mapping=aes(x="day", y="value", color="series"), data=df_actual, size=1.4)
+    + geom_step(mapping=aes(x="idx", y="value", color="series"), data=long[long["series"] == REMAINING], size=1.4)
     # Scope change vertical marker (matte red — semantic alert)
-    + geom_vline(xintercept=4, color=SCOPE_COLOR, size=0.8, linetype="dotted")
-    # Scope change annotation
-    + geom_text(
-        mapping=aes(x="x", y="y", label="label"), data=df_scope_label, color=SCOPE_ANNOTATION_COLOR, size=4.0, hjust=0
-    )
-    # Color scale / legend for the two series
-    + scale_color_manual(values={"Actual": BRAND, "Ideal": IDEAL_COLOR}, name="")
-    + scale_x_continuous(breaks=day_indices, labels=day_labels, expand=[0.02, 0])
-    + scale_y_continuous(limits=[0, 48])
-    + labs(x="Sprint Day  (Oct 7 – Oct 18, 2024)", y="Remaining Story Points", title=title)
+    + geom_vline(aes(xintercept="xline"), data=df_scope_label, color=SCOPE_COLOR, size=0.8, linetype="dotted")
+    + geom_text(mapping=aes(x="x", y="y", label="label"), data=df_scope_label, color=INK, size=4, hjust=0)
+    + scale_color_manual(values={REMAINING: BRAND, IDEAL: IDEAL_COLOR}, name="")
+    + scale_x_continuous(breaks=day_idx, labels=list(x_labels), expand=[0.02, 0])
+    + scale_y_continuous(limits=[0, y_top])
+    + labs(x=x_title, y=Y_TITLE, title=title)
     + ggsize(800, 450)
     + anyplot_theme
 )
