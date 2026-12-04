@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
@@ -150,7 +150,7 @@ for mid_val, label_text, label_color in zip(zone_mid_values, zone_names, zone_la
             x=lx,
             y=ly,
             text=label_text,
-            text_font_size="26pt",
+            text_font_size="34pt",
             text_color=label_color,
             text_align="center",
             text_baseline="middle",
@@ -174,7 +174,7 @@ for tick_val, a in zip(tick_values, tick_angles, strict=True):
             x=center_x + (outer_radius + 0.22) * cos_a,
             y=center_y + (outer_radius + 0.22) * sin_a,
             text=f"{tick_val:g}",
-            text_font_size="31pt",
+            text_font_size="34pt",
             text_color=INK_SOFT,
             text_align="center",
             text_baseline="middle",
