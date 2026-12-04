@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -122,7 +122,9 @@ for i in range(n_levels):
 
 # Marker positions: items sharing a cell are spread apart vertically, with a slight sideways jitter
 categories = list(df[CATEGORY].unique())
-cat_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
+# Categories skip the green and ochre of the risk zones (positions 1 and 4), so no marker blends into its cell
+CAT_PALETTE = [IMPRINT_PALETTE[i] for i in (1, 2, 5, 6)]
+cat_colors = {cat: CAT_PALETTE[i % len(CAT_PALETTE)] for i, cat in enumerate(categories)}
 shapes = ["o", "s", "D", "^", "v", "P", "X", "*"]
 cat_markers = {cat: shapes[i % len(shapes)] for i, cat in enumerate(categories)}
 
@@ -131,8 +133,7 @@ rank = df.groupby([LIKELIHOOD, IMPACT]).cumcount()
 spread = rank - (in_cell - 1) / 2
 marks = df.assign(
     x=df[IMPACT] - 1 + 0.5 + np.where(in_cell > 1, 0.10 * np.sign(spread), 0.0),
-    y=df[LIKELIHOOD] - 1 + 0.38 + 0.44 * spread,
-    score=df[LIKELIHOOD] * df[IMPACT],
+    y=df[LIKELIHOOD] - 1 + 0.49 + 0.38 * spread,
 )
 
 sns.scatterplot(
@@ -141,8 +142,7 @@ sns.scatterplot(
     y="y",
     hue=CATEGORY,
     style=CATEGORY,
-    size="score",
-    sizes=(100, 220),
+    s=105,
     palette=cat_colors,
     markers=cat_markers,
     edgecolor=PAGE_BG,
@@ -156,7 +156,7 @@ sns.scatterplot(
 for _, row in marks[marks["x"].between(0, n_levels) & marks["y"].between(0, n_levels)].iterrows():
     ax.text(
         row["x"],
-        row["y"] + 0.19,
+        row["y"] + 0.13,
         row[RISK],
         ha="center",
         va="top",
