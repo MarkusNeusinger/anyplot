@@ -1,7 +1,7 @@
 """ anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -160,24 +160,24 @@ chart = pygal.XY(
 
 chart.add("Not significant", to_points(nonsig), dots_size=3)
 chart.add(f"Upregulated (p<{P_THRESHOLD})", to_points(up), dots_size=10)
-chart.add(f"Downregulated (p<{P_THRESHOLD})", to_points(down), dots_size=5)
+chart.add(f"Downregulated (p<{P_THRESHOLD})", to_points(down), dots_size=10)
 chart.add(f"Top {N_TOP} DE genes", to_points(top, star="★ "), dots_size=14)
-chart.add("M = 0", [(x_min, 0), (x_max, 0)], stroke=True, show_dots=False, stroke_style={"width": 5})
+chart.add("M = 0", [(x_min, 0), (x_max, 0)], stroke=True, show_dots=False)
 chart.add(
     f"+{FC_THRESHOLD:g} (2-fold)",
     [(x_min, FC_THRESHOLD), (x_max, FC_THRESHOLD)],
     stroke=True,
     show_dots=False,
-    stroke_style={"width": 4, "dasharray": "14, 8"},
+    stroke_style={"dasharray": "14, 8"},
 )
 chart.add(
     f"−{FC_THRESHOLD:g} (2-fold)",
     [(x_min, -FC_THRESHOLD), (x_max, -FC_THRESHOLD)],
     stroke=True,
     show_dots=False,
-    stroke_style={"width": 4, "dasharray": "14, 8"},
+    stroke_style={"dasharray": "14, 8"},
 )
-chart.add("LOESS trend", trend, stroke=True, show_dots=False, stroke_style={"width": 11})
+chart.add("LOESS trend", trend, stroke=True, show_dots=False)
 
 # Save
 with open(f"plot-{THEME}.html", "wb") as f:

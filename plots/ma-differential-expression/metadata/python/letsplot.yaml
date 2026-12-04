@@ -17,47 +17,41 @@ review:
   strengths:
   - 'All Notes features drawn with native layers: geom_hline at M=0 (solid) and ±1
     (dashed), geom_smooth(method=''loess'') and alpha-tiered geom_point layers'
-  - 'Clear three-tier hierarchy: a small, faint gray cloud reads as density while
-    larger, more opaque significant genes stay on top of it'
-  - Semantic Imprint assignment (green up, matte red down, muted gray rest, amber
-    LOESS) with theme-correct chrome in both renders
-  - Real RNA-seq scenario with real cancer gene names labelled on the eight strongest
-    genes via geom_label and dotted geom_segment leaders
-  - layer_tooltips() adds a hover read-out of regulation, mean expression and fold
-    change in the HTML export
-  - Flat notebook structure; seed set
+  - 'Three-tier hierarchy: a small faint gray cloud reads as density while larger,
+    more opaque significant genes sit on top'
+  - Real RNA-seq scenario with real gene symbols labelled on the eight strongest genes
+    via geom_label and dotted geom_segment leaders, no collisions
+  - layer_tooltips() with custom lines and .format() adds a hover read-out in the
+    HTML export
   weaknesses:
-  - 'DE-02 (both): the panel is drawn in a box on all four sides, a top and right
-    spine the plot type does not need → an L-shaped frame. Likely cause: panel_background=element_rect(fill=PAGE_BG)
-    without size=0 draws lets-plot''s default panel stroke.'
+  - 'DE-02 (both): the panel is boxed on all four sides, a top and right spine the
+    style guide removes → an L-shaped frame. Likely cause: panel_background=element_rect(fill=PAGE_BG)
+    without size=0 draws lets-plot''s panel stroke.'
   - 'VQ-01 (dark): the down-regulated gene labels (BRCA2, TP53, RB1, CDKN1A) are #AE3030
     text on the #242420 label fill, about 2.4:1, and read dim → label text at 4.5:1
-    or more, e.g. INK text in a box with a #AE3030 border, keeping the palette color
-    on the box. Likely cause: geom_label aes(color=REGULATION) colors the text with
-    the series color.'
+    or more, e.g. INK text with the palette color on the border or leader. Likely
+    cause: geom_label aes(color=''regulation'') colors the text.'
   - 'SC-04 (both): the legend keys only Up-/Down-regulated; the gray non-significant
     points, the amber LOESS curve and the solid M=0 / dashed M=±1 lines have no key
-    or direct label → a ''Not significant'' legend entry and a key or direct label
-    for the LOESS curve and the 2-fold thresholds. Likely cause: the gray layer has
-    a fixed color outside the color scale, and the hlines and geom_smooth carry no
-    legend mapping.'
-  - 'DQ-03 (both): the fold changes of the significant genes are drawn uniformly from
-    1.2–5.5, so the up and down blocks are flat rectangles with as many genes near
-    |M|=5 as near |M|=1.5, unlike DE results whose fold changes thin out with distance
-    from the threshold → draw them from a distribution that decays with |M| (e.g.
-    1 + exponential). Likely cause: np.random.uniform(1.2, 5.5, ...) for log_fold_change[up_idx]/[down_idx].'
+    or direct label → a ''Not significant'' entry and a key or direct label for the
+    LOESS curve and the thresholds. Likely cause: the gray layer has a fixed color
+    outside the color scale, and the hlines and geom_smooth carry no legend mapping.'
+  - 'DQ-03 (both): the significant fold changes are drawn uniformly from 1.2–5.5,
+    so the up and down blocks are flat rectangles with as many genes near |M|=5 as
+    near |M|=1.5 → a distribution that thins out with |M| (e.g. 1.2 + exponential).
+    Likely cause: np.random.uniform(1.2, 5.5, ...) for the up/down fold changes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'ma-differential-expression · python · letsplot · anyplot.ai' in dark ink at about 55 % of width; axis titles 'Mean Expression (A)' and 'Log₂ Fold Change (M)' and ticks (0–16, -6–6) dark and readable; thin horizontal grid only; the panel boxed by a dark stroke on all four sides; legend 'Regulation  ● Up-regulated  ● Down-regulated' in a light box below the x axis.
-      Data: ~14,200 small gray non-significant points (alpha 0.20) form a dense band around M=0 inside the dashed ±1 lines; ~420 green #009E73 up-regulated genes above +1.2 and ~380 matte red #AE3030 down-regulated genes below -1.2; solid black M=0 line and dashed ±1 lines across the full width; amber LOESS curve almost on M=0; eight gene labels (MYC, FOXM1, CDK1, EGFR, BRCA2, TP53, RB1, CDKN1A) in rounded boxes with dotted leaders, no collisions.
+      Chrome: title in dark ink at about 55 % of width; axis titles 'Mean Expression (A)' and 'Log₂ Fold Change (M)' and ticks (0–16, -6–6) readable; horizontal grid only; the panel boxed by a dark stroke on all four sides; legend 'Regulation ● Up-regulated ● Down-regulated' below the x axis.
+      Data: ~14,200 small gray points (alpha 0.20) in a dense band around M=0 inside the dashed ±1 lines; ~420 green #009E73 up genes and ~380 matte red #AE3030 down genes spread evenly from |M|=1.2 to 5.5 in flat rectangular blocks; solid M=0 and dashed ±1 lines; amber LOESS almost on M=0; eight gene labels in rounded boxes with text in the regulation color and dotted leaders, no collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and ticks in light ink, all readable; subtle grid; the panel is boxed by a gray stroke on all four sides; the M=0 line flips to light ink and the dashed lines to light gray; legend box on the elevated dark fill with light text. No dark-on-dark chrome.
-      Data: green and red identical to the light render; the gray cloud takes the dark muted value and reads as a light band; amber LOESS visible. Green gene labels read well; the red labels (#AE3030 on #242420, about 2.4:1) are readable but dim.
-      Legibility verdict: PASS (red gene labels low contrast, noted under VQ-01)
+      Chrome: title, axis titles and ticks in light ink, readable; panel boxed by a gray stroke; legend on the elevated dark fill.
+      Data: green and red identical to the light render; gray cloud reads as a light band; amber LOESS visible. The red gene labels (BRCA2, TP53, RB1, CDKN1A), #AE3030 text on #242420, read dim at about 2.4:1.
+      Legibility verdict: PASS (red gene labels low contrast, VQ-01)
   criteria_checklist:
     visual_quality:
       score: 29
@@ -68,55 +62,49 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 'All sizes set explicitly (title 16, axis titles 12, ticks 10, legend
-          10, gene labels 4). In the dark render the down-regulated gene labels, #AE3030
-          text on the #242420 label fill (about 2.4:1), read dim (defect line).'
+        comment: 'Sizes set explicitly; in the dark render the down-regulated gene
+          labels, #AE3030 text on #242420 (~2.4:1), read dim (defect line).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides: gene labels sit clear of each other and of the
-          marks via leader segments; the dense gray band overlaps by design (C6).'
+        comment: Gene labels clear of each other via leaders; dense band overlap permitted
+          (C6).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Density-adapted: ~14,200 non-significant points at size 1/alpha
-          0.20 read as density, ~800 significant at size 2.5/alpha 0.70 stay on top;
-          legend swatches visible in both themes.'
+        comment: Gray cloud size 1/alpha 0.20 reads as density; significant genes
+          size 2.5/alpha 0.70 on top; legend glyphs visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Up and down genes are separated by position (above/below the thresholds)
-          as well as hue, so red/green is not the sole signal.
+        comment: Up/down separated by position as well as hue.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The panel fills the 3200x1800 canvas; title near the top, legend
-          directly below the x axis; balanced margins.
+        comment: 3200x1800; panel fills the canvas; legend below the axis.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Mean Expression (A)'' and ''Log₂ Fold Change (M)'': readable titles
-          with the log scale and MA notation.'
+        comment: '''Mean Expression (A)'' and ''Log₂ Fold Change (M)''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Up = #009E73 (position 1), down = #AE3030 (semantic loss red), non-significant
-          = muted anchor, LOESS = amber anchor; backgrounds #FAF8F1/#1A1A17, chrome
-          theme-correct; categorical colors identical across themes.'
+        comment: 'Up #009E73, down #AE3030, muted gray, amber LOESS; backgrounds correct;
+          colors identical across themes.'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -124,24 +112,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a semantic green/red split, a deliberate size and
-          alpha tier between gray cloud and significant genes, rounded elevated-fill
-          label boxes whose text and border take the gene''s regulation color.'
+        comment: Size/alpha tiering, rounded elevated-fill gene boxes in the regulation
+          colors.
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 2
         max: 6
         passed: false
-        comment: x-grid dropped and labels placed with leader lines, but the panel
-          is boxed on all four sides where the plot type needs no enclosure — short
-          of the style guide's spine rule (defect line).
+        comment: x grid dropped and leaders used, but the panel is boxed on all four
+          sides against the style guide's spine rule (defect line).
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chosen hierarchy: muted small gray cloud recedes, larger vivid significant
-          genes lead, the eight strongest genes are named with leader lines.'
+        comment: Muted cloud recedes, vivid significant genes lead, eight strongest
+          genes named.
     spec_compliance:
       score: 13
       max: 15
@@ -151,31 +137,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct MA plot: A on x, M on y, one point per gene.'
+        comment: Correct MA plot.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes present: significance color vs gray, solid M=0 line, dashed
-          M=±1 lines across the full range, LOESS curve, alpha ~0.2–0.7, a few top
-          genes labelled; C1–C5 all met.'
+        comment: All Notes features present; C1–C5 met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = mean expression, y = log2 fold change; axes fitted with little
-          room; ticks at round values; marks at their data values (only labels are
-          offset, via segments).
+        comment: Marks at their values; axes fitted.
       - id: SC-04
         name: Title & Legend
         score: 1
         max: 3
         passed: false
-        comment: 'Title format correct. The legend keys only Up/Down: the gray non-significant
-          points, the amber LOESS curve and the M=0 / ±1 reference lines have no key
-          or direct label (defect line).'
+        comment: 'Title correct, but the legend keys only Up/Down: gray points, amber
+          LOESS and the M=0/±1 lines have no key or direct label (defect line).'
     data_quality:
       score: 14
       max: 15
@@ -185,24 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows non-significant cloud, up and down genes, thresholds, LOESS
-          diagnostic and labelled top genes.
+        comment: Cloud, up/down genes, thresholds, LOESS, named genes.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real RNA-seq context with real cancer-biology gene names; neutral
-          science.
+        comment: RNA-seq DE with real gene symbols; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
         passed: true
-        comment: 'Checked: 15,000 genes, ~5.3 % significant, A in 0.5–15, M within
-          about ±5.5 — plausible. But DEG fold changes are drawn uniformly from 1.2–5.5,
-          so as many significant genes sit at |M|≈5 as at |M|≈1.5 (defect line). No
-          Check values in the spec.'
+        comment: 15,000 genes, ~5.3 % significant, A 0.5–15 plausible; but significant
+          fold changes drawn uniformly 1.2–5.5 give flat rectangles (defect line).
+          No Check values.
     code_quality:
       score: 10
       max: 10
@@ -212,8 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data → Plot → Save at the top level, no functions
-          or classes.
+        comment: Top-level, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -231,16 +208,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; LOESS is computed by geom_smooth, not written
-          out.
+        comment: LOESS from geom_smooth; appropriate complexity.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html via ggsave.
+        comment: ggsave png scale=4 + html.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -248,24 +224,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic grammar: one base ggplot with per-layer data (gray/significant/labels),
-          geom_smooth(method=''loess'', span=0.3) as the stat layer, scale_color_manual
-          with a named mapping, theme layering.'
+        comment: Per-layer data on one base ggplot, geom_smooth loess, scale_color_manual,
+          geom_label + geom_segment.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() with custom lines and .format() on the significant
-          genes — a lets-plot-specific tooltip API for the HTML export.
+        passed: false
+        comment: layer_tooltips() with custom lines and .format(); rounded geom_label.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 16198
-    code: no_defect_improvement
-    note: '#16198 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+    pr: 18100
+    code: regression
+    note: '#18100 was kept because the review found it worse than the live version
+      here: FOXM1 and MYC leader lines now cross, so the two labels read as attached
+      to each other''s points (upper left gene labels near A=3.5–4, both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
