@@ -1,24 +1,15 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: altair 6.2.2 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-07-24
 """
 
-import importlib
 import os
-import sys
 
-from PIL import Image
+import altair as alt
+import numpy as np
+import pandas as pd
 
-
-# This file is named 'altair.py'. Remove the script directory (and '') from sys.path
-# before loading the altair library to prevent this file from being imported as altair.
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if p not in ("", _script_dir)]
-
-alt = importlib.import_module("altair")
-np = importlib.import_module("numpy")
-pd = importlib.import_module("pandas")
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -27,85 +18,87 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Iris-like dataset with 4 dimensions and 3 species
-np.random.seed(42)
-
-n_per_species = 50
-species_names = ["Setosa", "Versicolor", "Virginica"]
-dimensions = [
+# Columns: set these to your table's column names
+SPECIES = "Species"  # role: category
+DIMENSIONS = [
     "Sepal Length (cm)",
     "Sepal Width (cm)",
     "Petal Length (cm)",
     "Petal Width (cm)",
     "Petal Area (cm2)",
     "Sepal Aspect Ratio",
-]
+]  # role: dimension_
 
-data = []
-for i, sp in enumerate(species_names):
+# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
+np.random.seed(42)
+n_per_species = 50
+rows = []
+for i, species in enumerate(["Setosa", "Versicolor", "Virginica"]):
     sepal_length = np.random.normal([5.0, 5.9, 6.6][i], 0.35, n_per_species)
     sepal_width = np.random.normal([3.4, 2.8, 3.0][i], 0.38, n_per_species)
     petal_length = np.random.normal([1.5, 4.3, 5.5][i], 0.17 + i * 0.25, n_per_species)
     petal_width = np.random.normal([0.2, 1.3, 2.0][i], 0.1 + i * 0.15, n_per_species)
-    petal_area = petal_length * petal_width
-    sepal_aspect_ratio = sepal_length / sepal_width
-    for j in range(n_per_species):
-        data.append(
-            {
-                "Species": sp,
-                "Sepal Length (cm)": round(sepal_length[j], 2),
-                "Sepal Width (cm)": round(sepal_width[j], 2),
-                "Petal Length (cm)": round(petal_length[j], 2),
-                "Petal Width (cm)": round(petal_width[j], 2),
-                "Petal Area (cm2)": round(petal_area[j], 2),
-                "Sepal Aspect Ratio": round(sepal_aspect_ratio[j], 2),
-                "id": i * n_per_species + j,
-            }
-        )
+    values = [
+        sepal_length,
+        sepal_width,
+        petal_length,
+        petal_width,
+        petal_length * petal_width,
+        sepal_length / sepal_width,
+    ]
+    rows.append(pd.DataFrame({SPECIES: species, **dict(zip(DIMENSIONS, values, strict=True))}))
+df = pd.concat(rows, ignore_index=True).round(2)
 
-df = pd.DataFrame(data)
+# Plot: reads only df and the constants above
+OBSERVATION = "Observation"
+DIMENSION = "Dimension"
+NORMALIZED = "Normalized Value"
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
-# Normalize values to 0-1 range for fair comparison across axes
-for dim in dimensions:
-    min_val = df[dim].min()
-    max_val = df[dim].max()
-    df[f"{dim}_norm"] = (df[dim] - min_val) / (max_val - min_val)
-
-# Long format retaining original values for tooltips
-df_long = df.melt(
-    id_vars=["id", "Species"] + dimensions,
-    value_vars=[f"{d}_norm" for d in dimensions],
-    var_name="Dimension",
-    value_name="Normalized Value",
+# Min-max normalise every axis to 0-1 so no variable's units squeeze the others
+scaled = (df[DIMENSIONS] - df[DIMENSIONS].min()) / (df[DIMENSIONS].max() - df[DIMENSIONS].min())
+long = (
+    pd.concat([df[[SPECIES]], scaled], axis=1)
+    .rename_axis(OBSERVATION)
+    .reset_index()
+    .melt(id_vars=[OBSERVATION, SPECIES], value_vars=DIMENSIONS, var_name=DIMENSION, value_name=NORMALIZED)
 )
-df_long["Dimension"] = df_long["Dimension"].str.replace("_norm", "")
+# Original values stay on every row for the tooltip
+long = long.merge(df.rename_axis(OBSERVATION).reset_index(), on=[OBSERVATION, SPECIES])
+species_order = list(df[SPECIES].dropna().unique())
 
-# Interactive selection: click a species in the legend to highlight/dim
-species_select = alt.selection_point(fields=["Species"], bind="legend", empty=True)
+# Click a species in the legend to highlight it and dim the others
+species_select = alt.selection_point(fields=[SPECIES], bind="legend", empty=True)
 
-# Plot
-spec = (
-    alt.Chart(df_long)
+chart = (
+    alt.Chart(long)
     .mark_line(strokeWidth=2.0)
     .encode(
         x=alt.X(
-            "Dimension:N",
-            sort=dimensions,
-            axis=alt.Axis(labelAngle=-20, labelFontSize=13, titleFontSize=17, title=None, labelPadding=10),
+            DIMENSION.translate(ESCAPE),
+            type="nominal",
+            title=None,
+            sort=DIMENSIONS,
+            axis=alt.Axis(labelAngle=-20, labelFontSize=14, labelPadding=10),
         ),
         y=alt.Y(
-            "Normalized Value:Q",
+            NORMALIZED.translate(ESCAPE),
+            type="quantitative",
+            title=NORMALIZED,
             scale=alt.Scale(domain=[0, 1]),
-            axis=alt.Axis(labelFontSize=14, titleFontSize=17, title="Normalized Value", tickCount=5),
+            axis=alt.Axis(labelFontSize=14, titleFontSize=17, tickCount=5),
         ),
-        detail="id:N",
+        detail=alt.Detail(OBSERVATION.translate(ESCAPE), type="nominal"),
         color=alt.Color(
-            "Species:N",
-            scale=alt.Scale(domain=species_names, range=IMPRINT),
+            SPECIES.translate(ESCAPE),
+            type="nominal",
+            title=SPECIES,
+            sort=species_order,
+            scale=alt.Scale(domain=species_order, range=IMPRINT_PALETTE),
             legend=alt.Legend(
-                title="Species",
                 titleFontSize=17,
                 labelFontSize=15,
                 symbolSize=170,
@@ -116,34 +109,26 @@ spec = (
             ),
         ),
         opacity=alt.condition(species_select, alt.value(0.40), alt.value(0.06)),
-        tooltip=[
-            alt.Tooltip("Species:N"),
-            alt.Tooltip("Sepal Length (cm):Q", format=".2f"),
-            alt.Tooltip("Sepal Width (cm):Q", format=".2f"),
-            alt.Tooltip("Petal Length (cm):Q", format=".2f"),
-            alt.Tooltip("Petal Width (cm):Q", format=".2f"),
-            alt.Tooltip("Petal Area (cm2):Q", format=".2f"),
-            alt.Tooltip("Sepal Aspect Ratio:Q", format=".2f"),
-        ],
+        tooltip=[alt.Tooltip(SPECIES.translate(ESCAPE), type="nominal", title=SPECIES)]
+        + [alt.Tooltip(d.translate(ESCAPE), type="quantitative", title=d, format=".2f") for d in DIMENSIONS],
     )
     .properties(
-        width=580,
-        height=300,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "parallel-basic · python · altair · anyplot.ai",
             subtitle="Setosa separates cleanly on petal traits, while Versicolor and Virginica overlap on sepal traits",
             fontSize=24,
-            subtitleFontSize=14,
+            subtitleFontSize=15,
             subtitleColor=INK_SOFT,
             anchor="middle",
         ),
     )
     .add_params(species_select)
-)
-
-chart = (
-    spec.configure_view(fill=PAGE_BG, strokeWidth=0)
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
         domainColor=INK_SOFT, tickColor=INK_SOFT, gridColor=INK, gridOpacity=0.10, labelColor=INK_SOFT, titleColor=INK
     )
@@ -160,19 +145,4 @@ chart = (
 
 # Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-# PAD-only to canonical target (do NOT crop — cropping clips title/axis labels)
-TW, TH = 3200, 1800
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
-
 chart.save(f"plot-{THEME}.html")
