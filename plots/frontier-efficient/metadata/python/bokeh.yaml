@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: frontier-efficient
 created: '2026-01-08T22:40:48Z'
-updated: '2026-12-03T23:49:55Z'
+updated: '2026-12-03T23:59:35Z'
 generated_by: claude-sonnet
-workflow_run: 47229608000
+workflow_run: 47231091947
 issue: 3342
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,102 +12,89 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Efficient frontier computed with scipy.optimize.minimize (SLSQP) over target returns;
-    the minimum-variance and tangency portfolios are chosen by rule from the frontier,
-    so the CML passes exactly through the diamond
+    minimum-variance and tangency portfolios chosen by rule, so the CML passes exactly
+    through the diamond
   - Native Bokeh ColorBar with LinearColorMapper sampling the imprint_seq marks stops
-    per theme via ramp_color, so high Sharpe stands out on both pages
-  - 'Theme tokens threaded through every chrome element: both renders fully legible'
+    per theme, so high Sharpe stands out on both pages
+  - Theme tokens threaded through every chrome element; both renders fully legible
   - Page-colored outlines and alpha keep the dense core of the 300-point cloud readable
   weaknesses:
-  - 'VQ-03 (both): the legend keys for ''Minimum variance'' and ''Maximum Sharpe''
-    render at about 13 px, specks beside the 70/60 px plot markers whose amber and
-    purple fills barely show → keys of about 30–35 px (+20 px). Likely cause: bokeh''s
-    legend draws a scatter key at a fraction (about 0.4) of min(glyph_width, glyph_height)
-    and ignores the renderer''s size, so the size=30 LegendItem twins change nothing;
-    raise p.legend.glyph_height/glyph_width to about 80 and drop the twin renderers.'
-  - 'VQ-01 (both): legend labels and colorbar tick labels at 30 pt are below the library
-    prompt''s 34 pt legend reference and read small beside the 34 pt axis ticks →
-    34 pt (+4 pt). Likely cause: p.legend.label_text_font_size=''30pt'' and ColorBar
-    major_label_text_font_size=''30pt''.'
-  - 'Suggestion: the rotated ''Sharpe ratio'' colorbar title sits at the bottom of
-    the bar next to the legend; a title above the bar would read more naturally.'
   - 'Suggestion: a HoverTool showing risk, return and Sharpe per portfolio would add
     value to the HTML view.'
+  - 'Suggestion: the rotated ''Sharpe ratio'' colorbar title sits at the bottom of
+    the bar next to the legend; a title above the bar would read more naturally.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold dark title 'frontier-efficient · python · bokeh · anyplot.ai' top left, italic axis titles 'Risk (standard deviation)' and 'Expected return', soft-gray ticks, subtle grid, legend bottom right on an elevated panel, 'Sharpe ratio' colorbar on the right; all text readable
-      Data: 300 portfolios colored on the imprint_seq marks ramp (brand green low → deep blue → dark violet high) with page-colored outlines; thick #009E73 frontier along the upper-left edge of the cloud; amber star at the minimum-variance point (~0.049, 0.042); purple diamond at the tangency (~0.062, 0.055); dotted gray CML from 0.02 at zero risk through the diamond. Legend keys for star and diamond are tiny
+      Chrome: bold dark title 'frontier-efficient · python · bokeh · anyplot.ai' top left, italic axis titles 'Risk (standard deviation)' and 'Expected return', soft-gray 34 pt ticks, subtle grid, legend bottom right on an elevated panel with four entries (dotted CML, green frontier, amber star, purple diamond) whose keys are clearly visible, 'Sharpe ratio' colorbar on the right; all text readable
+      Data: 300 portfolios on the imprint_seq marks ramp (brand green low -> deep blue -> dark violet high) with page-colored outlines; thick #009E73 frontier along the upper-left edge of the cloud; amber star at the minimum-variance point (~0.049, 0.042); purple diamond at the tangency (~0.062, 0.055); dotted gray CML from 0.02 at zero risk through the diamond, above the frontier elsewhere
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: light title, axis titles and ticks, legend on a dark elevated panel, colorbar labels light; no dark-on-dark text
-      Data: frontier, star and diamond in the same colors as the light render; the Sharpe ramp uses the dark marks stops (olive low → green → pale blue high), so high-Sharpe points stand out bright; CML flips to light gray
+      Data: frontier, star and diamond in the same colors as light; the Sharpe ramp uses the dark marks stops (olive low -> green -> pale blue high); CML flips to light gray
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 50 pt, axis titles 42 pt, ticks 34 pt readable in both themes;
-          legend labels and colorbar ticks at 30 pt sit below the library prompt's
-          34 pt legend reference and read small beside the 34 pt ticks (defect line)
+        passed: true
+        comment: Title 50 pt, axis titles 42 pt, ticks, legend labels and colorbar
+          labels 34 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the rotated 'Sharpe ratio' colorbar
-          title sits clear of the legend box
+        comment: No text collides with text or data; legend sits in the empty lower
+          right, clear of the cloud and the rotated colorbar title
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 300 points at size 24, alpha 0.75 with page-colored outlines and
-          the thick frontier are well visible; the legend keys for 'Minimum variance'
-          and 'Maximum Sharpe' render as specks of about 13 px beside the 70/60 px
-          plot markers (defect line)
+        passed: true
+        comment: 300 points at size 24, alpha 0.75 with page-colored outlines; 10
+          px frontier; star and diamond markers prominent; legend keys for both key
+          portfolios clearly visible (about 35 px) in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in hue and lightness; amber star and purple diamond differ
-          in shape too; no red-green signal
+        comment: Sequential ramp varies in lightness and hue; key portfolios differ
+          in shape as well as color; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, nothing cut off; title ~50 %
-          of width
+        comment: 3200x1800 canvas well used, balanced margins, nothing cut off; title
+          about half the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Risk (standard deviation)'' and ''Expected return'' are descriptive;
-          returns are unitless fractions'
+          values are annualized fractions'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Frontier #009E73, key markers Imprint positions 4 and 2, Sharpe
-          colored with imprint_seq marks stops per theme (green → deep blue → dark
-          violet on light, olive → green → pale blue on dark), backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'Frontier #009E73; key markers Imprint positions 4 (#BD8233) and
+          2 (#C475FD); Sharpe on the imprint_seq marks stops per theme; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -117,22 +104,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Legend on the elevated surface token, title size derived from its
-          length, colorbar typography matched to the axes: a little beyond the baseline'
+        comment: 'Beyond baseline: legend on the elevated surface token, title size
+          derived from its length, colorbar typography matched to the axes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored marker outlines keep the dense core legible; CML layered
-          under the frontier so the tangency reads cleanly
+        comment: Page-colored outlines separate overlapping points; deliberate layering
+          (CML under frontier under key markers); legend frame padding tuned
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Max Sharpe value carried in the legend label; oversized star and
-          diamond make the two key portfolios the focal points
+        comment: The max Sharpe value (0.56) is surfaced in the legend label, tying
+          the tangency marker to the colorbar scale
     spec_compliance:
       score: 15
       max: 15
@@ -142,23 +129,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Scatter of random portfolios with an efficient-frontier curve: correct
-          type'
+        comment: Correct efficient-frontier scatter with frontier curve
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Frontier thicker and distinct, cloud below it, min-variance and max-Sharpe
-          marked and told apart, optional CML and Sharpe colorbar present; all A-good-version
-          properties met
+        comment: Risk on x, return on y; thick distinct frontier; random portfolio
+          scatter below it; min-variance and max-Sharpe marked and told apart; optional
+          CML tangent at the diamond; Sharpe color with color bar (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = risk, Y = return, all data in range, marks at their computed
-          values
+        comment: Points at their computed risk/return; frontier from SLSQP optimisation;
+          CML through rf=0.02 at zero risk and the tangency portfolio; axes fit the
+          data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Cloud, frontier, both key portfolios, CML through rf and the tangency
-          portfolio
+        comment: Shows cloud, frontier, both key portfolios and CML
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 5-asset universe with plausible returns, volatilities and correlations
+        comment: Plausible five-asset long-only universe (4-12 % returns, 5-25 % vols,
+          realistic correlations)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: CML starts at 0.02 at zero risk and passes through the
-          diamond (0.02 + 0.56 x 0.062 ≈ 0.055); min variance at the frontier''s leftmost
-          point (~0.049, 0.042); frontier computed by SLSQP, not placed'
+        comment: Returns 0.04-0.12 and risk 0.05-0.25 are realistic annualized values;
+          checked min-variance at the frontier's leftmost point and the diamond on
+          the CML
     code_quality:
       score: 10
       max: 10
@@ -200,14 +187,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; the only helper is ramp_color, the library prompt's
-          ramp helper
+        comment: Reads top to bottom; only the library prompt's ramp_color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42), deterministic optimizer
+        comment: np.random.seed(42), deterministic optimisation
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -219,14 +205,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy.optimize.minimize for the frontier; appropriate complexity
+        comment: Appropriate complexity; frontier from scipy.optimize.minimize
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium; current
-          Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current API
     library_mastery:
       score: 5
       max: 10
@@ -235,27 +220,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'ColumnDataSource for every glyph, ColorBar with LinearColorMapper,
-          legend_label and the Legend model: idiomatic Bokeh'
+        passed: true
+        comment: ColumnDataSource with column-named glyphs, legend_label, native ColorBar
+          with LinearColorMapper
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates (ColorBar and HTML
-          output are standard)
+        comment: Nothing beyond what the library prompt mandates (no HoverTool despite
+          the HTML output)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T23:46:26Z'
+  rendered_at: '2026-12-03T23:56:03Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   techniques:
   - colorbar
-  - custom-legend
   - layer-composition
   - html-export
   patterns:
@@ -264,7 +248,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
-  - grid-styling
