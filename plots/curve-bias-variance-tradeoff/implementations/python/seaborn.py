@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 79/100 | Updated: 2026-05-28
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -25,17 +25,6 @@ C_VAR = "#C475FD"  # position 2 lavender — increasing / overfitting direction
 C_TOTAL = "#AE3030"  # position 5 matte red — semantic: error / loss
 C_IRRED = INK_MUTED  # adaptive muted — baseline / noise floor
 
-# Data — theoretical curves
-complexity = np.linspace(0.5, 10, 100)
-bias_squared = 2.5 / (1 + 0.5 * complexity)
-variance = 0.05 * complexity**1.5
-irreducible_error = np.full_like(complexity, 0.3)
-total_error = bias_squared + variance + irreducible_error
-
-optimal_idx = np.argmin(total_error)
-optimal_complexity = complexity[optimal_idx]
-optimal_error = total_error[optimal_idx]
-
 # Seaborn theme
 sns.set_theme(
     style="ticks",
@@ -53,6 +42,17 @@ sns.set_theme(
         "legend.edgecolor": INK_SOFT,
     },
 )
+
+# Data — theoretical curves
+complexity = np.linspace(0.5, 10, 100)
+bias_squared = 2.5 / (1 + 0.5 * complexity)
+variance = 0.05 * complexity**1.5
+irreducible_error = np.full_like(complexity, 0.3)
+total_error = bias_squared + variance + irreducible_error
+
+optimal_idx = np.argmin(total_error)
+optimal_complexity = complexity[optimal_idx]
+optimal_error = total_error[optimal_idx]
 
 # Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
@@ -76,21 +76,21 @@ ax.axvline(x=optimal_complexity, color=C_BIAS, linestyle=":", linewidth=1.8, alp
 ax.scatter([optimal_complexity], [optimal_error], s=80, color=C_BIAS, zorder=6, edgecolor=PAGE_BG, linewidth=1.5)
 
 # Direct curve annotations
-ax.annotate("Bias²", xy=(1.4, bias_squared[9] + 0.13), fontsize=8, color=C_BIAS, fontweight="bold")
-ax.annotate("Variance", xy=(8.2, variance[80] + 0.13), fontsize=8, color=C_VAR, fontweight="bold")
-ax.annotate("Total Error", xy=(7.3, total_error[70] + 0.18), fontsize=8, color=C_TOTAL, fontweight="bold")
-ax.annotate("Irreducible\nError", xy=(1.8, 0.40), fontsize=7, color=C_IRRED, fontweight="bold")
+ax.annotate("Bias²", xy=(1.4, bias_squared[9] + 0.13), fontsize=9, color=C_BIAS, fontweight="bold")
+ax.annotate("Variance", xy=(8.3, variance[82] + 0.12), fontsize=9, ha="right", color=C_VAR, fontweight="bold")
+ax.annotate("Total Error", xy=(7.3, total_error[70] + 0.32), fontsize=9, color=C_TOTAL, fontweight="bold")
+ax.annotate("Irreducible\nError", xy=(1.8, 0.40), fontsize=9, color=C_IRRED, fontweight="bold")
 
 # Zone labels
-ax.text(2.1, 2.75, "Underfitting\n(High Bias)", fontsize=7, ha="center", color=C_BIAS, alpha=0.8, fontweight="bold")
-ax.text(7.8, 2.75, "Overfitting\n(High Variance)", fontsize=7, ha="center", color=C_VAR, alpha=0.8, fontweight="bold")
+ax.text(2.1, 2.75, "Underfitting\n(High Bias)", fontsize=9, ha="center", color=C_BIAS, alpha=0.8, fontweight="bold")
+ax.text(7.8, 2.75, "Overfitting\n(High Variance)", fontsize=9, ha="center", color=C_VAR, alpha=0.8, fontweight="bold")
 
 # Optimal complexity annotation
 ax.annotate(
     "Optimal\nComplexity",
     xy=(optimal_complexity, optimal_error),
     xytext=(optimal_complexity + 1.0, optimal_error + 0.5),
-    fontsize=7,
+    fontsize=9,
     ha="left",
     color=C_BIAS,
     fontweight="bold",
@@ -103,7 +103,7 @@ ax.text(
     0.03,
     r"Total Error = Bias² + Variance + $\epsilon$",
     transform=ax.transAxes,
-    fontsize=7,
+    fontsize=9,
     verticalalignment="bottom",
     horizontalalignment="right",
     bbox={"boxstyle": "round,pad=0.4", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.9},
@@ -138,4 +138,5 @@ for sp in ("left", "bottom"):
 # Legend — top center, 4 columns
 ax.legend(loc="upper center", fontsize=8, ncol=4, framealpha=0.9, bbox_to_anchor=(0.5, 0.99))
 
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

@@ -2,165 +2,154 @@ library: matplotlib
 language: python
 specification_id: contour-basic
 created: '2025-12-23T10:00:31Z'
-updated: '2026-06-25T03:48:08Z'
+updated: '2026-12-04T13:50:36Z'
 generated_by: claude-sonnet
-workflow_run: 28144606078
+workflow_run: 47346867668
 issue: 855
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 89
 review:
   strengths:
-  - 'Two-tier isolines: faint minor lines every 50 m under labelled major lines every
-    200 m, labelled inline with ax.clabel(inline=True, fmt=''%d m'')'
-  - 'Chrome fully theme-adaptive in both renders: title, axis titles, ticks and colorbar
-    in the theme''s ink'
-  - Deterministic two-summit terrain with a saddle basin shows steep and flat ground,
-    closed rings and edge-cut lines
+  - 'Two-tier isolines: faint 50 m minor lines (alpha 0.30, 0.4 lw) under full-opacity
+    200 m major lines, all on the one levels array shared by contourf and contour'
+  - Field colored with the theme's imprint_seq fields stops, so the lowlands recede
+    in both themes and the NE summit stands out at the navy (light) or pale blue (dark)
+    end
+  - Key-level labels spread along the lines with ax.clabel(manual=...) fed from ContourSet.allsegs
+    and kept off the plot edge, each with a page-colored withStroke halo that keeps
+    it readable on every fill in both themes
+  - Field and colorbar fill the canvas width; axes fitted exactly to the 0-20 km by
+    0-10 km grid
+  - Levels derived from the data on a round 50 m step, so the file adapts to another
+    table without typed limits
   weaknesses:
-  - 'VQ-07 (both): the field uses a two-stop #009E73 to #4467A3 ramp that is the same
-    in both themes, not the imprint_seq fields stops, so the low ground does not recede
-    into the page and the lightness range is narrow → SEQ_FIELDS of the render''s
-    theme. Likely cause: LinearSegmentedColormap.from_list(''imprint_seq'', [''#009E73'',
-    ''#4467A3'']).'
-  - 'SC-01 (both): triangle markers on both summits and the ''NE Summit ~1,220 m''
-    / ''SW Summit ~815 m'' callout boxes with arrows are markers and callouts on extrema
-    the basic variant excludes → remove them. Likely cause: the ax.plot(''^'') and
-    ax.annotate blocks.'
-  - 'VQ-01 (both): contour labels at 7 pt and callout text at 6.5 pt are below the
-    8 pt reference and read small beside the 8 pt ticks → 8 pt (+1 pt, +1.5 pt). Likely
-    cause: clabel fontsize=7, annotate fontsize=6.5.'
-  - 'VQ-01 (both): the contour labels inherit alpha 0.65, so ''1000 m'' reads weakly
-    on the blue summit fill → full-opacity labels in the ink that reads on the fill.
-    Likely cause: alpha=0.65 on the major ax.contour set that ax.clabel labels.'
-  - 'VQ-05 (both): ax.set_ylim(-0.3, 10.3) leaves page-colored strips above and below
-    the field, so the y spine and the x axis run past the filled area → y limits matching
-    the data (0-10 km). Likely cause: ax.set_ylim(-0.3, 10.3).'
-  - 'SC-02 (both): the key-level labels are stacked in one column above each peak
-    (600/800/1000 m on the NE peak, 400/600 m on the SW peak) instead of spread along
-    the lines → labels at different positions around the rings. Likely cause: ax.clabel''s
-    automatic placement; pass manual= positions.'
+  - 'Suggestion: the six-line level-step block (lines 63-68) could use matplotlib.ticker.MaxNLocator(LEVEL_COUNT).tick_values(Z.min(),
+    Z.max()), the locator contourf itself uses for nice levels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the filled field sits inside the axes with page-colored strips above y = 10 and below y = 0, so the y spine and the x axis run past the field.
-      Chrome: title 'contour-basic · python · matplotlib · anyplot.ai' in dark ink, axis titles 'Distance East (km)' / 'Distance North (km)', ticks in INK_SOFT, colorbar 'Elevation (m)' 200-1250; all readable.
-      Data: filled contours in a two-stop ramp from brand green #009E73 (lowlands) to muted blue #4467A3 (NE summit); minor isolines every 50 m, major isolines every 200 m labelled inline at 7 pt; triangle markers on both summits with rounded callout boxes 'SW Summit ~815 m' and 'NE Summit ~1,220 m' (6.5 pt) and arrows. Contour labels stacked in one column above each peak.
+      Background: warm off-white #FAF8F1 around the axes; the filled field covers the whole 0-20 km x 0-10 km axes area.
+      Chrome: title 'contour-basic · python · matplotlib · anyplot.ai' in dark ink at 12 pt, axis titles 'Distance East (km)' / 'Distance North (km)' at 10 pt, ticks at 8 pt in INK_SOFT, colorbar 'Elevation (m)' 200-1250 with ticks every 150 m; all readable. Top and right spines removed. Field and colorbar now reach to about 0.94 of the canvas width, no empty band.
+      Data: filled contours in imprint_seq light fields stops - mint #66E2B2 lowlands, brand green #009E73 mid slopes, navy #024582 to aubergine #351E45 at the NE summit. Faint minor isolines every 50 m, black major isolines every 200 m. Labels '400 m', '600 m', '800 m', '1000 m', '1200 m' in dark ink with a page-colored halo, readable even on the navy summit fill. Closed rings around both summits, a basin at the saddle, outer lines cut at the plot edge. No categorical colors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 around the axes, same page-colored strips above and below the field.
-      Chrome: title, axis titles and colorbar label in light ink, ticks in light grey; callout boxes dark with light text; no dark-on-dark text.
-      Data: the same green-to-blue ramp as the light render (not the dark fields stops), so the brand-green lowlands fill most of the plot at the same brightness as on light; isolines and labels in light ink.
+      Background: warm near-black #1A1A17 around the axes.
+      Chrome: title, axis titles and colorbar label in light ink, ticks in light grey; no dark-on-dark text.
+      Data: the same field with imprint_seq dark fields stops - olive #404C02 lowlands, brand green #009E73 mid slopes, pale blue #CDD9FF at the NE summit (continuous ramp correctly takes the dark stops); isolines in near-white ink. Labels near-white with a near-black halo, '1200 m' readable on the pale summit fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Chrome readable in both themes; contour labels at 7 pt and callout
-          text at 6.5 pt are below the 8 pt reference, and the labels at alpha 0.65
-          read weakly on the blue summit fill (defect lines)
+        passed: true
+        comment: Font sizes explicit (12/10/8 pt, labels 8 pt); chrome readable in
+          both themes; a page-colored withStroke halo keeps every contour label readable,
+          including 1000/1200 m on the deepest summit fills
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; labels cut inline into their own lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Minor and major isolines visible in both themes
+        comment: Minor (alpha 0.30) and major isolines visible on every fill in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue, no red-green signal
+        comment: Single-hue-family lightness ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: ylim(-0.3, 10.3) leaves page strips above and below the field (defect
-          line)
+        passed: true
+        comment: Field and colorbar span the canvas width; colorbar title ends near
+          0.94 of the width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units
+        comment: 'Descriptive with units: Distance East/North (km), Elevation (m)'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Two-stop #009E73 to #4467A3 ramp, same in both themes, instead of
-          the imprint_seq fields stops (defect line); backgrounds correct'
+        passed: true
+        comment: 'imprint_seq with the theme''s fields stops for the filled field;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Two-tier isoline typography (alpha 0.30 minor, 0.65 major), thinned
-          colorbar outline
+        passed: false
+        comment: 'Two-tier line hierarchy beyond the baseline: 0.4 lw minor isolines
+          at alpha 0.30 under 0.8 lw full-opacity majors; thinned colorbar outline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: Major/minor isoline weight hierarchy; no grid over the field
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: The summit callouts are an addition the basic variant excludes and
-          earn no credit; otherwise data displayed
+        comment: Labels spread along the rings and kept off the plot edge; axes fitted
+          exactly to the grid with no grid over the field
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Labelled 200 m major lines over faint 50 m minor lines give a reading
+          hierarchy that leads to the two summits
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct contour plot, but summit markers and callouts on extrema
-          are excluded by the basic variant (C6) (defect line)
+        passed: true
+        comment: Filled contour with isolines; no excluded additions (C6)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Colormap, colorbar, lines + fills, labelled levels, 120x60 grid
-          present; C4 missed: labels bunched in one column per peak (defect line)'
+        passed: true
+        comment: Sequential colormap, colorbar naming Elevation (m), lines + fills,
+          labelled key levels spread along the lines (C4), 120x60 grid gives smooth
+          curves (C2), evenly stepped 50 m levels (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x east, y north, z by color; readable colorbar ticks
+        comment: x east, y north, z by color; axes fitted to the data; colorbar ticks
+          every 150 m readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; colorbar is the key; no legend needed (N/A)
+        comment: Correct title format; colorbar is the key, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -170,19 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two peaks, saddle basin, steep and flat ground
+        comment: Two summits of different height, saddle basin, steep and flat ground,
+          closed and edge-cut lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated terrain elevation, neutral
+        comment: Simulated mountain-range elevation, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ~230-1220 m elevations, plausible; no Check values in the spec
+        comment: Elevations ~220-1220 m over 20 x 10 km, plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,7 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Top to bottom, no functions; column constants and a Data block ending
+          in df
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,51 +202,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No hand-rolled algorithm
+        comment: Label-spot loop has no library equivalent; the level-step block is
+          at most a suggestion
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png at 3200x1800 without bbox_inches='tight'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: contourf/contour on one levels array, fig.colorbar(ax=...) on the
-          ContourSet
+        passed: false
+        comment: contourf/contour on one levels array, fig.colorbar on the ContourSet,
+          pivot_table back to a grid
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: ax.clabel inline labelling; ax.annotate callouts earn nothing (variant
-          excludes them)
+        passed: false
+        comment: ax.clabel(manual=...) fed from ContourSet.allsegs places labels along
+          each line; patheffects.withStroke halos on the returned label Texts
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 16376
-    code: regression
-    note: '#16376 was kept because the review found it worse than the live version
-      here: The NE summit''s ''600 m'' contour label is now clipped by the top edge
-      of the axes (top of the ''6'' missing); in the predecessor the 0.3 km headroom
-      kept it whole (top of the NE peak at about x = 16 km,. Keep these as the live
-      version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T13:47:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - long-to-wide
   styling:
-  - custom-colormap
+  - publication-ready
   - alpha-blending
+  - custom-colormap
+  - minimal-chrome
