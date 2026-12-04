@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
 Library: letsplot 4.10.1 | Python 3.13.14
 Quality: 82/100 | Updated: 2026-06-24
@@ -28,7 +28,7 @@ from lets_plot import (
     theme,
 )
 from lets_plot.export import ggsave
-from scipy.interpolate import CubicSpline
+from scipy.optimize import brentq
 
 
 LetsPlot.setup_html()
@@ -47,54 +47,43 @@ CURVE_COLOR = "#009E73"  # Imprint position 1 — main energy curve
 EA_COLOR = "#AE3030"  # Imprint position 5 (matte red) — activation energy barrier
 DH_COLOR = "#4467A3"  # Imprint position 3 (blue) — enthalpy change
 
-# Data: single-step exothermic reaction via cubic spline interpolation
-# Control points chosen for realistic reactant plateau, TS peak, and product plateau
-reactant_energy = 50.0
-transition_energy = 120.0
-product_energy = 20.0
-peak_pos = 0.45
+# Columns: set these to your table's column names
+REACTION_COORDINATE = "reaction_coordinate"  # role: reaction_coordinate
+ENERGY = "energy"  # role: energy
 
-ctrl_x = np.array([0.0, 0.10, 0.25, 0.45, 0.60, 0.78, 0.90, 1.0])
-ctrl_y = np.array([50.0, 50.0, 72.0, 120.0, 60.0, 22.0, 20.0, 20.0])
-cs = CubicSpline(ctrl_x, ctrl_y, bc_type=((1, 0.0), (1, 0.0)))
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
+# Single-step exothermic reaction: reactants 50, transition state 120, products 20 kJ/mol.
+# A smooth step from the reactant to the product level plus one Gaussian barrier;
+# the barrier height is solved so that the maximum is exactly the transition-state energy.
+reactant_energy, transition_energy, product_energy = 50.0, 120.0, 20.0
+x = np.linspace(0, 1, 400)
+t = np.clip((x - 0.45) / 0.35, 0, 1)
+base = reactant_energy + (product_energy - reactant_energy) * t**3 * (t * (6 * t - 15) + 10)
+barrier = np.exp(-0.5 * ((x - 0.40) / 0.09) ** 2)
+height = brentq(lambda h: (base + h * barrier).max() - transition_energy, 0, 500)
+df = pd.DataFrame({REACTION_COORDINATE: x, ENERGY: base + height * barrier})
 
-reaction_coord = np.linspace(0, 1, 400)
-energy = cs(reaction_coord)
-df = pd.DataFrame({"reaction_coordinate": reaction_coord, "energy": energy})
-
-ea = transition_energy - reactant_energy
-delta_h = product_energy - reactant_energy
+# Plot
+reactant = df[ENERGY].iloc[0]
+product = df[ENERGY].iloc[-1]
+peak = df[ENERGY].max()
+peak_x = df.loc[df[ENERGY].idxmax(), REACTION_COORDINATE]
+x_min, x_max = df[REACTION_COORDINATE].min(), df[REACTION_COORDINATE].max()
+span = peak - product
+ea = peak - reactant
+delta_h = product - reactant
 
 # Horizontal reference dashed lines at reactant and product energy levels
 hline_df = pd.DataFrame(
-    {
-        "x": [0.0, 0.0],
-        "xend": [1.0, 1.0],
-        "y": [reactant_energy, product_energy],
-        "yend": [reactant_energy, product_energy],
-    }
+    {"x": [x_min, x_min], "xend": [x_max, x_max], "y": [reactant, product], "yend": [reactant, product]}
 )
 
-# Ea double-headed arrow
-ea_x = 0.22
-ea_arrow_df = pd.DataFrame(
-    {
-        "x": [ea_x, ea_x],
-        "y": [reactant_energy + 2, transition_energy - 2],
-        "xend": [ea_x, ea_x],
-        "yend": [transition_energy - 2, reactant_energy + 2],
-    }
-)
-
-# ΔH double-headed arrow
-dh_x = 0.80
+# Double-headed arrows whose tips sit exactly on the levels they measure
+ea_x = x_min + 0.22 * (x_max - x_min)
+ea_arrow_df = pd.DataFrame({"x": [ea_x, ea_x], "y": [reactant, peak], "xend": [ea_x, ea_x], "yend": [peak, reactant]})
+dh_x = x_min + 0.88 * (x_max - x_min)
 dh_arrow_df = pd.DataFrame(
-    {
-        "x": [dh_x, dh_x],
-        "y": [reactant_energy - 2, product_energy + 2],
-        "xend": [dh_x, dh_x],
-        "yend": [product_energy + 2, reactant_energy - 2],
-    }
+    {"x": [dh_x, dh_x], "y": [reactant, product], "xend": [dh_x, dh_x], "yend": [product, reactant]}
 )
 
 # Title font scaling (57 chars < 67 baseline → no scaling needed)
@@ -106,7 +95,7 @@ title_fontsize = max(11, round(default_fontsize * ratio))
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_border=element_blank(),
     panel_grid_major_y=element_line(color=GRID_COLOR, size=0.4),
     panel_grid_minor=element_blank(),
@@ -122,7 +111,7 @@ anyplot_theme = theme(
 )
 
 plot = (
-    ggplot(df, aes(x="reaction_coordinate", y="energy"))
+    ggplot(df, aes(x=REACTION_COORDINATE, y=ENERGY))
     + geom_area(fill=CURVE_COLOR, alpha=0.08)
     + geom_segment(
         data=hline_df, mapping=aes(x="x", xend="xend", y="y", yend="yend"), linetype="dashed", color=INK_MUTED, size=0.7
@@ -143,7 +132,9 @@ plot = (
         arrow=arrow(length=10, type="open"),
     )
     + geom_label(
-        data=pd.DataFrame({"x": [0.08], "y": [reactant_energy - 9], "label": ["Reactants\n50 kJ/mol"]}),
+        data=pd.DataFrame(
+            {"x": [x_min + 0.08 * (x_max - x_min)], "y": [reactant - 0.09 * span], "label": ["Reactants\n50 kJ/mol"]}
+        ),
         mapping=aes(x="x", y="y", label="label"),
         size=4.5,
         color=INK,
@@ -154,18 +145,7 @@ plot = (
         label_size=0,
     )
     + geom_label(
-        data=pd.DataFrame({"x": [peak_pos], "y": [transition_energy + 9], "label": ["Transition State\n120 kJ/mol"]}),
-        mapping=aes(x="x", y="y", label="label"),
-        size=4.5,
-        color=INK,
-        fill=ELEVATED_BG,
-        alpha=0.9,
-        label_padding=0.4,
-        label_r=0.3,
-        label_size=0,
-    )
-    + geom_label(
-        data=pd.DataFrame({"x": [0.92], "y": [product_energy - 9], "label": ["Products\n20 kJ/mol"]}),
+        data=pd.DataFrame({"x": [peak_x], "y": [peak + 0.09 * span], "label": ["Transition State\n120 kJ/mol"]}),
         mapping=aes(x="x", y="y", label="label"),
         size=4.5,
         color=INK,
@@ -177,8 +157,19 @@ plot = (
     )
     + geom_label(
         data=pd.DataFrame(
-            {"x": [ea_x], "y": [(reactant_energy + transition_energy) / 2], "label": [f"Ea = {ea:.0f} kJ/mol"]}
+            {"x": [x_min + 0.92 * (x_max - x_min)], "y": [product - 0.09 * span], "label": ["Products\n20 kJ/mol"]}
         ),
+        mapping=aes(x="x", y="y", label="label"),
+        size=4.5,
+        color=INK,
+        fill=ELEVATED_BG,
+        alpha=0.9,
+        label_padding=0.4,
+        label_r=0.3,
+        label_size=0,
+    )
+    + geom_label(
+        data=pd.DataFrame({"x": [ea_x], "y": [(reactant + peak) / 2], "label": [f"Ea = {ea:.0f} kJ/mol"]}),
         mapping=aes(x="x", y="y", label="label"),
         size=4.0,
         color="#F0EFE8",
@@ -190,9 +181,7 @@ plot = (
         fontface="bold",
     )
     + geom_label(
-        data=pd.DataFrame(
-            {"x": [dh_x], "y": [(reactant_energy + product_energy) / 2], "label": [f"ΔH = {delta_h:.0f} kJ/mol"]}
-        ),
+        data=pd.DataFrame({"x": [dh_x], "y": [(reactant + product) / 2], "label": [f"ΔH = {delta_h:.0f} kJ/mol"]}),
         mapping=aes(x="x", y="y", label="label"),
         size=4.0,
         color="#F0EFE8",
@@ -204,7 +193,7 @@ plot = (
         fontface="bold",
     )
     + scale_x_continuous(name="Reaction Coordinate", breaks=[], expand=[0.02, 0.02])
-    + scale_y_continuous(name="Potential Energy (kJ/mol)", limits=[0, 145])
+    + scale_y_continuous(name="Potential Energy (kJ/mol)", limits=[0, peak * 1.2])
     + labs(title=title_str)
     + ggsize(800, 450)
     + anyplot_theme
