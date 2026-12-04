@@ -1,7 +1,7 @@
 """ anyplot.ai
 rose-basic: Basic Rose Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -68,7 +68,7 @@ ax.set_xticklabels(categories, fontsize=9, fontweight="bold", color=INK_SOFT)
 
 # Radial gridlines and tick labels, in the angular gap between the first two wedges (15°).
 # A page-colored box keeps each label clear of any wedge edge it meets.
-ax.set_ylim(0, np.nanmax(values) * 1.15)
+ax.set_ylim(0, np.nanmax(values) * 1.2)
 ax.set_rlabel_position(15)
 ax.tick_params(axis="y", labelsize=8, colors=INK_MUTED)
 for label in ax.get_yticklabels():
