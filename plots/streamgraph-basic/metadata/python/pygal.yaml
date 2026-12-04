@@ -2,72 +2,58 @@ library: pygal
 language: python
 specification_id: streamgraph-basic
 created: '2025-12-23T21:57:05Z'
-updated: '2026-08-05T11:43:46Z'
+updated: '2026-12-04T21:00:46Z'
 generated_by: claude-sonnet
-workflow_run: 31001229155
+workflow_run: 47422951252
 issue: 856
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
   - 'True silhouette streamgraph in pygal: an offset first series at -total/2 under
-    pygal.StackedLine centers the stack on the middle axis while every layer''s thickness
-    stays its value'
-  - Inside-out layer ordering (most volatile genre in the center, calmer genres nested
+    pygal.StackedLine centers the stack while every layer''s thickness stays its value'
+  - Inside-out layer ordering (most volatile genre in the center, calmer genres alternating
     outward) chosen by the implementation to reduce wiggle
-  - 'Chrome reduced to what a streamgraph is read by: y ticks and grid hidden (permitted
-    by the spec), x guides off, and pygal''s stray x major line removed with an inline
-    CSS override'
-  - 'Theme tokens threaded through Style: correct #FAF8F1 / #1A1A17 surfaces, readable
-    ink in both renders, Jazz first in #009E73'
-  - Seeded data generation; saves PNG and interactive HTML with native tooltips
+  - 'Opaque Imprint fills, identical in both themes, with Jazz first in #009E73 and
+    theme tokens threaded through Style'
+  - 'Chrome reduced to what a streamgraph is read by: y ticks/grid off (permitted),
+    x guides off, pygal''s stray x major line removed with an inline CSS override,
+    horizontal half-year ticks'
+  - 'Tidy data layer: column constants, a long DataFrame and pivot_table feed the
+    chart; seeded; saves PNG plus interactive HTML with native tooltips'
   weaknesses:
-  - 'SC-01 (both): the fastest-growing genre gets stroke_style width 4.5 against 2.5
-    for the others, a highlighted layer that the basic variant excludes (C5) → remove
-    the per-series stroke override. Likely cause: chart.add(genre, ..., stroke_style={''width'':
-    4.5}) for featured_genre.'
-  - 'CQ-04 (code): lines 11-13 strip the script directory from sys.path and lines
-    36-61 hand-type all 24 month labels → drop the sys.path hack and build the labels
-    with pd.date_range(''2023-01-01'', periods=24, freq=''MS'').strftime(''%b %y'').
-    Likely cause: workaround and literal list left in the source.'
-  - 'VQ-07 (both): Style opacity=0.88 blends each Imprint fill with the page, so Rock
-    reads about #B84747 on light and about #9B2C2E on dark and the categorical colors
-    differ between themes → opaque fills (opacity=1.0, +0.12). Likely cause: Style(opacity=0.88).'
-  - 'VQ-01 (both): the four short x tick labels (''Jan 23'' … ''Jul 24'') are rotated
-    45° although they fit horizontally, which makes them slower to read → 0° rotation
-    (−45°). Likely cause: x_label_rotation=45.'
-  - 'Suggestion: the empty-named baseline series still occupies the first legend column
-    and shows -total/2 tooltips in the HTML; hiding it from legend and tooltips would
-    tidy the interactive view.'
+  - 'Suggestion: the empty-named baseline series still takes the first legend column
+    (leaving a gap at the left of the legend) and shows -total/2 tooltips in the HTML;
+    hiding it from the legend and tooltips would tidy the interactive view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'streamgraph-basic · python · pygal · anyplot.ai' centered in dark ink (~60% width); 'Streaming Hours' (rotated) and 'Month' axis titles dark and legible; four x ticks Jan 23 / Jul 23 / Jan 24 / Jul 24 rotated 45°; no y ticks or grid (permitted); bottom legend Jazz, Electronic, Hip-Hop, Pop, Rock with visible swatches.
-      Data: five smooth, abutting filled layers centered on a horizontal middle axis (silhouette), bottom to top Jazz #009E73, Electronic #C475FD, Hip-Hop #4467A3, Pop #BD8233, Rock #AE3030 at 0.88 opacity; first series is #009E73.
+      Chrome: title 'streamgraph-basic · python · pygal · anyplot.ai' centered in dark ink; rotated 'Streaming Hours' and 'Month' axis titles dark and legible; four horizontal x ticks Jan 23 / Jul 23 / Jan 24 / Jul 24; no y ticks or grid (permitted by the spec); bottom legend Jazz, Electronic, Hip-Hop, Pop, Rock with visible swatches.
+      Data: five smooth, abutting, fully opaque layers centered on a horizontal middle axis (silhouette), bottom to top Jazz #009E73, Electronic #C475FD, Hip-Hop #4467A3, Pop #BD8233, Rock #AE3030; first series is #009E73. Layers pinch and swell, no gaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles, tick labels and legend text in light ink, all readable; no dark-on-dark text.
-      Data: same layer order and same Imprint hexes, but at 0.88 opacity the fills blend with the dark page and read noticeably darker than in the light render (Rock deep red, Jazz darker green). Neighboring layers remain distinguishable; brand green visible.
+      Data: identical layer shapes, order and Imprint hexes as the light render (opaque fills, no blending with the page); neighboring layers distinguishable; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text explicitly sized and readable in both themes; the four short
-          x tick labels are rotated 45° without need (defect line)
+        passed: true
+        comment: All text explicitly sized (title 66, labels/legend 44) and readable
+          in both themes; x ticks horizontal
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,21 +65,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Filled smooth layers, legend swatches visible in both themes
+        comment: Opaque filled layers and legend swatches clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adjacent layers (ochre/red, blue/purple) distinguishable; no red-green-only
-          signal
+        comment: Adjacent layers (red/ochre, ochre/blue, blue/purple, purple/green)
+          distinguishable; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Stream fills the canvas with title, axis titles and bottom legend;
-          nothing cut off
+        comment: Stream fills the 3200x1800 canvas with title, axis titles and bottom
+          legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,12 +89,11 @@ review:
         comment: '''Month'' and ''Streaming Hours'' are reader text'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Imprint hexes correct and backgrounds #FAF8F1/#1A1A17, but opacity=0.88
-          blends every fill with the page, so the same category reads lighter on light
-          and darker on dark (defect line)'
+        passed: true
+        comment: 'Imprint in canonical order, Jazz first in #009E73, opaque fills
+          identical across themes; #FAF8F1/#1A1A17 surfaces'
     design_excellence:
       score: 10
       max: 20
@@ -124,41 +110,40 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Chrome stripped to what a streamgraph reads by: y ticks/grid and
-          x guides off and pygal''s stray x major line removed via inline CSS'
+        comment: 'Chrome cut to what a streamgraph is read by: y ticks/grid and x
+          guides off, pygal''s stray x major line removed via inline CSS, x ticks
+          thinned to every six months'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Inside-out layer ordering chosen by the implementation; the featured-genre
-          highlight earns no credit (excluded on -basic)
+        comment: Inside-out layer ordering by swing chosen by the implementation,
+          putting the most volatile genre in the center
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: 'Correct streamgraph, but the ''featured genre'' gets a heavier 4.5
-          stroke: a highlighted layer that C5 excludes on the basic variant (defect
-          line)'
+        passed: true
+        comment: Single centered streamgraph, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'Cubic smoothing, silhouette-centered stack, distinct colors, legend:
-          C1-C4 all shown'
+          C1-C5 all shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layer thickness = value at each month; no visible spline overshoot;
-          value-less y axis permitted by C6
+        comment: Thickness = value at each month; no visible spline overshoot; value-less
+          y axis permitted by C6
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,7 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24 months x 5 genres with trend, seasonality and swaps in prominence
+        comment: 24 months x 5 genres with trend, seasonality and shifts in prominence;
+          layers pinch and swell
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,9 +172,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Per-genre values 5-60 with seasonal swings; spec has no Check values
+        comment: Per-genre values about 5-60 hours with seasonal swings; spec has
+          no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -211,12 +198,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: sys.path stripping hack (lines 11-13) and a hand-typed 24-entry month
-          list (lines 36-61) that pd.date_range(...).strftime('%b %y') replaces (defect
-          line)
+        passed: true
+        comment: pivot_table + pd.date_range/strftime; nothing a shorter form replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,25 +224,22 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Inline CSS injection to remove pygal's x major line; native SVG tooltips;
-          the per-series stroke_style earns nothing (excluded highlight)
+        comment: Inline CSS injection through pygal's css option to remove the x major
+          line; native SVG tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 16880
-    code: no_visible_improvement
-    note: '#16880 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-04T20:57:23Z'
 impl_tags:
   dependencies: []
   techniques:
+  - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
+  - long-to-wide
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - alpha-blending
-  - publication-ready
+  - minimal-chrome
