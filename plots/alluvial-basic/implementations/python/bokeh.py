@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 49/100 | Updated: 2026-11-20
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Label
+from bokeh.models import ColumnDataSource, Label
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -22,60 +22,52 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+INK_DARK = "#1A1A17"
 
 # Imprint palette: all eight positions, one per category in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-FROM_POINT = "From"  # role: time_point
-TO_POINT = "To"  # role: extra
-SOURCE = "Party at start"  # role: category
-TARGET = "Party at end"  # role: extra
-FLOW = "Voters (millions)"  # role: flow
+FROM_POINT = "From quarter"  # role: time_point
+TO_POINT = "To quarter"  # role: extra
+SOURCE = "Plan at start"  # role: category
+TARGET = "Plan at end"  # role: extra
+FLOW = "Customers (thousands)"  # role: flow
+STOCK = "Plan size at start (thousands)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
 transitions = {
-    ("2012", "2016"): [
-        ("Democratic", "Democratic", 35),
-        ("Democratic", "Independent", 5),
-        ("Democratic", "Republican", 2),
-        ("Republican", "Republican", 30),
-        ("Republican", "Independent", 4),
-        ("Republican", "Democratic", 3),
-        ("Independent", "Democratic", 4),
-        ("Independent", "Republican", 3),
-        ("Independent", "Independent", 8),
-        ("Other", "Other", 3),
-        ("Other", "Independent", 2),
-        ("Other", "Democratic", 1),
+    ("Q1", "Q2"): [
+        ("Free", "Free", 28),
+        ("Free", "Basic", 8),
+        ("Free", "Churned", 4),
+        ("Basic", "Basic", 20),
+        ("Basic", "Pro", 6),
+        ("Basic", "Churned", 4),
+        ("Pro", "Pro", 17),
+        ("Pro", "Churned", 3),
     ],
-    ("2016", "2020"): [
-        ("Democratic", "Democratic", 38),
-        ("Democratic", "Independent", 3),
-        ("Democratic", "Republican", 2),
-        ("Republican", "Republican", 32),
-        ("Republican", "Independent", 3),
-        ("Republican", "Democratic", 2),
-        ("Independent", "Democratic", 5),
-        ("Independent", "Republican", 4),
-        ("Independent", "Independent", 8),
-        ("Other", "Other", 2),
-        ("Other", "Independent", 2),
-        ("Other", "Republican", 1),
+    ("Q2", "Q3"): [
+        ("Free", "Free", 20),
+        ("Free", "Basic", 5),
+        ("Free", "Churned", 3),
+        ("Basic", "Basic", 19),
+        ("Basic", "Pro", 5),
+        ("Basic", "Churned", 4),
+        ("Pro", "Pro", 20),
+        ("Pro", "Churned", 3),
+        ("Churned", "Churned", 11),
     ],
-    ("2020", "2024"): [
-        ("Democratic", "Democratic", 40),
-        ("Democratic", "Independent", 4),
-        ("Democratic", "Republican", 1),
-        ("Republican", "Republican", 34),
-        ("Republican", "Independent", 2),
-        ("Republican", "Democratic", 3),
-        ("Independent", "Democratic", 4),
-        ("Independent", "Republican", 5),
-        ("Independent", "Independent", 6),
-        ("Other", "Other", 2),
-        ("Other", "Democratic", 1),
-        ("Other", "Independent", 1),
+    ("Q3", "Q4"): [
+        ("Free", "Free", 14),
+        ("Free", "Basic", 4),
+        ("Free", "Churned", 2),
+        ("Basic", "Basic", 17),
+        ("Basic", "Pro", 4),
+        ("Basic", "Churned", 3),
+        ("Pro", "Pro", 22),
+        ("Pro", "Churned", 3),
+        ("Churned", "Churned", 21),
     ],
 }
 df = pd.DataFrame(
@@ -85,6 +77,7 @@ df = pd.DataFrame(
         for src, dst, value in rows
     ]
 )
+df[STOCK] = df.groupby([FROM_POINT, SOURCE])[FLOW].transform("sum")
 
 # Plot: reads only df and the constants above
 time_points = list(dict.fromkeys(df[FROM_POINT])) + [df[TO_POINT].iloc[-1]]
@@ -95,12 +88,12 @@ colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate
 node_heights = []
 for t_idx, point in enumerate(time_points):
     if t_idx == 0:
-        sizes = df[df[FROM_POINT] == point].groupby(SOURCE)[FLOW].sum()
+        sizes = df[df[FROM_POINT] == point].groupby(SOURCE)[STOCK].first()
     else:
         sizes = df[df[TO_POINT] == point].groupby(TARGET)[FLOW].sum()
     node_heights.append({cat: float(sizes.get(cat, 0)) for cat in categories})
 
-node_width = 0.12
+node_width = 0.4
 gap = 0.05 * max(sum(h.values()) for h in node_heights)
 
 node_positions = []
@@ -121,7 +114,7 @@ p = figure(
     width=W,
     height=H,
     title="alluvial-basic · python · bokeh · anyplot.ai",
-    x_range=(-1.25, len(time_points) - 1 + 1.25),
+    x_range=(-1.5, len(time_points) - 1 + 1.5),
     y_range=(-0.14 * y_top, subtitle_y + 0.02 * y_top),
     tools="",
     toolbar_location=None,
@@ -146,7 +139,7 @@ p.add_layout(
     Label(
         x=(len(time_points) - 1) / 2,
         y=subtitle_y,
-        text="Voter Migration Between Parties (values in millions)",
+        text="Customer Plan Migration Across Quarters (thousands of customers)",
         text_font_size="34pt",
         text_align="center",
         text_baseline="top",
@@ -157,6 +150,7 @@ p.add_layout(
 # Ribbons: cubic Bezier with horizontal tangents, so y follows a smoothstep in x
 s = np.linspace(0, 1, 50)
 ease = 3 * s**2 - 2 * s**3
+ribbon_xs, ribbon_ys, ribbon_colors = [], [], []
 for t_idx, point in enumerate(time_points[:-1]):
     x_start = t_idx + node_width / 2
     x_end = t_idx + 1 - node_width / 2
@@ -174,61 +168,99 @@ for t_idx, point in enumerate(time_points[:-1]):
 
         y_lo = src_bottom + (dst_bottom - src_bottom) * ease
         y_hi = y_lo + value
-        xs = np.concatenate([xs_curve, xs_curve[::-1]])
-        ys = np.concatenate([y_hi, y_lo[::-1]])
-        p.patch(xs, ys, fill_color=colors[src], fill_alpha=0.5, line_color=colors[src], line_alpha=0.7, line_width=1)
+        ribbon_xs.append(np.concatenate([xs_curve, xs_curve[::-1]]))
+        ribbon_ys.append(np.concatenate([y_hi, y_lo[::-1]]))
+        ribbon_colors.append(colors[src])
+ribbons = ColumnDataSource({"xs": ribbon_xs, "ys": ribbon_ys, "color": ribbon_colors})
+p.patches(
+    xs="xs",
+    ys="ys",
+    source=ribbons,
+    fill_color="color",
+    fill_alpha=0.5,
+    line_color="color",
+    line_alpha=0.7,
+    line_width=1,
+)
 
-# Blocks, with a category label at every column
+
+def on_block(color):
+    """Label color that stays readable on a block of this fill."""
+    channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return INK_DARK if 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.18 else "#FFFFFF"
+
+
+# Blocks: the end columns carry outside labels with values, the middle columns carry names inside the block
 last = len(time_points) - 1
+block_rows = []
 for t_idx in range(len(time_points)):
     for cat in categories:
         y_start, y_end = node_positions[t_idx][cat]
         if y_end <= y_start:
             continue
-        p.quad(
-            left=t_idx - node_width / 2,
-            right=t_idx + node_width / 2,
-            top=y_end,
-            bottom=y_start,
-            fill_color=colors[cat],
-            line_color=PAGE_BG,
-            line_width=2,
-        )
-        text = f"{cat} ({y_end - y_start:g}M)"
         if t_idx == 0:
-            label = Label(
-                x=t_idx - node_width / 2 - 0.03,
-                y=(y_start + y_end) / 2,
-                text=text,
-                text_align="right",
-                text_color=INK_SOFT,
+            x_text, align, text, color = (
+                t_idx - node_width / 2 - 0.04,
+                "right",
+                f"{cat} ({y_end - y_start:g})",
+                INK_SOFT,
             )
+        elif t_idx == last:
+            x_text, align, text, color = t_idx + node_width / 2 + 0.04, "left", f"{cat} ({y_end - y_start:g})", INK_SOFT
         else:
-            label = Label(
-                x=t_idx + node_width / 2 + 0.03,
-                y=(y_start + y_end) / 2,
-                text=text if t_idx == last else cat,
-                text_color=INK_SOFT if t_idx == last else INK,
-                background_fill_color=None if t_idx == last else PAGE_BG,
-                background_fill_alpha=0.0 if t_idx == last else 0.7,
-            )
-        label.update(text_font_size="26pt", text_baseline="middle")
-        p.add_layout(label)
+            x_text, align, text, color = t_idx, "center", cat, on_block(colors[cat])
+        block_rows.append(
+            {
+                "left": t_idx - node_width / 2,
+                "right": t_idx + node_width / 2,
+                "bottom": y_start,
+                "top": y_end,
+                "fill": colors[cat],
+                "x_text": x_text,
+                "y_text": (y_start + y_end) / 2,
+                "align": align,
+                "text": text,
+                "text_color": color,
+            }
+        )
+blocks = ColumnDataSource(pd.DataFrame(block_rows))
+p.quad(
+    left="left",
+    right="right",
+    top="top",
+    bottom="bottom",
+    source=blocks,
+    fill_color="fill",
+    line_color=PAGE_BG,
+    line_width=2,
+)
+p.text(
+    x="x_text",
+    y="y_text",
+    text="text",
+    source=blocks,
+    text_align="align",
+    text_color="text_color",
+    text_baseline="middle",
+    text_font_size="34pt",
+)
 
 # Column headers
-for t_idx, point in enumerate(time_points):
-    p.add_layout(
-        Label(
-            x=t_idx,
-            y=header_y,
-            text=point,
-            text_font_size="34pt",
-            text_font_style="bold",
-            text_align="center",
-            text_baseline="top",
-            text_color=INK,
-        )
-    )
+headers = ColumnDataSource(
+    {"x": list(range(len(time_points))), "y": [header_y] * len(time_points), "text": time_points}
+)
+p.text(
+    x="x",
+    y="y",
+    text="text",
+    source=headers,
+    text_align="center",
+    text_baseline="top",
+    text_color=INK,
+    text_font_size="34pt",
+    text_font_style="bold",
+)
 
 output_file(f"plot-{THEME}.html")
 save(p)
@@ -248,6 +280,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
