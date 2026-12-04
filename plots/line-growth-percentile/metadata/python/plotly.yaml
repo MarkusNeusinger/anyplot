@@ -2,94 +2,75 @@ library: plotly
 language: python
 specification_id: line-growth-percentile
 created: '2026-03-19T19:53:01Z'
-updated: '2026-06-20T09:27:26Z'
+updated: '2026-12-04T16:55:14Z'
 generated_by: claude-sonnet
-workflow_run: 27866611031
+workflow_run: 47378018737
 issue: 4555
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/plotly/plot-dark.html
-quality_score: 78
+quality_score: 88
 review:
   strengths:
   - 'Idiomatic plotly band stacking: seven go.Scatter traces with fill=''tonexty''
-    build graduated bands, darker at the extremes and lighter near the median'
-  - Median emphasized with a 2.5 px navy line and a bold P50 label; labels sit beside
-    the end of their own curves
-  - 'Patient series in Imprint #009E73 with page-colored marker rings stands out clearly
-    against the blue bands in both themes'
-  - Theme-adaptive chrome (title, axis titles, ticks, grid, legend box) correct in
-    both renders
-  - Hover templates show percentile, age and weight for each trace
+    and graduated alpha steps of Imprint blue #4467A3, darker at the extremes and
+    lighter at the median'
+  - 'Theme-aware reference colors: the median line and the right-margin P labels lift
+    to #8FA8DB on the dark page, so every label stays readable in both renders'
+  - Reference data close to WHO boys weight-for-age (median 3.3/9.6/12.2/14.3 kg at
+    0/12/24/36 months), built with PchipInterpolator and norm.ppf rather than hand-tuned
+    coefficients
+  - The callout's ≈ P27 is read off the curves with np.interp and points at the 36-month
+    visit itself
+  - customdata-driven hovertemplates give percentile, age and weight in the HTML view
   weaknesses:
-  - 'VQ-01 (dark): the right-margin labels P3–P97 are drawn in fixed navy rgba(50,100,160,0.8)
-    and P50 in rgba(25,70,130,0.95), about 2:1 and under 2:1 against the #1A1A17 page,
-    so they read dark-on-dark → a theme-adaptive light blue or INK_SOFT on dark with
-    at least 4.5:1. Likely cause: the hard-coded font colors in the add_annotation
-    loop for the percentile labels.'
-  - 'VQ-03, SC-02 (dark): the band fills (alpha 0.30–0.42 of navy) and the P50 line
-    almost vanish on #1A1A17, so the six band steps are barely distinguishable from
-    each other and from the page (spec C2) → steps that stay visibly distinct on dark.
-    Likely cause: the same band_fills and band_line_colors rgba values used for both
-    themes.'
-  - 'VQ-07 (both): the ordered band steps use custom rgba navy values identical in
-    light and dark instead of steps of the Imprint blue #4467A3 ramp with the theme''s
-    own stops → per-theme steps of one Imprint ramp, theme-adaptive label colors.
-    Likely cause: band_fills, band_line_colors and the label font colors defined once,
-    outside the THEME switch.'
-  - 'DQ-03 (both): the synthetic median reaches 10.6 kg at 12 months, 16.2 kg at 24
-    months and 20.5 kg at 36 months, against WHO boys medians of about 9.6, 12.2 and
-    14.3 kg (+1.0, +4.0, +6.2 kg) → a median curve near WHO values, with the patient
-    weights scaled to match. Likely cause: the cubic coefficients in median = 3.3
-    + 0.7*age - 0.008*age**2 + 0.00005*age**3.'
-  - 'Suggestion: point the callout''s arrow at the 36-month visit itself; it now lands
-    on the band at about (33 months, 20.4 kg).'
-  - 'Suggestion: the callout text at 10 pt could match the 12 pt axis titles for a
-    more even hierarchy.'
+  - 'Suggestion: the reference spread is symmetric around the median, so P97 at 36
+    months is about 17.3 kg against WHO''s right-skewed ~18.3 kg; a skewed (LMS-style)
+    spread would mirror the WHO asymmetry.'
+  - 'Suggestion: the gap between the title and the plot area (top margin) could shrink
+    a little to give the bands more height.'
   image_description: |-
-    Light render (plot-light):
+    Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'Weight-for-Age Boys (0–36 months) · line-growth-percentile · python · plotly · anyplot.ai' in dark ink, about 58% of the width; axis titles 'Age (months)' and 'Weight (kg)' and ticks (0–39 by 3, 0–25 by 5) readable; subtle grid; legend box 'Patient (Boy)' top left; right-margin labels P97…P3 in mid blue, P50 bold navy, all readable.
-      Data: six graduated blue bands (darkest P3–P10 and P90–P97, lightest P25–P75), thick navy P50 line, patient line in #009E73 with 12 markers ringed in the page color running from P50 at birth to P25 at 36 months; green-bordered callout '~25th percentile at 36 months' with an arrow landing near (33, 20.4).
+      Chrome: title 'Weight-for-Age Boys (0–36 months) · line-growth-percentile · python · plotly · anyplot.ai' in dark ink at about 58% of the width; axis titles 'Age (months)' and 'Weight (kg)', ticks 0–40 by 5 and 2–16 by 2 in INK_SOFT, readable; subtle grid; boxed legend 'Patient (boy)' top left; right-margin labels P97…P3 in Imprint blue beside their curve ends, P50 bold and larger.
+      Data: six bands in Imprint blue #4467A3 at graduated alpha (darkest P3–P10 and P90–P97, lightest P25–P75), thick 3.5 px P50 line, patient line and 12 markers in #009E73 with page-colored rings, running from P50 at birth to about P27 at 36 months; boxed callout '≈ P27 at 36 months' below the bands with an arrow to the last visit.
       Legibility verdict: PASS
 
-    Dark render (plot-dark):
+    Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and ticks in light ink, readable; legend box on #242420 with light text; callout box on elevated dark fill with green text. The right-margin percentile labels keep their navy colors and read dark-on-dark: P3–P97 low contrast, P50 the faintest.
-      Data: patient green #009E73 identical to light, now with dark marker rings; the same rgba navy band fills and median line are used, so on the dark page the bands are faint and the steps between them barely visible.
-      Legibility verdict: FAIL (percentile labels low-contrast dark-on-dark; bands faint)
+      Chrome: title, axis titles, ticks, legend text in light ink, readable; legend and callout boxes on the elevated #242420 fill; P labels and the median line lifted to #8FA8DB, clearly readable. No dark-on-dark text.
+      Data: patient green #009E73 identical to light, rings now page-dark; the alpha steps of #4467A3 read bright at the extremes and near the page at the median, three band steps clearly distinguishable; the light-blue median line stands out.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
-        passed: false
-        comment: 'Title, axis titles and ticks use theme tokens and read well in both
-          themes, but the right-margin percentile labels keep fixed navy rgba colors
-          that fall to roughly 2:1 (P3–P97) and under 2:1 (P50) against #1A1A17 in
-          the dark render (defect line)'
+        passed: true
+        comment: 'Title, axis titles (12 pt), ticks (11 pt), legend and the right-margin
+          P labels read clearly in both themes; P labels switch to a lifted blue #8FA8DB
+          on the dark page'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the P3–P97 labels are spaced
-          about 1 kg apart at 36 months
+        comment: No text collides with text or data; the P25 label sits just clear
+          of the 36-month patient marker; the callout box sits below the P3 curve
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Patient line and markers strong in both themes; in the dark render
-          the band fills and the P50 line are so faint that the bands barely separate
-          from each other and from the page (defect line)
+        passed: true
+        comment: Patient markers (10 px, page-colored ring) and 3 px line prominent;
+          six band steps distinct in both renders; 3.5 px median clearly emphasized
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -101,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well used; right margin sized for the labels; nothing
-          clipped
+        comment: 3200x1800 canvas well used; x-range extended to 40 so the P labels
+          sit beside the curve ends; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,43 +92,41 @@ review:
         comment: Age (months) and Weight (kg) with units; descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and chrome tokens correct, patient in #009E73; but the
-          ordered band steps and the percentile label colors are custom rgba navy
-          values identical in both themes instead of per-theme steps of an Imprint
-          blue ramp, and the labels are not theme-adaptive (defect line)'
+        passed: true
+        comment: 'Backgrounds and chrome tokens correct; patient in #009E73; the spec-mandated
+          boys'' blue is Imprint #4467A3 in graduated alpha steps, with the median
+          line and labels lifted for the dark theme'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: explicit sizes, theme tokens, Imprint green;
-          nothing beyond it'
+        comment: 'Typographic hierarchy beyond the baseline: bold, larger P50 label
+          mirroring the thick median, a theme-lifted curve blue, a callout on the
+          elevated surface'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored ring around the patient markers separates them from
-          the bands, and the right-margin labels align with their curve ends and a
-          bold P50 label mirrors the thick median line
+        comment: Page-colored rings separate the patient markers from the bands; P
+          labels aligned at the curve ends inside an x-range extended for them
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: The boxed callout reading the patient's percentile at 36 months gives
-          a focal point the Notes do not prescribe; credit is limited because its
-          arrow lands on the band at about (33 mo, 20.4 kg) rather than on the 36-month
-          visit
+        comment: The callout reads the patient's percentile at the last visit off
+          the curves (≈ P27, computed with np.interp), giving the chart a clinical
+          focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -158,28 +137,28 @@ review:
         comment: Growth chart with percentile bands and patient overlay, as specified
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Bands, graduated intensity, P50 emphasis, right-margin labels and
-          the connected patient markers are all present; C2 'steps between bands distinguishable
-          in both themes' fails in the dark render (defect line)
+        passed: true
+        comment: 'All Notes and C1–C5 met: seven ordered curves, graduated bands (darker
+          at the extremes), emphasized P50, right-margin labels P3–P97 at their curve
+          ends, connected patient markers in a contrasting color, age in months'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves and patient points sit at their values; the spline on the
-          monotone patient series shows no visible overshoot; axes cover all data
+        comment: Curves and patient points sit at their values (linear patient line,
+          no spline overshoot); axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend 'Patient (Boy)'
-          readable; percentile curves are directly labeled
+        comment: Title format correct with descriptive prefix; legend 'Patient (boy)';
+          percentile curves directly labeled
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -187,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven percentile curves fanning with age, six bands, 12 irregular
-          visits crossing between P25 and P50
+        comment: Seven curves fanning with age, six bands, 12 irregular visits drifting
+          from P50 to about P27
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -198,14 +177,12 @@ review:
           and neutral'
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked the median against WHO boys weight-for-age: 3.3 kg at birth
-          matches, but the cubic median reaches 10.6 kg at 12 months (WHO about 9.6),
-          16.2 kg at 24 months (about 12.2) and 20.5 kg at 36 months (about 14.3),
-          so the whole reference set and the patient sit far above WHO values (defect
-          line)'
+        passed: true
+        comment: 'Checked the median against WHO boys weight-for-age: 3.3 kg at birth,
+          9.6 at 12, 12.2 at 24 and 14.3 kg at 36 months match; P3 at 36 months 11.3
+          kg matches WHO; the ''P27'' callout falls out of np.interp on the curves'
     code_quality:
       score: 10
       max: 10
@@ -215,26 +192,26 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save; no functions
+        comment: Flat Imports → Constants → Data → Plot → Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data (an unused np.random.seed(42) is harmless)
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (pandas, PchipInterpolator, norm included)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the label spacing pass moves labels only,
-          not data marks
+        comment: Percentiles from norm.ppf, smooth median from PchipInterpolator,
+          percentile from np.interp; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -250,33 +227,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: go.Scatter traces with fill='tonexty' stacking build the bands the
+        comment: go.Scatter traces stacked with fill='tonexty' build the bands the
           plotly way; layout-level theming
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Hover templates on percentile and patient traces via customdata and
-          write_html with scrollZoom; nothing else distinctive
+        comment: customdata-driven hovertemplates on percentile and patient traces
+          and write_html with scrollZoom for the interactive view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 16112
-    code: no_visible_improvement
-    note: '#16112 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T16:51:12Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - annotations
-  - hover-tooltips
+  - layer-composition
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
