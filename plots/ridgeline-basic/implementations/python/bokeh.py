@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -26,10 +26,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (the ridge fills use the imprint_seq ramp below)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Imprint sequential ramp, marks stops: colored shapes sitting on the page
+# Imprint sequential ramp (the ridge fills), marks stops: colored shapes sitting on the page
 SEQ_MARKS = (
     [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
@@ -117,9 +114,9 @@ color_bar = ColorBar(
     width=24,
     location=(0, 0),
     title="Mean °C",
-    title_text_font_size="30pt",
+    title_text_font_size="34pt",
     title_text_color=INK,
-    major_label_text_font_size="26pt",
+    major_label_text_font_size="34pt",
     major_label_text_color=INK_SOFT,
     background_fill_color=PAGE_BG,
     border_line_color=None,
