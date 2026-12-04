@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-04
@@ -125,6 +125,8 @@ plot = (
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
         plot_title=element_text(size=12, weight="bold", color=INK),
+        legend_position=(0.99, 0.99),
+        legend_justification=(1, 1),
         legend_title=element_text(size=9, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
