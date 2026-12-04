@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: wireframe-3d-basic
 created: '2025-12-24T09:50:45Z'
-updated: '2026-12-04T21:34:23Z'
+updated: '2026-12-04T21:43:47Z'
 generated_by: claude-sonnet
-workflow_run: 47428716082
+workflow_run: 47430115214
 issue: 1015
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,46 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/plotly/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - True see-through wireframe drawn by plotly from go.Scatter3d line traces in both
     grid directions, every vertex at its z value, open cells throughout
-  - 'Height coloring uses the Imprint diverging marks ramp with the grey #6B6A63/#686762
-    midpoint and a symmetric cmin/cmax, so lines near z = 0 stay visible on both pages
-    and one shared colorbar (showscale on the last trace) explains it'
+  - Height coloring uses the Imprint diverging marks ramp with the theme's grey midpoint
+    (#6B6A63/#686762) and symmetric cmin/cmax, so lines near z = 0 stay visible on
+    both pages, and one shared colorbar (showscale on the last trace) explains it
   - Per-vertex line.color arrays give a continuous height gradient along each 3D line,
     a plotly-specific idiom
   - Hovertemplate exposes X/Y/Z per vertex in the HTML output
   - Theme tokens threaded through title, axis titles, ticks, grid and the elevated
     colorbar panel; all text readable in both renders
-  - Tidy df with column constants feeds the plot via pivot_table, so the axis titles
-    come from the constants and the file adapts to a user's table
+  - Tidy df with column constants feeds the plot via pivot_table, so axis titles come
+    from the constants and the file adapts to a user's table
   weaknesses:
-  - 'VQ-05 (both): the projected cube spans only about x 28–58 % of the canvas width,
-    leaving an empty band of about 500 px (display scale) between the mesh and the
-    colorbar at x = 0.9 and about 140 px between the formula subtitle and the top
-    of the mesh → let the cube fill the scene and sit the colorbar beside it, e.g.
-    a nearer camera eye (about 1.25, 1.25, 0.8) and colorbar x about 0.8. Likely cause:
-    camera eye (1.55, 1.55, 0.95) with aspectmode cube and scene domain x [0.05, 0.85]
-    while the colorbar sits at x = 0.9.'
+  - 'VQ-05 (both): the projected cube still spans only about x 22–57 % of the canvas
+    width, leaving an empty band of about 370 px (display scale, ~590 px at full size)
+    between the mesh''s right edge and the colorbar at x = 0.82 and about 170 px between
+    the formula subtitle and the top of the mesh → let the cube fill more of the scene
+    and sit the colorbar right beside it, e.g. a nearer camera eye (about 1.3, 1.3,
+    0.85) and a colorbar x about 0.72. Likely cause: camera eye (1.6, 1.6, 1.0) with
+    aspectmode cube keeps the projected cube small inside the scene domain x [0, 0.82].'
   - 'Suggestion: tighten the gap between the title and the formula subtitle so the
     header reads as one block.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'wireframe-3d-basic · python · plotly · anyplot.ai' centered top in dark ink; formula subtitle 'z = sin(√(x² + y²))' in soft ink below; axis titles 'X position', 'Y position', 'Height (z)' and tick labels readable; colorbar 'Height' (-1 to 1) in an elevated panel at the right; back-pane grid subtle but visible.
-      Data: 24x24 wireframe ripple drawn as lines along x and y, colored red (troughs) → grey (z ≈ 0) → blue (peak); central peak, ring trough and rising corners all visible with open cells; mid-height lines grey and clearly visible. The mesh occupies roughly x 28–58 % of the width with a wide empty band to the colorbar.
+      Chrome: title 'wireframe-3d-basic · python · plotly · anyplot.ai' centered top in dark ink; formula subtitle 'z = sin(√(x² + y²))' in soft ink; axis titles 'X position', 'Y position', 'Height (z)' and tick labels readable; colorbar 'Height' (-1 to 1) in an elevated panel at x ≈ 0.82; back-pane grid subtle but visible. 'X position' sits near the bottom edge with all pixels visible.
+      Data: 24x24 ripple wireframe in lines along x and y, colored red (troughs) → grey (z ≈ 0) → blue (peak); central peak, ring trough and rising corners visible with open cells. The cube spans about x 22–57 % of the width, larger than before but still with an empty band of ~370 px (display) to the colorbar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and colorbar labels in light ink, readable; grid subtle and visible; colorbar panel #242420; no dark-on-dark text.
-      Data: same mesh, same red/blue poles; the ramp's grey midpoint uses the dark marks stop #686762, so lines near z = 0 remain visible against the page.
+      Chrome: title, subtitle, axis titles, ticks and colorbar labels in light ink, all readable; grid subtle and visible; colorbar panel #242420; no dark-on-dark text.
+      Data: same mesh and same red/blue poles as the light render; the grey midpoint uses the dark marks stop #686762, so z ≈ 0 lines stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -60,7 +60,7 @@ review:
         max: 8
         passed: true
         comment: Title 16, axis titles 14, ticks 11, subtitle 12, colorbar 14/11,
-          all at or above the plotly references; readable in both themes
+          at or above the plotly references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,8 +73,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Lines at width 3.5 visible across the whole height range in both
-          themes, grey marks midpoint keeps z≈0 lines visible
+        comment: Lines at width 3.5 visible over the whole height range in both themes;
+          grey marks midpoint keeps z≈0 lines visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,25 +84,26 @@ review:
           with both pages
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: Mesh fills only about 30 % of the width; wide empty band to the colorbar
-          and above the mesh (defect line)
+        comment: Cube now spans about 22–57 % of the width and fills the height better,
+          but an empty band of ~370 px (display) remains before the colorbar (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''X position'', ''Y position'', ''Height (z)'' describe the Cartesian
-          coordinates; values are unitless'
+        comment: '''X position'', ''Y position'', ''Height (z)'' describe the coordinates;
+          values are unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'imprint_div with the theme''s marks midpoint (#6B6A63/#686762) on
-          line marks; backgrounds #FAF8F1/#1A1A17; GRID at 15 %'
+          line marks; backgrounds #FAF8F1/#1A1A17; grid at 15 %'
     design_excellence:
       score: 8
       max: 20
@@ -111,20 +112,20 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline; the formula subtitle adds a small typographic
-          layer but nothing beyond the default
+        passed: false
+        comment: Style-guide baseline; the formula subtitle is a small typographic
+          touch, nothing beyond the default
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Spine/grid baseline only; whitespace balance not refined (see VQ-05)
+        passed: false
+        comment: Spine/grid baseline; whitespace balance not refined (see VQ-05)
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed; height coloring is the Notes' option, no hierarchy
           chosen beyond it
     spec_compliance:
@@ -137,28 +138,27 @@ review:
         max: 5
         passed: true
         comment: See-through wireframe from Scatter3d lines in both directions; no
-          surface fill or extra layers
+          fill, contours or extra layers (C6)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Lines in x and y, height coloring with colorbar, oblique ~25°/45°
-          view, all three axes labeled and ticked, open mesh density (C1–C4, C6 met)
+        comment: Lines in x and y, height coloring with colorbar, oblique ~30°/45°
+          view, three axes labeled and ticked, open mesh (C1–C4, C6 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every vertex at its z value; full [-5,5] grid and [-1,1] height range
-          shown; symmetric cmin/cmax from the data
+        comment: Every vertex at its z value; full [-5,5] grid and [-1,1] range shown;
+          symmetric cmin/cmax
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; colorbar titled 'Height' keys the line
-          color
+        comment: Mandated title format; colorbar titled 'Height' keys the line color
     data_quality:
       score: 15
       max: 15
@@ -180,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: z = sin(hypot(x, y)) computed in code; heights read off the z axis
-          and colorbar fall in [-1, 1]; no Check values in the spec
+        comment: z = sin(hypot(x, y)) computed in code; heights on the z axis and
+          colorbar fall in [-1, 1]; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -224,20 +224,20 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: plotly draws the data from go.Scatter3d traces; standard wireframe
+        passed: false
+        comment: plotly draws the data from go.Scatter3d line traces; standard wireframe
           idiom, default credit
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Per-vertex line.color arrays on 3D lines with one shared colorbar
-          plus hovertemplates for HTML inspection
+        passed: false
+        comment: Per-vertex line.color arrays give a continuous height gradient along
+          3D lines with one shared colorbar, plus hovertemplates for HTML inspection
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T21:31:03Z'
+  rendered_at: '2026-12-04T21:40:39Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -248,7 +248,7 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
   - long-to-wide
+  dataprep: []
   styling:
   - custom-colormap
