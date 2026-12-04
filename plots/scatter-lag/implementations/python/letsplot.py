@@ -1,7 +1,7 @@
 """anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: letsplot 4.10.1 | Python 3.13.14
-Quality: 79/100 | Updated: 2026-06-24
+Quality: pending | Updated: 2026-06-24
 """
 
 import math
