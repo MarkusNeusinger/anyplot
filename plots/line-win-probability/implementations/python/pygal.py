@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-win-probability: Win Probability Chart
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: pending | Updated: 2026-12-04
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
