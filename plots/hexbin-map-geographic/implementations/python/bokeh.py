@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: bokeh 3.9.0 | Python 3.13.13
 Quality: 74/100 | Updated: 2026-05-27
@@ -14,11 +14,13 @@ _script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if p != "" and os.path.abspath(p) != _script_dir]
 
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, WMTSTileSource
 from bokeh.plotting import figure
 from bokeh.transform import transform
 from bokeh.util.hex import hexbin
@@ -33,7 +35,12 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data — simulated NYC taxi pickup GPS coordinates
+# Constants
+LON = "lon"  # role: lon
+LAT = "lat"  # role: lat
+
+# Data
+# Simulated NYC taxi pickup GPS coordinates
 np.random.seed(42)
 n_points = 8000
 
@@ -52,8 +59,11 @@ for cx, cy in cluster_centers:
     lon_list.extend(np.random.normal(cx, 0.018, n))
     lat_list.extend(np.random.normal(cy, 0.014, n))
 
-lon = np.array(lon_list)
-lat = np.array(lat_list)
+df = pd.DataFrame({LON: lon_list, LAT: lat_list})
+
+# Plot
+lon = df[LON].to_numpy()
+lat = df[LAT].to_numpy()
 
 # Web Mercator projection (EPSG:3857)
 K = 6378137.0
@@ -65,12 +75,25 @@ hex_size = 650
 bins = hexbin(merc_x, merc_y, hex_size)
 source = ColumnDataSource(data={"q": np.array(bins.q), "r": np.array(bins.r), "counts": np.array(bins.counts)})
 
-# imprint_seq colormap: #009E73 (green) → #4467A3 (blue), 256 stops
-c0 = np.array([0x00, 0x9E, 0x73])
-c1 = np.array([0x44, 0x67, 0xA3])
-t_vals = np.linspace(0, 1, 256)
-rgb_ramp = np.round(c0 + np.outer(t_vals, c1 - c0)).astype(int)
-imprint_seq = [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in rgb_ramp]
+# imprint_seq: the theme's fields stops (colored cells fill the plot), sampled at 256 even steps
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+imprint_seq = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 
 mapper = LinearColorMapper(palette=imprint_seq, low=float(bins.counts.min()), high=float(bins.counts.max()))
 
@@ -83,7 +106,12 @@ y_range = (float(merc_y.min()) - pad, float(merc_y.max()) + pad)
 title = "hexbin-map-geographic · python · bokeh · anyplot.ai"
 
 # Tile layer for geographic context
-tile_provider = "CartoDB Dark Matter" if THEME == "dark" else "CartoDB Positron"
+# (CartoDB's public tiles now return an "API key required" placeholder, so Esri's gray canvas is used)
+tile_layer = "World_Dark_Gray_Base" if THEME == "dark" else "World_Light_Gray_Base"
+tile_source = WMTSTileSource(
+    url=f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{tile_layer}/MapServer/tile/{{Z}}/{{Y}}/{{X}}",
+    attribution="Tiles &copy; Esri",
+)
 
 # Figure — 3200×1800 landscape, toolbar disabled for exact PNG dimensions
 p = figure(
@@ -104,7 +132,7 @@ p = figure(
 )
 
 # Geographic base layer
-p.add_tile(tile_provider)
+p.add_tile(tile_source)
 
 # Hex tiles
 p.hex_tile(
@@ -128,6 +156,8 @@ color_bar = ColorBar(
     width=60,
     padding=30,
     margin=40,
+    background_fill_color=PAGE_BG,
+    bar_line_color=INK_SOFT,
 )
 p.add_layout(color_bar, "right")
 
@@ -183,6 +213,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(5)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
