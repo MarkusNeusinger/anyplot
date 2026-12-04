@@ -2,49 +2,49 @@ library: altair
 language: python
 specification_id: histogram-epidemic
 created: '2026-03-05T18:46:59Z'
-updated: '2026-06-02T03:46:03Z'
+updated: '2026-12-04T15:56:29Z'
 generated_by: claude-sonnet
-workflow_run: 26796323575
+workflow_run: 47369141209
 issue: 4426
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Dual axis through resolve_scale(y='independent') with the right axis title and
-    ticks in the ochre of the cumulative line
-  - Imprint positions 1-4 in canonical order; theme tokens carried through all chrome
-    in both renders
-  - Stack order fixed through transform_calculate + alt.Order, identical in every
+  - Dual axis through resolve_scale(y='independent'), with the right axis title and
+    labels in the ochre of the cumulative line so it cannot be read as daily counts
+  - Canvas fitted the native way with AutoSizeParams(type='fit', contains='padding'),
+    filling 3200x1800 in both themes
+  - Stack order fixed through alt.Order on a stack_order field, identical in every
     bar
+  - Theme tokens carried through all chrome; dark render has no dark-on-dark text
+  - Tooltips on bars and line for date, class, count and running total in the HTML
   weaknesses:
-  - 'VQ-02 (both): the ''Peak: 85 cases'' label sits on the tops of the Feb 9-11 bars
-    and is crossed by the Source identified rule → place it clear of bars and rules
-    (e.g. align right of the peak, left of the rule). Likely cause: mark_text dx=30
-    pushing the label right onto the rule.'
-  - 'VQ-02 (both): the legend box covers the last ~3 weeks of the cumulative line
-    near 3,100-3,200 → keep the line below the legend. Likely cause: automatic cumulative
-    y domain topping out at the line''s maximum under an orient=''top-right'' legend.'
-  - 'Suggestion: Y-only gridlines would quiet the background of the daily bars.'
+  - 'SC-02 (both): 120 days (about four months) of onset data drawn in daily bins,
+    while the Notes and C2 ask for weekly bins once an outbreak runs past three months
+    → weekly bins (for example timeUnit=''yearweek'' on the onset date with summed
+    counts), or a scenario under 90 days that keeps daily bins. Likely cause: n_days
+    = 120 with one bar per day.'
+  - 'Suggestion: a weekly-binned version could keep daily detail in the tooltip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'histogram-epidemic · python · altair · anyplot.ai' with subtitle; 'New Cases', 'Date of Symptom Onset', ochre 'Cumulative Cases' right axis; weekly date ticks at -45 degrees; all dark text readable. The chart sits with wide margins inside the canvas.
-      Data: 120 daily stacked bars, Confirmed #009E73, Probable #C475FD, Suspect #4467A3; ochre #BD8233 cumulative line on the right axis (0-3,500); three dashed intervention rules with italic labels. 'Peak: 85 cases' sits on the peak bar tops and is crossed by the Source identified rule; the legend box covers the end of the cumulative line.
+      Background: warm off-white #FAF8F1 across canvas and view.
+      Chrome: title 'histogram-epidemic · python · altair · anyplot.ai' with subtitle 'Daily new cases by classification with cumulative total'; left axis 'New Cases' 0-120, right axis 'Cumulative Cases' 0-3,500 in ochre; weekly date ticks Jan 21-May 12 at -45 degrees; y-only subtle grid; legend card 'Classification' in a horizontal row above the plot. All dark text readable.
+      Data: 120 daily stacked bars, Confirmed #009E73, Probable #C475FD, Suspect #4467A3, three waves peaking ~Feb 9 (85), ~Mar 9 (50), ~Apr 11 (32); ochre #BD8233 monotone cumulative line rising to ~3,200; three dashed rules (Source identified, Containment measures, Vaccination campaign) with italic two-line labels at staggered heights; bold ochre 'Peak: 85 cases' left of the first rule, clear of bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; legend on #242420 with light labels; no dark-on-dark text.
-      Data: categorical colors identical to the light render; rules in light grey, visible; the same peak-label and legend collisions.
+      Chrome: title, subtitle, axis titles and ticks in light ink; legend card on #242420 with light labels; dashed rules in light grey, visible against the bars; no dark-on-dark text.
+      Data: categorical colors identical to the light render; same line, rules and labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -52,69 +52,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit; readable in both themes
+        comment: All sizes explicit; title, subtitle, ticks, axis titles and event
+          labels readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Peak label sits on the peak bars and the Source identified rule;
-          legend box covers the cumulative line (defect lines)
+        passed: true
+        comment: Peak label sits left of the first rule and above the bars; two-line
+          event labels clear of rules and line; legend above the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, line and rules visible in both themes
+        comment: Bars, ochre cumulative line and dashed rules visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint stacks
+        comment: CVD-safe Imprint stack; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced layout; nothing cut off
+        comment: autosize fit fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: New Cases, Date of Symptom Onset, Cumulative Cases
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-4; correct backgrounds
+        comment: Imprint positions 1-3 for the stack, 4 for the line; correct backgrounds
+          in both themes
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Ochre secondary axis matching its line, italic event labels, subtitle,
-          elevated legend
+        passed: false
+        comment: Right axis title and labels in the ochre of the cumulative line,
+          italic two-line event labels, subtitle hierarchy, elevated legend card
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: X grid removed for a y-only grid chosen for the daily bars; legend
+          moved into a horizontal row above the plot; headroom sized for the event
+          labels
+      - id: DE-03
+        name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Bar separators, but label and legend placement collide with marks
-      - id: DE-03
-        name: Data Storytelling
-        score: 3
-        max: 6
-        passed: true
-        comment: Peak callout and staggered event labels
+        comment: Waves and interventions displayed as the Notes ask; the unrequested
+          peak callout earns no credit
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -122,25 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked daily epi curve
+        comment: Stacked epi-curve histogram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1-C5 all shown
+        passed: false
+        comment: 'C1, C3, C4, C5 shown; C2 missed: 120 days drawn daily instead of
+          weekly (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Zero baselines, all days shown
+        comment: Zero baseline, all days on a date axis; monotone interpolation of
+          a cumulative series cannot overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; readable legend
+        comment: Correct title; legend names the three classes; line keyed by its
+          coloured right axis
     data_quality:
       score: 15
       max: 15
@@ -150,7 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three waves, classification mix, interventions, cumulative
+        comment: Three waves, shifting classification mix, three interventions, cumulative
+          line
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -162,7 +171,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Peak 85/day, ~3,200 cumulative; peak computed via argmax
+        comment: Peak 85/day read off the axis and computed by idxmax; cumulative
+          ~3,200 from cumsum
     code_quality:
       score: 10
       max: 10
@@ -172,19 +182,19 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear, no functions
+        comment: Linear Imports > Data > Plot > Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seed 42
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -196,7 +206,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: PNG + HTML per theme
+        comment: plot-{THEME}.png and .html
     library_mastery:
       score: 6
       max: 10
@@ -205,38 +215,35 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: alt.layer, resolve_scale, transform_calculate, configure_*
+        passed: false
+        comment: alt.layer with resolve_scale, alt.Order for stack order, AutoSizeParams
+          fit, configure_* blocks, alt.Title subtitle
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Independent dual y scales, declarative tooltips
+        passed: false
+        comment: Independent dual y scales via resolve_scale and declarative tooltips
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 15127
-    code: regression
-    note: '#15127 was kept because the review found it worse than the live version
-      here: The larger Containment measures label now runs past the Vaccination campaign
-      rule, which cuts through the word ''measures'' (it only touched the rule before)
-      (Containment measures label near Mar 17-20,. Keep these as the live version
-      has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T15:53:08Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
-  - layer-composition
   - twin-axes
   - annotations
-  - hover-tooltips
+  - layer-composition
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
+  - groupby-aggregation
   - time-series
   styling:
+  - publication-ready
   - edge-highlighting
+  - grid-styling
