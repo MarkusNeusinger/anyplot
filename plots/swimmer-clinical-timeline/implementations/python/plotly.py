@@ -1,12 +1,13 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 84/100 | Created: 2026-06-08
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -23,97 +24,97 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"  # adverse events / warning
 
-ARM_COLORS = {"Arm A": IMPRINT_PALETTE[0], "Arm B": IMPRINT_PALETTE[1]}
-
-EVENT_CONFIG = {
-    "partial_response": {"symbol": "triangle-up", "color": IMPRINT_PALETTE[5], "name": "Partial Response"},
-    "complete_response": {"symbol": "star", "color": IMPRINT_PALETTE[2], "name": "Complete Response"},
-    "progressive_disease": {"symbol": "diamond", "color": IMPRINT_PALETTE[4], "name": "Progressive Disease"},
-    "adverse_event": {"symbol": "circle", "color": ANYPLOT_AMBER, "name": "Adverse Event"},
+# Constants
+EVENT_STYLE = {  # clinical meaning decides the colour: red progression, amber adverse event
+    "partial_response": {"symbol": "triangle-up", "color": IMPRINT_PALETTE[5], "label": "Partial Response"},
+    "complete_response": {"symbol": "star", "color": IMPRINT_PALETTE[2], "label": "Complete Response"},
+    "progressive_disease": {"symbol": "diamond", "color": IMPRINT_PALETTE[4], "label": "Progressive Disease"},
+    "adverse_event": {"symbol": "circle", "color": ANYPLOT_AMBER, "label": "Adverse Event"},
 }
+ONGOING = "ongoing"  # event type of the row that marks a patient still on study at data cutoff
 
-# Data — simulated Phase II oncology trial, 25 patients across two treatment arms
-np.random.seed(42)
+# Columns: set these to your table's column names
+PATIENT = "Patient ID"  # role: patient_id
+DURATION = "Weeks on Study"  # role: duration
+EVENT_TIME = "Event week"  # role: event_time
+EVENT_TYPE = "Event type"  # role: event_type
+ARM = "Treatment arm"  # role: group
 
+# Data: replace this block with your own table, for example df = pd.read_csv("trial.csv")
+# One row per clinical event of a patient, one row for a patient without events
+rng = np.random.default_rng(42)
 n_patients = 25
-patient_ids = [f"PT-{i:03d}" for i in range(1, n_patients + 1)]
-arm_labels = ["Arm A"] * 12 + ["Arm B"] * 13
-
-durations = np.concatenate([np.random.uniform(8, 52, 12), np.random.uniform(4, 48, 13)])
-ongoing_flags = np.random.choice([True, False], n_patients, p=[0.3, 0.7])
-
-event_type_keys = list(EVENT_CONFIG.keys())
-patient_events = []
+rows = []
 for i in range(n_patients):
-    dur = durations[i]
-    n_ev = np.random.randint(1, 4)
-    evs = []
-    for _ in range(n_ev):
-        et = event_type_keys[np.random.randint(len(event_type_keys))]
-        t = np.random.uniform(1.0, max(dur * 0.85, 1.5))
-        evs.append((et, t))
-    patient_events.append(evs)
-
-# Sort ascending by duration — plotly categorical y-axis places first entry at bottom,
-# last at top, so ascending sort puts the longest-duration patient at the top
-sort_idx = np.argsort(durations)
-sorted_ids = [patient_ids[i] for i in sort_idx]
-sorted_arms = [arm_labels[i] for i in sort_idx]
-sorted_durs = [float(durations[i]) for i in sort_idx]
-sorted_ongoing = [bool(ongoing_flags[i]) for i in sort_idx]
-sorted_events = [patient_events[i] for i in sort_idx]
-
-median_dur = float(np.median(sorted_durs))
+    pid = f"PT-{i + 1:03d}"
+    arm = "Arm A" if i < 12 else "Arm B"
+    dur = float(rng.uniform(8, 52) if arm == "Arm A" else rng.uniform(4, 48))
+    ongoing = rng.random() < 0.3
+    events = []
+    if rng.random() < 0.7:  # first response, never repeated
+        kind = "complete_response" if rng.random() < 0.3 else "partial_response"
+        events.append((kind, dur * rng.uniform(0.2, 0.6)))
+    for _ in range(rng.integers(0, 3)):
+        events.append(("adverse_event", dur * rng.uniform(0.05, 0.9)))
+    if not ongoing and rng.random() < 0.5:  # progression ends a patient's follow-up
+        events.append(("progressive_disease", dur * rng.uniform(0.92, 0.99)))
+    if ongoing:
+        events.append((ONGOING, dur))
+    for kind, t in events or [(None, np.nan)]:
+        rows.append({PATIENT: pid, ARM: arm, DURATION: dur, EVENT_TIME: t, EVENT_TYPE: kind})
+df = pd.DataFrame(rows)
 
 # Plot
+patients = df.drop_duplicates(PATIENT).sort_values(DURATION)  # ascending: longest ends at the top
+order = patients[PATIENT].tolist()
+arms = df[ARM].drop_duplicates().tolist()
+median_dur = patients[DURATION].median()
+
 fig = go.Figure()
 
-# Patient duration bars — each bar colored by treatment arm
-bar_colors = [ARM_COLORS[arm] for arm in sorted_arms]
-fig.add_trace(
-    go.Bar(
-        x=sorted_durs,
-        y=sorted_ids,
-        orientation="h",
-        marker={"color": bar_colors, "opacity": 0.75, "line": {"width": 0}},
-        width=0.65,
-        showlegend=False,
-        hovertemplate="%{y}: %{x:.1f} wk<extra></extra>",
-    )
-)
-
-# Dummy bar traces for treatment arm legend entries
-for arm, color in ARM_COLORS.items():
-    fig.add_trace(go.Bar(x=[None], y=[None], orientation="h", name=arm, marker={"color": color, "opacity": 0.75}))
-
-# Clinical event markers — one scatter trace per event type; size=11 reduces visual clutter
-for et_key, config in EVENT_CONFIG.items():
-    ex, ey = [], []
-    for j, evs in enumerate(sorted_events):
-        for et, t in evs:
-            if et == et_key:
-                ex.append(t)
-                ey.append(sorted_ids[j])
-    if ex:
-        fig.add_trace(
-            go.Scatter(
-                x=ex,
-                y=ey,
-                mode="markers",
-                name=config["name"],
-                marker={"symbol": config["symbol"], "size": 11, "color": config["color"], "line": {"color": INK, "width": 1.0}},
-                hovertemplate=f"{config['name']}: %{{x:.1f}} wk<extra></extra>",
-            )
+# Duration bars: one trace per treatment arm, which also gives the arm legend entries
+for i, arm in enumerate(arms):
+    sub = patients[patients[ARM] == arm]
+    fig.add_trace(
+        go.Bar(
+            x=sub[DURATION],
+            y=sub[PATIENT],
+            orientation="h",
+            name=arm,
+            marker={"color": IMPRINT_PALETTE[i], "line": {"width": 0}},
+            width=0.65,
+            hovertemplate="%{y}: %{x:.1f} wk<extra></extra>",
         )
+    )
 
-# Ongoing patients: right-pointing triangle placed just beyond bar end
-ong_x = [sorted_durs[j] + 0.4 for j in range(n_patients) if sorted_ongoing[j]]
-ong_y = [sorted_ids[j] for j in range(n_patients) if sorted_ongoing[j]]
-if ong_x:
+# Clinical event markers: one scatter trace per event type
+for kind, style in EVENT_STYLE.items():
+    ev = df[df[EVENT_TYPE] == kind]
+    if ev.empty:
+        continue
     fig.add_trace(
         go.Scatter(
-            x=ong_x,
-            y=ong_y,
+            x=ev[EVENT_TIME],
+            y=ev[PATIENT],
+            mode="markers",
+            name=style["label"],
+            marker={
+                "symbol": style["symbol"],
+                "size": 11,
+                "color": style["color"],
+                "line": {"color": INK, "width": 1.0},
+            },
+            hovertemplate=f"{style['label']}: %{{x:.1f}} wk<extra></extra>",
+        )
+    )
+
+# Ongoing patients: right-pointing arrow just beyond the bar end
+ong = df[df[EVENT_TYPE] == ONGOING]
+if not ong.empty:
+    fig.add_trace(
+        go.Scatter(
+            x=ong[EVENT_TIME] + df[DURATION].max() * 0.01,
+            y=ong[PATIENT],
             mode="markers",
             name="Ongoing",
             marker={"symbol": "triangle-right", "size": 12, "color": INK, "line": {"color": INK, "width": 0.5}},
@@ -121,7 +122,7 @@ if ong_x:
         )
     )
 
-# Median duration reference line — data storytelling focal point
+# Median duration reference line
 fig.add_vline(
     x=median_dur,
     line={"color": INK_MUTED, "width": 1.5, "dash": "dot"},
@@ -144,7 +145,7 @@ fig.update_layout(
     barmode="overlay",
     title={"text": title, "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Weeks on Study", "font": {"size": 12, "color": INK}},
+        "title": {"text": DURATION, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
@@ -152,18 +153,19 @@ fig.update_layout(
         "showgrid": True,
         "showline": True,
         "mirror": False,
-        "range": [0, 57],
+        "range": [0, df[DURATION].max() * 1.1],
     },
     yaxis={
-        "title": {"text": "Patient ID", "font": {"size": 12, "color": INK}},
+        "title": {"text": PATIENT, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "linecolor": INK_SOFT,
         "showgrid": False,
         "showline": True,
         "mirror": False,
         "tickmode": "array",
-        "tickvals": sorted_ids,
-        "ticktext": sorted_ids,
+        "tickvals": order,
+        "categoryorder": "array",
+        "categoryarray": order,
     },
     legend={
         "bgcolor": ELEVATED_BG,
