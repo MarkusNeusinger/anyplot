@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -122,7 +122,7 @@ categories = list(df[CATEGORY].unique())
 cat_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
 df[X_POS] = df[IMPACT] - 0.5 + [ox for ox, _ in offsets]
 df[Y_POS] = df[LIKELIHOOD] - 0.5 + [oy for _, oy in offsets]
-df[SIZE] = 20 + 24 * (df[LIKELIHOOD] * df[IMPACT]) / max_score
+df[SIZE] = 34 + 18 * (df[LIKELIHOOD] * df[IMPACT]) / max_score
 df[COLOR] = df[CATEGORY].map(cat_colors)
 
 p = figure(
@@ -172,10 +172,10 @@ p.add_layout(
         y=Y_POS,
         text=RISK,
         source=risk_source,
-        y_offset=-24,
+        y_offset=-30,
         text_align="center",
         text_baseline="top",
-        text_font_size="22pt",
+        text_font_size="28pt",
         text_color=INK,
         text_font_style="bold",
         background_fill_color=ELEVATED_BG,
@@ -215,8 +215,8 @@ for items, legend_title in ((cat_items, CATEGORY), (zone_items, "Risk zone")):
         orientation="horizontal",
         title=legend_title,
         location="center",
-        label_text_font_size="26pt",
-        title_text_font_size="28pt",
+        label_text_font_size="30pt",
+        title_text_font_size="32pt",
         title_text_font_style="bold",
         label_text_color=INK_SOFT,
         title_text_color=INK,
