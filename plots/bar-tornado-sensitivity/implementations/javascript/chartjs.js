@@ -124,7 +124,6 @@ new Chart(canvas, {
       x: {
         stacked: true,
         min: 0,
-        max: 11,
         title: {
           display: true,
           text: "Net Present Value ($ millions)",
