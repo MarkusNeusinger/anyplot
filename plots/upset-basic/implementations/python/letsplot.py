@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-21
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -45,11 +46,29 @@ INACTIVE = "#C0BDB5" if THEME == "light" else "#404038"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]
 
+# Imprint sequential ramp for marks (stops per theme), used for the ordered intersection degree
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
 # Constants
 MAX_INTERSECTIONS = 12  # columns shown, largest first
 
 ELEMENT = "User"  # role: element
-SETS = "Channels"  # role: sets
+SETS = "Channels"  # role: extra
 
 # Data: user acquisition channels; replace with your own table, one row per element,
 # for example df = pd.DataFrame({ELEMENT: ids, SETS: [("Email", "Social"), ...]})
@@ -67,8 +86,8 @@ df = pd.DataFrame(
 df = df[df[SETS].str.len() > 0].reset_index(drop=True)
 
 # Plot
-df = df.dropna(subset=[SETS])
-set_names = sorted({s for combo in df[SETS] for s in combo})
+set_sizes = df[SETS].explode().value_counts()
+set_names = sorted(set_sizes.index)
 
 # Intersections sorted by size
 inter = df.groupby(df[SETS].apply(frozenset)).size().rename("count").reset_index()
@@ -78,7 +97,6 @@ inter["degree"] = inter[SETS].apply(len)
 inter["degree_str"] = inter["degree"].astype(str)
 
 # Set ordering: smallest size at bottom (y=0), largest at top
-set_sizes = pd.Series({s: int(df[SETS].apply(lambda combo, s=s: s in combo).sum()) for s in set_names})
 set_sizes = set_sizes.sort_values(ascending=True)
 ordered_sets = list(set_sizes.index)
 set_y = {s: i for i, s in enumerate(ordered_sets)}
@@ -111,7 +129,8 @@ x_breaks = list(range(len(inter)))
 # Shared base theme
 base_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
+    panel_border=element_blank(),
     panel_grid_major=element_line(color=INK_SOFT, size=0.15),
     panel_grid_minor=element_blank(),
     axis_title=element_text(color=INK, size=12),
@@ -124,17 +143,27 @@ base_theme = theme(
 )
 
 # Intersection size bars (top panel), colored by degree; only degrees present
-degree_palette = {str(d): IMPRINT_PALETTE[(d - 1) % len(IMPRINT_PALETTE)] for d in sorted(inter["degree"].unique())}
+degrees = sorted(inter["degree"].unique())
+degree_palette = {
+    str(d): ramp_color(SEQ_MARKS, i / max(len(degrees) - 1, 1) if len(degrees) > 1 else 0.0)
+    for i, d in enumerate(degrees)
+}
 
 p_top = (
     ggplot(inter, aes(x="idx", y="count", fill="degree_str"))
-    + geom_bar(stat="identity", width=0.65)
+    + geom_bar(stat="identity", width=0.65, color=PAGE_BG)
     + scale_fill_manual(values=degree_palette, name="Degree")
     + scale_x_continuous(limits=x_lim, breaks=x_breaks)
     + scale_y_continuous(expand=[0.02, 0])
     + labs(x="", y="Intersection Size", title="upset-basic · python · letsplot · anyplot.ai")
     + base_theme
-    + theme(axis_text_x=element_blank(), axis_ticks_x=element_blank(), panel_grid_major_x=element_blank())
+    + theme(
+        axis_text_x=element_blank(),
+        axis_ticks_x=element_blank(),
+        panel_grid_major_x=element_blank(),
+        legend_position=[0.97, 0.95],
+        legend_justification=[1, 1],
+    )
 )
 
 # Dot matrix (bottom-right panel)
@@ -170,10 +199,19 @@ p_sets = (
 # Combine with ggbunch (800x450 base; scale=4 -> 3200x1800 px)
 top_h = 0.58
 left_w = 0.24
-fig = ggbunch(
-    [p_top, p_sets, p_matrix],
-    [(0, 0, 1.0, top_h), (0, top_h, left_w, 1 - top_h), (left_w, top_h, 1 - left_w, 1 - top_h)],
-) + ggsize(800, 450)
+top_shift = 0.0285  # top panel starts further right: its y-axis title and ticks take less width than the matrix labels
+fig = (
+    ggbunch(
+        [p_top, p_sets, p_matrix],
+        [
+            (left_w + top_shift, 0, 1 - left_w - top_shift, top_h),
+            (0, top_h, left_w, 1 - top_h),
+            (left_w, top_h, 1 - left_w, 1 - top_h),
+        ],
+    )
+    + ggsize(800, 450)
+    + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
+)
 
 # Save
 ggsave(fig, f"plot-{THEME}.png", path=".", scale=4)
