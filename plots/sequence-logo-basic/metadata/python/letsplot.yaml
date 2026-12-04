@@ -2,176 +2,156 @@ library: letsplot
 language: python
 specification_id: sequence-logo-basic
 created: '2026-03-06T20:26:04Z'
-updated: '2026-06-02T12:17:28Z'
+updated: '2026-12-04T20:11:25Z'
 generated_by: claude-sonnet
-workflow_run: 26817819621
+workflow_run: 47414420450
 issue: 4421
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/letsplot/plot-dark.html
-quality_score: 75
+quality_score: 84
 review:
   strengths:
-  - Correct information-content computation (IC = 2 − Shannon entropy) drives each
-    stack height, with letters stacked by frequency so the most frequent sits on top
-  - 'Semantic Imprint assignment for the DNA scheme (A green #009E73, C blue, G ochre,
-    T red), identical in both themes with fully theme-token chrome'
-  - layer_tooltips() with formatted frequency and bits gives per-letter read-outs
-    in the HTML view
-  - Real, neutral TATA-box motif with clearly conserved core and uninformative flanks
+  - Every letter is a geom_polygon glyph stretched into its [ymin, ymax] box, so a
+    letter's drawn height is its information share and even minor letters keep their
+    shape
+  - Information content computed as 2 − Shannon entropy per position with a vectorised
+    groupby, and stacks built by cumsum with the most frequent letter on top
+  - Standard DNA scheme from Imprint members (A green, C blue, G ochre, T red), identical
+    in both themes, with fully token-driven chrome
+  - layer_tooltips() per glyph shows the letter, its frequency and the position's
+    information content in the HTML view
+  - Real, neutral TATA-box motif with a conserved core and uninformative flanks
   weaknesses:
-  - 'SC-01, SC-02 (both): the letters are centered plain white text placed on solid
-    colored rectangles, so the chart reads as a stacked bar chart; a letter''s drawn
-    height is not its share of the stack, and segments under 0.08 bits carry no letter
-    at all (C3) → draw each letter as a glyph stretched to fill its [ymin, ymax] box,
-    e.g. a geom_polygon of per-letter outline coordinates scaled into the box, with
-    the letter''s fill and no rectangle behind it. Likely cause: geom_rect blocks
-    plus geom_text(size=text_size) instead of scaled letter shapes.'
-  - 'VQ-01 (both): the minor-letter labels (A at position 2, T at positions 5 and
-    6, A and G at positions 7 and 8) are drawn at text_size 2-3 mm (about 6-8 pt),
-    below the 10 pt tick labels, and read small for the plot''s main content → letters
-    filling their segment height (follows from the glyph fix). Likely cause: text_size
-    = height / max_info * 9 clipped at 2.'
-  - 'VQ-03 (both): the legend swatches have a heavy black outline while the blocks
-    they key have a thin page-colored outline → match the marks (page-colored or no
-    outline). Likely cause: the invisible geom_point legend layer''s outline is not
-    set in override_aes.'
-  - 'CQ-04 (code): lines 115-124 add an invisible geom_point layer whose only job
-    is the fill legend that geom_rect already maps → remove that layer and drop show_legend=False
-    on geom_rect so its fill legend is drawn natively. Likely cause: a legend workaround
-    kept after the rect layer took the fill mapping.'
-  - 'Suggestion: an L-shaped frame (drop the top and right panel border) would match
-    the style guide''s spine baseline.'
+  - 'Suggestion: scale_y_continuous(expand=[0, 0]) (with the limit kept at top * 1.1)
+    would let the x axis line sit on the 0-bit baseline instead of about 0.08 bits
+    below it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page and panel.
-      Chrome: bold dark title 'sequence-logo-basic · python · letsplot · anyplot.ai' at the top left; 'Position' and 'Information content (bits)' in dark ink; tick labels 0, 0.5, 1 and 1.5 in INK_SOFT; subtle horizontal grid; a full four-sided panel frame; 'Nucleotide' legend in an elevated box at the right with A/C/G/T swatches with heavy black outlines. All readable.
-      Data: stacked colored rectangles per position (A #009E73 green, C #4467A3 blue, G #BD8233 ochre, T #AE3030 red), stacks at positions 2-8 (tallest position 5 at about 1.39 bits), positions 1, 9, 10 empty; white bold letters centered in the larger blocks at sizes scaled to block height, tiny letters in some minor blocks, many minor blocks unlabeled. Letters are plain text on bars, not stretched glyphs.
+      Chrome: bold dark title 'sequence-logo-basic · python · letsplot · anyplot.ai' top left; 'Position' and 'Information content (bits)' in dark ink; ticks 1-10 and 0-1.6 in INK_SOFT; L-shaped axis lines, subtle horizontal grid only; 'Nucleotide' legend in an elevated box at the right with A/C/G/T swatches. All readable.
+      Data: stretched letter glyphs per position — A green #009E73, C blue #4467A3, G ochre #BD8233, T red #AE3030 — tallest A at position 5 (≈1.39 bits), T at 2 and 4, A at 3 and 6, G at 7, C at 8 (≈0.98); minor letters squashed beneath; positions 1, 9, 10 nearly empty. Counters of A, C, G cut out in the page color.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and tick labels in light ink; subtle grid; dark elevated legend box with light text. No dark-on-dark text.
-      Data: the same four nucleotide colors as the light render, identical stack geometry; white letters remain readable on every fill; block separators in the page color.
+      Data: the same four nucleotide colors and identical glyph geometry as the light render; counters cut in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All theme font sizes set explicitly (title 16, axis titles 12, ticks
-          10, legend 10-11) and readable in both themes; the white minor-letter labels
-          at 2-3 mm (about 6-8 pt) read small against the 10 pt ticks (defect line).
+        passed: true
+        comment: Title 16, axis titles 12, ticks 10, legend 10-11 set explicitly;
+          all chrome readable in both themes; the main letters fill their stacks
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or data; letters stay inside their
-          blocks.
+        comment: No text collisions; glyphs stack edge to edge inside their own boxes
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Stacked blocks clearly visible in both themes; the legend swatches
-          carry a heavy black outline the blocks do not have (defect line).
+        passed: true
+        comment: Stretched glyphs clearly visible on both backgrounds; legend swatches
+          match the glyph fills; tiny glyphs at positions 1, 9, 10 are permitted by
+          the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint nucleotide colors are CVD-distinct; white labels contrast
-          on every fill.
+        comment: Green/blue/ochre/red Imprint members are CVD-distinct and each letter
+          shape carries identity too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas used well; legend sits beside the panel; empty columns
-          1, 9, 10 are data.
+        comment: 3200x1800 canvas well used; legend beside the panel; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Position'' and ''Information content (bits)'' — descriptive with
-          units.'
+        comment: '''Position'' and ''Information content (bits)'' as the spec asks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic Imprint assignment A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030,
-          identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome from theme
-          tokens.'
+        comment: 'A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030 from Imprint, identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17; chrome from tokens'
     design_excellence:
-      score: 7
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes;
-          nothing decided beyond it.'
+        passed: false
+        comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
+          sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle y-only grid, but a full four-sided panel frame where the style
-          guide asks for an L-shaped or no frame — short of the baseline.
+        passed: false
+        comment: L-shaped axis lines, y-only subtle grid — the spine and grid rules
+          met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The TATA-box data makes the conserved core visible; no hierarchy
-          chosen beyond the data.
+        passed: false
+        comment: The TATA consensus reads out of the data itself; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Reads as a stacked bar chart with text labels — a related form, not
-          a sequence logo of stretched letter glyphs (defect line).
+        passed: true
+        comment: 'A true sequence logo: stacked letter glyphs per position, no added
+          layers'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Stacking by frequency (most frequent on top), IC scaling, DNA colors,
-          axis labels present; C3 missed: letters are centered plain text on colored
-          rectangles, not glyphs stretched to their height, and short segments carry
-          no letter at all (defect line).'
+        passed: true
+        comment: Frequency ordering with most frequent on top (C2), IC scaling (C1),
+          glyphs stretched to their box (C3), DNA color scheme (C4), logo alone (C5),
+          required axis labels
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = position 1-10, y = information content from 0; y ticks at 0,
-          0.5, 1 and 1.5 bits; marks at their values.
+        comment: x = position 1-10 with every position ticked; y = bits from 0; glyph
+          boxes built from cumulative bits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'sequence-logo-basic · python · letsplot · anyplot.ai' correct;
-          'Nucleotide' legend A/C/G/T keys every color.
+        comment: Title 'sequence-logo-basic · python · letsplot · anyplot.ai'; 'Nucleotide'
+          legend keys A/C/G/T
     data_quality:
       score: 15
       max: 15
@@ -181,23 +161,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strongly and weakly conserved positions, uniform columns, all four
-          nucleotides on top somewhere.
+        comment: Highly conserved positions (2-5, 8), mixed positions (6, 7, 9) and
+          uniform flanks (1, 10); all four letters on top somewhere
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: TATA-box transcription-factor binding site — real, neutral biology.
+        comment: TATA-box transcription-factor binding motif — real, neutral biology
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked IC = 2 − H: position 5 → 1.394 bits (render ≈1.39), positions
-          3/4 → 1.152 (≈1.15), positions 1/10 → 0; frequencies sum to 1.'
+          3/4 → 1.152 (≈1.15), positions 1/10 → 0; frequencies sum to 1 per position;
+          no Check values in the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,70 +186,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: imports → tokens → data → stack computation → plot
-          → save; no functions.'
+        comment: Imports → tokens → constants → Data → IC computation → glyph outlines
+          → plot → save; the short ring() helper above its first use costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded frequencies.
+        comment: Deterministic hardcoded frequencies
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot all used.
+        comment: os, numpy, pandas, lets_plot all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: An invisible geom_point layer exists only to build the fill legend
-          that geom_rect would draw natively (defect line).
+        passed: true
+        comment: Vectorised entropy via groupby, cumsum stacking; glyph outlines are
+          needed because lets-plot has no stretched-glyph mark
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html; current API.
+        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html; current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Correct layered grammar (geom_rect + geom_text, scale_fill_manual,
-          scale_size_identity, guides); default.
+        passed: false
+        comment: Data-driven geom_polygon with aes(group=...) builds every glyph from
+          one long table, with scale_fill_manual breaks giving the native fill legend
+          — the grammar used for the plot's main content
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() with .format()/.line() for frequency and bits on
-          the HTML view — a lets-plot-specific feature beyond the mandated setup.
+        passed: false
+        comment: layer_tooltips() with .title()/.line() per glyph (frequency and position
+          information) in the HTML view, a lets-plot-specific feature
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  last_kept:
-    pr: 15313
-    code: no_visible_improvement
-    note: '#15313 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T20:07:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - custom-legend
+  - patches
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
-  dataprep: []
+  - groupby-aggregation
+  dataprep:
+  - cumulative-sum
+  - normalization
   styling:
-  - alpha-blending
   - grid-styling
+  - edge-highlighting
