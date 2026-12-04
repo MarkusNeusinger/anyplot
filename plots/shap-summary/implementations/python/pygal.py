@@ -1,7 +1,7 @@
 """ anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
@@ -25,9 +25,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
 LOW_COLOR = "#4467A3"  # Imprint blue: low feature values
@@ -55,10 +52,12 @@ names = [
     "Payment History",
     "Inquiries",
 ]
+# Direction of effect per feature: SHAP rises (+) or falls (-) with the feature value; ~0 is noise-like
+slopes = [0.0, -1.0, -1.6, 1.4, -0.8, -1.2, 1.8, 2.2, -2.6, 0.3]
 parts = []
 for i, name in enumerate(names):
-    shap_i = np.random.normal(0, 0.3 + i * 0.05, n_samples)
     value_i = np.random.uniform(0, 1, n_samples)
+    shap_i = slopes[i] * (value_i - 0.5) + np.random.normal(0, 0.25 + i * 0.04, n_samples)
     parts.append(pd.DataFrame({FEATURE: name, SHAP: shap_i, FEATURE_VALUE: value_i}))
 df = pd.concat(parts, ignore_index=True)
 
@@ -112,7 +111,7 @@ custom_style = Style(
     opacity="0.8",
     opacity_hover="1",
     title_font_size=66,
-    label_font_size=52,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     stroke_width=3,

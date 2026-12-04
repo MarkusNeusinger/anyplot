@@ -1,7 +1,7 @@
 """ anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-21
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -40,20 +40,22 @@ np.random.seed(42)
 X, y = make_classification(
     n_samples=300, n_features=12, n_informative=10, n_redundant=2, n_classes=2, random_state=42, class_sep=1.5
 )
-feature_names = [
-    "Annual Income",
-    "Credit Score",
-    "Employment Years",
-    "Debt Ratio",
-    "Savings Balance",
-    "Age",
-    "Loan Amount",
-    "Payment History",
-    "Number of Accounts",
-    "Previous Defaults",
-    "Revolving Credit",
-    "Inquiries",
-]
+# Each credit feature with the direction it should push approval (+1 raises it, -1 lowers it, 0 either)
+feature_effects = {
+    "Annual Income": 1,
+    "Credit Score": 1,
+    "Employment Years": 1,
+    "Debt Ratio": -1,
+    "Savings Balance": 1,
+    "Age": 0,
+    "Loan Amount": -1,
+    "Payment History": 1,
+    "Number of Accounts": 0,
+    "Previous Defaults": -1,
+    "Revolving Credit": -1,
+    "Inquiries": -1,
+}
+feature_names = list(feature_effects)
 model = GradientBoostingClassifier(n_estimators=100, max_depth=4, random_state=42)
 model.fit(X, y)
 
@@ -71,6 +73,11 @@ for i in range(X_sample.shape[1]):
     feat_normalized = (X_sample[:, i] - X_sample[:, i].min()) / (X_sample[:, i].max() - X_sample[:, i].min() + 1e-8)
     shap_values[:, i] = (pred_high - pred_low) * (feat_normalized - 0.5) * 2
 feature_values_norm = (X_sample - X_sample.min(axis=0)) / (X_sample.max(axis=0) - X_sample.min(axis=0) + 1e-8)
+
+# Orient each anonymous feature so that its name matches the direction of its SHAP values
+for i, effect in enumerate(feature_effects.values()):
+    if effect and np.sign(np.corrcoef(feature_values_norm[:, i], shap_values[:, i])[0, 1]) != effect:
+        feature_values_norm[:, i] = 1 - feature_values_norm[:, i]
 
 df = pd.DataFrame(
     {FEATURE: np.tile(feature_names, n_samples), SHAP: shap_values.ravel(), FEATURE_VALUE: feature_values_norm.ravel()}
