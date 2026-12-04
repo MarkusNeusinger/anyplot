@@ -1,7 +1,7 @@
 """ anyplot.ai
 drawdown-basic: Drawdown Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
@@ -30,7 +30,7 @@ MIN_RECOVERY_DEPTH = -5.0  # a new high is marked only after a drawdown deeper t
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
-PRICE = "Closing price (USD)"  # role: price
+PRICE = "ACME Corp closing price (USD)"  # role: price
 DRAWDOWN = "Drawdown (%)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("prices.csv")
@@ -71,7 +71,7 @@ max_dd_df = pd.DataFrame(
 )
 
 title_str = "drawdown-basic · python · altair · anyplot.ai"
-subtitle_str = f"Max Drawdown: {abs(max_dd_value):.1f}%  ·  Duration: {dd_duration_days}d  ·  Recovery: {recovery_str}"
+subtitle_str = f"ACME Corp (ACME) daily close  ·  Max Drawdown: {abs(max_dd_value):.1f}%  ·  Duration: {dd_duration_days}d  ·  Recovery: {recovery_str}"
 
 x_enc = alt.X(DATE.translate(ESCAPE), type="temporal", title=DATE, axis=alt.Axis(format="%b %Y"))
 y_enc = alt.Y(
@@ -82,7 +82,7 @@ y_enc = alt.Y(
 )
 
 area = alt.Chart(df).mark_area(opacity=0.45, color=DD_COLOR).encode(x=x_enc, y=y_enc)
-dd_line = alt.Chart(df).mark_line(color=DD_COLOR, strokeWidth=2).encode(x=x_enc, y=y_enc)
+dd_line = alt.Chart(df).mark_line(color=DD_COLOR, strokeWidth=2, strokeJoin="round").encode(x=x_enc, y=y_enc)
 zero_rule = (
     alt.Chart(pd.DataFrame({"zero": [0]}))
     .mark_rule(strokeDash=[5, 4], strokeWidth=1.5, color=INK_SOFT)
