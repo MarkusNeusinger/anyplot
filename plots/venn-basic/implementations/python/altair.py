@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -23,10 +23,10 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SET_A = "Machine Learning"  # role: set_labels
-SET_B = "Statistics"  # role: intersections
-SET_C = "Data Engineering"  # role: extra
-COUNT = "Elements"  # role: set_sizes
+SET_A = "Machine Learning"  # role: set_a
+SET_B = "Statistics"  # role: set_b
+SET_C = "Data Engineering"  # role: set_c
+COUNT = "Elements"  # role: size
 SET_COLUMNS = [SET_A, SET_B, SET_C]
 
 # Data: replace this block with your own table, for example df = pd.read_csv("regions.csv")
