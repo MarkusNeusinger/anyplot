@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: hive-basic
 created: '2025-12-24T22:18:37Z'
-updated: '2026-12-04T06:54:54Z'
+updated: '2026-12-04T07:01:54Z'
 generated_by: claude-sonnet
-workflow_run: 47284184350
+workflow_run: 47285189105
 issue: 1879
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hive-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Degree is counted from the edge list itself, so each node's distance from the
@@ -20,15 +20,13 @@ review:
   - Colored bold axis labels match their node group, so axis, nodes and legend read
     as one system in both themes
   - Legend title names the radial encoding ('Distance from center = degree (connections)')
+  - Legend circles reuse the node size, alpha and page-colored outline, so the key
+    matches the marks in both themes
   - sns.lineplot with units= and estimator=None draws every Bezier edge from one tidy
     frame
   - Per-group degree scaling via groupby().transform keeps positions rule-based and
     reproducible
   weaknesses:
-  - 'VQ-03 (both): the legend shows square mpatches.Patch swatches while the nodes
-    are circles with a page-colored outline → circular marker handles (Line2D with
-    marker=''o'', the node size and the same edgecolor). Likely cause: legend_handles
-    built from mpatches.Patch.'
   - 'Suggestion: the edge list gives each group only 2-4 distinct degrees, so 30 nodes
     stack onto 9 visible positions; a network with more varied degrees would spread
     nodes along the axes.'
@@ -38,7 +36,7 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square
-      Chrome: bold dark title 'hive-basic · python · seaborn · anyplot.ai' at top (~65% width); axis labels CORE (top), UTILITY (lower left), INTERFACE (lower right) in bold caps in their group colors; legend at bottom center on #FFFDF6 with dark text, title 'Distance from center = degree (connections)', square color swatches. All readable.
+      Chrome: bold dark title 'hive-basic · python · seaborn · anyplot.ai' at top (~65% width); axis labels CORE (top), UTILITY (lower left), INTERFACE (lower right) in bold caps in their group colors; legend at bottom center on #FFFDF6 with dark text, title 'Distance from center = degree (connections)', circular legend markers matching the nodes (same size, alpha, page-colored outline). All readable.
       Data: three faint grey spokes at 120°; core nodes #009E73 at 4 positions, utility #C475FD at 2, interface #4467A3 at 3 (tied degrees stack 30 nodes onto 9 visible dots), page-colored outlines; 29 thin grey translucent quadratic Bezier edges bending toward the center.
       Legibility verdict: PASS
 
@@ -49,7 +47,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,16 +62,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; nodes stacking at tied degrees is covered by
-          the spec's crowding permission (C5)
+        comment: No text collisions; nodes sharing a degree stack, which the spec's
+          crowding permission (C5) covers
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Nodes s=130 with page-colored outline and edges 0.9 lw at alpha 0.25
-          suit the density, but the legend shows square Patch swatches for circular
-          node marks (defect line)
+        passed: true
+        comment: Legend uses circle markers (Line2D marker='o', node size, page-colored
+          outline) matching the nodes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -109,9 +106,9 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Axis labels in bold caps colored by their group tie axis, nodes and
-          legend together
+          legend into one system
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -177,7 +174,8 @@ review:
         max: 4
         passed: true
         comment: Degree counted from the edge list (value_counts of source+target);
-          checked M0=4 at top of core, M10/M11=3 outer utility, M20=3 outer interface
+          checked M0=4 at the top of core, M10/M11=3 outermost utility, M20=3 outermost
+          interface
     code_quality:
       score: 10
       max: 10
@@ -220,7 +218,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: sns.lineplot with units= and estimator=None draws all edges from
           one tidy frame; scatterplot hue/hue_order/palette
       - id: LM-02
@@ -233,17 +231,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T06:51:46Z'
+  rendered_at: '2026-12-04T06:58:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
   - custom-legend
+  - bezier-curves
+  - annotations
+  - layer-composition
   patterns:
-  - data-generation
+  - explicit-figure
   - iteration-over-groups
   dataprep:
-  - network-degree
+  - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
