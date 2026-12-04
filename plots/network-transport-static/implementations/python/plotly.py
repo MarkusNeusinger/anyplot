@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -95,6 +95,8 @@ LABEL_AT = {  # fraction along the edge for labels that would collide at the mid
     ("Central Station", "North Park"): 0.35,
     ("North Park", "Downtown"): 0.62,
     ("Downtown", "Airport"): 0.6,
+    ("Downtown", "Tech Campus"): 0.4,
+    ("North Park", "West Gate"): 0.38,
 }
 LABEL_PX = 15  # route label distance from its edge
 
@@ -168,7 +170,7 @@ for _, r in df.iterrows():
         y=my / sy,
         text=f"<b>{r[ROUTE_ID]}</b><br>{r[DEPARTURE]}→{r[ARRIVAL]}",
         showarrow=False,
-        font=dict(size=9, color=INK),
+        font=dict(size=10, color=INK),
         bgcolor=ELEVATED_BG,
         bordercolor=color,
         borderwidth=0.6,
