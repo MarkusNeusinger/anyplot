@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-heart-rate-zones: Time in Heart Rate Zones Bar Chart
-Library: matplotlib 3.11.0 | Python 3.13.13
-Quality: pending | Created: 2026-06-14
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
