@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 andrews-curves: Andrews Curves for Multivariate Data
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: pending | Updated: 2026-05-15
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
