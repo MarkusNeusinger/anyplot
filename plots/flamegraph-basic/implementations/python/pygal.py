@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: pending | Updated: 2026-06-08
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
