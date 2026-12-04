@@ -38,12 +38,9 @@ SEQ_MARKS = (
 
 # Columns: set these to your table's column names
 ELEMENT = "Gene"  # role: element
-SETS = "Experiments"  # role: set_
-
-SET_SEP = "; "  # separates the sets of one element in its cell
+SETS = ["RNA-seq", "ATAC-seq", "ChIP-seq", "Proteomics", "Methylation"]  # role: set_
 
 # Data: replace this block with your own table, one row per element with the list of sets it belongs to
-experiments = ["RNA-seq", "ATAC-seq", "ChIP-seq", "Proteomics", "Methylation"]
 unique_sizes = [220, 180, 160, 140, 120]
 shared_groups = [
     ([0, 1], 60),
@@ -63,10 +60,8 @@ shared_groups = [
 memberships = [[i] for i, size in enumerate(unique_sizes) for _ in range(size)]
 memberships += [members for members, count in shared_groups for _ in range(count)]
 df = pd.DataFrame(
-    {
-        ELEMENT: [f"g{i}" for i in range(len(memberships))],
-        SETS: [SET_SEP.join(experiments[i] for i in members) for members in memberships],
-    }
+    {ELEMENT: [f"g{i}" for i in range(len(memberships))]}
+    | {name: [i in members for members in memberships] for i, name in enumerate(SETS)}
 )
 
 # Plot: reads only df and the constants above
@@ -77,27 +72,25 @@ SET_SIZE = "Set Size (genes)"
 DEGREE = "Degree"
 ROW = "Row"
 
-membership = df.dropna(subset=[SETS]).copy()
-membership[SETS] = membership[SETS].str.split(SET_SEP)
-exploded = membership.explode(SETS)
-set_order = exploded[SETS].drop_duplicates().tolist()
+SET_NAME = "Set"
+set_order = list(SETS)
 n_sets = len(set_order)
-set_sizes = exploded.groupby(SETS)[ELEMENT].nunique().reindex(set_order)
-set_df = pd.DataFrame({SETS: set_order, SET_SIZE: set_sizes.to_numpy(), ROW: range(n_sets)})
+set_df = pd.DataFrame({SET_NAME: set_order, SET_SIZE: df[set_order].sum().to_numpy(), ROW: range(n_sets)})
 
-combo_counts = membership.copy()
-combo_counts[SETS] = combo_counts[SETS].map(tuple)
-combo_counts = combo_counts.groupby(SETS, sort=False)[ELEMENT].nunique().rename(SIZE).reset_index()
+membership = df[[ELEMENT]].copy()
+membership[SET_NAME] = [tuple(s for s in set_order if row[s]) for _, row in df[set_order].fillna(False).iterrows()]
+membership = membership[membership[SET_NAME].map(len) > 0]
+combo_counts = membership.groupby(SET_NAME, sort=False)[ELEMENT].nunique().rename(SIZE).reset_index()
 combo_counts = combo_counts.sort_values(SIZE, ascending=False, kind="stable").reset_index(drop=True)
 combo_counts[INTERSECTION] = combo_counts.index
-combo_counts[DEGREE] = combo_counts[SETS].map(len)
-combo_counts["Label"] = combo_counts[SETS].map(lambda members: " ∩ ".join(members))
+combo_counts[DEGREE] = combo_counts[SET_NAME].map(len)
+combo_counts["Label"] = combo_counts[SET_NAME].map(lambda members: " ∩ ".join(members))
 n_cols = len(combo_counts)
 
 row_of = dict(zip(set_order, range(n_sets), strict=True))
 dots = pd.DataFrame(
     [
-        {INTERSECTION: r[INTERSECTION], ROW: row_of[s], SETS: s, DEGREE: r[DEGREE], "Member": s in r[SETS]}
+        {INTERSECTION: r[INTERSECTION], ROW: row_of[s], SET_NAME: s, DEGREE: r[DEGREE], "Member": s in r[SET_NAME]}
         for _, r in combo_counts.iterrows()
         for s in set_order
     ]
@@ -106,8 +99,8 @@ links = pd.DataFrame(
     [
         {
             INTERSECTION: r[INTERSECTION],
-            "Top": min(row_of[s] for s in r[SETS]),
-            "Bottom": max(row_of[s] for s in r[SETS]),
+            "Top": min(row_of[s] for s in r[SET_NAME]),
+            "Bottom": max(row_of[s] for s in r[SET_NAME]),
         }
         for _, r in combo_counts.iterrows()
         if r[DEGREE] > 1
@@ -198,7 +191,7 @@ inactive = (
 active = (
     dots_chart.transform_filter("datum.Member")
     .mark_circle(size=190, opacity=1)
-    .encode(x=x_col, y=row_y, color=degree_color, tooltip=[alt.Tooltip(f"{SETS}:N", title="Set")])
+    .encode(x=x_col, y=row_y, color=degree_color, tooltip=[alt.Tooltip(f"{SET_NAME}:N", title="Set")])
 )
 connectors = (
     alt.Chart(links)
@@ -220,13 +213,16 @@ set_bars = (
             scale=alt.Scale(reverse=True),
             axis=alt.Axis(tickCount=3, **axis_style),
         ),
-        tooltip=[alt.Tooltip(f"{SETS}:N", title="Set"), alt.Tooltip(f"{SET_SIZE.translate(ESCAPE)}:Q", title=SET_SIZE)],
+        tooltip=[
+            alt.Tooltip(f"{SET_NAME}:N", title="Set"),
+            alt.Tooltip(f"{SET_SIZE.translate(ESCAPE)}:Q", title=SET_SIZE),
+        ],
     )
 )
 set_names = (
     alt.Chart(set_df)
     .mark_text(align="left", dx=8, fontSize=11, color=INK_SOFT)
-    .encode(y=alt.Y(f"{ROW}:Q", scale=row_scale), x=alt.X(datum=0), text=f"{SETS}:N")
+    .encode(y=alt.Y(f"{ROW}:Q", scale=row_scale), x=alt.X(datum=0), text=f"{SET_NAME}:N")
 )
 set_panel = alt.layer(set_bars, set_names).properties(width=SET_W, height=MATRIX_H)
 
