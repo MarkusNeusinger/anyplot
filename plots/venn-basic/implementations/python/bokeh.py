@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -94,7 +94,7 @@ radii = np.array(radii)
 # Region label anchors: the point of each region farthest from any circle outline
 pad = 0.3 * radii.max()
 x_lo, x_hi = (centers[:, 0] - radii).min() - pad, (centers[:, 0] + radii).max() + pad
-y_lo, y_hi = (centers[:, 1] - radii).min() - pad, (centers[:, 1] + radii).max() + 1.6 * pad
+y_lo, y_hi = (centers[:, 1] - radii).min() - 0.3 * pad, (centers[:, 1] + radii).max() + 1.6 * pad
 gx, gy = np.meshgrid(np.linspace(x_lo, x_hi, 900), np.linspace(y_lo, y_hi, 900))
 dist = np.stack([np.hypot(gx - c[0], gy - c[1]) for c in centers])
 inside = dist < radii[:, None, None]
