@@ -2,134 +2,122 @@ library: bokeh
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:27:08Z'
-updated: '2026-06-08T20:52:34Z'
-generated_by: claude-opus
-workflow_run: 27164840702
+updated: '2026-12-04T15:00:01Z'
+generated_by: claude-sonnet
+workflow_run: 47358407585
 issue: 4665
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/bokeh/plot-dark.html
-quality_score: 75
+quality_score: 86
 review:
   strengths:
-  - Single vectorised p.rect glyph over a ColumnDataSource draws all frames with widths
-    proportional to samples
-  - Most frames that fit carry their function name, so the stack can be read without
-    hovering
-  - HoverTool with follow_mouse shows function, samples, CPU % and full call stack
-    in the HTML
-  - Depth-parity alpha banding separates adjacent rows quietly
+  - Single vectorised p.rect over a ColumnDataSource draws all 55 frames with widths
+    proportional to samples, callees within their callers
+  - Warm three-hue scheme by code area (amber root and logging, ochre request handling,
+    matte red GC) meets the spec's flame aesthetic in both themes
+  - Label ink chosen per fill (light on red, dark on amber/ochre) keeps every in-bar
+    name readable in both renders
+  - A text-width check picks the largest of 26/22/20 pt that fits, so no label spills
+    past its bar
+  - HoverTool with follow_mouse surfaces function, samples, CPU % and the full call
+    stack in the HTML
   weaknesses:
-  - 'VQ-02, SC-02 (both): the verify_signature label runs past its bar and collides
-    with base64_decode → keep each label inside its own bar (skip or shorten when
-    the text is wider than the frame). Likely cause: the fixed `r["width"] <= 5` threshold
-    in the label loop (line 208) without a text-width check.'
-  - 'SC-02 (both): log_metrics is drawn in lavender #C475FD and the root main in green
-    #009E73, outside the warm yellows/oranges/reds the spec asks for → warm Imprint
-    hues (ochre, amber, red). Likely cause: BRANCH_COLOR (lines 28–33).'
-  - 'VQ-01 (dark): in-bar labels are light ink #F0EFE8 on ochre #BD8233 and lavender
-    fills, low contrast and faint at 14–18 pt → choose label color by fill (dark ink
-    on ochre/amber). Likely cause: text_color=INK for every label (line 225).'
-  - 'VQ-01 (both): in-bar labels at 14 pt and 18 pt read small beside the 34 pt tick
-    reference → at least 20–22 pt for the smallest tier (+6 to +8 pt). Likely cause:
-    the 22/18/14 pt ladder (lines 210–215).'
-  - 'CQ-04 (code): lines 270–277 re-open the saved PNG with a late PIL import and
-    pad it, a pass that CDP''s setDeviceMetricsOverride already makes redundant, and
-    line 118 says sibling order is alphabetical while line 145 sorts reverse=True
-    → remove the PIL block and correct the comment. Likely cause: leftovers from an
-    earlier canvas fix.'
   - 'Suggestion: a bokeh LabelSet on a filtered ColumnDataSource would replace the
     per-frame Label loop.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes, no grid.
+      Background: warm off-white #FAF8F1, no axes, no grid, no frame.
       Chrome: bold near-black title "flamegraph-basic · python · bokeh · anyplot.ai" centred at the top, readable.
-      Data: bottom-up flame graph over 7 depth rows. Root main (100.0%) in brand green #009E73; handle_request tower in ochre #BD8233 with alternating alpha per depth; gc_collect tower in matte red #AE3030 at the right; log_metrics tower in lavender #C475FD at the left. Hairline page-colored separators. Most frames that fit carry a dark-ink name at 14/18/22 pt (process_query (40.0%), execute (24.0%), btree_search, decode_row, tokenize, optimize, load_user, sweep_phase, trace_refs…); verify_signature runs past its bar into base64_decode.
-      Legibility verdict: PASS (labels small; one label spill)
+      Data: bottom-up flame graph over 7 depth rows. Root main (100.0%) and the narrow log_metrics tower at the left in amber #DDCC77; handle_request tower (85.0%) in ochre #BD8233; gc_collect tower at the right in matte red #AE3030; odd depths at alpha 0.9 for a faint banding. Page-colored hairline separators between siblings. Names in dark ink at 20–26 pt on amber/ochre (process_query (40.0%), execute (24.0%), fetch_rows (15.0%), verify_token (14.0%), parse_sql, optimize, read_line, load_user, deserialize…) and light ink on red (gc_collect (10.0%), mark_phase). Narrow frames are unlabeled; no label leaves its bar.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with a faint plot frame.
-      Chrome: light title, readable; no dark-on-dark text.
-      Data: same layout and same categorical fills as light. In-bar labels switch to light ink #F0EFE8, which sits on the ochre and lavender fills at low contrast and reads faint at 14–18 pt; the same verify_signature / base64_decode collision.
-      Legibility verdict: PASS (faint light-on-ochre labels; one label spill)
+      Background: warm near-black #1A1A17, no frame.
+      Chrome: light title #F0EFE8, readable; no dark-on-dark text.
+      Data: same layout and the same amber/ochre/red fills as light (the alpha-0.9 rows read slightly deeper over the dark page). In-bar labels keep their fill-based ink: dark on amber/ochre, light on red, all readable; separators show as dark hairlines.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly, but in-bar labels at 14/18/22 pt read small
-          beside the 34 pt reference, and in the dark render light ink on ochre is
-          faint (defect lines)
+        passed: true
+        comment: Title 50 pt; in-bar labels 20/22/26 pt, dark ink on amber/ochre and
+          light ink on matte red, readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: verify_signature label collides with base64_decode (defect line)
+        passed: true
+        comment: Text-width check keeps every label inside its own bar; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All frames visible; separators and depth banding keep them apart
+        comment: All 55 frames visible; page-colored 1.5 px separators keep siblings
+          apart
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Branch hues differ in luminance and hue
+        comment: Amber, ochre and red differ in lightness as well as hue; labels carry
+          names
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Stack fills the canvas under the title
+        comment: Stack fills the canvas under the title; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes hidden, allowed by the spec'
+        comment: 'N/A: axes hidden, the flame-graph convention the spec allows'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions only, identical across themes, correct backgrounds
+        comment: Imprint ochre and matte red plus the amber anchor for the spec's
+          flame yellows (semantic fit); correct backgrounds, same fills in both themes
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline; the lavender branch breaks the warm harmony
+        passed: false
+        comment: Coherent three-hue warm scheme by code area, fill-aware label ink,
+          a 26/22/20 pt label ladder
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Depth-parity alpha banding gives adjacent rows a quiet separation
-          cue
+        passed: false
+        comment: Labels sized to fit their bar by a text-width estimate; page-colored
+          separators and depth-parity alpha banding
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Inline percentages on wide frames make the process_query → fetch_rows
-          weight readable; branch hues separate code areas
+        passed: false
+        comment: Percentages on the wide frames make the process_query → execute →
+          fetch_rows weight readable at a glance
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,26 +125,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Bottom-up flame graph; no visible addition in the renders
+        comment: Bottom-up flame graph, single profile, no excluded additions
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3: lavender branch and green root outside the warm palette; C4:
-          a label spills past its bar (defect lines)'
+        passed: true
+        comment: 'C1 depth rows with callees on callers, C2 proportional adjacent
+          widths, C3 warm palette, C4 names inside bars that fit, C5 single profile:
+          all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Widths proportional, callees within callers
+        comment: Widths proportional to samples; every callee within its caller
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; no legend needed
+        comment: Correct title; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -166,22 +155,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 55 frames, 7 depths, varied widths and tower heights
+        comment: 55 stacks, 7 depths, wide and narrow frames, ragged tower tops
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Web-server CPU profile
+        comment: 'Simulated CPU profile of a web server: request handling, SQL, auth,
+          GC, logging'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: children never exceed their parent; 40.0 % / 85.0 % labels
-          match the counts'
+        comment: 'Checked: children never exceed their parent (handle_request 8200
+          of 8500, process_query 3900 of 4000, main 9900 of 10000); 85.0 % / 40.0
+          % / 24.0 % labels match the counts'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -189,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level code, no functions
+        comment: Top-level Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,17 +195,16 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Trailing PIL re-pad pass and a contradicting order comment (defect
-          line)
+        passed: true
+        comment: No dead code; the earlier PIL re-pad pass is gone
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html + .png
+        comment: plot-{THEME}.html + plot-{THEME}.png via CDP-sized headless Chrome
     library_mastery:
       score: 5
       max: 10
@@ -223,40 +213,32 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: ColumnDataSource with one vectorised p.rect; labels one Label per
-          frame
+        passed: false
+        comment: ColumnDataSource with one vectorised p.rect; labels still one Label
+          per frame
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: HoverTool with follow_mouse and full call stack; per-glyph data-driven
-          fill_alpha
+        passed: false
+        comment: HoverTool with follow_mouse showing function, samples, CPU % and
+          full stack; data-driven per-glyph fill_alpha
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 15569
-    code: regression
-    note: '#15569 was kept because the review found it worse than the live version
-      here: Fewer frames carry their names: optimize, tokenize, format_result, serialize_json,
-      load_user, check_expiry, decode_utf8, btree_search, decode_row, compare_values,
-      sweep_phase, trace_refs and log_metri. Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-04T14:56:01Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
-  - hover-tooltips
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - columndatasource
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - hierarchical-data
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
