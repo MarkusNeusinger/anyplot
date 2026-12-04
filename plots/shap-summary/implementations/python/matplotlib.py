@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -26,7 +26,8 @@ TOP_N = 10  # show only the most important features
 JITTER = 0.15  # vertical jitter inside a row (layout only)
 # Diverging feature-value scale: Imprint blue (low) to Imprint red (high); the neutral
 # midpoint is a mid grey so mid-scale dots stay visible on both page backgrounds
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", ["#4467A3", "#9C9A90", "#AE3030"])
+MID_MARKS = "#6B6A63" if THEME == "light" else "#686762"
+imprint_div = LinearSegmentedColormap.from_list("imprint_div", ["#4467A3", MID_MARKS, "#AE3030"])
 
 # Columns: set these to your table's column names
 FEATURE = "Feature"  # role: feature_names
@@ -53,9 +54,12 @@ feature_names = [
 ]
 feature_values = np.random.rand(n_samples, len(feature_names))
 importance_scale = np.array([2.5, 1.8, 1.5, 1.4, 1.2, 1.0, 0.9, 0.8, 0.7, 0.5, 0.4, 0.3])
+# Direction of each feature's effect on price: Age of House, Distance to City and Crime Rate Index
+# lower the price when high
+effect_sign = np.array([1, 1, -1, -1, 1, 1, 1, 1, -1, 1, -1, 1])
 shap_values = np.zeros((n_samples, len(feature_names)))
 for i in range(len(feature_names)):
-    base_shap = (feature_values[:, i] - 0.5) * importance_scale[i]
+    base_shap = effect_sign[i] * (feature_values[:, i] - 0.5) * importance_scale[i]
     noise = np.random.randn(n_samples) * importance_scale[i] * 0.3
     shap_values[:, i] = base_shap + noise
 df = pd.DataFrame(
