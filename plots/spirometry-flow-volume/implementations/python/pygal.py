@@ -1,14 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 80/100 | Updated: 2026-06-17
 """
 
 import os
-import xml.etree.ElementTree as ET
 
-import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -28,54 +27,76 @@ BRAND = "#009E73"  # Imprint position 1 — ALWAYS first series
 PREDICTED = INK_MUTED  # theme-adaptive muted — the normal reference loop
 PEF_RED = "#AE3030"  # Imprint position 5 — emphasis on the key clinical point
 
-# Data - Spirometry flow-volume loop for a healthy adult male
+# Constants
+EXP_PEAK_SHARE = 0.15  # the expiratory flow peaks this share of the way through the forced vital capacity
+
+# Columns: set these to your table's column names
+VOLUME = "Volume (L)"  # role: volume
+FLOW_EXP = "Flow (L/s)"  # role: flow_expiratory
+FLOW_INSP = "Inspiratory flow (L/s)"  # role: flow_inspiratory
+VOLUME_PRED = "Predicted volume (L)"  # role: volume_predicted
+FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"  # role: flow_predicted_expiratory
+FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_inspiratory
+FEV1 = "FEV1 (L)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("spirometry.csv")
+# One row per volume step: the expiratory flow and the inspiratory flow at that volume, measured and predicted
 np.random.seed(42)
+n = 150
+fvc_meas, pef_meas, insp_meas = (
+    4.8,
+    9.5,
+    6.0,
+)  # measured vital capacity (L), peak flow (L/s), peak inspiratory flow (L/s)
+fvc_pred, pef_pred, insp_pred = 5.2, 10.5, 6.5  # predicted normal values
 
-fvc = 4.8  # Forced Vital Capacity (L)
-pef = 9.5  # Peak Expiratory Flow (L/s)
-fev1 = 3.8  # Forced Expiratory Volume in 1 second (L)
 
-# Measured expiratory limb: sharp rise to PEF then roughly linear decline
-n_exp = 150
-volume_exp = np.linspace(0, fvc, n_exp)
-pef_volume = 0.15 * fvc
-rise = volume_exp <= pef_volume
-flow_exp = np.where(
-    rise,
-    pef * np.divide(volume_exp, pef_volume, where=rise, out=np.zeros_like(volume_exp)) ** 0.6,
-    pef * np.clip(1 - (volume_exp - pef_volume) / (fvc - pef_volume), 0, None) ** 1.3,
+def exp_flow(vol, fvc, pef):
+    """Expiratory flow: sharp rise to PEF, then a roughly linear decline to zero at FVC."""
+    pef_vol = EXP_PEAK_SHARE * fvc
+    rise = vol <= pef_vol
+    return np.where(
+        rise,
+        pef * np.divide(vol, pef_vol, where=rise, out=np.zeros_like(vol)) ** 0.6,
+        pef * np.clip(1 - (vol - pef_vol) / (fvc - pef_vol), 0, None) ** 1.3,
+    )
+
+
+vol_meas = np.linspace(0, fvc_meas, n)
+vol_pred = np.linspace(0, fvc_pred, n)
+flow_meas_exp = np.clip(exp_flow(vol_meas, fvc_meas, pef_meas) + np.random.normal(0, 0.05, n), 0, None)
+flow_meas_insp = -insp_meas * np.sin(np.pi * (1 - vol_meas / fvc_meas)) ** 0.8 + np.random.normal(0, 0.04, n)
+flow_meas_exp[[0, -1]] = 0
+flow_meas_insp[[0, -1]] = 0
+df = pd.DataFrame(
+    {
+        VOLUME: vol_meas,
+        FLOW_EXP: flow_meas_exp,
+        FLOW_INSP: flow_meas_insp,
+        VOLUME_PRED: vol_pred,
+        FLOW_PRED_EXP: exp_flow(vol_pred, fvc_pred, pef_pred),
+        FLOW_PRED_INSP: -insp_pred * np.sin(np.pi * (1 - vol_pred / fvc_pred)) ** 0.8,
+        FEV1: 3.8,  # FEV1 of the measured test (L)
+    }
 )
-flow_exp += np.random.normal(0, 0.05, n_exp)
-flow_exp = np.clip(flow_exp, 0, None)
-flow_exp[0] = 0
-flow_exp[-1] = 0
+df.loc[[0, n - 1], [FLOW_PRED_EXP, FLOW_PRED_INSP]] = 0
 
-# Measured inspiratory limb: symmetric U-shaped curve (negative flow)
-n_insp = 150
-volume_insp = np.linspace(fvc, 0, n_insp)
-flow_insp = -6.0 * np.sin(np.pi * np.linspace(0, 1, n_insp)) ** 0.8
-flow_insp += np.random.normal(0, 0.04, n_insp)
-flow_insp[0] = 0
-flow_insp[-1] = 0
+# Plot
+fvc = df[VOLUME].max()
+fev1 = df[FEV1].max()
+peak = df.loc[df[FLOW_EXP].idxmax()]
+pef = peak[FLOW_EXP]
+x_max = max(df[VOLUME].max(), df[VOLUME_PRED].max())
+y_top = max(df[FLOW_EXP].max(), df[FLOW_PRED_EXP].max())
+y_low = min(df[FLOW_INSP].min(), df[FLOW_PRED_INSP].min())
 
-# Predicted normal loop (slightly higher capacity), drawn dashed for comparison
-fvc_pred = 5.2
-pef_pred = 10.5
-volume_pred_exp = np.linspace(0, fvc_pred, 100)
-pef_vol_pred = 0.15 * fvc_pred
-rise_pred = volume_pred_exp <= pef_vol_pred
-flow_pred_exp = np.where(
-    rise_pred,
-    pef_pred * np.divide(volume_pred_exp, pef_vol_pred, where=rise_pred, out=np.zeros_like(volume_pred_exp)) ** 0.6,
-    pef_pred * np.clip(1 - (volume_pred_exp - pef_vol_pred) / (fvc_pred - pef_vol_pred), 0, None) ** 1.3,
-)
-flow_pred_exp[0] = 0
-flow_pred_exp[-1] = 0
 
-volume_pred_insp = np.linspace(fvc_pred, 0, 100)
-flow_pred_insp = -6.5 * np.sin(np.pi * np.linspace(0, 1, 100)) ** 0.8
-flow_pred_insp[0] = 0
-flow_pred_insp[-1] = 0
+def loop(volume, expiratory, inspiratory):
+    """One closed loop: out along the expiratory limb, back along the inspiratory limb."""
+    return list(
+        zip(volume.tolist() + volume.tolist()[::-1], expiratory.tolist() + inspiratory.tolist()[::-1], strict=True)
+    )
+
 
 # Style - theme-adaptive Imprint chrome on the warm-cream / warm-black surface
 custom_style = Style(
@@ -84,14 +105,17 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(BRAND, BRAND, PREDICTED, PREDICTED, PEF_RED),
+    colors=(BRAND, PREDICTED, PEF_RED),
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=36,
+    value_font_size=46,
+    value_label_font_size=46,
+    value_colors=(INK, INK, PEF_RED),
     tooltip_font_size=36,
+    stroke_width=6,
     opacity=1.0,
     opacity_hover=1.0,
     stroke_opacity=1.0,
@@ -105,10 +129,11 @@ chart = pygal.XY(
     width=3200,
     height=1800,
     title="spirometry-flow-volume · python · pygal · anyplot.ai",
-    x_title="Volume (L)",
-    y_title="Flow (L/s)",
+    x_title=VOLUME,
+    y_title=FLOW_EXP,
     style=custom_style,
     show_dots=False,
+    print_labels=True,
     show_y_guides=True,
     show_x_guides=False,
     show_legend=True,
@@ -120,137 +145,41 @@ chart = pygal.XY(
     margin_bottom=40,
     margin_left=70,
     margin_right=60,
-    xrange=(-0.2, 5.6),
-    range=(-7.5, 10.5),
-    x_labels=[0, 1, 2, 3, 4, 5],
-    x_labels_major=[0, 1, 2, 3, 4, 5],
-    y_labels=[-5, 0, 5, 10],
-    show_x_labels=True,
-    show_y_labels=True,
-    show_minor_x_labels=False,
-    show_minor_y_labels=False,
+    xrange=(-0.05 * x_max, x_max * 1.08),
+    range=(y_low - 0.1 * y_top, y_top * 1.3),
     truncate_legend=-1,
     explicit_size=True,
 )
 
-# Measured loop (solid, thick); predicted loop (dashed via SVG post-processing)
+# Measured loop solid and thick; predicted loop dashed and thinner. The legend carries the clinical values.
 chart.add(
-    "Measured (Expiratory)",
-    [(float(v), float(f)) for v, f in zip(volume_exp, flow_exp, strict=True)],
-    stroke_style={"width": 5},
+    f"Measured: FVC {fvc:.1f} L, FEV₁ {fev1:.1f} L ({fev1 / fvc * 100:.0f}% FVC)",
+    loop(df[VOLUME], df[FLOW_EXP], df[FLOW_INSP]),
+    stroke_style={"width": 7},
 )
 chart.add(
-    "Measured (Inspiratory)",
-    [(float(v), float(f)) for v, f in zip(volume_insp, flow_insp, strict=True)],
-    stroke_style={"width": 5},
+    "Predicted normal",
+    loop(df[VOLUME_PRED], df[FLOW_PRED_EXP], df[FLOW_PRED_INSP]),
+    stroke_style={"width": 5, "dasharray": "22,14"},
 )
+
+# PEF marker on the highest measured point; its printed label hangs from a second, hidden anchor point above both loops
 chart.add(
-    "Predicted Normal (Expiratory)",
-    [(float(v), float(f)) for v, f in zip(volume_pred_exp, flow_pred_exp, strict=True)],
-    stroke_style={"width": 4},
+    f"PEF = {pef:.1f} L/s",
+    [
+        (float(peak[VOLUME]), float(pef)),
+        {
+            "value": (float(peak[VOLUME]) - 0.02 * x_max, y_top * 1.12),
+            "label": f"PEF = {pef:.1f} L/s",
+            "color": "transparent",
+        },
+    ],
+    stroke=False,
+    show_dots=True,
+    dots_size=16,
 )
-chart.add(
-    "Predicted Normal (Inspiratory)",
-    [(float(v), float(f)) for v, f in zip(volume_pred_insp, flow_pred_insp, strict=True)],
-    stroke_style={"width": 4},
-)
-
-# PEF marker
-pef_idx = int(np.argmax(flow_exp))
-chart.add("PEF", [(float(volume_exp[pef_idx]), float(flow_exp[pef_idx]))], stroke=False, show_dots=True, dots_size=16)
-
-# Render to interactive SVG, then post-process for dashed lines + annotations
-svg_bytes = chart.render()
-SVG_NS = "http://www.w3.org/2000/svg"
-ET.register_namespace("", SVG_NS)
-ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
-root = ET.fromstring(svg_bytes)
-ns = f"{{{SVG_NS}}}"
-
-# Make the predicted (reference) loop dashed for distinct styling
-for g in root.iter(f"{ns}g"):
-    cls = g.get("class", "")
-    if "serie-2" in cls or "serie-3" in cls:
-        for path in g.iter(f"{ns}path"):
-            path.set("stroke-dasharray", "20,12")
-
-# Highlight the PEF point and add its label
-parent_of = {child: parent for parent in root.iter() for child in parent}
-for g in root.iter(f"{ns}g"):
-    if "serie-4" not in g.get("class", ""):
-        continue
-    for circle in g.iter(f"{ns}circle"):
-        if float(circle.get("r", "0")) <= 3:
-            continue
-        cx, cy = float(circle.get("cx", "0")), float(circle.get("cy", "0"))
-        circle.set("fill", PEF_RED)
-        circle.set("r", "15")
-        circle.set("stroke", PAGE_BG)
-        circle.set("stroke-width", "4")
-        parent = parent_of.get(circle)
-        if parent is not None:
-            label = ET.SubElement(parent, f"{ns}text")
-            label.set("x", f"{cx + 26:.0f}")
-            label.set("y", f"{cy - 22:.0f}")
-            label.set("font-size", "42")
-            label.set("font-family", "DejaVu Sans, Helvetica, Arial, sans-serif")
-            label.set("fill", PEF_RED)
-            label.set("font-weight", "bold")
-            label.text = f"PEF = {pef:.1f} L/s"
-        break
-
-# Clinical values callout box (upper-right, where the loop leaves the canvas open)
-box_x, box_y, box_w, box_h = 2500, 270, 600, 290
-box = ET.SubElement(root, f"{ns}rect")
-box.set("x", f"{box_x}")
-box.set("y", f"{box_y}")
-box.set("width", f"{box_w}")
-box.set("height", f"{box_h}")
-box.set("rx", "14")
-box.set("fill", ELEVATED_BG)
-box.set("stroke", GRID)
-box.set("stroke-width", "2")
-
-accent = ET.SubElement(root, f"{ns}rect")
-accent.set("x", f"{box_x}")
-accent.set("y", f"{box_y}")
-accent.set("width", f"{box_w}")
-accent.set("height", "9")
-accent.set("rx", "4")
-accent.set("fill", BRAND)
-
-clinical_lines = [
-    ("Clinical Values", INK, "bold", 42),
-    (f"FEV₁: {fev1:.1f} L  ({fev1 / fvc * 100:.0f}% FVC)", INK_SOFT, "normal", 38),
-    (f"FVC:  {fvc:.1f} L", INK_SOFT, "normal", 38),
-    (f"PEF:  {pef:.1f} L/s", PEF_RED, "bold", 38),
-]
-for i, (txt, color, weight, size) in enumerate(clinical_lines):
-    el = ET.SubElement(root, f"{ns}text")
-    el.set("x", f"{box_x + 32}")
-    el.set("y", f"{box_y + 70 + i * 56}")
-    el.set("font-size", f"{size}")
-    el.set("font-family", "DejaVu Sans, Helvetica, Arial, sans-serif")
-    el.set("fill", color)
-    el.set("font-weight", weight)
-    el.text = txt
-
-# Zero-flow reference line for clinical context
-plot_area = root.find(f".//{ns}g[@class='plot overlay']")
-if plot_area is not None:
-    zero_line = ET.SubElement(plot_area, f"{ns}line")
-    zero_line.set("x1", "0")
-    zero_line.set("y1", "0")
-    zero_line.set("x2", "3200")
-    zero_line.set("y2", "0")
-    zero_line.set("stroke", INK_MUTED)
-    zero_line.set("stroke-width", "1.5")
-    zero_line.set("stroke-dasharray", "10,8")
 
 # Save - interactive HTML (SVG with tooltips) + PNG
-final_svg = ET.tostring(root, encoding="unicode")
-with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
-    f.write(final_svg)
-cairosvg.svg2png(
-    bytestring=final_svg.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=3200, output_height=1800
-)
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
+chart.render_to_png(f"plot-{THEME}.png")
