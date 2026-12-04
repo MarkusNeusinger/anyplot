@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -48,8 +48,8 @@ EVENT_STYLE = {
 # Columns: set these to your table's column names
 PATIENT = "Patient"  # role: patient_id
 DURATION = "Time on Study (Weeks)"  # role: duration
-EVENT_TIME = "Event time (Weeks)"  # role: events
-EVENT_TYPE = "Event type"  # role: extra
+EVENT_TIME = "Event time (Weeks)"  # role: event_time
+EVENT_TYPE = "Event type"  # role: event_type
 GROUP = "Treatment arm"  # role: group
 ONGOING = "Ongoing"  # role: extra
 
@@ -178,16 +178,15 @@ p.add_tools(
 ongoing_rows = patients_df[patients_df[ONGOING]]
 ongoing_r = None
 if not ongoing_rows.empty:
-    ongoing_r = p.wedge(
+    ongoing_r = p.scatter(
         x="arrow_x",
         y=PATIENT,
         source=ColumnDataSource(
             {"arrow_x": list(ongoing_rows[DURATION] + longest * 0.03), PATIENT: list(ongoing_rows[PATIENT])}
         ),
-        radius=30,
-        radius_units="screen",
-        start_angle=np.pi - 0.55,  # apex on the right, opening to the left: a right-pointing arrowhead
-        end_angle=np.pi + 0.55,
+        marker="triangle",
+        angle=-np.pi / 2,  # a triangle turned to point right: an arrowhead, and the same glyph in the legend key
+        size=36,
         color=INK_SOFT,
         line_color=INK,
         line_width=1.5,
