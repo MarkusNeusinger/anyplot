@@ -2,108 +2,128 @@ library: ggplot2
 language: r
 specification_id: tree-decision
 created: '2026-06-02T15:59:40Z'
-updated: '2026-06-02T16:06:03Z'
+updated: '2026-12-04T03:01:09Z'
 generated_by: claude-sonnet
-workflow_run: 26831237450
+workflow_run: 47252314011
 issue: 4569
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - 'Complete spec compliance: all three node types (squares for decisions, circles
-    for chance, right-pointing triangles for terminals), EMV rollback values inside
-    nodes, pruned branches with dashed lines and double-strike marks — every spec
-    requirement met'
-  - 'Excellent dark-theme adaptation: INK/INK_SOFT/INK_MUTED tokens threaded throughout,
-    no dark-on-dark failures, data colors identical across both renders'
-  - 'Strong data storytelling: optimal path immediately readable via solid vs dashed
-    branches, EMV rollback guides the viewer through the analysis'
-  - 'Creative ggplot2 usage: geom_polygon for custom triangle shapes, annotate() for
-    manual legend with matching symbols, layer composition using ggplot2 grammar for
-    a non-standard chart type'
-  - Realistic and internally consistent business scenario with mathematically correct
-    EMV rollback ($188K = 0.6×$300K + 0.4×$20K)
+  - 'All five ''A good version shows'' properties hold: square, circular and triangular
+    nodes in distinct colors, a root-left layout without axes, option names and probabilities
+    on the branches, EMV inside every non-terminal node with payoffs at the terminals,
+    and dashed, faded pruned branches with a ''//'' double strike'
+  - EMV rollback is correct and internally consistent ($188K = 0.6 × $300K + 0.4 ×
+    $20K), and the probabilities sum to 1.0
+  - 'Theme tokens reach every element: INK, INK_SOFT, INK_MUTED and ELEVATED_BG flip
+    cleanly, so nothing is dark on dark, and the node fills are identical in both
+    renders'
+  - The node labels now fit inside their shapes (size 14.5 nodes, 2.7 mm bold white
+    EMV), and the branch labels sit on elevated-surface pills in both themes
+  - 'Clear hierarchy along the optimal path: bold INK payoffs and solid 1.0-width
+    edges against faded pruned terminals and muted payoffs'
+  - 'Current ggplot2 API: geom_label(linewidth = 0) and ragg::agg_png'
   weaknesses:
-  - Branch labels (size=2.3) and EMV node text (size=2.4) are small at canvas scale;
-    at mobile width (~400px) these will be near-illegible — increase to ~2.8 and ~3.0
-    respectively
-  - 'DE-01: Aesthetic sophistication is competent but not exceptional — the active
-    edges (INK_SOFT) and node fills could benefit from slightly more typographic weight
-    on the title (fontface=bold) and a thicker active-path line (linewidth ~1.2) to
-    create stronger hierarchy'
+  - 'VQ-02 (both): the ''p=0.6 Strong'' and ''p=0.4 Weak'' label boxes sit on their
+    branch line at one corner and mask about 10–15 px of the segment → keep every
+    box clear of its line by a few px (raise the offset from ±0.12 to about ±0.18
+    data units, +0.06). Likely cause: edges$dy = ±0.12, sized for the old 2.3 mm labels,
+    kept after the labels grew to 2.9 mm.'
+  - 'VQ-07 (both): chance nodes are #4467A3 (Imprint position 3) and terminals #BD8233
+    (position 4), which skips position 2 #C475FD without a semantic cue → canonical
+    order after #009E73: chance #C475FD, terminal #4467A3. Likely cause: the COL_CHC
+    and COL_TERM constants.'
+  - 'SC-04 (both): the dashed, faded style of the pruned branches with its ''//''
+    mark has no key; the key at the bottom explains only the three node shapes → add
+    a ''Pruned (rejected)'' entry with a dashed line sample to the key. Likely cause:
+    the annotate() key lists node types only.'
+  - 'DQ-01 (both): the tree has 7 nodes and a single chance node, below the spec''s
+    10–30 typical size → at least 10 nodes, for example a chance node (demand or competitor
+    response) under Maintain or Skip, so the rollback runs through more than one chance
+    node (+3 or more nodes). Likely cause: the nodes and edges data frames.'
+  - 'Suggestion: map node type to scale_shape_manual() and scale_fill_manual() so
+    ggplot2 builds the key, instead of the annotate() points and polygon.'
+  - 'Suggestion: compute the EMV labels from the payoffs and probabilities in the
+    data block rather than typing the strings.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct PAGE_BG for light theme.
-      Chrome: Title "tree-decision · r · ggplot2 · anyplot.ai" in dark ink, centered, ~55% canvas width — readable. No axis labels (theme_void, appropriate for tree). Branch labels (INK_SOFT dark gray) on ELEVATED_BG pill backgrounds, readable. Payoff labels in INK dark text. Legend at bottom-left in INK_SOFT gray.
-      Data: Decision nodes (green #009E73 squares), chance node (blue #4467A3 circle), terminal nodes (ochre #BD8233 right-pointing triangles). Active branches: solid dark-gray lines. Pruned branches: dashed, muted, 0.55 alpha, with "//" double-strike marks. Pruned terminals and their payoffs at reduced alpha (0.30 fill, 0.6 text).
-      Legibility verdict: PASS — all text visible and readable at canvas size. Small branch labels (size=2.3) may challenge mobile scaling but are readable at full resolution.
+      Background: warm off-white #FAF8F1 across the whole 3200×1800 canvas, no frame, no axes or grid (theme_void).
+      Chrome: the title "tree-decision · r · ggplot2 · anyplot.ai" is in dark INK, centred at the top and about 40 % of the width. The branch labels "Launch", "Skip", "p=0.6 Strong", "p=0.4 Weak", "Expand" and "Maintain" are dark grey on near-white pills; the pruned ones ("Skip", "Maintain") are a lighter muted grey. A bottom-left key lists Decision (green square), Chance (blue circle) and Terminal (ochre triangle) in INK_SOFT. All text is readable.
+      Data: the root decision square (#009E73, "$188K" in bold white) is at the left. Launch leads to the blue #4467A3 chance circle ("$188K"), which branches to a green decision square ("$300K") and a $20K ochre triangle. Expand runs to the $300K terminal (#BD8233, bold INK payoff). Maintain → $150K and Skip → $0K are dashed, muted lines with a "//" double strike; their triangles are faded and their payoffs light grey. The EMV labels fit inside every node. The 'p=0.6 Strong' and 'p=0.4 Weak' label boxes touch their branch line at one corner.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct PAGE_BG for dark theme.
-      Chrome: Title in light INK (#F0EFE8), clearly readable against dark background. Branch labels in INK_SOFT (#B8B7B0 light gray) on ELEVATED_BG (#242420) backgrounds. Payoff labels in light INK. Legend text in INK_SOFT light gray. No dark-on-dark failures observed.
-      Data: All three node fill colors identical to light render — #009E73 decision squares, #4467A3 chance circle, #BD8233 terminal triangles — data colors unchanged as required. Pruned elements similarly faded. Active edge lines adapt to INK_SOFT (#B8B7B0 light gray).
-      Legibility verdict: PASS — all chrome correctly inverted to light-on-dark. No text readability failures. Brand green, blue, and ochre all clearly visible against the dark surface.
+      Background: warm near-black #1A1A17, the same layout.
+      Chrome: the title is in light INK (#F0EFE8). Branch labels are light grey on dark #242420 pills, and the pruned labels and payoffs use a dimmer muted grey that is still readable. The key text is light grey. There is no dark-on-dark text anywhere.
+      Data: the node fills are identical to the light render (#009E73 squares, #4467A3 circle, #BD8233 triangles) with light-grey outlines. Active edges are light grey, and the pruned edges are dashed and dim with a light "//" mark. The pruned triangles are dark, translucent ochre. The EMV labels are white and the payoffs bold light INK.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable at canvas scale. Branch labels
-          (size=2.3) and EMV text (size=2.4) are small and may challenge ~400px mobile
-          scaling.
+        comment: 'All sizes set explicitly: title 12 pt, branch labels 2.9 mm (about
+          8.3 pt), payoffs 3.4/3.2 mm, legend 3.0 mm, EMV 2.7 mm bold white that now
+          fits inside every node. Readable in both themes; pruned payoffs are faded
+          on purpose but still legible.'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No overlapping text. dy offsets on branch labels prevent edge collision.
+        comment: The 'p=0.6 Strong' and 'p=0.4 Weak' label boxes sit on their branch
+          line at one corner and mask a short piece of it (defect line). No text-on-text
+          collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All nodes clearly visible. Pruned elements appropriately faded. Triangle
-          shapes are distinct.
+        comment: Nodes at size 14.5 hold their EMV labels, edges are 1.0 linewidth,
+          and the pruned terminals are faded but visible in both themes. The legend
+          glyphs match the node shapes and fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three perceptually distinct Imprint palette hues; not red-green-only;
-          CVD-safe.
+        comment: Node types differ by shape as well as hue, so there is no red-green
+          dependency. Contrast is good on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Left-to-right tree fills canvas well. Legend positioned at bottom-left
-          without isolation. Good margins via coord_cartesian.
+        comment: The tree spans the width from the root to the $300K payoff, and the
+          key sits under the tree. The empty corners are permitted by the spec.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axis labels (tree diagram, theme_void). Title correctly formatted.
+        comment: 'N/A for axes: a layout-positioned tree has no axes (theme_void).
+          The title is correct.'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Decision nodes #009E73 (Imprint pos 1), chance #4467A3 (pos 3),
-          terminals #BD8233 (pos 4). Semantic color assignments match role. Both backgrounds
-          correct. Chrome fully theme-adaptive.'
+        passed: false
+        comment: 'Decisions use #009E73. Chance nodes use #4467A3 (position 3) and
+          terminals #BD8233 (position 4), which skips position 2 #C475FD without a
+          semantic cue (defect line). Both backgrounds and all chrome are theme-correct.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -111,24 +131,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above-default design: Imprint palette semantically mapped, custom
-          shapes, clean pruning visualization. Not yet at publication-ready level.'
+        comment: 'Beyond the baseline: elevated-surface pill labels behind the branch
+          text, bold INK payoffs on live terminals against muted regular ones, and
+          bold white EMV set inside the nodes.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: theme_void() eliminates all chrome, ELEVATED_BG pill labels, alpha
-          treatment on pruned branches. Very polished for tree type.
+        comment: Branch labels are offset by slope direction and the '//' mark sits
+          on the segment. The two chance-branch label boxes still touch their lines.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Optimal path readable via solid vs dashed, EMV rollback tells the
-          story, pruned branches clearly rejected. Good visual hierarchy.
+        comment: Beyond the Notes' faint or dashed pruned branches, the file also
+          fades the pruned terminal triangles and payoffs. That lets the optimal Launch→Strong→Expand
+          route read first.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,53 +158,58 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct decision tree: squares (decisions), circles (chance), right-pointing
-          triangles (terminals). Left-to-right layout. Pruned branches marked.'
+        comment: A left-to-right decision tree with square decision nodes, circular
+          chance nodes and right-pointing triangle terminals.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: EMV rollback in nodes, probabilities on chance branches, double-strike
-          pruned marks, dashed pruned lines, distinct colors, payoff labels at terminals.
+        comment: 'C1–C5 all hold: shapes and distinct colors, the left-to-right layout
+          without axes, option names on decision branches and probabilities on chance
+          branches, EMV inside every non-terminal node, payoffs at the terminals,
+          and pruned branches dashed and faded with a ''//'' double strike.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Tree structure correctly laid out. All 7 nodes visible and connected.
+        comment: Layout-positioned type. Every node and edge is drawn and connected
+          correctly.
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title is 'tree-decision · r · ggplot2 · anyplot.ai'. Custom legend
-          shows all three node types with matching symbols.
+        passed: false
+        comment: The title format is correct and the key explains the node shapes.
+          The dashed, faded style of pruned branches has no key (defect line).
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Shows all node types, live and pruned branches, EMV rollback at all
-          non-terminal nodes, multi-stage decisions.
+        comment: All node types, pruned branches at two levels and a two-stage decision
+          are shown. The tree has only 7 nodes and one chance node, below the spec's
+          10–30 (defect line).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Tech startup product launch — plausible, neutral, comprehensible
-          business scenario.
+        comment: 'A product launch with Launch/Skip, Strong/Weak market and Expand/Maintain:
+          plausible and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Payoffs $0K–$300K plausible for startup decision. Probabilities 0.6/0.4
-          sum to 1.0. EMV math correct.
+        comment: 'Checked: 0.6 + 0.4 = 1.0; EMV(C0) = 0.6×300 + 0.4×20 = 188 ✓; EMV(D1)
+          = max(300, 150) = 300 ✓; EMV(D0) = max(188, 0) = 188 ✓. The pruned branches
+          are the lower-EMV options.'
     code_quality:
       score: 10
       max: 10
@@ -192,64 +219,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'No functions/classes. Clean sequential structure: imports → tokens
-          → data → plot → save.'
+        comment: Reads top to bottom. The only function is the lambda passed to lapply
+          for the triangle polygons.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: Deterministic data; set.seed(42) is set.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only library(ggplot2) and library(ragg), both used.
+        comment: Loads only ggplot2 and ragg, and uses both.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean vectorized coordinate computation. lapply for triangle polygons
-          is appropriate. No over-engineering.
+        comment: Vectorised edge geometry and no fake UI. Nothing written out that
+          an available call computes.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: sprintf('plot-%s.png', THEME) correct. ragg::agg_png device used.
+        comment: Saves plot-{THEME}.png through ragg::agg_png and uses the current
+          geom_label(linewidth = 0) instead of the deprecated label.size.
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Good grammar-of-graphics approach: multiple geom layers, coord_cartesian
-          for layout, theme_void, annotate(). Correct ggplot2 idioms.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: geom_polygon for custom triangle shapes, annotate('polygon') and
-          annotate('point') for typed legend symbols — creative use of ggplot2 primitives
-          for a non-standard chart type.
+        comment: Correct layered grammar (geom_segment, geom_polygon with group, geom_point
+          with shapes 21/22, geom_label, coord_cartesian, theme_void). The key is
+          built by hand with annotate() instead of mapping node type to the shape
+          and fill scales.
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Generic primitives. Nothing beyond what any layered library offers.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-04T02:56:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
   - annotations
-  - patches
-  patterns:
-  - data-generation
-  - iteration-over-groups
+  patterns: []
   dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting
