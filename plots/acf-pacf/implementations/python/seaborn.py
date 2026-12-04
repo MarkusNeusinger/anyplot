@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: seaborn 0.13.2 | Python 3.13.15
 Quality: 88/100 | Updated: 2026-10-01
@@ -32,7 +32,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-BRAND = "#009E73"  # Imprint palette position 1 — always first series
+# Imprint palette: position 1 is the brand color and the first series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
 ANYPLOT_AMBER = "#DDCC77"  # caution/threshold marker for CI bounds
 
 sns.set_theme(
@@ -52,7 +54,17 @@ sns.set_theme(
     },
 )
 
-# Data: ARMA(1,1) process with seasonal component (airline passenger residuals)
+# Constants
+Z_95 = 1.96  # two-sided 95% normal quantile for the confidence bounds
+MAX_LAGS = 35  # 30-40 lags by default, capped at a quarter of the series length
+DECAY_LEVEL = 0.3  # the ACF annotation points at the first lag that falls below this
+
+# Columns: set these to your table's column names
+TIMESTAMP = "Month"  # role: timestamp
+VALUE = "Passenger residual"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("series.csv")
+# ARMA(1,1) process with a seasonal component (airline passenger residuals)
 np.random.seed(42)
 n_obs = 200
 ar1_coeff = 0.7
@@ -65,62 +77,49 @@ series[0] = noise[0]
 for t in range(1, n_obs):
     seasonal = seasonal_strength * np.sin(2 * np.pi * t / seasonal_period)
     series[t] = ar1_coeff * series[t - 1] + noise[t] + ma1_coeff * noise[t - 1] + seasonal
+df = pd.DataFrame({TIMESTAMP: pd.date_range("2008-01-01", periods=n_obs, freq="MS"), VALUE: series})
+
+# Plot: reads only df and the constants above
+values = df[VALUE].dropna().to_numpy()
+n_obs = len(values)
+n_lags = min(MAX_LAGS, n_obs // 4)
+conf_bound = Z_95 / np.sqrt(n_obs)
 
 # ACF (biased/full-sample denominator) and PACF (Durbin-Levinson, no bias correction)
-n_lags = 35
-acf_values = acf(series, nlags=n_lags, fft=False)
-pacf_values = pacf(series, nlags=n_lags, method="ldb")
+acf_values = acf(values, nlags=n_lags, fft=False)
+pacf_values = pacf(values, nlags=n_lags, method="ldb")
 
-lags_acf = np.arange(0, n_lags + 1)
-lags_pacf = np.arange(1, n_lags + 1)
-conf_bound = 1.96 / np.sqrt(n_obs)
+# Tidy frames with the significance class that carries the hue
+LAG, CORRELATION, SIGNIFICANCE = "Lag", "Correlation", "Significance"
+acf_df = pd.DataFrame({LAG: np.arange(0, n_lags + 1), CORRELATION: acf_values})
+pacf_df = pd.DataFrame({LAG: np.arange(1, n_lags + 1), CORRELATION: pacf_values[1:]})
+acf_df[SIGNIFICANCE] = np.where(
+    (acf_df[CORRELATION].abs() > conf_bound) | (acf_df[LAG] == 0), "Significant", "Within CI"
+)
+pacf_df[SIGNIFICANCE] = np.where(pacf_df[CORRELATION].abs() > conf_bound, "Significant", "Within CI")
 
-# DataFrames with significance classification for seaborn hue encoding
-acf_df = pd.DataFrame(
-    {
-        "Lag": lags_acf,
-        "Correlation": acf_values,
-        "Significance": np.where((np.abs(acf_values) > conf_bound) | (lags_acf == 0), "Significant", "Within CI"),
-    }
-)
-pacf_df = pd.DataFrame(
-    {
-        "Lag": lags_pacf,
-        "Correlation": pacf_values[1:],
-        "Significance": np.where(np.abs(pacf_values[1:]) > conf_bound, "Significant", "Within CI"),
-    }
-)
+# Stems: each lag becomes a baseline row and a value row, so sns.lineplot(units=LAG)
+# draws one vertical segment per lag without interpolating between lags
+stem_y = "y"  # column name written by .assign(y=...) below
+acf_stem_df = pd.concat([acf_df.assign(y=0.0), acf_df.assign(y=acf_df[CORRELATION])], ignore_index=True)
+pacf_stem_df = pd.concat([pacf_df.assign(y=0.0), pacf_df.assign(y=pacf_df[CORRELATION])], ignore_index=True)
 
 sig_palette = {"Significant": BRAND, "Within CI": INK_MUTED}
-
-
-def make_stem_df(df):
-    # Paired-row format required by sns.lineplot(units='Lag') to draw each stem as an
-    # individual vertical segment without cross-lag interpolation.
-    rows = []
-    for _, row in df.iterrows():
-        rows.append({"Lag": row["Lag"], "y": 0.0, "Significance": row["Significance"]})
-        rows.append({"Lag": row["Lag"], "y": row["Correlation"], "Significance": row["Significance"]})
-    return pd.DataFrame(rows)
-
-
-acf_stem_df = make_stem_df(acf_df)
-pacf_stem_df = make_stem_df(pacf_df)
 
 # Canvas: figsize=(8, 4.5) @ dpi=400 → exactly 3200×1800 px (landscape 16:9)
 fig, (ax_acf, ax_pacf) = plt.subplots(2, 1, figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG, sharex=True)
 ax_acf.set_facecolor(PAGE_BG)
 ax_pacf.set_facecolor(PAGE_BG)
 
-# ACF: sns.lineplot with units='Lag' draws each significance-colored stem as a
+# ACF: sns.lineplot with units=LAG draws each significance-colored stem as a
 # discrete vertical segment — idiomatic seaborn statistical unit rendering
 sns.lineplot(
     data=acf_stem_df,
-    x="Lag",
-    y="y",
-    hue="Significance",
+    x=LAG,
+    y=stem_y,
+    hue=SIGNIFICANCE,
     palette=sig_palette,
-    units="Lag",
+    units=LAG,
     estimator=None,
     linewidth=1.8,
     ax=ax_acf,
@@ -128,9 +127,9 @@ sns.lineplot(
 )
 sns.scatterplot(
     data=acf_df,
-    x="Lag",
-    y="Correlation",
-    hue="Significance",
+    x=LAG,
+    y=CORRELATION,
+    hue=SIGNIFICANCE,
     hue_order=["Significant", "Within CI"],
     palette=sig_palette,
     s=55,
@@ -144,11 +143,11 @@ sns.scatterplot(
 # PACF: same seaborn approach from lag 1
 sns.lineplot(
     data=pacf_stem_df,
-    x="Lag",
-    y="y",
-    hue="Significance",
+    x=LAG,
+    y=stem_y,
+    hue=SIGNIFICANCE,
     palette=sig_palette,
-    units="Lag",
+    units=LAG,
     estimator=None,
     linewidth=1.8,
     ax=ax_pacf,
@@ -156,9 +155,9 @@ sns.lineplot(
 )
 sns.scatterplot(
     data=pacf_df,
-    x="Lag",
-    y="Correlation",
-    hue="Significance",
+    x=LAG,
+    y=CORRELATION,
+    hue=SIGNIFICANCE,
     palette=sig_palette,
     s=55,
     zorder=5,
@@ -187,7 +186,7 @@ for ax in (ax_acf, ax_pacf):
 # Axis labels
 ax_acf.set_ylabel("ACF", fontsize=10, color=INK)
 ax_pacf.set_ylabel("PACF", fontsize=10, color=INK)
-ax_pacf.set_xlabel("Lag", fontsize=10, color=INK)
+ax_pacf.set_xlabel(LAG, fontsize=10, color=INK)
 
 # X-ticks every 5 lags (shared axis — set once on either panel)
 ax_pacf.set_xticks(np.arange(0, n_lags + 1, 5))
@@ -200,19 +199,26 @@ handles.append(ci_handle)
 labels.append("95% CI")
 ax_acf.legend(handles=handles, labels=labels, loc="upper right", fontsize=8, facecolor=ELEVATED_BG, edgecolor=INK_SOFT)
 
-# Data storytelling annotations — AR(1) signature visible in both panels
-ax_acf.annotate(
-    "Gradual decay → AR process",
-    xy=(4, acf_values[4]),
-    xytext=(13, 0.58),
-    fontsize=8,
-    color=INK_MUTED,
-    arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 0.7},
-)
+# Annotations: targets chosen by a rule over the computed values, text offset in axes fractions
+below = np.flatnonzero(acf_values < DECAY_LEVEL)
+if below.size:
+    decay_lag = int(below[0])
+    ax_acf.annotate(
+        "Gradual decay → AR process",
+        xy=(decay_lag, acf_values[decay_lag]),
+        xytext=(0.37, 0.55),
+        textcoords="axes fraction",
+        fontsize=8,
+        color=INK_MUTED,
+        arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 0.7},
+    )
+peak = int(np.argmax(np.abs(pacf_df[CORRELATION].to_numpy())))
+peak_lag = int(pacf_df[LAG].iloc[peak])
 ax_pacf.annotate(
-    "Spike at lag 1 → AR(1) order",
-    xy=(1, pacf_values[1]),
-    xytext=(7, 0.63),
+    f"Dominant spike at lag {peak_lag}",
+    xy=(peak_lag, pacf_df[CORRELATION].iloc[peak]),
+    xytext=(0.2, 0.8),
+    textcoords="axes fraction",
     fontsize=8,
     color=INK_MUTED,
     arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 0.7},
