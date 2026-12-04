@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-04
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
