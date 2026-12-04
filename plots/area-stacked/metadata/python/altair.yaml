@@ -17,22 +17,21 @@ review:
   strengths:
   - 'Imprint palette in canonical order from #009E73, identical in both themes, with
     correct theme-adaptive chrome'
-  - Stack order set explicitly with alt.Order, largest series at the bottom, zero
-    baseline via stack='zero'
+  - Stack order set explicitly with alt.Order from the series means, largest at the
+    bottom, zero baseline via stack='zero'
   - Opacity channel encodes a subtle back-to-front fill gradient while legend swatches
     still match the bands
   - Interactive HTML with per-layer and total-revenue tooltips
   weaknesses:
-  - 'Suggestion: the ''Revenue decline begins'' label sits over Nov 2023-Jan 2024
-    and crosses the dashed total trace, away from its Mar 2024 point; placing it next
-    to the point would tie it to the marker.'
+  - 'Suggestion: placing the ''Revenue decline begins'' label next to its Mar 2024
+    point, clear of the dashed total trace, would tie it to the marker.'
   - 'Suggestion: a ''Total'' legend entry or direct label for the dashed trace would
     name it for readers who miss the tooltip.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title centered; y-axis 'Revenue ($ thousands)' 0-300 with faint grid; x-axis 'Month' with -45° labels; legend right 'Product Category / ordered by size' with four entries. All dark text, readable; slightly wider empty margins around the chart.
-      Data: four stacked bands Software #009E73 (bottom), Hardware #C475FD, Services #4467A3, Support #BD8233; dark dashed total trace; dark dot at Mar 2024 on the total and a bold 'Revenue decline begins' label floating over the Support band around Nov 2023-Jan 2024, crossing the dashed trace.
+      Chrome: bold dark title centered; y-axis 'Revenue ($ thousands)' 0-300 with a faint grid; x-axis 'Month' with -45 degree labels; legend right 'Product Category / ordered by size' with four entries. All dark text, readable.
+      Data: four stacked bands Software #009E73 (bottom), Hardware #C475FD, Services #4467A3, Support #BD8233; dark dashed total trace along the top; dark dot at Mar 2024 on the total and a bold 'Revenue decline begins' label over the Support band around Nov 2023-Jan 2024, crossed by the dashed trace.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -50,35 +49,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Ticks 10, axis titles 12, legend 10, title 16, callout 10 (at tick
+        comment: Title 16, axis titles 12, ticks/legend 10, callout 10 bold (tick
           reference); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collision under the rubric; the unrequested callout crossing the
-          total trace is a suggestion only
+        comment: No text collides with other text; 'Revenue decline begins' label
+          at Nov 2023 for its Mar 2024 point; it is an unrequested callout, so its
+          placement is no rubric defect
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Four bands with 1.5 px edge strokes, legend circles match the fills
-          in both themes
+        comment: Four filled bands with 1.5 px edge strokes; legend circles match
+          the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues green/purple/blue/ochre are CVD-distinguishable; no
+        comment: Green/purple/blue/ochre Imprint hues are CVD-distinguishable; no
           red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the 3200x1800 canvas; nothing cut off; balanced margins
+        comment: Chart fills the 3200x1800 canvas; nothing cut off; legend right with
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,23 +102,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: back-to-front opacity gradient and a two-line legend
-          title stating the ordering'
+        comment: 'Above baseline: back-to-front opacity gradient across the bands
+          and a two-line legend title stating the stack order'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: x-grid switched off with only a faint y-grid, band
-          edges stroked for separation'
+        comment: 'Above baseline: x-grid switched off with only a faint y-grid, band
+          edges stroked at 1.5 px for layer separation'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Dashed total trace plus a 'Revenue decline begins' callout; the label
-          floats over Nov 2023 away from its Mar 2024 point, so the focal point guides
-          less clearly
+        comment: Dashed total trace along the stack top makes the total explicit;
+          the unrequested callout earns no extra credit
     spec_compliance:
       score: 15
       max: 15
@@ -140,8 +140,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Month on temporal x, revenue stacked on y from 0 to 300 past the
-          ~295k peak total
+        comment: Month on temporal x, revenue stacked on y from 0 to 300, past the
+          highest total
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -157,8 +157,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four series of different size, varying total, steady and changing
-          layers over 24 months
+        comment: Four series of different size over 24 months, varying total, layers
+          that change thickness
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,8 +171,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Revenue in $ thousands at 20-140k per line, totals 240-295k: plausible;
-          no Check values in the spec'
+        comment: 'Revenue in $ thousands, 20-140k per line, totals about 240-295k:
+          plausible; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -200,13 +200,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No hand-rolled computation; stacking done by Vega-Lite
+        comment: Stacking and ordering done by Vega-Lite; no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
       score: 6
       max: 10
@@ -216,22 +216,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: Order encoding controls the stack, opacity scale
-          encoding, layered composition via alt.layer'
+        comment: 'Above default: alt.Order controls the stack, stack=''zero'', layered
+          composition via alt.layer'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Above default: data-driven Opacity channel for back-to-front fill
-          gradient and tooltips per layer in the interactive HTML'
+        comment: 'Above default: data-driven Opacity channel with its own scale for
+          the fill gradient, per-layer tooltips in the interactive HTML'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
   last_kept:
-    pr: 16974
+    pr: 17852
     code: no_defect_improvement
-    note: '#16974 was kept because none of its visible changes fixed a defect the
+    note: '#17852 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies:
