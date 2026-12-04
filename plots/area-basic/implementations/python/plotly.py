@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-basic: Basic Area Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-04
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
@@ -78,16 +78,6 @@ fig.update_layout(
         "spikecolor": "rgba(0,158,115,0.4)",
         "spikedash": "dot",
         "rangeslider": {"visible": False},
-        "rangeselector": {
-            "buttons": [
-                {"count": 7, "label": "1W", "step": "day", "stepmode": "backward"},
-                {"count": 1, "label": "1M", "step": "month", "stepmode": "backward"},
-                {"step": "all", "label": "All"},
-            ],
-            "font": {"size": 10},
-            "bgcolor": ELEVATED_BG,
-            "bordercolor": INK_SOFT,
-        },
     },
     yaxis={
         "title": {"text": VISITORS, "font": {"size": 12, "color": INK}},
@@ -119,5 +109,4 @@ fig.update_layout(
 # Save
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 
-fig.update_layout(xaxis_rangeslider_visible=True)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
