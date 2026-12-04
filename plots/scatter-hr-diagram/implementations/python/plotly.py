@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -64,7 +64,9 @@ for letter, count in main_sequence_counts.items():
     low, high = CLASS_BOUNDS[letter]
     temp = rng.uniform(low, high, count)
     temperature.extend(temp)
-    luminosity.extend(10 ** (4.0 * np.log10(temp / SUN_TEMPERATURE) + rng.normal(0, 0.3, count)))
+    # Slope 4 up to ~7,500 K, steeper above it (mass-luminosity), so hot O and B dwarfs reach 10^4-10^5 L☉
+    hot_boost = 2.2 * np.clip(np.log10(temp / 7500), 0, None)
+    luminosity.extend(10 ** (4.0 * np.log10(temp / SUN_TEMPERATURE) + hot_boost + rng.normal(0, 0.3, count)))
     region.extend(["Main Sequence"] * count)
 
 # Red giants: cool but bright
@@ -116,8 +118,8 @@ fig = go.Figure()
 
 for letter in CLASS_BOUNDS:
     group = stars[stars[SPECTRAL_TYPE] == letter]
-    # A and F colors are pale on the light page, so their outline is thicker
-    stroke_width = 1.5 if letter in ("A", "F") else 0.5
+    # A, F and G colors are pale on the light page, so their outline is thicker
+    stroke_width = 1.5 if letter in ("A", "F", "G") else 0.5
     fig.add_trace(
         go.Scatter(
             x=group[TEMPERATURE],
@@ -203,7 +205,8 @@ for name, group in regions:
             ay=50,
         )
     elif name == brightest:
-        label.update(y=np.log10(group[LUMINOSITY].min()), yanchor="top", yshift=-8, showarrow=False)
+        # Cool end of the supergiants, where the hot main-sequence band does not reach
+        label.update(x=np.log10(group[TEMPERATURE].min()), y=np.log10(group[LUMINOSITY].median()), showarrow=False)
     else:
         # Giants: left of the cluster, on the hot side, where nothing is drawn
         label.update(
