@@ -2,12 +2,12 @@ library: plotnine
 language: python
 specification_id: line-tanabe-sugano
 created: '2026-10-01T19:45:03Z'
-updated: '2026-10-01T20:09:30Z'
-generated_by: claude-opus
-workflow_run: 36915012673
+updated: '2026-12-04T17:37:25Z'
+generated_by: claude-sonnet
+workflow_run: 47387960003
 issue: 11846
-language_version: 3.13.15
-library_version: 0.15.8
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/plotnine/plot-dark.png
 preview_html_light: null
@@ -15,9 +15,9 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'Term energies come from diagonalizing the d2 Tanabe-Sugano blocks with np.linalg.eigvalsh
-    (lines 61-76), and they reproduce the spec''s check values: 3T1g(P) at E/B = 15
-    at the left edge and 1A1g(G) at 34.6 at Delta_o/B = 40.'
+  - 'Term energies come from diagonalizing the d2 Tanabe-Sugano blocks with np.linalg.eigvalsh,
+    and they reproduce the spec''s check values: 3T1g(P) at E/B = 15 at the left edge
+    and 1A1g(G) at 34.6 at Delta_o/B = 40.'
   - All eleven d2 terms drawn, every avoided-crossing pair with both roots, and the
     ground 3T1g(F) a visible thick line along E/B = 0.
   - Colour, linetype and size mapped to one spin factor give a single merged plotnine
@@ -28,18 +28,15 @@ review:
   - Theme tokens threaded through every chrome element; data colours identical across
     themes.
   weaknesses:
-  - 'Suggestion: the x-axis line runs about 7.5 Delta_o/B past the last tick at 40
-    into the label gutter; ending it at 40 would tidy the lower right.'
   - 'Suggestion: the band between the x-axis title and the legend box is generous;
     a smaller legend_margin would tighten the lower third.'
-  - 'Suggestion: a focal point of the implementation''s own, e.g. a darker shade for
-    the three spin-allowed excited terms a chemist reads band ratios from, would raise
-    the storytelling beyond the Notes'' hierarchy.'
+  - 'Suggestion: the x-axis line runs about 7.5 Delta_o/B past the last tick at 40
+    into the label gutter; ending it at 40 would tidy the lower right.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across plot and panel, not pure white; major grid only, faint ink at alpha 0.15.
-      Chrome: title 'line-tanabe-sugano · python · plotnine · anyplot.ai' near-black top left (~67 % width), subtitle 'V3+ d2 in an octahedral field, C/B = 4.42' in soft ink; axis titles 'Ligand-field strength Delta_o/B' and 'Term energy E/B' near-black; tick labels 0-40 step 5 and 0-80 step 10 in soft grey at 8 pt, the style guide's tick size. Legend at bottom centre on the elevated surface. All readable, nothing clipped.
-      Data: four thick solid #009E73 triplet curves (3T1g(F) flat at 0, 3T2g to ~37.8, 3A2g to ~77.5, 3T1g(P) from 15 to ~50) and seven thin dashed #C475FD singlet curves (1A1g(S) from 53 and 1Eg(G) from 21 leaving the top, 1T1g(G)/1T2g(G) to ~58/55, 1A1g(G) to ~34.6, the near-coincident 1Eg(D)/1T2g(D) at ~15). Mathtext term labels in curve colours, seven in the right gutter, four along the curve. First series is #009E73.
+      Background: warm off-white #FAF8F1 across plot and panel; faint major grid only, alpha 0.15.
+      Chrome: title 'line-tanabe-sugano · python · plotnine · anyplot.ai' near-black top left (~70 % width), subtitle 'V3+ d2 in an octahedral field, C/B = 4.42' in soft ink; axis titles 'Ligand-field strength Delta_o/B' and 'Term energy E/B' near-black; tick labels 0-40 step 5 and 0-80 step 10 in soft grey. Legend at bottom centre on the elevated surface. All readable, nothing clipped.
+      Data: four thick solid #009E73 triplet curves (3T1g(F) flat at 0, 3T2g to ~37.8, 3A2g to ~77.5, 3T1g(P) from 15 to ~50) and seven thin dashed #C475FD singlet curves (1A1g(S) from 53 and 1Eg(G) from ~21 leaving the top, 1T1g(G)/1T2g(G) to ~58/55, 1A1g(G) to ~34.6, the near-coincident 1Eg(D)/1T2g(D) at ~15). Mathtext term labels in curve colours, seven in the right gutter, four along the curve. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -57,53 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Every size set explicitly: title 12 pt, axis titles 10 pt, tick
-          labels 8 pt, subtitle 9 pt, legend 8 pt, term labels geom_text size 10;
-          all readable in both themes, x/y balanced.'
+        comment: 'Every size set explicitly: title 12 pt, subtitle 9 pt, axis titles
+          10 pt, ticks 8 pt, legend 8 pt, term labels geom_text size 10; all readable
+          in both themes, x and y balanced.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or a curve; the 1T2g(D) label clears
-          the 3T2g curve and the gutter labels 3T2g / 1A1g(G) sit close but apart,
-          as the spec permits where curves converge.
+        comment: No text collides with text or curves; the 3T2g and 1A1g(G) gutter
+          labels sit close but apart, which the spec permits where curves converge.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weights 1.7 vs 0.75 plus solid vs dashed make the two spin classes
-          separable; legend keys match the curves in colour, weight and dash in both
-          themes.
+        comment: Line weights 1.7 vs 0.75 plus solid vs dashed separate the spin classes;
+          legend keys match the curves in colour, weight and dash in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green vs purple is CVD-safe and redundantly encoded by weight and
-          dash; no red-green signal.
+          dash.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, near-square panel filling the canvas, right gutter
-          holds the term labels, legend close below; no overflow, nothing clipped.
+        comment: 2400x2400 square, near-square panel fills the canvas, right gutter
+          holds the labels; nothing clipped or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes name the reduced dimensionless quantities (Delta_o/B, E/B)
-          in mathtext; a ratio has no unit to add.
+        comment: Axes name the reduced quantities Delta_o/B and E/B in mathtext; dimensionless
+          ratios need no unit.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #C475FD second (Imprint positions 1-2), identical
-          across themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct.'
+        comment: 'Imprint #009E73 first, #C475FD second, identical across themes;
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct.'
     design_excellence:
       score: 10
       max: 20
@@ -112,18 +107,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Above baseline: term labels coloured by their curve''s class, a
-          subtitle carrying the physical parameters in soft ink under the title, mathtext
-          throughout; a clear typographic hierarchy.'
+          soft-ink subtitle carrying the physical parameters under the title, mathtext
+          throughout.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: ticks removed, a dedicated label gutter right of
-          the curves, legend on the elevated surface with wide keys. The x-axis line
-          runs on past the last tick into the gutter.'
+        passed: false
+        comment: 'Beyond baseline: a dedicated label gutter right of the curves, ticks
+          removed, legend on the elevated surface with wide keys.'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -147,25 +141,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes bullet that applies to d2 met: config and C/B in subtitle,
-          diagonalized matrices, visible flat ground term, thick solid triplets /
-          thin dashed singlets, mathtext term labels at the right edge or along the
-          curve, avoided crossings with both roots, near-square panel, both axes from
-          0, light grid. The crossover line is conditional on d4-d7.'
+        comment: 'Every applicable Notes and C bullet met: configuration and C/B in
+          subtitle, diagonalized matrices, visible flat ground term, thick solid triplets
+          / thin dashed singlets, mathtext labels at the right edge or along the curve,
+          avoided crossings with both roots, near-square panel, axes from 0, light
+          grid. The crossover line is conditional on d4-d7.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 321 samples over 0-40 at their computed values; no smoothing or displacement;
-          ticks at round 5 / 10 steps; axes from 0 as the Notes ask.
+        comment: 321 samples over 0-40 at their computed values, no smoothing or displacement;
+          ticks at round 5 / 10 steps; both axes from 0.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title exactly 'line-tanabe-sugano · python · plotnine · anyplot.ai';
-          the single merged legend explains both colour, linetype and weight.
+          one merged legend explains colour, linetype and weight.
     data_quality:
       score: 15
       max: 15
@@ -188,11 +182,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: (1) 3T1g(P) at E/B = 15 at Delta_o/B = 0 (render; eigenvalues
-          of [[-5,-6],[-6,4]] give -8 and 7); (3) 1A1g(G) from 20.84 = 12 + 2*4.42
-          to 34.6 at Delta_o/B = 40 (render, and the 1A1g block of lines 65-69 minus
-          the 3T1g lower root at Dq = 4 gives 34.60); 1D at 13.84 and 1S at 52.94
-          at the left edge. (2) is for d7 and skipped.'
+        comment: 'Checked (1): 3T1g(P) at E/B = 15 at Delta_o/B = 0 (render; roots
+          of [[-5,-6],[-6,4]] are -8 and 7). Checked (3): 1A1g(G) starts at 20.84
+          = 12 + 2*4.42 and reaches 34.6 at Delta_o/B = 40 (render and the 1A1g block
+          minus the 3T1g lower root at Dq = 4); 1D at 13.84 and 1S at 52.94 at the
+          left edge. (2) applies to d7 only.'
     code_quality:
       score: 10
       max: 10
@@ -221,8 +215,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.linalg.eigvalsh on a stacked (n,2,2) array diagonalizes every
-          block in one call; nothing dead or duplicated.
+        comment: np.linalg.eigvalsh on a stacked (n,2,2) array diagonalizes each block
+          in one call; nothing dead or duplicated.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,7 +232,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Grammar of graphics throughout: one long frame, group + colour aes,
           separate geom_text layers each with its own data and alignment, scale_*_manual,
           theme_minimal + theme override.'
@@ -252,12 +246,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-10-01T20:02:15Z'
-  last_kept:
-    pr: 17196
-    code: no_visible_improvement
-    note: '#17196 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-04T17:34:18Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -268,8 +257,7 @@ impl_tags:
   - data-generation
   - matrix-construction
   - wide-to-long
-  dataprep:
-  - eigendecomposition
+  dataprep: []
   styling:
   - publication-ready
   - grid-styling
