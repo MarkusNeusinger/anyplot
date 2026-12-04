@@ -1,13 +1,12 @@
-""" anyplot.ai
+"""anyplot.ai
 sunburst-basic: Basic Sunburst Chart
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 69/100 | Updated: 2026-07-26
 """
 
 import os
-import re
 
-import cairosvg
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -17,17 +16,49 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# All 4 Imprint wedge hues are dark enough that pygal auto-picks BLACK
-# print_labels text (contrast-matched against the wedge fill it normally
-# sits on). But a few team labels land past the disk's outer edge on the
-# plain page background instead of on a wedge; there pygal's per-series
-# fill has no way to know it's off-wedge, so in dark theme black text goes
-# invisible on the near-black canvas. A thin light halo (independent of
-# THEME, since the black fill itself is theme-independent) keeps every
-# label legible everywhere it can land, without touching on-wedge contrast.
-LABEL_HALO = "#F0EFE8"
+# Imprint palette: one position per top-level branch
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233")
+# Constants
+LABEL_ON_WEDGE = "#1A1A17"  # dark text for the light branch hues
+LABEL_ON_DARK_WEDGE = "#FAF8F1"  # light text for the blue branch (contrast against #4467A3)
+
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: level_1
+TEAM = "Team"  # role: level_2
+BUDGET = "Budget (thousand USD)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+df = pd.DataFrame(
+    {
+        DEPARTMENT: ["Technology"] * 3 + ["Business"] * 3 + ["Operations"] * 3 + ["Marketing"] * 3,
+        TEAM: [
+            "Backend Engineering",
+            "Frontend Engineering",
+            "Data Science",
+            "Sales",
+            "Finance",
+            "Legal",
+            "IT Support",
+            "Human Resources",
+            "Facilities",
+            "Brand Design",
+            "Digital Marketing",
+            "Content Marketing",
+        ],
+        BUDGET: [200, 175, 45, 160, 105, 45, 85, 45, 40, 45, 30, 25],
+    }
+)
+
+
+# Plot: reads only df and the constants above
+def tint(hex_color, share):
+    """Blend a hex color toward white by `share` (0 keeps the color)."""
+    rgb = [int(hex_color[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c + (255 - c) * share):02X}" for c in rgb)
+
+
+departments = list(dict.fromkeys(df[DEPARTMENT]))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -35,57 +66,20 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT,
+    colors=tuple(IMPRINT_PALETTE),
+    # label text of each department wedge: pygal's auto pick is black on every hue
+    value_colors=tuple(LABEL_ON_DARK_WEDGE if c == "#4467A3" else LABEL_ON_WEDGE for c in IMPRINT_PALETTE),
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=40,
+    label_font_size=64,
+    major_label_font_size=64,
     legend_font_size=44,
-    value_font_size=36,
-    value_label_font_size=38,
+    value_font_size=60,
+    value_label_font_size=64,
     stroke_width=3,
+    stroke_opacity="1",
+    opacity="1",
+    opacity_hover="1",
 )
-
-# Organizational budget breakdown (in $K). Each department is added as its
-# own pygal series (its teams are that series' datapoints), NOT as two
-# parallel "Departments" + "Teams" series. That distinction is what makes
-# pygal's multi-series "dual" Pie mode produce a genuine sunburst: dual mode
-# sizes each series' coarse inner wedge by that series' OWN value sum, and
-# subdivides its thin outer-ring arc by its own datapoints. With one series
-# per department, the inner disk becomes 4 wedges sized by true department
-# share, and each wedge's outer arc subdivides proportionally by that
-# department's teams. (A "Departments" + "Teams" series pair does not work:
-# both series always sum to the same grand total, so their coarse wedges
-# would always split 50/50 no matter what the real department shares are.)
-#
-# Every department lists exactly the same number of teams (3): pygal pads
-# shorter series with a trailing zero-value point to match the longest
-# series, which would silently steal the "last datapoint" slot the trick
-# below depends on.
-#
-# Within each department, the smallest team is listed last. pygal's dual
-# mode paints the coarse (department-level) wedge using the metadata of the
-# LAST datapoint drawn, so giving that entry `label=<department name>`
-# is what puts the department name on the big inner wedge. Its own outer
-# sliver stays label-free because pygal only prints a datapoint's label when
-# its angular span is at least ~17 degrees (0.3 radians), and each smallest
-# team is kept under that share by construction; its `tooltip` still
-# surfaces the real team name on hover.
-departments = [
-    (
-        "Technology",
-        [
-            ("Backend Engineering", "#009E73", 200),
-            ("Frontend Engineering", "#40B88E", 175),
-            ("Data Science", "#7DD3AB", 45),
-        ],
-    ),
-    ("Business", [("Sales", "#C475FD", 160), ("Finance", "#D195FE", 105), ("Legal", "#DEB5FE", 45)]),
-    ("Operations", [("IT Support", "#4467A3", 85), ("Human Resources", "#7A93BD", 45), ("Facilities", "#A8BFDA", 40)]),
-    (
-        "Marketing",
-        [("Brand Design", "#BD8233", 45), ("Digital Marketing", "#D1A668", 30), ("Content Marketing", "#E3C89C", 25)],
-    ),
-]
 
 chart = pygal.Pie(
     style=custom_style,
@@ -95,28 +89,24 @@ chart = pygal.Pie(
     show_legend=False,
     print_labels=True,
     print_values=False,
-    margin=380,
+    margin=150,
 )
 
-for dept_name, teams in departments:
-    points = [{"value": value, "color": color, "label": name, "tooltip": name} for name, color, value in teams[:-1]]
-    carrier_name, carrier_color, carrier_value = teams[-1]
-    points.append({"value": carrier_value, "color": carrier_color, "label": dept_name, "tooltip": carrier_name})
-    chart.add(dept_name, points)
+# One series per department: pygal's dual Pie mode sizes each series' inner wedge by its own
+# sum and subdivides the thin outer arc by its datapoints, which yields the two-level sunburst.
+# The last (smallest) team carries the department label that pygal prints on the inner wedge.
+for i, dept in enumerate(departments):
+    teams = df[df[DEPARTMENT] == dept].sort_values(BUDGET, ascending=False, kind="stable")
+    steps = max(len(teams) - 1, 1)
+    points = []
+    for rank, (team, budget) in enumerate(teams[[TEAM, BUDGET]].itertuples(index=False)):
+        fill = tint(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], 0.25 + 0.4 * rank / steps)
+        style = f"fill: {fill}; stroke: {PAGE_BG}; stroke-width: 6"
+        points.append({"value": float(budget), "style": style, "tooltip": f"{team}: {budget:g}"})
+    if points:
+        points[-1]["label"] = dept
+    chart.add(dept, points)
 
-svg = chart.render(is_unicode=True)
-chart_id = re.search(r'id="(chart-[^"]+)"', svg).group(1)
-# pygal's base stylesheet ships `#chart-id text, #chart-id tspan
-# {stroke:none!important}`, which would otherwise strip the halo above -
-# match its id-scoped specificity (plus !important) to win the cascade.
-svg = svg.replace(
-    '<style type="text/css">',
-    f'<style type="text/css">#{chart_id} .text-overlay text.label '
-    f"{{stroke:{LABEL_HALO} !important;stroke-width:2px !important;"
-    f"stroke-linejoin:round !important;}}",
-    1,
-)
-
-cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png", dpi=72)
-with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
-    f.write(svg)
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
