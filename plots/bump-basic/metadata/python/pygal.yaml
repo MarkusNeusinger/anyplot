@@ -2,56 +2,51 @@ library: pygal
 language: python
 specification_id: bump-basic
 created: '2025-12-23T09:17:51Z'
-updated: '2026-05-29T13:41:50Z'
+updated: '2026-12-04T13:06:57Z'
 generated_by: claude-sonnet
-workflow_run: 26639486384
+workflow_run: 47339514816
 issue: 982
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 84
 review:
   strengths:
-  - Rank axis inverted with dict-format y_labels so rank 1 sits on top, ticks only
-    at whole ranks
-  - Livery semantic colours inside the Imprint palette, identical in both themes
-  - value_formatter shows P-ranks in the interactive HTML tooltips
+  - Rank axis inverted through dict-format y_labels (P1 on top) with a padded range=
+    so P1 and P5 sit clear of the title band and the x axis, ticks only at whole ranks
+  - One uniform 14 px stroke and 18 px dot for every entity, so no line is highlighted
+    and every line, including Falcon at P5, reads clearly on the 3200 px canvas
+  - 'Imprint palette in canonical order from #009E73, identical in both themes, with
+    theme-correct chrome on #FAF8F1 and #1A1A17'
+  - Fictional constructors on a real Grand Prix calendar give a comprehensible standings
+    story with an overtake, a three-rank surge, crossings and flat holds
+  - value_formatter turns the flipped values back into P-ranks for the interactive
+    HTML tooltips (tooltip_fancy_mode)
+  - Data block ends in a tidy df with role constants; pivot_table(sort=False) feeds
+    chart.add per entity
   weaknesses:
-  - 'VQ-02 (both): the ''P5'' y tick label and the ''Bahrain'' x tick label nearly
-    touch in the bottom-left corner → pad the rank range so P5 sits clear of the x
-    axis (about +0.4 rank). Likely cause: min_scale=1/max_scale=5 with no range padding.'
-  - 'VQ-03 (both): lines of about 6-12 px are thin on the 3200 px canvas, and Aston
-    Martin''s thin lavender P5 line with small dots lies on the x-axis baseline →
-    uniform strokes of about 14 px and dots of about 18 px. Likely cause: stroke_widths/dot_sizes_map
-    per series.'
-  - 'VQ-05 (both): y tick ''P1'' renders visibly smaller than ''P2''-''P5'' → one
-    tick size for all ranks. Likely cause: label_font_size=56 vs major_label_font_size=44.'
-  - 'SC-01 (both): per-entity stroke widths and dot sizes make McLaren a highlighted
-    line, which the basic variant excludes (C5) → one uniform stroke and dot size
-    for every entity. Likely cause: stroke_widths and dot_sizes_map.'
-  - 'DQ-02 (both): real constructor and Grand Prix names carry invented standings
-    (McLaren is P1 after Melbourne, which did not happen) → use the real standings
-    of a season or fictional team names. Likely cause: the rankings dict.'
-  - 'Suggestion: direct end-of-line team labels would let the reader identify lines
-    without the legend.'
+  - 'Suggestion: direct end-of-line team labels at Barcelona would let the reader
+    identify lines without returning to the bottom legend.'
+  - 'Suggestion: ''Constructor Standing'' as the y title would say what is ranked
+    more precisely than ''Standing''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct
-      Chrome: title centered at top; y-title 'Constructor Standing', x-title 'Grand Prix'; y tick 'P1' smaller than 'P2'-'P5'; the 'P5' tick and 'Bahrain' x tick nearly touch in the bottom-left corner; dotted rank guides; one-row legend at bottom with tiny swatches
-      Data: McLaren #009E73 drawn boldest (thick line, large dots) rising P4->P1; Ferrari red, Red Bull blue, Mercedes ochre at medium widths; Aston Martin lavender thin line with small dots lying on the x-axis baseline at P5
+      Chrome: title 'bump-basic · python · pygal · anyplot.ai' centred at top in dark ink; y title 'Standing', x title 'Grand Prix'; y ticks P1-P5 at one size, x ticks Bahrain-Barcelona; no grid, thin left axis line; one-row bottom legend Aurora, Vortex, Zenith, Meridian, Falcon. All text readable.
+      Data: five lines of uniform ~14 px stroke with ~18 px dots at every period: Aurora #009E73 rises P4->P3->P1 and holds; Vortex #C475FD P2->P3->P2; Zenith #4467A3 P1->P2->P3; Meridian #BD8233 P3->P4; Falcon #AE3030 flat at P5, clear of the x axis thanks to range padding.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct
-      Chrome: all text in light ink and readable; dotted guides almost invisible
-      Data: same colours as the light render
+      Chrome: title, axis titles, tick labels and legend in light ink, all readable; no dark-on-dark text.
+      Data: same five Imprint colours as the light render; brand green clearly visible; lines and dots distinct on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,50 +54,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; sizes set explicitly
+        comment: All sizes set explicitly (title 66, ticks and legend 48); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The P5 tick label and the 'Bahrain' x tick label nearly touch in
-          the bottom-left corner (defect line)
+        comment: No text collisions; P5 tick sits well clear of the Bahrain x tick
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Lines about 6-10 px are thin for the canvas; Aston Martin's thin
-          lavender P5 line with small dots lies on the x-axis baseline (defect line)
+        comment: Uniform 14 px lines and 18 px dots suit 5 entities x 6 periods; legend
+          swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five well-separated Imprint hues; colour is backed by the legend,
-          no red-green-only signal
+        comment: Five well-separated Imprint hues backed by a legend; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, but y tick 'P1' renders visibly smaller than
-          'P2'-'P5' (defect line)
+        comment: Plot fills the canvas, balanced margins, one tick size on both axes
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Grand Prix'' and ''Constructor Standing'' are reader text from
-          the constants'
+        comment: '''Standing'' and ''Grand Prix'' are reader text; ranks carry no
+          unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'McLaren #009E73 first; Ferrari red and Red Bull blue as livery semantic
-          exceptions, rest in Imprint order; #FAF8F1 / #1A1A17 surfaces, chrome flips
-          correctly'
+        comment: 'Imprint canonical order from #009E73, identical in both themes;
+          #FAF8F1 / #1A1A17 surfaces, chrome flips correctly'
     design_excellence:
       score: 8
       max: 20
@@ -119,47 +112,47 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Dotted rank guides, near-invisible in dark; baseline only
+        comment: No grid, padded rank range; baseline refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The McLaren emphasis is an unasked highlight on a -basic spec and
-          earns no credit
+        comment: Data displayed without a chosen focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Correct bump chart, but per-entity stroke widths and dot sizes make
-          McLaren a highlighted line, which C5 excludes (defect line)
+        comment: Basic bump chart, one uniform line per entity, no highlight or extra
+          layer (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Inverted rank axis (C2), dot markers (C4), distinct colours + legend
-          (C3), lines connect every period (C1)
+        comment: Inverted rank axis (C2), dots on ranks (C4), distinct colours + legend
+          (C3), lines through every period (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each dot sits on its rank at every period; ticks only at whole ranks
+        comment: Every dot on its rank at each period; whole-rank ticks P1-P5 with
+          padding
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title exactly 'bump-basic · python · pygal · anyplot.ai'; legend
-          entries are team names
+          entries are the team names
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -167,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overtakes, multi-rank jump (McLaren P4 to P1), crossings and flat
-          holds all shown
+        comment: Overtakes, a three-rank surge (P4->P1), crossings and flat holds
+          all shown
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Real team and venue names carry invented standings (McLaren was not
-          P1 after Melbourne) (defect line)
+        comment: 'Fictional constructors on a real Grand Prix calendar: comprehensible,
+          neutral, no real teams with invented numbers'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ranks 1-5 for 5 constructors, integer, no gaps or duplicates per
-          period; checked in data and render
+        comment: 'Checked: every period holds ranks 1-5 exactly once (data dict and
+          render)'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom; one short flip() helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,20 +197,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, pygal, Style all used
+        comment: os, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No hand-rolled algorithm
+        comment: pivot_table feeds the series; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal 3
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with pygal 3 API
     library_mastery:
       score: 6
       max: 10
@@ -226,32 +218,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Style object, dict-format y_labels, per-series stroke_style/dots_size
-          in chart.add
+        passed: false
+        comment: Style object, dict-format y_labels with the range= option for padding,
+          per-series stroke_style in chart.add
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: value_formatter for HTML tooltips, tooltip_fancy_mode; per-series
-          hierarchy is an excluded highlight and earns nothing
+        comment: value_formatter maps flipped values back to P-ranks in pygal's interactive
+          SVG tooltips (tooltip_fancy_mode)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
-  last_kept:
-    pr: 14943
-    code: regression
-    note: '#14943 was kept because the review found it worse than the live version
-      here: Legend row moved to about 10 px above the bottom canvas edge (was about
-      70 px), crammed under the x-axis title (legend row, both renders). Keep these
-      as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T13:03:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
+  - long-to-wide
   - iteration-over-groups
   dataprep: []
   styling: []
