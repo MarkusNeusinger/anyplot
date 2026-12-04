@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -29,6 +29,7 @@ from plotnine import (
     theme,
     theme_minimal,
 )
+from scipy.stats import gaussian_kde
 
 
 # Theme tokens
@@ -75,16 +76,11 @@ scatter_df = pd.concat(
 
 
 # Diagonal layer: a Gaussian KDE per group, drawn inside the variable's own range
-def density_curve(values, grid):
-    bandwidth = values.std(ddof=1) * len(values) ** (-1 / 5)
-    return np.exp(-0.5 * ((grid[:, None] - values[None, :]) / bandwidth) ** 2).sum(axis=1)
-
-
 diag_blocks = []
 for var in VARIABLES:
     low, high = df[var].min(), df[var].max()
     grid = np.linspace(low - 0.1 * (high - low), high + 0.1 * (high - low), 200)
-    curves = {g: density_curve(df.loc[df[SPECIES] == g, var].dropna().to_numpy(), grid) for g in groups}
+    curves = {g: gaussian_kde(df.loc[df[SPECIES] == g, var].dropna().to_numpy())(grid) for g in groups}
     scale = DENSITY_SHARE * (high - low) / max(c.max() for c in curves.values())
     diag_blocks.extend(
         pd.DataFrame({"x": grid, "base": low, "top": low + curves[g] * scale, "var_x": var, "var_y": var, SPECIES: g})
@@ -105,12 +101,13 @@ anyplot_theme = theme(
     panel_grid_minor=element_blank(),
     panel_border=element_rect(color=INK_SOFT, fill=None, size=0.4),
     panel_spacing=0.02,
+    plot_margin_left=0.08,
+    plot_margin_bottom=0.05,
     axis_text=element_text(size=8, color=INK_SOFT),
     axis_ticks=element_line(color=INK_SOFT, size=0.3),
     plot_title=element_text(size=12, face="bold", ha="center", color=INK),
     strip_background=element_blank(),
-    strip_text_x=element_text(size=8, face="bold", color=INK),
-    strip_text_y=element_text(size=7, face="bold", color=INK, angle=-90),
+    strip_text=element_blank(),
     legend_position="top",
     legend_direction="horizontal",
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.3),
@@ -137,4 +134,35 @@ plot = (
     + anyplot_theme
 )
 
-plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in", verbose=False)
+# Variable names along the left and bottom edges (plotnine has no strip switch)
+fig = plot.draw()
+n = len(VARIABLES)
+fig.savefig(
+    f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG
+)  # first save runs the layout engine, so panel positions are final
+panels = np.array(plot.axs).reshape(n, n)
+for i, var in enumerate(VARIABLES):
+    bottom = panels[-1, i].get_position()
+    left = panels[i, 0].get_position()
+    fig.text(
+        (bottom.x0 + bottom.x1) / 2,
+        bottom.y0 - 0.04,
+        var,
+        ha="center",
+        va="top",
+        fontsize=8,
+        fontweight="bold",
+        color=INK,
+    )
+    fig.text(
+        left.x0 - 0.065,
+        (left.y0 + left.y1) / 2,
+        var,
+        ha="right",
+        va="center",
+        rotation=90,
+        fontsize=8,
+        fontweight="bold",
+        color=INK,
+    )
+fig.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
