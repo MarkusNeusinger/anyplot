@@ -2,54 +2,49 @@ library: letsplot
 language: python
 specification_id: bar-stacked-percent
 created: '2025-12-25T22:50:17Z'
-updated: '2026-08-18T15:10:27Z'
+updated: '2026-12-04T12:42:50Z'
 generated_by: claude-sonnet
-workflow_run: 32150894939
+workflow_run: 47335431011
 issue: 2008
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/python/letsplot/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - Native 100% stacking via geom_bar(stat='identity', position='fill') with a '.0%'
-    axis
-  - Countries ordered by descending renewable share, a Spain-to-Poland gradient
-  - Theme-adaptive chrome threaded through both renders; identical data colors across
-    themes
-  - Small slivers under 5% left unlabeled
+  - Native 100% stacking via geom_bar(stat='identity', position='fill') with scale_y_continuous(format='.0%')
+  - Percentage labels centred in their own segments via position_fill(vjust=0.5) on
+    a text layer grouped by source
+  - Label ink computed from each fill's luminance (dark on green/lavender/ochre, white
+    on blue/red), readable in both themes
+  - 'Renewables carry brand green #009E73 per the semantic exception; countries ordered
+    by descending renewable share'
+  - Theme-adaptive chrome in both renders, no panel frame, vertical grid removed
   weaknesses:
-  - 'SC-02 (both): Italy''s percentage labels are on the wrong segments - the 6% Coal
-    segment shows ''7%'' (Other''s share) and Natural Gas shows a stray ''6%'' near
-    its bottom with its ''42%'' off-centre → each label at the centre of its own segment,
-    matching its share (C5). Likely cause: geom_text groups by the mapped color=''label_color''
-    as well as fill, so position_fill stacks labels per ink group; set aes(group=''source'')
-    on the text layer.'
-  - 'VQ-07 (both): canonical order puts brand green #009E73 on Coal and ochre #BD8233
-    on Renewables, inverting the green-renewable association the semantic exception
-    covers → Renewables #009E73, Coal a non-green Imprint hue such as #BD8233. Likely
-    cause: scale_fill_manual(values=IMPRINT) in category order.'
-  - 'DE-02 (both): a dark four-sided panel frame encloses the plot where nothing requires
-    it → no frame or an L-shaped one. Likely cause: panel_background=element_rect(fill=PAGE_BG)
-    keeps theme_minimal''s border stroke; set size=0 or color=PAGE_BG.'
+  - 'Suggestion: draw the segment separators in PAGE_BG instead of lets-plot''s default
+    white, so they read as gaps rather than bright strokes on the dark page.'
+  - 'Suggestion: reverse the legend order (Other on top, Coal at the bottom) so it
+    matches the stack from top to bottom.'
+  - 'Suggestion: place Renewables at the baseline of the stack so the descending renewable
+    ordering reads as a clean step down.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, with a dark four-sided panel frame.
-      Chrome: bold dark title at top left; dark axis titles 'Share of Energy Mix' / 'Country'; soft-ink ticks; 'Energy Source' legend on elevated box at right; subtle horizontal grid. All readable.
-      Data: six full-height bars in canonical Imprint order - Coal green #009E73, Natural Gas lavender, Nuclear blue, Renewables ochre, Other red. Bold percentage labels in per-source ink; correct in Spain, Germany, UK, France, Poland; in Italy the 6% Coal segment carries '7%' and '6%' sits inside Natural Gas.
+      Background: warm off-white #FAF8F1, no panel frame, subtle horizontal grid only.
+      Chrome: bold dark title 'bar-stacked-percent · python · letsplot · anyplot.ai' at top left (~57% width); dark axis titles 'Share of Energy Mix' / 'Country'; soft-ink ticks 0%-100% and country names; 'Energy Source' legend on an elevated box at right. All readable.
+      Data: six full-height bars (Spain, Germany, Italy, UK, France, Poland) stacked Coal (lavender #C475FD), Natural Gas (blue #4467A3), Nuclear (ochre #BD8233), Renewables (green #009E73), Other (red #AE3030) from bottom to top, white separators. Bold percentage labels centred in each segment >= 5%: dark on lavender/ochre/green, white on blue/red; Italy 6%/42%/45%/7% and UK 5%/38% sit in their own segments.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with a grey four-sided panel frame.
-      Chrome: light-ink title, axis titles, ticks and legend text on #242420 - no dark-on-dark.
-      Data: identical categorical colors and label positions to the light render.
+      Background: warm near-black #1A1A17, no frame, faint grid.
+      Chrome: light-ink title, axis titles, tick labels and legend text on #242420 legend box - no dark-on-dark.
+      Data: identical categorical colors and label positions to the light render; white segment separators stand out more on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,72 +52,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; all chrome and in-segment labels readable in both
-          themes
+        comment: All sizes explicit (title 16, axis titles 12, ticks/legend 10, segment
+          labels 3.5 mm ~10 pt bold); label ink follows each fill by luminance, readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions in either render
+        comment: No text collisions; every label centred inside its own segment
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars and segments clearly visible; white segment separators; slivers
-          left unlabeled
+        comment: 30 segments at width 0.75 clearly visible; legend swatches match
+          the fills; slivers under 5% left unlabeled
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five distinct Imprint hues; no red-green-only signal
+        comment: Five well-separated Imprint hues with white segment separators and
+          direct labels; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills canvas, legend at right, nothing cut off
+        comment: 3200x1800; bars fill the plot area, legend sits close at right, balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Share of Energy Mix'', ''Country'', mandated title'
+        comment: '''Share of Energy Mix'' with % tick format, ''Country'', legend
+          ''Energy Source'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Canonical order puts brand green on Coal and ochre on Renewables,
-          against the semantic exception (defect line)
+        passed: true
+        comment: 'Imprint palette; Renewables on brand green #009E73 (semantic exception),
+          others in canonical order; colors identical across themes; #FAF8F1 / #1A1A17
+          backgrounds and theme-correct chrome'
     design_excellence:
-      score: 7
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Style-guide baseline, nothing beyond it
+        passed: true
+        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 3
         max: 6
-        passed: false
-        comment: All four panel spines drawn as a dark frame where nothing requires
-          them (defect line)
+        passed: true
+        comment: No panel frame, vertical grid removed for the categorical axis, labels
+          centred per segment with slivers suppressed - a little beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Countries ordered by descending renewable share, a Spain-to-Poland
-          gradient
+        passed: true
+        comment: Countries ordered by descending renewable share (Spain to Poland),
+          the green segment shrinking left to right
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,26 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 100% stacked bar via geom_bar(position='fill')
+        comment: 100% stacked bar via geom_bar(stat='identity', position='fill')
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C5 partly missed: Italy''s labels are on the wrong segments (7%
-          on the 6% Coal segment, 6% inside Natural Gas). C1-C4 met'
+        passed: true
+        comment: 'C1-C5 met: full-length bars, 0-100% axis, same component order in
+          every bar, one color per component with legend, labels matching their segments
+          and readable on their fill'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars normalized 0-100%, segments at their shares
+        comment: Each bar normalized to 100%; segments at their shares; axis 0-100%
+          with 10% ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; legend 'Energy Source' with readable entries
+        comment: Mandated title; legend 'Energy Source' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -159,20 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 countries x 5 sources, widely varying compositions incl. zero shares
+        comment: 6 countries x 5 sources with very different compositions, dominant
+          segments, small slivers and zero shares
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: European electricity mix, plausible and neutral
+        comment: European electricity mix by source - real, neutral, comprehensible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Each country's shares sum to 100; checked the axis 0-100% and bar
-          tops at 100%
+        comment: 'Checked: every country''s shares sum to 100 in the data code and
+          bars top out at 100%; France nuclear-dominant, Poland coal-dominant, Italy
+          without nuclear - plausible proportions'
     code_quality:
       score: 10
       max: 10
@@ -182,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports -> Data -> Plot -> Save
+        comment: Imports -> tokens -> data -> plot -> save; one short label_ink helper
+          above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,43 +212,37 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at scale=4 and .html via ggsave
+        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html via ggsave
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: position='fill' with position_fill(vjust=0.5) labels and scale_y_continuous(format='.0%')
-          - native grammar
+        passed: true
+        comment: position='fill' with position_fill(vjust=0.5) on a text layer grouped
+          by source, scale_color_identity for per-label ink, scale_y_continuous(format='.0%')
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: lets-plot format strings ('.0%') and native HTML output with tooltips;
+          otherwise grammar common to ggplot-style libraries
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  last_kept:
-    pr: 17124
-    code: regression
-    note: '#17124 was kept because the review found it worse than the live version
-      here: France''s percentage labels now sit on the wrong segments (''21%'' near
-      the bottom, white ''7%'' and ''68%'' inside Nuclear off-centre) and the 21%
-      Renewables segment lost its label; in the predecessor Franc. Keep these as the
-      live version has them.'
+  rendered_at: '2026-12-04T12:38:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  patterns:
-  - data-generation
-  dataprep: []
+  - html-export
+  patterns: []
+  dataprep:
+  - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
-  - publication-ready
