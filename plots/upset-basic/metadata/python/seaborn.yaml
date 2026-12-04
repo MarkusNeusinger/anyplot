@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: upset-basic
 created: '2026-05-13T21:00:47Z'
-updated: '2026-11-21T13:05:35Z'
+updated: '2026-12-04T10:49:05Z'
 generated_by: claude-sonnet
-workflow_run: 44906562243
+workflow_run: 47318464650
 issue: 5250
 language_version: 3.14.10
 library_version: 0.13.2
@@ -19,8 +19,8 @@ review:
     bars, each aligned with its matrix column or row (C1, C3)'
   - Filled, joined active dots against small muted dots read clearly in both themes
     (C2)
-  - Intersections computed with pd.crosstab + value_counts, so every bar counts exactly
-    its combination (C4)
+  - Intersections computed with value_counts over the boolean set columns, so every
+    bar counts exactly its combination (C4)
   - 'Seaborn drives the marks: sns.barplot for both bar panels, long-form sns.scatterplot
     over a cells table, sns.despine'
   - Theme tokens threaded through sns.set_theme rc; both renders pass the readability
@@ -32,15 +32,15 @@ review:
     would let the reader see intersection degree in the bars as well as in the matrix.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: title 'Customer Segments · upset-basic · python · seaborn · anyplot.ai' in dark ink centered at top (~67 % width); 'Intersection size' y-axis title and 0-140 ticks on the top bar panel; 'Set size' axis title with 600/400/200/0 ticks under the left bar panel; set names Mobile, Loyalty, Premium, Email, Social in dark ink between the set bars and the matrix; subtle horizontal grid. All readable.
-      Data: 14 intersection bars in #009E73 sorted 137 -> 30 with small count labels on top; dot matrix with large green filled dots joined by green vertical lines for participating sets and small grey muted dots elsewhere; five green set-size bars extending left from zero, aligned with the matrix rows.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: title 'Customer Segments · upset-basic · python · seaborn · anyplot.ai' centered at the top in dark ink (~67 % of width); 'Intersection size' axis title with 0-140 ticks on the top bar panel; 'Set size' axis title with 600/400/200/0 ticks under the left bar panel; set names Mobile, Loyalty, Premium, Email, Social in dark ink between the set bars and the matrix; subtle grid. All text readable.
+      Data: 14 #009E73 intersection bars sorted 137 -> 30 with small INK_SOFT count labels; dot matrix with large filled green dots joined by green vertical connectors for participating sets and small grey muted dots elsewhere; five green set-size bars extending left from zero, aligned with the matrix rows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and set names in light ink; tick and count labels in light grey INK_SOFT; spines and grid light and subtle. No dark-on-dark text.
-      Data: identical #009E73 bars, dots and connectors as the light render; muted dots darker grey but still visible against the background.
+      Chrome: title, axis titles and set names in light ink; tick and count labels in light grey; spines and grid light and subtle. No dark-on-dark text.
+      Data: the same #009E73 bars, dots and connectors as the light render; muted dots darker grey but still visible against the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,36 +52,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and set names 8 pt (style-guide
-          sizes); all readable in both themes; count labels at 7 pt stay legible
+        comment: Title 12 pt, axis titles 10 pt, ticks and set names 8 pt, count labels
+          7 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or marks; set names sit in their own column
-          clear of the set-size bars
+        comment: No text collides with text or marks; set names sit in their own spacer
+          column
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Active dots s=85 against muted s=30 alpha 0.3; connector lines 2.2
-          pt clearly visible; 14 bars well sized
+        comment: Active dots s=85 vs muted s=30 alpha 0.3; 2.2 pt connectors clearly
+          visible; 14 bars well sized
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand hue plus neutral grey; filled vs muted dots differ by
-          size and lightness, no red-green signal
+        comment: One brand hue plus neutral grey; filled vs muted dots differ in size
+          and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; title ~67 % of width; balanced labels; top-left
-          quadrant left empty as in the standard UpSet layout
+        comment: 3200x1800; the standard UpSet layout fills the canvas with the empty
+          top-left quadrant the form implies; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'All marks in #009E73, muted dots from INK_MUTED; backgrounds #FAF8F1
-          / #1A1A17; chrome flips correctly'
+        comment: 'All marks #009E73, muted dots INK_MUTED; backgrounds #FAF8F1 / #1A1A17;
+          chrome flips correctly'
     design_excellence:
       score: 10
       max: 20
@@ -112,14 +112,13 @@ review:
         max: 6
         passed: true
         comment: Faint 6 % row guides through the matrix tie each set name to its
-          dots and its set-size bar; spacer column keeps names off the bars
+          dots and bar; a spacer column keeps the names off the set bars
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed in sorted order; no hierarchy chosen beyond what the
-          Notes ask
+        comment: Data displayed in sorted order; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,22 +134,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 matrix + both bar panels aligned; C2 filled+joined vs muted dots;
-          C3 sorted by size descending; C4 zero baselines with count axis and labels
+        comment: C1 matrix plus both bar panels aligned; C2 filled and joined vs muted
+          dots; C3 sorted by size descending; C4 zero baselines with count axis and
+          labels; C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Columns = intersections, rows = sets; set-size bars align with matrix
-          rows (Email 750, Mobile 620, Social 470, Premium 345, Loyalty 260)
+        comment: Columns are intersections, rows are sets; set bars align with matrix
+          rows; all bars from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Customer Segments · upset-basic · python · seaborn · anyplot.ai'
-          in the mandated form; no legend needed (single hue) - N/A
+        comment: Title in the mandated form with a descriptive prefix; single hue,
+          no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -168,7 +168,7 @@ review:
         max: 5
         passed: true
         comment: 'Customer segments across marketing channels (Email, Mobile, Social,
-          Premium, Loyalty): neutral, plausible'
+          Premium, Loyalty): neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -203,8 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: pd.crosstab + value_counts compute the intersections; no hand-rolled
-          counting
+        comment: value_counts computes the intersections from the boolean set columns;
+          no hand-rolled counting
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,7 +220,7 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.set_theme with token rc, sns.barplot (vertical and orient='h'),
+        comment: sns.set_theme with token rc, sns.barplot vertical and orient='h',
           long-form sns.scatterplot on a cells table, sns.despine
       - id: LM-02
         name: Distinctive Features
@@ -230,20 +230,18 @@ review:
         comment: Nothing seaborn-specific beyond what the library prompt shows
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-21T13:01:56Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T10:46:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - manual-ticks
   - annotations
-  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
+  dataprep:
   - groupby-aggregation
-  - iteration-over-groups
-  dataprep: []
   styling:
-  - minimal-chrome
+  - alpha-blending
   - grid-styling
