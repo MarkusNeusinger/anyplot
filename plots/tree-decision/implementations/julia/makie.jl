@@ -1,18 +1,14 @@
 # anyplot.ai
 # tree-decision: Decision Tree Visualization with Probabilities
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 85/100 | Created: 2026-06-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-04
 
 using CairoMakie
 using Colors
-using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
@@ -29,8 +25,8 @@ const IMPRINT_PALETTE = [
 ]
 
 const COL_DECISION = IMPRINT_PALETTE[1]  # brand green — decision nodes
-const COL_CHANCE   = IMPRINT_PALETTE[3]  # blue         — chance nodes
-const COL_TERMINAL = IMPRINT_PALETTE[4]  # ochre        — terminal nodes
+const COL_CHANCE   = IMPRINT_PALETTE[2]  # violet       — chance nodes
+const COL_TERMINAL = IMPRINT_PALETTE[3]  # blue         — terminal nodes
 
 # Data: software company product-launch decision tree
 # Stage 1: Launch (D1) vs Abandon (T1)
@@ -129,7 +125,7 @@ for i in eachindex(edge_froms)
     ny_off = (dx  / elen) * off
     lc     = is_pr ? INK_MUTED : INK_SOFT
     text!(ax, mx + nx_off, my + ny_off;
-          text = edge_labels[i], color = lc, fontsize = 10, align = (:center, :center))
+          text = edge_labels[i], color = lc, fontsize = 12, align = (:center, :center))
 end
 
 # Draw nodes
@@ -142,7 +138,7 @@ for i in eachindex(node_ids)
     name   = node_names[i]
 
     nc = if pruned
-        RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.45f0)
+        RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.6f0)
     elseif ntype == :decision
         COL_DECISION
     elseif ntype == :chance
@@ -163,7 +159,7 @@ for i in eachindex(node_ids)
 
     # Short node name above the marker
     text!(ax, x, y + 0.62;
-          text = name, color = lc, fontsize = 10, align = (:center, :bottom))
+          text = name, color = lc, fontsize = 12, align = (:center, :bottom))
 
     # EMV (decision/chance) or payoff (terminal) below the marker
     emv_abs = abs(Int(round(emv)))
@@ -173,7 +169,7 @@ for i in eachindex(node_ids)
         emv >= 0 ? "EMV=\$$(emv_abs)K" : "EMV=-\$$(emv_abs)K"
     end
     text!(ax, x, y - 0.62;
-          text = emv_str, color = lc, fontsize = 10, align = (:center, :top))
+          text = emv_str, color = lc, fontsize = 12, align = (:center, :top))
 end
 
 # Legend in bottom strip
@@ -192,7 +188,7 @@ Legend(
     orientation  = :horizontal,
     framevisible = false,
     labelcolor   = INK_SOFT,
-    labelsize    = 10,
+    labelsize    = 12,
     padding      = (10f0, 10f0, 4f0, 4f0),
 )
 rowsize!(fig.layout, 2, Fixed(28))

@@ -2,135 +2,144 @@ library: ggplot2
 language: r
 specification_id: scatter-hr-diagram
 created: '2026-06-02T18:12:59Z'
-updated: '2026-06-02T18:35:32Z'
+updated: '2026-12-04T02:53:11Z'
 generated_by: claude-sonnet
-workflow_run: 26838202008
+workflow_run: 47254153627
 issue: 4558
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Full spec compliance including the optional secondary spectral-class axis on top
-  - All 7 spectral-type colors drawn from the Imprint palette with a well-justified
-    semantic exception (conventional stellar colors)
-  - Physics-based synthetic data generation using Stefan-Boltzmann luminosity-temperature
-    relationship
-  - 'Excellent data storytelling: Sun reference marker, 3 named stars with labels,
-    4 region annotations'
-  - 'Expert idiomatic ggplot2 usage: sec_axis, scale_x_reverse, scale_y_log10 with
-    trans_format, inherit.aes=FALSE, annotate with angle'
+  - scale_x_reverse with sec_axis(transform = ~ .) puts the spectral letters O-M on
+    a top axis at each class's temperature range
+  - scale_y_log10 with scales::trans_format/math_format renders luminosity ticks as
+    superscript powers of ten
+  - Spectral types in Imprint hues in hot-to-cool order (blue, cyan, lavender, lime,
+    ochre, rose, red), identical in both themes
+  - Sun drawn as an ink-outlined amber diamond at 5,778 K / 1 L_sun with a bold ink
+    label, distinct from every star
+  - Named reference stars Sirius, Rigel and Betelgeuse at their real temperatures
+    and luminosities
+  - All chrome threaded through theme tokens; both renders fully legible
+  - Upper main sequence follows the mass-luminosity relation, so O dwarfs reach about
+    1e5 L_sun and meet the supergiant row
   weaknesses:
-  - MAIN SEQUENCE annotation placed at (9500, 24) with angle=-20 sits directly in
-    the densest part of the main-sequence scatter, causing visible text-on-data overlap;
-    reposition to a lower-density gap e.g. around 4500K luminosity ~0.08 to eliminate
-    the overlap
-  - 7 spectral types use color alone without redundant shape encoding; at 7 series
-    CVD discrimination is at the floor — consider mapping shape to stellar region
-    (circle=main sequence, triangle-up=red giants, diamond=supergiants, triangle-down=white
-    dwarfs) as secondary redundant encoding
+  - 'VQ-05 (both): the linear temperature scale gives 30,000-42,000 K, where only
+    a few O stars and dwarfs sit, about a quarter of the panel, while all cool populations
+    (red giants, K/M dwarfs, the Sun, spectral letters F, G, K, M) are packed into
+    the right ~8 % and the 3,500 K tick had to be dropped -> a reversed log temperature
+    axis that spreads 3,000-6,000 K over a fair share of the width. Likely cause:
+    scale_x_reverse() on a linear scale (use scale_x_continuous(transform = c(''log10'',
+    ''reverse'')) or a composed transform).'
+  - 'DQ-03 (both): white dwarfs are drawn at 1e-4 to 1e-2 L_sun with no dependence
+    on temperature, so the 30,000-38,000 K dwarfs sit about 1.5-2 dex too faint (a
+    0.01 R_sun dwarf at 30,000 K has L ~ 0.07 L_sun) -> derive luminosity from temperature
+    at roughly constant radius, log L ~ 4*log10(T/5778) - 4, so hot dwarfs reach ~1e-1
+    and 9,000 K dwarfs ~1e-3. Likely cause: wd_lum <- 10^(runif(n_wd, -3.8, -1.6)
+    ...) independent of wd_temp.'
+  - 'Suggestion: K stars in rose read purple next to the lavender A stars; ochre for
+    K and lime for G would follow the blue-to-red convention more closely.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "scatter-hr-diagram · r · ggplot2 · anyplot.ai" centered in dark ink, readable. Axis labels "Surface Temperature (K)" and "Luminosity (solar units)" in dark ink at size=10pt. Tick labels in INK_SOFT at size=8pt, all readable. Secondary x-axis "Spectral Class" with O,B,A,F,G,K,M labels visible. Region annotations (SUPERGIANTS, RED GIANTS, MAIN SEQUENCE, WHITE DWARFS) in italic muted ink — readable though MAIN SEQUENCE overlaps dense scatter.
-      Data: 7 spectral types in Imprint palette — O=#4467A3 (blue), B=#2ABCCD (cyan), A=#C475FD (lavender), F=#99B314 (lime), G=#BD8233 (ochre), K=#954477 (rose), M=#AE3030 (red). Sun marked with amber diamond (#DDCC77). Named stars (Rigel, Betelgeuse, Sirius) with dark-outlined filled triangles.
-      Legibility verdict: PASS — all text readable. Note: MAIN SEQUENCE annotation overlaps dense scatter region.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'scatter-hr-diagram · r · ggplot2 · anyplot.ai' in dark ink; top axis 'Spectral Class' with O, B, A, F, G, K, M; reversed x 'Surface Temperature (K)' ticks 30,000/20,000/10,000/5,000; log y 'Luminosity (solar units)' with 10^-4..10^6 superscripts; left/bottom axis lines, subtle grid; elevated 'Spectral Type' legend. All text readable.
+      Data: ~420 stars colored O blue #4467A3, B cyan, A lavender, F lime, G ochre, K rose, M red; main sequence from O stars near 1e5 L_sun at top left down to M dwarfs near 0.04 at right; red-giant clump at 3,400-5,400 K; supergiant row near 1e5; white dwarfs bottom left at 1e-4..1e-2. Amber diamond Sun with bold 'Sun' label; ink triangles for Rigel, Sirius, Betelgeuse; muted italic region labels. Cool populations compressed into the right ~8 % of the panel by the linear temperature scale.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title and all axis labels in light cream/silver (INK=#F0EFE8, INK_SOFT=#B8B7B0), all readable. Legend box uses elevated dark background #242420 with light border. Region annotations in muted light tone (INK_MUTED=#A8A79F), readable. No dark-on-dark failures detected.
-      Data: All 7 spectral type colors identical to light render — palette unchanged between themes as required.
-      Legibility verdict: PASS — all text readable against dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and letters in light ink; region labels in light muted grey; legend on #242420. No dark-on-dark text.
+      Data: spectral colors identical to the light render; triangles flip to light fill, Sun diamond gets a light outline and light label.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; both themes readable. Minor crowding
-          near main-sequence region where annotation, Sirius label, and dense scatter
-          overlap slightly.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, spectral letters 9 pt,
+          region labels about 8.5 pt, star names about 7 pt; every text readable in
+          both themes.
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: MAIN SEQUENCE annotation at angle=-20 at (9500, 24) sits in dense
-          scatter, causing visible text-on-data overlap. Sirius label and MAIN SEQUENCE
-          text are in close proximity.
+        comment: Region labels, star names and the Sun label sit in empty space; x
+          ticks 30,000/20,000/10,000/5,000 are clear; no text collisions.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 417 points with size=1.8 and alpha=0.72 appropriate for medium density.
-          Sun and named-star markers are prominent and distinctive.
+        comment: About 420 points at size 1.8, alpha 0.72 suit the density; Sun diamond
+          and named-star triangles stand out; legend glyphs match the marks in both
+          themes.
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 7 spectral types use color alone without redundant shape encoding.
-          Domain justification strong but at 7 series CVD discrimination is at the
-          floor.
+        comment: Spectral type is also carried by position on the temperature axis;
+          no red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas 3200x1800 correct. Good proportions, balanced margins, legend
-          well placed.
+        passed: false
+        comment: 3200x1800, gate passed, nothing cut off; but the linear temperature
+          scale squeezes every cool population (red giants, K/M dwarfs, the Sun, letters
+          F-M) into the right ~8 % of the panel while 30,000-42,000 K is mostly empty
+          (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Surface Temperature (K), Luminosity (solar units), Spectral Class
-          — all descriptive with context.
+        comment: 'Surface Temperature (K), Luminosity (solar units), Spectral Class:
+          descriptive with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Valid semantic exception: all 7 spectral-type colors are Imprint
-          palette members. Backgrounds #FAF8F1/#1A1A17 correct. Data colors identical
-          between themes.'
+        comment: 'Semantic exception: spectral types in Imprint hues hot to cool (blue,
+          cyan, lavender, lime, ochre, rose, red); backgrounds #FAF8F1 / #1A1A17;
+          data colors identical in both themes.'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: intentional semantic palette, amber diamond for Sun,
-          italic region annotations in muted ink, named star markers with labeling,
-          secondary spectral class axis. Clearly above defaults.'
+        passed: false
+        comment: 'Raised to 5: typographic hierarchy of muted italic region labels,
+          bold Sun label, italic star names, amber diamond against ink-outlined triangles.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Very subtle grid (linewidth 0.18/0.09), theme-adaptive chrome throughout,
-          elevated legend background. All 4 spines retained via panel.border — appropriate
-          for enclosed HR diagram frame.
+        passed: false
+        comment: 'Raised to 3: every annotation placed in whitespace, MAIN SEQUENCE
+          rotated along the band, frameless elevated legend panel.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: 'Excellent narrative: four region annotations guide viewer through
-          stellar populations, Sun provides personal reference anchor, named stars
-          add astrophysical context.'
+        passed: false
+        comment: 'Raised to 3: three named reference stars (Sirius, Rigel, Betelgeuse)
+          anchor the populations beyond the required Sun.'
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +149,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct HR diagram scatter plot.
+        comment: HR-diagram scatter of temperature versus luminosity.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reversed x-axis, log-scale luminosity, spectral-type color coding,
-          all 4 region labels, Sun reference marker, secondary spectral-class axis
-          implemented.
+        comment: Reversed x, log y, spectral-type colors, four region labels, Sun
+          marker, optional secondary spectral-class axis O-M (C1-C5).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on reversed x, luminosity on log-y, all populations represented.
+        comment: Every star at its own temperature and luminosity; axes cover all
+          data; no displacement.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches format exactly. Legend labels O-M correct.
+        comment: Title exactly scatter-hr-diagram · r · ggplot2 · anyplot.ai; legend
+          'Spectral Type' O-M matches the marks.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -170,39 +180,39 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All spec dimensions present: temperature, luminosity, spectral_type,
-          star_name, region; all 4 populations; Sun + 3 named stars.'
+        comment: All four populations, all seven spectral types, the Sun and three
+          named stars (star_name).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Physics-motivated data generation (Stefan-Boltzmann for main sequence),
-          correct temperature ranges 3100-38000K, neutral astrophysics context.
+        comment: Neutral astrophysics scenario with real named stars at real values.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 417 stars within 100-500 spec range; astrophysically realistic luminosity
-          and temperature distributions.
+        passed: false
+        comment: 'Checked: Sun 5,778 K / 1 L_sun, Sirius 9,940 K / 25, Rigel 12,000
+          K / 1.3e5, Betelgeuse 3,500 K / 1.26e5, O-type main sequence now reaching
+          about 1e5 L_sun, red giants 16-800 L_sun - plausible. White dwarfs too faint
+          at the hot end (defect line).'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Defines spectral_class() helper function; minor KISS deviation, but
-          code is otherwise linear Imports->Data->Plot->Save.
+        comment: Imports -> tokens -> Data -> Plot -> Save, top to bottom.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: set.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,46 +224,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake interactivity.
+        comment: Spectral classes binned with cut() (lines 69-73); no hand-written
+          algorithm.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: sprintf('plot-%s.png', THEME) correct.
+        comment: ggsave to sprintf('plot-%s.png', THEME) with ragg::agg_png; current
+          API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert ggplot2: scale_x_reverse with sec_axis, scale_y_log10 with
-          trans_format, inherit.aes=FALSE for overlay layers, annotate with angle,
-          scales::label_comma.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: sec_axis for dual spectral-class labels, scale_x_reverse, multiple
-          geom_point layers with different datasets and shapes — all distinctively
-          ggplot2.
+        passed: false
+        comment: 'Raised to 4: scale_x_reverse with sec_axis(transform = ~ .), scale_y_log10
+          with trans_format/math_format, inherit.aes = FALSE overlay layers.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Raised to 2: sec_axis secondary spectral-class axis and plotmath
+          superscript tick labels via scales::math_format.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-04T02:49:30Z'
 impl_tags:
-  dependencies:
-  - scales
-  - ragg
+  dependencies: []
   techniques:
   - twin-axes
   - annotations
-  - manual-ticks
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - binning
   styling:
   - alpha-blending
   - edge-highlighting
