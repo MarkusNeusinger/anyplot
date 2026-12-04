@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-diverging-likert: Likert Scale Diverging Bar Chart
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 82/100 | Updated: 2026-06-01
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import sys
@@ -14,7 +14,6 @@ sys.path = [p for p in sys.path if not p.endswith("/implementations/python")]
 
 import os
 
-import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
@@ -47,38 +46,27 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint diverging palette for 5 Likert levels: matte-red → neutral → blue
-# Piecewise linear interpolation via numpy (avoids matplotlib import conflict)
-c_neg = np.array([0xAE, 0x30, 0x30], dtype=float)
-c_mid = np.array([0x6B, 0x6A, 0x63] if THEME == "light" else [0xA8, 0xA7, 0x9F], dtype=float)
-c_pos = np.array([0x44, 0x67, 0xA3], dtype=float)
-levels = [
-    "#{:02x}{:02x}{:02x}".format(
-        *(
-            (c_neg + t * 2 * (c_mid - c_neg)).clip(0, 255).astype(int)
-            if t <= 0.5
-            else (c_mid + (t * 2 - 1) * (c_pos - c_mid)).clip(0, 255).astype(int)
-        )
-    )
-    for t in [0.0, 0.25, 0.5, 0.75, 1.0]
-]
-response_order = ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"]
-fill_colors = dict(zip(response_order, levels, strict=True))
+# Imprint palette: all eight positions, canonical order (the Likert ramp below is built from its red and blue poles)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Contrast-aware label text: dark mid fills use white; lighter dark-theme mid fills use near-black
-mid_label = "#1A1A17" if THEME == "dark" else "white"
-label_colors = {
-    "Strongly Disagree": "white",
-    "Disagree": mid_label,
-    "Neutral": mid_label,
-    "Agree": mid_label,
-    "Strongly Agree": "white",
-}
+# Constants
+MIN_LABEL_PCT = 10  # segments narrower than this share stay unlabeled
+RED_POLE, BLUE_POLE = IMPRINT_PALETTE[4], IMPRINT_PALETTE[2]
+DIV_MID_MARKS = "#6B6A63" if THEME == "light" else "#686762"  # imprint_div midpoint for marks
 
-# Data: employee engagement survey — Compensation has negative net agreement to showcase divergence
-survey_data = pd.DataFrame(
+# Columns: set these to your table's column names
+QUESTION = "Question"  # role: question
+STRONGLY_DISAGREE = "Strongly Disagree"  # role: strongly_disagree
+DISAGREE = "Disagree"  # role: disagree
+NEUTRAL = "Neutral"  # role: neutral
+AGREE = "Agree"  # role: agree
+STRONGLY_AGREE = "Strongly Agree"  # role: strongly_agree
+
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+# Employee engagement survey, percentage of responses per question (each row sums to 100)
+df = pd.DataFrame(
     {
-        "question": [
+        QUESTION: [
             "Team collaboration",
             "Workplace environment",
             "Job security",
@@ -90,77 +78,69 @@ survey_data = pd.DataFrame(
             "Recognition & rewards",
             "Compensation & benefits",
         ],
-        "strongly_disagree": [3, 4, 6, 7, 5, 10, 8, 12, 14, 20],
-        "disagree": [7, 8, 10, 12, 10, 15, 12, 18, 16, 25],
-        "neutral": [12, 14, 16, 15, 15, 18, 18, 20, 18, 20],
-        "agree": [42, 38, 38, 36, 40, 32, 35, 30, 30, 22],
-        "strongly_agree": [36, 36, 30, 30, 30, 25, 27, 20, 22, 13],
+        STRONGLY_DISAGREE: [3, 4, 6, 7, 5, 10, 8, 12, 14, 20],
+        DISAGREE: [7, 8, 10, 12, 10, 15, 12, 18, 16, 25],
+        NEUTRAL: [12, 14, 16, 15, 15, 18, 18, 20, 18, 20],
+        AGREE: [42, 38, 38, 36, 40, 32, 35, 30, 30, 22],
+        STRONGLY_AGREE: [36, 36, 30, 30, 30, 25, 27, 20, 22, 13],
     }
 )
 
-# Sort ascending by net agreement (lowest at bottom showcases the negative-net question)
-survey_data["net_agreement"] = (
-    survey_data["agree"] + survey_data["strongly_agree"] - survey_data["disagree"] - survey_data["strongly_disagree"]
-)
-survey_data = survey_data.sort_values("net_agreement", ascending=True).reset_index(drop=True)
+# Plot: reads only df and the constants above
+LEVELS = [STRONGLY_DISAGREE, DISAGREE, NEUTRAL, AGREE, STRONGLY_AGREE]  # scale order, left to right
+RESPONSE, PCT = "Response", "pct"
+XMIN, XMAX, YMIN, YMAX, YPOS, LABEL_X, LABEL = "xmin", "xmax", "ymin", "ymax", "ypos", "label_x", "label"
 
-# Wide-to-long transformation for grammar of graphics
-response_cols = ["strongly_disagree", "disagree", "neutral", "agree", "strongly_agree"]
-long_df = survey_data.melt(id_vars=["question"], value_vars=response_cols, var_name="response_key", value_name="pct")
+# Likert ramp: red pole -> muted midpoint -> blue pole, piecewise linear in RGB; poles identical in both themes
+red, mid, blue = ([int(h[i : i + 2], 16) for i in (1, 3, 5)] for h in (RED_POLE, DIV_MID_MARKS, BLUE_POLE))
 
-name_map = {
-    "strongly_disagree": "Strongly Disagree",
-    "disagree": "Disagree",
-    "neutral": "Neutral",
-    "agree": "Agree",
-    "strongly_agree": "Strongly Agree",
-}
-long_df["response"] = pd.Categorical(long_df["response_key"].map(name_map), categories=response_order, ordered=True)
 
-# Diverging position: offset = SD + D + N/2 centers the neutral segment on zero
-offset_map = survey_data.set_index("question")[["strongly_disagree", "disagree", "neutral"]].assign(
-    offset=lambda d: d["strongly_disagree"] + d["disagree"] + d["neutral"] / 2
-)["offset"]
-long_df["offset"] = long_df["question"].map(offset_map)
+def mix(a, b, t):
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(a, b, strict=True))
 
-stack_pos = {col: i for i, col in enumerate(response_cols)}
-long_df["stack_pos"] = long_df["response_key"].map(stack_pos)
-long_df = long_df.sort_values(["question", "stack_pos"]).reset_index(drop=True)
 
-long_df["xmax"] = long_df.groupby("question")["pct"].cumsum() - long_df["offset"]
-long_df["xmin"] = long_df["xmax"] - long_df["pct"]
+ramp = [mix(red, mid, 0), mix(red, mid, 0.5), mix(mid, mid, 0), mix(mid, blue, 0.5), mix(mid, blue, 1)]
+fill_colors = dict(zip(LEVELS, ramp, strict=True))
+label_colors = dict.fromkeys(LEVELS, "white")  # every fill is dark enough for white text in both themes
 
-# Horizontal bar geometry
-question_order = survey_data["question"].tolist()
-y_map = {q: i for i, q in enumerate(question_order)}
-long_df["y_pos"] = long_df["question"].map(y_map)
+# Sort ascending by net agreement: the most agreed question ends up on top, the net-negative one at the bottom
+net = df[AGREE] + df[STRONGLY_AGREE] - df[DISAGREE] - df[STRONGLY_DISAGREE]
+table = df.loc[net.sort_values(kind="stable").index].reset_index(drop=True)
+
+# Long form with cumulative extents; the neutral segment is centred on zero (shared midpoint)
+long_df = table.melt(id_vars=[QUESTION], value_vars=LEVELS, var_name=RESPONSE, value_name=PCT)
+long_df[RESPONSE] = pd.Categorical(long_df[RESPONSE], categories=LEVELS, ordered=True)
+long_df = long_df.sort_values([QUESTION, RESPONSE]).reset_index(drop=True)
+offset = (table[STRONGLY_DISAGREE] + table[DISAGREE] + table[NEUTRAL] / 2).set_axis(table[QUESTION])
+long_df[XMAX] = long_df.groupby(QUESTION, observed=True)[PCT].cumsum() - long_df[QUESTION].map(offset)
+long_df[XMIN] = long_df[XMAX] - long_df[PCT]
+
+# Horizontal bar geometry: one row per question
 bar_height = 0.7
-long_df["ymin"] = long_df["y_pos"] - bar_height / 2
-long_df["ymax"] = long_df["y_pos"] + bar_height / 2
-long_df["label_x"] = (long_df["xmin"] + long_df["xmax"]) / 2
-# Shift neutral labels slightly right of center to avoid overlap with the x=0 reference vline
-neutral_mask = long_df["response_key"] == "neutral"
-long_df.loc[neutral_mask, "label_x"] = long_df.loc[neutral_mask, "xmin"] + long_df.loc[neutral_mask, "pct"] * 0.60
-long_df["label"] = long_df["pct"].apply(lambda v: f"{v}%" if v >= 10 else "")
+y_map = {q: i for i, q in enumerate(table[QUESTION])}
+long_df[YPOS] = long_df[QUESTION].map(y_map)
+long_df[YMIN] = long_df[YPOS] - bar_height / 2
+long_df[YMAX] = long_df[YPOS] + bar_height / 2
+long_df[LABEL_X] = (long_df[XMIN] + long_df[XMAX]) / 2
+long_df[LABEL] = [f"{v}%" if v >= MIN_LABEL_PCT else "" for v in long_df[PCT]]
 
+n_rows = len(table)
 title = "bar-diverging-likert · python · plotnine · anyplot.ai"
 
-# Plot
 plot = (
     ggplot(long_df)
-    + geom_rect(aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="response"))
-    + geom_text(
-        aes(x="label_x", y="y_pos", label="label", color="response"), size=2.8, fontweight="bold", show_legend=False
-    )
     + geom_vline(xintercept=0, color=INK_SOFT, size=0.8)
-    + scale_fill_manual(values=fill_colors, breaks=response_order)
-    + scale_color_manual(values=label_colors, breaks=response_order)
-    + scale_y_continuous(breaks=list(range(len(question_order))), labels=question_order, limits=(-0.5, 10.2))
+    + geom_rect(aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=RESPONSE))
+    + geom_text(aes(x=LABEL_X, y=YPOS, label=LABEL, color=RESPONSE), size=7, fontweight="bold", show_legend=False)
+    + scale_fill_manual(values=fill_colors, breaks=LEVELS)
+    + scale_color_manual(values=label_colors, breaks=LEVELS)
+    + scale_y_continuous(breaks=list(range(n_rows)), labels=table[QUESTION].tolist(), limits=(-0.5, n_rows + 0.2))
     + scale_x_continuous(labels=lambda ticks: [f"{abs(int(v))}%" for v in ticks], expand=(0.02, 2))
     + annotate(
-        "text", x=0, y=9.9, label="← Disagree    Agree →", size=3.5, color=INK_MUTED, fontstyle="italic", ha="center"
+        "text", x=-1, y=n_rows - 0.1, label="← Disagree", size=7, color=INK_MUTED, fontstyle="italic", ha="right"
     )
-    + labs(x="Percentage of Responses", y="", title=title, fill="Response")
+    + annotate("text", x=1, y=n_rows - 0.1, label="Agree →", size=7, color=INK_MUTED, fontstyle="italic", ha="left")
+    + labs(x="Percentage of Responses", y="", title=title, fill=RESPONSE)
     + guides(fill=guide_legend(nrow=1))
     + theme_minimal()
     + theme(
@@ -177,7 +157,8 @@ plot = (
         plot_title=element_text(size=12, color=INK, ha="center"),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=8, color=INK),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_position="bottom",
     )
 )
