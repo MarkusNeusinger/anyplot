@@ -2,88 +2,89 @@ library: pygal
 language: python
 specification_id: campbell-basic
 created: '2026-02-15T21:09:18Z'
-updated: '2026-05-28T15:34:10Z'
+updated: '2026-12-04T13:24:04Z'
 generated_by: claude-sonnet
-workflow_run: 26584016036
+workflow_run: 47342052213
 issue: 4241
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Imprint palette in canonical order for modes and EO lines, amber warning anchor
-    for the critical speeds
-  - Solid mode curves against three distinct dash patterns for the engine order lines
-  - Critical speeds computed by sign-change detection with linear interpolation, each
-    marker on its crossing
-  - Both themes fully readable
+  - Natural-frequency modes as solid ~6 px curves against three distinct dash patterns
+    (long dash, dash-dot, dot) for the 1x/2x/3x engine order lines, so the two line
+    families separate without the legend
+  - Critical speeds computed from the data by sign-change detection with linear interpolation;
+    each amber marker sits exactly on its crossing, and the amber semantic warning
+    anchor is used for its intended role
+  - 'Mode curves and EO lines use the Imprint palette in canonical order (first mode
+    #009E73) with a full theme-adaptive pygal Style; both themes fully readable'
+  - 'Idiomatic pygal.XY: per-series stroke_style with dasharray, interpolate=''cubic''
+    for the modes, stroke=False dot series for the critical speeds, dict-valued points
+    carrying labels'
   weaknesses:
-  - 'VQ-01 (both): y-axis tick labels render in two sizes - the major ticks 100.0,
-    50.0 and 0.0 at 44 px, the others at 56 px -> one tick size (44 for both). Likely
-    cause: label_font_size=56 vs major_label_font_size=44.'
-  - 'VQ-03 (both): mode curves and engine order lines are about 2 px wide on the 3200
-    px canvas and the dashed EO lines read as hairlines -> about 6 px (+4 px). Likely
-    cause: Style stroke_width=2.5 overriding the per-series stroke_style width.'
-  - 'DQ-01 (both): 14 critical-speed markers against the spec''s 6-10 -> 6-10 crossings
-    (-4 or more). Likely cause: five modes all crossed by all three orders below 6000
-    RPM.'
-  - 'Suggestion: a small gap between the legend swatches and their labels would make
-    the legend read cleaner.'
+  - 'DQ-01 (both): 11 critical-speed markers against the spec''s 6-10 → 10 or fewer
+    (−1 or more). Likely cause: 2nd Bending and Axial both sit low enough (105-129
+    Hz) that the 2x and 3x lines each cross both of them inside the plotted range.'
+  - 'Suggestion: drop js=[] so the HTML loads pygal''s tooltip script and the per-point
+    labels and critical-speed details actually show on hover.'
+  - 'Suggestion: a slightly larger legend_box_size and a small gap between swatch
+    and label would make the bottom legend read cleaner.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'campbell-basic · python · pygal · anyplot.ai' centered in dark ink; axis titles with units; y ticks 0.0-130.0 where 100.0, 50.0 and 0.0 render smaller than the other y ticks; x ticks 0-6,000 large; dotted grid subtle
-      Data: five thin (~2 px) jagged mode curves - 1st Bending #009E73 (25->43 Hz), 2nd Bending lavender (48->78), 1st Torsional blue (62->56), Axial ochre (78->66), 2nd Torsional red (92->116); thin dashed EO lines 1x cyan, 2x rose, 3x lime; 14 amber critical-speed dots on the crossings; three-column bottom legend
+      Chrome: title 'campbell-basic · python · pygal · anyplot.ai' centered in dark ink (~45 % of width); axis titles 'Rotational Speed (RPM)' and 'Frequency (Hz)'; y ticks 0.0-130.0 and x ticks 0-6,000 all one size; dotted grid in muted ink, subtle; all text dark and readable
+      Data: four solid ~6 px mode curves - 1st Bending #009E73 rising 25->43 Hz, 1st Torsional lavender falling 62->56, 2nd Bending blue rising 105->129, Axial ochre falling 115->103 (crossing 2nd Bending near 1,650 RPM); engine order lines from the origin: 1x red long dash, 2x cyan dash-dot, 3x rose dotted, the steep ones leaving through the top; 11 amber critical-speed dots on the crossings; bottom legend in three columns with mode names, '1x/2x/3x EO' and 'Critical Speeds'
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: all text in light ink and readable; same mixed y-tick sizes
-      Data: series colors identical to light; thin lines still visible but faint, the hairline dashed EO lines most of all
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; grid subtle but visible
+      Data: categorical colors identical to the light render; amber markers stand out strongly; the red 1x dashed line is darker but clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'y-axis tick labels come in two sizes: 100.0, 50.0 and 0.0 render
-          smaller than the other ticks (defect line); otherwise readable in both themes'
+        passed: true
+        comment: Title 66, ticks and legend 44 in one size on both axes; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the bunched markers near 4100-4200 RPM are permitted
+        comment: No text collisions; markers bunched near 2,200-2,300 RPM are permitted
           by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Mode curves and EO lines drawn about 2 px wide on the 3200 px canvas
-          read thin; the dashed EO lines are hairlines (defect line)
+        passed: true
+        comment: Mode curves and EO lines ~6 px with open dash gaps; 15 px markers
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus amber anchor; markers distinguishable from every
-          line
+        comment: Imprint hues plus amber anchor; line families also separated by dash
+          style, not by color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the landscape canvas; bottom legend in three columns,
+        comment: Plot area fills the landscape canvas; three-column bottom legend;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -96,7 +97,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint 1-8 in canonical order, amber #DDCC77
+        comment: 'First series #009E73, Imprint in canonical order, amber #DDCC77
           for critical speeds as warning anchor; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
@@ -106,23 +107,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline; semantic amber for resonance points is a sound
-          choice but typography and hierarchy stay at the default
+        passed: false
+        comment: Style-guide baseline; nothing beyond it in typography or hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Default pygal frame and dashed grid; legend swatches butt against
-          their labels; nothing beyond baseline
+        passed: false
+        comment: Default pygal frame and dotted grid; legend swatches butt against
+          labels; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Critical speeds are the focal points the Notes already prescribe;
-          no further hierarchy chosen
+        passed: false
+        comment: Critical speeds are the focal points the Notes prescribe; no further
+          hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -132,29 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Campbell diagram: mode curves, EO diagonals from the origin,
-          critical-speed markers; no unasked layers'
+        comment: Correct Campbell diagram; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: '5 named modes, 3 dashed EO lines distinct from solid modes, markers,
-          legend: all features present'
+        comment: Named modes, three EO lines distinct from modes and labeled 1x/2x/3x
+          EO, distinct critical markers, legend separating curves from EO lines; C1-C5
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: RPM on x, Hz on y; EO slopes order/60; markers at the computed crossings;
-          axes from zero
+        comment: RPM on x, Hz on y from zero; EO slopes order/60; markers at computed
+          crossings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; legend labels mode shape names and '1x/2x/3x
-          EO', telling curves from excitation lines
+        comment: Mandated title exact; legend entries readable mode names, EO orders
+          and Critical Speeds
     data_quality:
       score: 14
       max: 15
@@ -164,8 +164,8 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: Rising and falling modes with crossings; 14 critical-speed markers
-          against the spec's 6-10 (defect line)
+        comment: Rising and falling modes, a mode crossing, all three orders producing
+          crossings; 11 critical-speed markers against the spec's 6-10 (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +177,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 25-116 Hz modes over 0-6000 RPM plausible; EO slopes checked against
-          order/60
+        comment: Modes 25-129 Hz over 0-6,000 RPM plausible; checked 1x reaches 100
+          Hz at 6,000 RPM and 2x reaches 100 Hz at 3,000 RPM on the axis
     code_quality:
       score: 10
       max: 10
@@ -188,31 +188,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; sys.path guard, data, chart, series, save; no functions
+        comment: Linear script, Imports -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, pygal, Style all used
+        comment: os, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact sign-change intersection search; nothing redundant
+        comment: Compact sign-change intersection search; nothing a named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal API
+        comment: render_to_file(plot-{THEME}.html) and render_to_png(plot-{THEME}.png),
+          current API
     library_mastery:
       score: 6
       max: 10
@@ -221,29 +222,24 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: pygal.XY with a full Style object, per-series stroke_style, dict-valued
-          points for tooltip labels
+        passed: false
+        comment: pygal.XY with full Style, per-series stroke_style and dict-valued
+          points
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Cubic interpolation and per-point tooltip labels in the HTML; beyond
-          that, standard pygal usage
+        passed: false
+        comment: Per-series dasharray patterns and interpolate='cubic'; tooltips disabled
+          by js=[]
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
-  last_kept:
-    pr: 14763
-    code: regression
-    note: '#14763 was kept because the review found it worse than the live version
-      here: 3x EO line lost its dashes: round linecaps fill the gaps, so it reads
-      as a solid line like the mode curves (C2 line-style distinction partly lost)
-      (3x EO lime diagonal, both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T13:20:20Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - html-export
   patterns:
   - data-generation

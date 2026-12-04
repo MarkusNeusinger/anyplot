@@ -1,20 +1,13 @@
 """ anyplot.ai
 campbell-basic: Campbell Diagram
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: 81/100 | Updated: 2026-05-28
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
-import sys
-
-
-# Prevent self-import: this file is named pygal.py, which shadows the installed
-# pygal package when the script directory is first in sys.path.
-_here = os.path.dirname(os.path.abspath(__file__))
-if _here in sys.path:
-    sys.path.remove(_here)
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -25,37 +18,53 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — natural frequencies of a rotor system vs rotational speed
-np.random.seed(42)
-speed_rpm = np.linspace(0, 6000, 80)
-speed_hz = speed_rpm / 60
+# Imprint palette: modes take the first positions, engine orders the next ones
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+CRITICAL_COLOR = "#DDCC77"  # amber warning anchor, outside the categorical pool
 
-# Natural frequency modes (Hz) with gyroscopic effects
-mode1 = 25 + 0.003 * speed_rpm + np.random.normal(0, 0.15, len(speed_rpm))
-mode2 = 48 + 0.005 * speed_rpm + np.random.normal(0, 0.15, len(speed_rpm))
-mode3 = 62 - 0.001 * speed_rpm + np.random.normal(0, 0.15, len(speed_rpm))
-mode4 = 78 - 0.002 * speed_rpm + np.random.normal(0, 0.15, len(speed_rpm))
-mode5 = 92 + 0.004 * speed_rpm + np.random.normal(0, 0.15, len(speed_rpm))
+# Columns: set these to your table's column names
+SPEED = "Rotational Speed (RPM)"  # role: speed
+FREQUENCY = ["1st Bending", "1st Torsional", "2nd Bending", "Axial"]  # role: frequency_mode_
+ENGINE_ORDER = "Engine order"  # role: engine_order
+CRITICAL = "Critical Speeds"  # role: critical_speeds
+FREQUENCY_TITLE = "Frequency (Hz)"  # axis title shared by the mode columns
 
-orders = [1, 2, 3]
-modes_data = [mode1, mode2, mode3, mode4, mode5]
-mode_names = ["1st Bending", "2nd Bending", "1st Torsional", "Axial", "2nd Torsional"]
+# Data: replace this block with your own table, for example df = pd.read_csv("modes.csv")
+rng = np.random.default_rng(42)
+speeds = np.linspace(0, 6000, 80)
+# Natural frequency (Hz) at rest and its change per RPM from gyroscopic effects
+rest_and_slope = [(25, 0.003), (62, -0.001), (105, 0.004), (115, -0.002)]
+df = pd.DataFrame(
+    {SPEED: pd.Series(speeds)}
+    | {
+        name: pd.Series(rest + slope * speeds + rng.normal(0, 0.15, len(speeds)))
+        for name, (rest, slope) in zip(FREQUENCY, rest_and_slope, strict=True)
+    }
+    | {ENGINE_ORDER: pd.Series([1, 2, 3])}  # 1x, 2x and 3x excitation; the column is shorter than the speed grid
+)
 
-# Find critical speed intersections
-critical_speeds = []
-critical_info = []
-for order in orders:
-    eo_freq = order * speed_hz
-    for mi, mode in enumerate(modes_data):
-        diff = eo_freq - mode
-        sign_changes = np.where(np.diff(np.sign(diff)))[0]
-        for idx in sign_changes:
+# Plot: reads only df and the constants above
+speed_min, speed_max = float(df[SPEED].min()), float(df[SPEED].max())
+freq_top = float(df[FREQUENCY].max().max()) * 1.08
+orders = df[ENGINE_ORDER].dropna().astype(int).tolist()
+eo_freq = {f"{order}× EO": order * df[SPEED] / 60 for order in orders}  # order lines in Hz: order x RPM / 60
+
+# Critical speeds: where an engine order line crosses a mode curve (sign change, linear interpolation)
+critical_points = []
+for order, eo_name in zip(orders, eo_freq, strict=True):
+    for name in FREQUENCY:
+        x = df[SPEED].to_numpy()
+        diff = eo_freq[eo_name].to_numpy() - df[name].to_numpy()
+        for idx in np.where(np.diff(np.sign(diff)))[0]:
             frac = abs(diff[idx]) / (abs(diff[idx]) + abs(diff[idx + 1]))
-            rpm_interp = speed_rpm[idx] + frac * (speed_rpm[idx + 1] - speed_rpm[idx])
-            freq_interp = order * rpm_interp / 60
-            if 0 < rpm_interp < 6000:
-                critical_speeds.append((float(rpm_interp), float(freq_interp)))
-                critical_info.append((order, mode_names[mi]))
+            rpm = x[idx] + frac * (x[idx + 1] - x[idx])
+            hz = order * rpm / 60
+            if speed_min < rpm < speed_max and hz <= freq_top:
+                critical_points.append(
+                    {"value": (float(rpm), float(hz)), "label": f"{name} × {order}× EO\n{rpm:.0f} RPM / {hz:.1f} Hz"}
+                )
+
+LINE_WIDTH = 6
 
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
 custom_style = Style(
@@ -65,23 +74,16 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     guide_stroke_dasharray="4, 6",
     major_guide_stroke_dasharray="2, 4",
-    colors=(
-        "#009E73",  # 1st Bending — anyplot green
-        "#C475FD",  # 2nd Bending — lavender
-        "#4467A3",  # 1st Torsional — blue
-        "#BD8233",  # Axial — ochre
-        "#AE3030",  # 2nd Torsional — matte red
-        "#2ABCCD",  # 1× EO — cyan (clearly distinct from all mode colors)
-        "#954477",  # 2× EO — rose
-        "#99B314",  # 3× EO — lime
-        "#DDCC77",  # Critical Speeds — amber (semantic warning anchor)
-    ),
+    # modes, then engine orders, both in Imprint order; critical speeds last in amber
+    colors=tuple(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(FREQUENCY) + len(orders)))
+    + (CRITICAL_COLOR,),
     font_family=font,
     title_font_family=font,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     legend_font_family=font,
@@ -92,7 +94,7 @@ custom_style = Style(
     opacity_hover=1.0,
     stroke_opacity=1.0,
     stroke_opacity_hover=1.0,
-    stroke_width=2.5,
+    stroke_width=LINE_WIDTH,
 )
 
 chart = pygal.XY(
@@ -100,8 +102,8 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="campbell-basic · python · pygal · anyplot.ai",
-    x_title="Rotational Speed (RPM)",
-    y_title="Frequency (Hz)",
+    x_title=SPEED,
+    y_title=FREQUENCY_TITLE,
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=3,
@@ -118,8 +120,8 @@ chart = pygal.XY(
     margin_top=50,
     x_label_rotation=0,
     truncate_legend=-1,
-    range=(0, 130),
-    xrange=(0, 6000),
+    range=(0, freq_top),
+    xrange=(speed_min, speed_max),
     print_values=False,
     print_zeroes=False,
     tooltip_fancy_mode=True,
@@ -127,41 +129,30 @@ chart = pygal.XY(
 )
 
 # Natural frequency mode curves — solid, thick lines with cubic interpolation
-for mode, label in zip(modes_data, mode_names, strict=True):
-    points = []
-    label_idx = int(len(speed_rpm) * 0.82)
-    for j, (r, f) in enumerate(zip(speed_rpm, mode, strict=True)):
-        if j == label_idx:
-            points.append({"value": (float(r), float(f)), "label": label})
-        else:
-            points.append((float(r), float(f)))
-    chart.add(label, points, stroke_style={"width": 7, "linecap": "round"}, show_dots=False, interpolate="cubic")
+for name in FREQUENCY:
+    points = [(float(r), float(f)) for r, f in zip(df[SPEED], df[name], strict=True)]
+    label_idx = int(len(points) * 0.82)
+    points[label_idx] = {"value": points[label_idx], "label": name}
+    chart.add(name, points, stroke_style={"width": LINE_WIDTH}, show_dots=False, interpolate="cubic")
 
-# Engine order lines — dashed with prominent width and clear patterns
-eo_labels = ["1× EO", "2× EO", "3× EO"]
-eo_dash_patterns = ["30, 12", "20, 8, 6, 8", "12, 6"]
-for order, eo_label, dash in zip(orders, eo_labels, eo_dash_patterns, strict=True):
-    eo_end_rpm = min(6000.0, 130.0 * 60.0 / order)
-    eo_rpms = np.linspace(0, eo_end_rpm, 40)
-    eo_freqs = order * eo_rpms / 60.0
-    label_idx = int(len(eo_rpms) * 0.70)
-    eo_points = []
-    for j, (r, f) in enumerate(zip(eo_rpms, eo_freqs, strict=True)):
-        if j == label_idx:
-            eo_points.append({"value": (float(r), float(f)), "label": eo_label})
-        else:
-            eo_points.append((float(r), float(f)))
-    chart.add(eo_label, eo_points, stroke_style={"width": 6, "dasharray": dash, "linecap": "round"}, show_dots=False)
+# Engine order lines — straight from the origin, butt caps keep the dash gaps open
+EO_DASHES = ["40, 20", "24, 10, 8, 10", "10, 14"]
+for i, (eo_name, freq) in enumerate(eo_freq.items()):
+    visible = freq <= freq_top
+    eo_points = [(float(r), float(f)) for r, f in zip(df[SPEED][visible], freq[visible], strict=True)]
+    if eo_points:
+        label_idx = int(len(eo_points) * 0.70)
+        eo_points[label_idx] = {"value": eo_points[label_idx], "label": eo_name}
+    chart.add(
+        eo_name,
+        eo_points,
+        stroke_style={"width": LINE_WIDTH, "dasharray": EO_DASHES[i % len(EO_DASHES)]},
+        show_dots=False,
+    )
 
 # Critical speed markers — amber warning dots with intersection details
-critical_points = []
-for pt, info in zip(critical_speeds, critical_info, strict=True):
-    order, mname = info
-    critical_points.append({"value": pt, "label": f"{mname} × {order}× EO\n{pt[0]:.0f} RPM / {pt[1]:.1f} Hz"})
-chart.add("Critical Speeds", critical_points, stroke=False, dots_size=15)
+chart.add(CRITICAL, critical_points, stroke=False, dots_size=15)
 
-# Save — write to the script's own directory regardless of working directory
-_out = os.path.join(_here, f"plot-{THEME}")
-with open(f"{_out}.html", "wb") as f:
-    f.write(chart.render())
-chart.render_to_png(f"{_out}.png")
+# Save
+chart.render_to_file(f"plot-{THEME}.html")
+chart.render_to_png(f"plot-{THEME}.png")

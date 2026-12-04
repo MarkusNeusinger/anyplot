@@ -2,64 +2,45 @@ library: altair
 language: python
 specification_id: campbell-basic
 created: '2026-02-15T21:10:25Z'
-updated: '2026-05-28T15:43:52Z'
+updated: '2026-12-04T13:21:38Z'
 generated_by: claude-sonnet
-workflow_run: 26583782629
+workflow_run: 47341669869
 issue: 4241
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-basic/python/altair/plot-dark.html
-quality_score: 77
+quality_score: 87
 review:
   strengths:
-  - Critical speeds found by a sign-change search, markers sit on the crossings
-  - alt.Detail groups the engine order lines without a legend entry
+  - Critical speeds interpolated between rows so every diamond sits exactly on its
+    crossing
+  - resolve_scale(independent) gives three titled legend groups that key mode curves,
+    engine order lines and critical speeds separately
   - Theme tokens threaded through all chrome; both renders read cleanly
+  - Engine order lines labeled 1x/2x/3x just past their line ends, clear of the data
   - Tooltips on the critical-speed markers in the HTML output
   weaknesses:
-  - 'SC-01 (both): the basic variant gets unasked additions — an operating range band
-    (2500-4500 RPM) with its label, critical-speed markers split into filled and outlined
-    by an in-range flag, and three critical-speed callouts → remove the band, the
-    label, the split and the callouts; draw all critical speeds with one marker. Likely
-    cause: op_band, op_label, df_crit_in/df_crit_out and annot_chart layers.'
-  - 'VQ-02 (both): the ''Axial / 3x'' callout is drawn across the 3rd Bending curve
-    and under the 3rd Bending / 3x diamond, which hides its slash → no text over curves
-    or markers (removing the callout per the SC-01 line clears it). Likely cause:
-    annot_chart dy=-20.'
-  - 'VQ-02 (both): the ''3x'' order label is drawn on its own dashed line near 5,800
-    RPM → place it clear of the line at the line end. Likely cause: eo_labels capped
-    at Hz=283 with dx=4, dy=-8.'
-  - 'VQ-05 (both): a fixed 620x320 view padded to 3200x1800 with PIL leaves wide empty
-    margins, and the legend frame hugs its text → autosize fit with contains=''padding''
-    at width=800, height=450, and legend padding. Likely cause: width=620, height=320,
-    padding 0 and the PIL paste.'
-  - 'SC-04 (both): the critical-speed diamonds have no key or direct label, so the
-    reader is not told what they or their filled/outlined difference mean → one keyed
-    critical-speed marker in the legend. Likely cause: crit charts use alt.value color
-    with no legend.'
-  - 'CQ-04 (code): lines 41-51 build the mode and engine order tables row by row from
-    nested loops of dicts → one pd.DataFrame per series from the arrays. Likely cause:
-    the mode_rows/eo_rows loops.'
   - 'Suggestion: the critical-speed red #AE3030 is also the 3rd Bending curve''s color;
-    markers on that curve separate only by their stroke.'
+    a marker color outside the mode set would set the diamonds on that curve further
+    apart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the chart is a smaller block centred with wide empty margins left and right.
-      Chrome: title 'campbell-basic · python · altair · anyplot.ai' with subtitle 'Natural Frequencies vs Engine Order Excitations' in dark ink; axis titles 'Rotational Speed (RPM)' and 'Frequency (Hz)', ticks 0-6,000 and 0-300; subtle grid; bottom legend 'Natural Frequencies' in a tight elevated frame.
-      Data: five Imprint mode curves (1st Bending #009E73 first), three grey dashed engine order lines labeled 1x/2x/3x (the 3x label drawn on its line), 13 red diamonds at the crossings, filled inside a faint blue 2500-4500 RPM 'Operating Range' band and outlined outside, three red callouts; 'Axial / 3x' sits on the 3rd Bending curve under a diamond.
+      Background: warm off-white #FAF8F1, chart fills the 3200x1800 canvas.
+      Chrome: title 'campbell-basic · python · altair · anyplot.ai' with muted subtitle 'Natural Frequencies vs Engine Order Excitations'; axis titles 'Rotational Speed (RPM)' and 'Frequency (Hz)', ticks 0-6,000 and 0-300 in dark grey; subtle grid; three framed legend groups at the bottom (Excitation, Natural frequencies, Resonance). All text readable.
+      Data: five mode curves 1st Bending #009E73, 2nd Bending #C475FD, 1st Torsional #4467A3, Axial #BD8233, 3rd Bending #AE3030; three grey dashed engine order lines from the origin labeled 1x/2x/3x past their ends; 13 red diamonds with page-colored stroke on every crossing.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axes, ticks and legend flip to light ink on #242420 legend fill; no dark-on-dark text.
-      Data: mode and marker colors identical to the light render; EO lines in light muted grey.
+      Chrome: title, axis titles, ticks and legend text in light ink on #242420 legend fills; no dark-on-dark text; grid subtle but visible.
+      Data: mode and marker colors identical to the light render; engine order lines lighter grey; diamonds stroked in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,37 +48,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks and legend 10 at the style-guide
-          sizes; all text readable in both themes
+        comment: Title 16, subtitle 11, axis titles 12, ticks and legend 10 at the
+          style-guide sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Axial / 3x' callout sits on the 3rd Bending curve and under
-          the 3rd Bending / 3x diamond, and the '3x' order label is drawn on its own
-          dashed line (defect lines)
+        passed: true
+        comment: No text collisions; 1x/2x/3x labels sit right of their line ends;
+          marker bunching near 4,300 and 5,600 RPM is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Mode curves at 2.5 px, dashed engine order lines, diamonds with a
-          page-colored stroke; all visible in both themes
+        comment: Mode curves 2.5 px, dashed engine order lines, 13 filled diamonds
+          with a page-colored stroke; legend glyphs match their marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues, CVD-safe; engine order lines in neutral grey
+        comment: Imprint hues, CVD-safe; engine order lines in neutral grey; markers
+          separated by shape and stroke
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: A fixed 620x320 view padded with PIL leaves wide empty margins (~170
-          px left, ~180 px right in the display) and the legend frame is tight around
-          its text (defect line)
+        passed: true
+        comment: autosize fit at 800x450 fills the 3200x1800 canvas; bottom legend
+          row balanced under the plot; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,66 +89,67 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '1st Bending #009E73, modes in canonical Imprint order, backgrounds
-          correct in both themes'
+        comment: '1st Bending #009E73 first, five modes in canonical Imprint order;
+          backgrounds #FAF8F1 / #1A1A17; categorical colors identical across themes'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: explicit sizes, theme tokens, subtitle; nothing
-          beyond it that is not part of the excluded layers'
+        comment: 'Beyond the baseline: a muted subtitle under the title and the legend
+          split into three titled groups (Excitation, Natural frequencies, Resonance)
+          for a clear typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Engine order labels placed at the line ends outside the view, page-colored
-          stroke separating the filled diamonds from the lines they sit on
+        comment: 'Beyond the baseline: no view frame, engine order labels placed just
+          past the line ends at x-domain 1.04, page-colored stroke separating each
+          diamond from the lines it sits on'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: The focal hierarchy comes from the operating range band and the filled/outlined
-          split, both additions the basic variant excludes; no credit
+        comment: Grey dashed excitation lines recede so the colored modes and red
+          resonance diamonds carry the focus
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: 'Correct Campbell diagram, but with unasked additions: operating
-          range band and label, filled vs outlined markers driven by the in-range
-          flag, and three critical-speed callouts (defect line)'
+        passed: true
+        comment: Standard Campbell diagram; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 5 modes rising and falling, 1x/2x/3x lines from the origin, critical
-          speeds marked with diamonds, modes named, EO lines labeled, dashed EO style
-          distinct from the solid mode legend (C1-C4 met)
+        comment: 'C1: five modes rising and falling; C2: 1x/2x/3x straight from the
+          origin, dashed and labeled; C3: diamonds at every crossing; C4: modes named,
+          legend separates mode curves, engine order lines and critical speeds'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Crossings found on a 5000-point grid; markers sit on their crossings
+        comment: Critical speeds interpolated between rows so diamonds sit on the
+          crossings; axes start at 0 and end just past the data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the critical-speed diamonds and their filled/outlined
-          split have no key or direct label explaining them (defect line)
+        passed: true
+        comment: 'Title in the mandated format; every encoding keyed: dashed lines,
+          mode colors, diamond marker'
     data_quality:
       score: 15
       max: 15
@@ -178,7 +159,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rising and falling modes, three orders, 13 crossings shown
+        comment: Rising and falling modes, three orders, 13 crossings across the range
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,10 +172,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: EO slopes order/60 (3x reaches 300 Hz at 6000 RPM, 2x 200,
-          1x 100) read off the axis; crossings fall out of the computation'
+        comment: 'Checked: slopes order/60 (3x reaches 300 Hz, 2x 200 Hz, 1x 100 Hz
+          at 6000 RPM) read off the axis; crossings fall out of the computation'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,33 +183,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level script, one data block, no functions
+        comment: 'Top-to-bottom script: imports, constants, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data (np.random.seed set though nothing is random)
+        comment: Deterministic data, nothing random
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: altair, numpy, pandas, PIL, os, sys all used
+        comment: os, altair, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 41-51 build the mode and EO tables row by row in nested loops
-          of dicts where one pd.DataFrame per series from the arrays does it (defect
-          line)
+        passed: true
+        comment: Wide df built from arrays and melted; intersection search is a short
+          vectorised sign-change loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with the current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
       score: 6
       max: 10
@@ -238,36 +218,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered alt.layer composition, alt.Detail to group EO lines without
-          a legend, configure_* theming, alt.Title with subtitle
+        comment: Layered alt.layer with shared encodings, melt to long form, resolve_scale(independent)
+          so each layer gets its own legend, configure_* theming
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Tooltips on critical-speed markers in the HTML output; nothing else
-          distinctive
+        comment: Independent strokeDash and shape scales used as legend keys for single-entry
+          layers, legend symbolFillColor override, tooltips on critical speeds in
+          the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 14769
-    code: regression
-    note: '#14769 was kept because the review found it worse than the live version
-      here: ''1st Bending / 3x'' callout now touches the outlined 2nd Bending / 3x
-      diamond at ~1760 RPM (it was clear of it before) (callout near 1,000-1,750 RPM,
-      80 Hz, both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T13:18:00Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - wide-to-long
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
-  - alpha-blending
+  - edge-highlighting
+  - grid-styling
