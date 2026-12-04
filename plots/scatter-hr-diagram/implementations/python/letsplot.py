@@ -67,6 +67,7 @@ LABEL_SHIFT = {
 }
 SUN_TEMPERATURE = 5778  # K
 SUN_LUMINOSITY = 1.0  # L☉
+LABEL = "label"  # annotation text column of the label layers' own frames, not a column of df
 
 # Columns: set these to your table's column names
 TEMPERATURE = "Surface Temperature (K)"  # role: temperature
@@ -74,7 +75,6 @@ LUMINOSITY = "Luminosity (L☉)"  # role: luminosity
 SPECTRAL_TYPE = "Spectral Type"  # role: spectral_type
 STAR_NAME = "Star"  # role: star_name
 REGION = "Region"  # role: region
-LABEL = "label"  # annotation text of the label layers, not a column of df
 
 # Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
@@ -140,8 +140,8 @@ temp_min, temp_max = df[TEMPERATURE].min(), df[TEMPERATURE].max()
 sun_gap = np.hypot(np.log10(df[TEMPERATURE] / SUN_TEMPERATURE), np.log10(df[LUMINOSITY] / SUN_LUMINOSITY))
 sun = df.loc[[sun_gap.idxmin()]]
 sun_label = sun.copy()
-sun_label[TEMPERATURE] = sun[TEMPERATURE] * 1.1
-sun_label[LUMINOSITY] = sun[LUMINOSITY] * 0.25
+sun_label[TEMPERATURE] = sun[TEMPERATURE] * 1.3
+sun_label[LUMINOSITY] = sun[LUMINOSITY] * 0.2
 sun_label[LABEL] = "☉ Sun"
 
 # Region labels sit beside their population: the group's median position, shifted by LABEL_SHIFT
