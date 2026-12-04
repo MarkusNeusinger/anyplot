@@ -2,58 +2,53 @@ library: letsplot
 language: python
 specification_id: alluvial-opinion-flow
 created: '2026-03-03T20:11:28Z'
-updated: '2026-05-30T13:06:23Z'
+updated: '2026-12-04T11:34:51Z'
 generated_by: claude-sonnet
-workflow_run: 26684096229
+workflow_run: 47325179453
 issue: 4430
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - 'Semantic pole order: Strongly Agree green at the bottom and Strongly Disagree
-    red at the top read without a legend'
-  - Stable flows (alpha 0.6) are set apart from changers (alpha 0.45) and every category
-    keeps one color across the waves
-  - Block heights and ribbon widths are proportional and every wave stack balances
-    to 1000 respondents
-  - Subtitle and the right-hand net-change labels (+85, -158, -12) state the polarization
-    story
-  - Per-layer layer_tooltips() give flow and block detail in the HTML output
+  - The five ordered Likert levels are steps of the Imprint diverging marks ramp in
+    natural order, Strongly Disagree on the red pole at the top, Neutral on the grey
+    midpoint and Strongly Agree on the brand green pole at the bottom, so the direction
+    of opinion reads without a legend
+  - Three opacity tiers separate stable flows (0.6), net flows (0.9) and their weaker
+    counterflows (0.3), so both the stability and the net direction of drift between
+    categories can be read from the ribbons
+  - Block heights and ribbon widths are proportional to respondents and every wave
+    stack balances to 1000; the totals and net changes are computed from the flow
+    table
+  - Counts sit inside the middle-column blocks and beside the outer columns, with
+    the net change since Q1 on the right; the subtitle names the largest net loss,
+    computed from the data
+  - Grammar layering of geom_ribbon grouped by flow, geom_rect and geom_text from
+    tidy frames, with per-layer layer_tooltips() naming the transition and its kind
+    in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the bold count labels inside the middle-column blocks ("154", "230",
-    "256") are wider than the 0.025-wide blocks and run onto the ribbon edges → keep
-    each label inside its block (smaller label, about 3.2 mm, or a wider block, node_width
-    about 0.035). Likely cause: geom_text size=4.0 with node_width=0.025.'
-  - 'VQ-07 (both): the ordered Likert levels use categorical hues, blue #4467A3 for
-    Agree and ochre #BD8233 for Disagree, instead of steps of the imprint_div marks
-    ramp, and Neutral is the custom hex #7A7A72 → five ordered steps red #AE3030 →
-    grey midpoint (#6B6A63 light, #686762 dark) → green #009E73. Likely cause: the
-    hard-coded category_colors dict.'
-  - 'SC-02 (both): the net flows between categories are not highlighted, so C5''s
-    direction of drift is read only from the right-hand totals → mark the net transfer
-    between each pair of categories (for example the larger of A→B and B→A drawn stronger
-    than its counterflow). Likely cause: only alpha by stability is mapped.'
-  - 'Suggestion: drop the grey panel frame; the diagram needs no box around it.'
+  - 'Suggestion: the band between the subtitle and the wave headers is wide; the stacks
+    could start a little higher and use that height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, with a thin grey panel frame.
-      Chrome: bold dark title 'alluvial-opinion-flow · python · letsplot · anyplot.ai', grey subtitle 'Survey trend: neutral stance declines 280→122 as opinions polarize', bold wave headers Q1–Q4 2025, side labels with counts (left: totals; right: totals and net change) in INK_SOFT at 3.6 mm; all readable.
-      Data: four columns of five ink-outlined blocks, Strongly Disagree red #AE3030 at the top, Disagree ochre, Neutral grey #7A7A72, Agree blue, Strongly Agree green #009E73 at the bottom; stable ribbons alpha 0.6, changed ribbons 0.45; white bold counts in Q2/Q3 blocks, slightly wider than the blocks.
+      Background: warm off-white #FAF8F1, no panel frame, axes and grid blanked.
+      Chrome: bold dark title 'alluvial-opinion-flow · python · letsplot · anyplot.ai' at about 57 % of the width, grey subtitle 'Net shift: Neutral falls 280→122; the strongest net flow in each wave is drawn boldest', bold wave headers Q1–Q4 2025 above the columns, category names with counts left of Q1 and with counts and net change (+85, -158, -12) right of Q4 in INK_SOFT; all readable.
+      Data: four columns of five ink-outlined blocks, Strongly Disagree red #AE3030 at the top, Disagree a red-grey step, Neutral grey #6B6A63, Agree a green-grey step, Strongly Agree #009E73 at the bottom; stable ribbons at alpha 0.6, net flows at 0.9 in the source color, counterflows at 0.3; white bold counts fit inside the Q2/Q3 blocks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, thin grey panel frame.
-      Chrome: title, subtitle, wave headers and side labels in light inks; no dark-on-dark text.
-      Data: all five block colors identical to the light render, Neutral stays #7A7A72 with white counts; blocks outlined in light ink; ribbons darker through alpha but distinguishable.
+      Background: warm near-black #1A1A17, no frame.
+      Chrome: title, subtitle, headers and side labels in light inks; no dark-on-dark text; blocks outlined in light ink.
+      Data: the same ordered ramp steps (the grey midpoint uses the dark stop #686762), the same five-category order; stable ribbons appear darker through alpha but distinguishable; net flows bright; counterflows faint but visible as thin tinted bands.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,53 +56,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px bold, wave headers 5.5 mm bold, side labels and count
-          labels at or above the reference sizes; all text readable in both themes
+        comment: Title, subtitle, wave headers, side labels and in-block counts set
+          explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Block count labels ("154", "230", "256") are wider than the 0.025-wide
-          blocks and spill onto the ribbon edges (defect line); no text-on-text collisions
+        comment: Count labels now fit inside the 0.04-wide blocks; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks outlined in ink, ribbons at alpha 0.45/0.6 visible in both
-          themes; hair-thin rare flows are permitted by the spec
+        comment: Blocks outlined, ribbons visible in both themes; counterflows are
+          faint by design and stay visible; hair-thin rare flows are permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red and green poles differ strongly in luminance and are separated
-          by grey, blue and ochre; direct labels name every category
+        comment: Red and green poles separated by grey steps and direct labels name
+          every category
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, the four columns and their side labels fill the
-          panel width with balanced margins; nothing clipped
+        comment: 3200x1800, the four columns and their labels span the canvas; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (blanked); wave headers and category labels with counts
-          carry the reading
+        comment: N/A for axes (blanked); wave headers and labelled counts carry the
+          reading
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Ordered Likert levels drawn in categorical hues (blue and ochre
-          between the poles) rather than steps of the imprint_div marks ramp, and
-          Neutral is the custom hex #7A7A72 (defect line)'
+        comment: Ordered Likert levels as five steps of the imprint_div marks ramp,
+          red pole for disagree, green pole for agree, theme midpoint stops; correct
+          backgrounds
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -115,26 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Semantic pole order (agree green at the bottom, strongly disagree
-          red at the top), ink-outlined blocks and bold counts set a clear hierarchy
-          beyond the baseline
+        comment: Semantic pole order top to bottom and a clear hierarchy of bold headers,
+          soft side labels and white in-block counts
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Smoothstep ribbons, labels hugging the outer columns, axes and grid
-          removed for a diagram; the grey panel frame keeps it from more
+        comment: Frame removed, smoothstep ribbons with a page-colored edge, labels
+          hug the outer columns and counts sit centered in the middle blocks
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtitle names the decline of the neutral stance with its numbers
-          and the right labels quantify the net change per category, a focal story
-          chosen beyond the Notes
+        comment: Subtitle computed from the data names the largest net loss, and the
+          right-hand labels quantify each category's net change
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,29 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct alluvial opinion-flow diagram across four waves
+        comment: Alluvial opinion-flow diagram across four waves
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
         comment: Consistent colors, proportional widths, totals per wave, stable vs
-          changed by opacity and chronological headers are present; net flows between
-          categories are not highlighted (C5, defect line)
+          changers by opacity, net flows highlighted against their counterflows, chronological
+          headers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Waves left to right, block heights and ribbon widths proportional
-          to respondents; every wave stack balances
+        comment: Block heights and ribbon widths proportional; every stack balances
+          to 1000
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend needed because every category
-          is directly labelled
+        comment: Mandated title; categories directly labelled, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -174,23 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stability, churn in both directions, polarization and per-wave totals
-          all shown
+        comment: Stability, churn both ways, net drift and polarization shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A quarterly opinion survey of 1000 respondents with Likert labels;
-          neutral wording, no real parties or people
+        comment: Quarterly climate-policy opinion survey of 1000 respondents, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Q1 totals sum to 1000; Q2 inflows 145/256/215/230/154 and
-          Q4 totals 205/238/122/220/215 match the flow tables; net changes +85/-12/-158/0/+85
-          are computed'
+        comment: 'Checked: Q1 totals 120/250/280/220/130 sum to 1000; Q4 totals 205/238/122/220/215
+          and net changes +85/-12/-158/0/+85 computed from the flow table'
     code_quality:
       score: 10
       max: 10
@@ -200,13 +188,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom with no functions or classes
+        comment: Top to bottom; ramp_color is the library prompt's short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded flow tables plus np.random.seed(42), deterministic
+        comment: Hard-coded flow tables, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -218,54 +206,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: lets-plot has no alluvial geom; the smoothstep ribbons are the shortest
-          route with geom_ribbon
+        comment: No alluvial geom in lets-plot; geom_ribbon smoothstep is the short
+          route
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html with the
-          current API
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Grammar layering of geom_ribbon (grouped by flow), geom_rect and
-          geom_text from tidy frames with a manual fill scale
+        comment: Grammar layering from tidy frames with a manual fill scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-layer layer_tooltips() with distinct lines for stable flows,
-          changed flows and blocks in the HTML output
+        comment: Per-layer layer_tooltips() with transition and flow-kind lines in
+          the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  last_kept:
-    pr: 15278
-    code: no_visible_improvement
-    note: '#15278 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T11:31:10Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
+  - layer-composition
+  - bezier-curves
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
+  - groupby-aggregation
   - normalization
-  - interpolation
   styling:
   - alpha-blending
   - minimal-chrome
+  - publication-ready
