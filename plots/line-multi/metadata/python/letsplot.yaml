@@ -16,38 +16,35 @@ quality_score: 85
 review:
   strengths:
   - 'Clean Imprint compliance in both themes: Electronics in #009E73, then #C475FD
-    and #4467A3, chrome flips while data colors stay identical'
-  - Per-layer data subsets with one shared aes and scale_color_manual(breaks=...)
-    give the lead series its own weight while keeping a single legend in data order
-  - Realistic monthly product-line sales with three distinct shapes and a natural
-    crossover
-  - lets-plot layer_tooltips() with per-series color line and a '{,.0f}k USD' sales
+    and #4467A3; chrome flips while the data colors stay'
+  - 'Clear emphasis on the lead series: Electronics thick and opaque with larger markers
+    while Clothing and Home Goods recede at alpha 0.55'
+  - lets-plot layer_tooltips() with a per-series color line and a '{,.0f}k USD' sales
     format in the HTML output
   weaknesses:
-  - 'VQ-03 (both): the legend glyphs of Clothing and Home Goods are drawn fully opaque
-    while their lines and markers are at alpha 0.55, and the Electronics line sample
-    is thin beside its 2.2-wide line, so the swatches do not match the marks they
-    explain → legend glyphs with the marks'' alpha and widths. Likely cause: the alpha
-    and size are set per layer, not mapped, so the legend uses defaults; use guides(color=guide_legend(override_aes=...))
+  - 'VQ-03 (both): the legend glyphs of Clothing and Home Goods are fully opaque with
+    full-size dots while their lines and markers are at alpha 0.55 and size 2.5, and
+    the Electronics line sample is thin beside its 2.2-wide line → swatches with the
+    marks'' alpha, widths and marker sizes. Likely cause: alpha and size set per layer,
+    not mapped, so the legend uses defaults; use guides(color=guide_legend(override_aes=...))
     or map the emphasis through aes.'
   - 'CQ-04 (code): line 75 axis_line=element_line(color=INK_SOFT) draws nothing because
     line 65 panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG) paints its
-    stroke over the axis lines → panel_background=element_rect(fill=PAGE_BG, size=0)
-    as the library prompt says, or drop axis_line if no spines are wanted. Likely
-    cause: the panel stroke hidden with color=PAGE_BG.'
+    stroke over the axis lines → panel_background=element_rect(fill=PAGE_BG, size=0),
+    or drop axis_line. Likely cause: the panel stroke hidden with color=PAGE_BG.'
   - 'Suggestion: declare the column names once as constants above the Data block so
     the plot reads only df and the constants.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'line-multi · python · letsplot · anyplot.ai' top left in dark ink; axis titles 'Month' and 'Sales (thousands USD)' in dark ink; Jan-Dec and 60-220 tick labels in soft grey; legend 'Product Line' at the right on an elevated off-white box. No grid, no visible spines. All readable.
-      Data: three line+marker series; Electronics thick, opaque #009E73 rising from ~154 to ~218; Clothing thin #C475FD at alpha 0.55 falling from ~121 to ~63 in Aug then recovering to ~77; Home Goods thin #4467A3 at alpha 0.55 flat near 87-90 then rising to ~103-107. Clothing and Home Goods cross between Jun and Jul. Legend glyphs are fully opaque and equal-width, unlike the faded, thinner lines.
+      Chrome: title 'line-multi · python · letsplot · anyplot.ai' top left in dark ink; axis titles 'Month' and 'Sales (thousands USD)' in dark ink; Jan-Dec and 60-220 tick labels in soft grey; no grid and no visible axis lines; legend 'Product Line' at the right on an elevated off-white box. All readable.
+      Data: three line+marker series; Electronics thick, opaque #009E73 rising from ~154 to ~218; Clothing thin #C475FD at alpha 0.55 falling to ~63 in Aug then recovering to ~77; Home Goods thin #4467A3 at alpha 0.55 near 87-90 then rising to ~103-107; Clothing and Home Goods cross between Jun and Jul. Legend glyphs are equal-width line samples with a large opaque dot each.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles in light ink, ticks and legend text in light grey; legend box on a slightly lighter elevated tone. No dark-on-dark text.
-      Data: same three hues as the light render; the faded Home Goods blue is dimmer on the dark page but still clearly traceable. Brand green reads well.
+      Chrome: title and axis titles in light ink, ticks and legend text in light grey, legend box on a slightly lighter elevated tone. No dark-on-dark text.
+      Data: the same three hues as the light render; the faded Home Goods blue is dimmer but traceable; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks and legend 10, all at the letsplot
-          reference sizes and readable in both themes
+        comment: Title 16, axis titles 12, ticks and legend 10, at the letsplot reference
+          sizes; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,8 +71,9 @@ review:
         max: 6
         passed: false
         comment: Lines and markers suit 12 points per series, but the legend glyphs
-          of Clothing and Home Goods are fully opaque while their marks are at alpha
-          0.55, and the Electronics sample is thin beside its 2.2 line (defect line)
+          of Clothing and Home Goods are fully opaque with full-size dots beside their
+          alpha 0.55, size 2.5 marks, and the Electronics line sample is thin beside
+          its 2.2 line (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -111,22 +109,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: No grid and no visible spines, within the style guide's options;
+        passed: false
+        comment: No grid and minimal axis lines, within the style guide's options;
           nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Chose its own focal point: the lead series is drawn thick and opaque
-          with larger markers while the others recede at alpha 0.55'
+        passed: false
+        comment: 'Chose its own focal point: the lead series thick and opaque with
+          larger markers while the others recede at alpha 0.55'
     spec_compliance:
       score: 15
       max: 15
@@ -136,20 +134,20 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-line comparison chart; one shared pair of axes
+        comment: Correct multi-line comparison chart on one shared pair of axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, markers at sparse points; each series joined
-          in x order (C1-C5 met)
+        comment: Distinct colors, legend, markers at the sparse points, each series
+          joined in x order (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=Month (Jan-Dec labels), y=Sales, color=Product Line; axis fitted
+        comment: x=Month with Jan-Dec labels, y=Sales, color=Product Line; axis fitted
           to the data, all points at their values
       - id: SC-04
         name: Title & Legend
@@ -180,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Monthly sales of 60-220 thousand USD are plausible for product lines;
-          no Check values in the spec
+        comment: Monthly sales of 60-220 thousand USD are plausible; the spec has
+          no Check values
     code_quality:
       score: 9
       max: 10
@@ -191,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, constants, Data, Plot, Save top to bottom; no functions
-          or classes
+        comment: Imports, tokens, Data, Plot, Save top to bottom; no functions or
+          classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,7 +208,7 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: 'axis_line is set but has no effect: panel_background color=PAGE_BG
+        comment: 'axis_line is set but draws nothing: panel_background color=PAGE_BG
           paints over it (defect line)'
       - id: CQ-05
         name: Output & API
@@ -227,26 +225,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Idiomatic grammar: per-layer data= subsets sharing one aes and one
           scale_color_manual keyed by breaks; data-driven x breaks/labels'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: 'layer_tooltips() with ^color, ''@MonthLabel|@Sales'' and a ''{,.0f}k
+        passed: false
+        comment: 'layer_tooltips() with ^color, a month|sales line and a ''{,.0f}k
           USD'' format: lets-plot''s fluent tooltip API in the HTML output'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 16858
+    pr: 18061
     code: regression
-    note: '#16858 was kept because the review found it worse than the live version
-      here: lets-plot layer_tooltips() with the formatted month and ''k USD'' sales
-      line removed; hover now shows the default tooltip (HTML output, both themes:
-      hover tooltips on lines and points). Keep these as the live version has them.'
+    note: '#18061 was kept because the review found it worse than the live version
+      here: Legend swatches lost their point markers: the predecessor''s glyphs showed
+      a dot on each line sample matching the markers on the lines (C3), the new ones
+      show bare line samples (legend at the right, bo. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
