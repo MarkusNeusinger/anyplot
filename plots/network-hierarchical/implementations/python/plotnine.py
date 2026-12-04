@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -44,45 +44,47 @@ SEQ_MARKS = (
 )
 
 # Columns: set these to your table's column names
-PARENT = "Parent"  # role: edges
-CHILD = "Child"  # role: extra
+NODE = "Node"  # role: node
+PARENT = "Parent"  # role: parent
 
-# Data: replace this block with your own edge list, for example df = pd.read_csv("org_chart.csv")
-# Software company organizational hierarchy (22 people, 4 levels), one row per parent-child edge
+# Data: replace this block with your own table, for example df = pd.read_csv("org_chart.csv")
+# Software company organizational hierarchy (22 people, 4 levels), one row per node, empty parent for the root
 df = pd.DataFrame(
     [
-        ("CEO", "VP Engineering"),
-        ("CEO", "VP Product"),
-        ("CEO", "VP Operations"),
-        ("VP Engineering", "Frontend Dir"),
-        ("VP Engineering", "Backend Dir"),
-        ("VP Product", "PM Lead"),
-        ("VP Product", "UX Lead"),
-        ("VP Operations", "IT Manager"),
-        ("VP Operations", "HR Manager"),
-        ("Frontend Dir", "FE Dev 1"),
-        ("Frontend Dir", "FE Dev 2"),
-        ("Backend Dir", "BE Dev 1"),
-        ("Backend Dir", "BE Dev 2"),
-        ("PM Lead", "PM 1"),
-        ("UX Lead", "Designer"),
-        ("UX Lead", "UX Rsrch"),
-        ("IT Manager", "SysAdmin"),
-        ("IT Manager", "DevOps"),
-        ("HR Manager", "Recruiter"),
-        ("HR Manager", "Payroll"),
-        ("HR Manager", "Benefits"),
+        ("CEO", None),
+        ("VP Engineering", "CEO"),
+        ("VP Product", "CEO"),
+        ("VP Operations", "CEO"),
+        ("Frontend Dir", "VP Engineering"),
+        ("Backend Dir", "VP Engineering"),
+        ("PM Lead", "VP Product"),
+        ("UX Lead", "VP Product"),
+        ("IT Manager", "VP Operations"),
+        ("HR Manager", "VP Operations"),
+        ("FE Dev 1", "Frontend Dir"),
+        ("FE Dev 2", "Frontend Dir"),
+        ("BE Dev 1", "Backend Dir"),
+        ("BE Dev 2", "Backend Dir"),
+        ("PM 1", "PM Lead"),
+        ("Designer", "UX Lead"),
+        ("UX Rsrch", "UX Lead"),
+        ("SysAdmin", "IT Manager"),
+        ("DevOps", "IT Manager"),
+        ("Recruiter", "HR Manager"),
+        ("Payroll", "HR Manager"),
+        ("Benefits", "HR Manager"),
     ],
-    columns=[PARENT, CHILD],
+    columns=[NODE, PARENT],
 )
 
 # Plot: reads only df and the constants above
 # Tidy-tree layout: depth gives the row, leaves take consecutive slots, parents sit over their children
-children = df.groupby(PARENT, sort=False)[CHILD].apply(list).to_dict()
-root = next(p for p in children if p not in set(df[CHILD]))
-depth = {root: 0}
+links = df[df[PARENT].isin(df[NODE])]
+children = links.groupby(PARENT, sort=False)[NODE].apply(list).to_dict()
+roots = df.loc[~df[PARENT].isin(df[NODE]), NODE].tolist()
+depth = dict.fromkeys(roots, 0)
 order = []
-stack = [root]
+stack = roots[::-1]
 while stack:
     node = stack.pop()
     order.append(node)
@@ -117,19 +119,19 @@ node_df = pd.DataFrame(
 )
 edge_df = pd.DataFrame(
     {
-        "x": [xpos[p] for p in df[PARENT]],
-        "y": [-float(depth[p]) for p in df[PARENT]],
-        "xend": [xpos[c] for c in df[CHILD]],
-        "yend": [-float(depth[c]) for c in df[CHILD]],
+        "x": [xpos[p] for p in links[PARENT]],
+        "y": [-float(depth[p]) for p in links[PARENT]],
+        "xend": [xpos[c] for c in links[NODE]],
+        "yend": [-float(depth[c]) for c in links[NODE]],
     }
 )
 
 # Labels clear of every edge: root above, leaves below, inner nodes to the right
 dy = 0.05 * max_depth
 dx = 0.022 * x_span
-root_df = node_df[node_df["label"] == root].assign(ly=lambda d: d["y"] + dy)
+root_df = node_df[node_df["label"].isin(roots)].assign(ly=lambda d: d["y"] + dy)
 leaf_df = node_df[node_df["leaf"]].assign(ly=lambda d: d["y"] - dy)
-inner_df = node_df[~node_df["leaf"] & (node_df["label"] != root)].assign(lx=lambda d: d["x"] + dx)
+inner_df = node_df[~node_df["leaf"] & ~node_df["label"].isin(roots)].assign(lx=lambda d: d["x"] + dx)
 
 plot = (
     ggplot()
