@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 79/100 | Updated: 2026-06-24
@@ -15,9 +15,8 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
-    geom_line,
     geom_point,
-    geom_ribbon,
+    geom_smooth,
     ggplot,
     labs,
     scale_x_continuous,
@@ -25,7 +24,6 @@ from plotnine import (
     theme,
     theme_minimal,
 )
-from scipy.stats import t as t_dist
 
 
 # Theme tokens
@@ -36,77 +34,65 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — first series always #009E73, position 3 for fit line
-BRAND = "#009E73"
-BLUE = "#4467A3"
+# Imprint palette: position 1 for the points, position 3 for the fit line
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — first-order decomposition, 300–600 K with realistic experimental scatter
-temperature_K = np.array([300, 350, 400, 450, 500, 550, 600])
+# Constants
+R_GAS = 8.314  # J/(mol K)
+
+# Columns: set these to your table's column names
+TEMPERATURE = "temperature_K"  # role: temperature_K
+RATE = "rate_constant_k"  # role: rate_constant_k
+
+# Data: replace this block with your own table, for example df = pd.read_csv("rates.csv")
+# First-order decomposition, 300-600 K with experimental scatter
+temperature = np.array([300, 350, 400, 450, 500, 550, 600])
 noise = np.array([0.22, -0.18, 0.25, -0.14, 0.19, -0.21, 0.15])
-rate_constant_k = np.exp(-4878.0 / temperature_K + 9.5 + noise)
+df = pd.DataFrame({TEMPERATURE: temperature, RATE: np.exp(-4878.0 / temperature + 9.5 + noise)})
 
-inv_T = 1.0 / temperature_K
-ln_k = np.log(rate_constant_k)
+# Plot: reads only df and the constants above
+INV_T, LN_K = "1/T (K⁻¹)", "ln(k)"
+df[INV_T] = 1.0 / df[TEMPERATURE]
+df[LN_K] = np.log(df[RATE])
 
-# Regression statistics
-coeffs = np.polyfit(inv_T, ln_k, 1)
-slope, intercept = coeffs
-ln_k_pred = np.polyval(coeffs, inv_T)
-ss_res = np.sum((ln_k - ln_k_pred) ** 2)
-ss_tot = np.sum((ln_k - ln_k.mean()) ** 2)
-r_squared = 1 - ss_res / ss_tot
+# Regression statistics for the annotation
+slope, intercept = np.polyfit(df[INV_T], df[LN_K], 1)
+r_squared = df[INV_T].corr(df[LN_K]) ** 2
+Ea_kJ = -slope * R_GAS / 1000
 
-R_gas = 8.314
-Ea_kJ = -slope * R_gas / 1000
-
-df = pd.DataFrame({"inv_T": inv_T, "ln_k": ln_k})
-
-# Regression line with 95% confidence band
-inv_T_fine = np.linspace(inv_T.min(), inv_T.max(), 200)
-ln_k_fit = np.polyval(coeffs, inv_T_fine)
-
-n = len(inv_T)
-se_residual = np.sqrt(ss_res / (n - 2))
-inv_T_mean = inv_T.mean()
-inv_T_ss = np.sum((inv_T - inv_T_mean) ** 2)
-se_fit = se_residual * np.sqrt(1.0 / n + (inv_T_fine - inv_T_mean) ** 2 / inv_T_ss)
-t_val = t_dist.ppf(0.975, n - 2)
-ci_lower = ln_k_fit - t_val * se_fit
-ci_upper = ln_k_fit + t_val * se_fit
-
-df_fit = pd.DataFrame({"inv_T": inv_T_fine, "ln_k_fit": ln_k_fit, "ci_lower": ci_lower, "ci_upper": ci_upper})
-
-# X-axis ticks with dual annotation (1/T + temperature in K)
-tick_temps = [300, 400, 500, 600]
-tick_positions = [1.0 / t for t in tick_temps]
+# X-axis ticks with dual annotation (1/T + temperature in K), every other measured temperature
+tick_temps = df[TEMPERATURE].to_numpy()[::2]
+tick_positions = 1.0 / tick_temps
 tick_labels = [f"{1.0 / t:.2e}\n({t} K)" for t in tick_temps]
 
-# Annotation placement — upper-left quadrant
-anno_x = inv_T.min() + 0.35 * (inv_T.max() - inv_T.min())
-anno_y_top = ln_k.max() - 0.2
+# Annotation stack above the line, upper-right, clear of the falling line
+inv_min, inv_max = df[INV_T].min(), df[INV_T].max()
+anno_x = inv_min + 0.72 * (inv_max - inv_min)
+y_span = df[LN_K].max() - df[LN_K].min()
+anno_y_top = df[LN_K].max() - 0.03 * y_span
+line_step = 0.11 * y_span
 
 anno_r2 = f"R² = {r_squared:.4f}"
 anno_ea = f"Eₐ = {Ea_kJ:.1f} kJ/mol"
 anno_slope = f"slope = −Eₐ/R = {slope:.0f} K"
+anno_band = "shaded band: 95% confidence interval"
 
 title = "line-arrhenius · python · plotnine · anyplot.ai"
 
-# Plot
 plot = (
-    ggplot(df, aes(x="inv_T", y="ln_k"))
-    + geom_ribbon(
-        aes(x="inv_T", ymin="ci_lower", ymax="ci_upper"), data=df_fit, fill=BRAND, alpha=0.12, inherit_aes=False
+    ggplot(df, aes(x=INV_T, y=LN_K))
+    + geom_smooth(
+        method="lm", se=True, level=0.95, color=IMPRINT_PALETTE[2], fill=IMPRINT_PALETTE[0], alpha=0.14, size=1.5
     )
-    + geom_line(aes(x="inv_T", y="ln_k_fit"), data=df_fit, color=BLUE, size=1.5, inherit_aes=False)
-    + geom_point(color=BRAND, size=4.5, stroke=0.8, shape="o")
-    + scale_x_continuous(breaks=tick_positions, labels=tick_labels, expand=(0.05, 0))
-    + scale_y_continuous(expand=(0.08, 0))
+    + geom_point(color=IMPRINT_PALETTE[0], size=4.5, stroke=0.8, shape="o")
+    + scale_x_continuous(breaks=tick_positions, labels=tick_labels, minor_breaks=[], expand=(0.05, 0))
+    + scale_y_continuous(minor_breaks=[], expand=(0.08, 0))
     + annotate(
         "label",
         x=anno_x,
         y=anno_y_top,
         label=anno_r2,
-        size=4.5,
+        size=10,
         color=INK,
         fontweight="bold",
         ha="center",
@@ -115,18 +101,21 @@ plot = (
         label_padding=0.4,
         label_size=0,
     )
-    + annotate("text", x=anno_x, y=anno_y_top - 0.9, label=anno_ea, size=4.0, color=INK, fontweight="bold", ha="center")
+    + annotate(
+        "text", x=anno_x, y=anno_y_top - line_step, label=anno_ea, size=9, color=INK, fontweight="bold", ha="center"
+    )
     + annotate(
         "text",
         x=anno_x,
-        y=anno_y_top - 1.65,
+        y=anno_y_top - 1.8 * line_step,
         label=anno_slope,
-        size=4.0,
+        size=9,
         color=INK_MUTED,
         fontstyle="italic",
         ha="center",
     )
-    + labs(x="1/T (K⁻¹)", y="ln(k)", title=title)
+    + annotate("text", x=anno_x, y=anno_y_top - 2.6 * line_step, label=anno_band, size=8, color=INK_MUTED, ha="center")
+    + labs(x=INV_T, y=LN_K, title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
