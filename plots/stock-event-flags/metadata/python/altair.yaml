@@ -2,109 +2,83 @@ library: altair
 language: python
 specification_id: stock-event-flags
 created: '2026-01-21T13:15:23Z'
-updated: '2026-05-27T23:00:34Z'
+updated: '2026-12-04T20:53:50Z'
 generated_by: claude-sonnet
-workflow_run: 26543138915
+workflow_run: 47421869178
 issue: 3749
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/altair/plot-dark.html
-quality_score: 76
+quality_score: 85
 review:
   strengths:
-  - 'Imprint palette applied exactly: price #009E73, event types at positions 2-5,
-    identical in both themes with theme-correct chrome'
-  - Redundant shape + color encoding for event types, keyed by a legend with matching
-    glyphs
+  - Flags alternate above and below, offset from the 21-day rolling local high/low,
+    so every flag clears the price line and its neighbors in both themes
+  - 'Imprint palette applied exactly: price #009E73, event types at positions 2-5
+    with redundant shapes, identical across themes with theme-correct chrome'
+  - Flag labels in INK bold read cleanly on both backgrounds
+  - autosize fit fills the 3200x1800 canvas with a y domain fitted to price and flags
   - Connectors drawn as one mark_line layer split per event through the detail channel
   - Tooltips with full event details and .interactive() zoom/pan in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the legend title ''Event Type'' and the legend''s triangle and
-    diamond glyphs sit on the legend frame''s left border, and the ''Q4 Beat'' label''s
-    first letter touches the descending price line around 104 in late January → legend
-    content inside its frame with padding, label a few px clear of the line. Likely
-    cause: legend padding/offset left at defaults with a small frame; label dy above
-    a flag whose offset is too small where the price falls steeply.'
-  - 'VQ-05 (both): the chart is drawn smaller than the canvas and padded onto it,
-    leaving an empty band below the ''Date'' title and above the title → fill the
-    canvas with width=800, height=450 and autosize fit. Likely cause: width=620, height=320
-    plus the PIL padding block.'
-  - 'DE-02 (both): grid lines on both axes on a line chart, where the style guide
-    asks for a Y-axis grid only → configure_axisX(grid=False). Likely cause: configure_axis(gridColor=...)
-    applies the grid to both axes.'
-  - 'VQ-01 (dark): the ''$0.25 Div'' and ''$0.28 Div'' labels in #4467A3 at 11 px
-    bold read dim on the #1A1A17 background (about 3:1) → a label color with at least
-    4.5:1 on the dark page, or an INK-colored label beside the colored marker. Likely
-    cause: the text layer''s color channel uses the event-type palette scale for the
-    label text.'
-  - 'SC-02 (both): the Q2 Growth flag (late July) sits on the price line, so the triangle
-    covers the line where it climbs to about 89 just before the dip (C2) → place each
-    flag clear of the price over the dates around it, e.g. offset from the local max/min
-    of a few days rather than the single close. Likely cause: flag_y = close ± a fixed
-    18 % of the range, computed from one day''s close.'
-  - 'SC-03 (both): the y axis runs 70-120 while the price and flags span about 79-105,
-    leaving the 110-120 band and most of 70-78 empty → a domain a little outside the
-    lowest flag and the highest label (about 76-111). Likely cause: y_domain padded
-    by 1.8 x flag_offset on both sides, then niced to round tens.'
-  - 'Suggestion: month tick labels fit horizontally; labelAngle=0 would read easier
-    than the -45° rotation.'
+  - 'Suggestion: a shaded earnings-blackout band (the Notes allow highlighted background
+    regions) behind the price would show the extended-event case.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, view framed in INK_SOFT, chart drawn smaller than the canvas with empty bands top and bottom.
-      Chrome: title 'Tech Stock 2024 · stock-event-flags · python · altair · anyplot.ai' bold dark; 'Date' and 'Stock Price ($)' dark; month ticks rotated -45°, y ticks 70-120; grid on both axes; legend 'Event Type' top right on #FFFDF6 with Earnings/Dividend/News/Split, its title and glyphs crowding the frame's left border.
-      Data: green #009E73 price line; 8 flags alternating above/below with grey dashed connectors, purple triangles, blue diamonds, ochre circles, red square, labels in event colors. 'Q4 Beat' touches the price line; the Q2 Growth triangle sits on the line.
+      Background: warm off-white #FAF8F1 filling the 3200x1800 canvas; view framed in INK_SOFT.
+      Chrome: bold dark title 'Tech Stock 2024 · stock-event-flags · python · altair · anyplot.ai' at about 60 % width; 'Date' and 'Stock Price ($)' axis titles; horizontal month ticks Jan-Sep 2024, y ticks 80-110; subtle y-only grid; legend 'Event Type' on #FFFDF6 at the right with padded content. All text readable.
+      Data: #009E73 price line (about 83-109); 8 flags alternating above/below with grey dashed connectors to the price: purple triangles (Earnings), blue diamonds (Dividend), ochre circles (News), red square (Split), each with a bold dark label; every flag clear of the line and of its neighbors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, legend on #242420.
-      Chrome: all text in light tokens, readable; no dark-on-dark.
-      Data: categorical colors identical to the light render. The Dividend labels in #4467A3 read dim on the dark page but remain legible.
-      Legibility verdict: PASS (Dividend labels dim)
+      Chrome: title, axis titles, ticks and labels in light tokens, all readable; no dark-on-dark text.
+      Data: categorical colors identical to the light render; price green #009E73 visible; connectors in light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'Sizes set explicitly (title 16, axis titles 12, ticks 10, labels
-          11 bold); everything readable in light. In dark, the two Dividend labels
-          in #4467A3 read dim on #1A1A17 (defect line).'
+        passed: true
+        comment: Sizes set explicitly (title 16, axis titles 12, ticks 10, flag labels
+          11 bold); flag labels in INK read cleanly on both backgrounds, no dark-on-dark
+          text.
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: '''Q4 Beat'' label touches the price line; the legend title ''Event
-          Type'' and the legend glyphs sit on the legend frame''s left border (defect
-          line).'
+        passed: true
+        comment: Flag labels clear of the price line, of each other and of the frame;
+          legend content sits inside its padded frame.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Price line 2.5 px, flag markers size 320, dashed connectors at 0.6
-          opacity: well sized for 180 days and 8 events.'
+        comment: 2.5 px price line for 180 days, size-320 flags with a page-colored
+          outline, dashed connectors at 0.6 opacity; legend glyphs match the flags
+          in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Event types carry both shape and color; no red-green-only signal.
+        comment: Event types carry shape and color; no red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Chart drawn smaller than the canvas and padded: an empty band below
-          the Date title and above the title, legend frame narrower than its content
-          (defect line).'
+        passed: true
+        comment: autosize fit fills the 3200x1800 canvas; balanced title, axis titles
+          and legend; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -116,11 +90,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Price #009E73, event types Imprint positions 2-5 in canonical order;
-          backgrounds #FAF8F1 / #1A1A17; categorical colors identical across themes;
-          chrome theme-correct.'
+        comment: 'Price #009E73, event types Imprint positions 2-5 in canonical order,
+          identical across themes; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct.'
     design_excellence:
-      score: 7
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -128,25 +101,25 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline (Imprint palette, theme tokens, explicit sizes);
-          label color tied to event type is the Notes' color encoding, nothing decided
-          beyond it.
+        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes,
+          bold INK labels; nothing decided beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
-        passed: false
-        comment: Grid drawn on both axes on a line chart, against the style guide's
-          Y-only rule (defect line).
+        passed: true
+        comment: '+1: page-colored outline on each flag separates it from its connector
+          and the line; y domain trimmed to a label''s height beyond the outermost
+          flag rather than niced to round tens.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Alternating flag placement is what the Notes ask for; no focal point
-          or emphasis chosen beyond it.
+        comment: Alternating flags are what the Notes ask for; no focal point or hierarchy
+          chosen beyond it.
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -154,29 +127,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Stock line chart with flag markers and connectors: correct type.'
+        comment: 'Line of closes with flag markers and dashed connectors: correct
+          type.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Line, flags above/below, dashed connectors, shapes+colors, labels
-          and tooltips present; but the Q2 Growth flag sits on the price line (C2,
-          defect line).
+        passed: true
+        comment: 'C1 price line main series; C2 flags alternate above/below from the
+          21-day local high/low and clear the price and their neighbors; C3 dashed
+          connectors to the price at each date; C4 shape + color per type with labels
+          legible in both themes; hover tooltips with full event details. Optional
+          background regions (C5) not drawn: no deduction.'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Date/close mapped correctly, marks at their values; the y axis runs
-          70-120 while price and flags span about 79-105 (defect line).
+        passed: true
+        comment: Date/close correct, price at its values, y axis fitted to price and
+          flags (about 77-115), x axis spans the 180 trading days.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend 'Event Type' keys all four types with
-          matching shapes and colors.
+        comment: '''Tech Stock 2024 · stock-event-flags · python · altair · anyplot.ai'';
+          legend ''Event Type'' keys all four types with matching shapes and colors.'
     data_quality:
       score: 15
       max: 15
@@ -186,23 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four event types, flags both above and below, price rises and falls
-          around events.
+        comment: Four event types, flags above and below, rises and falls around events.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral tech-company scenario with plausible events (Q4 Beat, $0.25
+        comment: Neutral tech-stock scenario with plausible events (Q4 Beat, $0.25
           Div, Product Launch, 2:1 Split).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'No check values in the spec. Checked: start at $100, daily sigma
-          1.8 %, drift 0.05 % (lines 42-43), range ~$83-$109 over 9 months; quarterly
-          earnings dates late Jan/Apr/Jul consistent with real calendars.'
+        comment: 'No check values in the spec. Checked: start $100, daily sigma 1.8
+          %, drift 0.05 % (lines 45-48), range about $83-$109 over 180 trading days;
+          all event dates are business days in the series.'
     code_quality:
       score: 10
       max: 10
@@ -212,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports, tokens, data, layers, save. No functions.'
+        comment: 'Flat script: imports, tokens, constants, data, layers, save; no
+          functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,54 +200,57 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: os, sys, altair, numpy, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; connector rows with NaN breaks are short.
+        comment: Rolling max/min via pandas for flag placement, connectors as concat
+          of event and flag rows; no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
-          6 API.
+        comment: plot-{THEME}.png and plot-{THEME}.html with the Altair 6 API, typed
+          encodings on escaped fields.
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Correct layered Altair with shared alt.Scale objects and configure_*
-          theming; the library-mandated pattern, nothing beyond.
+        comment: '+1: layered chart sharing one y Scale and the color/shape Scale
+          objects across layers, with the configure_* theming on the layer.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: 'detail channel plus NaN rows splits one mark_line layer into per-event
-          connectors: a Vega-Lite-specific trick (+1).'
+        comment: '+1: detail channel splits one mark_line layer into per-event dashed
+          connectors, a Vega-Lite grouping idiom.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-7008ecd1e0
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T20:49:38Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - time-series
   - cumulative-sum
+  - rolling-window
   styling:
   - edge-highlighting
-  - alpha-blending
+  - grid-styling
