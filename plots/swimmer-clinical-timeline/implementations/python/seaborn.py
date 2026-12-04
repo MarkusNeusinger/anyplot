@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-30
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -63,8 +63,8 @@ PATIENT = "Patient"  # role: patient_id
 DURATION = "Time on Study (months)"  # role: duration
 ARM = "Treatment arm"  # role: group
 ONGOING = "Still on treatment"  # role: extra
-EVENT = "Event"  # role: events
-EVENT_TIME = "Event time (months)"  # role: extra
+EVENT = "Event"  # role: event_type
+EVENT_TIME = "Event time (months)"  # role: event_time
 
 # Data: Phase II oncology trial, 25 patients across two treatment arms.
 # One row per patient event; a patient without events keeps one row with empty event columns.
