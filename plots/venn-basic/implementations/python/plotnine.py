@@ -1,7 +1,7 @@
 """ anyplot.ai
 venn-basic: Venn Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -32,9 +32,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions, one per set in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Constants
-SEPARATOR = " + "  # joins the set names of an intersection row
-
 
 def lens_area(r1, r2, d):
     """Area shared by two circles of radii r1, r2 whose centres are d apart."""
@@ -46,39 +43,36 @@ def lens_area(r1, r2, d):
 
 
 # Columns: set these to your table's column names
-SETS = "Sets"  # role: set_labels
-SIZE = "Members"  # role: set_sizes
-COMBINED = "Sets combined"  # role: intersections
+SET_A = "Python Developers"  # role: set_a
+SET_B = "Data Scientists"  # role: set_b
+SET_C = "ML Engineers"  # role: set_c
+SIZE = "Members"  # role: size
 
 # Data: replace this block with your own table, for example df = pd.read_csv("sets.csv")
-# One row per set and per intersection (named by its sets joined with " + "); sizes are inclusive,
-# so an overlap counts the elements of every larger overlap it contains.
+# One row per set and per overlap; a True flag means the row's size covers that set. Sizes are
+# inclusive, so an overlap counts the elements of every larger overlap it contains.
 df = pd.DataFrame(
     {
-        SETS: [
-            "Python Developers",
-            "Data Scientists",
-            "ML Engineers",
-            "Python Developers + Data Scientists",
-            "Python Developers + ML Engineers",
-            "Data Scientists + ML Engineers",
-            "Python Developers + Data Scientists + ML Engineers",
-        ],
+        SET_A: [True, False, False, True, True, False, True],
+        SET_B: [False, True, False, True, False, True, True],
+        SET_C: [False, False, True, False, True, True, True],
         SIZE: [100, 80, 60, 30, 20, 25, 10],
-        COMBINED: [1, 1, 1, 2, 2, 2, 3],
     }
 )
 
 # Plot: reads only df and the constants above
-names = df.loc[df[COMBINED] == df[COMBINED].min(), SETS].tolist()
-size = dict(zip(df[SETS], df[SIZE], strict=True))
+names = [col for col in df.columns if col != SIZE]
 n_sets = len(names)
-radius = np.array([np.sqrt(size[name] / np.pi) for name in names])
+flags = df[names].to_numpy(dtype=bool)
 
 
 def inclusive(members):
     """Inclusive size of the intersection of the sets at these positions (0 when the table has no row)."""
-    return size.get(SEPARATOR.join(names[k] for k in members), 0)
+    wanted = np.isin(np.arange(n_sets), members)
+    return df.loc[(flags == wanted).all(axis=1), SIZE].sum()
+
+
+radius = np.array([np.sqrt(inclusive((k,)) / np.pi) for k in range(n_sets)])
 
 
 # Centre distances that make each pairwise lens area equal to the intersection size
@@ -137,7 +131,7 @@ name_df = pd.DataFrame(name_rows)
 angles = np.linspace(0, 2 * np.pi, 181)
 circle_df = pd.concat(
     [
-        pd.DataFrame({"x": c[0] + r * np.cos(angles), "y": c[1] + r * np.sin(angles), SETS: name})
+        pd.DataFrame({"x": c[0] + r * np.cos(angles), "y": c[1] + r * np.sin(angles), "set": name})
         for name, c, r in zip(names, centres, radius, strict=True)
     ],
     ignore_index=True,
@@ -145,7 +139,7 @@ circle_df = pd.concat(
 
 plot = (
     ggplot()
-    + geom_polygon(aes(x="x", y="y", fill=SETS, group=SETS), data=circle_df, alpha=0.45, color=INK_SOFT, size=0.8)
+    + geom_polygon(aes(x="x", y="y", fill="set", group="set"), data=circle_df, alpha=0.45, color=INK_SOFT, size=0.8)
     + geom_text(aes(x="x", y="y", label="label"), data=count_df, size=13, fontweight="bold", color=INK)
     + geom_text(aes(x="x", y="y", label="label"), data=name_df, size=11, fontweight="bold", color=INK_SOFT)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=names)
