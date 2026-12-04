@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-21
@@ -29,26 +29,20 @@ TOP_N = 15  # number of intersections shown, largest first
 
 # Columns: set these to your table's column names
 CUSTOMER = "Customer"  # role: element
-SEGMENT = "Segment"  # role: sets
+SETS = ["Newsletter", "Mobile app", "Loyalty club", "Premium tier", "Referred", "Gift buyers"]  # role: set_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("memberships.csv")
-# One row per customer-segment membership; a customer in three segments has three rows.
+# One row per customer, one boolean column per segment.
 rng = np.random.default_rng(42)
-segment_share = {
-    "Newsletter": 0.52,
-    "Mobile app": 0.44,
-    "Loyalty club": 0.37,
-    "Premium tier": 0.29,
-    "Referred": 0.23,
-    "Gift buyers": 0.17,
-}
+segment_share = [0.52, 0.44, 0.37, 0.29, 0.23, 0.17]
 n_customers = 1200
-member = rng.random((n_customers, len(segment_share))) < np.array(list(segment_share.values()))
-rows, cols = np.nonzero(member)
-df = pd.DataFrame({CUSTOMER: [f"C{i:04d}" for i in rows], SEGMENT: [list(segment_share)[j] for j in cols]})
+member = rng.random((n_customers, len(SETS))) < np.array(segment_share)
+df = pd.DataFrame(member, columns=SETS)
+df.insert(0, CUSTOMER, [f"C{i:04d}" for i in range(n_customers)])
 
 # Plot: reads only df and the constants above
-membership = pd.crosstab(df[CUSTOMER], df[SEGMENT]).gt(0)
+membership = df.set_index(CUSTOMER)[SETS]
+membership = membership[membership.any(axis=1)]  # customers in no segment are not part of any intersection
 set_sizes = membership.sum().sort_values()  # ascending: the largest set sits at the top of the matrix
 set_names = list(set_sizes.index)
 n_sets = len(set_names)
@@ -125,7 +119,7 @@ fig.add_trace(
 )
 
 # Style
-title = "Customer Segment Overlap · upset-basic · plotly · anyplot.ai"
+title = "Customer Segment Overlap · upset-basic · python · plotly · anyplot.ai"
 title_size = round(16 * min(1.0, 67 / len(title)))
 fig.update_layout(
     autosize=False,
