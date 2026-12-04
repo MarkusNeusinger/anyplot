@@ -1,7 +1,7 @@
 """ anyplot.ai
 radar-innovation-timeline: Innovation Radar with Time-Horizon Rings
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-04
+Quality: 81/100 | Updated: 2026-12-04
 """
 
 import math
@@ -169,9 +169,9 @@ slbl_df = pd.DataFrame({"label": sectors, "x": head_r * np.cos(mid_angles), "y":
 # Ring names in the open gap at the bottom of the arc
 rlbl_df = pd.DataFrame({"label": RINGS, "x": 0.0, "y": -np.array(r_mid)})
 
-# Item labels: beside the marker, on the outer side, then nudged vertically until clear
+# Item labels: beside the marker, on the outer side, offset vertically to the nearest free slot, clear
 # of other labels, markers and sector headers (data marks never move)
-CHAR_W, LABEL_H, GAP = 0.31, 0.72, 0.5
+CHAR_W, LABEL_H, GAP = 0.165, 0.4, 0.5
 lab = pts.dropna(subset=["name", "x", "y"]).reset_index(drop=True)
 pts = lab.copy()
 lab[["x", "y"]] = lab[["x", "y"]].astype(float)
@@ -181,35 +181,27 @@ lab["ha"] = np.where(right, "left", "right")
 lab["w"] = lab["name"].astype(str).str.len().astype(float) * CHAR_W
 lab["x0"] = np.where(right, lab["lx"], lab["lx"] - lab["w"])
 lab["x1"] = lab["x0"] + lab["w"]
-obstacles = [(r.x - 0.35, r.x + 0.35, r.y - 0.35, r.y + 0.35) for r in pts.itertuples()]
-obstacles += [(h.x - 1.5, h.x + 1.5, h.y - 0.4, h.y + 0.4) for h in slbl_df.itertuples()]
+markers = [(r.x, r.y) for r in pts.itertuples()]
+heads = [(h.x - 1.5, h.x + 1.5, h.y - 0.45, h.y + 0.45) for h in slbl_df.itertuples()]
+offsets = sorted(np.arange(-1.6, 1.61, 0.1), key=abs)
+placed = []  # (x0, x1, y) of the labels set so far
 ly = lab["y"].to_numpy().copy()
-for _ in range(60):
-    moved = False
-    for i in range(len(lab)):
-        for j in range(i + 1, len(lab)):
-            if lab["x1"].iloc[i] > lab["x0"].iloc[j] and lab["x1"].iloc[j] > lab["x0"].iloc[i]:
-                dy = ly[j] - ly[i]
-                if abs(dy) < LABEL_H:
-                    shift = (LABEL_H - abs(dy)) / 2 + 0.01
-                    sgn = 1 if dy >= 0 else -1
-                    ly[i] -= sgn * shift
-                    ly[j] += sgn * shift
-                    moved = True
-        own = (pts["x"].iloc[i], pts["y"].iloc[i])
-        for ox0, ox1, oy0, oy1 in obstacles:
-            if (ox0 + ox1) / 2 == own[0] and (oy0 + oy1) / 2 == own[1]:
-                continue
-            if (
-                lab["x1"].iloc[i] > ox0
-                and ox1 > lab["x0"].iloc[i]
-                and abs(ly[i] - (oy0 + oy1) / 2) < LABEL_H / 2 + 0.35
-            ):
-                ly[i] += 0.12 if ly[i] >= (oy0 + oy1) / 2 else -0.12
-                moved = True
-    ly = np.clip(ly, pts["y"].to_numpy() - 0.9, pts["y"].to_numpy() + 0.9)
-    if not moved:
-        break
+for i in lab["y"].argsort().to_numpy():
+    x0, x1 = lab["x0"].iloc[i], lab["x1"].iloc[i]
+    free = []
+    for off in offsets:
+        y = lab["y"].iloc[i] + off
+        hit = any(x1 > a and b > x0 and abs(y - c) < LABEL_H for a, b, c in placed)
+        hit = hit or any(
+            k != i and x1 > mx - 0.3 and mx + 0.3 > x0 and abs(y - my) < LABEL_H / 2 + 0.3
+            for k, (mx, my) in enumerate(markers)
+        )
+        hit = hit or any(x1 > a and b > x0 and abs(y - (c + d) / 2) < LABEL_H / 2 + (d - c) / 2 for a, b, c, d in heads)
+        if not hit:
+            free.append(y)
+            break
+    ly[i] = free[0] if free else lab["y"].iloc[i]
+    placed.append((x0, x1, ly[i]))
 lab["ly"] = ly
 
 plot = (
@@ -222,14 +214,14 @@ plot = (
     + geom_point(aes(x="x", y="y", color="sector", size="ring", alpha="ring"), data=pts)
     + scale_size_manual(values=[5.5, 4.8, 4.2, 3.6])
     + scale_alpha_manual(values=[1.0, 1.0, 0.95, 0.9])
-    + geom_text(aes(x="lx", y="ly", label="name", ha="ha"), data=lab, size=3.3, va="center", color=INK)
-    + geom_text(aes(x="x", y="y", label="label"), data=slbl_df, size=3.2, fontweight="bold", color=INK)
-    + geom_text(aes(x="x", y="y", label="label"), data=rlbl_df, size=3.0, fontweight="bold", color=INK_SOFT)
+    + geom_text(aes(x="lx", y="ly", label="name", ha="ha"), data=lab, size=5.5, va="center", color=INK)
+    + geom_text(aes(x="x", y="y", label="label"), data=slbl_df, size=7, fontweight="bold", color=INK)
+    + geom_text(aes(x="x", y="y", label="label"), data=rlbl_df, size=6.5, fontweight="bold", color=INK_SOFT)
     + scale_color_manual(values=sec_color, name=SECTOR, limits=sectors)
     + guides(color=guide_legend(nrow=1, override_aes={"size": 5}), size=False, alpha=False)
     + coord_fixed(ratio=1)
-    + scale_x_continuous(limits=(-r_out[-1] - 3.4, r_out[-1] + 3.4))
-    + scale_y_continuous(limits=(-r_mid[-1] - 0.9, r_out[-1] + 1.9))
+    + scale_x_continuous(limits=(-r_out[-1] - 3.0, r_out[-1] + 3.0))
+    + scale_y_continuous(limits=(-r_mid[-1] - 0.8, r_out[-1] + 2.2))
     + labs(
         title="radar-innovation-timeline · python · plotnine · anyplot.ai",
         subtitle="Inner rings → near-term adoption  ·  Outer rings → future exploration",
