@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 67/100 | Updated: 2026-06-18
@@ -7,30 +7,20 @@ Quality: 67/100 | Updated: 2026-06-18
 import os
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
+from scipy.cluster.hierarchy import dendrogram, linkage
 
 
 # Theme tokens (Imprint palette, theme-adaptive chrome)
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint categorical palette — first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential colormap for single-polarity heatmap values
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
-
-# Species colors: Imprint positions 1-3
-species_names = ["Setosa", "Versicolor", "Virginica"]
-species_colors = dict(zip(species_names, IMPRINT_PALETTE[:3], strict=True))
-
-# Apply theme-adaptive seaborn theme before any figure is created
 sns.set_theme(
     style="ticks",
     rc={
@@ -41,103 +31,71 @@ sns.set_theme(
         "text.color": INK,
         "xtick.color": INK_SOFT,
         "ytick.color": INK_SOFT,
-        "grid.color": INK,
-        "grid.alpha": 0.15,
-        "legend.facecolor": ELEVATED_BG,
-        "legend.edgecolor": INK_SOFT,
     },
 )
 
-# Data — iris dataset, 10 samples per species (30 total for readable dendrogram)
-np.random.seed(42)
+# Constants
+CUT_SHARE = 0.7  # branches merging below this share of the top merge distance take a cluster color
+ABOVE = "above"  # branch group of the links that join the clusters
+
+# Columns: set these to your table's column names
+LABEL = "Sample"  # role: labels
+SEPAL_LENGTH = "Sepal length (cm)"  # role: features
+SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
+PETAL_LENGTH = "Petal length (cm)"  # role: extra
+PETAL_WIDTH = "Petal width (cm)"  # role: extra
+HEIGHT = "Ward linkage distance"  # role: linkage_matrix
+POSITION = "Leaf position"  # role: extra
+LINK = "Merge"  # role: extra
+BRANCH = "Branch group"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 iris = sns.load_dataset("iris")
-samples = (
-    iris.groupby("species").apply(lambda g: g.sample(10, random_state=42), include_groups=False).reset_index(level=0)
+sampled = pd.concat([g.sample(10, random_state=42) for _, g in iris.groupby("species", sort=False)])
+df = pd.DataFrame(sampled.iloc[:, :4].to_numpy(), columns=[SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH])
+df.insert(0, LABEL, [f"{s.title()}-{i % 10 + 1}" for i, s in enumerate(sampled["species"])])
+
+# Plot: reads only df and the constants above
+merges = linkage(df.select_dtypes("number").to_numpy(), method="ward")
+tree = dendrogram(merges, no_plot=True, color_threshold=CUT_SHARE * merges[:, 2].max(), above_threshold_color=ABOVE)
+
+# One row per link vertex: seaborn draws each merge as its own polyline
+links = pd.DataFrame(
+    [
+        (i, x, y, color)
+        for i, (xs, ys, color) in enumerate(zip(tree["icoord"], tree["dcoord"], tree["color_list"], strict=True))
+        for x, y in zip(xs, ys, strict=True)
+    ],
+    columns=[LINK, POSITION, HEIGHT, BRANCH],
+)
+clusters = [c for c in dict.fromkeys(links[BRANCH]) if c != ABOVE]
+branch_colors = {c: IMPRINT_PALETTE[i] for i, c in enumerate(clusters)} | {ABOVE: INK_SOFT}
+
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+sns.lineplot(
+    data=links,
+    x=POSITION,
+    y=HEIGHT,
+    units=LINK,
+    estimator=None,
+    sort=False,
+    hue=BRANCH,
+    palette=branch_colors,
+    linewidth=2.2,
+    legend=False,
+    ax=ax,
 )
 
-feature_cols = ["sepal_length", "sepal_width", "petal_length", "petal_width"]
-features = samples[feature_cols].copy()
+# Leaves sit at 5, 15, 25, ... in scipy's layout; their order comes from the tree
+leaf_names = df[LABEL].iloc[tree["leaves"]]
+ax.set_xticks([5 + 10 * i for i in range(len(leaf_names))], leaf_names, rotation=90, fontsize=8)
+ax.set_xlim(0, 10 * len(leaf_names))
+ax.set_ylim(0, None)
+ax.set_xlabel("Iris sample (species-number)", fontsize=10)
+ax.set_ylabel(HEIGHT, fontsize=10)
+ax.tick_params(axis="y", labelsize=8)
+sns.despine(ax=ax)
+ax.set_title("dendrogram-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 
-# Sample labels: Species-Number
-counters = dict.fromkeys(["setosa", "versicolor", "virginica"], 0)
-labels = []
-species_list = []
-for species in samples["species"]:
-    counters[species] += 1
-    labels.append(f"{species.title()}-{counters[species]}")
-    species_list.append(species.title())
-
-features.index = labels
-features.columns = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]
-
-# Row color strip by species (seaborn's distinctive clustermap feature)
-row_colors = pd.Series([species_colors[sp] for sp in species_list], index=labels, name="Species")
-
-# Plot — square canvas suits the symmetric clustermap grid layout
-g = sns.clustermap(
-    features,
-    method="ward",
-    row_colors=row_colors,
-    col_cluster=True,
-    cmap=imprint_seq,
-    figsize=(6, 6),
-    dendrogram_ratio=(0.25, 0.12),
-    linewidths=0.5,
-    linecolor=PAGE_BG,
-    cbar_kws={"label": "Feature Value"},
-    tree_kws={"linewidths": 2.0, "colors": INK_SOFT},
-    xticklabels=True,
-    yticklabels=True,
-)
-
-g.figure.set_facecolor(PAGE_BG)
-
-# Axis labels and tick sizes
-g.ax_heatmap.set_xlabel("Iris Features", fontsize=10, color=INK)
-g.ax_heatmap.set_ylabel("Iris Samples (by Species)", fontsize=10, color=INK)
-g.ax_heatmap.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-
-# Color y-axis labels by species for visual storytelling
-for lbl in g.ax_heatmap.get_yticklabels():
-    species = lbl.get_text().rsplit("-", 1)[0]
-    if species in species_colors:
-        lbl.set_color(species_colors[species])
-        lbl.set_fontweight("bold")
-
-# Style x-axis (feature) labels
-for lbl in g.ax_heatmap.get_xticklabels():
-    lbl.set_fontsize(8)
-    lbl.set_color(INK_SOFT)
-    lbl.set_rotation(30)
-    lbl.set_ha("right")
-
-# Remove the 'Species' column label from the row colors strip x-axis
-g.ax_row_colors.tick_params(bottom=False, labelbottom=False)
-
-# Style colorbar ticks
-g.cax.tick_params(labelsize=8, colors=INK_SOFT)
-g.cax.set_facecolor(PAGE_BG)
-
-# Species legend — placed outside the heatmap to the right to avoid data overlap
-legend_handles = [
-    plt.Line2D([0], [0], marker="s", color="none", markerfacecolor=c, markeredgecolor=INK_SOFT, markersize=10, label=n)
-    for n, c in species_colors.items()
-]
-g.ax_heatmap.legend(
-    handles=legend_handles,
-    title="Species",
-    loc="upper left",
-    bbox_to_anchor=(1.02, 1.0),
-    fontsize=8,
-    title_fontsize=9,
-    framealpha=0.95,
-    facecolor=ELEVATED_BG,
-    edgecolor=INK_SOFT,
-)
-
-# Title
-title = "dendrogram-basic · python · seaborn · anyplot.ai"
-g.figure.suptitle(title, fontsize=12, fontweight="medium", color=INK, y=0.99)
-
-# Save — square canvas: figsize=(6,6) × dpi=400 → 2400×2400 px (no bbox_inches)
-g.figure.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
+plt.tight_layout()
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
