@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: bubble-packed
 created: '2025-12-23T09:17:35Z'
-updated: '2026-12-04T13:00:24Z'
+updated: '2026-12-04T13:07:35Z'
 generated_by: claude-sonnet
-workflow_run: 47338510627
+workflow_run: 47339716411
 issue: 992
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,29 +12,22 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-pa
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - Greedy closest-to-center packing gives one compact, non-overlapping cluster, and
     radius = sqrt(value) keeps area proportional to market cap
   - Data-unit radii are converted to scatter points² after canvas.draw(), so seaborn's
     size mapping draws exactly the packed circles
-  - Heavy ink ring on each sector's largest company creates a focal point per color
-    group, and the ring flips with the theme
+  - Heavy ink ring on each sector's largest company gives every color group a focal
+    point, and the ring flips with the theme
   - Two-level labels (bold name over a softer value) tiered by circle size; every
-    label fits inside its circle
-  - 'Opaque Imprint fills identical in both themes; correct #FAF8F1 / #1A1A17 surfaces
+    label fits inside its circle and reads clearly in both themes
+  - 'Opaque Imprint fills identical in both themes on correct #FAF8F1 / #1A1A17 surfaces
     with no dark-on-dark text'
   - 'Seaborn idioms: scatterplot hue/size mapping with a palette dict, set_theme rc
     tokens, move_legend for the sector legend'
   weaknesses:
-  - 'VQ-01 (both): the in-circle text of the small and medium circles reads small
-    — Kart at 5 pt, the names of Pharmos, Shoply and Cobalt at 6 pt, and the value
-    labels of the 8 pt tier ($85B, $70B, $60B, $55B, $50B, $65B) at 6 pt, below the
-    style guide''s 8 pt reference, weakest white on the lavender #C475FD Retail fill
-    → names at least 7-8 pt where the circle holds them and values at 7 pt (+1 to
-    +2 pt). Likely cause: the label tiers fs_name = 8 / 6 / 5 and fontsize=fs_name
-    - 2.'
   - 'Suggestion: packing each sector as its own cluster with spacing between groups
     (the grouping the Notes allow) would let the colors read as groups instead of
     being interleaved.'
@@ -43,35 +36,35 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: two-line title 'Market Capitalization by Sector / bubble-packed · python · seaborn · anyplot.ai' in dark ink; axis off; framed 'Sector' legend centred at the bottom (Technology, Retail, Healthcare, Finance) — all readable.
-      Data: 19 opaque circles in one packed cluster with thin dark outlines; Technology #009E73, Retail lavender #C475FD, Healthcare blue #4467A3, Finance ochre #BD8233; heavy ink rings on Quanta, Bazaar, Meridian and Vitalis. White bold names with softer values inside the larger circles; the smallest (Kart, Pharmos, Shoply, Cobalt) show names only at 5-6 pt. Every label fits inside its circle.
-      Legibility verdict: PASS (small in-circle labels below the 8 pt reference, noted as a defect line)
+      Chrome: two-line title 'Market Capitalization by Sector / bubble-packed · python · seaborn · anyplot.ai' in dark ink; axes off; framed 'Sector' legend centred at the bottom (Technology, Retail, Healthcare, Finance) on an elevated panel. All readable.
+      Data: 19 opaque circles in one packed cluster with thin dark outlines; Technology #009E73, Retail #C475FD, Healthcare #4467A3, Finance #BD8233; heavy ink rings on Quanta, Bazaar, Meridian and Vitalis. White bold names over softer values inside the larger circles; the smallest (Kart, Pharmos, Shoply, Cobalt) show names only at 7-7.5 pt, and the medium circles' values at 7 pt. Every label fits inside its circle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title cream, legend title cream and entries light grey on a #242420 panel with a light frame — no dark-on-dark text.
+      Chrome: title cream, legend title cream and entries light grey on a #242420 panel with a light frame; no dark-on-dark text.
       Data: identical layout and identical opaque fill colors to the light render; outlines and focal rings flip to cream. White labels readable on all fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, legend and large-circle labels readable in both themes; Kart
-          at 5 pt, the 6 pt names of Pharmos/Shoply/Cobalt and the 6 pt value labels
-          of the medium circles sit below the 8 pt reference and read small, weakest
-          white-on-lavender in Retail (defect line)
+        comment: Title, legend and all in-circle labels readable in both themes; smallest
+          names at 7-7.5 pt bold and values at 7-8 pt read clearly at full size on
+          every fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text; circles never cross each other
+        comment: No text collides with other text; circles never cross each other;
+          every in-circle label stays inside its circle
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -99,15 +92,16 @@ review:
         max: 2
         passed: true
         comment: N/A for axes (packed layout, axis off); descriptive first title line
+          'Market Capitalization by Sector'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint palette in canonical order with Technology = #009E73, opaque
-          fills identical in both themes, correct #FAF8F1 / #1A1A17 surfaces'
+          fills identical in both themes, #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -119,19 +113,18 @@ review:
           name over a softer value), tiered by circle size; elevated legend panel'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Thin outline in the theme ink on every circle; legend centred under
-          the cluster; label tiers tuned to this chart
+          the cluster; label tiers tuned to this chart's circle sizes
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
         comment: 'Focal points chosen by the implementation: a heavy ink ring on each
-          sector''s largest company (Quanta, Bazaar, Meridian, Vitalis) gives every
-          color group a leader'
+          sector''s largest company (Quanta, Bazaar, Meridian, Vitalis)'
     spec_compliance:
       score: 15
       max: 15
@@ -148,16 +141,16 @@ review:
         max: 4
         passed: true
         comment: Area proportional to value (C1), one compact non-overlapping cluster
-          with no axes (C2), color identified by the legend (C3), every in-circle
+          without axes (C2), color identified by the legend (C3), every in-circle
           label fits its circle (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: radius = sqrt(value) and seaborn size mapping spans exactly the computed
-          points², so areas are exact; position from the packing only; all 19 items
-          shown
+        comment: radius = sqrt(value) and seaborn sizes span exactly the computed
+          points², so areas are exact; position from the packing only (layout-positioned
+          type); all 19 items shown
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -189,7 +182,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Market caps of 30-180 billion USD are plausible for fictional mid/large
+        comment: Market caps of 30-180 billion USD plausible for fictional mid/large
           caps; spec has no Check values
     code_quality:
       score: 10
@@ -246,11 +239,11 @@ review:
         max: 5
         passed: false
         comment: sns.move_legend repositions the seaborn-built sector legend; otherwise
-          the drawing is custom
+          the drawing beyond the scatter is custom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T12:56:35Z'
+  rendered_at: '2026-12-04T13:04:47Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -260,5 +253,6 @@ impl_tags:
   - explicit-figure
   dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
   - edge-highlighting
