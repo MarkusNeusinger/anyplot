@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 campbell-basic: Campbell Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-27
@@ -41,11 +41,11 @@ speeds = np.linspace(0, 6000, 100)
 df = pd.DataFrame(
     {
         SPEED: speeds,
-        MODES[0]: 25 + 0.008 * speeds + 3.5 * np.sin(speeds / 2800 * np.pi),
+        MODES[0]: 25 + 0.0006 * speeds + 3.5 * np.sin(speeds / 2800 * np.pi),
         MODES[1]: 62 - 0.006 * speeds + 2.0 * np.sin(speeds / 2200 * np.pi),
         MODES[2]: 85 + 0.005 * speeds,
         MODES[3]: 110 - 0.004 * speeds + 2.5 * np.cos(speeds / 3200 * np.pi),
-        MODES[4]: 130 + 0.010 * speeds - 4.0 * np.cos(speeds / 2600 * np.pi),
+        MODES[4]: 130 + 0.002 * speeds - 4.0 * np.cos(speeds / 2600 * np.pi),
     }
 )
 
