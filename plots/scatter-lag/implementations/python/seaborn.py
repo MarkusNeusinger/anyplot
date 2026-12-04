@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -45,12 +45,14 @@ sns.set_theme(
     },
 )
 
+# Constants
+LAG = 1  # lag order k, e.g. 1, 7 or 12 (the y-axis title names it)
+
 VALUE = "y(t)"  # role: value
-VALUE_LAGGED = "y(t+1)"  # role: extra
+VALUE_LAGGED = "y(t+k)"  # role: extra
 TIME_INDEX = "Time Index"  # role: extra
 
 # Data: replace this block with your own series, for example values = pd.read_csv("series.csv")["value"].to_numpy()
-LAG = 1  # lag order k of the example (the VALUE_LAGGED title names it)
 np.random.seed(42)
 n = 1500
 phi = 0.9
@@ -124,7 +126,7 @@ ax.annotate(
 
 ax.set_title("scatter-lag · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=12)
 ax.set_xlabel(VALUE, fontsize=10, color=INK)
-ax.set_ylabel(VALUE_LAGGED, fontsize=10, color=INK)
+ax.set_ylabel(f"y(t+{LAG})", fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 sns.despine(ax=ax)
