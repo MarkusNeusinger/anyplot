@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -22,44 +22,44 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-TIME_POINT = "Election year"  # role: time_point
+TIME_POINT = "Voting cycle"  # role: time_point
 CATEGORY = "Party"  # role: category
-NEXT_CATEGORY = "Party at next election"  # role: extra
-NEXT_TIME_POINT = "Next election year"  # role: extra
+NEXT_CATEGORY = "Party at next cycle"  # role: extra
+NEXT_TIME_POINT = "Next voting cycle"  # role: extra
 FLOW = "Voters (thousands)"  # role: flow
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
-# One row per band: the party at one election, the party at the next, and the voters who made that move.
+# One row per band: the party in one cycle, the party in the next, and the voters who made that move.
 df = pd.DataFrame(
     [
-        ("2012", "2016", "Conservative", "Conservative", 280),
-        ("2012", "2016", "Conservative", "Independent", 20),
-        ("2012", "2016", "Liberal", "Liberal", 250),
-        ("2012", "2016", "Liberal", "Progressive", 30),
-        ("2012", "2016", "Liberal", "Independent", 15),
-        ("2012", "2016", "Progressive", "Progressive", 120),
-        ("2012", "2016", "Progressive", "Liberal", 25),
-        ("2012", "2016", "Independent", "Independent", 80),
-        ("2012", "2016", "Independent", "Conservative", 30),
-        ("2012", "2016", "Independent", "Liberal", 20),
-        ("2016", "2020", "Conservative", "Conservative", 260),
-        ("2016", "2020", "Conservative", "Independent", 50),
-        ("2016", "2020", "Liberal", "Liberal", 250),
-        ("2016", "2020", "Liberal", "Progressive", 45),
-        ("2016", "2020", "Progressive", "Progressive", 120),
-        ("2016", "2020", "Progressive", "Liberal", 30),
-        ("2016", "2020", "Independent", "Independent", 80),
-        ("2016", "2020", "Independent", "Conservative", 25),
-        ("2016", "2020", "Independent", "Progressive", 10),
-        ("2020", "2024", "Conservative", "Conservative", 250),
-        ("2020", "2024", "Conservative", "Independent", 35),
-        ("2020", "2024", "Liberal", "Liberal", 240),
-        ("2020", "2024", "Liberal", "Progressive", 40),
-        ("2020", "2024", "Progressive", "Progressive", 135),
-        ("2020", "2024", "Progressive", "Liberal", 40),
-        ("2020", "2024", "Independent", "Independent", 100),
-        ("2020", "2024", "Independent", "Conservative", 20),
-        ("2020", "2024", "Independent", "Liberal", 10),
+        ("Cycle 1", "Cycle 2", "Harbor", "Harbor", 280),
+        ("Cycle 1", "Cycle 2", "Harbor", "Unaffiliated", 20),
+        ("Cycle 1", "Cycle 2", "Meadow", "Meadow", 250),
+        ("Cycle 1", "Cycle 2", "Meadow", "Summit", 30),
+        ("Cycle 1", "Cycle 2", "Meadow", "Unaffiliated", 15),
+        ("Cycle 1", "Cycle 2", "Summit", "Summit", 120),
+        ("Cycle 1", "Cycle 2", "Summit", "Meadow", 25),
+        ("Cycle 1", "Cycle 2", "Unaffiliated", "Unaffiliated", 80),
+        ("Cycle 1", "Cycle 2", "Unaffiliated", "Harbor", 30),
+        ("Cycle 1", "Cycle 2", "Unaffiliated", "Meadow", 20),
+        ("Cycle 2", "Cycle 3", "Harbor", "Harbor", 260),
+        ("Cycle 2", "Cycle 3", "Harbor", "Unaffiliated", 50),
+        ("Cycle 2", "Cycle 3", "Meadow", "Meadow", 250),
+        ("Cycle 2", "Cycle 3", "Meadow", "Summit", 45),
+        ("Cycle 2", "Cycle 3", "Summit", "Summit", 120),
+        ("Cycle 2", "Cycle 3", "Summit", "Meadow", 30),
+        ("Cycle 2", "Cycle 3", "Unaffiliated", "Unaffiliated", 80),
+        ("Cycle 2", "Cycle 3", "Unaffiliated", "Harbor", 25),
+        ("Cycle 2", "Cycle 3", "Unaffiliated", "Summit", 10),
+        ("Cycle 3", "Cycle 4", "Harbor", "Harbor", 250),
+        ("Cycle 3", "Cycle 4", "Harbor", "Unaffiliated", 35),
+        ("Cycle 3", "Cycle 4", "Meadow", "Meadow", 240),
+        ("Cycle 3", "Cycle 4", "Meadow", "Summit", 40),
+        ("Cycle 3", "Cycle 4", "Summit", "Summit", 135),
+        ("Cycle 3", "Cycle 4", "Summit", "Meadow", 40),
+        ("Cycle 3", "Cycle 4", "Unaffiliated", "Unaffiliated", 100),
+        ("Cycle 3", "Cycle 4", "Unaffiliated", "Harbor", 20),
+        ("Cycle 3", "Cycle 4", "Unaffiliated", "Meadow", 10),
     ],
     columns=[TIME_POINT, NEXT_TIME_POINT, CATEGORY, NEXT_CATEGORY, FLOW],
 )
@@ -67,11 +67,22 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 TITLE = "alluvial-basic · python · altair · anyplot.ai"
 
-# Canvas: inner view in px; saved at scale_factor 4 and padded to 3200 x 1800
-WIDTH, HEIGHT = 620, 340
+# Layout space: the drawing coordinates; the chart itself is fitted to 800 x 450 below
+WIDTH, HEIGHT = 690, 350
 NODE_WIDTH, NODE_GAP = 76, 7
 TOP, BOTTOM, SIDE = 46, 14, 40
 CURVE_POINTS = 30
+
+
+def label_ink(fill):
+    """Page-light or page-dark ink, whichever contrasts more with the block fill."""
+    channels = [int(fill[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    dark_contrast = (lum + 0.05) / 0.0597  # against #1A1A17 (luminance 0.0097)
+    light_contrast = 0.99 / (lum + 0.05)  # against #FAF8F1 (luminance 0.94)
+    return "#1A1A17" if dark_contrast >= light_contrast else "#FAF8F1"
+
 
 time_points = list(dict.fromkeys([*df[TIME_POINT], *df[NEXT_TIME_POINT]]))
 categories = list(dict.fromkeys([*df[CATEGORY], *df[NEXT_CATEGORY]]))
@@ -111,6 +122,7 @@ nodes = pd.DataFrame(
             "label_x": col_x[t],
             "label_y": b["y"] + b["h"] / 2,
             "total": b["total"],
+            "ink": label_ink(IMPRINT_PALETTE[categories.index(cat) % len(IMPRINT_PALETTE)]),
         }
         for (t, cat), b in blocks.items()
     ]
@@ -186,8 +198,13 @@ node_layer = (
 
 label_layer = (
     alt.Chart(nodes)
-    .mark_text(fontSize=10, fontWeight="bold", color=INK, baseline="middle", align="center")
-    .encode(x=alt.X("label_x:Q", scale=x_scale), y=alt.Y("label_y:Q", scale=y_scale), text="party:N")
+    .mark_text(fontSize=10, fontWeight="bold", baseline="middle", align="center")
+    .encode(
+        x=alt.X("label_x:Q", scale=x_scale),
+        y=alt.Y("label_y:Q", scale=y_scale),
+        text="party:N",
+        color=alt.Color("ink:N", scale=None),
+    )
 )
 
 header_layer = (
@@ -200,8 +217,10 @@ header_layer = (
 chart = (
     alt.layer(band_layer, node_layer, label_layer, header_layer)
     .properties(
-        width=WIDTH,
-        height=HEIGHT,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(TITLE, fontSize=16, anchor="middle", color=INK, offset=8),
     )
@@ -215,11 +234,12 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Pad (never crop) the saved PNG to the canonical landscape canvas
+# Pad (never crop) when the saved PNG misses the canonical landscape canvas
 TARGET_W, TARGET_H = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-shrink = min(1, TARGET_W / img.width, TARGET_H / img.height)  # only shrinks, when other data enlarges the chart
-img = img.resize((round(img.width * shrink), round(img.height * shrink)))
-canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
-canvas.paste(img, ((TARGET_W - img.width) // 2, (TARGET_H - img.height) // 2))
-canvas.save(f"plot-{THEME}.png")
+if img.size != (TARGET_W, TARGET_H):
+    shrink = min(1, TARGET_W / img.width, TARGET_H / img.height)
+    img = img.resize((round(img.width * shrink), round(img.height * shrink)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
+    canvas.paste(img, ((TARGET_W - img.width) // 2, (TARGET_H - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
