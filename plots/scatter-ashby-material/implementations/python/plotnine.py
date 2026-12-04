@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 79/100 | Updated: 2026-06-03
@@ -15,6 +15,7 @@ from plotnine import (
     element_rect,
     element_text,
     geom_abline,
+    geom_label,
     geom_point,
     geom_text,
     ggplot,
@@ -39,13 +40,21 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — positions 1–6 for 6 material families
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+# Imprint categorical palette, all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Density (kg/m³) vs. Young's Modulus (GPa) for common engineering materials
+# Constants
+PERFORMANCE_INDICES = [0.001, 0.01, 0.1]  # E/rho values (GPa per kg/m³) of the dashed guide lines
+
+# Columns: set these to your table's column names
+MATERIAL = "Material"  # role: material
+FAMILY = "Material Family"  # role: family
+DENSITY = "Density (kg/m³)"  # role: property_x
+MODULUS = "Young's Modulus (GPa)"  # role: property_y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
 np.random.seed(42)
-
-families = {
+ranges = {
     "Metals": {"density": (2700, 8900), "modulus": (45, 400), "n": 30},
     "Ceramics": {"density": (2200, 4500), "modulus": (150, 450), "n": 20},
     "Polymers": {"density": (900, 1500), "modulus": (0.2, 4.0), "n": 25},
@@ -53,81 +62,87 @@ families = {
     "Elastomers": {"density": (900, 1300), "modulus": (0.001, 0.1), "n": 18},
     "Foams": {"density": (25, 300), "modulus": (0.001, 0.3), "n": 18},
 }
+rows = []
+for name, props in ranges.items():
+    density = 10 ** np.random.uniform(np.log10(props["density"][0]), np.log10(props["density"][1]), props["n"])
+    modulus = 10 ** np.random.uniform(np.log10(props["modulus"][0]), np.log10(props["modulus"][1]), props["n"])
+    for i, (d, m) in enumerate(zip(density, modulus, strict=True), start=1):
+        rows.append({MATERIAL: f"{name} {i}", FAMILY: name, DENSITY: d, MODULUS: m})
+df = pd.DataFrame(rows)
 
-materials = []
-for family, props in families.items():
-    log_d_min = np.log10(props["density"][0])
-    log_d_max = np.log10(props["density"][1])
-    log_m_min = np.log10(props["modulus"][0])
-    log_m_max = np.log10(props["modulus"][1])
-    density = 10 ** np.random.uniform(log_d_min, log_d_max, props["n"])
-    modulus = 10 ** np.random.uniform(log_m_min, log_m_max, props["n"])
-    for d, m in zip(density, modulus, strict=True):
-        materials.append({"family": family, "density": d, "modulus": m})
+# Plot
+families = df[FAMILY].dropna().unique().tolist()
+df[FAMILY] = pd.Categorical(df[FAMILY], categories=families, ordered=True)
+palette = {family: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, family in enumerate(families)}
 
-df = pd.DataFrame(materials)
-family_order = list(families.keys())
+# Label placement in the unit square of the log-log panel: every label goes where the
+# clearance to all points is largest, near its own family and clear of labels set before it
+lx, ly = np.log10(df[DENSITY].to_numpy(dtype=float)), np.log10(df[MODULUS].to_numpy(dtype=float))
+lx0, lx_span = np.nanmin(lx), np.nanmax(lx) - np.nanmin(lx)
+ly0, ly_span = np.nanmin(ly), np.nanmax(ly) - np.nanmin(ly)
+nx = (lx - lx0) / lx_span
+ny = (ly - ly0) / ly_span
+placed = []  # (x, y, half-width, half-height) of every label already set
+steps = np.linspace(-0.45, 0.45, 46)
+family_rows = []
+for family in families:
+    own = (df[FAMILY] == family).to_numpy()
+    half_w, half_h = 0.0095 * len(family), 0.04
+    cx, cy = np.nanmean(nx[own]), np.nanmean(ny[own])
+    best = (-np.inf, cx, cy)
+    for dx in steps:
+        for dy in steps:
+            x, y = cx + dx, cy + dy
+            if not (half_w + 0.01 < x < 1 - half_w - 0.01 and half_h + 0.01 < y < 1 - half_h - 0.01):
+                continue
+            gap_x = np.maximum(np.abs(nx - x) - half_w, 0)
+            gap_y = np.maximum(np.abs(ny - y) - half_h, 0)
+            clearance = np.nanmin(np.hypot(gap_x, gap_y))
+            crowd = sum(abs(x - px) < half_w + pw and abs(y - py) < half_h + ph for px, py, pw, ph in placed)
+            score = min(clearance, 0.03) - 1.5 * np.hypot(dx, dy) - 100 * (clearance < 0.012) - 10 * crowd
+            if score > best[0]:
+                best = (score, x, y)
+    placed.append((best[1], best[2], half_w, half_h))
+    family_rows.append(
+        {FAMILY: family, DENSITY: 10 ** (lx0 + best[1] * lx_span), MODULUS: 10 ** (ly0 + best[2] * ly_span)}
+    )
+df_labels = pd.DataFrame(family_rows)
+df_labels[FAMILY] = pd.Categorical(df_labels[FAMILY], categories=families, ordered=True)
 
-# Label positions — group centroids in log space with nudges to reduce upper-right crowding
-label_rows = []
-for family in family_order:
-    subset = df[df["family"] == family]
-    cx = np.log10(subset["density"].values).mean()
-    cy = np.log10(subset["modulus"].values).mean()
-
-    nudge_x, nudge_y = 0.0, 0.0
-    if family == "Ceramics":
-        nudge_y = 0.42  # push well above Metals cluster
-        nudge_x = -0.20
-    elif family == "Metals":
-        nudge_x = 0.28  # push right and slightly down from Ceramics
-        nudge_y = -0.22
-    elif family == "Composites":
-        nudge_y = -0.42  # push below the Ceramics/Metals zone
-        nudge_x = -0.15
-    elif family == "Foams":
-        nudge_x = -0.15
-
-    label_rows.append({"family": family, "density": 10 ** (cx + nudge_x), "modulus": 10 ** (cy + nudge_y)})
-
-df_labels = pd.DataFrame(label_rows)
-palette = dict(zip(family_order, IMPRINT, strict=True))
-
-df["family"] = pd.Categorical(df["family"], categories=family_order, ordered=True)
-df_labels["family"] = pd.Categorical(df_labels["family"], categories=family_order, ordered=True)
-
-# E/ρ performance index guide lines: log10(E) = log10(ρ) + log10(C), slope=1 in log-log space
-guide_intercepts = [np.log10(c) for c in [0.001, 0.1, 10]]
-guide_labels_df = pd.DataFrame(
-    {
-        "density": [18.0, 18.0, 18.0],
-        "modulus": [18 * 0.001, 18 * 0.1, 18 * 10],
-        "label": ["E/ρ = 0.001", "E/ρ = 0.1", "E/ρ = 10"],
-    }
-)
+# E/rho guide lines: log10(E) = log10(rho) + log10(C), slope 1 in log-log space, labelled where the panel is emptiest
+guide_rows = []
+for index in PERFORMANCE_INDICES:
+    text = f"E/ρ = {index:g}"
+    half_w, half_h = 0.0085 * len(text), 0.036
+    best = (-np.inf, 0.5, (lx0 + 0.5 * lx_span + np.log10(index) - ly0) / ly_span)
+    for x in np.linspace(0.04, 0.96, 93):
+        y = (lx0 + x * lx_span + np.log10(index) - ly0) / ly_span
+        if not (half_h + 0.01 < y < 1 - half_h - 0.01 and half_w + 0.01 < x < 1 - half_w - 0.01):
+            continue
+        gap_x = np.maximum(np.abs(nx - x) - half_w, 0)
+        gap_y = np.maximum(np.abs(ny - y) - half_h, 0)
+        clearance = np.nanmin(np.hypot(gap_x, gap_y))
+        crowd = sum(abs(x - px) < half_w + pw and abs(y - py) < half_h + ph for px, py, pw, ph in placed)
+        score = min(clearance, 0.08) - 10 * crowd
+        if score > best[0]:
+            best = (score, x, y)
+    placed.append((best[1], best[2], half_w, half_h))
+    guide_rows.append(
+        {DENSITY: 10 ** (lx0 + best[1] * lx_span), MODULUS: 10 ** (ly0 + best[2] * ly_span), "label": text}
+    )
+df_guides = pd.DataFrame(guide_rows)
 
 title = "scatter-ashby-material · python · plotnine · anyplot.ai"
 
-# Plot
 plot = (
-    ggplot(df, aes(x="density", y="modulus"))
-    # E/ρ guide lines (behind data)
-    + geom_abline(intercept=guide_intercepts[0], slope=1, linetype="dashed", color=INK_MUTED, size=0.35, alpha=0.5)
-    + geom_abline(intercept=guide_intercepts[1], slope=1, linetype="dashed", color=INK_MUTED, size=0.35, alpha=0.5)
-    + geom_abline(intercept=guide_intercepts[2], slope=1, linetype="dashed", color=INK_MUTED, size=0.35, alpha=0.5)
-    + geom_text(
-        guide_labels_df,
-        aes(x="density", y="modulus", label="label"),
-        size=2.5,
-        color=INK_MUTED,
-        fontstyle="italic",
-        ha="left",
-        va="bottom",
-        show_legend=False,
+    ggplot(df, aes(x=DENSITY, y=MODULUS))
+    # E/rho guide lines (behind data), one layer for all indices
+    + geom_abline(
+        intercept=np.log10(PERFORMANCE_INDICES), slope=1, linetype="dashed", color=INK_MUTED, size=0.35, alpha=0.5
     )
-    # Family envelope ellipses — idiomatic plotnine for material region boundaries
+    # Family envelopes as a stat layer: 90 % confidence ellipse per family
     + stat_ellipse(
-        aes(fill="family", group="family"),
+        aes(fill=FAMILY, group=FAMILY),
         geom="polygon",
         level=0.90,
         alpha=0.12,
@@ -135,27 +150,25 @@ plot = (
         size=0.3,
         linetype="solid",
     )
-    # Scatter points
-    + geom_point(aes(color="family"), size=2.5, alpha=0.8, stroke=0.3)
-    + scale_x_log10()
-    + scale_y_log10()
-    + scale_color_manual(values=palette, name="Material Family")
-    + scale_fill_manual(values=palette)
-    + labs(
-        x="Density (kg/m³)",
-        y="Young's Modulus (GPa)",
-        title=title,
-        subtitle="Density vs. stiffness · E/ρ performance index lines",
-    )
-    # Family name labels at nudged centroids
-    + geom_text(
-        df_labels,
-        aes(x="density", y="modulus", label="family"),
-        size=3.5,
-        fontweight="bold",
-        color=INK,
+    + geom_point(aes(color=FAMILY), size=2.5, alpha=0.8, stroke=0.3)
+    + geom_label(
+        df_guides,
+        aes(x=DENSITY, y=MODULUS, label="label"),
+        size=6.5,
+        color=INK_MUTED,
+        fill=PAGE_BG,
+        fontstyle="italic",
+        label_size=0,
         show_legend=False,
     )
+    + geom_text(
+        df_labels, aes(x=DENSITY, y=MODULUS, label=FAMILY), size=8, fontweight="bold", color=INK, show_legend=False
+    )
+    + scale_x_log10()
+    + scale_y_log10()
+    + scale_color_manual(values=palette, limits=families)
+    + scale_fill_manual(values=palette, limits=families)
+    + labs(title=title, subtitle="Density vs. stiffness · E/ρ performance index lines")
     + guides(color=guide_legend(override_aes={"size": 3, "alpha": 1}), fill="none")
     + theme_minimal()
     + theme(
@@ -168,7 +181,7 @@ plot = (
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.3),
-        legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         panel_grid_minor=element_blank(),
         panel_grid_major=element_line(color=INK, size=0.2, alpha=0.12),
         panel_background=element_rect(fill=PAGE_BG),
