@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-09
+Quality: 89/100 | Updated: 2026-12-04
 """
 
 import os
