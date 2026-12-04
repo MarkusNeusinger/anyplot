@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -42,47 +42,62 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-EDGES = ["Source", "Target"]  # role: edges
-NODES = ["Module", "Module type"]  # role: nodes
-SOURCE, TARGET = EDGES
-LABEL, GROUP = NODES
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_GROUP = "Source type"  # role: source_group
+TARGET_GROUP = "Target type"  # role: target_group
+LABEL, GROUP = "Module", "Module type"
 
-# Data: replace this block with your own edge list (df) and node table (nodes),
-# for example df = pd.read_csv("edges.csv")
-nodes = pd.DataFrame(
-    {
-        LABEL: ["App", "API", "Auth", "Database", "Cache", "Config", "Logger", "Utils", "HTTP Client", "Queue"],
-        GROUP: ["Application", "Core", "Core", "Core"]
-        + ["Infrastructure", "Utility", "Utility", "Utility", "Infrastructure", "Infrastructure"],
-    }
-)
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
+MODULE_TYPE = {
+    "App": "Application",
+    "API": "Core",
+    "Auth": "Core",
+    "Database": "Core",
+    "Cache": "Infrastructure",
+    "HTTP Client": "Infrastructure",
+    "Queue": "Infrastructure",
+    "Config": "Utility",
+    "Logger": "Utility",
+    "Utils": "Utility",
+}
+EDGES = [
+    ("App", "API"),
+    ("App", "Config"),
+    ("API", "Auth"),
+    ("API", "Database"),
+    ("API", "Cache"),
+    ("API", "Logger"),
+    ("Auth", "Database"),
+    ("Auth", "Config"),
+    ("Auth", "Logger"),
+    ("Database", "Config"),
+    ("Database", "Logger"),
+    ("Cache", "Config"),
+    ("Cache", "Logger"),
+    ("HTTP Client", "Config"),
+    ("HTTP Client", "Logger"),
+    ("Queue", "Config"),
+    ("Queue", "Logger"),
+    ("API", "HTTP Client"),
+    ("API", "Queue"),
+    ("Utils", "Logger"),
+]
 df = pd.DataFrame(
-    [
-        ("App", "API"),
-        ("App", "Config"),
-        ("API", "Auth"),
-        ("API", "Database"),
-        ("API", "Cache"),
-        ("API", "Logger"),
-        ("Auth", "Database"),
-        ("Auth", "Config"),
-        ("Auth", "Logger"),
-        ("Database", "Config"),
-        ("Database", "Logger"),
-        ("Cache", "Config"),
-        ("Cache", "Logger"),
-        ("HTTP Client", "Config"),
-        ("HTTP Client", "Logger"),
-        ("Queue", "Config"),
-        ("Queue", "Logger"),
-        ("API", "HTTP Client"),
-        ("API", "Queue"),
-        ("Utils", "Logger"),
-    ],
-    columns=[SOURCE, TARGET],
+    [(src, tgt, MODULE_TYPE[src], MODULE_TYPE[tgt]) for src, tgt in EDGES],
+    columns=[SOURCE, TARGET, SOURCE_GROUP, TARGET_GROUP],
 )
 
-# Plot: hierarchical layout, each module sits one layer below its deepest dependent
+# Plot: nodes are the distinct values of source and target, in order of first appearance
+ends = pd.concat(
+    [
+        df[[SOURCE, SOURCE_GROUP]].set_axis([LABEL, GROUP], axis=1),
+        df[[TARGET, TARGET_GROUP]].set_axis([LABEL, GROUP], axis=1),
+    ]
+)
+nodes = ends.drop_duplicates(LABEL).reset_index(drop=True)
+
+# Hierarchical layout, each module sits one layer below its deepest dependent
 layer = dict.fromkeys(nodes[LABEL], 0)
 for _ in range(len(nodes)):
     for src, tgt in zip(df[SOURCE], df[TARGET], strict=True):
@@ -94,6 +109,11 @@ width = nodes.groupby("layer")["slot"].transform("size")
 nodes["x"] = (nodes["slot"] + 1) / (width + 1)
 nodes["y"] = 1 - nodes["layer"] / max(n_layers - 1, 1)
 pos = nodes.set_index(LABEL)[["x", "y"]]
+# A lone node below the first layer sits under its leftmost dependent, which keeps its
+# incoming arrowhead clear of the edges that cross the middle of the drawing
+for label in nodes.loc[(width == 1) & (nodes["layer"] > 0), LABEL]:
+    pos.loc[label, "x"] = pos.loc[df.loc[df[TARGET] == label, SOURCE], "x"].min()
+nodes["x"] = nodes[LABEL].map(pos["x"])
 
 # Shorten edges in screen proportions so arrow tips land on the target node border
 PX_PER_X, PX_PER_Y = 560.0, 300.0  # approximate panel pixels per data unit
