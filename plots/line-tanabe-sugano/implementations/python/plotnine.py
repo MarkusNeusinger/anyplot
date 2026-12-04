@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-Library: plotnine 0.15.8 | Python 3.13.15
-Quality: pending | Created: 2026-10-01
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
