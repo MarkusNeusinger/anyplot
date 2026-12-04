@@ -303,7 +303,7 @@ for i in unique_rows:
 # Label placement (labels move, stars never do). Everything a label must stay clear of:
 # every star plus points sampled along the stick-figure segments (data units).
 obstacles = list(xy)
-for cname, members in df[in_constellation].groupby(CONST, sort=False):
+for _, members in df[in_constellation].groupby(CONST, sort=False):
     path = [xy[i] for i in members.index]
     for (x0, y0), (x1, y1) in pairwise(path):
         obstacles += [(x0 + (x1 - x0) * f / 6, y0 + (y1 - y0) * f / 6) for f in range(1, 6)]
@@ -353,7 +353,7 @@ for cname, members in df[in_constellation].groupby(CONST, sort=False):
         for a in np.arange(0, 6.28, math.pi / 6)
     ]
 
-    def cost(c, w=w, h=h):
+    def cost(c, w=w, h=h, cx=cx, cy=cy):
         hit = box_hits(c[0], c[1], w, h)
         clash = sum(box_overlap((c[0], c[1], w, h), b) for b in placed)
         rim = max(0.0, math.hypot(c[0], c[1]) + h / 2 - R_MAX)
