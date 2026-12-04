@@ -1,181 +1,189 @@
 """ anyplot.ai
 bubble-packed: Basic Packed Bubble Chart
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 73/100 | Updated: 2026-05-29
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
-
-# Theme-adaptive chrome tokens
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — canonical order; first series always #009E73
-GROUP_NAMES = ["Technology", "Revenue", "Operations", "Corporate"]
-IMPRINT_4 = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
-GROUP_COLORS = dict(zip(GROUP_NAMES, IMPRINT_4, strict=True))
+# Imprint palette: all eight positions in canonical order, first series #009E73
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — department budgets with functional groupings
-departments = [
-    ("Engineering", 4500000, "Technology"),
-    ("R&D", 3800000, "Technology"),
-    ("IT", 2100000, "Technology"),
-    ("Data Science", 1650000, "Technology"),
-    ("QA", 880000, "Technology"),
-    ("Sales", 3200000, "Revenue"),
-    ("Marketing", 2800000, "Revenue"),
-    ("Operations", 1800000, "Operations"),
-    ("Finance", 1200000, "Operations"),
-    ("Support", 1100000, "Operations"),
-    ("Admin", 450000, "Operations"),
-    ("HR", 950000, "Corporate"),
-    ("Legal", 650000, "Corporate"),
-    ("Product", 1500000, "Corporate"),
-    ("Design", 720000, "Corporate"),
-]
+# Constants
+LIGHT_LABEL = "#F0EFE8"  # label ink on dark fills
+DARK_LABEL = "#1A1A17"  # label ink on light fills
 
-labels = [d[0] for d in departments]
-values = np.array([d[1] for d in departments])
-groups = [d[2] for d in departments]
-n = len(labels)
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: label
+BUDGET = "Budget (USD)"  # role: value
+DIVISION = "Division"  # role: group
 
-# Scale radii by area (sqrt) for accurate visual perception
-radii = np.sqrt(values / values.max()) * 110
+# Data: replace this block with your own table, for example df = pd.read_csv("budgets.csv")
+df = pd.DataFrame(
+    {
+        DEPARTMENT: [
+            "Engineering",
+            "R&D",
+            "IT",
+            "Data Science",
+            "QA",
+            "Sales",
+            "Marketing",
+            "Operations",
+            "Finance",
+            "Support",
+            "Admin",
+            "HR",
+            "Legal",
+            "Product",
+            "Design",
+        ],
+        BUDGET: [
+            4500000,
+            3800000,
+            2100000,
+            1650000,
+            880000,
+            3200000,
+            2800000,
+            1800000,
+            1200000,
+            1100000,
+            450000,
+            950000,
+            650000,
+            1500000,
+            720000,
+        ],
+        DIVISION: ["Technology"] * 5 + ["Revenue"] * 2 + ["Operations"] * 4 + ["Corporate"] * 4,
+    }
+)
 
-# Circle packing via force simulation
-np.random.seed(42)
-angles = np.linspace(0, 2 * np.pi, n, endpoint=False)
-x_pos = np.cos(angles) * 150 + np.random.randn(n) * 30
-y_pos = np.sin(angles) * 150 + np.random.randn(n) * 30
+# Plot: reads only df and the constants above
+n = len(df)
+groups = list(dict.fromkeys(df[DIVISION]))
+group_idx = np.array([groups.index(g) for g in df[DIVISION]])
+values = df[BUDGET].to_numpy(dtype=float)
 
-for _ in range(600):
-    for i in range(n):
-        fx, fy = -x_pos[i] * 0.01, -y_pos[i] * 0.01
-        for j in range(n):
-            if i != j:
-                dx = x_pos[i] - x_pos[j]
-                dy = y_pos[i] - y_pos[j]
-                dist = np.sqrt(dx**2 + dy**2) + 0.1
-                min_dist = radii[i] + radii[j] + 4
-                if dist < min_dist:
-                    force = (min_dist - dist) * 0.3
-                    fx += (dx / dist) * force
-                    fy += (dy / dist) * force
-        x_pos[i] += fx
-        y_pos[i] += fy
+# Square canvas: 600x600 at scale 4 gives 2400x2400
+fig_w = fig_h = 600
+m_l, m_r, m_t, m_b = 20, 20, 50, 60
 
-# Unweighted mean centering for symmetric empty-space distribution
-x_pos -= np.mean(x_pos)
-y_pos -= np.mean(y_pos)
+# Radii scale with the square root of the value, so area is proportional to the value
+radii = np.sqrt(values / values.max()) * 100
 
-# Format values for display
-formatted = [f"${v / 1e6:.1f}M" if v >= 1e6 else f"${v / 1e3:.0f}K" for v in values]
-shares = [f"{v / values.sum() * 100:.1f}" for v in values]
-total = f"${values.sum() / 1e6:.1f}M"
+# Circle packing: group anchors on a ring, soft pull to the anchor and the center, hard overlap resolution
+rng = np.random.default_rng(42)
+ring = 2 * np.pi * np.arange(len(groups)) / len(groups) + np.pi / 4
+anchors = np.column_stack([np.cos(ring), np.sin(ring)]) * 130
+pos = anchors[group_idx] + rng.normal(0, 25, size=(n, 2))
+same_group = group_idx[:, None] == group_idx[None, :]
+gap = np.where(same_group, 3.0, 9.0)
+min_dist = radii[:, None] + radii[None, :] + gap
+np.fill_diagonal(min_dist, 0)
 
-# Tight axis ranges with padding
-pad = 15
-x_lo = (x_pos - radii).min() - pad
-x_hi = (x_pos + radii).max() + pad
-y_lo = (y_pos - radii).min() - pad
-y_hi = (y_pos + radii).max() + pad
+for step in range(1500):
+    pull = 0.04 * (anchors[group_idx] - pos) + 0.015 * (0 - pos)
+    pos += pull * (1 - step / 1500)
+    for _ in range(4):
+        diff = pos[:, None, :] - pos[None, :, :]
+        dist = np.linalg.norm(diff, axis=2) + np.eye(n)
+        overlap = np.clip(min_dist - dist, 0, None)
+        push = (diff / dist[:, :, None]) * overlap[:, :, None] * 0.5
+        pos += push.sum(axis=1) * 0.5
+pos -= pos.mean(axis=0)
 
-# Canvas: width=800, height=450, scale=4 → 3200×1800 output (landscape hard target)
-fig_w, fig_h = 800, 450
-m_l, m_r, m_t, m_b = 80, 40, 80, 80
+# Axis ranges fitted to the cluster, equal scale on both axes
+pad = 6
+x_lo, x_hi = (pos[:, 0] - radii).min() - pad, (pos[:, 0] + radii).max() + pad
+y_lo, y_hi = (pos[:, 1] - radii).min() - pad, (pos[:, 1] + radii).max() + pad
+mid_x, mid_y = (x_lo + x_hi) / 2, (y_lo + y_hi) / 2
 plot_w, plot_h = fig_w - m_l - m_r, fig_h - m_t - m_b
+half_span = max((x_hi - x_lo) / plot_w, (y_hi - y_lo) / plot_h) / 2
+x_range = [mid_x - half_span * plot_w, mid_x + half_span * plot_w]
+y_range = [mid_y - half_span * plot_h, mid_y + half_span * plot_h]
+px_per_unit = plot_w / (x_range[1] - x_range[0])
+diameters = 2 * radii * px_per_unit
 
-# Convert data-coordinate radii to plotly pixel diameters (scaleanchor constrains min axis)
-px_per_unit = min(plot_w / (x_hi - x_lo), plot_h / (y_hi - y_lo))
-marker_diameters = 2 * radii * px_per_unit
+# Label ink per fill: the darker or lighter ink with the higher WCAG contrast
+fills = [IMPRINT_PALETTE[i] for i in group_idx]
+rgb = np.array([[int(c[k : k + 2], 16) / 255 for k in (1, 3, 5)] for c in fills])
+lin = np.where(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+fill_lum = lin @ np.array([0.2126, 0.7152, 0.0722])
+ink_lum = {DARK_LABEL: 0.0098, LIGHT_LABEL: 0.86}
+label_ink = [max(ink_lum, key=lambda k: (max(L, ink_lum[k]) + 0.05) / (min(L, ink_lum[k]) + 0.05)) for L in fill_lum]
 
-# Luminance-based text contrast for annotations inside bubbles
-text_colors = []
-for g in groups:
-    c = GROUP_COLORS[g]
-    lum = 0.299 * int(c[1:3], 16) + 0.587 * int(c[3:5], 16) + 0.114 * int(c[5:7], 16)
-    # Near-white / near-black constants contrast against bubble fills in both themes
-    text_colors.append("#F0EFE8" if lum < 160 else "#1A1A17")
+# Labels: name and value when both fit inside the circle, name alone when only it fits, none otherwise
+amounts = [f"${v / 1e6:.1f}M" if v >= 1e6 else f"${v / 1e3:.0f}K" for v in values]
+shares = values / values.sum() * 100
+font_px = np.clip(diameters * 0.13, 8, 11)
+labels = []
+for i in range(n):
+    name_w = len(df[DEPARTMENT].iloc[i]) * font_px[i] * 0.55
+    if name_w <= diameters[i] * 0.85 and diameters[i] > 62:
+        labels.append(f"<b>{df[DEPARTMENT].iloc[i]}</b><br>{amounts[i]}")
+    elif name_w <= diameters[i] * 0.85:
+        labels.append(f"<b>{df[DEPARTMENT].iloc[i]}</b>")
+    else:
+        labels.append("")
 
-# Build figure — one trace per group for idiomatic Plotly legend
 fig = go.Figure()
-
-for group_name in GROUP_NAMES:
-    color = GROUP_COLORS[group_name]
-    idx = np.array([i for i in range(n) if groups[i] == group_name])
+for g, group in enumerate(groups):
+    idx = np.flatnonzero(group_idx == g)
     fig.add_trace(
         go.Scatter(
-            x=x_pos[idx],
-            y=y_pos[idx],
-            mode="markers",
-            name=group_name,
+            x=pos[idx, 0],
+            y=pos[idx, 1],
+            mode="markers+text",
+            name=group,
             marker={
-                "size": list(marker_diameters[idx]),
+                "size": diameters[idx],
                 "sizemode": "diameter",
-                "color": color,
-                "opacity": 0.9,
+                "color": IMPRINT_PALETTE[g],
+                "opacity": 1,
                 "line": {"color": PAGE_BG, "width": 2},
             },
             text=[labels[i] for i in idx],
-            customdata=[[formatted[i], shares[i]] for i in idx],
-            hovertemplate="<b>%{text}</b> (%{fullData.name})<br>Budget: %{customdata[0]}<br>Share: %{customdata[1]}%<extra></extra>",
+            textposition="middle center",
+            textfont={"size": [float(font_px[i]) for i in idx], "color": [label_ink[i] for i in idx]},
+            customdata=[[df[DEPARTMENT].iloc[i], amounts[i], f"{shares[i]:.1f}"] for i in idx],
+            hovertemplate="<b>%{customdata[0]}</b> (%{fullData.name})<br>"
+            + f"{BUDGET}: "
+            + "%{customdata[1]}<br>Share: %{customdata[2]}%<extra></extra>",
         )
     )
 
-# Text labels inside bubbles — proportional to marker diameter
-for i in range(n):
-    d = marker_diameters[i]
-    font_size = max(9, min(12, int(d * 0.15)))
-    label_text = (
-        f"<b>{labels[i]}</b><br>{formatted[i]}"
-        if d > 60 and len(labels[i]) <= 9
-        else f"<b>{labels[i]}</b>"
-        if d > 30
-        else ""
-    )
-    fig.add_annotation(
-        x=x_pos[i],
-        y=y_pos[i],
-        text=label_text,
-        showarrow=False,
-        font={"size": font_size, "color": text_colors[i], "family": "Arial"},
-    )
-
-# Title font size scaled for length: round(16 × 67 / len(title))
-title_text = "Department Budget Allocation · bubble-packed · python · plotly · anyplot.ai"
-title_fontsize = round(16 * 67 / len(title_text))
-
+title_text = "Department Budgets · bubble-packed · python · plotly · anyplot.ai"
 fig.update_layout(
     autosize=False,
-    title={"text": title_text, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center"},
-    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "title": "", "range": [x_lo, x_hi]},
-    yaxis={
-        "showgrid": False,
-        "zeroline": False,
-        "showticklabels": False,
-        "title": "",
-        "scaleanchor": "x",
-        "scaleratio": 1,
-        "range": [y_lo, y_hi],
-    },
+    width=fig_w,
+    height=fig_h,
+    title={"text": title_text, "font": {"size": 15, "color": INK}, "x": 0.5, "xanchor": "center"},
+    xaxis={"visible": False, "range": x_range},
+    yaxis={"visible": False, "range": y_range, "scaleanchor": "x", "scaleratio": 1},
     template="plotly_white",
+    font={"color": INK},
     legend={
-        "font": {"size": 10, "family": "Arial", "color": INK_SOFT},
+        "title": {"text": DIVISION, "font": {"size": 12, "color": INK}},
+        "font": {"size": 12, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
         "orientation": "h",
         "yanchor": "top",
-        "y": -0.05,
+        "y": -0.01,
         "xanchor": "center",
         "x": 0.5,
         "itemsizing": "constant",
@@ -185,63 +193,5 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
 )
 
-# Total budget note (bottom-right, within bottom margin)
-fig.add_annotation(
-    text=f"Total: {total}",
-    xref="paper",
-    yref="paper",
-    x=0.98,
-    y=-0.04,
-    xanchor="right",
-    showarrow=False,
-    font={"size": 10, "color": INK_MUTED, "family": "Arial"},
-)
-
-# Storytelling callouts — guide viewer to key budget insight
-eng_idx = labels.index("Engineering")
-rd_idx = labels.index("R&D")
-tech_total = sum(v for _, v, g in departments if g == "Technology")
-tech_share = tech_total / values.sum() * 100
-
-fig.add_annotation(
-    x=x_pos[eng_idx],
-    y=y_pos[eng_idx],
-    text=f"<b>Largest dept</b><br>${values[eng_idx] / 1e6:.1f}M — {values[eng_idx] / values.sum() * 100:.1f}% of total",
-    showarrow=True,
-    arrowhead=2,
-    arrowwidth=1.5,
-    arrowcolor=INK_SOFT,
-    axref="pixel",
-    ayref="pixel",
-    ax=0,
-    ay=-80,
-    font={"size": 9, "color": INK, "family": "Arial"},
-    bgcolor=ELEVATED_BG,
-    bordercolor=INK_SOFT,
-    borderwidth=1,
-    borderpad=4,
-    align="center",
-)
-fig.add_annotation(
-    x=x_pos[rd_idx],
-    y=y_pos[rd_idx],
-    text=f"<b>Tech group</b>: {tech_share:.0f}% of budget<br>leads all four divisions",
-    showarrow=True,
-    arrowhead=2,
-    arrowwidth=1.5,
-    arrowcolor=INK_SOFT,
-    axref="pixel",
-    ayref="pixel",
-    ax=70,
-    ay=-60,
-    font={"size": 9, "color": INK, "family": "Arial"},
-    bgcolor=ELEVATED_BG,
-    bordercolor=INK_SOFT,
-    borderwidth=1,
-    borderpad=4,
-    align="center",
-)
-
-# Save — landscape 3200×1800 (width=800, height=450, scale=4)
 fig.write_image(f"plot-{THEME}.png", width=fig_w, height=fig_h, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn", full_html=True)
