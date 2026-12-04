@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -36,20 +36,20 @@ ZONE_COLORS = ["#AE3030", "#DDCC77", "#009E73"]
 ZONE_NAMES = ["Poor", "Fair", "Good"]
 
 # Columns: set these to your table's column names
-VALUE = "Current value"  # role: value
+VALUE = "% of annual target"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
-THRESHOLDS = "Thresholds"  # role: thresholds
+THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
 # Quarterly sales performance against an annual target (Q3 2024)
-df = pd.DataFrame({VALUE: [72, 72], MIN_VALUE: [0, 0], MAX_VALUE: [100, 100], THRESHOLDS: [30, 70]})
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
 
 # Plot: reads only df and the constants above
 value = float(df[VALUE].iloc[0])
 min_value = float(df[MIN_VALUE].iloc[0])
 max_value = float(df[MAX_VALUE].iloc[0])
-thresholds = sorted(float(t) for t in df[THRESHOLDS].dropna().unique())
+thresholds = sorted(float(t) for t in df[THRESHOLDS].iloc[0].dropna())
 
 
 def fmt(x):
@@ -134,9 +134,11 @@ for color, lo, hi in zip(zone_colors, edges[:-1], edges[1:], strict=True):
 # Prominent value and verdict below the pivot, in the color of the zone the value falls in
 readout = (
     f'<text x="{CX:.1f}" y="{CY + 0.52 * R:.1f}" text-anchor="middle" font-size="{0.34 * R:.0f}"'
-    f' font-weight="bold" fill="{zone_colors[zone_idx]}" font-family="sans-serif">{fmt(value)}</text>'
+    f' font-weight="bold" fill="{zone_colors[zone_idx]}" font-family="sans-serif">{fmt(value)}%</text>'
     f'<text x="{CX:.1f}" y="{CY + 0.70 * R:.1f}" text-anchor="middle" font-size="{0.12 * R:.0f}"'
     f' fill="{INK_SOFT}" font-family="sans-serif">{zone_names[zone_idx]}</text>'
+    f'<text x="{CX:.1f}" y="{CY + 0.86 * R:.1f}" text-anchor="middle" font-size="{0.07 * R:.0f}"'
+    f' fill="{INK_SOFT}" font-family="sans-serif">{VALUE.removeprefix("% ")}</text>'
 )
 
 svg_str = svg_str.replace('<g class="axis x gauge">', zone_paths + '<g class="axis x gauge">', 1)
