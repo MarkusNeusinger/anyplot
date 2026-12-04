@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -120,9 +120,10 @@ for span in (PANEL_SECONDS, strip_span):
         0, span + 1e-9, max(SMALL_S, span / 500)
     )  # 1 mm, coarser only when the time unit is not seconds
     k_lo, k_hi = int(np.ceil(y_bottom / SMALL_MV)), int(np.floor(y_top / SMALL_MV))
-    h_fine = np.arange(k_lo, k_hi + 1) * SMALL_MV
+    k_all = np.arange(k_lo, k_hi + 1, max(1, (k_hi - k_lo) // 200))  # coarser only when the voltage unit is not mV
+    h_fine = k_all * SMALL_MV
     layers = []
-    h_bold = h_fine[np.arange(k_lo, k_hi + 1) % BOLD_EVERY == 0]
+    h_bold = h_fine[k_all % BOLD_EVERY == 0]
     v_bold = v_fine[np.arange(len(v_fine)) % BOLD_EVERY == 0]
     for lines, width, color, alpha in ((h_fine, 0.5, GRID_FINE, 0.6), (h_bold, 1.2, GRID_BOLD, 0.7)):
         layers.append(
@@ -144,7 +145,7 @@ def text_layer(span, x, y, text, size, color, **mark):
     frame = pd.DataFrame({TIME: x, VOLTAGE: y, LABEL: text})
     return (
         alt.Chart(frame)
-        .mark_text(fontSize=size, fontWeight="bold", color=color, **mark)
+        .mark_text(fontSize=size, fontWeight="bold", color=color, clip=True, **mark)
         .encode(
             x=alt.X(TIME_F, type="quantitative", scale=alt.Scale(domain=[t0, t0 + span]), axis=None),
             y=alt.Y(VOLTAGE_F, type="quantitative", scale=y_scale, axis=None),
@@ -157,13 +158,16 @@ def trace(span, data, width):
     """The ECG trace of one lead, drawn from a frame with the TIME and VOLTAGE columns."""
     return (
         alt.Chart(data)
-        .mark_line(strokeWidth=width, interpolate="monotone", color=BRAND)
+        .mark_line(strokeWidth=width, interpolate="monotone", color=BRAND, clip=True)
         .encode(
             x=alt.X(TIME_F, type="quantitative", scale=alt.Scale(domain=[t0, t0 + span]), axis=None),
             y=alt.Y(VOLTAGE_F, type="quantitative", scale=y_scale, axis=None),
         )
     )
 
+
+# Frame and fill of every view: theme tokens, set on each layered view because configure_view does not reach them
+view_paper = alt.ViewBackground(stroke=PAPER_EDGE, strokeWidth=0.6, fill=ECG_PAPER, cornerRadius=2)
 
 # 12 panels: label in the quiet top-left corner, one row of hconcat per grid row
 rows = []
@@ -173,7 +177,7 @@ for row_leads in grid_layout:
         lead_df = panel_df[[TIME, lead]].rename(columns={lead: VOLTAGE})
         label = text_layer(PANEL_SECONDS, [t0], [y_top], [lead], 12, INK, align="left", baseline="top", dx=4, dy=3)
         panel = (paper[PANEL_SECONDS] + trace(PANEL_SECONDS, lead_df, 1.4) + label).properties(
-            width=PANEL_W, height=PANEL_H
+            width=PANEL_W, height=PANEL_H, view=view_paper
         )
         lead_charts.append(panel)
     rows.append(alt.hconcat(*lead_charts, spacing=GAP))
@@ -187,7 +191,8 @@ baseline = rhythm_df[VOLTAGE].median()
 first_beat = rhythm_df.iloc[: len(rhythm_df) // 10]
 r_time = first_beat.loc[first_beat[VOLTAGE].idxmax(), TIME]
 wave_times = [r_time + P_WAVE[0] - R_WAVE[0], r_time, r_time + T_WAVE[0] - R_WAVE[0]]
-wave_volts = list(np.interp(wave_times, rhythm_df[TIME], rhythm_df[VOLTAGE]))
+# the R label sits beside the spike, kept three boxes below the strip's top edge so it is not clipped
+wave_volts = list(np.minimum(np.interp(wave_times, rhythm_df[TIME], rhythm_df[VOLTAGE]), y_top - 3 * SMALL_MV))
 annot = text_layer(
     strip_span,
     wave_times,
@@ -195,9 +200,10 @@ annot = text_layer(
     ["P", "R", "T"],
     11,
     ANNOT,
-    align="center",
+    align="left",
     baseline="bottom",
-    dy=-4,
+    dx=4,
+    dy=-2,
     fontStyle="italic",
 )
 
@@ -210,7 +216,7 @@ cal_frame = pd.DataFrame(
 )
 cal_pulse = (
     alt.Chart(cal_frame)
-    .mark_line(strokeWidth=1.6, color=INK)
+    .mark_line(strokeWidth=1.6, color=INK, clip=True)
     .encode(
         x=alt.X(TIME_F, type="quantitative", scale=alt.Scale(domain=[t0, t0 + strip_span]), axis=None),
         y=alt.Y(VOLTAGE_F, type="quantitative", scale=y_scale, axis=None),
@@ -224,7 +230,7 @@ strip_label = text_layer(
 )
 rhythm_strip = (
     paper[strip_span] + trace(strip_span, rhythm_df, 1.6) + strip_label + cal_pulse + cal_label + annot
-).properties(width=strip_w, height=PANEL_H)
+).properties(width=strip_w, height=PANEL_H, view=view_paper)
 
 # Style — combine all rows and the rhythm strip
 chart = (
