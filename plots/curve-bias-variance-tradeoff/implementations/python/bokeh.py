@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
 Library: bokeh 3.9.0 | Python 3.13.13
 Quality: 78/100 | Updated: 2026-05-28
@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path = [p for p in sys.path if os.path.abspath(p) != os.path.abspath(os.path.dirname(__file__) or ".")]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import BoxAnnotation, ColumnDataSource, Label, Span
 from bokeh.plotting import figure
@@ -29,45 +30,64 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — semantic assignments for this spec
-COLOR_TOTAL = "#009E73"  # brand green — first/most prominent (U-shaped key curve)
-COLOR_BIAS = "#4467A3"  # blue — semantic fit with underfitting zone
-COLOR_VARIANCE = "#C475FD"  # purple — second categorical
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+COLOR_TOTAL = IMPRINT_PALETTE[0]  # brand green: the U-shaped key curve
+COLOR_BIAS = IMPRINT_PALETTE[2]  # blue: semantic fit with the underfitting zone
+COLOR_VARIANCE = IMPRINT_PALETTE[1]  # purple: the overfitting zone
 
-# Data — theoretical bias-variance tradeoff curves
-np.random.seed(42)
+# Column constants
+COMPLEXITY = "Model Complexity"  # role: model_complexity
+BIAS = "Bias²"  # role: bias_squared
+VARIANCE = "Variance"  # role: variance
+NOISE = "Irreducible Error"  # role: irreducible_error
+TOTAL = "Total Error"  # role: total_error
+
+# Data: replace this block with your own table, for example df = pd.read_csv("errors.csv")
+# Theoretical bias-variance curves (generated, not empirical)
 complexity = np.linspace(0.1, 10, 100)
-
 bias_squared = 4.0 / (1 + complexity) ** 1.2
 variance = 0.15 * complexity**1.3
 irreducible_error = np.full_like(complexity, 0.5)
-total_error = bias_squared + variance + irreducible_error
-
-optimal_idx = np.argmin(total_error)
-optimal_complexity = complexity[optimal_idx]
-optimal_error = total_error[optimal_idx]
-
-source = ColumnDataSource(
-    data={
-        "complexity": complexity,
-        "bias_squared": bias_squared,
-        "variance": variance,
-        "irreducible_error": irreducible_error,
-        "total_error": total_error,
+df = pd.DataFrame(
+    {
+        COMPLEXITY: complexity,
+        BIAS: bias_squared,
+        VARIANCE: variance,
+        NOISE: irreducible_error,
+        TOTAL: bias_squared + variance + irreducible_error,
     }
 )
 
 # Plot
 title_str = "curve-bias-variance-tradeoff · python · bokeh · anyplot.ai"
 
+best = df[TOTAL].idxmin()
+optimal_complexity = df.loc[best, COMPLEXITY]
+optimal_error = df.loc[best, TOTAL]
+x_max = df[COMPLEXITY].max() * 1.05
+y_max = df[TOTAL].max() * 1.5
+ANNOT = "34pt"
+LINE_STYLES = {BIAS: [28, 14], VARIANCE: [4, 12, 28, 12], NOISE: [14, 10], TOTAL: "solid"}
+LINE_COLORS = {BIAS: COLOR_BIAS, VARIANCE: COLOR_VARIANCE, NOISE: INK_SOFT, TOTAL: COLOR_TOTAL}
+LINE_WIDTHS = {BIAS: 6, VARIANCE: 6, NOISE: 5, TOTAL: 8}
+
+
+def curve_at(column, x):
+    """The curve's value at complexity x, so labels sit on their own curve."""
+    return float(np.interp(x, df[COMPLEXITY], df[column]))
+
+
+source = ColumnDataSource(df)
+
 p = figure(
     width=3200,
     height=1800,
     title=title_str,
-    x_axis_label="Model Complexity",
+    x_axis_label=COMPLEXITY,
     y_axis_label="Prediction Error",
-    x_range=(0, 10.5),
-    y_range=(0, 5.5),
+    x_range=(0, x_max),
+    y_range=(0, y_max),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -76,62 +96,79 @@ p = figure(
 )
 
 # Shaded underfitting / overfitting zones
-underfitting_zone = BoxAnnotation(left=0, right=optimal_complexity, fill_alpha=0.07, fill_color=COLOR_BIAS)
-overfitting_zone = BoxAnnotation(left=optimal_complexity, right=11, fill_alpha=0.07, fill_color=COLOR_VARIANCE)
-p.add_layout(underfitting_zone)
-p.add_layout(overfitting_zone)
+p.add_layout(BoxAnnotation(left=0, right=optimal_complexity, fill_alpha=0.07, fill_color=COLOR_BIAS))
+p.add_layout(BoxAnnotation(left=optimal_complexity, right=x_max, fill_alpha=0.07, fill_color=COLOR_VARIANCE))
 
-# Curves — drawn in order: background lines first, Total Error on top
-p.line(
-    "complexity",
-    "irreducible_error",
-    source=source,
-    line_width=4,
-    line_color=INK_SOFT,
-    line_dash="dashed",
-    legend_label="Irreducible Error",
-)
-p.line("complexity", "bias_squared", source=source, line_width=5, line_color=COLOR_BIAS, legend_label="Bias²")
-p.line("complexity", "variance", source=source, line_width=5, line_color=COLOR_VARIANCE, legend_label="Variance")
-p.line("complexity", "total_error", source=source, line_width=7, line_color=COLOR_TOTAL, legend_label="Total Error")
+# Curves: Total Error drawn last, on top
+for column in (NOISE, BIAS, VARIANCE, TOTAL):
+    p.line(
+        COMPLEXITY,
+        column,
+        source=source,
+        line_width=LINE_WIDTHS[column],
+        line_color=LINE_COLORS[column],
+        line_dash=LINE_STYLES[column],
+        legend_label=column,
+    )
 
-# Optimal complexity — vertical dotted guide + marker
-optimal_line = Span(location=optimal_complexity, dimension="height", line_color=INK, line_width=2, line_dash="dotted")
-p.add_layout(optimal_line)
-p.scatter([optimal_complexity], [optimal_error], size=20, color=COLOR_TOTAL, line_color=PAGE_BG, line_width=3)
+# Optimal complexity: vertical guide + marker at the minimum of the total error
+p.add_layout(Span(location=optimal_complexity, dimension="height", line_color=INK, line_width=2, line_alpha=0.7))
+p.scatter([optimal_complexity], [optimal_error], size=26, color=COLOR_TOTAL, line_color=PAGE_BG, line_width=3)
 
-# Direct curve labels
-p.add_layout(Label(x=0.7, y=2.85, text="Bias²", text_font_size="28pt", text_color=COLOR_BIAS, text_font_style="bold"))
+# Direct curve labels, each placed from its own curve's value at the label's x
+for column, x, below in ((BIAS, 1.7, False), (VARIANCE, 7.4, True), (NOISE, 6.0, False)):
+    y = curve_at(column, x) + (-0.4 if below else 0.1)
+    style = "italic" if column == NOISE else "bold"
+    p.add_layout(
+        Label(x=x, y=y, text=column, text_font_size=ANNOT, text_color=LINE_COLORS[column], text_font_style=style)
+    )
+label_x = 6.4
+label_y = curve_at(TOTAL, label_x + 1.0) + 0.05
 p.add_layout(
-    Label(x=8.0, y=2.6, text="Variance", text_font_size="28pt", text_color=COLOR_VARIANCE, text_font_style="bold")
+    Label(x=label_x, y=label_y, text=TOTAL, text_font_size=ANNOT, text_color=COLOR_TOTAL, text_font_style="bold")
 )
-p.add_layout(
-    Label(x=6.3, y=0.68, text="Irreducible Error", text_font_size="22pt", text_color=INK_SOFT, text_font_style="italic")
-)
-p.add_layout(
-    Label(x=5.8, y=3.85, text="Total Error", text_font_size="28pt", text_color=COLOR_TOTAL, text_font_style="bold")
-)
-p.add_layout(
-    Label(x=optimal_complexity + 0.25, y=optimal_error + 0.28, text="Optimal", text_font_size="26pt", text_color=INK)
-)
-
-# Formula annotation
 p.add_layout(
     Label(
-        x=0.3,
-        y=4.88,
-        text="Total Error = Bias² + Variance + Irreducible Error",
-        text_font_size="24pt",
+        x=optimal_complexity + 0.3,
+        y=optimal_error - 0.75,
+        text="Optimal",
+        text_font_size=ANNOT,
+        text_color=INK,
+        text_font_style="bold",
+    )
+)
+
+# Zone labels flank the guide; the formula sits clear of the curves on the overfitting side
+zone_y = y_max * 0.9
+p.add_layout(
+    Label(
+        x=optimal_complexity - 0.3,
+        y=zone_y,
+        text="Underfitting (High Bias)",
+        text_align="right",
+        text_font_size=ANNOT,
+        text_color=COLOR_BIAS,
+    )
+)
+p.add_layout(
+    Label(
+        x=optimal_complexity + 0.3,
+        y=zone_y,
+        text="Overfitting (High Variance)",
+        text_font_size=ANNOT,
+        text_color=COLOR_VARIANCE,
+    )
+)
+p.add_layout(
+    Label(
+        x=optimal_complexity + 0.3,
+        y=zone_y - 0.55,
+        text=f"{TOTAL} = {BIAS} + {VARIANCE} + {NOISE}",
+        text_font_size=ANNOT,
         text_color=INK_SOFT,
         text_font_style="italic",
     )
 )
-
-# Zone labels (top corners of each region)
-p.add_layout(Label(x=0.4, y=4.55, text="Underfitting", text_font_size="24pt", text_color=COLOR_BIAS))
-p.add_layout(Label(x=0.4, y=4.17, text="(High Bias)", text_font_size="20pt", text_color=COLOR_BIAS))
-p.add_layout(Label(x=7.6, y=4.55, text="Overfitting", text_font_size="24pt", text_color=COLOR_VARIANCE))
-p.add_layout(Label(x=7.6, y=4.17, text="(High Variance)", text_font_size="20pt", text_color=COLOR_VARIANCE))
 
 # Text sizing
 p.title.text_font_size = "50pt"
@@ -166,6 +203,9 @@ p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
+p.legend.glyph_width = 60
+p.legend.glyph_height = 40
+p.legend.label_standoff = 16
 p.legend.spacing = 12
 p.legend.padding = 20
 
@@ -173,9 +213,8 @@ p.legend.padding = 20
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Window height is set ~140px taller than the figure so the viewport
-# content area (figure height = 1800) isn't clipped by browser chrome.
-W, H = 3200, 1940
+# The viewport is pinned to the figure size via CDP below.
+W, H = 3200, 1800
 opts = Options()
 for arg in (
     "--headless=new",
@@ -188,7 +227,13 @@ for arg in (
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
