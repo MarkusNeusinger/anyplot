@@ -129,7 +129,7 @@ for i in eachindex(edge_froms)
     ny_off = (dx  / elen) * off
     lc     = is_pr ? INK_MUTED : INK_SOFT
     text!(ax, mx + nx_off, my + ny_off;
-          text = edge_labels[i], color = lc, fontsize = 10, align = (:center, :center))
+          text = edge_labels[i], color = lc, fontsize = 12, align = (:center, :center))
 end
 
 # Draw nodes
@@ -142,7 +142,7 @@ for i in eachindex(node_ids)
     name   = node_names[i]
 
     nc = if pruned
-        RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.45f0)
+        RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.6f0)
     elseif ntype == :decision
         COL_DECISION
     elseif ntype == :chance
@@ -163,7 +163,7 @@ for i in eachindex(node_ids)
 
     # Short node name above the marker
     text!(ax, x, y + 0.62;
-          text = name, color = lc, fontsize = 10, align = (:center, :bottom))
+          text = name, color = lc, fontsize = 12, align = (:center, :bottom))
 
     # EMV (decision/chance) or payoff (terminal) below the marker
     emv_abs = abs(Int(round(emv)))
@@ -173,7 +173,7 @@ for i in eachindex(node_ids)
         emv >= 0 ? "EMV=\$$(emv_abs)K" : "EMV=-\$$(emv_abs)K"
     end
     text!(ax, x, y - 0.62;
-          text = emv_str, color = lc, fontsize = 10, align = (:center, :top))
+          text = emv_str, color = lc, fontsize = 12, align = (:center, :top))
 end
 
 # Legend in bottom strip
@@ -192,7 +192,7 @@ Legend(
     orientation  = :horizontal,
     framevisible = false,
     labelcolor   = INK_SOFT,
-    labelsize    = 10,
+    labelsize    = 12,
     padding      = (10f0, 10f0, 4f0, 4f0),
 )
 rowsize!(fig.layout, 2, Fixed(28))
