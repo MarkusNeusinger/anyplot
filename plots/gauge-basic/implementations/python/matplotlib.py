@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-02
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -41,16 +41,16 @@ ANGLE_RANGE = 180  # semi-circular dial, left = minimum, right = maximum
 VALUE = "Current Sales"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
-THRESHOLDS = "Thresholds"  # role: thresholds
+THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
-df = pd.DataFrame({VALUE: [72, 72], MIN_VALUE: [0, 0], MAX_VALUE: [100, 100], THRESHOLDS: [30, 70]})
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
 
 # Plot: reads only df and the constants above
 value = df[VALUE].iloc[0]
 min_value = df[MIN_VALUE].iloc[0]
 max_value = df[MAX_VALUE].iloc[0]
-thresholds = np.unique(df[THRESHOLDS].dropna().to_numpy())  # one row per threshold, sorted
+thresholds = np.unique(df[THRESHOLDS].iloc[0].dropna().to_numpy())  # one column per threshold, sorted
 span = max_value - min_value
 value_normalized = (value - min_value) / span
 needle_angle = ANGLE_RANGE - value_normalized * ANGLE_RANGE
