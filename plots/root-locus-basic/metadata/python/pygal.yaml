@@ -2,167 +2,161 @@ library: pygal
 language: python
 specification_id: root-locus-basic
 created: '2026-03-20T21:28:09Z'
-updated: '2026-06-18T00:28:00Z'
+updated: '2026-12-04T19:07:02Z'
 generated_by: claude-sonnet
-workflow_run: 27727194078
+workflow_run: 47403325184
 issue: 4414
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/pygal/plot-dark.html
-quality_score: 77
+quality_score: 83
 review:
   strengths:
-  - 'Correct physics: nearest-neighbour root tracking, jω crossings at ±1.59j matching
-    the Routh value, real-axis segments on the odd-count rule'
-  - Thick dotted ochre real-axis segments stand out clearly from the axis line
-  - Equal axis scaling with the origin in view; ζ rays and ωn arcs form a circular
-    grid behind the locus
-  - Per-point gain labels give K in the HTML tooltips
+  - 'Correct physics from the data: nearest-neighbour root tracking, jω crossings
+    at ±1.59j matching Routh (K≈9.64), real-axis segments on the odd-count rule'
+  - Poles as bold red × marks and the zero as a blue ○ ring, as the Notes ask, visible
+    in both themes
+  - 'Clear stroke hierarchy carried into the PNG through pygal''s inline css: thick
+    ochre real-axis locus, 9 px green branches, thin dashed ζ/ωn grid behind them'
+  - Theme-adaptive chrome threaded through Style, including the guide stroke colors,
+    so the grid stays visible on the dark page
+  - Per-point labels give s and K for each jω crossing in the HTML tooltips
   weaknesses:
-  - 'SC-02 (both): open-loop poles and the zero are filled dots, not the × and ○ markers
-    the Notes ask for → draw × crosses for poles and ○ rings for zeros. Likely cause:
-    chart.add(''Poles (×)'', …, stroke=False, dots_size=15) and the zero series as
-    dots.'
-  - 'VQ-02 (both): in the 4-column legend the text ''ζ/ωn Reference Lines'' runs into
-    the Root Locus swatch → keep every legend entry clear of the next (3 columns or
-    a wider margin). Likely cause: legend_at_bottom_columns=4.'
-  - 'VQ-01 (both): tick labels appear in two sizes on the same axes (5.0, 0.0, -5.0
-    smaller than 4.0, 3.0 …; x ticks larger than y ticks) → one tick size for all.
-    Likely cause: label_font_size=56 vs major_label_font_size=44.'
-  - 'VQ-07 (dark): the rectangular grid keeps pygal''s black default and almost vanishes
-    on #1A1A17 → muted grid in both themes. Likely cause: guide_stroke_color / major_guide_stroke_color
-    not set from INK_MUTED.'
-  - 'VQ-03 (both): the complex locus branches render as ~2-3 px strokes on the 2400
-    px canvas and read faint beside the markers → about 6-9 px (+4 to +6 px). Likely
-    cause: the stroke_style width not reaching the PNG render.'
-  - 'VQ-05 (both): the ζ=0.2 damping ray runs past the top of the plot area up to
-    just under the title → end every ray inside the y range. Likely cause: guide_extent
-    = 5.5 beyond range=(-5, 5).'
-  - 'SC-01 (both): the amber ''Breakaway'' dot and legend entry highlight a point
-    the basic variant excludes → remove the Breakaway series. Likely cause: the chart.add(''Breakaway'',
-    …) block.'
-  - 'Suggestion: the cyan crossing marks and the green locus are close in hue; a thin
-    page-colored outline on the crossing dots would separate them further.'
+  - 'SC-02 (both): the axes are not equally scaled — one unit spans about 160 px on
+    x but about 145 px on y, so the ωn circles read as horizontally stretched ellipses
+    (about 10 %) → the same pixels per unit on both axes (−10 % on the x scale or
+    +10 % on the y span). Likely cause: equal 10-unit spans on xrange and range while
+    the bottom legend and x title leave the plot area wider than tall.'
+  - 'SC-02 (both): the real-axis branches (−2 → −3 into the zero, −4 → −∞) carry no
+    direction arrow, so the gain direction is shown only on the complex pair → one
+    arrow on each real-axis branch. Likely cause: the `abs(y) < 0.25` skip in the
+    arrow loop.'
+  - 'Suggestion: a thin page-colored outline on the cyan crossing dots would separate
+    them from the arrow tips that touch them.'
+  - 'Suggestion: the three legend columns are unevenly spaced (a wide gap before the
+    third); an even column width would tidy the legend block.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title in dark ink, axis titles readable; tick labels mix two sizes (5.0/0.0/-5.0 and the x ticks larger than the others); 4-column legend where 'ζ/ωn Reference Lines' runs into the Root Locus swatch.
-      Data: thin green complex branches with V-shaped arrows, cyan dots at ±1.59j, thick dotted ochre real-axis segments, red filled dots for poles at 0, -1, -2, -4, a blue filled dot for the zero at -3, an amber breakaway dot near -1.6, grey dashed ζ/ωn grid.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title 'root-locus-basic · python · pygal · anyplot.ai' in dark ink, axis titles 'Real part (σ)' / 'Imaginary part (jω)', tick labels -6.0…4.0 and -5.0…5.0 at one size, muted dotted rectangular grid, 3-column legend at the bottom; all readable.
+      Data: green #009E73 complex branches leaving a breakaway near -0.45 and heading out at ±60° to the top and bottom edges with green V arrows, cyan dots at ±1.59j on the imaginary axis, thick ochre real-axis segments [-1,0], [-3,-2], [-6,-4], red × poles at 0, -1, -2, -4, blue ○ zero at -3, dashed grey ζ rays and ωn arcs behind the locus. Arcs look slightly stretched horizontally.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light text, readable; the rectangular grid is drawn in near-black and nearly vanishes, while the ζ/ωn grid stays visible.
-      Data: same categorical colors as the light render.
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; rectangular grid and ζ/ωn grid in a muted grey that stays visible; no dark-on-dark text.
+      Data: the same categorical colors as the light render (green locus and arrows, ochre segments, red ×, blue ○, cyan crossings); brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Tick labels mix two sizes on one axis: 5.0/0.0/-5.0 and the x ticks
-          differ from 4.0, 3.0 … (defect line)'
+        comment: Title 66, ticks and legend 44 on both axes at one size; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'Legend: ''ζ/ωn Reference Lines'' runs into the Root Locus swatch
-          in the 4-column layout (defect line)'
+        comment: 3-column legend keeps every entry clear; no text collides with data
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Complex locus branches drawn as ~2-3 px strokes on the 2400 px canvas
-          (defect line); poles, zero and real-axis locus are prominent
+        comment: Locus at ~9 px, thick ochre real-axis segments, large x and o markers,
+          cyan crossing dots; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue plus size differences between marker types
+        comment: Marker shape (x, o, dot, line) carries every role besides hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: The ζ=0.2 damping ray runs past the plot top up to the title band
-          (defect line)
+        comment: Square canvas well used; damping rays end inside the y range; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Real Axis (σ)'' and ''Imaginary Axis (jω)'' are descriptive'
+        comment: '''Real part (σ)'' and ''Imaginary part (jω)'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Rectangular grid left at pygal''s black default, nearly invisible
-          on #1A1A17 (defect line)'
+        comment: 'Locus #009E73, Imprint positions for the other roles, muted grid
+          from INK_MUTED in both themes, correct backgrounds'
     design_excellence:
       score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Deliberate stroke-weight hierarchy (14 px real-axis, 11 px markers,
+          9 px locus, 5 px arrows, 1 px dashed guides) set through CSS so the PNG
+          carries it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Thin dashed ζ/ωn layer behind solid locus strokes and thick real-axis
-          segments
+        passed: false
+        comment: Rectangular grid plus the required ζ/ωn grid; nothing beyond the
+          baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Displayed data, no hierarchy beyond the Notes
+        comment: Displays what the Notes ask; no hierarchy chosen beyond them
     spec_compliance:
       score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Correct root locus, but the amber Breakaway dot is a highlighted
-          point the basic variant excludes (defect line)
+        comment: Standard root locus of one system, no excluded layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: Poles and zero are filled dots, not the × and ○ markers the Notes
-          ask for (defect line)
+        passed: false
+        comment: x/o markers, real-axis segments, jω crossings, damping grid present;
+          C4 equal scaling missed (x ≈160 px/unit vs y ≈145 px/unit) and the real-axis
+          branches carry no arrows (C2) (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: σ on x, jω on y, equal spans on a square canvas
+        comment: σ on x, jω on y, marks at their computed values, origin and jω axis
+          in view
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; legend entries are reader text
+        comment: Exact mandated title; legend entries are reader text
     data_quality:
       score: 15
       max: 15
@@ -172,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four branches, breakaway, asymptotic branches, branch ending at the
-          zero, real-axis segments
+        comment: 'Four branches: breakaway near -0.45, two asymptotic complex branches
+          crossing jω, a branch ending at the zero, a branch to -∞'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Textbook transfer function, neutral
+        comment: Textbook transfer function (s+3)/[s(s+1)(s+2)(s+4)], neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: jω crossings at ±1.59j match Routh (K≈9.65); real-axis
-          segments match the odd-count rule'
+        comment: 'Checked: jω crossings at ±1.59j match Routh (ω²=2.52, K≈9.64); real-axis
+          segments [-1,0], [-3,-2], (-∞,-4] match the odd-count rule; asymptotes at
+          ±60° from -4/3 match the branch heading'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom, no functions; Data block ends in a tidy df
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,7 +209,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; root tracking has no library call
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,34 +225,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY, Style, allow_interruptions, per-series stroke_style and
-          dots_size
+        comment: pygal.XY with None interruptions and allow_interruptions to carry
+          many runs in one series, Style tokens, legend_at_bottom_columns
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point labels give K in the HTML tooltips
+        comment: Per-point dict labels give s and K in the HTML tooltips of the crossings;
+          inline css option to reach the PNG stroke widths
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 15978
-    code: regression
-    note: '#15978 was kept because the review found it worse than the live version
-      here: The real-axis locus segments lost their thick dotted ochre stroke and
-      now are a thin line lying on the axis, hard to tell apart from it (real axis
-      from -6 to -4, -3 to -2 and -1 to 0, both renders). Keep these as the live version
-      has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T19:02:32Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-markers
   - html-export
-  - custom-legend
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep: []
   styling:
   - publication-ready
+  - custom-colors
