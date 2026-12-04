@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-basic: Basic Network Graph
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: 76/100 | Updated: 2026-07-24
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
@@ -32,7 +32,7 @@ GROUP_NAMES = ["Core", "Services", "UI Components", "Tooling"]
 # 20 packages across 4 architectural layers. The layout below (spring
 # simulation + pixel declutter) is fully deterministic — no RNG involved.
 # Each node carries both the full package name (used in the hover tooltip,
-# the annotation, and the docs a reader would actually search for) and a
+# and the docs a reader would actually search for) and a
 # short on-marker label — the full names run long enough (up to 18 chars)
 # that fitting all 20 as external text without collisions isn't viable at
 # this canvas size, so the marker itself shows a short mnemonic instead,
@@ -118,7 +118,7 @@ for i, node in enumerate(nodes):
     g = node["group"]
     seat = group_counts[g]
     group_counts[g] += 1
-    seat_angle = 2 * np.pi * seat / group_sizes[g]
+    seat_angle = 2 * np.pi * seat / group_sizes[g] + 2.5  # offset keeps edges clear of unrelated nodes
     positions[i] = group_centers[g] + np.array([np.cos(seat_angle), np.sin(seat_angle)]) * 0.34
 
 k = 0.6
@@ -164,7 +164,10 @@ for src, tgt in edges:
 # reintroducing the exact overlap the declutter just resolved).
 # Canvas is square (2400x2400 final) — a network graph has no preferred
 # horizontal axis.
-PLOT_W_PX, PLOT_H_PX = 340, 410  # xaxis domain=[0, 0.74] of the 460x410 plot area
+MARGIN_L, MARGIN_R, MARGIN_T, MARGIN_B = 30, 20, 70, 30
+PLOT_AREA_W = 600 - MARGIN_L - MARGIN_R
+PLOT_W_PX, PLOT_H_PX = PLOT_AREA_W, 600 - MARGIN_T - MARGIN_B  # data units == output px
+X_DOMAIN_END = PLOT_W_PX / PLOT_AREA_W
 
 # Data coordinates ARE pixel coordinates in this plot area (1 data unit =
 # 1 output px at width=600/height=600 before the final scale=4 upsample).
@@ -212,10 +215,6 @@ px_positions[:, 1] += (PLOT_H_PX - top_extent - bottom_extent) / 2
 positions = px_positions
 pos = {node["id"]: positions[i] for i, node in enumerate(nodes)}
 
-# The single most-connected package is the visual focal point of the graph
-hub_id = max(degrees, key=degrees.get)
-hub_node = next(node for node in nodes if node["id"] == hub_id)
-
 # Edge trace
 edge_x, edge_y = [], []
 for src, tgt in edges:
@@ -230,30 +229,9 @@ edge_trace = go.Scatter(
 )
 
 
-# Halo trace — a soft glow behind the hub node draws the eye to the
-# single most-depended-upon package before any label is read. Dark theme
-# needs a higher opacity than light theme: the same 25%-opacity brand-green
-# over near-black stays visually dark, while over the warm off-white it
-# already reads as a clear pale ring.
-hub_x, hub_y = pos[hub_id]
-halo_opacity = 0.25 if THEME == "light" else 0.55
-halo_trace = go.Scatter(
-    x=[hub_x],
-    y=[hub_y],
-    mode="markers",
-    marker={
-        "size": marker_sizes[hub_id] + 16,
-        "color": GROUP_COLORS[hub_node["group"]],
-        "opacity": halo_opacity,
-        "line": {"width": 0},
-    },
-    hoverinfo="none",
-    showlegend=False,
-)
-
 # Node traces — one per group so the legend shows architectural layers.
-# The marker text shows a short mnemonic; the hover tooltip and the
-# focal-point annotation carry the full package name.
+# The marker text shows a short mnemonic; the hover tooltip carries the
+# full package name.
 node_traces = []
 for group_id, (color, name) in enumerate(zip(GROUP_COLORS, GROUP_NAMES, strict=False)):
     group_nodes = [node for node in nodes if node["group"] == group_id]
@@ -261,7 +239,6 @@ for group_id, (color, name) in enumerate(zip(GROUP_COLORS, GROUP_NAMES, strict=F
     node_y = [pos[node["id"]][1] for node in group_nodes]
     node_sizes = [marker_sizes[node["id"]] for node in group_nodes]
     node_short_labels = [node["short"] for node in group_nodes]
-    node_line_widths = [4 if node["id"] == hub_id else 2 for node in group_nodes]
 
     # Build dependent list for rich hover tooltips (Plotly hovertemplate + customdata)
     customdata = []
@@ -280,10 +257,10 @@ for group_id, (color, name) in enumerate(zip(GROUP_COLORS, GROUP_NAMES, strict=F
             x=node_x,
             y=node_y,
             mode="markers+text",
-            marker={"size": node_sizes, "color": color, "line": {"width": node_line_widths, "color": PAGE_BG}},
+            marker={"size": node_sizes, "color": color, "opacity": 1, "line": {"width": 2, "color": PAGE_BG}},
             text=node_short_labels,
             textposition="middle center",
-            textfont={"size": 13, "color": "#FFFFFF", "family": "Arial Black"},
+            textfont={"size": 13, "color": "#FFFFFF", "family": "Arial, Helvetica, sans-serif"},
             customdata=customdata,
             hovertemplate=(
                 "<b>%{customdata[0]}</b><br>"
@@ -298,63 +275,46 @@ for group_id, (color, name) in enumerate(zip(GROUP_COLORS, GROUP_NAMES, strict=F
     )
 
 # Figure
-fig = go.Figure(data=[edge_trace, halo_trace] + node_traces)
+fig = go.Figure(data=[edge_trace, *node_traces])
 
 fig.update_layout(
     autosize=False,
     title={
-        "text": "network-basic · plotly · anyplot.ai",
+        "text": "network-basic · python · plotly · anyplot.ai",
         "font": {"size": 22, "color": INK},
         "x": 0.5,
         "xanchor": "center",
     },
     showlegend=True,
     legend={
-        "title": {"text": "Package<br>Layers", "font": {"size": 13, "color": INK}},
+        "title": {"text": "Package layer<br>(node size =<br>connections)", "font": {"size": 13, "color": INK}},
         "font": {"size": 11, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
-        "x": 0.77,
-        "y": 0.98,
-        "xanchor": "left",
-        "yanchor": "top",
+        "x": 1.0,
+        "y": 0.0,
+        "xanchor": "right",
+        "yanchor": "bottom",
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    # The plot area is restricted to the left 74% of the canvas — the
-    # remaining right-hand gutter is a dedicated, guaranteed-empty lane for
-    # the legend, so it can never overlap a node regardless of layout.
+    # The plot area spans the canvas width; the legend sits in its empty
+    # lower-right corner.
     # Data coordinates equal output px 1:1 in this plot area (see the
     # declutter pass above), so the range is exactly [0, PLOT_*_PX] — no
     # padding needed, since the clamp step already keeps every node's own
     # circle fully inside that box.
-    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [0, PLOT_W_PX], "domain": [0, 0.74]},
+    xaxis={
+        "showgrid": False,
+        "zeroline": False,
+        "showticklabels": False,
+        "range": [0, PLOT_W_PX],
+        "domain": [0, X_DOMAIN_END],
+    },
     yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [0, PLOT_H_PX]},
-    margin={"l": 70, "r": 70, "t": 100, "b": 90},
-    annotations=[
-        {
-            # Lives in the same right-hand gutter as the legend (x >= 0.77),
-            # which the xaxis domain restriction guarantees stays empty of
-            # nodes — safer than a plot-area corner, which a dense layout
-            # can still reach despite the margin.
-            "x": 0.77,
-            "y": 0.34,
-            "xref": "paper",
-            "yref": "paper",
-            "text": (f"<b>{hub_node['label']}</b><br>most depended-upon<br>package ({degrees[hub_id]} deps)"),
-            "showarrow": False,
-            "font": {"size": 12, "color": INK},
-            "bgcolor": ELEVATED_BG,
-            "bordercolor": INK_SOFT,
-            "borderwidth": 1,
-            "borderpad": 6,
-            "align": "left",
-            "xanchor": "left",
-            "yanchor": "top",
-        }
-    ],
+    margin={"l": MARGIN_L, "r": MARGIN_R, "t": MARGIN_T, "b": MARGIN_B},
 )
 
 # Save
