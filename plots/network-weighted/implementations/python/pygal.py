@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -37,11 +37,11 @@ WEIGHT_BINS = 4  # edge thickness classes, thinnest to thickest
 EDGE_WIDTHS = [4, 9, 15, 22]  # stroke width in px per class
 
 # Columns: set these to your table's column names
-SOURCE = "Exporter"  # role: edges
-TARGET = "Importer"  # role: edges
+SOURCE = "Exporter"  # role: source
+TARGET = "Importer"  # role: target
 WEIGHT = "Trade volume (billion USD)"  # role: weight
-COUNTRY = "Country"  # role: nodes
-REGION = "Region"  # role: extra
+SOURCE_REGION = "Exporter region"  # role: source_group
+TARGET_REGION = "Importer region"  # role: target_group
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
 np.random.seed(170)
@@ -51,9 +51,7 @@ regions = {
     "Asia": ["CHN", "JPN", "KOR", "IND"],
     "Oceania": ["AUS"],
 }
-nodes = pd.DataFrame(
-    [(country, region) for region, members in regions.items() for country in members], columns=[COUNTRY, REGION]
-)
+region_by_country = {country: region for region, members in regions.items() for country in members}
 df = pd.DataFrame(
     [
         ("USA", "CAN", 650),
@@ -86,6 +84,8 @@ df = pd.DataFrame(
     ],
     columns=[SOURCE, TARGET, WEIGHT],
 )
+df[SOURCE_REGION] = df[SOURCE].map(region_by_country)
+df[TARGET_REGION] = df[TARGET].map(region_by_country)
 
 # Plot: reads only df, nodes and the constants above
 node_list = list(pd.unique(df[[SOURCE, TARGET]].to_numpy().ravel()))
@@ -127,8 +127,13 @@ radius = 20 + degree_norm * 34
 lo, hi = weights.min(), weights.max()
 edge_class = np.minimum(((weights - lo) / max(hi - lo, 1e-6) * WEIGHT_BINS).astype(int), WEIGHT_BINS - 1)
 
-region_of = nodes.set_index(COUNTRY)[REGION]
-node_regions = region_of.reindex(node_list).fillna("Other")
+region_of = pd.concat(
+    [
+        df[[SOURCE, SOURCE_REGION]].set_axis(["node", "region"], axis=1),
+        df[[TARGET, TARGET_REGION]].set_axis(["node", "region"], axis=1),
+    ]
+).drop_duplicates("node")
+node_regions = region_of.set_index("node")["region"].reindex(node_list).fillna("Other")
 region_order = list(pd.unique(node_regions))
 point_order = np.concatenate([np.flatnonzero(node_regions.to_numpy() == r) for r in region_order])
 bounds = [lo + c * (hi - lo) / WEIGHT_BINS for c in range(WEIGHT_BINS + 1)]
