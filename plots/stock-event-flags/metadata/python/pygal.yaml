@@ -2,103 +2,102 @@ library: pygal
 language: python
 specification_id: stock-event-flags
 created: '2026-01-21T13:15:13Z'
-updated: '2026-05-27T23:18:19Z'
+updated: '2026-12-04T21:00:27Z'
 generated_by: claude-sonnet
-workflow_run: 26543296840
+workflow_run: 47422209717
 issue: 3749
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/pygal/plot-dark.html
-quality_score: 71
+quality_score: 83
 review:
   strengths:
   - 'Imprint palette: price #009E73, event types in positions 2-5, identical in both
-    themes'
-  - Dashed connectors per event in the event's color link each flag to its date
-  - Per-point dict values with labels feed pygal's native HTML tooltips
+    themes; chrome theme-adaptive incl. value label colors and grid'
+  - pygal.DateTimeLine with datetime x_labels at month starts and an x_value_formatter
+    places every tick and flag on its real date
+  - Per-point dict values with labels feed both print_labels in the PNG and pygal's
+    native HTML tooltips
+  - Dashed connectors in each event's color run from the close on the event date to
+    its flag
   weaknesses:
-  - 'VQ-01 (both): flag labels print at about 18 px in the light render and in near-black
-    on #1A1A17 in the dark render, where they cannot be read → about 44-48 in the
-    theme INK. Likely cause: value_font_size=36 for print_labels and no value_colors/value_label_font_size
-    in the Style.'
-  - 'VQ-07 (dark): wrong-theme chrome: flag labels and the y grid stay near-black
-    on the dark page → labels in INK, grid from INK_MUTED. Likely cause: no value_colors
-    and no guide_stroke_color/major_guide_stroke_color in the Style.'
-  - 'SC-02 (both): C4 missed: the flags'' short labels are not legible in both themes
-    → readable labels on every flag. Likely cause: the same value label settings.'
-  - 'SC-03 (both): nine month labels are spread evenly over the axis, so ''Dec ''23''
-    sits under the Nov 16 dividend and April is missing → ticks at the first trading
-    day of each month. Likely cause: chart.x_labels as a string list on pygal.XY.'
-  - 'VQ-05 (both): the y axis shows two tick sizes, 300 and 400 at 44 beside the others
-    at 56 → one size. Likely cause: label_font_size=56 vs major_label_font_size=44.'
-  - 'Suggestion: alternate the flag heights per occurrence instead of one band per
-    event type.'
+  - 'VQ-03 (both): legend glyphs are ~16 px squares beside 44 px legend text and do
+    not match the 18 px round flag dots → larger legend swatches matching the marks.
+    Likely cause: pygal''s default legend_box_size with legend_font_size=44.'
+  - 'Suggestion: alternate flag heights per occurrence instead of one band per event
+    type.'
+  - 'Suggestion: a shaded earnings blackout period (allowed by the Notes) would add
+    context.'
+  - 'Suggestion: the 380 and 400 grid lines run through the ''$0.2x'' and ''2:1 Split''
+    labels; nudge the flag bands off the tick values.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Tech Stock 2023 · stock-event-flags · python · pygal · anyplot.ai', axis titles 'Date' and 'Stock Price ($)', y ticks 240-400 and x ticks Jul '23 to Mar '24 in dark ink, readable; y ticks 300 and 400 smaller than the others; nine month labels spread evenly, ending at about 80 % of the axis with no April label; legend Price/Earnings/Dividend/News/Split at the bottom; dotted grid in near-black.
-      Data: green #009E73 close-price line over 200 trading days ($236-$363); nine flag dots above the price in per-type bands (earnings lavender, dividend blue, news ochre, split red) with dashed connectors to the price; flag labels ('Q2 Beat', '$0.22', ...) printed at about 18 px, tiny.
-      Legibility verdict: PASS for chrome, flag labels barely readable.
+      Chrome: title 'Tech Stock 2023 · stock-event-flags · python · pygal · anyplot.ai' in dark ink at ~80 % of the width; axis titles 'Date' and 'Stock Price ($)'; y ticks 240-400 at one size; x ticks Jul '23 to Apr '24 at the first trading day of each month; dotted y grid in INK_MUTED; legend Price/Earnings/Dividend/News/Split in one row at the bottom with small square glyphs. All readable.
+      Data: #009E73 close line over 200 trading days ($236-$363); nine round flag dots above the price in per-type bands (earnings #C475FD, dividend #4467A3, news #BD8233, split #AE3030), each with a dashed connector in its color down to the close on its date and a short label ('Q2 Beat', '$0.22', 'Partnership', ...) in dark ink at ~46 px beside it.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink, readable; the grid stays near-black and almost disappears; the flag labels render in near-black on the dark background and cannot be read.
+      Chrome: title, axis titles, ticks, legend and flag labels in light ink, all readable; grid in the dark INK_MUTED, subtle but visible. No dark-on-dark text.
       Data: price and event colors identical to the light render.
-      Legibility verdict: FAIL (flag labels dark-on-dark).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 19
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: Flag labels about 18 px in light and dark-on-dark in the dark render
-          (defect line)
+        passed: true
+        comment: Title 66, ticks 48, axis titles and flag labels ~46 in theme INK;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions; flag labels clear of neighbouring flags and connectors
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Price line, flag dots and connectors visible
+        passed: false
+        comment: Price line, flag dots and dashed connectors visible; legend glyphs
+          are tiny squares that do not match the 18 px flag dots (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions, distinct hues
+        comment: Imprint hues, distinct; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Two y tick sizes, 300 and 400 smaller (defect line)
+        comment: Plot fills the 3200x1800 canvas, balanced margins, bottom legend
+          in one row; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Stock Price ($)'' with unit'
+        comment: '''Date'' and ''Stock Price ($)'' with unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Dark render chrome wrong-theme: near-black flag labels and grid
-          (defect line)'
+        passed: true
+        comment: 'Price #009E73, event types Imprint positions 2-5, identical across
+          themes; backgrounds #FAF8F1/#1A1A17; grid from INK_MUTED'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -112,15 +111,15 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: The grid rules met, nothing beyond
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: Heavier connectors for earnings and split emphasise significant events
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -128,25 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Price line with flags
+        comment: Close-price line with event flags
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 missed: flag labels not legible in both themes (defect line)'
+        passed: true
+        comment: C1 price line, C2 flags above the price in per-type bands, C3 dashed
+          connectors, C4 colors per type with legible labels; hover via pygal tooltips.
+          C5 optional, not drawn
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Month tick labels evenly spread, not at month starts (defect line)
+        passed: true
+        comment: DateTimeLine with ticks at the first trading day of each month, Jul
+          '23 to Apr '24; connectors start at the close on each event date
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format, legend matches
+        comment: Mandated title with descriptive prefix; legend Price/Earnings/Dividend/News/Split,
+          connectors unlisted
     data_quality:
       score: 15
       max: 15
@@ -156,19 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four event types, nine events
+        comment: Four event types, nine events, 200 trading days
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible corporate events, neutral
+        comment: Plausible tech-company earnings, dividends, news and split; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible price and dividend values; no Check values in the Notes
+        comment: Prices $236-$363, dividends $0.22-$0.26, plausible; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -178,19 +182,19 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat Imports -> Data -> Plot -> Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded
+        comment: np.random.seed(999)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -202,38 +206,42 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: PNG + HTML per theme
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: pygal.XY, Style, stroke_style dasharray; x_labels string list on
-          an XY chart instead of positioned ticks
+        comment: pygal.DateTimeLine with datetime x_labels and x_value_formatter,
+          Style tokens incl. value_colors and guide stroke colors, stroke_style dasharray
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: print_labels with per-point labels that feed pygal's HTML tooltips
+        comment: Per-point dict values with 'label' drive both print_labels in the
+          PNG and native HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-ef876c8336
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T20:56:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - html-export
-  - hover-tooltips
   - manual-ticks
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
+  - cumulative-sum
   styling:
-  - alpha-blending
+  - grid-styling
