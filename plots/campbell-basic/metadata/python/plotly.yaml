@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: campbell-basic
 created: '2026-02-15T21:07:54Z'
-updated: '2026-12-04T13:16:57Z'
+updated: '2026-12-04T13:24:02Z'
 generated_by: claude-sonnet
-workflow_run: 47340960161
+workflow_run: 47342405648
 issue: 4241
 language_version: 3.14.10
 library_version: 7.1.0
@@ -15,40 +15,32 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-
 quality_score: 84
 review:
   strengths:
-  - Critical speeds found by vectorised sign-change detection with linear interpolation,
-    so each diamond sits exactly on its EO/mode crossing
-  - Modes told apart by Imprint hue and by dash style (solid, dash, dot, dashdot);
-    EO lines kept in muted grey dashes with direct 1x/2x/3x labels on elevated chips
+  - Critical speeds found by sign-change detection with linear interpolation, so each
+    diamond sits exactly on its EO/mode crossing
+  - Modes told apart by Imprint hue and by dash style; EO lines in muted grey dashes
+    with direct 1x/2x/3x labels on elevated chips, all clear of curves and markers
   - Theme tokens threaded through every chrome element; both renders readable, data
     colors identical across themes
   - customdata-driven hovertemplate names the mode × order pair of each critical speed
     in the HTML
-  - Horizontal legend below the plot keeps all data clear; 10 critical markers within
-    the spec's range
   weaknesses:
-  - 'VQ-02 (both): the ''3x'' label chip at about 1830 RPM / 92 Hz abuts the Axial
-    × 3x critical diamond and its opaque background covers a short stretch of the
-    Axial dash-dot curve → the chip clear of the curve and the marker by a few px
-    (e.g. label placed lower on the 3x segment, below the Axial curve). Likely cause:
-    label_idx at 90 % of the visible 3x segment, which lands right at the Axial crossing.'
   - 'Suggestion: the three identical grey ''EO 1x/2x/3x'' legend entries could be
     one ''Engine order'' entry, since the direct labels name the orders, which would
     also stop ''EO 3x'' wrapping to a second legend row.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on paper and plot area.
-      Chrome: title 'campbell-basic · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Rotational Speed (RPM)' and 'Frequency (Hz)', ticks 0–4000 / 0–100 in INK_SOFT; subtle grid; horizontal legend below the plot on an elevated fill with border, two rows (EO 3x and Critical Speed wrap). All text readable.
-      Data: 1st Bending solid #009E73 rising 22→38 Hz, 2nd Bending dashed #C475FD falling 49→35, 1st Torsional dotted #4467A3 flat ~70–72, Axial dashdot #BD8233 falling 92→82; EO 1x/2x/3x grey dashed lines from the origin with '1x', '2x', '3x' direct labels on chips; 10 red #AE3030 diamonds with page-colored outline at the crossings; three faint red zones at ~1810, ~2130, ~2630 RPM. The '3x' chip sits right beside the Axial × 3x diamond and over a short stretch of the Axial curve.
+      Chrome: title 'campbell-basic · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Rotational Speed (RPM)' and 'Frequency (Hz)', ticks 0–4000 / 0–100 in INK_SOFT; subtle grid; horizontal legend below on an elevated fill with border, two rows (EO 3x and Critical Speed wrap). All text readable.
+      Data: 1st Bending solid #009E73 rising 22→38 Hz, 2nd Bending dashed #C475FD falling 49→35, 1st Torsional dotted #4467A3 flat ~70–72, Axial dashdot #BD8233 falling 92→82; EO 1x/2x/3x grey dashed lines from the origin with '1x', '2x', '3x' direct labels on chips; 10 red #AE3030 diamonds with page-colored outline at the crossings; three faint red zones at ~1810, ~2130, ~2630 RPM. The '3x' chip sits left of its line at about 1400 RPM / 80 Hz, between the 1st Torsional and Axial crossings, clear of every curve and marker.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks and legend text in light INK_SOFT; legend on #242420 fill with light border; EO label chips dark elevated; grid subtle. No dark-on-dark text.
+      Chrome: title and axis titles in light ink, ticks and legend text in light INK_SOFT; legend on #242420 fill with light border; EO chips dark elevated; grid subtle. No dark-on-dark text.
       Data: mode colors and red diamonds identical to the light render; EO lines switch to light grey dashes and stay clearly visible; red zones read as faint dark-red bands; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -56,15 +48,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks and legend 10, EO labels 11 explicitly
-          set; all text readable in both themes
+        comment: Title 16, axis titles 12, ticks and legend 10, EO chips 11 set explicitly;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The '3x' label chip abuts the Axial × 3x critical diamond and covers
-          a short stretch of the Axial curve (defect line); no other text collisions
+        comment: No text collisions; the '3x' chip now sits left of its line at about
+          1400 RPM / 80 Hz, clear of every curve and marker
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -77,15 +69,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Modes told apart by hue and dash style; EO lines grey dashed; red
-          markers outlined; no red-green sole signal
+        comment: Modes told apart by hue and dash style; EO lines grey dashed; no
+          red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 (gate passed); plot area fills the canvas, horizontal legend
-          below, nothing cut off
+        comment: 3200x1800 (gate passed); plot fills the canvas, legend below, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,34 +91,33 @@ review:
         passed: true
         comment: 'Imprint in canonical order from #009E73; #AE3030 for criticals;
           #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
+      score: 30
     design_excellence:
-      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: 'Style-guide baseline: Imprint, theme tokens, explicit font sizes;
           nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Elevated-chip backgrounds behind the direct EO labels and page-colored
-          outlines on the diamonds lift them off crossing lines; legend moved clear
-          of the data
+        passed: true
+        comment: Elevated chips behind the direct EO labels and page-colored outlines
+          on the diamonds lift them off the crossing lines
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the shading of the three highest crossings is the
-          Notes' optional feature, no further hierarchy
+        comment: Data displayed; the shaded zones are the Notes' optional feature,
+          no further hierarchy
+      score: 9
     spec_compliance:
-      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,15 +125,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard Campbell diagram; no callouts, buttons or other additions
-          beyond the optional shaded zones
+        comment: Standard Campbell diagram; only the optional shaded zones beyond
+          the required elements
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'Mode names, EO labels 1x/2x/3x, red diamond criticals, legend separating
-          modes from EO lines, optional shading: C1–C5 all met'
+          modes from EO lines: C1–C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,9 +146,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend entries match traces
-    data_quality:
+        comment: Title format correct; legend entries match the traces
       score: 15
+    data_quality:
       max: 15
       items:
       - id: DQ-01
@@ -165,8 +156,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two rising, two falling/flat modes, three orders, 10 critical markers
-          (within 6–10), mode curves crossing
+        comment: Two rising and two falling/flat modes, three orders, 10 critical
+          markers, mode curves crossing
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,10 +169,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: EO 1x reaches 66.7 Hz at 4000 RPM (slope 1/60) on the render;
-          80 speed points; modes 22–92 Hz'
+        comment: 'Checked: EO 1x reaches about 66.7 Hz at 4000 RPM (slope 1/60) on
+          the render; 80 speed points; modes 22–92 Hz'
+      score: 15
     code_quality:
-      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -189,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script, six zones, no functions
+        comment: Top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,17 +206,17 @@ review:
         max: 1
         passed: true
         comment: plot-{THEME}.png and .html via write_image/write_html
+      score: 10
     library_mastery:
-      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: go.Scatter per trace, add_vrect with layer='below', add_annotation
-          for direct labels
+        comment: 'go.Scatter per trace, add_vrect, add_annotation: the standard API,
+          nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -233,23 +224,22 @@ review:
         passed: false
         comment: customdata-driven hovertemplate naming each mode × order crossing
           in the HTML
+      score: 5
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T13:13:26Z'
+  rendered_at: '2026-12-04T13:21:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - columnar-data
   dataprep:
   - interpolation
   styling:
-  - alpha-blending
   - publication-ready
