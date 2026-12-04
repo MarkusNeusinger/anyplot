@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: hive-basic
 created: '2025-12-24T22:18:58Z'
-updated: '2026-11-12T02:35:09Z'
+updated: '2026-12-04T06:39:44Z'
 generated_by: claude-sonnet
-workflow_run: 43141615658
+workflow_run: 47282143985
 issue: 1879
 language_version: 3.14.10
 library_version: 6.3.0
@@ -15,35 +15,32 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basi
 quality_score: 85
 review:
   strengths:
+  - Node radius is the degree computed from the edge table, so the subtitle 'Distance
+    from the center = degree (number of links)' is true for every node
   - Edges are smooth quadratic curves pulled toward the center, thin (1.2 px) and
     translucent (opacity 0.3), so the three link bands stay traceable in both themes
-  - The subtitle names the radial encoding ('Distance from the center = importance'),
-    so the node positions are readable without a legend
   - One Imprint color scale drives axes, nodes and axis-group labels, which double
-    as the legend; data colors are identical in both renders and only chrome flips
+    as the legend; data colors identical in both renders, only chrome flips
   - Idiomatic alt.layer composition with order/detail encodings drawing one path per
     edge, plus native tooltips on nodes and edges in the HTML output
-  - Canvas padded (never cropped) to exactly 2400x2400
+  - autosize fit with padding=10 fills the 2400x2400 canvas as the library prompt
+    asks
   weaknesses:
-  - 'DQ-03 (code): the importance values are typed as even steps (Core 1.0/0.80/0.60/0.40/0.20,
-    Utility 1.0/0.75/0.50/0.25) that do not follow from the drawn edges, although
-    the subtitle names them a share of dependents (Database sits above Config with
-    2 links against 3; FileIO, String and DateTime each have one outgoing link yet
-    sit at 0.75/0.50/0.25) → compute the property from the edge table (e.g. degree
-    or dependents per node normalized within the group) so the caption is true. Likely
-    cause: the hand-written IMPORTANCE list.'
+  - 'DQ-03 (both): the network has 12 nodes, below the spec''s Data range of 20–100
+    nodes → at least 20 nodes (+8), keeping the three axes balanced. Likely cause:
+    the hand-written SOURCE/TARGET lists in the data block.'
   - 'Suggestion: edge width by weight, which the Data allows, would add a second readable
     dimension to the link bands.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 2400x2400 canvas
-      Chrome: bold dark title 'hive-basic · python · altair · anyplot.ai' with a soft-gray subtitle 'Distance from the center = importance (share of dependents)'; axis-group labels Core (green, upper right), Utility (purple, upper left), Interface (blue, bottom) in bold; dark bold node labels beside each node; all readable
-      Data: three radial axes from a common center at 30°, 150° and 270°; 5 Core nodes in #009E73, 4 Utility nodes in #C475FD, 3 Interface nodes in #4467A3, each ringed in the page color; 18 thin translucent gray curved edges bowing toward the center between axes
+      Chrome: bold dark title 'hive-basic · python · altair · anyplot.ai' with a soft-gray subtitle 'Distance from the center = degree (number of links)'; axis-group labels Core (green, upper right), Utility (purple, upper left), Interface (blue, bottom) in bold; dark bold node labels beside each node; all readable
+      Data: three radial axes from a common center at 30°, 150° and 270°; 5 Core nodes in #009E73 (Main outermost, Cache innermost), 4 Utility nodes in #C475FD (FileIO outermost, HTTP innermost), 3 Interface nodes in #4467A3 (REST API outermost, CLI innermost), each ringed in the page color; 17 thin translucent gray curved edges bowing toward the center between axes; the upper third of the canvas is empty around the radial shape
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and node labels in light ink, subtitle in light gray, axis-group labels in their axis colors; no dark-on-dark text
+      Chrome: title and node labels in light ink, subtitle in light gray, axis-group labels in their axis colors; no dark-on-dark text (the blue Interface label is darker but readable)
       Data: node and axis colors identical to the light render; edges a lighter gray at the same opacity and still visible; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
@@ -56,49 +53,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis-group labels 15 pt bold, node labels 11 pt bold
-          at scale 4; all readable in both themes and at thumbnail size
+        comment: Title 16 pt, subtitle 11 pt, axis-group labels 15 pt bold, node labels
+          11 pt bold at scale 4; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text; node labels sit beside their nodes, clear
-          of the axis lines; edges under labels are translucent
+        comment: No text collides with text or nodes; node labels sit beside their
+          nodes on the side away from the axis; translucent edges pass under labels
+          without hiding them
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 nodes at size 150 with a page-colored ring stand out; 18 edges
-          at 1.2 px, opacity 0.3 stay thinner and lighter than the nodes
+        comment: 12 nodes at size 150 with a page-colored ring stand out; edges 1.2
+          px at opacity 0.3 stay thinner and lighter than the nodes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / purple / blue groups are CVD-distinguishable and each axis
-          also carries a text label
+        comment: Green, purple and blue groups are CVD-distinguishable, and each axis
+          also carries its group name
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas (gate passed), title well under 90% of the width,
-          radial shape centered; empty corners are permitted by the spec
+        comment: 2400x2400 canvas (gate passed); autosize fit lets the radial shape
+          use the canvas; title well under 90% of the width; empty upper area around
+          the radial shape is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Groups labeled at axis ends; subtitle names the radial property
+        comment: Each axis labeled with its group; subtitle names the radial property
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Core #009E73, Utility #C475FD, Interface #4467A3 in Imprint order;
-          backgrounds #FAF8F1 / #1A1A17; identical data colors in both renders'
+          backgrounds #FAF8F1 / #1A1A17; data colors identical in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -108,15 +107,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: axis-group labels typeset in their axis color as
-          the legend, subtitle in INK_SOFT under a bold title, nodes ringed in the
-          page color'
+        comment: 'Above baseline: axis-group labels set in their axis color serve
+          as the legend, nodes ringed in the page color, bold title over an INK_SOFT
+          subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Label placement chosen per axis direction (right/left half, alternating
+        comment: Label side chosen per axis direction (right/left half, alternating
           on the vertical axis) so no label crosses its axis
       - id: DE-03
         name: Data Storytelling
@@ -140,15 +139,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 axes from a common center labeled by group; C2 radius from one
-          property named in the subtitle; C3 smooth translucent curves; C4 basic variant
-          only
+        comment: C1 axes from a common center labeled by group; C2 radius from degree,
+          named in the subtitle; C3 smooth translucent curves; C4 basic variant only
+          (edge width by weight is optional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nodes at radius set by importance on their group's axis; all nodes
+        comment: Nodes on their group's axis at the radius set by degree; all nodes
           and edges visible
       - id: SC-04
         name: Title & Legend
@@ -156,7 +155,7 @@ review:
         max: 3
         passed: true
         comment: Title 'hive-basic · python · altair · anyplot.ai'; legend N/A, groups
-          labeled on the axes
+          labeled directly on the axes
     data_quality:
       score: 14
       max: 15
@@ -166,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all three inter-axis link bands (Core–Utility, Core–Interface,
-          Utility–Interface) and a spread of radii on each axis
+        comment: All three inter-axis link bands (Core–Utility, Core–Interface, Utility–Interface)
+          and a spread of radii on each axis
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,10 +178,10 @@ review:
         name: Appropriate Scale
         score: 3
         max: 4
-        passed: false
-        comment: Importance values are typed as even steps and do not follow from
-          the drawn edges although the subtitle calls them a share of dependents (defect
-          line); no Check values in the spec
+        passed: true
+        comment: 12 nodes, below the spec's 20–100 node range (defect line); degree
+          computed from the edge table and matches the drawn links (Main 5, REST API
+          5, FileIO 4)
     code_quality:
       score: 10
       max: 10
@@ -192,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens, data, layout computation, layers, save; no
-          functions or classes'
+        comment: 'Flat script: tokens, columns, data, layout computation, layers,
+          save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,14 +204,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, altair, numpy, pandas, PIL) are used
+        comment: All imports (os, altair, numpy, pandas, PIL) used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized node layout, compact quadratic Bezier for edges; no dead
-          code
+        comment: Vectorized degree and node layout, compact quadratic Bezier for edges;
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,12 +235,12 @@ review:
         score: 2
         max: 5
         passed: true
-        comment: Native tooltips on edges (link) and nodes (module, type, importance)
+        comment: Native tooltips on edges (link) and nodes (module, type, degree)
           in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-1bf36bc7d5
-  rendered_at: '2026-11-12T02:30:52Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T06:36:21Z'
 impl_tags:
   dependencies:
   - pillow
@@ -251,10 +250,8 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
-  - edge-highlighting
