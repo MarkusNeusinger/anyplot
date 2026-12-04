@@ -1,7 +1,7 @@
 """ anyplot.ai
 bubble-packed: Basic Packed Bubble Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -153,7 +153,7 @@ for i in range(n):
     rgb = [int(colors[i][k : k + 2], 16) / 255 for k in (1, 3, 5)]
     text_color = "#1A1A17" if 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] > 0.35 else "#F0EFE8"
     placed = False
-    for fontsize in range(12, 7, -1):
+    for fontsize in range(12, 9, -1):
         for display in (name, name.replace(" ", "\n")):
             probe_name = ax.text(0, 0, display, fontsize=fontsize, fontweight="bold")
             probe_value = ax.text(0, 0, value_text, fontsize=fontsize - 2)
