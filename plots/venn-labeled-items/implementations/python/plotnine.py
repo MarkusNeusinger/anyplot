@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -97,7 +97,9 @@ def zone_anchor(members):
         return inside
     others = [i for i in range(len(circle_names)) if i not in members]
     away = inside - (centers[others].mean(axis=0) if len(members) > 1 else centroid)
-    return inside + 0.45 * RADIUS * away / np.linalg.norm(away) * (0.65 if len(members) > 1 else 1.2)
+    # pairwise lenses in the lower half are pushed further out, where they are wide enough for the label boxes
+    pull = (0.65 if inside[1] > centroid[1] else 0.78) if len(members) > 1 else 1.2
+    return inside + 0.45 * RADIUS * away / np.linalg.norm(away) * pull
 
 
 # An item's zone is the tuple of circle indices it belongs to
