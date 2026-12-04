@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T15:01:59Z'
-updated: '2026-12-04T19:27:33Z'
+updated: '2026-12-04T19:36:26Z'
 generated_by: claude-sonnet
-workflow_run: 47406958435
+workflow_run: 47408694437
 issue: 4677
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,16 +12,16 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Elliptical envelopes from each family's log-space covariance, sized from the farthest
-    point so every family's envelope encloses all its points (Lead and Bone now inside)
+    point so every envelope encloses all its points
   - Performance-index guide lines E/ρ = 10⁻³…10⁻¹ drawn with geom_segment clipped
     to the axis box, parallel at slope 1, dashed in INK_MUTED and labeled along the
     slope
-  - Axis limits computed from envelopes and points, so the lowest foam marker and
-    every envelope sit fully inside the panel
+  - Axis limits computed from envelopes and points, so every marker and envelope sits
+    fully inside the panel
   - Color plus a distinct marker shape per family merged into one legend via guides(fill='none'),
     CVD-safe
   - Theme-adaptive chrome with Imprint in canonical order and per-theme envelope alpha
@@ -29,29 +29,27 @@ review:
   - layer_tooltips() with .title()/.line()/.min_width() gives per-material hover cards
     in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the E/ρ = 10⁻¹ dashed guide line runs through the middle of the
-    bold ''Natural Materials'' label (between ''Natural'' and ''Materials'', about
-    density 250 kg/m³, 25 GPa) and grazes the right end of ''Composites'' → place
-    both labels clear of the guide lines (e.g. Natural Materials below-left of its
-    region, Composites further left/up off the line). Likely cause: label_offsets
-    entries (-0.3, 0.45) for Composites and (-0.45, 0.35) for Natural Materials.'
+  - 'VQ-02 (both): the E/ρ = 10⁻¹ dashed guide line touches the right end of the bold
+    ''Composites'' label (the final ''s'', about 270 kg/m³, 150 GPa) → keep the label
+    clear of the line by a few pixels (move it up or left about 0.1 log units). Likely
+    cause: label_offsets entry (-0.3, 0.5) for Composites.'
   - 'Suggestion: the two-line covariance (lines 167–168) could be np.cov(log_x, log_y,
     bias=True).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
       Chrome: bold dark title 'scatter-ashby-material · python · letsplot · anyplot.ai', INK_SOFT subtitle 'Young’s Modulus vs Density — Material Selection Landscape', axis titles 'Density (kg/m³)' and 'Young’s Modulus (GPa)', log ticks 100/1,000/10,000 and 0.001–1,000, 'Material Family' legend on an elevated panel at the right; all readable.
-      Data: seven translucent ellipses with white outlines — Metals #009E73 circles, Polymers #C475FD triangles, Ceramics #4467A3 squares, Composites #BD8233 crosses, Elastomers #AE3030 asterisks, Foams #2ABCCD diamonds, Natural Materials #954477 x. Every point sits inside its family envelope (Lead at ~11,300/15 inside Metals). Three dashed grey E/ρ guide lines (10⁻¹, 10⁻², 10⁻³) run parallel at slope 1 across the panel with angled labels at their left ends. Bold family labels with dotted leaders; the 10⁻¹ guide line crosses the 'Natural Materials' label. The lowest foam diamond at 0.001 GPa is fully inside the panel.
+      Data: seven translucent ellipses with white outlines — Metals #009E73 circles, Polymers #C475FD triangles, Ceramics #4467A3 squares, Composites #BD8233 crosses, Elastomers #AE3030 asterisks, Foams #2ABCCD diamonds, Natural Materials #954477 x. Every point inside its envelope. Three dashed grey E/ρ guide lines (10⁻¹, 10⁻², 10⁻³) parallel at slope 1 with angled labels at their left ends. Bold family labels with dotted leaders: 'Natural Materials' now left of its region below the 10⁻¹ line, 'Ceramics' lifted to ~1,000 GPa above the envelopes; the 10⁻¹ line just touches the final 's' of 'Composites'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and family labels in light ink, ticks, subtitle and legend text in INK_SOFT, legend panel #242420; no dark-on-dark text.
-      Data: identical family colors and shapes to the light render; envelopes at 30 % alpha with bright outlines; guide lines in a lighter dashed grey, visible but quieter than the regions.
+      Data: family colors and shapes identical to the light render; envelopes at 30 % alpha with bright outlines; guide lines in a lighter dashed grey, quieter than the regions.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -59,34 +57,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 16, axis 12, ticks 10, labels 5); everything
-          readable in both themes
+        comment: Sizes set explicitly (title 16, subtitle 11, axis titles 12, ticks
+          and legend 10, family labels 5); all text readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: The E/ρ = 10⁻¹ guide line cuts through the 'Natural Materials' label
-          and grazes 'Composites' (defect line)
+        comment: Natural Materials and Ceramics labels clear of guide lines and envelope
+          outlines; the E/ρ = 10⁻¹ line still touches the end of 'Composites' (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 55 points at size 3.5, alpha 0.88; envelopes translucent; guide lines
-          visible but light; legend glyphs match in both themes
+        comment: 55 points at size 3.5, alpha 0.88 with a distinct shape per family;
+          translucent envelopes; guide lines visible but lighter; legend glyphs match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color plus distinct marker shape per family
+        comment: Color plus a distinct marker shape per family; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panel fills the canvas, legend at right, nothing cut off
+        comment: 3200x1800 canvas, panel fills it with the legend at the right; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,10 +100,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Metals #009E73 first, Imprint canonical order, correct page colors,
-          identical data colors in both renders'
+        comment: 'Metals #009E73 first, seven Imprint positions in canonical order,
+          #FAF8F1 / #1A1A17 backgrounds, identical data colors in both renders'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -109,15 +111,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear typographic hierarchy: bold INK family labels vs muted, slope-angled
-          guide labels and a soft subtitle'
+        comment: 'Typographic hierarchy chosen beyond the baseline: bold INK family
+          labels against muted, slope-angled guide labels and a soft INK_SOFT subtitle'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Theme-tuned envelope alpha, white envelope outlines, dotted leaders
-          from labels to family centres, guide lines clipped to the axis box
+        comment: Per-theme envelope alpha (0.22 / 0.30), dotted leaders from labels
+          to family centres, guide lines clipped to the axis box
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,27 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Log-log scatter with family envelopes
+        comment: Log-log scatter with family envelopes, the Ashby chart form
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C4 met: log axes with units, envelopes enclose all points, each
-          family labeled, parallel labeled guide lines lighter than regions'
+        comment: 'C1–C4 met: log axes with units, envelopes enclose every point, each
+          family labeled, parallel labeled guide lines lighter than the regions'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Limits computed from envelopes and points; all marks fully inside
-          and at their values
+        comment: Limits computed from envelopes and points; every mark fully inside
+          at its values; labels are displaced, data marks are not
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; 'Material Family' legend with all seven entries
+        comment: Mandated title; 'Material Family' legend with all seven entries,
+          color and shape merged
     data_quality:
       score: 15
       max: 15
@@ -165,7 +168,7 @@ review:
         max: 6
         passed: true
         comment: Seven families spanning six decades of modulus and three of density,
-          overlapping and tilted envelopes, guide lines
+          overlapping and tilted envelopes, performance-index lines
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,8 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Steel ~7,800 kg/m³ / 200 GPa, Aluminum ~2,700 / 69, Gold
-          ~19,300 / 79, rubber ~0.005 GPa; no Check values in the spec'
+        comment: 'Checked in data and on the axes: Steel ~7,800 kg/m³ / 200 GPa, Aluminum
+          ~2,700 / 69, Gold ~19,300 / 79, rubbers ~0.002–0.02 GPa; the spec has no
+          Check values'
     code_quality:
       score: 10
       max: 10
@@ -201,19 +205,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (geom_abline dropped)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; two-line covariance is a suggestion only
+        comment: Appropriate complexity; the two-line covariance is a suggestion only
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png (scale=4) and .html
+        comment: ggsave plot-{THEME}.png (scale=4) and plot-{THEME}.html, current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -224,30 +229,30 @@ review:
         max: 5
         passed: false
         comment: Layered grammar with per-layer data=, scale_*_manual, guides(fill='none')
-          merging color and shape legends, log10 scales with limits
+          merging the color and shape legends, scale_*_log10 with limits
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: layer_tooltips() hover cards with .title()/.line()/.min_width() in
-          the HTML
+          the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-04T19:23:27Z'
+  rendered_at: '2026-12-04T19:32:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - covariance-ellipse
+  dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling
