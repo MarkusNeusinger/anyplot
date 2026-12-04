@@ -307,15 +307,17 @@ def embed_png_xmp(path: str | Path, xmp: bytes = RIGHTS_XMP) -> None:
         if end > len(raw):
             raise ValueError(f"{path} has a truncated PNG chunk")
         chunk = raw[pos:end]
-        is_old_xmp = chunk_type == b"iTXt" and raw[pos + 8 : pos + 8 + len(XMP_PNG_KEYWORD) + 1] == (
-            XMP_PNG_KEYWORD + b"\x00"
-        )
+        data = raw[pos + 8 : pos + 8 + length]
+        is_old_xmp = chunk_type == b"iTXt" and data.startswith(XMP_PNG_KEYWORD + b"\x00")
         if chunk_type == b"IDAT" and not inserted:
             out += itxt
             inserted = True
         if not is_old_xmp:
             out += chunk
         pos = end
+        # Bytes after IEND are no chunks; viewers ignore them, so they go.
+        if chunk_type == b"IEND":
+            break
     if not inserted:
         raise ValueError(f"{path} has no IDAT chunk")
 
@@ -420,8 +422,10 @@ def process_plot_image(
     if optimize:
         bytes_saved = optimize_png(output_path)
         result["bytes_saved"] = bytes_saved
-    # After pngquant, which drops ancillary chunks.
-    embed_png_xmp(output_path)
+    # After pngquant, which drops ancillary chunks. Other formats are left as
+    # before: the pipeline publishes PNG from here, WebP from the responsive step.
+    if Path(output_path).suffix.lower() == ".png":
+        embed_png_xmp(output_path)
 
     # Create thumbnail from the processed image
     if thumb_path:
@@ -429,7 +433,8 @@ def process_plot_image(
         # Also optimize thumbnail
         if optimize:
             optimize_png(thumb_path)
-        embed_png_xmp(thumb_path)
+        if Path(thumb_path).suffix.lower() == ".png":
+            embed_png_xmp(thumb_path)
         result["thumbnail"] = str(thumb_path)
         result["thumb_size"] = thumb_size
 

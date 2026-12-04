@@ -77,6 +77,31 @@ class TestRightsXmp:
         embed_png_xmp(sample_image)
         assert IMAGE_CREDIT_TEXT in _xmp_of(sample_image)
 
+    def test_embed_drops_bytes_after_iend(self, sample_image: Path) -> None:
+        sample_image.write_bytes(sample_image.read_bytes() + b"\x00\x00trailing")
+        embed_png_xmp(sample_image)
+        assert sample_image.read_bytes().endswith(b"IEND\xaeB`\x82")
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(sample_image)
+
+    def test_embed_keeps_other_itxt_chunks(self, tmp_path: Path) -> None:
+        from PIL.PngImagePlugin import PngInfo
+
+        path = tmp_path / "note.png"
+        info = PngInfo()
+        info.add_itxt("Comment", "kept")
+        Image.new("RGB", (40, 30)).save(path, pnginfo=info)
+        embed_png_xmp(path)
+        with Image.open(path) as img:
+            img.load()
+            assert img.info.get("Comment") == "kept"
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(path)
+
+    def test_process_to_non_png_output_does_not_raise(self, sample_image: Path, tmp_path: Path) -> None:
+        output, thumb = tmp_path / "plot.webp", tmp_path / "thumb.webp"
+        process_plot_image(sample_image, output, thumb, thumb_width=400, optimize=False)
+        assert output.exists()
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(thumb)
+
     def test_embed_refuses_non_png(self, tmp_path: Path) -> None:
         path = tmp_path / "not.png"
         path.write_bytes(b"GIF89a")
