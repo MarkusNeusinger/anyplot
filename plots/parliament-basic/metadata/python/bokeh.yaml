@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: parliament-basic
 created: '2026-01-09T08:19:57Z'
-updated: '2026-11-22T06:13:43Z'
+updated: '2026-12-04T08:53:24Z'
 generated_by: claude-sonnet
-workflow_run: 44991960574
+workflow_run: 47299534538
 issue: 2499
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,45 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parliamen
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/bokeh/plot-dark.html
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - 'Seat positions computed vectorised: per-arc seat counts by largest-remainder
-    rounding and one np.lexsort over angle and radius make every party one contiguous
-    left-to-right block'
-  - All 400 seats drawn as one ColumnDataSource-driven scatter glyph with a page-colored
-    outline
-  - Fully theme-adaptive chrome; seat colors identical in both renders
-  - Fictional party names and a computed majority threshold (201 of 400) that matches
-    the data
+  - Seats laid out by largest-remainder rounding over 10 concentric arcs and swept
+    by angle, so each party forms one contiguous wedge from left to right with the
+    stepped boundaries the spec expects
+  - Colors derived from IMPRINT_PALETTE in data order; page-colored outline rings
+    keep 400 seats crisp in both themes
+  - Majority threshold (201 of 400) is computed from the data, not typed
+  - Theme tokens thread through title, labels and background; both renders theme-correct
+    with no frame artifacts
   weaknesses:
-  - 'VQ-07 (dark): a thin grey frame outlines the plot area about 40 px inside the
-    canvas edge although outline_line_alpha is 0 → no frame, the plot area should
-    blend into the #1A1A17 page as in the light render. Likely cause: the Bokeh canvas/plot
-    border drawn by the dark HTML wrapper or the outline color default; set p.outline_line_color=None.'
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 25) is defined and never used while the COLOR
-    column repeats six of its hex values by hand → build the column as IMPRINT_PALETTE[:len(df)]
-    or remove the unused constant. Likely cause: the palette constant left over from
-    the template.'
   - 'Suggestion: bring the legend row closer to the chamber and narrow its slots to
     the chamber width to close the empty band below the threshold label.'
   - 'Suggestion: bokeh''s native Legend with legend_label on per-party glyphs could
     replace the hand-built scatter+text legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: centred bold title 'parliament-basic · python · bokeh · anyplot.ai' in dark ink; bold 'Majority threshold: 201 of 400 seats' below the chamber; legend row of six dots with 'Party / N seats' labels in INK_SOFT. No axes or grid. All text readable.
-      Data: 400 seats in 10 concentric semicircular arcs, contiguous blocks left to right: Harbor Union green #009E73 (42), Ember League purple (52), Quarry Alliance blue (85), Meadow Circle ochre (58), Cinder Forum red (67), Willow Bloc cyan (96); stepped block boundaries.
+      Background: warm off-white #FAF8F1 across the full canvas, no frame.
+      Chrome: bold dark title 'parliament-basic · python · bokeh · anyplot.ai' centered at top; bold dark 'Majority threshold: 201 of 400 seats' under the chamber; legend row of six dots with two-line labels (party / N seats) in soft dark ink. No axes or grid. All readable.
+      Data: 400 equal dots in 10 concentric semicircular arcs; six wedges left to right in green #009E73, purple, blue, ochre, red, cyan; each dot ringed in the page color.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title and threshold label in light ink, legend labels in light INK_SOFT; all readable, no dark-on-dark. A thin grey frame outlines the plot area about 40 px inside the canvas edge (not present in light).
-      Data: seat colors identical to the light render; green #009E73 reads well.
+      Background: warm near-black #1A1A17, no frame.
+      Chrome: title and threshold label in light ink, legend labels in light soft grey; no dark-on-dark text.
+      Data: identical categorical colors and layout to the light render; all six hues stand out from the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,50 +50,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, legend 24pt, threshold label 26pt bold; all text readable
+        comment: Title 50pt, legend 24pt, threshold label 26pt bold; all readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with seats or other text; the threshold label sits
-          in the empty chamber well
+        comment: No text collides with seats or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 400 seats at size 36 with a page-colored outline read as individual
-          dots; legend dots match the seat marks
+        comment: 400 seats at size 36 with page-colored outline rings, clearly visible;
+          legend swatches match the seat marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-6 on both surfaces; color is not the only cue
-          since every party also has a labelled legend slot
+        comment: Six Imprint hues distinguishable from neighbors and the page in both
+          themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, chamber centred, legend row below, nothing clipped
+        comment: 3200x1800 canvas, chamber centered and sized well, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes for a layout chart; title carries the chart identity'
+        comment: 'N/A: seat positions are layout, no axes; title in the mandated format'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint positions 1-6 in canonical order, backgrounds correct; the
-          dark render shows a stray grey frame around the plot area (defect line)
+        passed: true
+        comment: 'Imprint positions 1-6 in data order, first #009E73; backgrounds
+          #FAF8F1 / #1A1A17, both renders theme-correct'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -109,22 +100,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: tokens, palette, explicit sizes; nothing beyond
-          it'
+        comment: Clean, centered hierarchy at the style-guide baseline; nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Clean, but the legend is spread across the full canvas width with
-          a large empty band above it; nothing beyond the baseline
+        comment: Page-colored outline rings separate the seats crisply; otherwise
+          baseline spacing
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the bold threshold label is the Notes' optional feature,
-          not a chosen hierarchy
+        comment: Data displayed with the allowed threshold label; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -134,22 +125,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct semicircular parliament seat chart, single chamber, no extra
-          layers
+        comment: Correct semicircular parliament chart, single chamber, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Arcs left to right, one dot per seat, legend with names and seat
-          counts; C1, C2, C3 all shown
+          counts; C1, C2, C3 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seat counts per party match the data (400 total); blocks contiguous
-          in data order
+        comment: Seat counts per party match the data (400 total); each party one
+          contiguous wedge in data order
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,24 +156,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six parties of very different size (42-96) show the block structure
-          and the stepped boundaries
+        comment: Six parties of different size (42-96) show the block structure and
+          stepped boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional names built from a neutral noun plus group word (Harbor
-          Union, Willow Bloc); no real party or country
+        comment: Fictional names from a neutral noun plus group word (Harbor Union,
+          Willow Bloc); no real party or country
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: seat totals sum to 400 and majority = 400//2+1 = 201 is
-          computed, matching the label'
+        comment: 'Checked: seats sum to 400 and majority = 400//2+1 = 201 is computed,
+          matching the label'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -206,18 +196,16 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: IMPRINT_PALETTE is defined but never used; the color column repeats
-          its hex values by hand (defect line)
+        passed: true
+        comment: Color column derived from IMPRINT_PALETTE; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the CDP-pinned viewport;
-          current API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
       score: 4
       max: 10
@@ -227,7 +215,7 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: ColumnDataSource with column-named glyph args; default, the legend
+        comment: ColumnDataSource with column-named glyph args (default); the legend
           is hand-built from scatter+text rather than bokeh's Legend
       - id: LM-02
         name: Distinctive Features
@@ -237,19 +225,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-22T06:09:54Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-04T08:50:36Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - custom-legend
-  - annotations
-  - html-export
   patterns:
   - data-generation
-  - columndatasource
   - iteration-over-groups
+  - columndatasource
   dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting
