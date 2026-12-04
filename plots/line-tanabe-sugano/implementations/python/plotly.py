@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-Library: plotly 7.1.0 | Python 3.13.15
-Quality: 84/100 | Created: 2026-10-01
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -16,8 +16,10 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
-SPIN_ALLOWED = "#009E73"  # Imprint palette position 1 — spin-allowed (triplet) terms
-SPIN_FORBIDDEN = "#C475FD"  # Imprint palette position 2 — spin-forbidden (singlet) terms
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SPIN_ALLOWED = IMPRINT_PALETTE[0]  # spin-allowed (triplet) terms
+SPIN_FORBIDDEN = IMPRINT_PALETTE[1]  # spin-forbidden (singlet) terms
+Y_MIN, Y_MAX = -2, 80  # E/B axis range
 
 # Data — d² (V³⁺) in an octahedral field at C/B = 4.5.
 # Diagonal elements of the Tanabe-Sugano matrices are in units of B relative to the
@@ -47,6 +49,8 @@ terms = [
     ("<sup>1</sup>E<sub>g</sub>(D)", e_1eg[:, 0], False, 2.1),
     ("<sup>1</sup>A<sub>1g</sub>(G)", e_1a1[:, 0], False, -0.5),
     ("<sup>1</sup>T<sub>2g</sub>(G)", e_1t2[:, 1], False, 0.0),
+    ("<sup>1</sup>E<sub>g</sub>(G)", e_1eg[:, 1], False, 0.0),
+    ("<sup>1</sup>A<sub>1g</sub>(S)", e_1a1[:, 1], False, 0.0),
     ("<sup>1</sup>T<sub>1g</sub>(G)", 2 * dq + 12 + 2 * c_over_b, False, 0.0),
 ]
 
@@ -64,14 +68,18 @@ for label, energy, spin_allowed, label_nudge in terms:
                 color=SPIN_ALLOWED if spin_allowed else SPIN_FORBIDDEN,
                 width=3.0 if spin_allowed else 1.8,
                 dash="solid" if spin_allowed else "dash",
+                simplify=False,
             ),
         )
     )
+    # A curve that leaves the E/B range is labelled where it crosses the top edge
+    leaves_top = energy_over_b[-1] > Y_MAX
     fig.add_annotation(
-        x=1.015,
-        xref="paper",
-        xanchor="left",
-        y=energy_over_b[-1] + label_nudge,
+        x=delta_over_b[np.argmax(energy_over_b > Y_MAX)] if leaves_top else 1.015,
+        xref="x" if leaves_top else "paper",
+        xanchor="center" if leaves_top else "left",
+        y=Y_MAX if leaves_top else energy_over_b[-1] + label_nudge,
+        yanchor="bottom" if leaves_top else "middle",
         yref="y",
         text=label,
         showarrow=False,
@@ -80,14 +88,16 @@ for label, energy, spin_allowed, label_nudge in terms:
 
 # Style
 fig.add_annotation(
-    x=1.0,
-    y=78,
-    xanchor="left",
+    x=0.99,
+    xref="paper",
+    y=12,
+    xanchor="right",
     yanchor="top",
-    align="left",
+    align="right",
     text=(
         "d<sup>2</sup> (V<sup>3+</sup>) in an octahedral field, C/B = 4.5<br>"
-        "solid: spin-allowed (triplet) · dashed: spin-forbidden (singlet)"
+        "solid: spin-allowed (triplet)<br>"
+        "dashed: spin-forbidden (singlet)"
     ),
     showarrow=False,
     font=dict(size=13, color=INK_SOFT),
@@ -116,7 +126,7 @@ fig.update_layout(
     yaxis=dict(
         title=dict(text="E/B  (reduced term energy)", font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
-        range=[-2, 80],
+        range=[Y_MIN, Y_MAX],
         tick0=0,
         dtick=10,
         ticks="",
