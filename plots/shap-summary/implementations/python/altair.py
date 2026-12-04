@@ -1,7 +1,7 @@
 """ anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
@@ -18,9 +18,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint diverging scale for feature values: low = blue, midpoint = page color, high = red
 IMPRINT_DIV = ["#4467A3", PAGE_BG, "#AE3030"]
@@ -66,15 +63,15 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 F, S, V = (c.translate(ESCAPE) for c in (FEATURE, SHAP_VALUE, FEATURE_VALUE))
+J = "jitter"  # seeded vertical position inside a row, layout only
+df[J] = np.random.rand(len(df))
 
-# Most important feature (largest mean |SHAP|) first; its rank drives the dot opacity
+# Most important feature (largest mean |SHAP|) first
 order = df.groupby(FEATURE)[SHAP_VALUE].apply(lambda s: s.abs().mean()).sort_values(ascending=False).index.tolist()
-df["Importance rank"] = df[FEATURE].map({name: len(order) - rank for rank, name in enumerate(order)})
-df["Abs SHAP"] = df[SHAP_VALUE].abs()
 
 scatter = (
     alt.Chart(df)
-    .mark_circle(stroke=INK_SOFT, strokeWidth=0.4)
+    .mark_circle(size=14, opacity=0.75, stroke=INK_SOFT, strokeWidth=0.4)
     .encode(
         x=alt.X(S, type="quantitative", title=SHAP_VALUE, axis=alt.Axis(grid=True)),
         y=alt.Y(F, type="nominal", title=None, sort=order, axis=alt.Axis(ticks=False)),
@@ -82,19 +79,16 @@ scatter = (
             V,
             type="quantitative",
             title=FEATURE_VALUE,
-            scale=alt.Scale(range=IMPRINT_DIV, domain=[0, 1], domainMid=0.5),
+            scale=alt.Scale(range=IMPRINT_DIV, domain=[0, 1], domainMid=0.5, interpolate="rgb"),
             legend=alt.Legend(orient="right", gradientLength=160, gradientThickness=14),
         ),
-        opacity=alt.Opacity("Importance rank:Q", scale=alt.Scale(range=[0.55, 0.9]), legend=None),
-        size=alt.Size("Abs SHAP:Q", scale=alt.Scale(range=[6, 40]), legend=None),
-        yOffset=alt.YOffset("jitter:Q", scale=alt.Scale(domain=[-1, 1], range=[-12, 12])),
+        yOffset=alt.YOffset(J, type="quantitative", scale=alt.Scale(domain=[0, 1]), title=None),
         tooltip=[
             alt.Tooltip(F, title=FEATURE),
             alt.Tooltip(S, type="quantitative", title=SHAP_VALUE),
             alt.Tooltip(V, type="quantitative", title=FEATURE_VALUE),
         ],
     )
-    .transform_calculate(jitter="random() * 2 - 1")
 )
 
 zero_line = (
@@ -106,8 +100,10 @@ zero_line = (
 chart = (
     (zero_line + scatter)
     .properties(
-        width=540,
-        height=360,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title("shap-summary · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
     )
