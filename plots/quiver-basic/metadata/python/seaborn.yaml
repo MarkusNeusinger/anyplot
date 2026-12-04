@@ -2,53 +2,54 @@ library: seaborn
 language: python
 specification_id: quiver-basic
 created: '2025-12-23T18:40:44Z'
-updated: '2026-07-24T18:23:26Z'
+updated: '2026-12-04T18:36:12Z'
 generated_by: claude-sonnet
-workflow_run: 30115180124
+workflow_run: 47398116108
 issue: 1014
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 84
 review:
   strengths:
-  - Shafts drawn by sns.lineplot with units=, estimator=None and a continuous hue_norm,
-    one hue-mapped line per arrow
-  - One shared length scale (longest arrow 0.85 of the grid spacing) keeps lengths
-    proportional to speed without collisions
-  - Neutral, plausible ocean-eddy scenario with units on both axes and the colorbar
+  - 'Shafts drawn by sns.lineplot from a tidy tail/tip table with units=''arrow'',
+    estimator=None and a continuous hue_norm: one hue-mapped line per arrow, so seaborn
+    maps the speed to color itself'
+  - One shared length scale (longest arrow 0.85 of the grid spacing, derived from
+    df) keeps arrow length proportional to speed with no collisions between neighbours
+  - 'imprint_seq built from the theme''s SEQ_MARKS stops: green to deep violet on
+    the light page, olive to pale blue on the dark page, so fast currents stand out
+    in both themes'
+  - Filled arrowheads with a head-length floor give every arrow, including the slow
+    inner rings, a readable direction; the counter-clockwise eddy reads across the
+    whole field
+  - Neutral, plausible ocean-eddy scenario with units on both axes and on the named
+    color bar; axis limits derived from the data with one grid spacing of padding
   weaknesses:
-  - 'VQ-03 (both): arrowheads are about as wide as the shaft''s round cap, so most
-    arrows show only a faint notch and the inner rings none → a head clearly wider
-    than the shaft on every arrow. Likely cause: min_head_length = 0.35 * head_ratio
-    * max_seg_length is too small.'
-  - 'VQ-07 (both): the magnitude ramp is a two-stop #009E73 to #4467A3 gradient, identical
-    in both themes, not imprint_seq with the theme''s marks stops → SEQ_MARKS stops
-    per theme. Likely cause: LinearSegmentedColormap.from_list with two fixed colors.'
-  - 'SC-02 (both): C1 missed: for the inner half of the eddy the heads do not make
-    the direction readable, so the rotation sense is ambiguous there → a readable
-    head on every arrow. Likely cause: the head-length floor tied to a small fraction
-    of the longest arrow.'
   - 'Suggestion: a key arrow giving the length scale (allowed by the spec) would let
-    a reader read speeds off arrow length.'
+    a reader read speeds off arrow length as well as off the color bar.'
+  - 'Suggestion: in the inner two rings the head floor (MIN_HEAD_SHARE * spacing)
+    is longer than the arrow itself, so those arrows are equal-size triangles whose
+    base sits slightly behind the grid point; capping the head at the arrow''s length
+    near the center would keep the tail anchored exactly on the grid point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: mandated title, axis titles "Distance East (km)" / "Distance North (km)", ticks, subtle grid and colorbar "Current Speed (m/s)" all in readable dark/soft ink.
-      Data: 20x20 tail-anchored arrows forming a counter-clockwise eddy, colored from #009E73 to #4467A3 by speed. Heads are tiny notches barely wider than the 1.6-width shaft on most arrows; the inner rings are headless stubs and dots.
+      Chrome: title "quiver-basic · python · seaborn · anyplot.ai" in dark ink, axis titles "Distance East (km)" / "Distance North (km)", soft-ink ticks from -30 to 30, subtle grid, left/bottom spines only, color bar "Current Speed (m/s)" 0.00-2.00 on the right; all readable.
+      Data: 20x20 tail-anchored arrows forming a counter-clockwise eddy; length grows with distance from the center; colored by speed from brand green #009E73 (center) through deep blue #024582 to dark violet #351E45 (corners). Every arrow has a filled head clearly wider than the shaft; the inner rings are small triangles that still show the rotation sense.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, ticks and colorbar text in light ink, all readable; no dark-on-dark.
-      Data: identical colors to the light render (same two-stop green-to-blue gradient), so the high-speed #4467A3 arrows have modest contrast on the dark page; same faint-head issue.
+      Chrome: title, axis titles, tick labels and color-bar label in light ink, grid subtle, spines light grey; no dark-on-dark text.
+      Data: same arrow geometry; the continuous ramp uses the dark marks stops, olive #6F7E20 at the calm center through brand green #009E73 to pale blue #CDD9FF at the fastest corners, so high speeds stand out bright on the dark page. Heads readable on every arrow.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,45 +57,45 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at explicit sizes
+        comment: Explicit sizes (12/10/8 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions; arrows stay inside their grid cells
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Arrowheads are barely wider than the shaft on most arrows and absent
-          on the inner rings (defect line)
+        comment: Shafts at 1.6 lw with filled heads clearly wider than the shaft on
+          every arrow, both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp, no red-green signal
+        comment: Lightness-monotone ramp, no red-green signal; length doubles the
+          speed encoding
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, field fills the axes, nothing cut off
+        comment: Square canvas, equal aspect, field fills the axes, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units
+        comment: Descriptive labels with units (km, m/s)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Two-stop #009E73 to #4467A3 ramp, not the theme''s SEQ_MARKS stops;
-          identical in dark (defect line)'
+        comment: imprint_seq with the theme's SEQ_MARKS stops; theme-correct backgrounds
     design_excellence:
       score: 9
       max: 20
@@ -110,8 +111,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Axis limits padded about one grid spacing beyond the field so edge
-          arrows have room
+        comment: Axis limits padded one grid spacing beyond the field so edge arrows
+          have room; heads colored like their shafts with no outline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -119,7 +120,7 @@ review:
         passed: false
         comment: No hierarchy beyond the Notes' magnitude coloring
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -127,26 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Quiver plot
+        comment: Quiver plot, single field, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: 'C1 missed: heads do not make the direction readable for much of
-          the field (defect line); C2-C4, C6 met'
+        comment: Uniform grid, shared length scale, magnitude color with named color
+          bar; C1-C4 and C6 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arrows at their grid points
+        comment: Arrows tail-anchored at their grid points; limits derived from the
+          data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; named colorbar
+        comment: Mandated title; color bar names the quantity
     data_quality:
       score: 15
       max: 15
@@ -156,7 +158,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rotation, magnitude gradient and calm center shown
+        comment: Rotation, magnitude gradient and calm center all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -168,7 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Peak ~2.1 m/s, plausible
+        comment: No Check values in the spec; peak 0.05*30*sqrt(2) = 2.12 m/s read
+          off the color bar, plausible for a strong eddy
     code_quality:
       score: 10
       max: 10
@@ -178,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Imports, constants, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,13 +199,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for seaborn's missing quiver primitive
+        comment: Head-polygon loop is the needed geometry; seaborn has no arrow primitive
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, no bbox_inches
+        comment: plot-{THEME}.png, current API
     library_mastery:
       score: 5
       max: 10
@@ -212,8 +215,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.lineplot with units=, estimator=None and a continuous hue_norm
-          draws one hue-mapped shaft per arrow
+        comment: Long-form tidy table drawn by sns.lineplot with units=, estimator=None,
+          sort=False and a continuous hue_norm + colormap palette
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -222,13 +225,8 @@ review:
         comment: Nothing beyond the lineplot idiom
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16593
-    code: criterion_below
-    note: '#16593 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Unused IMPRINT_PALETTE constant (defect line).
-      Do not score lower than the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T18:32:50Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -236,9 +234,9 @@ impl_tags:
   - patches
   patterns:
   - data-generation
-  - matrix-construction
   - explicit-figure
   dataprep: []
   styling:
   - custom-colormap
   - grid-styling
+  - publication-ready
