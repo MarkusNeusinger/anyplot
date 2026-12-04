@@ -2,51 +2,43 @@ library: plotnine
 language: python
 specification_id: density-basic
 created: '2025-12-23T10:00:30Z'
-updated: '2026-05-30T03:31:47Z'
+updated: '2026-12-04T14:19:11Z'
 generated_by: claude-sonnet
-workflow_run: 26673022366
+workflow_run: 47351658028
 issue: 912
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 83
 review:
   strengths:
-  - Layers geom_area and geom_line on the same stat='density' with after_stat('density')
-  - Fill at alpha 0.3 keeps the gridlines and rug visible, with a distinct outline
-    in both themes
-  - Bimodal exam-score sample shows the KDE's ability to reveal shape; tails end at
-    the data range
-  - Theme tokens thread through all chrome; both renders readable
+  - Layers geom_area and geom_line on the same stat='density' via after_stat('density'),
+    so the fill and the outline come from one KDE
+  - Pads the x scale limits so stat='density' is evaluated past the data and both
+    tails fall back to about zero (C1)
+  - 'Single green #009E73 curve with an alpha 0.3 fill keeps the gridlines and the
+    geom_rug visible, with a distinct outline in both themes (C4)'
+  - Bimodal exam-score sample (main group plus high achievers) shows the KDE revealing
+    a shoulder and second mode (C2)
+  - 'Clean basic variant: one curve, fill and rug, no reference lines or callouts
+    (C5); theme tokens thread through all chrome'
   weaknesses:
-  - 'SC-01 (both): dashed reference lines at 72 and 88 with ''Main Group (μ ≈ 72)''
-    and ''High Achievers (μ ≈ 88)'' callouts are layers the basic variant excludes
-    (C5) → remove both lines and both callouts. Likely cause: geom_vline and annotate(''text'')
-    calls.'
-  - 'SC-02 (both): the curve stops abruptly at the data limits, at about 0.003 density
-    at 100 and 0.001 at 46, instead of falling back toward zero (C1) → let the density
-    run a little past the data so both ends approach zero. Likely cause: stat=''density''
-    evaluated only over the data range (no expanded x limits).'
-  - 'CQ-04 (code): sys.path manipulation with noqa comments, a title-size formula
-    that always yields 12 for this title, an unused ELEVATED_BG token and a legend_text
-    setting with no legend add about 15 lines without effect → delete them. Likely
-    cause: boilerplate carried over from a template.'
-  - 'Suggestion: the callout text could be larger, though removing the callouts (the
-    defect above) makes this moot.'
+  - 'Suggestion: plotnine''s default x breaks (50, 70, 90) are coarse for a score
+    axis; breaks every 10 points would make values easier to read off.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: mandated title centered in dark ink; axis titles 'Test Score (points)' and 'Probability Density'; tick labels 45-95 by 10 and 0.00-0.04; subtle y grid; L-shaped axis line. All readable.
-      Data: #009E73 density curve with translucent fill and a grey rug; the curve starts at about 0.001 at 46 and stops abruptly at about 0.003 at 100. Two dashed grey vertical reference lines at 72 and 88 with tiny callouts 'Main Group (μ ≈ 72)' and 'High Achievers (μ ≈ 88)'; the 88 line runs through its callout.
+      Chrome: mandated title 'density-basic · python · plotnine · anyplot.ai' centered in dark ink; axis titles 'Test Score (points)' and 'Probability Density'; x ticks 50/70/90, y ticks 0.00-0.03; subtle horizontal grid; L-shaped axis line. All readable.
+      Data: #009E73 density curve (thick outline) with translucent green fill; bimodal shape with a peak near 72 and a shoulder/second mode near 87; tails fall to about zero at ~40 and ~105; grey rug along the baseline visible through the fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks; subtle grid; no dark-on-dark text.
-      Data: same #009E73 curve and fill as the light render, light-grey rug, light dashed reference lines and light callout text.
+      Chrome: light title, axis titles and tick labels; subtle grid; light axis line; no dark-on-dark text.
+      Data: identical #009E73 curve and fill (fill reads as dark green over the dark page), light-grey rug visible through it.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,15 +50,13 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All set text readable in both themes; the callout labels are tiny
-          but are themselves an excluded layer (SC-01)
+        comment: Explicit sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The dashed line crossing the 'High Achievers' callout is a collision
-          with an excluded layer; covered by SC-01
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,7 +74,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the canvas; nothing cut off
+        comment: Drawing fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,46 +101,44 @@ review:
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Its focal points are the excluded reference lines and callouts, which
-          earn no credit
+        passed: true
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: 'Two dashed reference lines at 72 and 88 with mean callouts: additions
-          the basic variant excludes (C5, defect line)'
+        comment: Single KDE curve with the fill and rug the Notes allow; no excluded
+          layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C1 missed: the curve stops abruptly at the data limits, at about
-          0.001 on the left and 0.003 at 100, instead of falling back toward zero
-          (defect line)'
+        comment: 'C1-C5 all shown: smooth curve from zero, tails fall to zero, fill
+          transparent, rug visible'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x-axis fitted to the data, y starts at zero
+        comment: y from zero, x fitted to padded data range, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; single series, no legend needed
+        comment: Exact mandated title; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -160,7 +148,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bimodal sample shows KDE's ability to reveal shape
+        comment: Bimodal sample shows shape, skew and second mode
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -172,9 +160,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores clipped to 0-100, plausible means and spreads
+        comment: Scores clipped to 0-100, plausible means and spreads; no Check values
+          in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -182,7 +171,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports, data, plot, save
+        comment: Imports, data, plot, save top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,15 +183,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imports used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: sys.path manipulation with noqa comments, a title-size formula that
-          always yields 12, an unused ELEVATED_BG token and a legend_text setting
-          with no legend add lines without effect (defect line)
+        comment: No dead code; native stat='density'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -210,40 +197,34 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Standard stat='density' with after_stat, geom_rug, coord_cartesian
+        comment: stat='density' with after_stat, geom_rug, and scale limits used to
+          extend the KDE evaluation grid (idiom beyond the mandate)
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-46a4077b7e
-  last_kept:
-    pr: 15011
-    code: regression
-    note: '#15011 was kept because the review found it worse than the live version
-      here: The tails no longer end near the data range: the x-axis is padded by 25
-      % of the span and the curve trails as flat lines to about 34 and 116 for scores
-      between 46 and 100 (C3), where the predecessor''s. Keep these as the live version
-      has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-04T14:16:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
   patterns:
   - data-generation
   dataprep:
   - kde
   styling:
   - alpha-blending
+  - minimal-chrome
