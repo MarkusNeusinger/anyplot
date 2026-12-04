@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -66,9 +66,9 @@ DEPTH_SIZES = {"no circle": 55, "1 circle": 75, "2 circles": 110, "3 circles": 1
 DEPTH_PALETTE = {label: to_hex(imprint_seq(step / (len(DEPTH_LABELS) - 1))) for step, label in enumerate(DEPTH_LABELS)}
 
 # Columns: set these to your table's column names
-LABEL = "Item"  # role: label
-ZONE = "Zone"  # role: zone
-CIRCLE = "Circle"  # role: name
+LABEL = "Item"  # role: item
+ZONE = "Zone"  # role: extra
+CIRCLE = "Circle"  # role: circle_a
 X = "x"  # role: extra
 Y = "y"  # role: extra
 DEPTH = "Overlap depth"  # role: extra
