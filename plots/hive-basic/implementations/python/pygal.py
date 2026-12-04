@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-04
@@ -96,7 +96,7 @@ center = 5.0
 inner_radius = 1.2
 outer_radius = 4.0
 
-# Position along each axis follows degree, counted from the edges: highest degree nearest the center
+# Position along each axis follows the degree rank (counted from the edges): highest degree nearest the center
 degree = pd.concat([df[SOURCE], df[TARGET]]).value_counts()
 nodes[DEGREE] = nodes[MODULE].map(degree)
 ranked = nodes.sort_values(DEGREE, ascending=False, kind="stable")
@@ -135,7 +135,7 @@ chart = pygal.XY(
     height=2400,
     style=custom_style,
     title="hive-basic · python · pygal · anyplot.ai",
-    x_title=f"Distance from center = {DEGREE.lower()}, highest nearest",
+    x_title=f"Distance from center = {DEGREE.lower()} rank, highest nearest",
     show_legend=True,
     legend_at_bottom=True,
     show_x_guides=False,
@@ -194,19 +194,20 @@ for group in groups:
     members = nodes.loc[nodes[GROUP] == group, MODULE]
     chart.add(group, [positions[name] for name in members], stroke=False)
 
-# Node names (first four letters) beside each axis, clear of the axis line
-label_offset = 0.32
+# Node names (first four letters) beside each node, on the outer side of its axis, away from the edges
+label_offset = 0.55  # horizontal distance from the node to the label center, right side
+label_offset_left = 0.85  # wider on the left: the centered text must clear the node
+label_drop = 0.18  # pygal prints a label below its point; raise the point by this much
 for group in groups:
-    angle = angle_of[group]
-    side = 1 if math.cos(angle) < 0.1 else -1  # labels go on the outer side of each axis
+    side = -1 if math.cos(angle_of[group]) < -0.1 else 1
     members = nodes.loc[nodes[GROUP] == group, MODULE]
     chart.add(
         None,
         [
             {
                 "value": (
-                    positions[name][0] - side * label_offset * math.sin(angle),
-                    positions[name][1] + side * label_offset * math.cos(angle),
+                    positions[name][0] + (label_offset if side > 0 else -label_offset_left),
+                    positions[name][1] + label_drop,
                 ),
                 "label": name[:4].upper(),
                 "color": "transparent",
