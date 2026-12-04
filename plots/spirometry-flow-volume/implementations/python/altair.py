@@ -1,24 +1,15 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
-Library: altair 6.2.1 | Python 3.13.13
-Quality: 86/100 | Updated: 2026-06-17
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 91/100 | Updated: 2026-12-04
 """
 
 import os
-import sys
 
-
-# Remove script directory from sys.path to avoid importing local altair.py
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-if _script_dir in sys.path:
-    sys.path.remove(_script_dir)
-# Also strip the '' / '.' empty-string entry added when running from this dir
-sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != _script_dir]
-
-import altair as alt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from PIL import Image  # noqa: E402
+import altair as alt
+import numpy as np
+import pandas as pd
+from PIL import Image
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -35,93 +26,119 @@ PREDICTED = INK_MUTED  # predicted normal overlay — theme-adaptive muted
 PEF_RED = "#AE3030"  # Imprint matte red — focal Peak Expiratory Flow marker
 FEV1_BLUE = "#4467A3"  # Imprint blue — FEV1 reference
 
-# Data
+# Constants
+FEV1_FVC_RATIO = 0.67  # share of the forced vital capacity exhaled in the first second (no time axis in the loop)
+FLOW_TITLE = "Flow (L/s)"
+
+# Columns: set these to your table's column names
+VOLUME = "Volume (L)"  # role: volume
+FLOW_EXPIRATORY = "Expiratory flow (L/s)"  # role: flow_expiratory
+FLOW_INSPIRATORY = "Inspiratory flow (L/s)"  # role: flow_inspiratory
+VOLUME_PREDICTED = "Predicted volume (L)"  # role: volume_predicted
+FLOW_PREDICTED_EXPIRATORY = "Predicted expiratory flow (L/s)"  # role: flow_predicted_expiratory
+FLOW_PREDICTED_INSPIRATORY = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_inspiratory
+
+# Data: replace this block with your own table, for example df = pd.read_csv("spirometry.csv")
+# One row per volume step, each limb as a function of volume (ascending).
 np.random.seed(42)
-
-fvc_measured = 4.8
-fev1_measured = 3.2
-pef_measured = 9.5
-fvc_predicted = 5.2
-pef_predicted = 10.5
 n_points = 150
+rise_share = 0.12  # share of the expiratory limb spent rising to the peak
 
-# Measured expiratory limb: sharp rise to PEF then linear decline
-vol_exp = np.linspace(0, fvc_measured, n_points)
-pef_idx = int(n_points * 0.12)
-flow_rise = np.linspace(0, pef_measured, pef_idx + 1)
-vol_remaining = vol_exp[pef_idx:] - vol_exp[pef_idx]
-vol_range = fvc_measured - vol_exp[pef_idx]
-flow_decline = pef_measured * (1 - (vol_remaining / vol_range) ** 0.85)
-flow_exp = np.concatenate([flow_rise, flow_decline[1:]])
-flow_exp += np.random.normal(0, 0.015, len(flow_exp))  # subtle physiological noise
+
+def expiratory_limb(fvc, pef):
+    """Sharp rise to PEF, then a roughly linear decline to zero flow at FVC."""
+    vol = np.linspace(0, fvc, n_points)
+    peak_idx = int(n_points * rise_share)
+    rise = np.linspace(0, pef, peak_idx + 1)
+    remaining = vol[peak_idx:] - vol[peak_idx]
+    decline = pef * (1 - (remaining / (fvc - vol[peak_idx])) ** 0.85)
+    return vol, np.concatenate([rise, decline[1:]])
+
+
+vol_measured, flow_exp = expiratory_limb(4.8, 9.5)
+flow_exp = flow_exp + np.random.normal(0, 0.015, n_points)  # subtle physiological noise
 flow_exp = np.clip(flow_exp, 0, None)
-flow_exp[0] = 0
-flow_exp[-1] = 0
+flow_exp[[0, -1]] = 0
 
-# Measured inspiratory limb: symmetric U-shape below the zero-flow line
-vol_insp = np.linspace(fvc_measured, 0, n_points)
-t_insp = np.linspace(0, np.pi, n_points)
-flow_insp = -5.5 * np.sin(t_insp)
-flow_insp += np.random.normal(0, 0.015, len(flow_insp))
-flow_insp[0] = 0
-flow_insp[-1] = 0
+vol_predicted, flow_pred_exp = expiratory_limb(5.2, 10.5)
 
-# Predicted expiratory limb
-vol_pred_exp = np.linspace(0, fvc_predicted, n_points)
-pred_pef_idx = int(n_points * 0.12)
-pred_flow_rise = np.linspace(0, pef_predicted, pred_pef_idx + 1)
-pred_vol_remaining = vol_pred_exp[pred_pef_idx:] - vol_pred_exp[pred_pef_idx]
-pred_vol_range = fvc_predicted - vol_pred_exp[pred_pef_idx]
-pred_flow_decline = pef_predicted * (1 - (pred_vol_remaining / pred_vol_range) ** 0.85)
-flow_pred_exp = np.concatenate([pred_flow_rise, pred_flow_decline[1:]])
-flow_pred_exp = np.clip(flow_pred_exp, 0, None)
-flow_pred_exp[0] = 0
-flow_pred_exp[-1] = 0
+# Inspiratory limbs: symmetric U-shapes below the zero-flow line
+flow_insp = -5.5 * np.sin(np.linspace(0, np.pi, n_points)) + np.random.normal(0, 0.015, n_points)
+flow_insp[[0, -1]] = 0
+flow_pred_insp = -6.2 * np.sin(np.linspace(0, np.pi, n_points))
+flow_pred_insp[[0, -1]] = 0
 
-# Predicted inspiratory limb
-vol_pred_insp = np.linspace(fvc_predicted, 0, n_points)
-t_pred_insp = np.linspace(0, np.pi, n_points)
-flow_pred_insp = -6.2 * np.sin(t_pred_insp)
-flow_pred_insp[0] = 0
-flow_pred_insp[-1] = 0
-
-# Combine into dataframes
-df_measured = pd.concat(
-    [pd.DataFrame({"volume": vol_exp, "flow": flow_exp}), pd.DataFrame({"volume": vol_insp, "flow": flow_insp})],
-    ignore_index=True,
-)
-df_measured["curve"] = "Measured"
-df_measured["order"] = range(len(df_measured))
-
-df_predicted = pd.concat(
-    [
-        pd.DataFrame({"volume": vol_pred_exp, "flow": flow_pred_exp}),
-        pd.DataFrame({"volume": vol_pred_insp, "flow": flow_pred_insp}),
-    ],
-    ignore_index=True,
-)
-df_predicted["curve"] = "Predicted"
-df_predicted["order"] = range(len(df_predicted))
-
-df_all = pd.concat([df_measured, df_predicted], ignore_index=True)
-
-# PEF annotation point
-pef_vol = vol_exp[np.argmax(flow_exp)]
-pef_flow = float(flow_exp.max())
-df_pef = pd.DataFrame({"volume": [pef_vol], "flow": [pef_flow], "label": [f"PEF = {pef_flow:.1f} L/s"]})
-
-# Clinical values annotation
-df_clinical = pd.DataFrame(
+df = pd.DataFrame(
     {
-        "volume": [4.0],
-        "flow": [9.0],
-        "label": [f"FVC = {fvc_measured:.1f} L\nFEV₁ = {fev1_measured:.1f} L\nPEF = {pef_flow:.1f} L/s"],
+        VOLUME: vol_measured,
+        FLOW_EXPIRATORY: flow_exp,
+        FLOW_INSPIRATORY: flow_insp,
+        VOLUME_PREDICTED: vol_predicted,
+        FLOW_PREDICTED_EXPIRATORY: flow_pred_exp,
+        FLOW_PREDICTED_INSPIRATORY: flow_pred_insp,
     }
 )
 
-# FEV1 marker: vertical reference at the 1-second volume
-df_fev1_line = pd.DataFrame({"volume": [fev1_measured, fev1_measured], "flow": [-1.5, 7.8]})
-df_fev1_label = pd.DataFrame({"volume": [fev1_measured], "flow": [8.4], "label": ["FEV₁"]})
+# Plot
+# Closed loops: the expiratory limb out to FVC, then the inspiratory limb back to zero volume
+loops = []
+for curve, vol_col, exp_col, insp_col in [
+    ("Measured", VOLUME, FLOW_EXPIRATORY, FLOW_INSPIRATORY),
+    ("Predicted", VOLUME_PREDICTED, FLOW_PREDICTED_EXPIRATORY, FLOW_PREDICTED_INSPIRATORY),
+]:
+    loops.append(
+        pd.DataFrame(
+            {
+                "volume": np.concatenate([df[vol_col], df[vol_col][::-1]]),
+                "flow": np.concatenate([df[exp_col], df[insp_col][::-1]]),
+                "curve": curve,
+            }
+        )
+    )
+df_all = pd.concat(loops, ignore_index=True)
+df_all["order"] = df_all.groupby("curve").cumcount()
+df_measured = df_all[df_all["curve"] == "Measured"]
+
+# Clinical values: FVC is the loop's width, PEF its peak, FEV1 a share of FVC
+fvc = df[VOLUME].max()
+fev1 = fvc * FEV1_FVC_RATIO
+pef_idx = df[FLOW_EXPIRATORY].idxmax()
+pef_vol = df.loc[pef_idx, VOLUME]
+pef_flow = df.loc[pef_idx, FLOW_EXPIRATORY]
+
+# Axis domains: a little outside the data, so the region labels fit inside
+x_max = max(df[VOLUME].max(), df[VOLUME_PREDICTED].max())
+flow_hi = max(df[FLOW_EXPIRATORY].max(), df[FLOW_PREDICTED_EXPIRATORY].max())
+flow_lo = min(df[FLOW_INSPIRATORY].min(), df[FLOW_PREDICTED_INSPIRATORY].min())
+x_domain = [-0.06 * x_max, 1.08 * x_max]
+y_domain = [flow_lo * 1.3, flow_hi * 1.14]
+
+df_pef = pd.DataFrame({"volume": [pef_vol], "flow": [pef_flow], "label": [f"PEF = {pef_flow:.1f} L/s"]})
+df_clinical = pd.DataFrame(
+    {
+        "volume": [0.83 * fvc],
+        "flow": [0.86 * flow_hi],
+        "label": [f"FVC = {fvc:.1f} L\nFEV₁ = {fev1:.1f} L\nPEF = {pef_flow:.1f} L/s"],
+    }
+)
+
+# FEV1 marker: vertical reference through the measured loop at the FEV1 volume
+fev1_exp = float(np.interp(fev1, df[VOLUME], df[FLOW_EXPIRATORY]))
+fev1_insp = float(np.interp(fev1, df[VOLUME], df[FLOW_INSPIRATORY]))
+df_fev1_line = pd.DataFrame({"volume": [fev1, fev1], "flow": [fev1_insp, fev1_exp]})
+df_fev1_label = pd.DataFrame({"volume": [fev1], "flow": [fev1_exp * 0.5], "label": ["FEV₁"]})
+
+# Expiration / Inspiration region labels, in the empty top-left and bottom-left corners
+df_regions = pd.DataFrame(
+    {
+        "volume": [0.04 * x_max] * 2,
+        "flow": [y_domain[1] - 0.03 * (y_domain[1] - y_domain[0]), y_domain[0] + 0.03 * (y_domain[1] - y_domain[0])],
+        "label": ["Expiration", "Inspiration"],
+    }
+)
+
+# Zero-flow reference line
+df_zero = pd.DataFrame({"volume": x_domain, "flow": [0, 0]})
 
 # Color and dash scales for the legend
 color_scale = alt.Scale(domain=["Measured", "Predicted"], range=[BRAND, PREDICTED])
@@ -130,11 +147,9 @@ dash_scale = alt.Scale(domain=["Measured", "Predicted"], range=[[1, 0], [8, 6]])
 # Nearest selection for interactive hover tooltip (Altair-distinctive)
 nearest = alt.selection_point(nearest=True, on="pointerover", fields=["order"], empty=False)
 
-x_axis = alt.X("volume:Q", title="Volume (L)", scale=alt.Scale(domain=[-0.3, 5.6]))
-y_axis = alt.Y("flow:Q", title="Flow (L/s)", scale=alt.Scale(domain=[-8, 12]))
+x_axis = alt.X("volume:Q", title=VOLUME, scale=alt.Scale(domain=x_domain, nice=False), axis=alt.Axis(tickCount=6))
+y_axis = alt.Y("flow:Q", title=FLOW_TITLE, scale=alt.Scale(domain=y_domain, nice=False), axis=alt.Axis(tickCount=6))
 
-# Zero-flow reference line
-df_zero = pd.DataFrame({"volume": [-0.3, 5.6], "flow": [0, 0]})
 zero_line = (
     alt.Chart(df_zero)
     .mark_line(strokeWidth=1.2, strokeDash=[4, 4], color=INK_MUTED, opacity=0.6)
@@ -153,14 +168,14 @@ curves = (
             "curve:N",
             title=None,
             scale=color_scale,
-            legend=alt.Legend(labelFontSize=12, symbolStrokeWidth=3, orient="top-right", offset=-6),
+            legend=alt.Legend(labelFontSize=12, symbolStrokeWidth=3, orient="bottom-right", offset=-6),
         ),
         strokeDash=alt.StrokeDash("curve:N", title=None, scale=dash_scale, legend=None),
         strokeWidth=alt.condition(alt.datum.curve == "Measured", alt.value(3.5), alt.value(2)),
     )
 )
 
-# Interactive hover layer (Altair-distinctive: reveals flow/volume on the measured loop)
+# Interactive hover layer (reveals flow/volume on the measured loop)
 tooltip_points = (
     alt.Chart(df_measured)
     .mark_point(opacity=0, size=80)
@@ -168,20 +183,18 @@ tooltip_points = (
         x="volume:Q",
         y="flow:Q",
         tooltip=[
-            alt.Tooltip("volume:Q", title="Volume (L)", format=".2f"),
-            alt.Tooltip("flow:Q", title="Flow (L/s)", format=".2f"),
+            alt.Tooltip("volume:Q", title=VOLUME, format=".2f"),
+            alt.Tooltip("flow:Q", title=FLOW_TITLE, format=".2f"),
         ],
     )
     .add_params(nearest)
 )
-
 hover_rule = (
     alt.Chart(df_measured)
     .mark_rule(color=INK_SOFT, strokeWidth=1, strokeDash=[3, 3])
     .encode(x="volume:Q")
     .transform_filter(nearest)
 )
-
 hover_point = (
     alt.Chart(df_measured)
     .mark_point(size=120, filled=True, color=BRAND)
@@ -189,11 +202,11 @@ hover_point = (
     .transform_filter(nearest)
 )
 
-# PEF focal marker and label
+# PEF focal marker and label (label sits inside the loop, clear of both curves)
 pef_point = alt.Chart(df_pef).mark_point(size=260, filled=True, color=PEF_RED).encode(x="volume:Q", y="flow:Q")
 pef_label = (
     alt.Chart(df_pef)
-    .mark_text(align="left", dx=14, dy=-12, fontSize=13, fontWeight="bold", color=PEF_RED)
+    .mark_text(align="left", dx=14, dy=62, fontSize=13, fontWeight="bold", color=PEF_RED)
     .encode(x="volume:Q", y="flow:Q", text="label:N")
 )
 
@@ -205,7 +218,7 @@ fev1_line = (
 )
 fev1_label = (
     alt.Chart(df_fev1_label)
-    .mark_text(fontSize=12, fontWeight="bold", color=FEV1_BLUE, dy=-6)
+    .mark_text(fontSize=12, fontWeight="bold", color=FEV1_BLUE, align="left", dx=8)
     .encode(x="volume:Q", y="flow:Q", text="label:N")
 )
 
@@ -216,21 +229,14 @@ clinical_text = (
     .encode(x="volume:Q", y="flow:Q", text="label:N")
 )
 
-# Expiratory / Inspiratory region labels (bumped up from the previous 14pt-equivalent)
-df_region_exp = pd.DataFrame({"volume": [0.2], "flow": [11.0], "label": ["Expiration"]})
-df_region_insp = pd.DataFrame({"volume": [0.2], "flow": [-7.0], "label": ["Inspiration"]})
-region_exp_label = (
-    alt.Chart(df_region_exp)
-    .mark_text(fontSize=13, color=INK_MUTED, fontStyle="italic", align="left")
-    .encode(x="volume:Q", y="flow:Q", text="label:N")
-)
-region_insp_label = (
-    alt.Chart(df_region_insp)
-    .mark_text(fontSize=13, color=INK_MUTED, fontStyle="italic", align="left")
+# Region labels
+region_labels = (
+    alt.Chart(df_regions)
+    .mark_text(fontSize=13, color=INK_MUTED, fontStyle="italic", align="left", baseline="middle")
     .encode(x="volume:Q", y="flow:Q", text="label:N")
 )
 
-# Title — scale fontsize off the 67-char baseline (this title is shorter, so stays at 16)
+# Title — scale fontsize off the 67-char baseline
 title_text = "spirometry-flow-volume · python · altair · anyplot.ai"
 title_fontsize = round(16 * min(1.0, 67 / len(title_text)))
 
@@ -246,12 +252,13 @@ chart = (
         + pef_point
         + pef_label
         + clinical_text
-        + region_exp_label
-        + region_insp_label
+        + region_labels
     )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(title_text, fontSize=title_fontsize, anchor="start", color=INK),
     )
@@ -271,19 +278,15 @@ chart = (
     )
 )
 
-# Save — altair view dims are not the saved PNG; pad up to the canonical 3200×1800
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")

@@ -12,21 +12,20 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/plotly/plot-dark.html
-quality_score: 80
+quality_score: 79
 review:
   strengths:
   - 'Correct Archimedean geometry: one revolution per year, Jan 1 at 12 o''clock,
     earliest data at the center'
-  - Year labels with per-cycle means sit on page-colored patches, so they never collide
-    with the ribbon or the spokes
+  - Year labels with per-cycle means sit on page-colored patches clear of the ribbon
   - Ring guides at each cycle boundary and labeled month spokes stay lighter than
     the ribbon in both themes
   - Per-day hovertemplate in the HTML keeps the raw unsmoothed temperature available
   weaknesses:
   - 'VQ-02 (both): the trend callout''s page-colored box sits on the outer revolution
-    between Dec and Jan and directly under the Jan label → place the callout clear
-    of the spiral (e.g. right under the title). Likely cause: annotation at paper
-    y=0.955 with bgcolor=PAGE_BG inside the plot area.'
+    between Dec and Jan and directly under the Jan label → the callout clear of the
+    spiral and the month labels. Likely cause: annotation at paper y=0.955 with bgcolor=PAGE_BG
+    inside the plot area.'
   - 'SC-02 (both): C1 missed: the outer revolution breaks off under that callout box
     near Dec, so the spiral does not run continuously to its end → the full 2023 revolution
     visible. Likely cause: the callout''s opaque background covering the last weeks
@@ -35,27 +34,28 @@ review:
     in both themes → the theme''s imprint_seq marks stops (light: #009E73, 0.687 #024582,
     #351E45; dark: #6F7E20, 0.21 #009E73, #CDD9FF). Likely cause: imprint_seq defined
     as a fixed two-stop list.'
+  - 'VQ-05 (both): an empty band of about 13 % of the canvas lies between the title
+    and the Jan label → t only as tall as the title needs and the spiral enlarged
+    toward the top. Likely cause: margin t=85 for a one-line title.'
   - 'CQ-04 (code): lerp_color (lines 54–58) hand-writes the color interpolation →
     plotly.colors.sample_colorscale. Likely cause: manual RGB lerp.'
-  - 'Suggestion: drawing the spiral as one marker trace with a colorscale would remove
+  - 'Suggestion: one marker trace with a colorscale along the spiral would remove
     the seams at the color-run joins and the dummy colorbar trace.'
-  - 'Suggestion: plotly''s go.Scatterpolar (r/theta) could carry the spiral natively
-    instead of manual x/y trigonometry.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: dark title at top; dark month labels Jan–Dec around the rim on faint spokes; soft-gray callout '2019 → 2023 avg: 10.0°C → 11.7°C (+1.6°C)' just under the Jan label on a page-colored box; muted bold year labels '2019 · 10.0°C' … '2023 · 11.7°C' centered on the Jan spoke on page-colored patches; colorbar 'Temp (°C)' ticks -5 to 25 in a bordered box on the right. All text readable.
-      Data: Archimedean spiral drawn as a segmented line ribbon from 2019 at the center to 2023 at the rim, green #009E73 for cold to blue #4467A3 for warm. The outer revolution breaks off near Dec where the callout box covers it; small notches and kinks at segment joins.
+      Chrome: dark title at top; dark month labels Jan–Dec around the rim on faint spokes; soft-gray callout '2019 → 2023 avg: 10.0°C → 11.7°C (+1.6°C)' directly under the Jan label on a page-colored box; muted bold year labels '2019 · 10.0°C' … '2023 · 11.7°C' on the Jan spoke on page-colored patches; colorbar 'Temp (°C)' with ticks -5 to 25 in a bordered box on the right. All text readable.
+      Data: Archimedean spiral ribbon from 2019 at the center to 2023 at the rim, green #009E73 for cold to blue #4467A3 for warm. The outer revolution breaks off near Dec where the callout box covers it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title, month labels and colorbar title in light ink; callout, year labels and ticks in light-gray; spokes and rings faint but visible; colorbar on the elevated dark surface. No dark-on-dark text.
-      Data: ribbon colors identical to the light render (same two-stop ramp in both themes); same break under the callout.
+      Chrome: title, month labels and colorbar title in light ink; callout, year labels and ticks in light gray; spokes and rings faint but visible; colorbar on the elevated dark surface. No dark-on-dark text.
+      Data: ribbon colors identical to the light render (the same two-stop ramp in both themes); the same break under the callout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 25
       max: 30
       items:
       - id: VQ-01
@@ -63,20 +63,20 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; all text readable in both themes
+        comment: All sizes set explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 3
         max: 6
-        passed: true
-        comment: Trend callout's page-colored box sits on the outer revolution and
-          the Jan label (defect line)
+        passed: false
+        comment: Trend callout's page-colored box covers the outer revolution between
+          Dec and Jan and sits right under the Jan label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbon width 6 clearly visible in both themes
+        comment: Width-6 ribbon clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,21 +85,21 @@ review:
         comment: Green to blue, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Square canvas used, nothing cut off
+        comment: Empty band between the title and the Jan label (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar 'Temp (°C)' with units
+        comment: Colorbar 'Temp (°C)' with unit
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
-        passed: true
+        passed: false
         comment: 'Legacy two-stop ramp #009E73 → #4467A3, identical in both themes,
           instead of the theme''s imprint_seq marks stops (defect line)'
     design_excellence:
@@ -118,15 +118,14 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Label patches are a refinement, but the segmented ribbon shows notches
-          at every color-run join and angular kinks; stays at default
+        comment: 'Baseline only: seams at the color-run joins keep it at default'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Per-cycle means and the first-to-last callout surface the drift beside
-          the seasonal pattern
+        comment: Per-cycle means and the first-to-last callout surface the warming
+          drift beside the seasonal pattern
     spec_compliance:
       score: 14
       max: 15
@@ -141,9 +140,9 @@ review:
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: 'C1 missed: the outermost revolution breaks off under the callout
-          box near Dec, so the spiral is not continuous to its end (defect line)'
+        passed: false
+        comment: 'C1 missed: the outer revolution breaks off under the callout box
+          near Dec (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -177,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: About -4 to 26 °C; a 1.6 °C difference between two single-site annual
-          means is within interannual variability
+        comment: About -4 to 26 °C; yearly means and the +1.6 °C difference computed
+          from the data
     code_quality:
       score: 9
       max: 10
@@ -205,7 +204,7 @@ review:
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
+        passed: false
         comment: lerp_color (lines 54–58) hand-writes color interpolation that plotly.colors.sample_colorscale
           computes (defect line)
       - id: CQ-05
@@ -229,20 +228,22 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-point hovertemplate on an invisible marker trace for the HTML
-          view
+        passed: true
+        comment: Per-day hovertemplate on an invisible marker trace gives raw values
+          in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
   last_kept:
-    pr: 17027
+    pr: 18204
     code: regression
-    note: '#17027 was kept because the review found it worse than the live version
-      here: Year labels lost their page-colored patches and moved right of the Jan
-      spoke; their value text now runs into the next revolution of the ribbon (year
-      labels ''2019 · 10.0°'' … ''2021 · 10.5°'' right of the. Keep these as the live
-      version has them.'
+    note: '#18204 was kept because the review found it worse than the live version
+      here: The page-colored box behind the ''2019 · 10.0°C'' label now cuts a rectangular
+      notch out of the outer edge of the 2019 ribbon near late November (the plot
+      area shrank behind the wider colorbar title whi; The spiral is drawn smaller:
+      the wider colorbar box (''Temperature (°C)'') and the callout band in the top
+      margin take space the predecessor''s spiral used (whole spiral, both renders:
+      outer radius about. Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
