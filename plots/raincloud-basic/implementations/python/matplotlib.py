@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 raincloud-basic: Basic Raincloud Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -129,5 +129,5 @@ ax.spines["bottom"].set_color(INK_SOFT)
 ax.spines["left"].set_linewidth(0.8)
 ax.spines["bottom"].set_linewidth(0.8)
 
-fig.subplots_adjust(left=0.12, right=0.97, top=0.90, bottom=0.13)
+fig.subplots_adjust(left=0.15, right=0.97, top=0.90, bottom=0.13)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
