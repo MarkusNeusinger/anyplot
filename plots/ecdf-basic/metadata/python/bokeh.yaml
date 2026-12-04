@@ -2,44 +2,41 @@ library: bokeh
 language: python
 specification_id: ecdf-basic
 created: '2025-12-23T13:02:55Z'
-updated: '2026-06-25T09:56:46Z'
+updated: '2026-12-04T14:44:45Z'
 generated_by: claude-sonnet
-workflow_run: 28160456663
+workflow_run: 47356012409
 issue: 976
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Native p.step(mode="after") glyph on a ColumnDataSource draws a correct ECDF reaching
-    1 at the largest value
-  - CustomJSHover formatter shows percentage and runner count in the HTML hover, with
-    a CrosshairTool for reading values
+  - Native p.step(mode='after') on a ColumnDataSource draws a correct ECDF with a
+    1/n jump at each observation, reaching 1 at the largest value
+  - 'Clean single-line basic variant: only the step line and a subtle y grid, exactly
+    what the spec asks for'
+  - Tidy-df pattern with column-name constants feeds both the glyph and the axis labels
+  - CustomJSHover formatters show percentage and runner count in a vline HoverTool,
+    plus a CrosshairTool, in the HTML
   - Theme tokens correct in both renders; brand green identical across themes
   weaknesses:
-  - 'SC-01 (both): an IQR BoxAnnotation, a varea fill under the curve, a dotted median
-    Span at 0.5, three dashed quartile Spans and three percentile Label callouts are
-    layers a -basic ECDF does not ask for → remove them and keep the single step line.
-    Likely cause: BoxAnnotation, p.varea, the Span/Label loop.'
-  - 'SC-02 (both): the render misses the characteristic ''single step line with no
-    median, quartile or other reference lines, bands or callouts'' → draw only the
-    step line with the grid. Likely cause: the same annotation layers.'
-  - 'Suggestion: a slightly heavier step line would give the curve more presence.'
+  - 'Suggestion: a slightly lighter axis-title weight or tighter title spacing could
+    add typographic polish beyond the baseline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold title 'Marathon Finish Times · ecdf-basic · python · bokeh · anyplot.ai' in INK; axis titles 'Finish Time (minutes)' and 'Cumulative Proportion of Runners' in italic INK; ticks in INK_SOFT — all readable. Y-only subtle grid.
-      Data: #009E73 step line rising from 0 at ~137 min to 1 at ~364 min, with a faint green area fill beneath it, a faint green IQR band from 218 to 260 min, dashed vertical lines at the 25th/50th/75th percentiles, a dotted horizontal line at 0.5, and three staggered italic callout boxes '25th: 218 min', '50th (median): 242 min', '75th: 260 min'.
+      Background: warm off-white #FAF8F1 edge to edge.
+      Chrome: bold title 'Marathon Finish Times · ecdf-basic · python · bokeh · anyplot.ai' in dark INK; italic axis titles 'Finish Time (minutes)' and 'Cumulative Proportion of Runners'; ticks 150-350 and 0-1 in INK_SOFT; subtle y-only grid; no outline. All readable.
+      Data: a single #009E73 step line from ~137 min at 0 to ~364 min at 1, flat tails, steep rise 200-270 min, visible stair steps. No other layers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light tokens — all readable, no dark-on-dark text.
-      Data: same #009E73 step line; area fill and IQR band very faint; dashed/dotted reference lines in light grey; callout boxes on #242420 with light text, readable.
+      Background: warm near-black #1A1A17 edge to edge.
+      Chrome: title, axis titles and ticks in light tokens, all readable; no dark-on-dark text; grid subtle but visible.
+      Data: same #009E73 step line, identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,45 +48,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis titles and ticks readable in both themes; callout labels
-          at 30pt readable
+        comment: Title 50pt, axis titles 42pt, ticks 34pt set explicitly; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions with other text; label-to-line contact belongs
-          to the excluded callouts (SC-01)
+        comment: No text collisions; single line, nothing overlaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step line ~4.5 px clearly visible in both themes
+        comment: 5 px brand-green step line clearly visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series, high contrast
+        comment: Single green series with high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas fills 3200x1800 with balanced margins; nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Finish Time (minutes)'' and ''Cumulative Proportion of Runners'''
+        comment: '''Finish Time (minutes)'' with unit and ''Cumulative Proportion
+          of Runners'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73, correct backgrounds and theme tokens'
+        comment: '#009E73 first series; #FAF8F1 / #1A1A17 backgrounds; chrome tokens
+          flip correctly'
     design_excellence:
       score: 8
       max: 20
@@ -98,53 +97,53 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Baseline; the band, fill and callouts are variant-excluded and earn
-          no credit
+        passed: false
+        comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: 'Y-only subtle grid, outline removed: baseline'
+        comment: 'Y-only subtle grid and no outline: the spine and grid rules met,
+          nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Percentile callouts are excluded additions on a -basic spec and earn
-          no credit
+        comment: Data displayed cleanly; no hierarchy chosen beyond the Notes (correct
+          for a -basic spec)
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: Correct ECDF, but IQR band, area fill, median reference line, three
-          quartile spans and three callout labels are unasked layers on a -basic spec
-          (defect line)
+        passed: true
+        comment: Correct ECDF step function, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Misses C4: the basic variant''s single step line with no band, quartile
-          or reference lines or callouts (defect line)'
+        passed: true
+        comment: Steps of 1/n, y axis 0-1, grid lines, single step line (C1-C4) all
+          present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Steps at observed values, y 0–1.05
+        comment: step(mode='after') places each jump at its observed value; y 0-1.05,
+          x fitted to data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Prefixed mandated title; legend N/A
+        comment: '''Marathon Finish Times · ecdf-basic · python · bokeh · anyplot.ai'';
+          legend N/A for a single series'
     data_quality:
       score: 15
       max: 15
@@ -154,19 +153,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows steep rise and flat tails
+        comment: Shows sparse flat tails, a steep central rise and visible stair steps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Marathon finish times, plausible and neutral
+        comment: 'Marathon finish times for 300 recreational runners: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 300 points, realistic times, reaches 1
+        comment: Mean 240, sd 32 min; curve leaves ~0 at ~137 min and reaches 1 at
+          ~364 min, checked on the axis and in the cumsum code (arange(1,n+1)/n)
     code_quality:
       score: 10
       max: 10
@@ -176,7 +177,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,45 +195,40 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; loop over percentiles
+        comment: Concise ECDF computation; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and .png
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Native p.step(mode='after') on a ColumnDataSource
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: CustomJSHover formatter showing percent and runner count, CrosshairTool
+        passed: false
+        comment: 'ColumnDataSource built from the tidy df with column-name constants
+          and p.step(mode=''after''): the pattern the library prompt mandates'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: CustomJSHover formatters show percentage plus runner count in a vline
+          HoverTool, with a CrosshairTool for reading values in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 16416
-    code: criterion_below
-    note: '#16416 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 2 < 3: HoverTool bound to the step renderer with bokeh
-      format specifiers ({0.0}, {0.000}). Do not score lower than the live version
-      on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-04T14:41:41Z'
 impl_tags:
   dependencies:
   - selenium
   - pillow
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
@@ -241,4 +237,4 @@ impl_tags:
   dataprep:
   - cumulative-sum
   styling:
-  - alpha-blending
+  - minimal-chrome
