@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 83/100 | Updated: 2026-06-02
@@ -9,10 +9,9 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
-from PIL import Image
 
 
-# Theme tokens (Imprint palette — see default-style-guide.md)
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -20,18 +19,24 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — case classification + cumulative line
-CONFIRMED_COLOR = "#009E73"  # Imprint position 1 — brand green
-PROBABLE_COLOR = "#C475FD"  # Imprint position 2 — lavender
-SUSPECT_COLOR = "#4467A3"  # Imprint position 3 — blue
-CUMULATIVE_COLOR = "#BD8233"  # Imprint position 4 — ochre (cumulative line)
+# Imprint palette: case classes take positions 1-3, the cumulative line position 4
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+CUMULATIVE_COLOR = IMPRINT_PALETTE[3]
 
-# Data
+# Columns: set these to your table's column names
+ONSET_DATE = "Date of Symptom Onset"  # role: onset_date
+CASE_COUNT = "New Cases"  # role: case_count
+CASE_TYPE = "Classification"  # role: case_type
+EVENT_DATE = "Intervention date"  # role: events
+EVENT_LABEL = "Intervention"  # role: extra
+CUMULATIVE = "Cumulative Cases"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("cases.csv")
 np.random.seed(42)
+n_days = 120
+dates = pd.date_range("2024-01-15", periods=n_days, freq="D")
 
-dates = pd.date_range("2024-01-15", periods=120, freq="D")
-
-days = np.arange(120)
+days = np.arange(n_days)
 wave1 = 80 * np.exp(-0.5 * ((days - 25) / 6) ** 2)
 wave2 = 45 * np.exp(-0.5 * ((days - 55) / 8) ** 2)
 wave3 = 25 * np.exp(-0.5 * ((days - 85) / 10) ** 2)
@@ -40,115 +45,116 @@ base_rate = wave1 + wave2 + wave3 + 2
 confirmed_frac = np.clip(0.6 + 0.2 * np.sin(days / 15), 0.4, 0.85)
 probable_frac = np.clip(0.25 - 0.05 * np.sin(days / 15), 0.1, 0.35)
 
-total_cases = np.round(base_rate + np.random.poisson(2, 120)).astype(int)
+total_cases = np.round(base_rate + np.random.poisson(2, n_days)).astype(int)
 confirmed = np.round(total_cases * confirmed_frac).astype(int)
 probable = np.round(total_cases * probable_frac).astype(int)
 suspect = np.clip(total_cases - confirmed - probable, 0, None).astype(int)
 
+# Interventions: one row each, carried in the first rows of the table
+event_dates = pd.Series(pd.to_datetime(["2024-02-10", "2024-03-01", "2024-03-20"]))
+event_labels = pd.Series(["Source identified", "Containment measures", "Vaccination campaign"])
+
 df = pd.DataFrame(
     {
-        "onset_date": np.tile(dates, 3),
-        "case_count": np.concatenate([confirmed, probable, suspect]),
-        "case_type": ["Confirmed"] * 120 + ["Probable"] * 120 + ["Suspect"] * 120,
+        ONSET_DATE: np.tile(dates, 3),
+        CASE_COUNT: np.concatenate([confirmed, probable, suspect]),
+        CASE_TYPE: ["Confirmed"] * n_days + ["Probable"] * n_days + ["Suspect"] * n_days,
+        EVENT_DATE: event_dates.reindex(range(3 * n_days)),
+        EVENT_LABEL: event_labels.reindex(range(3 * n_days)),
     }
 )
 
-# Cumulative totals
-daily_total = pd.DataFrame({"onset_date": dates, "daily_total": total_cases})
-daily_total["cumulative"] = daily_total["daily_total"].cumsum()
-max_daily = int(total_cases.max()) + 15
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+onset, count, ctype = ONSET_DATE.translate(ESCAPE), CASE_COUNT.translate(ESCAPE), CASE_TYPE.translate(ESCAPE)
+event_date, event_label = EVENT_DATE.translate(ESCAPE), EVENT_LABEL.translate(ESCAPE)
+cumulative = CUMULATIVE.translate(ESCAPE)
 
-# Intervention events — staggered y positions to avoid bar interference
-events = pd.DataFrame(
-    {
-        "date": pd.to_datetime(["2024-02-10", "2024-03-01", "2024-03-20"]),
-        "event": ["Source identified", "Containment measures", "Vaccination campaign"],
-        "y_pos": [max_daily * 0.90, max_daily * 0.73, max_daily * 0.56],
-    }
-)
+type_order = list(df[CASE_TYPE].unique())
+df["stack_order"] = df[CASE_TYPE].map({t: i for i, t in enumerate(type_order)})
 
-# Stacked bars with Imprint palette
-type_order = ["Confirmed", "Probable", "Suspect"]
-color_scale = alt.Scale(domain=type_order, range=[CONFIRMED_COLOR, PROBABLE_COLOR, SUSPECT_COLOR])
+# Daily totals, running total and the peak day
+daily = df.groupby(ONSET_DATE, as_index=False)[CASE_COUNT].sum()
+daily[CUMULATIVE] = daily[CASE_COUNT].cumsum()
+peak = daily.loc[[daily[CASE_COUNT].idxmax()]].copy()
+peak["label"] = f"Peak: {int(peak[CASE_COUNT].iloc[0])} cases"
+y_top = daily[CASE_COUNT].max() * 1.3
 
+# Interventions with two-line labels stacked at staggered heights below the top
+events = df[[EVENT_DATE, EVENT_LABEL]].dropna().reset_index(drop=True)
+events["wrapped"] = events[EVENT_LABEL].str.replace(" ", "\n", regex=False)
+events["y_pos"] = [y_top * (0.98 - 0.17 * i) for i in range(len(events))]
+
+# Stacked bars, same stacking order in every bar
 bars = (
     alt.Chart(df)
     .mark_bar(stroke=PAGE_BG, strokeWidth=0.5)
     .encode(
         x=alt.X(
-            "onset_date:T",
-            title="Date of Symptom Onset",
-            axis=alt.Axis(format="%b %d", labelAngle=-45, tickCount="week"),
+            onset, type="temporal", title=ONSET_DATE, axis=alt.Axis(format="%b %d", labelAngle=-45, tickCount="week")
         ),
-        y=alt.Y("case_count:Q", title="New Cases", scale=alt.Scale(domain=[0, max_daily])),
-        color=alt.Color("case_type:N", scale=color_scale, sort=type_order, title="Classification"),
-        order=alt.Order("order:Q"),
+        y=alt.Y(count, type="quantitative", title=CASE_COUNT, scale=alt.Scale(domain=[0, y_top])),
+        color=alt.Color(
+            ctype, type="nominal", title=CASE_TYPE, sort=None, scale=alt.Scale(domain=type_order, range=IMPRINT_PALETTE)
+        ),
+        order=alt.Order("stack_order:Q"),
         tooltip=[
-            alt.Tooltip("onset_date:T", title="Date", format="%b %d, %Y"),
-            alt.Tooltip("case_type:N", title="Type"),
-            alt.Tooltip("case_count:Q", title="Cases"),
+            alt.Tooltip(onset, type="temporal", title="Date", format="%b %d, %Y"),
+            alt.Tooltip(ctype, type="nominal", title="Type"),
+            alt.Tooltip(count, type="quantitative", title="Cases"),
         ],
     )
-    .transform_calculate(order="{'Confirmed': 0, 'Probable': 1, 'Suspect': 2}[datum.case_type]")
 )
 
-# Cumulative line with independent right y-axis
+# Cumulative line on its own right axis
 cumulative_line = (
-    alt.Chart(daily_total)
+    alt.Chart(daily)
     .mark_line(strokeWidth=2.5, interpolate="monotone", color=CUMULATIVE_COLOR)
     .encode(
-        x="onset_date:T",
+        x=alt.X(onset, type="temporal"),
         y=alt.Y(
-            "cumulative:Q",
-            title="Cumulative Cases",
+            cumulative,
+            type="quantitative",
+            title=CUMULATIVE,
             axis=alt.Axis(titleColor=CUMULATIVE_COLOR, labelColor=CUMULATIVE_COLOR, format=",.0f"),
         ),
         tooltip=[
-            alt.Tooltip("onset_date:T", title="Date", format="%b %d, %Y"),
-            alt.Tooltip("cumulative:Q", title="Cumulative Cases", format=","),
+            alt.Tooltip(onset, type="temporal", title="Date", format="%b %d, %Y"),
+            alt.Tooltip(cumulative, type="quantitative", title=CUMULATIVE, format=","),
         ],
     )
 )
 
-# Vertical intervention rules
-rules = alt.Chart(events).mark_rule(strokeDash=[6, 4], strokeWidth=1.5, color=INK_SOFT).encode(x="date:T")
-
-# Event labels — horizontal at staggered heights, avoiding bar interference
+# Vertical intervention rules with labels to the right of each rule
+rules = (
+    alt.Chart(events)
+    .mark_rule(strokeDash=[6, 4], strokeWidth=1.5, color=INK_SOFT)
+    .encode(x=alt.X(event_date, type="temporal"))
+)
 rule_labels = (
     alt.Chart(events)
-    .mark_text(align="left", dx=4, fontSize=11, fontStyle="italic", color=INK_MUTED)
-    .encode(x="date:T", y="y_pos:Q", text="event:N")
+    .mark_text(align="left", baseline="top", dx=5, fontSize=12, fontStyle="italic", lineBreak="\n", color=INK_MUTED)
+    .encode(x=alt.X(event_date, type="temporal"), y=alt.Y("y_pos:Q"), text="wrapped:N")
 )
 
-# Peak annotation
-peak_day = int(np.argmax(total_cases))
-peak_data = pd.DataFrame(
-    {
-        "onset_date": [dates[peak_day]],
-        "peak_val": [int(total_cases[peak_day])],
-        "label": [f"Peak: {int(total_cases[peak_day])} cases"],
-    }
-)
-
+# Peak label sits left of the peak bar, above the bars and clear of the first rule
 peak_label = (
-    alt.Chart(peak_data)
-    .mark_text(fontSize=11, fontWeight="bold", color=CUMULATIVE_COLOR, dy=-10, dx=30)
-    .encode(x="onset_date:T", y="peak_val:Q", text="label:N")
+    alt.Chart(peak)
+    .mark_text(align="right", fontSize=12, fontWeight="bold", color=CUMULATIVE_COLOR, dy=-10, dx=-2)
+    .encode(x=alt.X(onset, type="temporal"), y=alt.Y(count, type="quantitative"), text="label:N")
 )
 
-# Title scaling (67-char baseline)
 title_str = "histogram-epidemic · python · altair · anyplot.ai"
 title_fontsize = round(16 * min(1.0, 67 / len(title_str)))
 
-# Layer and compose
-bar_layer = alt.layer(bars, rules, rule_labels, peak_label)
-
 chart = (
-    alt.layer(bar_layer, cumulative_line)
+    alt.layer(alt.layer(bars, rules, rule_labels, peak_label), cumulative_line)
     .resolve_scale(y="independent")
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             title_str,
@@ -156,14 +162,14 @@ chart = (
             anchor="start",
             color=INK,
             subtitle="Daily new cases by classification with cumulative total",
-            subtitleFontSize=10,
+            subtitleFontSize=11,
             subtitleColor=INK_SOFT,
         ),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
-        labelFontSize=10,
-        titleFontSize=12,
+        labelFontSize=11,
+        titleFontSize=13,
         gridOpacity=0.15,
         gridColor=INK,
         domainColor=INK_SOFT,
@@ -172,11 +178,13 @@ chart = (
         labelColor=INK_SOFT,
         titleColor=INK,
     )
+    .configure_axisX(grid=False)
     .configure_legend(
-        titleFontSize=10,
-        labelFontSize=10,
+        titleFontSize=11,
+        labelFontSize=11,
         symbolSize=150,
-        orient="top-right",
+        orient="top",
+        direction="horizontal",
         fillColor=ELEVATED_BG,
         strokeColor=INK_SOFT,
         padding=6,
@@ -187,21 +195,6 @@ chart = (
     .configure_title(color=INK, anchor="start")
 )
 
-# Save PNG
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-# Pad PNG to exact target 3200 × 1800 (altair.md canvas contract)
-TW, TH = 3200, 1800
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
-
 chart.save(f"plot-{THEME}.html")
