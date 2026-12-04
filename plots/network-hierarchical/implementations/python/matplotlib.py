@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-22
@@ -96,31 +96,28 @@ df = pd.DataFrame(
 # Plot: tree layout computed from df only
 children = {name: [] for name in df[MODULE]}
 for name, parent in zip(df[MODULE], df[PARENT], strict=True):
-    if pd.notna(parent):
+    if parent in children:
         children[parent].append(name)
-roots = df.loc[df[PARENT].isna(), MODULE].tolist()
-level_of = dict(zip(df[MODULE], df[LEVEL], strict=True))
-max_level = int(df[LEVEL].max())
+roots = df.loc[~df[PARENT].isin(children), MODULE].tolist()
+depth = df[LEVEL].rank(method="dense").fillna(1).astype(int) - 1  # row index per level, robust to any level numbering
+level_of = dict(zip(df[MODULE], depth, strict=True))
+max_level = int(depth.max())
 
 # Leaves take consecutive slots in depth-first order; each parent centers over its children
-pos = {}
-leaves = []
-
-
-def place(name):
+x_of = {}
+stack = roots[::-1]
+while stack:
+    name = stack.pop()
     if children[name]:
-        xs = [place(child) for child in children[name]]
-        x = float(np.mean(xs))
+        stack.extend(children[name][::-1])
     else:
-        x = float(len(leaves))
-        leaves.append(name)
-    pos[name] = (x, max_level - level_of[name])
-    return x
-
-
-for root in roots:
-    place(root)
-slot = len(leaves)
+        x_of[name] = float(len(x_of))
+slot = len(x_of)
+for level in range(max_level - 1, -1, -1):
+    for name in df.loc[depth == level, MODULE]:
+        if children[name]:
+            x_of[name] = float(np.mean([x_of[child] for child in children[name]]))
+pos = {name: (x_of[name], max_level - level_of[name]) for name in df[MODULE]}
 
 title = "Software Module Hierarchy · network-hierarchical · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
@@ -130,7 +127,7 @@ ax.set_facecolor(PAGE_BG)
 
 # Edges: thin, soft straight lines from parent to child
 for name, parent in zip(df[MODULE], df[PARENT], strict=True):
-    if pd.notna(parent):
+    if parent in pos:
         (x1, y1), (x2, y2) = pos[parent], pos[name]
         ax.plot([x1, x2], [y1, y2], color=INK_SOFT, linewidth=1.2, alpha=0.45, zorder=1, solid_capstyle="round")
 
