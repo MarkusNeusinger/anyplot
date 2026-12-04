@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-04
@@ -163,7 +163,6 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="network-weighted · python · pygal · anyplot.ai",
-    x_title="Node size = total trade volume · node color = region",
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=len(region_order),
@@ -175,7 +174,7 @@ chart = pygal.XY(
     stroke=False,
     range=(0, 12),
     xrange=(0, 12),
-    print_labels=True,
+    print_labels=False,
     print_values=False,
     margin=60,
     margin_bottom=140,
@@ -219,9 +218,32 @@ for c in range(WEIGHT_BINS):
     )
     key_x += 520
 
+# Node labels: each name sits beside its disc, in the direction farthest from the edges leaving the node
+candidates = np.deg2rad(np.arange(0, 360, 30))
+label_svg = ""
+for j, name in enumerate(node_list):
+    touching = np.flatnonzero((src_idx == j) | (tgt_idx == j))
+    others = np.where(src_idx[touching] == j, tgt_idx[touching], src_idx[touching])
+    edge_angles = np.arctan2(pix[others, 1] - pix[j, 1], pix[others, 0] - pix[j, 0])
+    gap = np.abs(np.angle(np.exp(1j * (candidates[:, None] - edge_angles[None, :])))).min(axis=1)
+    best = candidates[np.argmax(gap)]
+    reach = radius[j] + 20
+    lx, ly = pix[j, 0] + np.cos(best) * reach, pix[j, 1] + np.sin(best) * reach + 16 * (1 + np.sin(best))
+    anchor = "start" if np.cos(best) > 0.3 else "end" if np.cos(best) < -0.3 else "middle"
+    label_svg += (
+        f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" font-size="44" fill="{INK}" '
+        f'stroke="{PAGE_BG}" stroke-width="10" paint-order="stroke" stroke-linejoin="round">{name}</text>'
+    )
+
+# Caption: explains the node encodings at legend size
+caption = (
+    f'<text x="1600" y="{key_y + 100}" text-anchor="middle" font-size="40" fill="{INK_SOFT}">'
+    "Node size = total trade volume · node color = region</text>"
+)
+
 first_series = svg.index('<g class="series')
-svg = svg[:first_series] + f'<g class="edges">{edge_lines}</g>' + svg[first_series:]
-svg = svg.replace("</svg>", f'<g class="edge-key" font-family="monospace">{key}</g></svg>')
+svg = svg[:first_series] + f'<g class="edges">{edge_lines}</g><g class="labels">{label_svg}</g>' + svg[first_series:]
+svg = svg.replace("</svg>", f'<g class="edge-key" font-family="monospace">{key}{caption}</g></svg>')
 
 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "w") as f:
