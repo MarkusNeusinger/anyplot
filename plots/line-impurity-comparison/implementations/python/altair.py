@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-impurity-comparison: Gini Impurity vs Entropy Comparison
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 80/100 | Updated: 2026-05-29
@@ -20,102 +20,131 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette positions 1 and 2
-GINI_COLOR = "#009E73"  # position 1 — always first series
-ENTROPY_COLOR = "#C475FD"  # position 2
+# Imprint categorical palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: probability range [0, 1], 200 points for smooth curves
-p = np.linspace(0, 1, 200)
-gini = 2 * p * (1 - p)
-
-# Entropy with safe log (0 at boundaries as required by spec)
-with np.errstate(divide="ignore", invalid="ignore"):
-    entropy_raw = -p * np.log2(p) - (1 - p) * np.log2(1 - p)
-entropy_raw = np.nan_to_num(entropy_raw, nan=0.0)
-entropy = entropy_raw / np.max(entropy_raw)
+# Column names
+P = "Probability p"  # role: p
+IMPURITY = "Impurity measure (normalized)"  # role: extra
+MEASURE = "Measure"  # role: extra
 
 GINI_LABEL = "Gini: 2p(1−p)"
-ENTROPY_LABEL = "Entropy: −p·log₂(p) (scaled)"
+ENTROPY_LABEL = "Entropy: −p·log₂(p) − (1−p)·log₂(1−p), scaled to 1"
+
+# Data: odd point count so p = 0.5 is a grid sample and both peaks sit on it
+p = np.linspace(0, 1, 201)
+gini = 2 * p * (1 - p)
+with np.errstate(divide="ignore", invalid="ignore"):
+    entropy = -p * np.log2(p) - (1 - p) * np.log2(1 - p)
+entropy = np.nan_to_num(entropy, nan=0.0)  # defined as 0 at p = 0 and p = 1
+entropy = entropy / entropy.max()
 
 df = pd.DataFrame(
     {
-        "p": np.tile(p, 2),
-        "Impurity": np.concatenate([gini, entropy]),
-        "Measure": [GINI_LABEL] * len(p) + [ENTROPY_LABEL] * len(p),
+        P: np.tile(p, 2),
+        IMPURITY: np.concatenate([gini, entropy]),
+        MEASURE: [GINI_LABEL] * len(p) + [ENTROPY_LABEL] * len(p),
     }
 )
 
-# Wide-format for shaded band between the two curves
-df_area = pd.DataFrame({"p": p, "gini": gini, "entropy": entropy})
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+x_field, y_field, m_field = P.translate(ESCAPE), IMPURITY.translate(ESCAPE), MEASURE.translate(ESCAPE)
 
-annotation_df = pd.DataFrame(
-    {"p": [0.5, 0.5], "Impurity": [0.5, 1.0], "label": ["Gini max = 0.5", "Entropy max = 1.0"]}
-)
+# Peaks of each curve, read from the data
+peaks = df.loc[df.groupby(MEASURE)[IMPURITY].idxmax()].copy()
+peaks["label"] = [f"{name} max = {value:.1f}" for name, value in zip(["Entropy", "Gini"], peaks[IMPURITY], strict=True)]
+
+# Wide form for the band between the curves
+df_area = pd.DataFrame({P: p, "gini": gini, "entropy": entropy})
 
 # Title with scaled font size (67-char baseline)
 title_text = "line-impurity-comparison · python · altair · anyplot.ai"
 n = len(title_text)
 title_fontsize = max(11, round(16 * (67 / n if n > 67 else 1.0)))
 
-# Color + dash scales for distinguishable lines (solid Gini, dashed Entropy)
-color_scale = alt.Scale(domain=[GINI_LABEL, ENTROPY_LABEL], range=[GINI_COLOR, ENTROPY_COLOR])
-dash_scale = alt.Scale(domain=[GINI_LABEL, ENTROPY_LABEL], range=[[1, 0], [8, 4]])
+measures = [GINI_LABEL, ENTROPY_LABEL]
+color_scale = alt.Scale(domain=measures, range=IMPRINT_PALETTE[:2])
+dash_scale = alt.Scale(domain=measures, range=[[1, 0], [8, 4]])
+y_scale = alt.Scale(domain=[0, df[IMPURITY].max() * 1.12])
+x_scale = alt.Scale(domain=[df[P].min(), df[P].max()], nice=False)
 
-# Shaded band between Gini and Entropy — entropy > Gini across all of (0,1)
-# This is the key educational insight: entropy is uniformly higher than Gini impurity
-area_fill = alt.Chart(df_area).mark_area(opacity=0.12, color=ENTROPY_COLOR).encode(x="p:Q", y="gini:Q", y2="entropy:Q")
+area_fill = (
+    alt.Chart(df_area)
+    .mark_area(opacity=0.12, color=IMPRINT_PALETTE[1])
+    .encode(x=alt.X(x_field, type="quantitative"), y=alt.Y("gini", type="quantitative"), y2="entropy")
+)
 
-# Lines with color and dash differentiation
 lines = (
     alt.Chart(df)
     .mark_line(strokeWidth=4)
     .encode(
         x=alt.X(
-            "p:Q",
-            title="Probability p",
-            scale=alt.Scale(domain=[0, 1]),
-            axis=alt.Axis(
-                labelFontSize=10, titleFontSize=12, values=[0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-            ),
+            x_field,
+            type="quantitative",
+            title=P,
+            scale=x_scale,
+            axis=alt.Axis(labelFontSize=10, titleFontSize=12, values=[round(0.1 * i, 1) for i in range(11)]),
         ),
         y=alt.Y(
-            "Impurity:Q",
-            title="Impurity Measure (normalized)",
-            scale=alt.Scale(domain=[0, 1.1]),
+            y_field,
+            type="quantitative",
+            title=IMPURITY,
+            scale=y_scale,
             axis=alt.Axis(labelFontSize=10, titleFontSize=12),
         ),
         color=alt.Color(
-            "Measure:N",
+            m_field,
+            type="nominal",
             scale=color_scale,
             legend=alt.Legend(
-                title=None, labelFontSize=10, orient="bottom-right", offset=10, symbolStrokeWidth=4, symbolSize=300
+                title=None,
+                labelFontSize=10,
+                orient="top",
+                direction="horizontal",
+                columns=1,
+                padding=8,
+                labelLimit=600,
+                symbolType="stroke",
+                symbolStrokeWidth=4,
+                symbolSize=500,
             ),
         ),
-        strokeDash=alt.StrokeDash("Measure:N", scale=dash_scale, legend=None),
+        strokeDash=alt.StrokeDash(m_field, type="nominal", scale=dash_scale, legend=None),
     )
 )
 
-# Dots at maxima (p=0.5 for both curves)
-annotation_point = (
-    alt.Chart(annotation_df).mark_point(size=150, filled=True, color=INK, opacity=0.75).encode(x="p:Q", y="Impurity:Q")
+peak_points = (
+    alt.Chart(peaks)
+    .mark_point(size=150, filled=True, color=INK, opacity=0.75)
+    .encode(x=alt.X(x_field, type="quantitative"), y=alt.Y(y_field, type="quantitative"))
 )
 
-# Text labels at maxima — dx=40 keeps annotations clear of the legend
-annotation_text = (
-    alt.Chart(annotation_df)
-    .mark_text(fontSize=10, dx=40, fontWeight="bold", align="left", color=INK)
-    .encode(x="p:Q", y="Impurity:Q", text="label:N")
+# Gini label below its peak, entropy label above its peak; both clear of the curves
+peak_text = alt.layer(
+    *[
+        alt.Chart(peaks.iloc[[i]])
+        .mark_text(fontSize=10, fontWeight="bold", color=INK, align="left", dx=12, dy=dy)
+        .encode(x=alt.X(x_field, type="quantitative"), y=alt.Y(y_field, type="quantitative"), text="label:N")
+        for i, dy in enumerate([-14, 24])
+    ]
 )
 
-# Vertical rule at p=0.5 where both measures peak
-rule_df = pd.DataFrame({"p": [0.5]})
-vertical_rule = alt.Chart(rule_df).mark_rule(strokeDash=[6, 4], strokeWidth=1.5, color=INK_MUTED).encode(x="p:Q")
+vertical_rule = (
+    alt.Chart(pd.DataFrame({P: [peaks[P].iloc[0]]}))
+    .mark_rule(strokeDash=[6, 4], strokeWidth=1.5, color=INK_MUTED)
+    .encode(x=alt.X(x_field, type="quantitative"))
+)
 
-# Compose — area_fill rendered first (behind lines)
 chart = (
-    (area_fill + lines + vertical_rule + annotation_point + annotation_text)
+    (area_fill + lines + vertical_rule + peak_points + peak_text)
     .properties(
-        width=620, height=320, background=PAGE_BG, title=alt.Title(title_text, fontSize=title_fontsize, color=INK)
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
+        title=alt.Title(title_text, fontSize=title_fontsize, color=INK),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
@@ -133,20 +162,15 @@ chart = (
     .configure_title(color=INK, fontSize=title_fontsize)
 )
 
-# Save PNG + HTML
-TW, TH = 3200, 1800
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Pad PNG to exact target dimensions (PAD only — never crop)
+TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
