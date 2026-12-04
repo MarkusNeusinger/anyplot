@@ -1,13 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
-import re
 
-import cairosvg
 import numpy as np
 import pandas as pd
 import pygal
@@ -17,7 +15,7 @@ from pygal.style import Style
 # Theme tokens (Imprint palette, theme-adaptive chrome)
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-SKY_TOP = "#BDD8EC" if THEME == "light" else "#1B2A3D"
+SKY = "#D3E3EC" if THEME == "light" else "#1B2A3D"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
@@ -30,40 +28,52 @@ SILHOUETTE = "#2E3B37" if THEME == "light" else "#3F514B"
 DEPTH_RANGE = "#A9B5B0" if THEME == "light" else "#2A3430"
 
 # Constants
-COMPASS = ["W", "SW", "S", "SE", "E"]  # bearing labels, spread evenly over the viewing range
-LABEL_OFFSETS = [76, 236, 396, 556]  # label tiers in meters above the tallest summit
-FOCAL_TIER = 3  # the anchor summit takes the topmost tier
+COMPASS = {135: "SE", 150: "SSE", 165: "SSW", 180: "S"}  # compass names at their bearings, shown as x tick labels
+VIEW = (120.0, 182.0)  # bearing range of the panorama, looking south from the Gurten above Bern
+ROW_SHARES = [
+    0.89,
+    0.925,
+    0.96,
+    0.995,
+    1.03,
+    1.065,
+    1.10,
+    1.147,
+]  # label rows as shares of the tallest summit; the last is the anchor summit's
+CHAR_DEG = 0.42  # label width per character in degrees at 32 px text
+LABEL_H = (-0.019, 0.014)  # label block extent around its row, as shares of the tallest summit
+LABEL_DX = 0.82  # degrees: pygal prints a label one font size right of its point, so the point sits left of the text
+LABEL_DY = 0.0175  # share of the tallest summit: the same offset downwards, so the baseline lands on the label row
 
 # Columns: set these to your table's column names
 ANGLE = "Bearing (°)"  # role: angle_deg
 ELEVATION = "Elevation (m)"  # role: elevation_m
-PEAK = "Peak"  # role: name
-SUMMIT = "Summit elevation (m)"  # role: peaks
+PEAK = "Peak"  # role: peak
+SUMMIT = "Summit elevation (m)"  # role: extra
 DEPTH = "Background range (m)"  # role: extra
 FOCAL = "Anchor summit"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("panorama.csv")
 # One row per skyline sample; summit rows carry the peak name, the anchor summit is flagged.
 rng = np.random.default_rng(42)
-peaks = [  # Bernese Oberland (Switzerland), thirteen peaks viewed W → E from the north
-    ("Gspaltenhorn", 15, 3437),
-    ("Blümlisalp", 32, 3660),
-    ("Doldenhorn", 50, 3638),
-    ("Balmhorn", 67, 3698),
-    ("Altels", 82, 3629),
-    ("Wildstrubel", 105, 3244),
-    ("Schreckhorn", 135, 4078),
-    ("Finsteraarhorn", 158, 4274),
-    ("Eiger", 192, 3967),
-    ("Mönch", 210, 4107),
-    ("Jungfrau", 230, 4158),
-    ("Silberhorn", 248, 3695),
-    ("Grosshorn", 265, 3754),
+peaks = [  # Bernese Oberland (Switzerland): bearing from the Gurten above Bern, looking south, and elevation
+    ("Schreckhorn", 126.4, 4078),
+    ("Finsteraarhorn", 129.9, 4274),
+    ("Eiger", 132.4, 3967),
+    ("Mönch", 134.4, 4107),
+    ("Jungfrau", 137.9, 4158),
+    ("Silberhorn", 138.8, 3695),
+    ("Grosshorn", 142.5, 3754),
+    ("Gspaltenhorn", 145.2, 3437),
+    ("Blümlisalp", 153.7, 3660),
+    ("Doldenhorn", 158.4, 3638),
+    ("Altels", 159.6, 3629),
+    ("Balmhorn", 161.2, 3698),
+    ("Wildstrubel", 176.2, 3244),
 ]
 # Asymmetric tent functions: a distinct right/left slope ratio per summit
 asym = [0.60, 0.80, 0.55, 0.75, 0.65, 0.85, 0.50, 0.70, 0.60, 0.90, 0.65, 0.75, 0.80]
-view = (0.0, 280.0)
-base = np.linspace(*view, 1025)
+base = np.linspace(*VIEW, 1025)
 angle = np.union1d(base, [pos for _, pos, _ in peaks])
 
 
@@ -83,12 +93,12 @@ def midpoint_displacement(start, end, amp):
 
 ridge = np.clip(midpoint_displacement(3100.0, 3000.0, 310.0), 2750.0, 3450.0)
 for (_, pos, elev), ratio in zip(peaks, asym, strict=False):
-    left_w = 7.0 + (elev - 3000) / 200.0
+    left_w = 0.9 + (elev - 3000) / 1000.0
     width = np.where(angle <= pos, left_w, left_w * ratio)
     ridge = np.maximum(ridge, 2600.0 + (elev - 2600.0) * np.maximum(0.0, 1.0 - np.abs(angle - pos) / width))
 ridge += rng.normal(size=len(angle)) * 18.0
 for _, pos, elev in peaks:  # keep each summit the local apex despite the noise
-    near = np.abs(angle - pos) < 1.5
+    near = np.abs(angle - pos) < 0.35
     ridge[near] = np.minimum(ridge[near], elev - 2.0)
 depth = np.clip(midpoint_displacement(3300.0, 3200.0, 240.0), 3050.0, 3650.0) + rng.normal(size=len(angle)) * 10.0
 
@@ -100,31 +110,74 @@ df.loc[df[PEAK] == "Jungfrau", FOCAL] = True
 # Plot: reads only df and the constants above
 summits = df.dropna(subset=[SUMMIT])
 x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
-tallest = summits[ELEVATION].max()
 y_floor = np.floor((min(df[ELEVATION].min(), df[DEPTH].min()) - 300) / 100) * 100
-y_ceil = tallest + LABEL_OFFSETS[-1] + 260
-subtitle = f"{len(summits)} peaks of the Swiss Bernese Oberland, viewed W → E from the north"
-focal = summits[summits[FOCAL]]
-if len(focal):
-    subtitle += f" · {focal[PEAK].iloc[0]} ({focal[ELEVATION].iloc[0]:,.0f} m) is the anchor summit"
+tallest = df[ELEVATION].max()
+ROW_LEVELS = [share * tallest for share in ROW_SHARES]
+label_h = (LABEL_H[0] * tallest, LABEL_H[1] * tallest)
+label_dy = LABEL_DY * tallest
+y_ceil = ROW_LEVELS[-1] + 0.06 * tallest
+title = "Bernese Oberland · area-mountain-panorama · python · pygal · anyplot.ai"
+
+# Label layout: each label hangs right or left of a vertical leader at the summit. Every peak has a set of candidate
+# (row, side) boxes; a few passes of min-conflicts search settle on one box per peak with no label or leader crossing
+
+
+def crossings(a, b):
+    """Count the label/label and leader/label overlaps between two boxes (x0, x1, y0, y1, leader_x, leader_y0)."""
+    both = a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
+    a_leader = b[0] < a[4] < b[1] and a[5] < b[3] and b[2] < a[2]
+    b_leader = a[0] < b[4] < a[1] and b[5] < a[3] and a[2] < b[2]
+    return int(both) + int(a_leader) + int(b_leader)
+
+
+candidates = []  # per peak: [(box, cost)], the preferred (low row, right side) first
+for _, p in summits.iterrows():
+    w = max(len(p[PEAK]), len(f"{p[ELEVATION]:,.0f} m")) * CHAR_DEG
+    options = [(ROW_LEVELS[-1], 1)] if p[FOCAL] else [(r, side) for r in ROW_LEVELS[:-1] for side in (1, -1)]
+    cands = []
+    for row, side in options:
+        x0, x1 = (p[ANGLE], p[ANGLE] + w) if side == 1 else (p[ANGLE] - w, p[ANGLE])
+        y0, y1 = row + label_h[0], row + label_h[1]
+        ridge_max = df.loc[df[ANGLE].between(x0 - 0.3, x1 + 0.3), ELEVATION].max()  # the label must clear the skyline
+        cost = 9 * int(x0 < x_min or x1 > x_max or y0 < max(p[ELEVATION], ridge_max) + 0.014 * tallest)
+        cands.append(((x0 - 0.3, x1 + 0.3, y0, y1, p[ANGLE], p[ELEVATION] + 0.01 * tallest, row, side), cost))
+    candidates.append(cands)
+choice = [0] * len(candidates)
+for _ in range(30):
+    for i, cands in enumerate(candidates):
+        score = [
+            cost * 100
+            + 100 * sum(crossings(box, candidates[j][choice[j]][0]) for j in range(len(choice)) if j != i)
+            + k
+            for k, (box, cost) in enumerate(cands)
+        ]
+        choice[i] = score.index(min(score))
+layout = {i: candidates[i][c][0][6:] for i, c in enumerate(choice)}  # peak -> (row, side)
 
 CANVAS_W, CANVAS_H = 3200, 1800
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
 custom_style = Style(
     background=PAGE_BG,
-    plot_background="transparent",
+    plot_background=SKY,
     foreground=INK_SOFT,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(DEPTH_RANGE, SILHOUETTE, IMPRINT_PALETTE[0], IMPRINT_PALETTE[1]),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=(DEPTH_RANGE, SILHOUETTE, IMPRINT_PALETTE[0], IMPRINT_PALETTE[1], INK_SOFT, INK, INK, INK, INK, INK),
     font_family=font,
     title_font_family=font,
     label_font_family=font,
     major_label_font_family=font,
+    value_font_family=font,
     tooltip_font_family=font,
-    title_font_size=66,
+    title_font_size=62,
     label_font_size=44,
     major_label_font_size=44,
+    value_font_size=36,
+    value_label_font_family=font,
+    value_label_font_size=32,
+    value_colors=(INK,) * 10,
     legend_font_size=44,
     tooltip_font_size=30,
     stroke_width=2,
@@ -133,25 +186,40 @@ custom_style = Style(
     transition="200ms ease-in",
 )
 
+tick = 5 * 10 ** np.floor(np.log10((y_ceil - y_floor) / 4))  # a round y tick step for any scale
 chart = pygal.XY(
     width=CANVAS_W,
     height=CANVAS_H,
     style=custom_style,
+    title=title,
+    y_title=ELEVATION,
+    x_title="Bearing from Bern, looking south (°)",
     show_legend=False,
-    show_x_labels=False,
-    show_y_labels=False,
     show_x_guides=False,
-    show_y_guides=False,
-    margin_left=220,
-    margin_right=80,
-    margin_top=190,
-    margin_bottom=140,
+    show_y_guides=True,
+    x_labels=list(COMPASS),
+    x_value_formatter=lambda v: COMPASS.get(round(v), f"{v:.0f}°"),
+    y_labels=list(np.arange(np.ceil(y_floor / tick) * tick, y_ceil, tick)),
+    value_formatter=lambda v: f"{v:,.0f}",
+    margin_left=60,
+    margin_right=60,
+    margin_top=40,
+    margin_bottom=30,
     xrange=(x_min, x_max),
     range=(y_floor, y_ceil),
     fill=True,
     show_dots=False,
     stroke_style={"width": 2},
     truncate_label=-1,
+    allow_interruptions=True,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.text-overlay .serie-6 text, .text-overlay .serie-7 text { text-anchor: start; }",
+        "inline:.text-overlay .serie-8 text, .text-overlay .serie-9 text { text-anchor: end; }",
+    ],
+    print_labels=True,
+    print_values=False,
 )
 
 samples = df[[ANGLE, ELEVATION, DEPTH]].to_numpy(dtype=float)
@@ -160,145 +228,40 @@ chart.add("Silhouette", [{"value": (a, e)} for a, e, _ in samples])
 chart.add("Ridgeline", [{"value": (a, e)} for a, e, _ in samples], fill=False, stroke_style={"width": 3})
 chart.add(
     "Peaks",
-    [
-        {"value": (row[ANGLE], row[ELEVATION]), "label": f"{row[PEAK]} · {row[ELEVATION]:,.0f} m"}
-        for _, row in summits.iterrows()
-    ],
+    [{"value": (row[ANGLE], row[ELEVATION])} for _, row in summits.iterrows()],
     show_dots=True,
     dots_size=9,
     stroke=False,
     fill=False,
 )
 
-# Render the pygal SVG; back-compute the plot box from the two outer summit dots
-base_svg = chart.render(is_unicode=True)
-dots = [
-    (float(cx), float(cy)) for cx, cy in re.findall(r'<circle cx="([-\d.]+)" cy="([-\d.]+)"[^>]*class="dot', base_svg)
-]
-(p1x, p1y), (p2x, p2y) = dots[0], dots[-1]
-first, last = summits.iloc[0], summits.iloc[-1]
-x_scale = (p2x - p1x) / (last[ANGLE] - first[ANGLE])
-y_scale = (p2y - p1y) / (last[ELEVATION] - first[ELEVATION])
-# The dots live inside pygal's translated plot group; the chrome is drawn in canvas coordinates
-shift_x, shift_y = (float(v) for v in re.search(r'translate\(([-\d.]+), ([-\d.]+)\)" class="plot"', base_svg).groups())
-x_off = p1x + shift_x - first[ANGLE] * x_scale
-y_off = p1y + shift_y - first[ELEVATION] * y_scale
-plot_left, plot_right = x_min * x_scale + x_off, x_max * x_scale + x_off
-plot_top, plot_bottom = y_ceil * y_scale + y_off, y_floor * y_scale + y_off
-plot_w, plot_h = plot_right - plot_left, plot_bottom - plot_top
-
-# Chrome injected before pygal's plot group: sky, axes, title, labels
-svg_parts = [
-    f'<rect x="0" y="0" width="{CANVAS_W}" height="{CANVAS_H}" fill="{PAGE_BG}" stroke="none"/>',
-    f"""<defs>
-        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="{SKY_TOP}"/>
-            <stop offset="100%" stop-color="{PAGE_BG}"/>
-        </linearGradient>
-        <clipPath id="plotClip">
-            <rect x="{plot_left - shift_x:.2f}" y="{plot_top - shift_y:.2f}" width="{plot_w:.2f}" height="{plot_h:.2f}"/>
-        </clipPath>
-    </defs>""",
-    f'<rect x="{plot_left:.2f}" y="{plot_top:.2f}" width="{plot_w:.2f}" height="{plot_h:.2f}" '
-    f'fill="url(#skyGrad)" stroke="none"/>',
-]
-
-# Title: font size shrinks with the length of the mandated string
-title_str = "Bernese Oberland · area-mountain-panorama · python · pygal · anyplot.ai"
-title_fs = max(44, round(66 * 67 / len(title_str)))
-svg_parts.append(
-    f'<text x="{CANVAS_W / 2:.2f}" y="100" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:{title_fs}px;font-weight:500;font-family:{font}">{title_str}</text>'
-)
-svg_parts.append(
-    f'<text x="{CANVAS_W / 2:.2f}" y="152" text-anchor="middle" fill="{INK_SOFT}" '
-    f'style="font-size:36px;font-family:{font}">{subtitle}</text>'
-)
-
-# Y axis: gridlines, tick labels and title
-for v in range(int(np.ceil(y_floor / 500) * 500), int(y_ceil), 500):
-    ty = v * y_scale + y_off
-    svg_parts.append(
-        f'<text x="{plot_left - 16:.2f}" y="{ty + 14:.2f}" text-anchor="end" fill="{INK_SOFT}" '
-        f'style="font-size:44px;font-family:{font}">{v:,}</text>'
+# Leaders, names and elevations are series too: a polyline per summit (None breaks the line)
+leaders, focal_leader = [], []
+for i, (_, p) in enumerate(summits.iterrows()):
+    seg = [(p[ANGLE], p[ELEVATION] + 0.01 * tallest), (p[ANGLE], layout[i][0] + label_h[0]), None]
+    (focal_leader if p[FOCAL] else leaders).extend(seg)
+chart.add("Leaders", leaders, fill=False, stroke_style={"width": 1.5})
+chart.add("Anchor leader", focal_leader, fill=False, stroke_style={"width": 3})
+for side in (1, -1):  # pygal anchors the text one font size right of the point: text start (right) or end (left)
+    pad = 0.15 * side - LABEL_DX
+    mine = [(i, p) for i, (_, p) in enumerate(summits.iterrows()) if layout[i][1] == side]
+    chart.add(
+        f"Names {side}",
+        [{"value": (p[ANGLE] + pad, layout[i][0] + label_dy), "label": p[PEAK]} for i, p in mine],
+        fill=False,
+        stroke=False,
+        show_dots=True,
+        dots_size=0.5,
     )
-    svg_parts.append(
-        f'<line x1="{plot_left:.2f}" y1="{ty:.2f}" x2="{plot_right:.2f}" y2="{ty:.2f}" '
-        f'stroke="{INK}" stroke-opacity="0.10" stroke-width="1.2"/>'
-    )
-y_title_x, y_title_y = plot_left - 150, plot_top + plot_h / 2
-svg_parts.append(
-    f'<text x="{y_title_x:.2f}" y="{y_title_y:.2f}" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:44px;font-family:{font}" '
-    f'transform="rotate(-90,{y_title_x:.2f},{y_title_y:.2f})">{ELEVATION}</text>'
-)
-
-# Compass bearings along the x axis
-for k, label in enumerate(COMPASS):
-    tx = (x_min + (x_max - x_min) * (k + 0.5) / len(COMPASS)) * x_scale + x_off
-    svg_parts.append(
-        f'<text x="{tx:.2f}" y="{plot_bottom + 56:.2f}" text-anchor="middle" fill="{INK_SOFT}" '
-        f'style="font-size:40px;font-family:{font}">{label}</text>'
+    chart.add(
+        f"Elevations {side}",
+        [{"value": (p[ANGLE] + pad, layout[i][0]), "label": f"{p[ELEVATION]:,.0f} m"} for i, p in mine],
+        fill=False,
+        stroke=False,
+        show_dots=True,
+        dots_size=0.5,
     )
 
-# L-shaped axis frame
-svg_parts.append(
-    f'<line x1="{plot_left:.2f}" y1="{plot_top:.2f}" x2="{plot_left:.2f}" y2="{plot_bottom:.2f}" '
-    f'stroke="{INK_SOFT}" stroke-width="2"/>'
-)
-svg_parts.append(
-    f'<line x1="{plot_left:.2f}" y1="{plot_bottom:.2f}" x2="{plot_right:.2f}" y2="{plot_bottom:.2f}" '
-    f'stroke="{INK_SOFT}" stroke-width="2"/>'
-)
-
-# Peak labels: staggered tiers, the anchor summit on the topmost tier
-for i, (_, row) in enumerate(summits.iterrows()):
-    is_focal = bool(row[FOCAL])
-    tier = FOCAL_TIER if is_focal else i % (len(LABEL_OFFSETS) - 1)
-    sx = row[ANGLE] * x_scale + x_off
-    sy_summit = row[ELEVATION] * y_scale + y_off
-    sy_label = (tallest + LABEL_OFFSETS[tier]) * y_scale + y_off
-    svg_parts.append(
-        f'<line x1="{sx:.2f}" y1="{sy_summit - 10:.2f}" x2="{sx:.2f}" y2="{sy_label + (46 if is_focal else 34) + 14:.2f}" '
-        f'stroke="{INK if is_focal else INK_SOFT}" stroke-opacity="{0.85 if is_focal else 0.45}" '
-        f'stroke-width="{2.4 if is_focal else 1.4}"/>'
-    )
-    name_fs, elev_fs = (46, 38) if is_focal else (34, 30)
-    svg_parts.append(
-        f'<text x="{sx:.2f}" y="{sy_label:.2f}" text-anchor="middle" fill="{INK if is_focal else INK_SOFT}" '
-        f'style="font-size:{name_fs}px;font-weight:{700 if is_focal else 600};font-family:{font}">{row[PEAK]}</text>'
-    )
-    svg_parts.append(
-        f'<text x="{sx:.2f}" y="{sy_label + name_fs + 2:.2f}" text-anchor="middle" '
-        f'fill="{INK_SOFT if is_focal else INK_MUTED}" style="font-size:{elev_fs}px;font-family:{font}">'
-        f"{row[ELEVATION]:,.0f} m</text>"
-    )
-
-# Inject the chrome before pygal's plot group so silhouette and interactive dots stay on top
-plot_idx = base_svg.find('class="plot"')
-insert_idx = base_svg.rfind("<g", 0, plot_idx)
-output_svg = base_svg[:insert_idx] + "\n".join(svg_parts) + "\n" + base_svg[insert_idx:]
-output_svg = output_svg.replace('class="plot"', 'class="plot" clip-path="url(#plotClip)"', 1)
-
-cairosvg.svg2png(bytestring=output_svg.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=CANVAS_W)
-
-html_content = f"""<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>area-mountain-panorama · python · pygal · anyplot.ai</title>
-    <style>
-        body {{ margin: 0; background: {PAGE_BG}; display: flex;
-                justify-content: center; align-items: center; min-height: 100vh; }}
-        .chart {{ max-width: 100%; height: auto; }}
-    </style>
-</head>
-<body>
-    <figure class="chart">
-        {output_svg}
-    </figure>
-</body>
-</html>
-"""
-with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
