@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-04
+Quality: 82/100 | Updated: 2026-12-04
 """
 
 import os
@@ -57,9 +57,10 @@ y_top = float(max(counts.max(), y_curve.max()) * 1.18)
 span = usl - lsl
 ticks = [float(t) for t in np.linspace(lsl, usl, 5)]
 
-# Title: shrink the font so the long title fits the canvas
-title = f"histogram-capability · python · pygal · anyplot.ai  |  Cp = {cp:.2f}  ·  Cpk = {cpk:.2f}"
-title_font_size = max(44, round(66 * 67 / len(title))) if len(title) > 67 else 66
+# Title: the mandated format; Cp and Cpk are named in the legend entry of the fit
+title = "histogram-capability · python · pygal · anyplot.ai"
+title_font_size = 66
+capability_text = f"Cp = {cp:.2f}  ·  Cpk = {cpk:.2f}"
 
 # Style: green histogram, lavender fit, red limits, blue target, ink mean
 custom_style = Style(
@@ -119,7 +120,9 @@ chart = pygal.XY(
 
 chart.add("Measurements", [(float(x), float(y)) for x, y in steps], fill=True, stroke_style={"width": 4})
 chart.add(
-    "Normal fit", [(float(x), float(y)) for x, y in zip(x_curve, y_curve, strict=True)], stroke_style={"width": 9}
+    f"Normal fit ({capability_text})",
+    [(float(x), float(y)) for x, y in zip(x_curve, y_curve, strict=True)],
+    stroke_style={"width": 9},
 )
 chart.add(f"LSL ({lsl:.2f})", [(float(lsl), 0.0), (float(lsl), y_top)], stroke_style={"width": 9, "dasharray": "30,16"})
 chart.add(f"USL ({usl:.2f})", [(float(usl), 0.0), (float(usl), y_top)], stroke_style={"width": 9, "dasharray": "30,16"})
