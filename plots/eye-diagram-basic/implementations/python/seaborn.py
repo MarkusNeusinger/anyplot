@@ -1,7 +1,7 @@
 """ anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 78/100 | Updated: 2026-06-18
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Rectangle
 from scipy.ndimage import gaussian_filter1d
 
 
@@ -21,7 +20,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-ANYPLOT_AMBER = "#DDCC77"
 
 # Seaborn theme — warm cream/near-black surfaces with Imprint chrome
 sns.set_theme(
@@ -41,8 +39,18 @@ sns.set_theme(
     },
 )
 
-# Imprint sequential colormap — green → blue for trace density
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint sequential ramp (fields stops per theme) — low density recedes into the page
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
+
+# Columns
+TIME = "Time (UI)"  # role: time
+VOLTAGE = "Voltage (V)"  # role: voltage
+TRACE = "Trace"  # role: trace_id
 
 # Data — NRZ signal with bandwidth-limited transitions, jitter, and noise
 np.random.seed(42)
@@ -56,9 +64,10 @@ bw_filter_sigma = 12
 
 all_time = []
 all_voltage = []
+all_trace = []
 t_ui = np.linspace(0, ui_span, n_display, endpoint=False)
 
-for _ in range(n_traces):
+for trace in range(n_traces):
     n_bits = 8
     bits = np.random.randint(0, 2, size=n_bits)
     samples_total = samples_per_ui * n_bits
@@ -77,29 +86,33 @@ for _ in range(n_traces):
 
     all_time.extend(t_ui.tolist())
     all_voltage.extend(segment.tolist())
+    all_trace.extend([trace] * n_display)
 
-df = pd.DataFrame({"time": all_time, "voltage": all_voltage})
+df = pd.DataFrame({TIME: all_time, VOLTAGE: all_voltage, TRACE: all_trace})
 
-# Eye measurements — first eye center at t ≈ 0.5 UI (between transitions at t=0 and t=1)
-eye_center_t = 0.5
-center_mask = (df["time"] >= 0.35) & (df["time"] <= 0.65)
-center_v = df.loc[center_mask, "voltage"]
-logic0_center = center_v[center_v < 0.5]
-logic1_center = center_v[center_v >= 0.5]
-eye_floor = float(np.percentile(logic0_center, 99))
-eye_ceiling = float(np.percentile(logic1_center, 1))
+# Plot
+# Eye measurements — derived from df: first eye centre one quarter into the window
+t_min, t_max = df[TIME].min(), df[TIME].max()
+ui_span = round(t_max - t_min)  # window length in unit intervals
+v_lo, v_hi = df[VOLTAGE].quantile(0.01), df[VOLTAGE].quantile(0.99)
+v_mid = (v_lo + v_hi) / 2
+time_step = np.diff(np.sort(df[TIME].unique())).min()
+ui = (t_max - t_min + time_step) / ui_span  # one unit interval on the time axis
+eye_center_t = t_min + ui / 2
+dist_to_center = (df[TIME] - eye_center_t).abs()
+center_mask = dist_to_center <= max(0.15 * ui, dist_to_center.min())
+center_v = df.loc[center_mask, VOLTAGE]
+eye_floor = float(np.percentile(center_v[center_v < v_mid], 99))
+eye_ceiling = float(np.percentile(center_v[center_v >= v_mid], 1))
 eye_height_v = max(eye_ceiling - eye_floor, 0.01)
 
-# Eye width: find the transition-free horizontal zone at mid-voltage
-n_tbins = 200
-bins_time = np.linspace(0, 2, n_tbins + 1)
+# Eye width: the transition-free horizontal zone around the centre at mid-voltage
+bins_time = np.linspace(t_min, t_max, df[TIME].nunique() // 2 + 1)
 bin_centers = (bins_time[:-1] + bins_time[1:]) / 2
-near_threshold = (df["voltage"] > 0.3) & (df["voltage"] < 0.7)
-crossing_hist, _ = np.histogram(df.loc[near_threshold, "time"], bins=bins_time)
+near_mid = (df[VOLTAGE] > v_mid - 0.2 * (v_hi - v_lo)) & (df[VOLTAGE] < v_mid + 0.2 * (v_hi - v_lo))
+crossing_hist, _ = np.histogram(df.loc[near_mid, TIME], bins=bins_time)
 in_eye = crossing_hist < crossing_hist.max() * 0.08
-center_bin = int(np.argmin(np.abs(bin_centers - eye_center_t)))
-left = center_bin
-right = center_bin
+left = right = int(np.argmin(np.abs(bin_centers - eye_center_t)))
 while left > 0 and in_eye[left - 1]:
     left -= 1
 while right < len(in_eye) - 1 and in_eye[right + 1]:
@@ -108,16 +121,17 @@ eye_t_left = float(bin_centers[left])
 eye_t_right = float(bin_centers[right])
 eye_width_ui = max(eye_t_right - eye_t_left, 0.01)
 eye_mid_t = (eye_t_left + eye_t_right) / 2
+eye_mid_v = (eye_floor + eye_ceiling) / 2
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
-# Seaborn 2D histogram — density heatmap; thresh=1 makes zero-count bins transparent
+# Seaborn 2D histogram — density heatmap; thresh=1 makes zero-count bins transparent.
+# The time bins divide the sample columns evenly, so no bin aliasing stripes appear.
 sns.histplot(
     data=df,
-    x="time",
-    y="voltage",
-    bins=[300, 180],
+    x=TIME,
+    y=VOLTAGE,
+    bins=[df[TIME].nunique() // 2, 180],
     stat="count",
     thresh=1,
     cbar=True,
@@ -126,75 +140,62 @@ sns.histplot(
     ax=ax,
 )
 
-# NRZ reference levels — labeled for engineering context
-ax.axhline(y=0.0, color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.4)
-ax.axhline(y=1.0, color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.4)
-ax.text(1.93, 0.04, "Logic 0", fontsize=7, color=INK_SOFT, va="bottom", ha="right")
-ax.text(1.93, 0.96, "Logic 1", fontsize=7, color=INK_SOFT, va="top", ha="right")
-
-# Eye opening outline — dashed rectangle highlights the clear region
-eye_rect = Rectangle(
-    (eye_t_left, eye_floor),
-    eye_width_ui,
-    eye_height_v,
-    linewidth=0.9,
-    edgecolor=ANYPLOT_AMBER,
-    facecolor="none",
-    linestyle="--",
-    alpha=0.8,
-)
-ax.add_patch(eye_rect)
-
-# Eye height annotation — vertical double arrow at eye center
+# Eye height annotation — vertical double arrow in the open eye, label right of it
 ax.annotate(
     "",
     xy=(eye_mid_t, eye_floor),
     xytext=(eye_mid_t, eye_ceiling),
-    arrowprops={"arrowstyle": "<->", "color": ANYPLOT_AMBER, "lw": 1.0},
+    arrowprops={"arrowstyle": "<->", "color": INK, "lw": 1.0},
 )
 ax.text(
-    eye_mid_t + 0.03,
-    (eye_floor + eye_ceiling) / 2,
+    eye_mid_t + 0.02 * ui,
+    eye_mid_v + 0.28 * eye_height_v,
     f"H: {eye_height_v:.2f} V",
-    fontsize=6.5,
-    color=ANYPLOT_AMBER,
+    fontsize=8,
+    color=INK,
     va="center",
     ha="left",
 )
 
-# Eye width annotation — horizontal double arrow at mid-eye
-v_arrow = eye_floor + eye_height_v * 0.28
+# Eye width annotation — horizontal double arrow at mid-eye, label below it
 ax.annotate(
     "",
-    xy=(eye_t_left, v_arrow),
-    xytext=(eye_t_right, v_arrow),
-    arrowprops={"arrowstyle": "<->", "color": ANYPLOT_AMBER, "lw": 1.0},
+    xy=(eye_t_left, eye_mid_v),
+    xytext=(eye_t_right, eye_mid_v),
+    arrowprops={"arrowstyle": "<->", "color": INK, "lw": 1.0},
 )
 ax.text(
-    eye_mid_t, v_arrow - 0.06, f"W: {eye_width_ui:.2f} UI", fontsize=6.5, color=ANYPLOT_AMBER, va="top", ha="center"
+    eye_mid_t - 0.02 * ui,
+    eye_mid_v - 0.08 * eye_height_v,
+    f"W: {eye_width_ui:.2f} UI",
+    fontsize=8,
+    color=INK,
+    va="top",
+    ha="right",
 )
 
-ax.set_xlim(0, 2)
-ax.set_ylim(-0.3, 1.3)
-ax.set_xticks([0, 0.5, 1.0, 1.5, 2.0])
+v_pad = 0.1 * (df[VOLTAGE].max() - df[VOLTAGE].min())
+ax.set_xlim(t_min, t_min + ui_span * ui)
+ax.set_ylim(df[VOLTAGE].min() - v_pad, df[VOLTAGE].max() + v_pad)
+ax.set_xticks(np.arange(t_min, t_min + ui_span * ui + 0.01, ui / 2))
 
 # Style
 title = "eye-diagram-basic · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
-ax.set_xlabel("Time (UI)", fontsize=10, color=INK)
-ax.set_ylabel("Voltage (V)", fontsize=10, color=INK)
+ax.set_xlabel(TIME, fontsize=10, color=INK)
+ax.set_ylabel(VOLTAGE, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
 sns.despine(ax=ax, top=True, right=True)
 
 # Style colorbar text
-if len(fig.axes) > 1:
-    cbar_ax = fig.axes[-1]
-    cbar_ax.tick_params(colors=INK_SOFT, labelsize=8)
-    cbar_ax.yaxis.label.set_color(INK)
-    for spine in cbar_ax.spines.values():
-        spine.set_color(INK_SOFT)
+cbar_ax = fig.axes[-1]
+cbar_ax.tick_params(colors=INK_SOFT, labelsize=8)
+cbar_ax.yaxis.label.set_color(INK)
+for spine in cbar_ax.spines.values():
+    spine.set_color(INK_SOFT)
 
 # Save
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
