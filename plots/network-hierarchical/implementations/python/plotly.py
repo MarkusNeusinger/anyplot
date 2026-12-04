@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -24,9 +24,9 @@ LEVEL_HEIGHT = 2.8  # vertical distance between levels
 LEAF_SPACING = 1.6  # horizontal distance between neighbouring leaves
 
 # Columns: set these to your table's column names
-NODE = "Node"  # role: nodes
-LABEL = "Label"  # role: extra
-PARENT = "Parent"  # role: edges
+NODE = "Node"  # role: node
+LABEL = "Label"  # role: label
+PARENT = "Parent"  # role: parent
 
 # Data: replace this block with your own table, for example df = pd.read_csv("org_chart.csv")
 # An organizational chart with 20 employees across 4 levels; the root has no parent.
@@ -61,33 +61,36 @@ labels = dict(zip(df[NODE], df[LABEL], strict=True))
 children = {node: [] for node in df[NODE]}
 for node, parent in zip(df[NODE], df[PARENT], strict=True):
     if pd.notna(parent):
-        children[parent].append(node)
+        children.setdefault(parent, []).append(node)
 root = df.loc[df[PARENT].isna(), NODE].iloc[0]
 
 # Tidy tree layout: leaves take consecutive slots, each parent is centred over its children
-level = {}
+level = {root: 0}
 x_pos = {}
-next_slot = [0]
+preorder = []
+stack = [root]
+while stack:
+    node = stack.pop()
+    preorder.append(node)
+    for child in reversed(children[node]):
+        level[child] = level[node] + 1
+        stack.append(child)
 
-
-def place(node, depth):
-    level[node] = depth
+next_slot = 0
+for node in preorder:
+    if not children[node]:
+        x_pos[node] = next_slot * LEAF_SPACING
+        next_slot += 1
+for node in reversed(preorder):
     if children[node]:
-        child_x = [place(child, depth + 1) for child in children[node]]
-        x_pos[node] = sum(child_x) / len(child_x)
-    else:
-        x_pos[node] = next_slot[0] * LEAF_SPACING
-        next_slot[0] += 1
-    return x_pos[node]
+        x_pos[node] = sum(x_pos[child] for child in children[node]) / len(children[node])
 
-
-place(root, 0)
-positions = {node: (x_pos[node], -level[node] * LEVEL_HEIGHT) for node in df[NODE]}
+positions = {node: (x_pos[node], -level[node] * LEVEL_HEIGHT) for node in df[NODE] if node in x_pos}
 
 # Orthogonal edges: down from the parent, across at mid-height, down into the child
 edge_x, edge_y = [], []
 for parent, kids in children.items():
-    for kid in kids:
+    for kid in kids if parent in positions else []:
         x0, y0 = positions[parent]
         x1, y1 = positions[kid]
         mid_y = (y0 + y1) / 2
@@ -98,7 +101,7 @@ edge_trace = go.Scatter(
     x=edge_x, y=edge_y, mode="lines", line={"width": 1.5, "color": INK_SOFT}, hoverinfo="none", showlegend=False
 )
 
-nodes = list(df[NODE])
+nodes = list(positions)
 node_trace = go.Scatter(
     x=[positions[n][0] for n in nodes],
     y=[positions[n][1] for n in nodes],
