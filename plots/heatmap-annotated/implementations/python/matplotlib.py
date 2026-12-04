@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-annotated: Annotated Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -92,6 +92,9 @@ ax.set_xticks(np.arange(n_cols + 1) - 0.5, minor=True)
 ax.set_yticks(np.arange(n_rows + 1) - 0.5, minor=True)
 ax.grid(which="minor", color=INK_SOFT, linestyle="-", linewidth=1, alpha=0.3)
 ax.tick_params(which="minor", bottom=False, left=False)
+ax.tick_params(which="major", color=INK_SOFT)
+for spine in ax.spines.values():
+    spine.set_edgecolor(INK_SOFT)
 
 fig.subplots_adjust(left=0.2, right=0.96, top=0.94, bottom=0.2)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)  # bbox_inches MUST stay default (None)
