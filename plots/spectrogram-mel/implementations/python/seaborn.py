@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -76,19 +76,19 @@ t = np.linspace(0, duration, int(sample_rate * duration), endpoint=False)
 
 # IPA vowels with [F1, F2, F3] formant frequencies — each vowel has a distinct spectral envelope
 vowels = [
-    ("/a/", [780, 1200, 2600]),  # "father" — open central vowel
-    ("/e/", [500, 1750, 2500]),  # "bed"    — mid front vowel
-    ("/i/", [240, 2600, 3100]),  # "beet"   — high front vowel
-    ("/o/", [450, 800, 2500]),  # "coat"   — mid back vowel
-    ("/u/", [310, 870, 2200]),  # "boot"   — high back vowel
-    ("/a/", [780, 1200, 2600]),  # "father" — return, closes the sequence
+    ("/a/", [780, 1200, 2600], 1.0),  # "father" — open central vowel, loudest
+    ("/e/", [500, 1750, 2500], 0.75),  # "bed"    — mid front vowel
+    ("/i/", [240, 2600, 3100], 0.45),  # "beet"   — high front vowel, quiet
+    ("/o/", [450, 800, 2500], 0.6),  # "coat"   — mid back vowel
+    ("/u/", [310, 870, 2200], 0.3),  # "boot"   — high back vowel, softest
+    ("/a/", [780, 1200, 2600], 1.0),  # "father" — return, closes the sequence
 ]
 segment_len = len(t) // len(vowels)
 harmonics = f0 * np.arange(1, 50)
 
 audio = np.zeros_like(t)
 segment_vowel = np.empty(len(t), dtype=object)
-for i, (label, formants) in enumerate(vowels):
+for i, (label, formants, gain) in enumerate(vowels):
     start = i * segment_len
     end = start + segment_len if i < len(vowels) - 1 else len(t)
     seg_t = t[start:end] - t[start]
@@ -103,7 +103,7 @@ for i, (label, formants) in enumerate(vowels):
 
     # Smooth decay plus an onset transient for natural articulation
     envelope = 0.7 + 0.3 * np.exp(-2.0 * seg_t / (seg_t[-1] + 1e-9))
-    audio[start:end] = seg_signal * envelope + 0.3 * np.exp(-80.0 * seg_t)
+    audio[start:end] = gain * (seg_signal * envelope + 0.3 * np.exp(-80.0 * seg_t))
     segment_vowel[start:end] = label
 
 audio += 0.01 * np.random.randn(len(audio))
@@ -163,7 +163,7 @@ def frame_position(seconds):
 
 
 fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-grid = fig.add_gridspec(3, 2, height_ratios=[1.1, 4, 2], width_ratios=[40, 1])
+grid = fig.add_gridspec(3, 2, height_ratios=[1.5, 4, 2], width_ratios=[40, 1])
 ax_wave = fig.add_subplot(grid[0, 0])
 ax_spec = fig.add_subplot(grid[1, 0])
 ax_kde = fig.add_subplot(grid[2, 0])
@@ -177,23 +177,14 @@ ax_wave.set_title(title, fontsize=title_fs, fontweight="medium", pad=8, color=IN
 sns.lineplot(data=df, x=TIME, y=AUDIO, ax=ax_wave, color=BRAND, linewidth=0.6, estimator=None, errorbar=None)
 ax_wave.fill_between(df[TIME], df[AUDIO], alpha=0.15, color=BRAND, linewidth=0)
 ax_wave.set_xlim(0, duration_s)
-ax_wave.set_ylim(-1.0, 1.0)
+ax_wave.set_ylim(-1.05, 1.75)  # headroom above the waveform for the vowel labels
+ax_wave.set_yticks([-1, 0, 1])
 ax_wave.set_ylabel("Amp.", fontsize=10)
 ax_wave.set_xlabel("")
 ax_wave.tick_params(axis="y", labelsize=8)
 ax_wave.tick_params(axis="x", labelbottom=False, length=0)
 for mid, label in zip(run_mid_s, run_labels, strict=True):
-    ax_wave.text(
-        mid,
-        0.9,
-        label,
-        transform=ax_wave.get_xaxis_transform(),
-        ha="center",
-        va="top",
-        fontsize=9,
-        color=INK,
-        fontweight="bold",
-    )
+    ax_wave.text(mid, 1.1, label, ha="center", va="bottom", fontsize=9, color=INK, fontweight="bold")
 for bnd in run_start_s[1:]:
     ax_wave.axvline(bnd, color=INK_SOFT, alpha=0.4, linewidth=0.6, linestyle="--")
 
@@ -260,7 +251,7 @@ sns.kdeplot(
     palette=vowel_palette,
     ax=ax_kde,
     fill=True,
-    alpha=0.12,
+    alpha=0.1,
     linewidth=1.8,
     common_norm=False,
     bw_adjust=0.8,
@@ -280,8 +271,6 @@ ax_kde.set_ylabel("Density", fontsize=10)
 ax_kde.tick_params(axis="both", labelsize=8, length=2)
 
 legend = ax_kde.get_legend()
-legend.set_loc("upper right")
-
 legend.get_frame().set_linewidth(0.5)
 for text in legend.get_texts():
     text.set_color(INK)
