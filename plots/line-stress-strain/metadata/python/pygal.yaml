@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stre
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/pygal/plot-dark.html
-quality_score: 77
+quality_score: 76
 review:
   strengths:
   - All main-chart marks (curve regions, tangent, offset line, critical points) are
@@ -42,22 +42,22 @@ review:
     at ~404 MPa and end at ~331 MPa → derive them from the data (max stress row, last
     row). Likely cause: UTS_STRESS and FRACTURE_STRESS used for the markers instead
     of the generated arrays.'
-  - 'CQ-01 (code): line 172 `def _build_offset_inset_svg()` holds the whole inset
-    drawing, with `_inset_point` and `_inset_polyline` stacked under it → write the
-    drawing at the top level or drop the inset. Likely cause: an inset builder function.'
+  - 'CQ-01 (code): `def _build_offset_inset_svg()` holds the whole inset drawing,
+    with `_inset_point` and `_inset_polyline` above it → write the drawing at the
+    top level or drop the inset. Likely cause: an inset builder function.'
   - 'Suggestion: putting the yield, UTS and fracture values next to their dots would
     save the reader the trip to the legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title centered at top in dark ink, unclipped; a framed zoom inset 'Zoom: Elastic Modulus & 0.2% Offset Region' in the top-left of a 500 px top gutter, with small (24 px) tick and axis text; main y title 'Engineering Stress (MPa)' wrapped onto two lines, x title 'Engineering Strain (mm/mm)'; ticks in dark ink; dotted horizontal grid; three-column legend with eight entries, then an empty band to the bottom edge. Large empty area to the right of the inset.
-      Data: green elastic segment hugging the stress axis, lavender plateau and hardening to ~400 MPa, blue necking to ~330 MPa at 0.30; dashed dark tangent and grey offset line near x=0; dark yield dot, ochre UTS dot, red fracture dot. The inset redraws elastic line, tangent, offset line and yield dot at strain 0-0.0036.
+      Chrome: title centered, dark ink, unclipped; a framed zoom inset 'Zoom: Elastic Modulus & 0.2% Offset Region' in the top-left of a large top gutter, its tick and axis text at 24 px; y title wrapped onto two lines; ticks in dark ink; dotted grid; three-column legend with eight entries and an empty band below it; empty area right of the inset.
+      Data: green elastic segment hugging the stress axis, lavender plateau and hardening to ~404 MPa, blue necking to ~331 MPa; dashed dark tangent and grey offset line; dark yield dot, ochre UTS dot at 400 MPa, red fracture dot at 330 MPa. The inset redraws the elastic line, tangent, offset line and yield dot at strain 0-0.0036.
       Legibility verdict: PASS (inset text small but readable)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, legend and inset text in light ink; the main dotted grid lines are near-invisible dark dots on the dark page.
-      Data: green, lavender, blue, ochre and red identical to the light render; tangent and yield dot flip to light ink.
+      Data: colors identical to the light render; tangent and yield dot flip to light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,8 +69,8 @@ review:
         score: 6
         max: 8
         passed: false
-        comment: Main text explicitly sized; the zoom inset's ticks and axis labels
-          at 24 px (title 32 px) read small against the 44 px tick reference (defect
+        comment: Main text sized well, but the zoom inset's ticks and axis labels
+          at 24 px (title 32 px) read small beside the 44 px tick reference (defect
           line)
       - id: VQ-02
         name: No Overlap
@@ -83,7 +83,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curve, dots and dashed lines well sized
+        comment: Curve, dashed lines and dots well sized
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -95,25 +95,24 @@ review:
         score: 2
         max: 4
         passed: false
-        comment: margin_top=500 leaves an empty band right of the inset; margin_bottom=260
-          leaves an empty band under the legend; plot area squeezed into the lower
-          middle (defect line)
+        comment: margin_top=500 leaves an empty band right of the inset and margin_bottom=260
+          an empty band under the legend; plot squeezed into the lower middle (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units
+        comment: Descriptive titles with units
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
         comment: Imprint correct and identical across themes, but the dark render's
-          grid lines are near-invisible (guide colors not set from tokens) (defect
-          line)
+          grid lines are near-invisible (defect line)
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -127,14 +126,14 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: Baseline grid and spines; the empty gutter gives nothing beyond it
+        comment: Baseline spine and grid; the empty gutter adds nothing
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'The zoom inset is a focal point the implementation chose: it makes
-          the offset-yield construction readable'
+        comment: 'The zoom inset is a focal point it chose: it makes the offset-yield
+          construction readable'
     spec_compliance:
       score: 14
       max: 15
@@ -150,8 +149,8 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: 'Critical points, tangent, offset line and E present; C2 missed:
-          region names only in the legend (defect line)'
+        comment: 'C2 missed: Elastic, Plastic and Necking named only in the legend,
+          not at the curve (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,7 +162,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title, every encoding keyed
+        comment: Mandated title; every encoding keyed
     data_quality:
       score: 14
       max: 15
@@ -186,8 +185,8 @@ review:
         max: 4
         passed: false
         comment: 'Checked: yield 250 MPa at 0.00325 = 0.002 + 250/200000 correct;
-          UTS and fracture labels are placed constants (400, 330 MPa) that disagree
-          with the plotted noisy samples (max ~404, last ~331) (defect line)'
+          UTS and fracture markers are placed constants (400, 330 MPa) while the samples
+          peak at ~404 and end at ~331 (defect line)'
     code_quality:
       score: 9
       max: 10
@@ -197,8 +196,8 @@ review:
         score: 2
         max: 3
         passed: false
-        comment: _build_offset_inset_svg (line 172) holds the whole inset drawing,
-          with two helpers below it (defect line)
+        comment: _build_offset_inset_svg holds the whole inset drawing, with two helpers
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -232,8 +231,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct pygal.XY usage; the inset is hand-written SVG spliced into
-          the output, which earns nothing
+        comment: Correct pygal.XY usage for the main chart; the inset is hand-written
+          SVG spliced into the output and earns nothing
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -244,12 +243,13 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   last_kept:
-    pr: 17140
+    pr: 18076
     code: criterion_below
-    note: '#17140 was kept because it scored below the live version''s re-score on
-      these criteria: DE-03 3 < 4: Computed MPa values written into the critical-point
-      legend entries and E in the tangent entry give the reader the key numbers at
-      a glance. Do not score lower than the live version on them.'
+    note: '#18076 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-02 5 < 6: The ''Necking'' region label''s descenders touch
+      the necking curve just after the UTS (defect line); DE-03 2 < 3: Region labels
+      and critical points are what the Notes prescribe; no hierarchy chosen beyond
+      them. Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - cairosvg
