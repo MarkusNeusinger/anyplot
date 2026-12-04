@@ -1,12 +1,13 @@
 """ anyplot.ai
 histogram-overlapping: Overlapping Histograms
-Library: plotly 6.9.0 | Python 3.13.15
-Quality: 88/100 | Updated: 2026-08-18
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -17,51 +18,56 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette (positions 1-2)
-IMPRINT = ["#009E73", "#C475FD"]
-IMPRINT_LINE = ["rgba(0,158,115,0.75)", "rgba(196,117,253,0.75)"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Shared bin edges so both traces align regardless of the underlying data
-BINS = dict(start=141, end=197, size=3)
+# Constants
+BIN_SIZE = 3  # one shared bin width, so every group's bars cover the same intervals
 
-# Data - heights by gender (realistic scenario showing overlapping distributions)
+# Columns: set these to your table's column names
+HEIGHT = "Height (cm)"  # role: values
+SEX = "Sex"  # role: group
+
+# Data: replace this block with your own table, for example df = pd.read_csv("heights.csv")
 np.random.seed(42)
-male_heights = np.random.normal(175, 7, 200)
-female_heights = np.random.normal(162, 6, 200)
-mean_male = male_heights.mean()
-mean_female = female_heights.mean()
+df = pd.DataFrame(
+    {
+        HEIGHT: np.concatenate([np.random.normal(175, 7, 200), np.random.normal(162, 6, 200)]),
+        SEX: ["Male"] * 200 + ["Female"] * 200,
+    }
+)
 
-# Create figure
+# Plot
+bins = dict(
+    start=np.floor(df[HEIGHT].min() / BIN_SIZE) * BIN_SIZE,
+    end=np.ceil(df[HEIGHT].max() / BIN_SIZE) * BIN_SIZE,
+    size=BIN_SIZE,
+)
+means = df.groupby(SEX, sort=False)[HEIGHT].mean()
+
 fig = go.Figure()
 
-# Add histograms with semi-transparent fills for overlap visibility
-fig.add_trace(
-    go.Histogram(
-        x=male_heights,
-        name="Male",
-        marker=dict(color=IMPRINT[0], line=dict(color=INK_SOFT, width=1)),
-        opacity=0.55,
-        xbins=BINS,
+# Semi-transparent fills keep every group visible where the distributions overlap
+for i, (group, rows) in enumerate(df.groupby(SEX, sort=False)):
+    fig.add_trace(
+        go.Histogram(
+            x=rows[HEIGHT],
+            name=str(group),
+            marker=dict(color=IMPRINT_PALETTE[i], line=dict(color=INK_SOFT, width=1)),
+            opacity=0.55,
+            xbins=bins,
+        )
     )
-)
 
-fig.add_trace(
-    go.Histogram(
-        x=female_heights,
-        name="Female",
-        marker=dict(color=IMPRINT[1], line=dict(color=INK_SOFT, width=1)),
-        opacity=0.55,
-        xbins=BINS,
-    )
-)
-
-# Use overlay mode for true overlapping histograms
+# Overlay mode: every group rises from the same zero baseline
 fig.update_layout(barmode="overlay")
 
-# Mean reference lines - visual hierarchy calling out the central-tendency gap
-fig.add_vline(x=mean_male, line=dict(color=IMPRINT_LINE[0], dash="dash", width=2))
-fig.add_vline(x=mean_female, line=dict(color=IMPRINT_LINE[1], dash="dash", width=2))
+# Mean reference lines in each group's color call out the central-tendency gap
+for i, mean in enumerate(means):
+    fig.add_vline(x=mean, line=dict(color=IMPRINT_PALETTE[i], dash="dash", width=2))
 
+callout = "  ·  ".join(f"{group} mean {mean:.0f} cm" for group, mean in means.items())
+callout += f"  ·  Δ {means.max() - means.min():.0f} cm"
 fig.add_annotation(
     xref="paper",
     yref="paper",
@@ -71,7 +77,7 @@ fig.add_annotation(
     yanchor="top",
     align="left",
     showarrow=False,
-    text=f"Male mean {mean_male:.0f} cm  ·  Female mean {mean_female:.0f} cm  ·  Δ {mean_male - mean_female:.0f} cm",
+    text=callout,
     font=dict(size=10, color=INK_SOFT),
     bgcolor=ELEVATED_BG,
     bordercolor=INK_SOFT,
@@ -89,7 +95,7 @@ fig.update_layout(
         xanchor="center",
     ),
     xaxis=dict(
-        title=dict(text="Height (cm)", font=dict(size=12, color=INK)),
+        title=dict(text=HEIGHT, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         showgrid=False,
         linecolor=INK_SOFT,
