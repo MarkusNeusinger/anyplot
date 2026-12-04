@@ -2,12 +2,12 @@ library: plotly
 language: python
 specification_id: histogram-overlapping
 created: '2025-12-25T21:47:33Z'
-updated: '2026-08-18T11:03:21Z'
+updated: '2026-12-04T16:04:01Z'
 generated_by: claude-sonnet
-workflow_run: 32127593098
+workflow_run: 47370395012
 issue: 2010
-language_version: 3.13.15
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/python/plotly/plot-light.html
@@ -15,8 +15,8 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram
 quality_score: 88
 review:
   strengths:
-  - Native go.Histogram binning with one shared xbins dict (141-197, size 3) keeps
-    both groups' bins aligned
+  - Native go.Histogram binning with one shared xbins dict whose edges are derived
+    from the data keeps every group's bins aligned
   - barmode='overlay' with opacity 0.55 and thin INK_SOFT outlines keeps both groups
     readable in the overlap band in both themes
   - Imprint green/purple identical across themes; all chrome threaded through theme
@@ -25,19 +25,19 @@ review:
     data make the 12 cm gap the focal point
   weaknesses:
   - 'Suggestion: the mean callout box reaches into the plot area and grazes the top-left
-    corner of the 162-165 cm Female bar; placing it above the plot area (yref=''paper'',
-    y>1) or giving the y-axis a little headroom would keep it clear of the bars.'
+    corner of the 162-165 cm Female bar; placing it above the plot area or giving
+    the y-axis a little headroom would keep it clear of the bars.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'histogram-overlapping · python · plotly · anyplot.ai' in dark ink (~50% width); axis titles 'Height (cm)' / 'Frequency' and tick labels dark grey, readable; subtle horizontal y-grid only; bordered legend top right with entries Male/Female (no legend title); bordered callout top left 'Male mean 175 cm · Female mean 163 cm · Δ 12 cm'.
-      Data: two semi-transparent overlaid histograms on a shared 3 cm bin grid — Male #009E73 (first series), Female #C475FD — rising from the same zero baseline; overlap band (about 156-186 cm) blends to a muted violet; dashed mean lines in each group's color at ~163 and ~175 cm.
+      Chrome: centred title 'histogram-overlapping · python · plotly · anyplot.ai' in dark ink (~50% width); axis titles 'Height (cm)' / 'Frequency' and tick labels in dark grey, readable; subtle horizontal y-grid only; bordered legend top right (Male, Female); bordered callout top left 'Male mean 175 cm · Female mean 163 cm · Δ 12 cm'.
+      Data: two semi-transparent overlaid histograms on a shared 3 cm bin grid — Male #009E73 (first series), Female #C475FD — both rising from the zero baseline; the overlap band (about 156-186 cm) blends to a muted violet; dashed mean lines in each group's colour at ~163 and ~175 cm.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and ticks in light ink, all readable — no dark-on-dark; grid subtle; legend and callout on the #242420 elevated surface with light borders and light text.
-      Data: same #009E73 / #C475FD fills at the same opacity as the light render (only the blend with the dark page changes); both groups and the overlap band remain distinct; mean lines visible.
+      Data: same #009E73 / #C475FD fills at the same opacity as the light render (only the blend with the dark page changes); both groups and the overlap band stay distinct; mean lines visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,21 +50,22 @@ review:
         max: 8
         passed: true
         comment: All sizes explicit (title 18, axis titles 12, ticks/legend/callout
-          10); readable in both themes
+          10); readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with data; the callout box only
-          grazes the corner of one bar (unrequested callout, see suggestion)
+        comment: No text collides with other text or with data marks; the unrequested
+          mean callout's box edge grazes the 162-165 cm bar corner (suggestion only,
+          8a)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars at opacity 0.55 with a thin INK_SOFT outline; both groups visible
-          in the overlap band in both themes; legend swatches match
+        comment: Bars at opacity 0.55 with a thin INK_SOFT outline; both groups and
+          the overlap band visible in both themes; legend swatches match the bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -76,7 +77,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot area fills the canvas, nothing cut off
+        comment: 3200x1800; plot area fills the canvas, balanced axis labels, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -88,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Male #009E73, Female #C475FD (Imprint positions 1-2), identical
-          in both themes; backgrounds #FAF8F1/#1A1A17'
+        comment: 'Male #009E73 (first series), Female #C475FD, identical across themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -98,24 +100,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: elevated-surface legend and callout boxes in matching
-          borders, a two-step ink hierarchy (INK for titles, INK_SOFT for ticks and
-          secondary text)'
+        passed: false
+        comment: 'Beyond baseline: elevated-surface legend and callout boxes with
+          matching borders, a two-step ink hierarchy (INK titles, INK_SOFT secondary
+          text)'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: x-grid dropped while the y-grid stays for reading counts; thin INK_SOFT
           bar outlines separate adjacent bins
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Dashed per-group mean lines in the group colors plus a delta callout
-          (175 vs 163 cm, Δ 12 cm) make the central-tendency gap the focal point
+        passed: false
+        comment: Dashed per-group mean lines in the group colours plus a computed
+          delta callout (175 vs 163 cm, Δ 12 cm) make the central-tendency gap the
+          focal point; not a -basic spec, so the addition may earn credit
     spec_compliance:
       score: 15
       max: 15
@@ -125,28 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Overlapping histograms via barmode='overlay', both groups from the
-          same zero baseline
+        comment: Overlapping histograms via barmode='overlay'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 same-baseline overlay, C2 semi-transparent fills (0.55), C3 distinct
-          colors with legend, C4 shared bin edges (size 3) — all present
+        comment: C1 same zero baseline, C2 semi-transparent fills (0.55), C3 distinct
+          colours with legend, C4 shared bin edges (size 3, edges derived from the
+          data) all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = height, y = count from zero; all bins shown, marks at their values
+        comment: x = height, y = count from zero; all bins shown; marks at their values;
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'histogram-overlapping · python · plotly · anyplot.ai'; Legend
-          entries Male/Female match the data; no legend title, the entries are self-explanatory
+        comment: Title 'histogram-overlapping · python · plotly · anyplot.ai'; legend
+          entries Male/Female match the data
     data_quality:
       score: 15
       max: 15
@@ -156,21 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two groups with different centers and spreads and a clear overlap
+        comment: Two groups with different centres and spreads and a clear overlap
           zone
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Adult heights by gender, neutral and plausible
+        comment: Adult heights by sex, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Means 175/162 cm, SD 7/6 cm, 200 per group (inside 30-500); callout
-          values 175/163/Δ12 computed from the data; no Check values in the spec
+        comment: 'Checked: means 175/162 cm, SD 7/6 cm, 200 per group (inside 30-500);
+          callout 175/163/Δ12 computed from the data; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -180,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions or classes
+        comment: Imports -> constants -> Data block -> Plot -> Save, no functions
+          or classes; a loop over df.groupby builds the traces
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -192,13 +197,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI, no hand-rolled binning
+        comment: Appropriate complexity, native binning, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -213,31 +218,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: go.Histogram with a shared xbins dict and barmode='overlay' — the
-          library's native binning, not pre-binned bars
+        passed: false
+        comment: go.Histogram with a shared xbins dict derived from the data and barmode='overlay',
+          one trace per group via df.groupby — native binning, not pre-binned bars
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: add_vline for the mean lines and a paper-referenced add_annotation
-          with bgcolor/border; hover on bins in the HTML
+          with bgcolor/border; per-bin hover in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 17096
-    code: no_defect_improvement
-    note: '#17096 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-04T16:00:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  - groupby-aggregation
+  dataprep:
+  - binning
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
