@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: pending | Updated: 2026-06-02
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
