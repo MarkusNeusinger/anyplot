@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -22,8 +22,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-MIN_RADIUS = 0.25  # nearest a node sits to the center
-MAX_RADIUS = 0.85  # farthest a node sits from the center
+MIN_RADIUS = 0.1  # nearest a node sits to the center
+MAX_RADIUS = 0.92  # farthest a node sits from the center
 AXIS_START_ANGLE = 30  # degrees of the first axis; the others follow at equal spacing
 
 # Columns: set these to your table's column names
@@ -36,18 +36,21 @@ MODULE_TYPE = "Module type"  # role: extra
 DEGREE = "Degree (number of links)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("edges.csv")
-df = pd.DataFrame(
-    {
-        SOURCE: ["Main", "Main", "Config", "Config", "Logger", "Logger", "Cache", "Database"]
-        + ["Main", "Main", "Main", "Config", "Config", "Logger", "Database"]
-        + ["FileIO", "HTTP"],
-        TARGET: ["String", "FileIO", "FileIO", "String", "FileIO", "DateTime", "DateTime", "String"]
-        + ["REST API", "WebUI", "CLI", "REST API", "WebUI", "REST API", "REST API"]
-        + ["REST API", "WebUI"],
-        SOURCE_GROUP: ["Core"] * 15 + ["Utility"] * 2,
-        TARGET_GROUP: ["Utility"] * 8 + ["Interface"] * 9,
-    }
-)
+core_utility = [("Main", "FileIO"), ("Main", "Parser"), ("Main", "DateTime"), ("Main", "HTTP"), ("Config", "Parser")]
+core_utility += [("Config", "FileIO"), ("Auth", "Crypto"), ("Auth", "Parser"), ("Auth", "FileIO"), ("Auth", "HTTP")]
+core_utility += [("Logger", "FileIO"), ("Logger", "Crypto"), ("Logger", "Parser"), ("Logger", "String")]
+core_utility += [("Cache", "HTTP"), ("Cache", "FileIO"), ("Database", "Parser"), ("Database", "FileIO")]
+core_interface = [("Main", "WebUI"), ("Main", "GraphQL"), ("Main", "Dashboard"), ("Main", "REST API")]
+core_interface += [("Main", "Webhooks"), ("Config", "Mobile SDK"), ("Config", "WebUI"), ("Config", "Webhooks")]
+core_interface += [("Config", "Dashboard"), ("Config", "REST API"), ("Auth", "Webhooks"), ("Auth", "GraphQL")]
+core_interface += [("Logger", "WebUI"), ("Cache", "WebUI"), ("Cache", "REST API"), ("Database", "REST API")]
+core_interface += [("Scheduler", "WebUI"), ("Scheduler", "REST API")]
+utility_interface = [("String", "REST API"), ("String", "WebUI"), ("String", "Mobile SDK"), ("String", "Dashboard")]
+utility_interface += [("String", "CLI"), ("String", "GraphQL"), ("HTTP", "Dashboard"), ("DateTime", "REST API")]
+utility_interface += [("DateTime", "GraphQL"), ("Compression", "GraphQL")]
+df = pd.DataFrame(core_utility + core_interface + utility_interface, columns=[SOURCE, TARGET])
+df[SOURCE_GROUP] = ["Core"] * (len(core_utility) + len(core_interface)) + ["Utility"] * len(utility_interface)
+df[TARGET_GROUP] = ["Utility"] * len(core_utility) + ["Interface"] * (len(core_interface) + len(utility_interface))
 
 # Plot: reads only df and the constants above
 # One row per node, in order of first appearance, with the axis group it sits on
@@ -69,10 +72,12 @@ nodes["x"] = radius * np.cos(theta)
 nodes["y"] = radius * np.sin(theta)
 position = nodes.set_index(MODULE)[["x", "y"]]
 
-# Labels sit beside their node: right on the right half, left on the left half, alternating in between
+# Labels of the slanted axes sit above the axis, away from the center, so neighbors never collide;
+# on the vertical axis they alternate right and left
 cos_t = np.cos(theta)
 rank = nodes.groupby(MODULE_TYPE, sort=False).cumcount()
-nodes["side"] = np.where(cos_t > 0.1, "right", np.where(cos_t < -0.1, "left", np.where(rank % 2 == 0, "right", "left")))
+nodes["side"] = np.where(cos_t > 0.1, "left", np.where(cos_t < -0.1, "right", np.where(rank % 2 == 0, "right", "left")))
+nodes["raised"] = cos_t.abs() > 0.1
 
 # Edges as quadratic Bezier curves whose control point is pulled toward the center
 t = np.linspace(0, 1, 30)
@@ -89,8 +94,8 @@ curves = pd.concat(curve_rows, ignore_index=True)
 axes = pd.DataFrame(
     {
         "group": groups,
-        "x2": [0.95 * np.cos(angle[g]) for g in groups],
-        "y2": [0.95 * np.sin(angle[g]) for g in groups],
+        "x2": [0.98 * np.cos(angle[g]) for g in groups],
+        "y2": [0.98 * np.sin(angle[g]) for g in groups],
         "lx": [1.14 * np.cos(angle[g]) for g in groups],
         "ly": [1.14 * np.sin(angle[g]) for g in groups],
     }
@@ -124,16 +129,18 @@ node_layer = (
     )
 )
 label_layers = [
-    alt.Chart(nodes[nodes["side"] == side])
+    alt.Chart(nodes[(nodes["side"] == side) & (nodes["raised"] == raised)])
     .mark_text(
         fontSize=11,
         fontWeight="bold",
         align="left" if side == "right" else "right",
         dx=11 if side == "right" else -11,
+        dy=-11 if raised else 0,
         color=INK,
     )
     .encode(**xy, text=f"{MODULE}:N")
     for side in ("right", "left")
+    for raised in (True, False)
 ]
 axis_label_layer = (
     alt.Chart(axes)
