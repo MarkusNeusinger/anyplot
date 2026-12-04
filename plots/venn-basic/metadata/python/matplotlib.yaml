@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: venn-basic
 created: '2025-12-29T22:49:22Z'
-updated: '2026-12-04T10:57:59Z'
+updated: '2026-12-04T11:04:58Z'
 generated_by: claude-sonnet
-workflow_run: 47319901009
+workflow_run: 47320980699
 issue: 2444
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,36 +12,29 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Exclusive region counts derived from the inclusive set and intersection sizes
-    (40/25/15/20/10/15/10 from 80/70/50, AB=30, AC=20, BC=25, ABC=10), read straight
-    from the spec's boolean-membership data model
+  - Exclusive region counts derived by inclusion-exclusion from the spec's inclusive
+    boolean-membership rows (40/25/15/20/10/15/10 from 80/70/50, AB=30, AC=20, BC=25,
+    ABC=10)
   - Circle areas follow the set sizes and every pairwise overlap is solved exactly
     with scipy.optimize.brentq on the lens-area formula
   - Each region count sits at the point deepest inside its region (scipy.ndimage.distance_transform_edt),
     clear of every outline
   - Translucent fills plus same-hue outlines make every overlap read as a blend with
     visible boundaries in both themes
-  - Square 2400x2400 canvas as the library prompt prescribes for Venn; theme tokens
-    threaded through all text, data colors identical across themes
+  - The view is framed on the measured extents of circles and set labels (get_window_extent
+    + transData.inverted()), giving even margins on the square canvas
   weaknesses:
-  - 'VQ-05 (both): the diagram sits high and to the right — content spans y≈263–1898
-    of 2400, leaving a ~500 px (21 %) empty band below the circles, while the ''JavaScript''
-    label ends at x≈2382, only 18 px from the right edge → balance the margins: bottom
-    band about equal to the top margin and ≥ 60 px clearance for the right label.
-    Likely cause: set_xlim/set_ylim span the circles plus a uniform 0.3·max(r) pad
-    and ignore the set-label extents, and set_aspect(''equal'') puts the vertical
-    slack into empty bands.'
-  - 'Suggestion: matplotlib-venn''s venn3 (installed for this spec) could compute
-    the area-proportional layout and label positions in a few lines.'
-  - 'Suggestion: region counts at 13 pt would match the 13 pt set labels.'
+  - 'Suggestion: matplotlib-venn''s venn3 is not among the packages CI installs, so
+    the hand-solved layout is the right call; a one-line comment saying so would help
+    readers.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas.
-      Chrome: title "venn-basic · python · matplotlib · anyplot.ai" in dark ink, medium weight, centred at the top (~60 % width). Bold dark set labels "Python" (lower left), "JavaScript" (lower right, ending 18 px from the right edge, not clipped) and "SQL" (top). No axes. All text readable.
-      Data: three translucent circles with same-hue outlines — Python #009E73 (largest), JavaScript #C475FD, SQL #4467A3 (smallest). Overlaps read as blends. Bold dark counts: Python only 40, JavaScript only 25, SQL only 15, Python&JavaScript 20, Python&SQL 10, JavaScript&SQL 15, all three 10, each centred in its region. Circles fill most of the width; ~21 % empty band below the diagram.
+      Chrome: title "venn-basic · python · matplotlib · anyplot.ai" in dark ink, medium weight, centred at the top (~60 % width). Bold dark set labels "Python" (left), "JavaScript" (lower right, ~130 px clear of the right edge) and "SQL" (top). No axes. All text readable.
+      Data: three translucent circles with same-hue outlines: Python #009E73 (largest), JavaScript #C475FD, SQL #4467A3 (smallest). Overlaps read as blends. Bold dark counts: Python only 40, JavaScript only 25, SQL only 15, Python&JavaScript 20, Python&SQL 10, JavaScript&SQL 15, all three 10, each centred in its region. Diagram plus labels centred horizontally with even side margins; the vertical slack splits about evenly between the gap under the title and the band below the circles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -51,7 +44,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, set labels 13 bold, counts 12 bold); every
-          text readable in both themes
+        comment: Explicit sizes (title 12 medium, set labels 13 bold, counts 12 bold);
+          every text readable in both themes, light ink on every dark fill
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -80,16 +73,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue clearly distinct; ink counts high-contrast
+        comment: Green, purple and blue clearly distinct; high-contrast ink counts
           on every fill
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, circles use most of the width, nothing clipped;
-          but ~21% empty band below the diagram while the JavaScript label sits 18
-          px from the right edge (defect line)
+        comment: Square 2400x2400 canvas; circles and set labels framed together and
+          centred, even side margins (~130 px each side), nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,10 +93,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in order, first #009E73; #FAF8F1 / #1A1A17
-          backgrounds, chrome flips correctly'
+        comment: 'Imprint positions 1-3 in canonical order, first #009E73; #FAF8F1
+          / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,20 +105,22 @@ review:
         max: 8
         passed: true
         comment: Same-hue outline over each translucent fill and a clear medium-title
-          vs bold-label hierarchy, beyond the baseline
+          vs bold-label/count hierarchy, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Counts placed at each region's pole of inaccessibility (distance_transform_edt)
-          and set labels pushed radially outward with direction-dependent alignment
+        comment: Counts placed at each region's pole of inaccessibility, set labels
+          pushed radially with direction-dependent alignment, and the view framed
+          on the measured text extents for even margins
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no focal point chosen beyond the Notes
+        comment: Data displayed; no focal point chosen beyond the Notes (none expected
+          on a -basic spec)
     spec_compliance:
       score: 15
       max: 15
@@ -136,13 +130,13 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-set proportional Venn; no extra layers
+        comment: Three-set area-proportional Venn; no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1 labels at/outside circles, C2 exclusive counts derived from inclusive
+        comment: 'C1 labels outside circles, C2 exclusive counts derived from inclusive
           data, C3 areas follow sizes, C4 translucent fills with visible outlines,
           C5 basic scope: all met'
       - id: SC-03
@@ -151,7 +145,7 @@ review:
         max: 3
         passed: true
         comment: All seven regions carry the right counts; circle areas proportional
-          to set sizes, overlaps solved exactly
+          to set sizes, pairwise overlaps solved exactly
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -181,8 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: exclusive 40/25/15, pairwise 20/10/15, triple 10 follow
-          from inclusive 80/70/50, 30/20/25, 10 in code and render'
+        comment: 'Checked: exclusive 40/25/15, pairwise-only 20/10/15, triple 10 follow
+          by inclusion-exclusion from inclusive 80/70/50, 30/20/25, 10 in code and
+          render'
     code_quality:
       score: 10
       max: 10
@@ -212,24 +207,25 @@ review:
         max: 2
         passed: true
         comment: Layout solve uses scipy brentq and distance_transform_edt; no fake
-          UI
+          UI, nothing a shorter available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400, default bbox
+        comment: Saves plot-{THEME}.png at dpi 400
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'Library draws the data: Circle patches via ax.add_patch, ax.text,
-          set_aspect(''equal''); correct but generic patch API'
+        comment: Library draws the data with Circle patches via ax.add_patch; uses
+          the transform pipeline (Text.get_window_extent + transData.inverted()) to
+          frame text and circles together
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,17 +236,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-04T10:54:35Z'
+  rendered_at: '2026-12-04T11:02:01Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - patches
   - annotations
+  - patches
   patterns:
-  - explicit-figure
-  dataprep: []
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - set-operations
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
