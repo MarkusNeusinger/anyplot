@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 78/100 | Updated: 2026-06-18
@@ -15,7 +15,6 @@ from lets_plot import (
     element_line,
     element_rect,
     element_text,
-    geom_hline,
     geom_point,
     geom_segment,
     geom_text,
@@ -30,7 +29,7 @@ from lets_plot import (
     theme_void,
 )
 from lets_plot.export import ggsave
-from scipy.cluster.hierarchy import linkage
+from scipy.cluster.hierarchy import dendrogram, linkage
 from sklearn.datasets import load_iris
 
 
@@ -43,87 +42,63 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — positions 1-4 in canonical order
-CLUSTER_COLORS = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
-CLUSTER_BREAKS = ["Setosa", "Versicolor", "Virginica", "Cross-cluster"]
+# Imprint palette — canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Iris flower measurements (15 samples, 3 species)
+# Columns
+CROSS = "Cross-cluster"
+X, Y, X_END, Y_END = "x", "y", "xend", "yend"  # tree geometry derived from df
+CLUSTER = "Cluster"
+LABEL = "Sample"
+
+# Data — Iris flower measurements (15 samples, 3 species): one row per item, indexed by its label
 iris = load_iris()
 np.random.seed(42)
 indices = np.sort(np.concatenate([np.random.choice(np.where(iris.target == k)[0], 5, replace=False) for k in range(3)]))
-features = iris.data[indices]
-species_names = ["Setosa", "Versicolor", "Virginica"]
-labels = [f"{species_names[iris.target[i]][:3]}-{j + 1}" for j, i in enumerate(indices)]
+names = [f"{iris.target_names[iris.target[i]].capitalize()}-{j + 1}" for j, i in enumerate(indices)]
+df = pd.DataFrame(iris.data[indices], index=pd.Index(names, name=LABEL), columns=iris.feature_names)
 
-# Hierarchical clustering (Ward's method)
-linkage_matrix = linkage(features, method="ward")
+# Plot
+# Ward clustering of df; scipy gives the non-crossing leaf order and every link's coordinates
+tree = dendrogram(linkage(df.to_numpy(), method="ward"), no_plot=True)
+leaf_labels = df.index.to_numpy()[tree["leaves"]]
+leaf_groups = np.array([name.rsplit("-", 1)[0] for name in leaf_labels])
 
-# Build dendrogram segment coordinates from linkage matrix
-n = len(labels)
-leaf_positions = {i: float(i) for i in range(n)}
-node_heights = dict.fromkeys(range(n), 0.0)
-segments = []
+rows = []
+for xs, ys in zip(tree["icoord"], tree["dcoord"], strict=True):
+    # scipy places leaf j at x = 10 * j + 5; a link takes the group of the leaves it spans
+    first, last = round((min(xs) - 5) / 10), round((max(xs) - 5) / 10)
+    spanned = leaf_groups[first : last + 1]
+    cluster = spanned[0] if len(set(spanned)) == 1 else CROSS
+    for k in range(3):
+        rows.append({X: (xs[k] - 5) / 10, Y: ys[k], X_END: (xs[k + 1] - 5) / 10, Y_END: ys[k + 1], CLUSTER: cluster})
+segments = pd.DataFrame(rows)
+leaves = pd.DataFrame({X: range(len(leaf_labels)), Y: 0.0, CLUSTER: leaf_groups, LABEL: leaf_labels})
 
-# Color threshold at 70% of max distance — splits into 3 major species clusters
-max_dist = linkage_matrix[:, 2].max()
-color_threshold = 0.7 * max_dist
-
-prefix_to_species = {"Set": "Setosa", "Ver": "Versicolor", "Vir": "Virginica"}
-node_cluster = {i: prefix_to_species[labels[i].split("-")[0]] for i in range(n)}
-
-for i, (left, right, dist, _) in enumerate(linkage_matrix):
-    left, right = int(left), int(right)
-    new_node = n + i
-
-    left_pos = leaf_positions[left]
-    right_pos = leaf_positions[right]
-    leaf_positions[new_node] = (left_pos + right_pos) / 2
-    node_heights[new_node] = dist
-
-    left_cl, right_cl = node_cluster[left], node_cluster[right]
-    node_cluster[new_node] = left_cl if left_cl == right_cl else "Cross-cluster"
-    cluster_label = node_cluster[new_node] if dist < color_threshold else "Cross-cluster"
-
-    lh, rh = node_heights[left], node_heights[right]
-    for seg in [(left_pos, lh, left_pos, dist), (right_pos, rh, right_pos, dist), (left_pos, dist, right_pos, dist)]:
-        segments.append(
-            {
-                "x": seg[0],
-                "y": seg[1],
-                "xend": seg[2],
-                "yend": seg[3],
-                "cluster": cluster_label,
-                "merge_dist": round(dist, 2),
-            }
-        )
-
-segment_df = pd.DataFrame(segments)
-
-leaf_data = [
-    {"x": leaf_positions[i], "y": 0, "label": labels[i], "cluster": prefix_to_species[labels[i].split("-")[0]]}
-    for i in range(n)
-]
-label_df = pd.DataFrame(leaf_data)
+top = segments[Y_END].max()
+label_rows = leaves.copy()
+label_rows[Y] = -top * 0.04
+categories = sorted(set(leaf_groups)) + ([CROSS] if CROSS in set(segments[CLUSTER]) else [])
 
 plot = (
     ggplot()
     + geom_segment(
-        aes(x="x", y="y", xend="xend", yend="yend", color="cluster"),
-        data=segment_df,
+        aes(x=X, y=Y, xend=X_END, yend=Y_END, color=CLUSTER),
+        data=segments,
         size=1.5,
-        tooltips=layer_tooltips().title("@cluster").line("Merge distance|@merge_dist").min_width(180),
+        tooltips=layer_tooltips().title(f"@{{{CLUSTER}}}"),
     )
     + geom_point(
-        aes(x="x", y="y", color="cluster"),
-        data=label_df,
+        aes(x=X, y=Y, color=CLUSTER),
+        data=leaves,
         size=2.5,
         shape=16,
         show_legend=False,
-        tooltips=layer_tooltips().title("@cluster").line("Sample|@label"),
+        tooltips=layer_tooltips().title(f"@{{{CLUSTER}}}").line(f"Sample|@{{{LABEL}}}"),
     )
     + geom_text(
-        aes(x="x", y="y", label="label", color="cluster"),
-        data=label_df.assign(y=-max_dist * 0.05),
+        aes(x=X, y=Y, label=LABEL, color=CLUSTER),
+        data=label_rows,
         angle=45,
         hjust=1,
         vjust=1,
@@ -131,30 +106,19 @@ plot = (
         family="monospace",
         show_legend=False,
     )
-    + geom_hline(yintercept=color_threshold, linetype="dashed", color=INK_MUTED, size=0.8)
-    + geom_text(
-        aes(x="x", y="y", label="label"),
-        data=pd.DataFrame(
-            [{"x": n - 1.8, "y": color_threshold + max_dist * 0.03, "label": f"threshold = {color_threshold:.1f}"}]
-        ),
-        size=3.5,
-        color=INK_MUTED,
-        hjust=1,
-        family="monospace",
-    )
-    + scale_color_manual(values=CLUSTER_COLORS, breaks=CLUSTER_BREAKS, name="Cluster")
-    + scale_x_continuous(expand=[0.06, 0.02])
+    + scale_color_manual(values=IMPRINT_PALETTE, breaks=categories, name=CLUSTER)
+    + scale_x_continuous(expand=[0.09, 0.02])
     + scale_y_continuous(
         name="Ward Linkage Distance",
-        limits=[-max_dist * 0.14, max_dist * 1.07],
+        limits=[-top * 0.27, top * 1.07],
         expand=[0, 0],
-        breaks=[0, 2, 4, 6, 8, 10, 12],
+        breaks=list(np.arange(0, top + 1, 2)),
     )
     + labs(x="", title="dendrogram-basic · python · letsplot · anyplot.ai")
     + theme_void()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         plot_title=element_text(size=16, face="bold", color=INK),
         axis_title_y=element_text(size=12, color=INK_SOFT, margin=[0, 8, 0, 0]),
         axis_text_y=element_text(size=10, color=INK_SOFT),
