@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-directed: Directed Network Graph
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-21
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
@@ -28,10 +28,10 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Importing module"  # role: edges
-TARGET = "Imported module"  # role: extra
-SOURCE_GROUP = "Importing group"  # role: extra
-TARGET_GROUP = "Imported group"  # role: extra
+SOURCE = "Importing module"  # role: source
+TARGET = "Imported module"  # role: target
+SOURCE_GROUP = "Importing group"  # role: source_group
+TARGET_GROUP = "Imported group"  # role: target_group
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
 core, infra, shared, dev = "Core Modules", "Infrastructure", "Shared Utils", "Development"
@@ -102,7 +102,7 @@ center = np.array([frame_w * 0.44, frame_h * 0.50])
 radii = np.array([frame_w * 0.33, frame_h * 0.36])
 pos = {n: center + radii * np.array([np.cos(a), np.sin(a)]) for n, a in zip(node_ids, angles, strict=True)}
 
-NODE_SIZE = 170
+NODE_SIZE = 200
 NODE_R = NODE_SIZE / 2 + 2  # border included: arrowheads stop exactly at the node edge
 
 p = figure(
@@ -156,7 +156,7 @@ for i, group in enumerate(groups):
         y="y",
         source=source,
         size=NODE_SIZE,
-        fill_color=IMPRINT_PALETTE[i],
+        fill_color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
         line_color=INK_SOFT,
         line_width=4,
         legend_label=group,
@@ -167,7 +167,7 @@ for i, group in enumerate(groups):
             y="y",
             text="label",
             source=source,
-            text_font_size="20pt",
+            text_font_size="26pt",
             text_font_style="bold",
             text_color="#FFFFFF",
             text_align="center",
@@ -180,7 +180,7 @@ p.legend.location = "top_right"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
-p.legend.label_text_font_size = "28pt"
+p.legend.label_text_font_size = "34pt"
 p.legend.glyph_width = 50
 p.legend.glyph_height = 50
 p.legend.spacing = 14
@@ -208,6 +208,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")

@@ -28,23 +28,21 @@ review:
     and HTTP Client→Config edges cross above Database, so the head merges into the
     crossing and its direction is hard to read → a Database position or middle-layer
     slot order that puts that crossing clear of the Database border, without placing
-    Database on another edge''s line (Auth→Logger). Likely cause: nodes[''slot'']
-    from table order (groupby(''layer'').cumcount()) centring Database under API.'
-  - 'Suggestion: the legend key column shows a slightly different shaded block behind
-    the glyphs; a legend_key fill from ELEVATED_BG would make the legend one surface.'
+    any node on another edge''s line. Likely cause: nodes[''slot''] from table order
+    (groupby(''layer'').cumcount()) centring Database under API.'
   - 'Suggestion: slightly longer arrowheads (length 7 → 9) would read more clearly
     beside the 11-size nodes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, no grid, no panel frame (theme_void)
-      Chrome: bold title 'network-directed · python · letsplot · anyplot.ai' in dark INK at the top; bold dark node labels under every node; legend 'Module type' on an elevated off-white card at the right; all readable
-      Data: 10 nodes in five layers (App/Utils, API, Auth/Cache/HTTP Client/Queue, Database centred under API, Config/Logger); Application #009E73, Core #C475FD, Infrastructure #4467A3, Utility #BD8233; 20 grey INK_SOFT edges with closed arrowheads at target borders, converging on Config and Logger; the vertical API→Database head sits on the crossing of Cache→Logger and HTTP Client→Config
+      Chrome: bold title 'network-directed · python · letsplot · anyplot.ai' in dark ink; bold dark node labels under every node; legend 'Module type' on an elevated off-white card at the right; all readable
+      Data: 10 nodes in five layers (App/Utils, API centred, Auth/Cache/HTTP Client/Queue, Database centred under API, Config/Logger); Application #009E73, Core #C475FD, Infrastructure #4467A3, Utility #BD8233; 20 grey edges with closed arrowheads at target borders, converging on Config and Logger; the vertical API→Database head sits on the crossing of Cache→Logger and HTTP Client→Config
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, node labels and legend text in light ink; legend on a #242420 card; no dark-on-dark text
-      Data: node colours identical to the light render; edges light grey INK_SOFT, node rings in the page colour; brand green App node clearly visible
+      Data: node colours identical to the light render; edges light grey, node rings in the page colour; brand green App node clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,23 +54,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt bold, node labels bold at about 15 pt, legend 10/11 pt;
-          all readable in both themes
+        comment: Title 16 pt bold, bold node labels, legend 10/11 pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; edges passing labels run behind the page-coloured
-          label backing
+          geom_label backing
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Nodes and edges sized well for 10 nodes, but the API→Database arrowhead
-          lands on the crossing of Cache→Logger and HTTP Client→Config and is hard
-          to read (defect line)
+        comment: The API→Database arrowhead lands on the crossing of Cache→Logger
+          and HTTP Client→Config and is hard to read (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,8 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800, graph and legend use the canvas, title about 54 % of width,
-          nothing cut off
+        comment: 3200x1800, graph and legend use the canvas, title about 54 % of the
+          width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -121,7 +118,7 @@ review:
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Hierarchy comes from the layered layout the Notes allow; no further
           focal point chosen
     spec_compliance:
@@ -140,8 +137,8 @@ review:
         max: 4
         passed: true
         comment: C1 arrowheads end at target borders, C2 one closed arrow style, C3
-          n/a (no bidirectional pair), C4 hierarchical layout without axes or grid,
-          edges thinner/lighter than nodes, C5 labels readable and attached
+          n/a, C4 hierarchical layout without axes or grid, C5 labels readable and
+          attached
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -179,7 +176,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 10 nodes and 20 edges, inside the spec's 10–50 node range; no Check
+        comment: 10 nodes and 20 edges, inside the spec's 10-50 node range; no Check
           values in the Notes
     code_quality:
       score: 10
@@ -208,8 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Longest-path layering in a few lines (networkx not available); vectorised
-          edge shortening
+        comment: Longest-path layering in a few lines; vectorised edge shortening
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,27 +221,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering with geom_segment(arrow=arrow(type='closed')),
-          geom_point shape 21 with a fill scale, geom_label with label_size=0 as edge
-          mask, theme_void
+        comment: 'Grammar-of-graphics layering: geom_segment(arrow=arrow(type=''closed'')),
+          geom_point shape 21 with a fill scale, geom_label with label_size=0 as an
+          edge mask, theme_void'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-11-21T14:11:19Z'
   last_kept:
-    pr: 17395
+    pr: 17681
     code: regression
-    note: '#17395 was kept because the review found it worse than the live version
-      here: The Auth→Logger edge now runs straight through the Database node and lies
-      on Auth→Database and Database→Logger, so it no longer reads as its own edge
-      and its arrowhead stacks on the Database→Logger he. Keep these as the live version
-      has them.'
+    note: '#17681 was kept because the review found it worse than the live version
+      here: App→Config edge now runs collinear through the API node on top of App→API
+      and API→Config, so it can no longer be seen and its arrowhead merges with API→Config''s
+      (C1 lost for that edge) (App–API–Config. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:
