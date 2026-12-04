@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
 Library: plotnine 0.15.8 | Python 3.13.15
 Quality: 87/100 | Updated: 2026-08-18
@@ -18,7 +18,6 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
     element_blank,
     element_line,
     element_rect,
@@ -41,9 +40,16 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+STAGE = "Stage"  # role: stage
+COUNT = "Cumulative items"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flow.csv")
+# One row per date and stage; the stages run in workflow order, earliest first.
 np.random.seed(42)
 n_days = 90
 dates = pd.date_range("2024-01-01", periods=n_days)
@@ -51,66 +57,46 @@ t = np.arange(n_days)
 
 # Throughput ramps as the team finds its rhythm (~90 items completed over 90 days)
 throughput = (0.4 + 0.013 * t + np.random.randn(n_days) * 0.2).clip(0.1)
-cum_done = np.round(np.cumsum(throughput)).astype(int)
-cum_done = np.maximum.accumulate(cum_done)
+cum_done = np.maximum.accumulate(np.round(np.cumsum(throughput)).astype(int))
 
-# WIP per stage — Development is the bottleneck (widest band)
+# WIP per stage: Development is the bottleneck (widest band)
 testing_wip = (7 + 2 * np.sin(t / 25) + np.random.randn(n_days) * 1.0).clip(3).round().astype(int)
 dev_wip = (13 + 4 * np.sin(t / 20) + np.random.randn(n_days) * 1.5).clip(6).round().astype(int)
 analysis_wip = (5 + np.random.randn(n_days) * 1.0).clip(2).round().astype(int)
 backlog_wip = (20 - 0.05 * t + np.random.randn(n_days) * 2.0).clip(8).round().astype(int)
 
-# Cumulative boundary lines (monotonically non-decreasing)
+# Cumulative count that has entered or passed each stage (monotonically non-decreasing)
 cum_testing = np.maximum.accumulate(cum_done + testing_wip)
 cum_dev = np.maximum.accumulate(cum_testing + dev_wip)
 cum_analysis = np.maximum.accumulate(cum_dev + analysis_wip)
 cum_backlog = np.maximum.accumulate(cum_analysis + backlog_wip)
 
-# Band heights: WIP in each stage (difference between adjacent boundary lines).
-# plotnine stacks geom_area with the LAST factor level at the bottom.
-# Spec: earliest stage (Backlog) on top, latest stage (Done) on bottom.
-# Factor order → Done last so it renders at the bottom of the chart.
-stage_order = ["Backlog", "Analysis", "Development", "Testing", "Done"]
-bands = [
-    cum_backlog - cum_analysis,  # Backlog WIP   → visual top
-    cum_analysis - cum_dev,  # Analysis WIP
-    cum_dev - cum_testing,  # Development WIP (bottleneck)
-    cum_testing - cum_done,  # Testing WIP
-    cum_done,  # Done (cumulative completed) → visual bottom
-]
-
+counts = {
+    "Backlog": cum_backlog,
+    "Analysis": cum_analysis,
+    "Development": cum_dev,
+    "Testing": cum_testing,
+    "Done": cum_done,
+}
 df = pd.concat(
-    [pd.DataFrame({"date": dates, "stage": stage, "wip": wip}) for stage, wip in zip(stage_order, bands, strict=True)],
-    ignore_index=True,
+    [pd.DataFrame({DATE: dates, STAGE: stage, COUNT: values}) for stage, values in counts.items()], ignore_index=True
 )
-df["stage"] = pd.Categorical(df["stage"], categories=stage_order, ordered=True)
-
-# Colors assigned to visual layers (bottom → top): Done, Testing, Development, Analysis, Backlog
-visual_order = ["Done", "Testing", "Development", "Analysis", "Backlog"]
-stage_colors = dict(zip(visual_order, IMPRINT, strict=True))
-
-# Bottleneck callout: locate the widest Development window around its WIP peak,
-# not just a single day, so the highlight box below hugs the whole widening span.
-peak_idx = int(np.argmax(dev_wip))
-window = 12
-win_lo = max(0, peak_idx - window)
-win_hi = min(n_days - 1, peak_idx + window)
-box_pad = 3
-box_xmin, box_xmax = dates[win_lo], dates[win_hi]
-box_ymin = max(0.0, float(np.min(cum_testing[win_lo : win_hi + 1])) - box_pad)
-box_ymax = float(np.max(cum_dev[win_lo : win_hi + 1])) + box_pad
-peak_wip = int(dev_wip[peak_idx])
-x_annot = dates[peak_idx]
-y_annot = int((cum_testing[peak_idx] + cum_dev[peak_idx]) / 2)
-
-# Explicit y-limit for coord_cartesian below: a touch of headroom above the
-# stack top, computed once instead of relying on scale expansion alone.
-y_top = float(cum_backlog.max()) * 1.06
-
-# Title — canonical format, well under the 67-char baseline so no fontsize scaling needed
-title = "area-cumulative-flow · python · plotnine · anyplot.ai"
 
 # Plot
+# Band thickness = items currently in the stage = its cumulative count minus the next stage's
+stages = df[STAGE].unique().tolist()
+table = df.pivot_table(index=DATE, columns=STAGE, values=COUNT, sort=False)[stages]
+bands = table - table.shift(-1, axis=1).fillna(0)
+bands_long = bands.reset_index().melt(id_vars=DATE, var_name=STAGE, value_name=COUNT)
+# plotnine stacks the LAST factor level at the bottom: Done last puts it at the base
+bands_long[STAGE] = pd.Categorical(bands_long[STAGE], categories=stages, ordered=True)
+
+# Imprint positions run from the bottom band up: the last stage gets the brand green
+stage_colors = dict(zip(reversed(stages), IMPRINT_PALETTE))
+y_top = float(table.to_numpy().max()) * 1.06
+
+title = "area-cumulative-flow · python · plotnine · anyplot.ai"
+
 anyplot_theme = theme(
     figure_size=(8, 4.5),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -137,43 +123,15 @@ anyplot_theme = theme(
 )
 
 plot = (
-    ggplot(df, aes(x="date", y="wip", fill="stage"))
-    # outline_type="full" closes each band's own polygon border (not just the
-    # upper edge), a deliberate refinement over the geom_area default
+    ggplot(bands_long, aes(x=DATE, y=COUNT, fill=STAGE))
+    # outline_type="full" closes each band's own polygon border, not just the upper edge
     + geom_area(position="stack", alpha=0.88, color=PAGE_BG, size=0.3, outline_type="full")
-    + scale_fill_manual(values=stage_colors)
-    # date axis hugs the data range — no leading/trailing padding
+    + scale_fill_manual(values=stage_colors, limits=stages)
+    # date axis hugs the data range, no leading or trailing padding
     + scale_x_datetime(date_labels="%b %d", date_breaks="2 weeks", expand=(0, 0))
     + scale_y_continuous(expand=(0, 0))
-    # Fine-tuned view window (vs. relying on scale expansion alone) so the
-    # bottleneck highlight box below always has clean headroom above it
     + coord_cartesian(ylim=(0, y_top), expand=False)
-    + labs(x="Date", y="Cumulative Items", fill="Stage", title=title)
-    # Dashed callout box makes the widening Development band unmissable at a
-    # glance, instead of relying solely on the text label to carry the insight
-    + annotate(
-        "rect",
-        xmin=box_xmin,
-        xmax=box_xmax,
-        ymin=box_ymin,
-        ymax=box_ymax,
-        fill=None,
-        color=INK,
-        linetype="dashed",
-        size=0.7,
-        alpha=0.85,
-    )
-    + annotate(
-        "text",
-        x=x_annot,
-        y=y_annot,
-        label=f"Development bottleneck\nPeak WIP: {peak_wip}",
-        color="#FFFFFF",
-        size=3.5,
-        ha="left",
-        va="center",
-        fontweight="bold",
-    )
+    + labs(x=DATE, y=COUNT, fill=STAGE, title=title)
     + anyplot_theme
 )
 
