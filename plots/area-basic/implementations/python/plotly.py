@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-basic: Basic Area Chart
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 81/100 | Updated: 2026-05-28
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-04
 """
 
 import os
@@ -20,92 +20,41 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"
 
+# Fill colors (stronger gradient for visible area effect)
+FILL_TOP = "rgba(0,158,115,0.45)" if THEME == "light" else "rgba(0,158,115,0.35)"
+FILL_BOT = "rgba(0,158,115,0.06)"
+
+# Columns
+DATE = "Date (Q1 2024)"  # role: x
+VISITORS = "Visitors (daily count)"  # role: y
+
 # Data - daily website visitors over a quarter
 np.random.seed(42)
-dates = pd.date_range("2024-01-01", periods=90, freq="D").strftime("%Y-%m-%d").tolist()
-base = 5000
-trend_offset = np.linspace(0, 2500, 90)
+dates = pd.date_range("2024-01-01", periods=90, freq="D")
 weekly_pattern = 1200 * np.sin(np.arange(90) * 2 * np.pi / 7)
 noise = np.random.randn(90) * 400
-visitors = base + trend_offset + weekly_pattern + noise
-visitors = np.maximum(visitors, 1500).astype(int)
+visitors = np.maximum(5000 + np.linspace(0, 2500, 90) + weekly_pattern + noise, 1500).astype(int)
+df = pd.DataFrame({DATE: dates, VISITORS: visitors})
 
-# Fit linear trend line for annotation anchor
-trend_fit = np.polyfit(np.arange(90), visitors, 1)
-trend_vals = np.polyval(trend_fit, np.arange(90))
-
+# Plot
 # Title font size (scale to 67-char baseline)
 title = "Daily Website Visitors · area-basic · python · plotly · anyplot.ai"
 title_fontsize = round(16 * (67 / len(title))) if len(title) > 67 else 16
 
-# Fill colors (stronger gradient for visible area effect)
-fill_top = "rgba(0,158,115,0.45)" if THEME == "light" else "rgba(0,158,115,0.35)"
-fill_bot = "rgba(0,158,115,0.06)"
-
-# Plot
 fig = go.Figure()
 
 fig.add_trace(
     go.Scatter(
-        x=dates,
-        y=visitors,
+        x=df[DATE],
+        y=df[VISITORS],
         mode="lines",
         fill="tozeroy",
-        fillcolor=fill_top,
-        fillgradient={"type": "vertical", "colorscale": [[0.0, fill_bot], [1.0, fill_top]]},
-        line={"color": BRAND, "width": 2.5, "shape": "spline"},
+        fillcolor=FILL_TOP,
+        fillgradient={"type": "vertical", "colorscale": [[0.0, FILL_BOT], [1.0, FILL_TOP]]},
+        line={"color": BRAND, "width": 2.5},
         name="Daily Visitors",
         hovertemplate="<b>%{x|%b %d, %Y}</b><br>Visitors: %{y:,}<extra></extra>",
     )
-)
-
-# Subtle dotted trend reference line
-fig.add_trace(
-    go.Scatter(
-        x=dates,
-        y=trend_vals,
-        mode="lines",
-        line={"color": INK_SOFT, "width": 1.5, "dash": "dot"},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-
-# Peak annotation
-peak_idx = int(np.argmax(visitors))
-fig.add_annotation(
-    x=dates[peak_idx],
-    y=visitors[peak_idx],
-    text=f"Peak: {visitors[peak_idx]:,}",
-    showarrow=True,
-    arrowhead=2,
-    arrowsize=1.5,
-    ax=0,
-    ay=-40,
-    font={"size": 12, "color": BRAND},
-    bordercolor=BRAND,
-    borderwidth=1.5,
-    borderpad=4,
-    bgcolor=ELEVATED_BG,
-)
-
-# Trend annotation anchored to a point on the trend line
-anchor_idx = 65
-fig.add_annotation(
-    x=dates[anchor_idx],
-    y=trend_vals[anchor_idx],
-    text="Upward trend +50%",
-    showarrow=True,
-    arrowhead=2,
-    arrowsize=1,
-    ax=35,
-    ay=-50,
-    arrowcolor=INK_SOFT,
-    font={"size": 12, "color": INK_SOFT},
-    bgcolor=ELEVATED_BG,
-    bordercolor=INK_SOFT,
-    borderwidth=1,
-    borderpad=3,
 )
 
 # Layout
@@ -116,7 +65,7 @@ fig.update_layout(
     font={"color": INK},
     title={"text": title, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Date (Q1 2024)", "font": {"size": 12, "color": INK}},
+        "title": {"text": DATE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridcolor": GRID,
@@ -141,13 +90,14 @@ fig.update_layout(
         },
     },
     yaxis={
-        "title": {"text": "Visitors (daily count)", "font": {"size": 12, "color": INK}},
+        "title": {"text": VISITORS, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
         "zerolinecolor": INK_SOFT,
         "tickformat": ",",
+        "rangemode": "tozero",
         "spikemode": "across",
         "spikethickness": 1,
         "spikecolor": "rgba(0,158,115,0.4)",

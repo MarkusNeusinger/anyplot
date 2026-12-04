@@ -2,50 +2,47 @@ library: letsplot
 language: python
 specification_id: acf-pacf
 created: '2026-03-14T22:20:10Z'
-updated: '2026-06-10T02:17:06Z'
+updated: '2026-12-04T11:30:47Z'
 generated_by: claude-sonnet
-workflow_run: 27247559914
+workflow_run: 47324833177
 issue: 4663
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Significant vs non-significant lags told apart by color (#009E73 vs muted ink)
-    and stem/dot weight, so the seasonal rhythm at lags 12, 24, 36 and the PACF cut-off
-    read at a glance
-  - facet_wrap(ncol=1, scales='free_y') stacks ACF over PACF on one shared lag axis,
-    the idiomatic lets-plot way
-  - Correlations computed with statsmodels acf/pacf and the bound derived as 1.96/sqrt(N)
-    from the data, not typed
-  - 'Full theme-adaptive chrome: no dark-on-dark or light-on-light text in either
-    render'
+  - ACF top / PACF bottom as two gggrid panels with identical x limits (-1..37) and
+    matching y-tick widths, so every lag lines up vertically across the two panels;
+    each panel carries its own y title ACF / PACF and only the bottom one the x title
+    Lag
+  - Correlations computed by statsmodels acf/pacf; dashed bounds at +/-1.96/sqrt(200)=0.139
+    drawn symmetrically across all lags in both themes
+  - Thin geom_segment stems with endpoint dots from the zero baseline, lag 0 in the
+    ACF at 1.0 and the PACF starting at lag 1
+  - 'Theme tokens threaded through every chrome element: text, axis lines, grid and
+    legend frame read cleanly on #FAF8F1 and #1A1A17'
+  - Flat top-to-bottom structure with a loop over the two panels writing the drawing
+    out in its body; named column constants make the data block easy to swap
   weaknesses:
-  - 'SC-02 (both): the two panels share one y-axis title ''Correlation'' where the
-    Notes and characteristic bullet C1 ask for the y axes ''ACF'' and ''PACF'' (the
-    facet strips carry the names, the axes do not) → label each panel''s y axis ACF
-    / PACF. Likely cause: labs(y=CORRELATION) on a facet_wrap, which allows only one
-    y title.'
-  - 'Suggestion: the shaded confidence band at alpha 0.1 is fainter on the dark background
-    than on the light one; a theme-tuned alpha would balance them.'
-  - 'Suggestion: lag 0 sits under ''Non-significant'' in the legend although it is
-    1.0 by definition; a neutral class or excluding it from the significance legend
-    would read more precisely.'
+  - 'Suggestion: gggrid(..., sharex=True) would state the shared lag axis in the composite
+    itself rather than through matching limits.'
+  - 'Suggestion: the confidence band at alpha 0.1 is fainter on the dark page than
+    on the light one; a theme-tuned alpha would balance them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'acf-pacf · python · letsplot · anyplot.ai' centered in dark ink; bold 'ACF' and 'PACF' strip titles on elevated off-white strips with hairline border; y title 'Correlation', x title 'Lag', ticks 0-36 every 6 in INK_SOFT - all readable
-      Data: two stacked panels; significant stems thick #009E73 with large dots, non-significant thin muted grey with small dots; dashed bounds at about +/-0.14 with a light grey shaded band; ACF lag 0 at 1.0 in grey; ACF oscillates with period 12; PACF large at lags 1-3, then mostly small; legend below
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no white composite margin
+      Chrome: centered title 'acf-pacf · python · letsplot · anyplot.ai' in dark ink; top panel y title 'ACF', bottom panel y title 'PACF', x title 'Lag' under the bottom panel; ticks 0-36 every 6 under both panels, y ticks -0.5/0/0.5/1; subtle horizontal grid, x grid removed; legend box at the bottom (Significant / Non-significant) - all readable
+      Data: stems from zero; significant stems thick #009E73 with large dots, non-significant thin muted grey with small dots; ACF lag 0 at 1.0 and an oscillating 12-lag seasonal pattern; PACF from lag 1 with big early lags then mostly inside; dashed bounds at about +/-0.14 with a faint shaded band between them
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black
-      Chrome: title, strip titles, axis titles in light ink, ticks in light grey, elevated dark strips - no dark-on-dark text
-      Data: same #009E73 stems and identical layout as light; non-significant stems light grey; dashed bounds light grey; the shaded confidence band is subtle but perceptible
+      Background: warm near-black #1A1A17, no white edges
+      Chrome: title, ACF/PACF/Lag titles and ticks in light ink; grid faint but visible; legend frame on the elevated dark surface - no dark-on-dark text
+      Data: #009E73 significant stems identical to the light render; non-significant stems in the light muted grey; dashed bounds light grey and clearly visible; band subtler than on light
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,48 +54,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis titles 12 pt, ticks and legend 10 pt as the library
-          prompt sets them; all readable in both themes
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 36 stems per panel well spaced
+        comment: No text collisions; stems and dots separate
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Significant stems thick with large dots, non-significant thin and
-          small but visible; legend glyphs match the marks in both themes
+        comment: Thin non-significant stems and small dots visible in both themes;
+          legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green against neutral grey plus a size difference: not color alone,
-          CVD-safe'
+        comment: Green vs neutral grey plus stem weight - not color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; two stacked panels fill the canvas, legend below, nothing
-          clipped
+        comment: 3200x1800, two panels fill the canvas, legend below, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Lag and Correlation are readable labels; correlations are unitless
+        comment: Lag, ACF, PACF as the spec asks; correlations are unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, neutral muted ink for the second class; #FAF8F1
-          / #1A1A17 backgrounds; data colors identical across themes'
+        comment: 'First series #009E73, muted ink for the second class; #FAF8F1 /
+          #1A1A17 backgrounds, composite also page-colored'
     design_excellence:
       score: 12
       max: 20
@@ -108,25 +103,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Elevated strip panels with a hairline border and bold strip titles,
-          a two-level stem weight hierarchy - decided beyond the baseline
+        comment: Two-level stem weight and dot size hierarchy, a tinted band behind
+          the dashed bounds - decided beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Shaded confidence band behind the dashed bounds and an x grid dropped
-          for vertical stems, chosen for this chart
+        comment: x grid dropped for vertical stems; x title only on the bottom panel
+          to avoid repetition
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Significance highlighting (color + stem weight) is a focal hierarchy
-          the implementation chose itself, so the seasonal 12/24/36 rhythm and the
-          PACF cut-off read at once
+        comment: Significance highlighting (color + weight) makes the 12-lag seasonal
+          rhythm and the PACF cut-off read at once
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,30 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stem (lollipop) ACF/PACF plot from the zero baseline
+        comment: Stem ACF/PACF plot
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'ACF top / PACF bottom on a shared lag axis, thin stems, dashed +/-1.96/sqrt(N)
-          bounds, lag 0 in ACF, PACF from lag 1, 36 lags; missed: C1/Notes y axes
-          labeled ACF and PACF - both panels share a single ''Correlation'' y title
-          (defect line)'
+        comment: ACF top / PACF bottom aligned on lag, thin stems, dashed +/-1.96/sqrt(N)
+          bounds, lag 0 in ACF, PACF from lag 1, 36 lags, y titles ACF / PACF, x title
+          Lag
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stems end at their computed values at their own lags; free y scales
-          leave room for negatives and the lower bound
+        comment: Stems at their lags ending at computed values; y ranges include negatives
+          and the lower bound
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend Significant / Non-significant
-          reads as text
+        comment: Mandated title; legend Significant / Non-significant reads as text
     data_quality:
       score: 15
       max: 15
@@ -167,22 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Slowly oscillating seasonal ACF, PACF with early large lags then
-          mostly inside the bounds, stems both inside and outside the bounds
+        comment: Oscillating seasonal ACF, PACF with early large lags then mostly
+          inside, stems in and out of the bounds
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Monthly airline-style passenger series with trend and 12-month seasonality:
-          plausible and neutral'
+        comment: 'Monthly passenger series (thousands) with trend and 12-month seasonality:
+          plausible, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: bound 1.96/sqrt(200)=0.139, drawn at about +/-0.14 on both
-          panels; ACF lag 0 = 1.0 on the axis; values computed by statsmodels acf/pacf'
+        comment: 'Checked: bound 1.96/sqrt(200)=0.139 drawn at about +/-0.14 in both
+          panels; ACF lag 0 = 1.0; values from statsmodels'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> Data -> Plot -> Save, no functions or classes
+        comment: Flat Imports -> Data -> Plot -> Save; a loop over the two panels
+          with the drawing in its body, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,13 +197,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every import is used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: statsmodels acf/pacf compute the correlations; no hand-rolled algorithm
+        comment: statsmodels acf/pacf compute the correlations; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,33 +219,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: facet_wrap(ncol=1, scales='free_y') for the stacked panels with a
-          shared x, layered geom_segment/geom_point/geom_ribbon/geom_hline grammar,
-          theme_minimal() base
+        comment: gggrid composite with per-panel y titles and a composite-level ggtitle/theme,
+          layered geom_segment/geom_point/geom_ribbon/geom_hline grammar
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond the mandated HTML export
+        comment: Nothing beyond the mandated HTML export and composite
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  last_kept:
-    pr: 15584
-    code: no_defect_improvement
-    note: '#15584 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T11:27:43Z'
 impl_tags:
   dependencies:
   - statsmodels
   techniques:
-  - faceting
+  - subplots
   - layer-composition
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
+  - minimal-chrome
   - alpha-blending
+  - grid-styling
