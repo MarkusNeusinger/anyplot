@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -22,9 +22,10 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: blue and red anchors of the diverging scale (Imprint positions 3 and 5),
-# with a neutral mid-grey so mid-scale dots stay visible on both page backgrounds
+# with the theme's marks midpoint so mid-scale dots keep contrast on both page backgrounds
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", [IMPRINT_PALETTE[2], "#B4B2A8", IMPRINT_PALETTE[4]])
+DIV_MARKS = [(0.0, IMPRINT_PALETTE[2]), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, IMPRINT_PALETTE[4])]
+imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_MARKS)
 
 # Constants
 TOP_FEATURES = 10  # rows shown, most important first
