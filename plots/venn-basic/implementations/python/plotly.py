@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -119,18 +119,20 @@ for i, name in enumerate(names):
         )
     )
 
-# Exclusive count inside each region
+# Exclusive count inside each region, at the point farthest from every outline so thin regions keep it off the lines
+clearance = np.min([np.abs(np.hypot(gx - cx, gy - cy) - r) for (cx, cy), r in zip(centres, radii, strict=True)], axis=0)
 for region, count in exclusive.items():
     mask = np.ones_like(gx, dtype=bool)
     for i in range(n):
         mask &= inside[i] if i in region else ~inside[i]
     if mask.any():
+        best = np.argmax(np.where(mask, clearance, -1.0))
         fig.add_annotation(
-            x=gx[mask].mean(),
-            y=gy[mask].mean(),
+            x=gx.flat[best],
+            y=gy.flat[best],
             text=f"<b>{count:.0f}</b>",
             showarrow=False,
-            font={"size": 17, "color": INK},
+            font={"size": min(17, 1.2 * clearance.flat[best] * 540 / (hi[0] - lo[0])), "color": INK},
         )
 
 # Set names just outside each circle, pointing away from the middle of the diagram
