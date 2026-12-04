@@ -1,3 +1,8 @@
+""" anyplot.ai
+titration-curve: Acid-Base Titration Curve
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
+"""
 import os
 
 import numpy as np
