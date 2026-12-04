@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: star-chart-constellation
 created: '2026-03-18T21:13:27Z'
-updated: '2026-12-01T13:58:38Z'
+updated: '2026-12-04T09:58:55Z'
 generated_by: claude-sonnet
-workflow_run: 46659985360
+workflow_run: 47310321349
 issue: 4560
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,37 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - Uses Vega-Lite's own stereographic projection (rotate to the pole, reflectX, clipAngle
-    at Dec -18) so every star, line and grid circle is projected by the library and
-    the sky is not mirrored
+  - Vega-Lite's own stereographic projection (rotate to the pole, reflectX, clipAngle
+    at Dec -18) projects every star, line and grid circle, and the sky is not mirrored
   - alt.sphere() sky disc and alt.graticule() RA/Dec grid with hour labels on the
     rim and degree labels along one meridian
-  - Pale-yellow stars on a navy sky disc in both themes, magnitude inverted to size
-    through one shared scale that also drives the native legend
-  - 22 real constellations with real coordinates and magnitudes, 301 stars in total
-  - Summer Triangle as a dashed amber focal asterism
+  - Magnitude inverted to size through one shared pow scale that also drives the native
+    legend, styled to match the sky disc
+  - 22 real constellations with real coordinates and magnitudes plus 200 faint field
+    stars
   - Tooltips with star id, constellation, magnitude, RA and Dec in the HTML output
+  - Every constellation name sits clear of its own stars and lines; named stars at
+    full opacity match the legend glyphs
   weaknesses:
-  - 'VQ-02 (both): constellation names sit on stars and stick-figure lines — ''Boötes''
-    covers Arcturus, ''Ursa Minor'', ''Cassiopeia'', ''Perseus'', ''Pegasus'' and
-    ''Gemini'' cross their own figures, and ''Summer Triangle'' runs across the Cygnus
-    figure and a star → names clear of the discs and lines of their figure. Likely
-    cause: a fixed dy=-16 above the centroid and label_nudge offsets that leave labels
-    on the figures.'
-  - 'VQ-03 (both): the size-legend glyphs are drawn at full opacity in #FFF4CC while
-    the named stars render at Vega-Lite''s default circle opacity 0.7 and read dull
-    beige, so legend and marks do not match → named stars at opacity 1 (or the legend
-    symbolOpacity equal to the marks''). Likely cause: mark_circle without opacity
-    for star_points vs symbolOpacity=1.'
+  - 'Suggestion: place the ''Summer Triangle'' label next to its dashed triangle;
+    at dx=121 it sits about 270 px right of the asterism and its last letters run
+    across the sky rim onto the page.'
+  - 'Suggestion: move ''Lyra'' closer to Vega; it sits directly under Hercules'' lower
+    star.'
   - 'Suggestion: draw the ecliptic as a faint dashed curve, which the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page around a navy (#0D1322) circular sky disc with a grey rim.
-      Chrome: dark-ink title 'star-chart-constellation · python · altair · anyplot.ai' with a grey subtitle; RA hour labels 0h-21h in soft blue-grey inside the rim; Dec labels 0°, 30°, 60° along one meridian; white bold constellation names; magnitude legend (0, 2, 4) in a sky-colored box top left. All readable.
-      Data: pale-yellow named stars sized by magnitude, ~200 faint field stars at low opacity, brand-green #009E73 stick figures for 22 constellations, dashed amber Summer Triangle with an italic amber label. Some names sit on stars/lines (Boötes, Ursa Minor, Cassiopeia, Pegasus).
+      Chrome: dark-ink title 'star-chart-constellation · python · altair · anyplot.ai' with a grey subtitle; RA hour labels 0h-21h in blue-grey inside the rim; Dec labels 0°, 30°, 60° along one meridian; white bold constellation names placed beside their figures; magnitude legend (0, 2, 4) in a sky-colored box top left. All readable.
+      Data: pale-yellow named stars at full opacity sized by magnitude, ~200 faint grey field stars, brand-green #009E73 stick figures for 22 constellations, dashed amber Summer Triangle with an italic amber label far right whose last letters cross the sky rim.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -52,7 +47,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,52 +55,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 16, subtitle 12, constellation names 13 bold, RA/Dec labels
-          12-13: all readable in both renders'
+        comment: Title 16, subtitle 12, names 13 bold, RA/Dec labels 12-13; all text
+          readable in both renders (labels sit on the dark sky disc in both themes)
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Constellation names sit on stars and stick-figure lines (Boötes on
-          Arcturus, Ursa Minor, Cassiopeia, Perseus, Pegasus, Gemini); 'Summer Triangle'
-          crosses the Cygnus figure (defect line)
+        passed: true
+        comment: Every constellation name now sits clear of its stars and stick-figure
+          lines (Boötes beside Arcturus, Ursa Minor left of Polaris, Pegasus below
+          the square)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Stars sized 3-170 read well, but the legend glyphs at full opacity
-          are brighter than the named stars, drawn at Vega-Lite's default circle opacity
-          0.7 (defect line)
+        passed: true
+        comment: Named stars at opacity 1 match the legend glyphs; sizes 3-170 keep
+          the faintest stars visible; field stars faint at 0.45
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Pale-yellow stars, green lines and amber asterism on a navy disc:
-          high contrast, no red-green signal'
+        comment: Pale-yellow stars, green lines and amber asterism on a navy disc;
+          high contrast, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Sky disc fills the square canvas; legend in the free top-left corner;
-          nothing clipped
+        comment: Sky disc fills the 2400x2400 canvas; legend in the free top-left
+          corner; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No cartesian axes by design; RA labelled in hours, Dec in degrees;
+        comment: RA labelled in hours on the rim, Dec in degrees along one meridian;
           subtitle names the projection
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 for the figures, amber anchor for the highlight;
-          page #FAF8F1 / #1A1A17; data colors identical in both themes'
+        comment: 'Brand green #009E73 stick figures, amber anchor for the asterism;
+          pages #FAF8F1 / #1A1A17; data colors identical in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -115,23 +109,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Dark sky disc kept in both themes with a sky-colored legend panel
-          to match; clear hierarchy: bold white names, muted grid labels, italic amber
-          asterism label'
+        comment: Dark sky disc kept in both themes with a sky-colored legend panel
+          to match; bold white names over muted blue-grey grid labels
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: false
-        comment: Grid labels placed inside the rim and along one meridian, graticule
-          dashed at 0.45 opacity well under the figures; per-constellation label placement
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Summer Triangle chosen as a focal asterism in dashed amber with its
-          own label
+        comment: Per-constellation label placement clear of every figure; grid labels
+          inside the rim and along one meridian; graticule at 0.45 opacity under the
+          figures
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Summer Triangle chosen as a dashed amber focal asterism; its label
+          sits far from the triangle, which weakens the link
     spec_compliance:
       score: 15
       max: 15
@@ -150,22 +144,22 @@ review:
         passed: true
         comment: Inverted magnitude sizing, thin semi-transparent stick figures, names
           near centroids, labelled RA/Dec grid, pale-yellow stars on a dark sky in
-          both themes
+          both themes (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Vega-Lite projects RA/Dec; reflectX gives the inside-the-sphere
-          view (Orion: Betelgeuse upper left of Rigel seen facing south); every star
-          inside the Dec -18 boundary'
+        comment: Vega-Lite projects RA/Dec; reflectX gives the inside-the-sphere view
+          (Betelgeuse upper left of Rigel when facing south); only labels are offset,
+          no star moved
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with a descriptive subtitle; magnitude
-          size legend; constellations named directly
+        comment: Mandated title with descriptive subtitle; magnitude size legend;
+          constellations named directly
     data_quality:
       score: 15
       max: 15
@@ -175,23 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 22 constellations, 101 named + 200 field stars (301), magnitude range
-          -0.05 to 5.0
+        comment: 22 constellations, 101 named + 200 field stars, magnitudes -0.05
+          to 5.0
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real catalogue stars with real coordinates; field stars carry neutral
-          'field-NNN' ids
+        comment: Real catalogue stars with real coordinates and magnitudes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked Arcturus -0.05, Vega 0.03, Capella 0.08, Rigel 0.13 / Dec
-          -8.2, Polaris Dec 89.26, Betelgeuse RA 5.92: plausible; no Check values
-          in the spec'
+        comment: Checked Arcturus -0.05, Vega 0.03, Rigel Dec -8.2, Polaris Dec 89.26,
+          Betelgeuse RA 5.92; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -201,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, data, plot, save top to bottom; only a short centroid()
-          helper
+        comment: Imports, data, plot, save top to bottom; one short centroid() helper;
+          the name layers are a list comprehension
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,14 +212,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Projection and graticule left to Vega-Lite; no hand-written geometry
+        comment: Projection, sphere and graticule left to Vega-Lite; no hand-written
+          geometry
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale_factor 4 and plot-{THEME}.html, with
-          the library's fit block
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
       score: 7
       max: 10
@@ -237,32 +229,35 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'alt.Projection(type=''stereographic'', rotate, reflectX, clipAngle)
-          with longitude/latitude and longitude2/latitude2 encodings: the geographic
-          idiom instead of x/y math'
+        comment: alt.Projection(type='stereographic', rotate, reflectX, clipAngle)
+          with longitude/latitude and longitude2/latitude2 encodings instead of x/y
+          math
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
         comment: alt.sphere() and alt.graticule() generators for the sky disc and
-          the RA/Dec grid, styled native size legend, tooltips in the HTML
+          grid, styled native size legend, tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T13:54:19Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T09:54:40Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
-  - grid-styling
   - edge-highlighting
+  - grid-styling
+  - dark-theme

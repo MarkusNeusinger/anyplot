@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: 89/100 | Updated: 2026-12-04
 """
 
 import os
@@ -36,7 +36,7 @@ RA = "ra"  # role: ra
 DEC = "dec"  # role: dec
 MAGNITUDE = "magnitude"  # role: magnitude
 CONSTELLATION = "constellation"  # role: constellation
-LINKS = "links"  # role: extra
+LINKS = "links"  # role: links
 
 # Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
@@ -374,6 +374,27 @@ for abbr, (dlon, dlat) in label_nudge.items():
     mask = label_df[CONSTELLATION] == abbr
     label_df.loc[mask, LON] += dlon
     label_df.loc[mask, LAT] += dlat
+# Extra pixel offsets (right, down) that move a name off its own stars and lines
+label_shift = {
+    "Boo": (40, 0),
+    "CrB": (25, -22),
+    "Her": (45, 13),
+    "Dra": (0, -9),
+    "UMi": (-53, 16),
+    "Cyg": (-12, 49),
+    "Per": (-2, -14),
+    "Peg": (-7, 42),
+    "And": (46, 11),
+    "Cas": (0, 31),
+    "Cep": (12, -8),
+    "Tau": (0, -21),
+    "Aur": (0, -11),
+    "Ori": (3, -19),
+    "Gem": (-2, -11),
+    "Aql": (0, 10),
+}
+label_df["dx"] = label_df[CONSTELLATION].map(lambda a: label_shift.get(a, (0, 0))[0])
+label_df["dy"] = label_df[CONSTELLATION].map(lambda a: label_shift.get(a, (0, 0))[1]) - 16
 
 # Summer Triangle asterism (Vega, Deneb, Altair) as the focal point
 triangle_stars = ["Vega", "Deneb", "Altair"]
@@ -387,8 +408,6 @@ triangle_edges = pd.DataFrame(
     }
 )
 triangle_label = centroid(tri).to_frame().T.assign(text="Summer Triangle")
-triangle_label[LON] += 18
-triangle_label[LAT] += 8
 
 # Grid labels: right ascension hours around the rim, declination along one meridian
 rim = pd.DataFrame({LON: np.arange(0, 360, 45.0), LAT: SKY_EDGE_DEC + 4})
@@ -457,7 +476,7 @@ triangle_lines = (
 )
 star_points = (
     alt.Chart(named_stars)
-    .mark_circle(color=STAR, stroke=SKY, strokeWidth=0.8)
+    .mark_circle(color=STAR, opacity=1, stroke=SKY, strokeWidth=0.8)
     .encode(
         longitude=f"{LON}:Q",
         latitude=f"{LAT}:Q",
@@ -471,22 +490,26 @@ star_points = (
         ],
     )
 )
-names = (
-    alt.Chart(label_df)
-    .mark_text(fontSize=13, fontWeight="bold", color=SKY_INK, dy=-16)
+# One text layer per name: the pixel offset (dx, dy) is a mark property, which projected text honours
+names = [
+    alt.Chart(label_df[label_df[CONSTELLATION] == row[CONSTELLATION]])
+    .mark_text(fontSize=13, fontWeight="bold", color=SKY_INK, dx=row["dx"], dy=row["dy"])
     .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", text="name:N")
-)
+    for _, row in label_df.iterrows()
+]
 triangle_name = (
     alt.Chart(triangle_label)
-    .mark_text(fontSize=13, fontStyle="italic", fontWeight="bold", color=AMBER)
+    .mark_text(fontSize=13, fontStyle="italic", fontWeight="bold", color=AMBER, dx=121, dy=-15)
     .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", text="text:N")
 )
 
 chart = (
-    alt.layer(sky, grid, rim_labels, dec_labels, field_points, lines, triangle_lines, star_points, names, triangle_name)
+    alt.layer(
+        sky, grid, rim_labels, dec_labels, field_points, lines, triangle_lines, star_points, *names, triangle_name
+    )
     .project(**projection.to_dict())
     .properties(
-        width=558,
+        width=600,
         height=600,
         padding=10,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
