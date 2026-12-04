@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: shap-summary
 created: '2025-12-31T05:47:51Z'
-updated: '2026-12-04T09:54:40Z'
+updated: '2026-12-04T10:00:53Z'
 generated_by: claude-sonnet
-workflow_run: 47309932231
+workflow_run: 47311109623
 issue: 2923
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,42 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Long table plotted directly with sns.stripplot(data=df, order=..., hue=..., hue_norm=(0,
-    1)) — continuous feature-value colour on a categorical strip with seaborn's built-in
-    jitter
+  - 'Long table plotted directly with sns.stripplot(data=df, order=..., hue=..., hue_norm=(0,
+    1), palette=imprint_div): continuous feature-value colour on a categorical strip
+    with seaborn''s built-in jitter'
+  - 'Diverging marks ramp uses the style guide''s DIV_MARKS midpoint per theme (#6B6A63
+    light / #686762 dark), so mid-scale dots stay visible without outshining the blue
+    and red poles in either render'
   - Zero line drawn behind the dots (zorder=0) separates negative and positive impact
     without covering data
   - Colorbar ends labelled Low and High; theme tokens threaded through chrome and
     colorbar, both renders fully legible on an exact 3200x1800 canvas
-  - Feature names now match the direction their SHAP values push approval (high income
-    right, high debt ratio and defaults left)
+  - Feature names match the direction their SHAP values push approval (high Annual
+    Income right, high Debt Ratio and Previous Defaults left)
   weaknesses:
-  - 'VQ-07 (both): the diverging marks ramp uses a fixed light grey #B4B2A8 as its
-    midpoint, so on the dark page the mid-scale dots are the brightest marks and outshine
-    both poles, and on light they sit at about 2:1 against the page → the theme''s
-    marks midpoint, #6B6A63 on light and #686762 on dark (DIV_MARKS). Likely cause:
-    LinearSegmentedColormap.from_list(''imprint_div'', [IMPRINT_PALETTE[2], ''#B4B2A8'',
-    IMPRINT_PALETTE[4]]) with one hard-coded midpoint for both themes.'
   - 'Suggestion: a slightly heavier weight for the top rows'' labels could make the
     importance ranking read faster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'shap-summary · python · seaborn · anyplot.ai' in dark ink; axis titles 'SHAP value (impact on approval)' and 'Feature'; ticks -1.00..1.00 and ten feature names in soft dark ink; subtle vertical grid on the value axis only; left spine removed; colorbar right with Low/High ticks and rotated label 'Feature value (low to high)'. All readable.
-      Data: ten rows sorted by mean |SHAP| (Number of Accounts top, Employment Years bottom), 200 jittered dots each on a blue (#4467A3, low) - light grey - red (#AE3030, high) ramp; dark-grey zero line behind the dots. Directions match the names: high Annual Income to the right, high Debt Ratio, Revolving Credit, Inquiries, Previous Defaults to the left. Mid-scale grey dots pale but visible.
+      Chrome: title 'shap-summary · python · seaborn · anyplot.ai' in dark ink; axis titles 'SHAP value (impact on approval)' and 'Feature'; x ticks -1.00..1.00 and ten feature names in soft dark ink; subtle vertical grid on the value axis only; left spine removed; colorbar at right with Low/High ticks and rotated label 'Feature value (low to high)'. All readable.
+      Data: ten rows sorted by mean |SHAP| (Number of Accounts top, Employment Years bottom), 200 jittered dots per row on a blue (#4467A3, low) - mid grey (#6B6A63) - red (#AE3030, high) ramp at alpha 0.75; zero line in soft ink behind the dots. Mid-scale dots are a muted grey, clearly visible against the page and level with the poles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, ticks, feature names and colorbar labels in light soft ink; no dark-on-dark text.
-      Data: dot colours identical to the light render (same fixed ramp); the light-grey mid-scale dots are the brightest marks on the dark page and outshine the poles; zero line light grey behind the dots.
+      Chrome: title and axis titles in light ink, ticks, feature names and colorbar labels in light soft ink; no dark-on-dark text; grid subtle.
+      Data: same blue and red poles as the light render; the ramp's midpoint switches to the dark marks stop #686762, so mid-scale dots stay visible on the dark page without outshining the poles; the zero line is light grey behind the dots.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -93,12 +90,12 @@ review:
         comment: '''SHAP value (impact on approval)'' and ''Feature'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Poles #4467A3 (low) and #AE3030 (high), backgrounds #FAF8F1/#1A1A17,
-          chrome theme-correct; but the marks midpoint is a fixed #B4B2A8 instead
-          of the theme''s muted stop (#6B6A63 light / #686762 dark) (defect line)'
+        passed: true
+        comment: 'Poles #4467A3 (low) and #AE3030 (high) as the spec''s blue-to-red
+          asks, marks midpoint #6B6A63 light / #686762 dark (DIV_MARKS), backgrounds
+          #FAF8F1/#1A1A17, chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -108,8 +105,7 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: The style-guide baseline; Low/High colorbar ticks and the neutral
-          midpoint are what C3 asks for
+        comment: The style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -176,8 +172,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: SHAP range about -0.97..+0.96 on the probability scale;
-          directions match the names (high Annual Income right, high Debt Ratio, Revolving
-          Credit, Loan Amount, Inquiries, Previous Defaults left)'
+          directions match the names (high Annual Income right, high Debt Ratio, Loan
+          Amount, Inquiries, Previous Defaults left)'
     code_quality:
       score: 10
       max: 10
@@ -212,7 +208,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi=400, no bbox_inches='tight', current API
+        comment: plot-{THEME}.png at dpi=400, current API
     library_mastery:
       score: 6
       max: 10
@@ -234,20 +230,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T09:51:24Z'
+  rendered_at: '2026-12-04T09:58:00Z'
 impl_tags:
   dependencies:
-  - sklearn
+  - scikit-learn
   techniques:
   - colorbar
+  - custom-colormap
+  - reference-line
   patterns:
   - data-generation
-  - matrix-construction
-  - groupby-aggregation
-  - explicit-figure
   dataprep:
   - normalization
   styling:
-  - custom-colormap
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
