@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: pending | Updated: 2026-07-25
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
