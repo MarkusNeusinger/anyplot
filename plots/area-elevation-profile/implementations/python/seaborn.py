@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-12-04
@@ -25,19 +25,13 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — first categorical series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential ramps (style guide, "Continuous Data"): fields for the terrain fill, marks for the markers
+# Imprint sequential ramp (style guide, "Continuous Data"): fields stops for the terrain fill
 SEQ_FIELDS = (
     [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
     else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
-SEQ_MARKS = (
-    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
-    if THEME == "light"
-    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
-)
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
-imprint_seq_marks = LinearSegmentedColormap.from_list("imprint_seq_marks", SEQ_MARKS)
 
 sns.set_theme(
     style="ticks",
@@ -86,22 +80,16 @@ elevation = np.clip(base_profile + noise, 400, None)
 # Landmarks sit on the nearest sample; every other row has no landmark name
 landmark_names = pd.Series([None] * n_points, dtype="object")
 for name, km in [
-    ("North Peak", 8.0),
-    ("Lake Valley", 28.0),
-    ("Ridge Pass", 52.0),
-    ("River Crossing", 75.0),
-    ("Summit", 105.0),
+    ("Falkenhorn", 8.0),
+    ("Seebach", 28.0),
+    ("Wolfsjoch", 52.0),
+    ("Ahrbrücke", 75.0),
+    ("Hochkogel", 105.0),
 ]:
     landmark_names[np.argmin(np.abs(distance - km))] = name
 
 df = pd.DataFrame(
-    {
-        DISTANCE: distance,
-        ELEVATION: elevation,
-        START_NAME: "Trailhead",
-        END_NAME: "End Station",
-        LANDMARK: landmark_names,
-    }
+    {DISTANCE: distance, ELEVATION: elevation, START_NAME: "Brennerau", END_NAME: "Mühlau", LANDMARK: landmark_names}
 )
 
 # Plot: reads only df and the constants above
@@ -120,10 +108,6 @@ ends = pd.DataFrame(
 )
 landmarks = pd.concat([ends.iloc[:1], landmarks, ends.iloc[1:]], ignore_index=True)
 
-slopes = np.abs(np.gradient(elevation, distance))
-landmarks["slope"] = [slopes[np.argmin(np.abs(distance - d))] for d in landmarks[DISTANCE]]
-slope_max = landmarks["slope"].max()
-
 # Figure layout: main profile + marginal elevation KDE strip
 fig = plt.figure(figsize=(8, 4.5), dpi=400)
 gs = gridspec.GridSpec(1, 2, width_ratios=[20, 1], wspace=0.02)
@@ -133,7 +117,7 @@ ax_kde = fig.add_subplot(gs[1], sharey=ax)
 # Gradient terrain fill — Imprint sequential cmap (green→blue, low→high elevation)
 elev_min_val, elev_max_val = np.nanmin(elevation), np.nanmax(elevation)
 elev_range = elev_max_val - elev_min_val
-y_min = elev_min_val - 0.05 * elev_range
+y_min = elev_min_val - 0.22 * elev_range
 n_bands = 40
 for i in range(n_bands):
     band_low = elev_min_val + i / n_bands * elev_range
@@ -145,38 +129,41 @@ for i in range(n_bands):
 ax.fill_between(distance, y_min, np.full_like(distance, elev_min_val), color=imprint_seq(0.0), alpha=1.0, linewidth=0)
 
 # Profile line via seaborn lineplot
-sns.lineplot(data=df, x=DISTANCE, y=ELEVATION, ax=ax, color=IMPRINT_PALETTE[2], linewidth=2.0, legend=False)
+sns.lineplot(data=df, x=DISTANCE, y=ELEVATION, ax=ax, color=IMPRINT_PALETTE[0], linewidth=2.0, legend=False)
 
-# Landmark markers — slope intensity encoded via Imprint sequential cmap
-for _, lm in landmarks.iterrows():
-    ax.scatter(
-        lm[DISTANCE],
-        lm[ELEVATION],
-        color=imprint_seq_marks(lm["slope"] / slope_max),
-        s=90,
-        edgecolor=PAGE_BG,
-        linewidth=1.0,
-        zorder=5,
-    )
+# Landmark markers — all alike, filled with the elevated surface and outlined in ink
+ax.scatter(
+    landmarks[DISTANCE],
+    landmarks[ELEVATION],
+    color=ELEVATED_BG,
+    s=90,
+    edgecolor=INK,
+    linewidth=1.5,
+    zorder=5,
+    clip_on=False,
+)
 
-# Landmark annotations with smart positioning
+# Landmark annotations: above the point on a peak or slope, below it (inside the fill) in a valley,
+# end labels beside their own end point
+window = 8.0
 for _, lm in landmarks.iterrows():
-    ax.vlines(lm[DISTANCE], y_min, lm[ELEVATION], color=INK_SOFT, linewidth=0.5, linestyle=":", alpha=0.5)
+    ax.vlines(lm[DISTANCE], y_min, lm[ELEVATION], color=INK_SOFT, linewidth=1.0, linestyle=":", alpha=0.8)
     label_text = f"{lm['name']}\n{int(lm[ELEVATION])} m"
-    at_end = lm[DISTANCE] <= distance[0] + 1 or lm[DISTANCE] >= total_distance - 1
-    y_offset = 35 if lm[ELEVATION] < (elev_max_val - 200) and not at_end else -50
-    x_offset = -28 if lm[DISTANCE] >= total_distance - 1 else (28 if lm[DISTANCE] <= 1 else 0)
-    ha = "right" if lm[DISTANCE] >= total_distance - 1 else ("left" if lm[DISTANCE] <= 1 else "center")
+    at_start = lm[DISTANCE] <= distance[0] + 1
+    at_end = lm[DISTANCE] >= total_distance - 1
+    near = np.abs(distance - lm[DISTANCE]) <= window
+    in_valley = np.nanmax(elevation[near]) - lm[ELEVATION] > 100
+    below = at_start or at_end or in_valley
     ax.annotate(
         label_text,
         xy=(lm[DISTANCE], lm[ELEVATION]),
-        xytext=(x_offset, y_offset),
+        xytext=(6 if at_start else (-6 if at_end else 0), -10 if below else 14),
         textcoords="offset points",
         fontsize=8,
         fontweight="bold",
         color=INK,
-        ha=ha,
-        va="bottom" if y_offset > 0 else "top",
+        ha="left" if at_start else ("right" if at_end else "center"),
+        va="top" if below else "bottom",
         bbox={"boxstyle": "round,pad=0.25", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.9},
         zorder=6,
     )
@@ -203,10 +190,18 @@ ax.yaxis.grid(True, alpha=0.15, linewidth=0.5)
 ax.set_xlim(np.nanmin(distance), total_distance)
 ax.set_ylim(bottom=y_min)
 
+fig.subplots_adjust(left=0.09, right=0.97, top=0.92, bottom=0.10)
+
+# Exaggeration: metres per inch along x over metres per inch along y, from the drawn axes
+ax_pos = ax.get_position()
+x_m_per_in = (np.nanmax(distance) - np.nanmin(distance)) * 1000 / (ax_pos.width * fig.get_figwidth())
+y_m_per_in = (ax.get_ylim()[1] - ax.get_ylim()[0]) / (ax_pos.height * fig.get_figheight())
+exaggeration = round(x_m_per_in / y_m_per_in, -1)
+
 ax.text(
     0.98,
     0.02,
-    "Vertical exaggeration ~10×",
+    f"Vertical exaggeration ~{exaggeration:.0f}×",
     transform=ax.transAxes,
     fontsize=7,
     color=INK_MUTED,
@@ -215,5 +210,4 @@ ax.text(
     style="italic",
 )
 
-fig.subplots_adjust(left=0.09, right=0.97, top=0.92, bottom=0.10)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
