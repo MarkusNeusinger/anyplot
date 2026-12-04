@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-09
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -28,8 +28,8 @@ LAYOUT_STEPS = 400  # Fruchterman-Reingold iterations with a linear cooling sche
 EDGE_CLEARANCE = 0.4  # a node closer than this share of the ideal spacing k to a foreign edge is pushed off it
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
 WEIGHT = "Trade volume (billion USD)"  # role: weight
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("trade.csv")
