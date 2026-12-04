@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-21
@@ -16,6 +16,7 @@ import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap
 
 
 # Theme tokens
@@ -29,30 +30,36 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Imprint sequential ramp (marks stops): intersection degree is an ordered category
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
+
 # Constants
 MAX_INTERSECTIONS = 12  # keep the largest intersections, the long tail of tiny ones is left out
 
 # Columns: set these to your table's column names
 ELEMENT = "Bug report"  # role: element
-SETS = "Affected modules"  # role: sets
+SETS = ["Frontend", "Backend", "Database", "API", "Security"]  # role: set_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("bugs.csv")
-# (one row per element, SETS holds the list of sets the element belongs to)
+# (one row per element, one boolean column per set)
 np.random.seed(42)
-module_names = ["Frontend", "Backend", "Database", "API", "Security"]
 module_probs = [0.42, 0.36, 0.28, 0.24, 0.16]
 n_bugs = 800
 hits = np.column_stack([np.random.rand(n_bugs) < p for p in module_probs])
 hits = hits[hits.any(axis=1)]
-df = pd.DataFrame(
-    {
-        ELEMENT: [f"BUG-{i + 1:04d}" for i in range(len(hits))],
-        SETS: [tuple(name for name, hit in zip(module_names, row, strict=True) if hit) for row in hits],
-    }
-)
+df = pd.DataFrame(hits, columns=SETS)
+df.insert(0, ELEMENT, [f"BUG-{i + 1:04d}" for i in range(len(df))])
 
 # Plot: reads only df and the constants above
-memberships = df[SETS].dropna()
+sets_present = [name for name in SETS if name in df.columns]
+member_flags = df[sets_present].fillna(False).astype(bool)
+memberships = [tuple(name for name in sets_present if row[name]) for _, row in member_flags.iterrows()]
+memberships = [members for members in memberships if members]
 set_sizes = Counter(name for members in memberships for name in members)
 set_names = sorted(set_sizes, key=lambda name: -set_sizes[name])
 n_sets = len(set_names)
@@ -63,7 +70,8 @@ int_counts = [count for _, count in top_ints]
 int_members = [members for members, _ in top_ints]
 n_ints = len(top_ints)
 degrees = [len(members) for members in int_members]
-degree_color = {deg: IMPRINT_PALETTE[min(deg - 1, len(IMPRINT_PALETTE) - 1)] for deg in set(degrees)}
+deg_lo, deg_hi = min(degrees), max(degrees)
+degree_color = {deg: imprint_seq((deg - deg_lo) / max(deg_hi - deg_lo, 1)) for deg in set(degrees)}
 bar_colors = [degree_color[deg] for deg in degrees]
 
 # Figure layout: 2x2 grid (top-left empty, top-right = bars, bottom-left = set sizes, bottom-right = matrix)
