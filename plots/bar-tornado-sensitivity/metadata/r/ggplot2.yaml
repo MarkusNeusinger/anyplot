@@ -2,101 +2,102 @@ library: ggplot2
 language: r
 specification_id: bar-tornado-sensitivity
 created: '2026-06-02T23:13:55Z'
-updated: '2026-06-02T23:31:47Z'
+updated: '2026-12-04T02:54:34Z'
 generated_by: claude-sonnet
-workflow_run: 26853247244
+workflow_run: 47254461518
 issue: 4566
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - 'Correct tornado diagram: bars sorted by sensitivity range (widest at top), perfect
-    tornado shape'
-  - Bold y-axis label for 'Discount Rate' immediately guides viewer attention to the
-    most impactful parameter
-  - 'Base case reference line + ''Base: $42.5M'' annotation provides clear context
-    without crowding'
-  - 'Full theme adaptation: all chrome tokens (PAGE_BG, INK, INK_SOFT, INK_MUTED,
-    ELEVATED_BG) correctly applied in both renders'
-  - Realistic solar energy NPV dataset with 9 well-chosen, domain-appropriate parameters
-  - 'Correct Imprint palette: Low Input = brand green (#009E73), High Input = lavender
-    (#C475FD)'
-  - 'Clean minimal chrome: x-only grid, no y-ticks, no panel border, theme_minimal
-    base'
+  - 'Correct tornado: nine solar-project NPV parameters sorted by range with Discount
+    Rate widest at the top, so the stack tapers cleanly to Land Lease Cost'
+  - 'Low and high colors are applied by scenario, not by side: green Low Input sits
+    on the right for Discount Rate and on the left for Electricity Price, and the
+    legend names both'
+  - 'Full theme threading: page, grid at INK 15 %, a reference line that flips to
+    near-white on dark, and INK / INK_SOFT / INK_MUTED text levels give clear hierarchy
+    in both renders'
+  - 'Bar-end value labels in $xx.xM sit clear of their bars with hjust chosen per
+    side, and the ''Base: $42.5M'' label sits to the right of the base line without
+    touching it'
+  - Most sensitive parameter set in bold on the category axis gives the chart a focal
+    point the Notes do not prescribe
   weaknesses:
-  - Bar end labels use geom_text(size=1.9) mm (~5.4pt); increase to 2.2-2.5 mm to
-    improve readability at mobile-scaled widths
+  - 'Suggestion: the value axis expansion of 12 % leaves an empty band left of $30M;
+    mapping the parameter as a discrete y (scale_y_discrete) with geom_rect over as.integer(parameter)
+    would trim the hand-built y_pos/breaks bookkeeping.'
+  - 'Suggestion: set.seed(42) is unused because all data is hard-coded; it can be
+    dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct per style guide
-      Chrome: Title "bar-tornado-sensitivity · r · ggplot2 · anyplot.ai" centered in dark ink (#1A1A17), readable. X-axis label "Net Present Value (USD Millions)" in dark ink, readable. Y-axis parameter names in dark ink, with "Discount Rate" bold at top. Tick labels in INK_SOFT (#4A4A44), readable. Bar end dollar labels in INK_SOFT, small but legible at full resolution. Base annotation "Base: $42.5M" in INK_MUTED above reference line. Legend text readable.
-      Data: Green bars (#009E73, Low Input) and lavender bars (#C475FD, High Input) clearly visible and distinct. Vertical reference line at $42.5M in dark ink. All 9 parameters visible with correct tornado ordering (Discount Rate widest at top, Land Lease Cost narrowest at bottom).
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title "bar-tornado-sensitivity · r · ggplot2 · anyplot.ai" centered in dark ink; x-axis title "Net Present Value (USD Millions)"; ticks $30M-$60M in INK_SOFT; nine parameter names on the y-axis in dark ink, "Discount Rate" bold; legend "Input Scenario: Low Input / High Input" at the bottom on an elevated panel. Vertical x-grid at INK 15 %, subtle. All text readable.
+      Data: green #009E73 (Low Input) and lavender #C475FD (High Input) rectangles from the black base line at $42.5M, widest (Discount Rate $26.5M-$58.5M) at top, narrowest (Land Lease Cost $41.8M-$43.5M) at bottom. Value labels at each bar end in INK_SOFT, clear of the bars. "Base: $42.5M" in INK_MUTED to the right of the line top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct per style guide
-      Chrome: Title in light cream (#F0EFE8), clearly readable against dark background. Axis labels in light cream, readable. Tick labels in warm grey (#B8B7B0), readable. Bar end labels in warm grey, readable. Base annotation visible in muted cream. Vertical reference line flipped to near-white, clearly visible. Legend text readable. No dark-on-dark failures observed.
-      Data: Colors identical to light render — same green (#009E73) and lavender (#C475FD) bars in same positions with same values. Reference line and all data elements clearly visible against dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis title and parameter names in light cream; ticks, value labels and legend text in light grey; base label in muted grey; grid subtle; legend panel on #242420. No dark-on-dark text.
+      Data: same green and lavender rectangles in the same places as the light render; base line flips to near-white and is clearly visible across all bars.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All chrome text readable in both themes; bar end labels at size=1.9mm
-          (~5.4pt) slightly small for mobile
+        comment: Theme text at 12/10/9/8 pt; value labels 2.6 mm (~7.4 pt) and base
+          label 3 mm read clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels correctly offset from bar ends; no overlap even in tight Land
-          Lease Cost row
+        comment: Value labels clear of bars; base label right of the base line, no
+          collision
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All bars, reference line, annotations, and legend swatches clearly
-          visible in both themes
+        comment: Bars, base line and legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is CVD-safe per Imprint palette design
+        comment: Green/lavender pair is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 landscape canvas; no clipping; generous margins
+        comment: 3200x1800; drawing fills the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct; x-axis label descriptive with units; y-axis
-          uses parameter names
+        comment: NPV axis with units; parameter names readable
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Low Input=#009E73 (position 1); High Input=#C475FD (position 2);
-          backgrounds theme-correct
+        comment: Low=#009E73, High=#C475FD; backgrounds and grid token correct in
+          both themes
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -104,22 +105,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: bold focal parameter, clean solar dataset, correct
-          Imprint usage, alpha=0.88'
+        comment: Three-level text hierarchy (INK / INK_SOFT / INK_MUTED) and a bold
+          lead parameter, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: X-grid only (correct for horizontal bars), no y-ticks, no panel border,
-          clean legend at bottom
+        comment: Base label offset to the right of the line, value labels hjust per
+          side, y-grid removed and expansion tuned for the labels
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Tornado shape, bold top label, base annotation create clear sensitivity
-          narrative
+        comment: Bolding the most sensitive parameter is a focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -129,27 +130,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct tornado diagram with sorted horizontal bars
+        comment: Tornado diagram with bars from the base case
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reference line, sorted bars, dual colors, parameter labels, end-value
-          labels all present
+        comment: Base line, range sort, two scenario colors, names on y, optional
+          end values, output metric on x; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis NPV output, y-axis parameters, bars extend from base case
+        comment: Bars span low to high result at their values; axis covers all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''bar-tornado-sensitivity · r · ggplot2 · anyplot.ai''; legend:
-          Input Scenario / Low Input / High Input'
+        comment: Mandated title; legend 'Input Scenario' with Low/High Input
     data_quality:
       score: 15
       max: 15
@@ -159,21 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All tornado aspects: sorting, dual-direction bars, reference line,
-          dual colors, end labels'
+        comment: Unequal reach, low-above-base cases (Discount Rate, Construction
+          Cost) and a tapering stack all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Solar energy NPV sensitivity — plausible, domain-appropriate, neutral
+        comment: Solar project NPV sensitivity, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 9 parameters (within 6-15 range); NPV $26M-$58M realistic for utility-scale
-          solar
+        comment: Nine parameters, NPV $26.5M-$58.5M around a $42.5M base; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,61 +183,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, imports-data-plot-save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg — all actively used
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: bind_rows+transmute for wide-to-long, pmin/pmax for bar direction,
-          y_faces for boldness
+        comment: bind_rows of two transmutes builds the segments; pmin/pmax handle
+          direction
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via sprintf; ragg::agg_png device
+        comment: ggsave plot-{THEME}.png via ragg at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Proper grammar-of-graphics layering; correct scale_fill_manual, scale_y_continuous,
-          expansion()
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Factor-ordered y-axis, y_faces boldness vector, pmin/pmax bar logic,
-          Inf placement for annotation
+        comment: Layered geoms with scale_fill_manual and expansion(); default, as
+          the y axis is a hand-built continuous position rather than a discrete scale
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-04T02:51:22Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
   techniques:
   - annotations
   - manual-ticks
-  - layer-composition
   patterns:
-  - data-generation
-  dataprep:
   - wide-to-long
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - grid-styling
