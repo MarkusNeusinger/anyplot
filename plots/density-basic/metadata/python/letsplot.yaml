@@ -15,37 +15,36 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-b
 quality_score: 78
 review:
   strengths:
-  - Native geom_density with kernel, adjust=0.85 and trim=True keeps the curve inside
-    the data range and shows the skew and shoulders
+  - Native geom_density with kernel='gaussian', adjust=0.85 and trim=True keeps the
+    curve inside the data range while the skew and shoulders stay visible
   - Translucent rug shows the 500 observations without hiding the fill
   - layer_tooltips() exposes the density value on hover in the HTML output
   - Theme-adaptive chrome is correct in both renders
   weaknesses:
   - 'SC-01 (both): three dashed reference lines at 200/240/300 min and three text
     callouts (Elite, Main Pack, Casual) are layers a -basic density spec excludes
-    → remove the geom_vline and geom_text layers and peaks_df. Likely cause: geom_vline(data=peaks_df)
-    and geom_text(data=peaks_df).'
+    → remove them. Likely cause: geom_vline(data=peaks_df) and geom_text(data=peaks_df).'
+  - 'DE-02 (both): a four-sided frame encloses the panel where nothing requires it
+    → no frame or an L-shaped one. Likely cause: the panel frame survives theme_minimal()
+    + panel_border=element_blank().'
   - 'DE-02 (both): the y grid is drawn in solid INK_SOFT and reads as a high-contrast
-    grid → the style guide''s GRID token rgba(26,26,23,0.15) / rgba(240,239,232,0.15).
-    Likely cause: panel_grid_major_y=element_line(color=INK_SOFT).'
-  - 'DE-02 (both): a four-sided frame encloses the panel, so the top and right spines
-    are drawn where nothing requires them → an L-shaped frame or none. Likely cause:
-    the panel frame survives theme_minimal() + panel_border=element_blank().'
+    grid → the GRID token rgba(26,26,23,0.15) / rgba(240,239,232,0.15). Likely cause:
+    panel_grid_major_y=element_line(color=INK_SOFT).'
   - 'SC-03 (both): the density axis is expanded about 2 % below zero and has no 0
     tick (lowest tick 2×10⁻³) → start the axis at exactly 0 with a 0 tick. Likely
     cause: expand=[0.02, 0, 0.15, 0] and breaks starting at 0.002.'
   - 'Suggestion: a slightly larger tick font would balance the 12 pt axis titles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'density-basic · python · letsplot · anyplot.ai' top-left in dark INK, x title 'Finish Time (minutes)', y title 'Density (×10⁻³)', ticks 150-350 and 2-10 in INK_SOFT, all readable. Solid dark-grey horizontal grid lines, a four-sided frame around the panel.
-      Data: #009E73 KDE curve with alpha fill, green rug at the bottom, three dashed grey reference lines at 200/240/300 with small text callouts 'Elite ~3:20', 'Main Pack ~4:00', 'Casual ~5:00'.
+      Background: warm off-white #FAF8F1 with a four-sided dark-grey panel frame.
+      Chrome: title top-left in INK, x title 'Finish Time (minutes)', y title 'Density (×10⁻³)', ticks 150-350 and 2-10 in INK_SOFT, all readable. Solid dark-grey horizontal grid lines.
+      Data: #009E73 KDE curve with alpha fill, green rug at the bottom, three dashed grey reference lines at 200/240/300 with small callouts 'Elite ~3:20', 'Main Pack ~4:00', 'Casual ~5:00' crossed by the lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light INK, ticks in light INK_SOFT, light grid lines and frame; no dark-on-dark text.
-      Data: same #009E73 curve, fill and rug as light; callouts in light text.
+      Background: warm near-black #1A1A17 with a light-grey frame.
+      Chrome: title and axis titles in light INK, ticks in light INK_SOFT, light grid; no dark-on-dark text.
+      Data: same #009E73 curve, fill and rug as the light render; callouts in light text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,15 +56,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks 10 explicit; all text readable in
-          both themes
+        comment: Title 16, axis titles 12, ticks 10 set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No chrome text collisions; the callouts touching the curve belong
-          to the excluded callout layer (SC-01)
+        comment: No chrome text collisions; the dashed lines crossing the callouts
+          belong to the excluded layers (SC-01)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,15 +77,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single green series with strong contrast on both surfaces; no color-only
-          signal
+        comment: Single green series with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panel fills the canvas with headroom above the peak; nothing cut
-          off
+        comment: Panel fills the canvas with some room between the peak and the panel
+          top; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,16 +107,15 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline (Imprint, theme tokens, explicit sizes), nothing
-          decided beyond it
+        passed: false
+        comment: Style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 0
         max: 6
         passed: false
-        comment: 'Short of the baseline: a four-sided frame encloses the panel and
-          the y grid is drawn in solid INK_SOFT, high contrast (defect lines)'
+        comment: 'Short of the baseline: a four-sided frame and a y grid in solid
+          INK_SOFT (defect lines)'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,22 +131,21 @@ review:
         name: Plot Type
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: KDE curve with fill and rug, but three dashed reference lines and
-          three text callouts are variant creep on a -basic spec (defect line)
+          three callouts are variant creep on a -basic spec (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth KDE curve, transparent fill, rug, tuned bandwidth present
+        comment: Smooth curve, transparent fill, rug, tuned bandwidth present
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
-        passed: true
-        comment: The y axis is expanded 2 % below zero and has no 0 tick, so the density
-          axis does not start at zero (defect line)
+        passed: false
+        comment: Density axis expanded below zero with no 0 tick (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,8 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Right-skewed, multi-shouldered distribution with a thin tail and
-          visible rug shows every KDE aspect
+        comment: Right skew, two-peaked top, shoulders and thin tail
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,7 +173,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Finish times 160-360 min and densities around 0.011 are plausible;
+        comment: Finish times 160-360 min and densities about 0.011 are plausible;
           no Check values in the spec
     code_quality:
       score: 10
@@ -189,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> constants -> Data -> Plot -> Save, no functions
+        comment: Imports, tokens, Data, Plot, Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Native geom_density stat with expand for headroom; appropriate complexity
+        comment: Native geom_density stat; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,23 +217,26 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Grammar-of-graphics layering with geom_density's own stat; default
+        passed: false
+        comment: Grammar-of-graphics layering with geom_density's stat; default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() on the density layer for the HTML output
+        comment: layer_tooltips() on the density layer for the HTML output; the excluded
+          vline/text layers earn nothing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-aca0a6acca
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 15021
-    code: criterion_below
-    note: '#15021 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Lines 81-84 recompute the KDE with scipy only for
-      the y headroom (defect line). Do not score lower than the live version on them.'
+    pr: 17951
+    code: regression
+    note: '#17951 was kept because the review found it worse than the live version
+      here: Headroom above the density peak lost: the peak now touches the top of
+      the panel about 14 px under the title (predecessor: about 25 px of room below
+      the panel top) (top of the plot under the title, bot. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
