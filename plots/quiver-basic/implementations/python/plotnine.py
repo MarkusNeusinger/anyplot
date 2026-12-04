@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 77/100 | Updated: 2026-07-24
@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
     arrow,
     coord_equal,
     element_blank,
@@ -20,7 +19,7 @@ from plotnine import (
     geom_segment,
     ggplot,
     labs,
-    scale_color_gradient,
+    scale_color_gradientn,
     theme,
     theme_minimal,
 )
@@ -33,36 +32,37 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data: 13x13 grid rotation flow field (u = -y, v = x) — a slightly coarser
-# grid than 15x15 gives corner arrowheads more breathing room.
-grid_size = 13
-x_vals = np.linspace(-3, 3, grid_size)
-y_vals = np.linspace(-3, 3, grid_size)
-X, Y = np.meshgrid(x_vals, y_vals)
-x = X.flatten()
-y = Y.flatten()
+# Imprint sequential ramp for colored marks, as (position, hex) stops
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Rotation field: u = -y, v = x (counter-clockwise rotation)
-u = -y
-v = x
+# Constants
+FILL_SHARE = 0.85  # the longest arrow spans this share of the grid spacing
 
-# Magnitude for color encoding
-magnitude = np.sqrt(u**2 + v**2)
+# Columns: set these to your table's column names
+X = "East (km)"  # role: x
+Y = "North (km)"  # role: y
+U = "East component"  # role: u
+V = "North component"  # role: v
 
-# Scale arrows for visibility without overlap. A fixed minimum length keeps
-# near-origin arrows (magnitude ~ 0) directionally readable instead of
-# collapsing to invisible stubs, while length still grows with magnitude.
-arrow_scale = 0.14
-min_len = 0.08
-direction_norm = magnitude + 1e-6
-display_len = min_len + arrow_scale * magnitude
-u_scaled = u / direction_norm * display_len
-v_scaled = v / direction_norm * display_len
+# Data: replace this block with your own table, for example df = pd.read_csv("field.csv")
+grid = np.linspace(-3, 3, 13)
+gx, gy = np.meshgrid(grid, grid)
+df = pd.DataFrame({X: gx.ravel(), Y: gy.ravel(), U: -gy.ravel(), V: gx.ravel()})  # counter-clockwise rotation
 
-# DataFrame with segment start/end and magnitude
-df = pd.DataFrame({"x": x, "y": y, "xend": x + u_scaled, "yend": y + v_scaled, "magnitude": magnitude})
+# Plot: reads only df and the constants above
+MAGNITUDE = "Magnitude"
+df[MAGNITUDE] = np.hypot(df[U], df[V])
 
-# Plot
+# One scale for the whole field: arrow length proportional to magnitude, longest arrow shorter than the spacing
+spacing = min(np.diff(np.sort(df[X].unique())).min(), np.diff(np.sort(df[Y].unique())).min())
+scale = FILL_SHARE * spacing / df[MAGNITUDE].max()
+df["xend"] = df[X] + df[U] * scale
+df["yend"] = df[Y] + df[V] * scale
+
 anyplot_theme = theme(
     figure_size=(6, 6),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -74,29 +74,26 @@ anyplot_theme = theme(
     axis_text=element_text(color=INK_SOFT, size=8),
     axis_line=element_line(color=INK_SOFT),
     plot_title=element_text(color=INK, size=12, weight="bold"),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     legend_text=element_text(color=INK_SOFT, size=8),
     legend_title=element_text(color=INK, size=8),
-    # Dock the colorbar to the plot instead of floating in the right margin.
     legend_box_margin=0,
-    legend_margin=2,
     legend_box_spacing=0.05,
     plot_margin=0.01,
 )
 
+# A zero vector has no direction, so it gets no arrow
+moving = df[df[MAGNITUDE] > 0]
+
 plot = (
-    ggplot(df, aes(x="x", y="y", xend="xend", yend="yend", color="magnitude"))
-    + geom_segment(arrow=arrow(length=0.15, type="closed"), size=1.0)
-    # Imprint sequential colormap (imprint_seq): brand green -> blue, for
-    # single-polarity magnitude data (no meaningful zero-crossing midpoint).
-    + scale_color_gradient(low="#009E73", high="#4467A3", name="Magnitude")
-    + labs(x="East (km)", y="North (km)", title="quiver-basic · python · plotnine · anyplot.ai")
+    ggplot(moving, aes(x=X, y=Y, xend="xend", yend="yend", color=MAGNITUDE))
+    + geom_segment(arrow=arrow(length=0.08, type="closed"), size=1.0)
+    + scale_color_gradientn(colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS])
+    + labs(title="quiver-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + anyplot_theme
     + coord_equal()
-    # Mark the rotation axis at the origin to give the eye a deliberate anchor point.
-    + annotate("point", x=0, y=0, color=INK_SOFT, size=3, shape="o", fill=PAGE_BG)
-    + annotate("text", x=0.35, y=-3.35, label="rotation axis", color=INK_SOFT, size=6, ha="left")
 )
 
 # Save
