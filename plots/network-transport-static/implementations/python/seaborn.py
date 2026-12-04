@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-11-22
@@ -43,18 +43,18 @@ sns.set_theme(
 ROUTE_TYPE_NAMES = {"regional": "Regional Express (RE)", "local": "Local Service (S)", "express": "Express (EX)"}
 
 # Columns: set these to your table's column names
-SOURCE = "source_id"  # role: routes
-TARGET = "target_id"  # role: extra
-ROUTE_ID = "route_id"  # role: extra
-DEPARTURE = "departure_time"  # role: extra
-ARRIVAL = "arrival_time"  # role: extra
-ROUTE_TYPE = "route_type"  # role: extra
-SOURCE_LABEL = "source_label"  # role: stations
-SOURCE_X = "source_x"  # role: extra
-SOURCE_Y = "source_y"  # role: extra
+SOURCE = "source_id"  # role: source
+TARGET = "target_id"  # role: target
+ROUTE_ID = "route_id"  # role: route_id
+DEPARTURE = "departure_time"  # role: departure_time
+ARRIVAL = "arrival_time"  # role: arrival_time
+ROUTE_TYPE = "route_type"  # role: route_type
+SOURCE_LABEL = "source_label"  # role: extra
+SOURCE_X = "source_x"  # role: source_x
+SOURCE_Y = "source_y"  # role: source_y
 TARGET_LABEL = "target_label"  # role: extra
-TARGET_X = "target_x"  # role: extra
-TARGET_Y = "target_y"  # role: extra
+TARGET_X = "target_x"  # role: target_x
+TARGET_Y = "target_y"  # role: target_y
 STATION_ID = "id"  # role: extra
 STATION_LABEL = "label"  # role: extra
 STATION_X = "x"  # role: extra
@@ -97,6 +97,8 @@ routes = pd.DataFrame(
 df = routes.join(nodes.add_prefix("source_"), on=SOURCE).join(nodes.add_prefix("target_"), on=TARGET)
 
 # Plot: reads only df and the constants above
+# A route without both stations' coordinates cannot be drawn
+df = df.dropna(subset=[SOURCE, TARGET, SOURCE_X, SOURCE_Y, TARGET_X, TARGET_Y])
 # One row per station, derived from the route table
 station_cols = [STATION_ID, STATION_LABEL, STATION_X, STATION_Y]
 ends = [
@@ -106,7 +108,7 @@ ends = [
 stations = pd.concat(ends).drop_duplicates(STATION_ID).reset_index(drop=True)
 station_pos = stations.set_index(STATION_ID)[[STATION_X, STATION_Y]]
 route_types = list(dict.fromkeys(df[ROUTE_TYPE]))
-type_colors = {kind: IMPRINT_PALETTE[i] for i, kind in enumerate(route_types)}
+type_colors = {kind: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, kind in enumerate(route_types)}
 x_span = station_pos[STATION_X].max() - station_pos[STATION_X].min()
 y_span = station_pos[STATION_Y].max() - station_pos[STATION_Y].min()
 
@@ -117,23 +119,39 @@ ax.set_facecolor(PAGE_BG)
 pair_count = {}
 label_gap = 0.075 * y_span
 
+# Each station name goes on the side of its node (up, down, left, right) that points furthest
+# from its attached routes, so no name box covers an edge end or an arrowhead
+links = pd.concat(
+    [
+        df[[SOURCE, TARGET_X, TARGET_Y]].set_axis([STATION_ID, "ox", "oy"], axis=1),
+        df[[TARGET, SOURCE_X, SOURCE_Y]].set_axis([STATION_ID, "ox", "oy"], axis=1),
+    ]
+).join(station_pos, on=STATION_ID)
+links["ang"] = np.arctan2((links["oy"] - links[STATION_Y]) / y_span, (links["ox"] - links[STATION_X]) / x_span)
+name_dirs = {"up": (0, 1), "down": (0, -1), "left": (-1, 0), "right": (1, 0)}
+name_side = {}
+for sid, grp in links.groupby(STATION_ID):
+    unit = np.column_stack([np.cos(grp["ang"]), np.sin(grp["ang"])])
+    worst = {k: (unit @ np.array(v)).max() for k, v in name_dirs.items()}
+    name_side[sid] = min(worst, key=worst.get)
+
 # Approximate label boxes in data units (cx, cy, half width, half height): station names, nodes, placed route labels
 obstacles = []
-for s in stations.itertuples(index=False):
-    sx, sy = s[stations.columns.get_loc(STATION_X)], s[stations.columns.get_loc(STATION_Y)]
-    name_half_w = (0.0065 * len(s[stations.columns.get_loc(STATION_LABEL)]) + 0.012) * x_span
-    obstacles.append((sx, sy + label_gap + 0.04 * y_span, name_half_w, 0.06 * y_span))
-    obstacles.append((sx, sy, 0.04 * x_span, 0.05 * y_span))
+for s in stations.to_dict("records"):
+    name_half_w = (0.0065 * len(s[STATION_LABEL]) + 0.012) * x_span
+    nx, ny = name_dirs[name_side[s[STATION_ID]]]
+    obstacles.append(
+        (
+            s[STATION_X] + nx * (0.05 * x_span + name_half_w),
+            s[STATION_Y] + ny * (label_gap + 0.04 * y_span),
+            name_half_w,
+            0.06 * y_span,
+        )
+    )
+    obstacles.append((s[STATION_X], s[STATION_Y], 0.04 * x_span, 0.05 * y_span))
 
-
-def overlap(a, b):
-    ox = min(a[0] + a[2], b[0] + b[2]) - max(a[0] - a[2], b[0] - b[2])
-    oy = min(a[1] + a[3], b[1] + b[3]) - max(a[1] - a[3], b[1] - b[3])
-    return max(ox, 0) * max(oy, 0)
-
-
-for route in df.itertuples(index=False):
-    src, tgt = route[df.columns.get_loc(SOURCE)], route[df.columns.get_loc(TARGET)]
+for route in df.to_dict("records"):
+    src, tgt = route[SOURCE], route[TARGET]
     x1, y1 = station_pos.loc[src]
     x2, y2 = station_pos.loc[tgt]
 
@@ -146,7 +164,7 @@ for route in df.itertuples(index=False):
     perp_x, perp_y = (-dy / length * offset, dx / length * offset) if length > 0 else (0.0, 0.0)
     x1o, y1o, x2o, y2o = x1 + perp_x, y1 + perp_y, x2 + perp_x, y2 + perp_y
 
-    color = type_colors[route[df.columns.get_loc(ROUTE_TYPE)]]
+    color = type_colors[route[ROUTE_TYPE]]
     ax.annotate(
         "",
         xy=(x2o, y2o),
@@ -154,22 +172,27 @@ for route in df.itertuples(index=False):
         arrowprops={"arrowstyle": "-|>", "color": color, "lw": 1.4, "shrinkA": 13, "shrinkB": 13, "mutation_scale": 11},
     )
 
-    label_text = (
-        f"{route[df.columns.get_loc(ROUTE_ID)]}\n"
-        f"{route[df.columns.get_loc(DEPARTURE)]}→{route[df.columns.get_loc(ARRIVAL)]}"
-    )
+    label_text = f"{route[ROUTE_ID]}\n{route[DEPARTURE]}→{route[ARRIVAL]}"
     # Slide the label along its own edge to the spot that collides least with what is already placed
-    candidates = []
-    for t in np.linspace(0.3, 0.7, 17):
-        box = (x1o + t * (x2o - x1o), y1o + t * (y2o - y1o), 0.07 * x_span, 0.06 * y_span)
-        candidates.append((sum(overlap(box, other) for other in obstacles), abs(t - 0.5), box))
-    box = min(candidates, key=lambda c: c[:2])[2]
-    obstacles.append(box)
+    ts = np.linspace(0.25, 0.75, 21)
+    centers = np.column_stack([x1o + ts * (x2o - x1o), y1o + ts * (y2o - y1o)])
+    half_w, half_h = 0.085 * x_span, 0.07 * y_span
+    obs = np.array(obstacles)
+    ox = np.minimum(centers[:, None, 0] + half_w, obs[:, 0] + obs[:, 2]) - np.maximum(
+        centers[:, None, 0] - half_w, obs[:, 0] - obs[:, 2]
+    )
+    oy = np.minimum(centers[:, None, 1] + half_h, obs[:, 1] + obs[:, 3]) - np.maximum(
+        centers[:, None, 1] - half_h, obs[:, 1] - obs[:, 3]
+    )
+    collision = (np.clip(ox, 0, None) * np.clip(oy, 0, None)).sum(axis=1)
+    best = np.lexsort((np.abs(ts - 0.5), collision))[0]
+    lx, ly = centers[best]
+    obstacles.append((lx, ly, half_w, half_h))
     ax.text(
-        box[0],
-        box[1],
+        lx,
+        ly,
         label_text,
-        fontsize=6.5,
+        fontsize=8,
         ha="center",
         va="center",
         color=INK,
@@ -197,16 +220,17 @@ sns.scatterplot(
     legend=False,
 )
 
-for station in stations.itertuples(index=False):
-    sx, sy = station[stations.columns.get_loc(STATION_X)], station[stations.columns.get_loc(STATION_Y)]
+for station in stations.to_dict("records"):
+    sx, sy = station[STATION_X], station[STATION_Y]
+    nx, ny = name_dirs[name_side[station[STATION_ID]]]
     ax.text(
-        sx,
-        sy + label_gap,
-        station[stations.columns.get_loc(STATION_LABEL)],
-        fontsize=7.5,
+        sx + nx * 0.05 * x_span,
+        sy + ny * label_gap * (1 if nx == 0 else 0),
+        station[STATION_LABEL],
+        fontsize=8,
         fontweight="bold",
-        ha="center",
-        va="bottom",
+        ha="center" if nx == 0 else ("left" if nx > 0 else "right"),
+        va={0: "center", 1: "bottom", -1: "top"}[ny] if nx == 0 else "center",
         color=INK,
         bbox={
             "boxstyle": "round,pad=0.3",
@@ -218,15 +242,7 @@ for station in stations.itertuples(index=False):
         zorder=11,
     )
     ax.text(
-        sx,
-        sy,
-        station[stations.columns.get_loc(STATION_ID)],
-        fontsize=9,
-        fontweight="bold",
-        color=PAGE_BG,
-        ha="center",
-        va="center",
-        zorder=11,
+        sx, sy, station[STATION_ID], fontsize=9, fontweight="bold", color=PAGE_BG, ha="center", va="center", zorder=11
     )
 
 legend_handles = [
@@ -236,7 +252,7 @@ ax.legend(handles=legend_handles, loc="upper left", fontsize=8, framealpha=0.92,
 
 # Style
 ax.set_xlim(station_pos[STATION_X].min() - 0.08 * x_span, station_pos[STATION_X].max() + 0.08 * x_span)
-ax.set_ylim(station_pos[STATION_Y].min() - 0.1 * y_span, station_pos[STATION_Y].max() + 0.2 * y_span)
+ax.set_ylim(station_pos[STATION_Y].min() - 0.2 * y_span, station_pos[STATION_Y].max() + 0.2 * y_span)
 ax.axis("off")
 ax.set_title("network-transport-static · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 
