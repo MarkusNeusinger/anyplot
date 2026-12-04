@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 81/100 | Updated: 2026-07-24
@@ -42,72 +42,82 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID_COLOR = "#C8C8C0" if THEME == "light" else "#4A4A44"
 
-IMPRINT = ["#009E73", "#C475FD"]
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+RING_STEP = 20  # spacing of the gridline rings on the 0-100 value scale
+CATEGORY = "category"  # role: category
+SERIES = "series"  # role: series
+VALUES = ["value"]  # role: value
+X, Y, GROUP, LABEL = "x", "y", "group", "label"  # derived plotting columns
 
 # Data — employee performance metrics
-categories = ["Technical", "Communication", "Leadership", "Creativity", "Teamwork", "Problem Solving"]
-values_alice = [85, 70, 60, 90, 75, 80]
-values_bob = [70, 85, 75, 65, 90, 70]
-
-n = len(categories)
-angles = [i * 2 * math.pi / n for i in range(n)]
-
-# Build cartesian coordinates for each series
-data_rows = []
-for i, (cat, val_a, val_b, angle) in enumerate(zip(categories, values_alice, values_bob, angles, strict=True)):
-    data_rows.append({"category": cat, "value": val_a, "angle": angle, "series": "Alice", "order": i})
-    data_rows.append({"category": cat, "value": val_b, "angle": angle, "series": "Bob", "order": i})
-
-# Close polygons by repeating the first point
-data_rows.append(
-    {"category": categories[0], "value": values_alice[0], "angle": angles[0], "series": "Alice", "order": n}
+df = pd.DataFrame(
+    {
+        CATEGORY: ["Technical", "Communication", "Leadership", "Creativity", "Teamwork", "Problem Solving"] * 2,
+        SERIES: ["Alice"] * 6 + ["Bob"] * 6,
+        VALUES[0]: [85, 70, 60, 90, 75, 80, 70, 85, 75, 65, 90, 70],
+    }
 )
-data_rows.append({"category": categories[0], "value": values_bob[0], "angle": angles[0], "series": "Bob", "order": n})
-
-df = pd.DataFrame(data_rows)
-df["x"] = df["value"] * np.cos(df["angle"] - math.pi / 2)
-df["y"] = df["value"] * np.sin(df["angle"] - math.pi / 2)
-
-# Gridlines (concentric circles at 20, 40, 60, 80, 100)
-grid_rows = []
-grid_angles = np.linspace(0, 2 * math.pi, 101)
-for radius in [20, 40, 60, 80, 100]:
-    for a in grid_angles:
-        grid_rows.append(
-            {"x": radius * math.cos(a - math.pi / 2), "y": radius * math.sin(a - math.pi / 2), "radius": radius}
-        )
-grid_df = pd.DataFrame(grid_rows)
-
-# Spokes (axis lines from center to edge)
-spoke_rows = []
-for angle in angles:
-    spoke_rows.append({"x": 0, "y": 0, "angle_group": angle})
-    spoke_rows.append(
-        {"x": 105 * math.cos(angle - math.pi / 2), "y": 105 * math.sin(angle - math.pi / 2), "angle_group": angle}
-    )
-spoke_df = pd.DataFrame(spoke_rows)
-
-# Category labels positioned just outside the chart
-label_rows = []
-for cat, angle in zip(categories, angles, strict=True):
-    label_rows.append(
-        {"label": cat, "x": 115 * math.cos(angle - math.pi / 2), "y": 115 * math.sin(angle - math.pi / 2)}
-    )
-label_df = pd.DataFrame(label_rows)
 
 # Plot
+categories = df[CATEGORY].unique().tolist()
+groups = df[SERIES].unique().tolist()
+n = len(categories)
+r_max = math.ceil(df[VALUES[0]].max() / RING_STEP) * RING_STEP
+ring_values = list(range(RING_STEP, r_max + 1, RING_STEP))
+spoke_angle = {cat: i * 2 * math.pi / n - math.pi / 2 for i, cat in enumerate(categories)}
+
+# Cartesian coordinates, each polygon closed by repeating its first point
+data_df = df.assign(angle=df[CATEGORY].map(spoke_angle))
+data_df[X] = data_df[VALUES[0]] * np.cos(data_df["angle"])
+data_df[Y] = data_df[VALUES[0]] * np.sin(data_df["angle"])
+data_df["order"] = data_df.groupby(SERIES).cumcount()
+poly_df = pd.concat([data_df, data_df[data_df["order"] == 0].assign(order=n)]).sort_values([SERIES, "order"])
+
+# Gridlines (concentric rings) and spokes
+ring_angles = np.linspace(0, 2 * math.pi, 101)
+grid_df = pd.DataFrame(
+    [(r * math.cos(a), r * math.sin(a), r) for r in ring_values for a in ring_angles], columns=[X, Y, GROUP]
+)
+spoke_df = pd.DataFrame(
+    [(k * (r_max + 5) * math.cos(a), k * (r_max + 5) * math.sin(a), a) for a in spoke_angle.values() for k in (0, 1)],
+    columns=[X, Y, GROUP],
+)
+
+# Category labels just outside the outer ring
+label_df = pd.DataFrame(
+    {
+        LABEL: categories,
+        X: [(r_max + 15) * math.cos(a) for a in spoke_angle.values()],
+        Y: [(r_max + 15) * math.sin(a) for a in spoke_angle.values()],
+    }
+)
+
+# Ring value labels in the gap between the first two spokes
+gap_angle = math.pi / n - math.pi / 2
+ring_label_df = pd.DataFrame(
+    {
+        LABEL: [str(r) for r in ring_values],
+        X: [r * math.cos(gap_angle) for r in ring_values],
+        Y: [r * math.sin(gap_angle) for r in ring_values],
+    }
+)
+lim = r_max * 1.17
+
 plot = (
     ggplot()
-    + geom_path(aes(x="x", y="y", group="radius"), data=grid_df, color=GRID_COLOR, size=0.25, linetype="dashed")
-    + geom_path(aes(x="x", y="y", group="angle_group"), data=spoke_df, color=GRID_COLOR, size=0.25)
-    + geom_polygon(aes(x="x", y="y", fill="series", group="series"), data=df, alpha=0.25)
-    + geom_path(aes(x="x", y="y", color="series", group="series"), data=df, size=0.75)
-    + geom_point(aes(x="x", y="y", color="series"), data=df[df["order"] < n], size=2.5)
-    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=8, color=INK)
-    + scale_fill_manual(values=IMPRINT)
-    + scale_color_manual(values=IMPRINT)
-    + scale_x_continuous(limits=(-138, 138))
-    + scale_y_continuous(limits=(-138, 138))
+    + geom_path(aes(x=X, y=Y, group=GROUP), data=grid_df, color=GRID_COLOR, size=0.25, linetype="dashed")
+    + geom_path(aes(x=X, y=Y, group=GROUP), data=spoke_df, color=GRID_COLOR, size=0.25)
+    + geom_polygon(aes(x=X, y=Y, fill=SERIES, group=SERIES), data=poly_df, alpha=0.25)
+    + geom_path(aes(x=X, y=Y, color=SERIES, group=SERIES), data=poly_df, size=0.75)
+    + geom_point(aes(x=X, y=Y, color=SERIES), data=data_df, size=2.5)
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=label_df, size=8, color=INK)
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=ring_label_df, size=8, color=INK_SOFT)
+    + scale_fill_manual(values=IMPRINT, limits=groups)
+    + scale_color_manual(values=IMPRINT, limits=groups)
+    + scale_x_continuous(limits=(-lim, lim))
+    + scale_y_continuous(limits=(-lim, lim))
     + coord_fixed(ratio=1)
     + labs(title="radar-basic · python · plotnine · anyplot.ai", fill="Employee", color="Employee")
     + theme(
