@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-27
@@ -43,13 +43,12 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 R_MIN, R_MAX = 0.3, 0.95  # radial span of the nodes on each axis, as a share of the axis length
 AXIS_START, AXIS_END = 0.2, 1.0  # radial span of the drawn axis lines
-CURVE_PULL = 0.15  # Bezier control point sits this share of the way from the center to the endpoints' sum
 
 # Columns: set these to your table's column names
-SOURCE = "Source module"  # role: edges
-TARGET = "Target module"  # role: extra
-SOURCE_TYPE = "Source type"  # role: axis_attribute
-TARGET_TYPE = "Target type"  # role: extra
+SOURCE = "Source module"  # role: source
+TARGET = "Target module"  # role: target
+SOURCE_TYPE = "Source type"  # role: source_group
+TARGET_TYPE = "Target type"  # role: target_group
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("dependencies.csv")
 # Each row is one edge with the axis group of both of its end nodes; the degree is counted from the edges.
@@ -59,16 +58,24 @@ module_info = {
     "core_config": "Core",
     "core_logger": "Core",
     "core_cache": "Core",
+    "core_scheduler": "Core",
+    "core_events": "Core",
+    "core_metrics": "Core",
     "util_parser": "Utility",
     "util_validator": "Utility",
     "util_formatter": "Utility",
     "util_crypto": "Utility",
     "util_compress": "Utility",
     "util_encode": "Utility",
+    "util_retry": "Utility",
+    "util_hash": "Utility",
     "api_rest": "Interface",
     "api_graphql": "Interface",
     "api_websocket": "Interface",
     "api_grpc": "Interface",
+    "api_cli": "Interface",
+    "api_auth": "Interface",
+    "api_sse": "Interface",
 }
 edge_pairs = [
     ("core_main", "core_data"),
@@ -94,6 +101,25 @@ edge_pairs = [
     ("api_grpc", "util_crypto"),
     ("api_rest", "api_graphql"),
     ("util_formatter", "util_encode"),
+    ("core_scheduler", "core_main"),
+    ("core_events", "core_main"),
+    ("core_metrics", "core_events"),
+    ("util_retry", "core_scheduler"),
+    ("util_hash", "core_cache"),
+    ("util_hash", "util_crypto"),
+    ("util_retry", "util_parser"),
+    ("api_cli", "core_main"),
+    ("api_cli", "util_retry"),
+    ("api_auth", "core_config"),
+    ("api_auth", "util_hash"),
+    ("api_auth", "util_crypto"),
+    ("api_sse", "core_events"),
+    ("api_sse", "util_formatter"),
+    ("api_websocket", "core_events"),
+    ("api_grpc", "core_metrics"),
+    ("api_rest", "core_scheduler"),
+    ("util_compress", "core_metrics"),
+    ("api_cli", "api_auth"),
 ]
 df = pd.DataFrame(
     {
@@ -124,24 +150,28 @@ nodes["x"] = nodes["radius"] * np.cos(nodes["group"].map(angles))
 nodes["y"] = nodes["radius"] * np.sin(nodes["group"].map(angles))
 lookup = nodes.set_index("module")
 
-# Edges as quadratic Bezier curves pulled toward the center
-t = np.linspace(0, 1, 24)
+# Edges as cubic Bezier curves: each control point keeps its endpoint's radius at the angle halfway between the axes,
+# so a curve leaves and reaches its axis at a clear angle
+t = np.linspace(0, 1, 30)
 curves = []
 between = df[df[SOURCE_TYPE] != df[TARGET_TYPE]]
 for source, target in zip(between[SOURCE], between[TARGET], strict=True):
     sx, sy = lookup.loc[source, ["x", "y"]]
     tx, ty = lookup.loc[target, ["x", "y"]]
-    cx, cy = (sx + tx) * CURVE_PULL, (sy + ty) * CURVE_PULL
+    a_s, a_t = angles[lookup.loc[source, "group"]], angles[lookup.loc[target, "group"]]
+    mid = a_s + ((a_t - a_s + np.pi) % (2 * np.pi) - np.pi) / 2  # halfway along the shorter arc
+    r_s, r_t = lookup.loc[source, "radius"], lookup.loc[target, "radius"]
+    c1x, c1y, c2x, c2y = r_s * np.cos(mid), r_s * np.sin(mid), r_t * np.cos(mid), r_t * np.sin(mid)
     curves.append(
         pd.DataFrame(
             {
-                "x": (1 - t) ** 2 * sx + 2 * (1 - t) * t * cx + t**2 * tx,
-                "y": (1 - t) ** 2 * sy + 2 * (1 - t) * t * cy + t**2 * ty,
+                "x": (1 - t) ** 3 * sx + 3 * (1 - t) ** 2 * t * c1x + 3 * (1 - t) * t**2 * c2x + t**3 * tx,
+                "y": (1 - t) ** 3 * sy + 3 * (1 - t) ** 2 * t * c1y + 3 * (1 - t) * t**2 * c2y + t**3 * ty,
                 "edge": f"{source}-{target}",
             }
         )
     )
-edges = pd.concat(curves, ignore_index=True)
+edges = pd.concat(curves or [pd.DataFrame({"x": [], "y": [], "edge": []})], ignore_index=True)
 
 axis_lines = pd.concat(
     [
@@ -164,7 +194,7 @@ labels = pd.DataFrame(
     }
 )
 
-x_lim, y_lim = (-0.75, 1.5), (-1.15, 1.15)  # drawn extent including the group labels
+x_lim, y_lim = (-1.0, 1.4), (-1.15, 1.15)  # drawn extent including the group labels
 
 plot = (
     ggplot()
