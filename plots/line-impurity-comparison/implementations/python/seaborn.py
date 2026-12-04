@@ -67,7 +67,7 @@ sns.set_theme(
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
 criteria = list(df[CRITERION].unique())
-colors = dict(zip(criteria, IMPRINT_PALETTE))
+colors = dict(zip(criteria, IMPRINT_PALETTE, strict=False))
 wide = df.pivot_table(index=PROB, columns=CRITERION, values=IMPURITY, sort=False)
 
 # Shaded region between the two curves to show where the criteria differ
