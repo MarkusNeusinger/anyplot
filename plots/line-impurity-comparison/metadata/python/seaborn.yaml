@@ -2,52 +2,54 @@ library: seaborn
 language: python
 specification_id: line-impurity-comparison
 created: '2026-02-17T18:54:49Z'
-updated: '2026-05-29T01:01:56Z'
+updated: '2026-12-04T16:50:17Z'
 generated_by: claude-sonnet
-workflow_run: 26610833933
+workflow_run: 47379282963
 issue: 4133
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'Idiomatic seaborn: long-format DataFrame drawn with sns.lineplot hue+style, giving
-    merged color+dash legend handles'
-  - Both curves reach zero at p = 0 and p = 1 thanks to the masked entropy computation
-  - Every chrome element uses theme tokens; both renders read cleanly
-  - Formula legend in readable Unicode math and a boxed peak callout placed beside
-    the peak
+  - 'Idiomatic seaborn: long-format DataFrame drawn with one sns.lineplot call using
+    hue+style on the same column, so seaborn merges color and dash into a single legend
+    handle per criterion'
+  - Gini plotted unnormalized from 2p(1−p) and binary entropy from its formula, so
+    the curves peak at 0.5 and 1.0 exactly as the spec's Data gives; masked 0·log
+    0 = 0 handling brings both curves to zero at p = 0 and p = 1
+  - Peak markers on both curves at the data-derived p (idxmax), with a boxed callout
+    on the elevated surface tone beside the peak
+  - Legend placed in the empty area under the arches, clear of both curves, with the
+    formulas as readable Unicode math
+  - Every chrome element threads the theme tokens; both renders read cleanly
   weaknesses:
-  - 'DQ-01 (both): Gini is divided by its maximum and peaks at 1.0 instead of 0.5,
-    so it does not show the shape its Data formula 2p(1−p) gives (C1: Gini peaking
-    at 0.5, entropy at 1) → plot Gini unnormalized with its peak at 0.5 (−0.5) and
-    keep only entropy normalized. Likely cause: `gini_normalized = gini / gini.max()`
-    (line 31).'
-  - 'VQ-02 (both): the legend box covers both curves over p ≈ 0.63–0.72 → keep the
-    legend clear of the curves (for example the empty area under the arch or above
-    it with a little headroom). Likely cause: `loc="upper right"` with ylim top at
-    1.1 (lines 127, 136).'
-  - 'Suggestion: a stronger band alpha would make the between-curves region readable
-    in the dark render.'
+  - 'VQ-02 (both): the callout arrow runs along the dashed entropy curve from about
+    p = 0.33 to the peak, covering its dashes for about a sixth of the x range → let
+    the arrow meet the peak at a steeper angle so it crosses the curve only at its
+    tip (for example a text anchor below the arch or a curved connectionstyle). Likely
+    cause: `xytext=(peak_p - 0.3, wide[criteria[1]].max() - 0.04)` (line 94) places
+    the box almost level with the peak.'
+  - 'Suggestion: a slightly stronger band alpha in the dark render would make the
+    region between the curves easier to read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title in dark ink; 'Probability (p)' and 'Impurity (normalized)' labels; ticks 0.0–1.0 in INK_SOFT; legend 'Splitting Criterion' with formula entries in the upper right. All readable.
-      Data: solid green #009E73 Gini and dashed lavender #C475FD Entropy arches, both peaking at 1.0 at p = 0.5; a faint green band between them; black peak dot with a boxed 'Max impurity p = 0.5' callout; italic 'Max divergence' pointer near p = 0.1. The legend box covers both curves over p ≈ 0.63–0.72.
+      Background: warm off-white #FAF8F1, landscape 3200×1800.
+      Chrome: title 'line-impurity-comparison · python · seaborn · anyplot.ai' in dark ink; axis labels 'Probability (p)' and 'Impurity'; ticks 0.0–1.0 on both axes in INK_SOFT; subtle y-only grid; top/right spines removed. Legend 'Splitting criterion' at lower center inside the arch with entries 'Gini: 2p(1−p)' and 'Entropy: −p log₂p − (1−p) log₂(1−p)'. All readable.
+      Data: solid green #009E73 Gini arch peaking at 0.5 and dashed lavender #C475FD entropy arch peaking at 1.0, both reaching 0 at p = 0 and 1; faint green band between them; black dots at both peaks at p = 0.5; boxed 'Max impurity at p = 0.5' callout at upper left whose arrow runs along the entropy curve to its peak.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels and legend text in light ink; ticks in light gray; annotation box and legend on #242420; no dark-on-dark.
-      Data: curve colors identical to the light render; the band is a faint dark green; the peak dot flips to light ink.
+      Chrome: title, axis labels and legend text in light ink; ticks in light gray; legend and callout box on #242420 with light borders; no dark-on-dark.
+      Data: curve colors identical to the light render (#009E73 solid, #C475FD dashed); the band is a faint dark green; peak dots flip to light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -55,71 +57,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis labels 10 pt, ticks 8 pt, annotations 8-9 pt; all
-          readable in both themes
+        comment: Title 12 pt, axis labels 10 pt, ticks and legend 8 pt, callout 9
+          pt; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: The legend box covers both curves over p ≈ 0.63–0.72 (defect line)
+        comment: No text collisions; the callout arrow runs along the dashed entropy
+          curve near the peak (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5-px solid and dashed curves and the peak marker are clearly visible
-          in both themes; the between-curves band is faint but readable
+        comment: 2.5-pt solid and dashed curves and the peak markers are clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender plus solid vs dashed, so the pair is CVD-safe
+        comment: Green vs lavender plus solid vs dashed, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800); single panel uses the canvas well
+        comment: Canvas 3200×1800; single panel fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Probability (p)'', ''Impurity (normalized)'' are text for a reader'
+        comment: '''Probability (p)'' and ''Impurity'' are text for a reader; impurity
+          is unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Gini #009E73, Entropy #C475FD, band in the Gini green at low alpha;
-          correct backgrounds; data colors identical across themes'
+        comment: 'Gini #009E73, entropy #C475FD, band in the Gini green; correct backgrounds;
+          data colors identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Formula legend, boxed peak callout and italic secondary annotation
-          give a deliberate text hierarchy
+        passed: true
+        comment: Formula legend with a title and a boxed callout on the elevated surface
+          tone give a deliberate text hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spines and y-only grid per the style guide; the legend placed over
-          the curves shows no placement decided for this chart
+        passed: true
+        comment: Legend placed in the empty space under the arches, clear of both
+          curves — a placement chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: The shaded band between the curves and a 'Max divergence' pointer
-          show where the criteria differ
+        passed: true
+        comment: Band between the curves makes the gap between the criteria the focal
+          contrast; dots on both peaks
     spec_compliance:
       score: 15
       max: 15
@@ -135,33 +139,32 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors and line styles, legend with formulas as readable
-          Unicode math, peak at p = 0.5 annotated beside the peak, edge cases at p
-          = 0/1 handled, light grid
+        comment: Distinct colors and line styles, formula legend in readable Unicode
+          math, peak at p = 0.5 annotated on both curves, edge cases at p = 0/1 handled,
+          light grid
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Axes fitted: x 0–1, y −0.02–1.1'
+        comment: x 0–1, y −0.02–1.1; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend title 'Splitting criterion'
-          and formula entries read well
+        comment: Mandated title format; legend title and formula entries read well
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Gini is divided by its maximum, so it peaks at 1 instead of 0.5 as
-          C1 and the Data formula 2p(1−p) give (defect line)
+        passed: true
+        comment: Both arches over the full range, Gini peaking at 0.5 and entropy
+          at 1 as C1 asks, both reaching zero at the ends
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: entropy formula with 0·log 0 = 0 handled (lines 34-36),
-          both curves reach 0 at p = 0 and 1'
+        comment: 'Checked: Gini peak 0.5 and entropy peak 1.0 read off the axis at
+          p = 0.5, both 0 at p = 0 and 1; computed from the formulas (lines 34–38),
+          peak p from idxmax'
     code_quality:
       score: 10
       max: 10
@@ -218,34 +222,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Long-format df with sns.lineplot hue+style, sns.set_theme rc dict,
           sns.despine
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: hue+style on the same column gives seaborn's merged color+dash legend
-          handles automatically
+          handles
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 14815
-    code: regression
-    note: '#14815 was kept because the review found it worse than the live version
-      here: The main y axis now runs to 1.34 with a 1.2 tick past any normalized impurity
-      value, where the predecessor topped at 1.1 (y axis of the upper panel, both
-      renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T16:47:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - alpha-blending
   - grid-styling
