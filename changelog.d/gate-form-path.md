@@ -9,4 +9,4 @@
   hold. Such merges carry the reason code `adapt_form`. Until now only
   pixel-identical conversions merged without a carrier, so a same-looking
   picture with better code was kept; users pick a plot by its picture and
-  then use its code.
+  then use its code. (#18265)
