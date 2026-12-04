@@ -2,61 +2,44 @@ library: letsplot
 language: python
 specification_id: line-growth-percentile
 created: '2026-03-19T19:54:15Z'
-updated: '2026-06-20T09:49:15Z'
+updated: '2026-12-04T16:50:24Z'
 generated_by: claude-sonnet
-workflow_run: 27866898257
+workflow_run: 47378871344
 issue: 4555
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 89
 review:
   strengths:
   - Native lets-plot layer_tooltips() gives each patient visit a structured tooltip
-    in the HTML, with tooltips suppressed on the reference layers
-  - Median line drawn at 1.8 in Imprint blue so it reads first among the reference
-    curves
-  - Right-margin P3-P97 labels sit beside the end of each curve
-  - Theme tokens thread through title, axes, ticks and grid in both themes
+    (age, weight, P50 and P25-P75 references) in the HTML, with tooltips suppressed
+    on the reference layers
+  - Three clearly distinct band intensities (outer blue 0.42, mid cyan 0.30, inner
+    cyan 0.12) read darker at the extremes and lighter at the median in both themes
+  - Reference fitted through WHO median knots on a half-month grid gives smooth, realistic
+    curves (9.6 kg at 12 months, 14.3 kg at 36 months)
+  - Thick blue median and a bold red direct 'Patient' label make the faltering-then-catch-up
+    trajectory the focal point
+  - Theme tokens thread through title, axes, ticks, grid and marker fill; L-shaped
+    frame with y-only grid
   weaknesses:
-  - 'DE-02 (both): the panel is enclosed in a four-sided frame, against the style
-    guide''s spine rule for a line chart -> open L-frame with panel_background size=0.
-    Likely cause: panel_background=element_rect(fill=PAGE_BG) without size=0.'
-  - 'SC-02 (both): the three inner bands P10-P25, P25-P75 and P75-P90 are all cyan
-    #2ABCCD at alpha 0.30/0.30/0.28, so only two intensity steps are visible and the
-    inner steps cannot be told apart (spec: graduated steps distinguishable in both
-    themes) -> three distinct steps, e.g. alpha about 0.40 / 0.28 / 0.16 from outer
-    to inner. Likely cause: the alpha values in the band list.'
-  - 'SC-02 (both): percentile curves show visible corners at 1, 2 and 3 months because
-    the reference is sampled monthly (37 points, below the spec''s ~50-100) -> sample
-    age every 0.5 month or finer so the steep early curves render smooth. Likely cause:
-    np.arange(0, 37, 1).'
-  - 'SC-04 (both): the red patient trajectory has neither a legend entry nor a direct
-    label, so the reader must guess that it is the individual patient -> a key or
-    direct label for the patient series. Likely cause: legend_position=''none'' with
-    no label layer for the patient.'
-  - 'DQ-03 (both): the reference overshoots WHO boys weight-for-age: median 11.3 kg
-    at 12 months vs WHO 9.6 kg (+1.7 kg), P3 10.2 kg vs 7.7 kg (+2.5 kg), median 15.2
-    kg at 36 months vs 14.3 kg (+0.9 kg); a 9.6 kg one-year-old (the WHO median) plots
-    below P3 -> median and SD curves that approximate WHO (about 7.9 / 9.6 / 12.2
-    / 14.3 kg at 6/12/24/36 months). Likely cause: 3.3 + 3.8*log1p(0.6*age) and spread
-    0.25 + 0.03*age.'
-  - 'Suggestion: draw the patient markers'' fill from the page color instead of fixed
-    white.'
+  - 'Suggestion: nudge the P50 margin label slightly further right so the last patient
+    marker at 36 months does not sit almost against it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; panel enclosed in a dark four-sided frame; subtle y-only grid
-      Chrome: bold dark 16 pt title 'Boys Weight-for-Age · line-growth-percentile · python · letsplot · anyplot.ai' (~85% width), axis titles 'Age (months)' / 'Weight (kg)', ticks 0-36 by 6 and 2.0-16.0, muted P3-P97 labels at the right margin; all readable
-      Data: outer bands Imprint blue #4467A3, inner three bands cyan #2ABCCD at near-equal alpha; thick blue median; patient in matte red #AE3030 ring markers, 12 visits dipping below P3 at 9-18 months then back to P50
+      Background: warm off-white #FAF8F1; open L-frame (left and bottom axis lines), subtle y-only grid
+      Chrome: bold dark 16 pt title 'Boys Weight-for-Age · line-growth-percentile · python · letsplot · anyplot.ai' (~85% width), axis titles 'Age (months)' / 'Weight (kg)', ticks 0-36 by 6 and 2.0-18.0, muted P3-P97 labels in the right margin; all readable
+      Data: outer bands Imprint blue #4467A3 (alpha 0.42), mid bands cyan #2ABCCD (0.30), inner P25-P75 band very light cyan (0.12) - three distinct steps; thick blue median; smooth curves fanning out with age; patient in matte red #AE3030 ring markers with page-colored centers, dipping below P3 at 12-18 months then climbing back to P50 at 36 months, bold red 'Patient' label below the 15-month visit
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with a grey four-sided panel frame
-      Chrome: light title and axis titles, light-grey ticks and labels; no dark-on-dark text
-      Data: same hues as the light render; median and patient clearly visible
+      Background: warm near-black #1A1A17, light-grey L-frame, subtle grid
+      Chrome: light title and axis titles, light-grey ticks and margin labels; no dark-on-dark text
+      Data: same blue, cyan and red as the light render; inner band reads dark against teal mid bands and navy outer bands, steps distinguishable; marker centers take the dark page color
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,35 +51,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt bold, 12 pt axis titles, 10 pt ticks, 5 mm labels; all
-          readable in both themes
+        comment: Title 16 pt bold, 12 pt axis titles, 10 pt ticks, 5 mm percentile
+          and patient labels; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the last patient marker sits
-          just left of the P50 label without touching it
+        comment: No text collides with text or data; the 'Patient' label sits clear
+          below the 15-month visit and the P3 curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse patient visits drawn as prominent ring markers; percentile
-          lines visible on both backgrounds
+        comment: 12 sparse visits as prominent ring markers; all seven percentile
+          lines and three band steps visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Matte red patient against blue/cyan bands: strong contrast, not
-          a red-green signal'
+        comment: Matte red patient against blue/cyan bands; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas well used; right margin reserved for the labels;
+        comment: Landscape canvas well used; label margin reserved via LABEL_PAD;
           nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
@@ -109,11 +91,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint blue #4467A3 and cyan #2ABCCD for the boys convention the
-          spec asks for, matte red #AE3030 for the patient; page #FAF8F1 / #1A1A17;
-          data colors identical across themes'
+        comment: 'Imprint blue #4467A3 and cyan #2ABCCD for the boys convention, matte
+          red #AE3030 patient; #FAF8F1 / #1A1A17 backgrounds; data colors identical
+          across themes'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -121,25 +103,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: hollow white-centered ring markers, muted right-margin
-          labels'
+        comment: 'Beyond baseline: page-colored ring markers that read in both themes,
+          muted right-margin labels, bold red direct label matching the trajectory'
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Y-only grid and label margin, but the panel is boxed on all four
-          sides (defect line)
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'The chosen data tells a faltering-then-catch-up story: the red trajectory
-          drops below P3 at 9-18 months and climbs back to P50, which the red-on-blue
-          contrast makes the focal point'
+        comment: 'Beyond baseline: label margin computed from the age span, y-only
+          grid with x grid removed for a time axis, line weights graded by percentile
+          distance'
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Data chosen to tell a faltering-then-catch-up story: the red trajectory
+          drops below P3 at 12-18 months and climbs back to P50, made the focal point
+          by contrast and the direct label'
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,31 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct growth chart with percentile bands and patient overlay
+        comment: Growth chart with percentile bands and patient overlay
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Inner three bands (P10-P25, P25-P75, P75-P90) share one cyan at alpha
-          0.30/0.30/0.28 and cannot be told apart (C2); curves are visibly polygonal
-          at 0-3 months (C1) - defect lines
+        passed: true
+        comment: C1 smooth ordered curves (half-month sampling), C2 three distinct
+          intensity steps darker outside, C3 thick median, C4 right-margin P3-P97
+          labels, C5 connected contrasting patient markers - all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Age on x, weight on y, patient marks at their values; axes fitted
-          to the data
+        comment: Age on x, weight on y, marks at their values; axes fitted
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the red patient trajectory has no legend entry
-          or direct label (defect line)
+        passed: true
+        comment: Correct title format with descriptive prefix; patient series direct-labelled,
+          curves labelled in the margin
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -179,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven percentiles, bands, emphasized median, patient crossing
-          curves
+        comment: All seven percentiles, graduated bands, emphasized median, patient
+          crossing curves and dipping below P3
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,12 +171,12 @@ review:
         comment: WHO-style boys weight-for-age, neutral clinical context
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked the reference against WHO boys weight-for-age: median 11.3
-          kg at 12 months vs WHO 9.6 kg (+1.7), P3 10.2 kg vs 7.7 kg (+2.5), median
-          15.2 kg at 36 months vs 14.3 kg (+0.9) - defect line'
+        passed: true
+        comment: 'Checked against WHO boys weight-for-age: median about 7.9/9.6/12.2/14.3
+          kg at 6/12/24/36 months (fitted from those knots), P3 about 7.7 kg at 12
+          months, 11.5 kg at 36 months'
     code_quality:
       score: 10
       max: 10
@@ -204,13 +186,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, imports -> data -> plot -> save, no functions
+        comment: Flat script Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data (an unused np.random.seed(42) is harmless)
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,13 +204,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; native layer_tooltips, no fake UI
+        comment: Bands and lines driven by data lists, np.polyfit for the median;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png scale=4 and plot-{THEME}.html; current API
+        comment: ggsave plot-{THEME}.png scale=4 and plot-{THEME}.html
     library_mastery:
       score: 7
       max: 10
@@ -238,34 +221,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered geom_ribbon/geom_line/geom_point grammar, coord_cartesian,
-          scale format strings, ggsize/ggsave scale
+        comment: Grammar layering built up with += over geom_ribbon/geom_line, coord_cartesian
+          zoom, scale format strings, ggsize + ggsave scale
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() with .title()/.line() structured patient tooltip
-          and per-layer tooltips='none' - lets-plot specific
+        comment: layer_tooltips() with .title()/.line() showing the visit beside P50
+          and P25-P75 references, per-layer tooltips='none' on the reference layers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  last_kept:
-    pr: 16119
-    code: no_defect_improvement
-    note: '#16119 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T16:46:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  - html-export
   - layer-composition
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
-  - interpolation
+  - regression
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
