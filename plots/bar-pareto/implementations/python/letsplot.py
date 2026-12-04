@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
 Library: letsplot 4.11.0 | Python 3.14
-Quality: 77/100 | Updated: 2026-12-04
+Quality: pending | Updated: 2026-12-04
 """
 
 import os
