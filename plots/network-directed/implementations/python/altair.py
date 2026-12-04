@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -152,6 +152,18 @@ edge_df, arrow_df = pd.DataFrame(edge_rows), pd.DataFrame(arrow_rows)
 
 node_df = nodes.assign(x=[pos[n][0] for n in nodes[NODE]], y=[pos[n][1] for n in nodes[NODE]])
 
+# Each label goes to the free direction around its node: the angle farthest from every edge that touches it
+candidates = np.radians(np.arange(0, 360, 15))
+label_x, label_y = [], []
+for n in nodes[NODE]:
+    edge_angles = np.array([np.arctan2(*(pos[b if a == n else a] - pos[n])[::-1]) for a, b in pairs if n in (a, b)])
+    gap = np.abs(np.angle(np.exp(1j * (candidates[:, None] - edge_angles[None, :]))))
+    best = candidates[np.argmax(gap.min(axis=1) + 0.01 * np.sin(candidates))]
+    half_w, half_h = 3.4 * len(n) + 2, 7  # half the bold 11 px label, in view px
+    label_x.append(pos[n][0] + np.cos(best) * (NODE_R + 4 + half_w))
+    label_y.append(pos[n][1] + np.sin(best) * (NODE_R + 4 + half_h))
+label_df = node_df.assign(x=label_x, y=label_y)
+
 x_scale = alt.Scale(domain=[0, VIEW_W], nice=False)
 y_scale = alt.Scale(domain=[0, VIEW_H], nice=False)
 pos_x = alt.X("x:Q", scale=x_scale, axis=None)
@@ -186,15 +198,15 @@ circles = (
         ],
     )
 )
-label_style = {"fontSize": 11, "fontWeight": "bold", "dy": -(NODE_R + 8)}
+label_style = {"fontSize": 11, "fontWeight": "bold"}
 label_text = alt.Text(NODE.translate(ESCAPE), type="nominal")
 # A page-coloured copy underneath keeps edges out of the label text
 label_halo = (
-    alt.Chart(node_df)
+    alt.Chart(label_df)
     .mark_text(fill=PAGE_BG, stroke=PAGE_BG, strokeWidth=4, **label_style)
     .encode(x=pos_x, y=pos_y, text=label_text)
 )
-labels = alt.Chart(node_df).mark_text(fill=INK, **label_style).encode(x=pos_x, y=pos_y, text=label_text)
+labels = alt.Chart(label_df).mark_text(fill=INK, **label_style).encode(x=pos_x, y=pos_y, text=label_text)
 
 title = "network-directed · python · altair · anyplot.ai"
 chart = (
