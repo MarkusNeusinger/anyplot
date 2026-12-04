@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-packed: Basic Packed Bubble Chart
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 80/100 | Updated: 2026-05-30
@@ -23,27 +23,35 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — canonical order, first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — company market cap by sector (billions USD)
+# Columns: set these to your table's column names
+COMPANY = "Company"  # role: label
+MARKET_CAP = "Market cap (billion USD)"  # role: value
+SECTOR = "Sector"  # role: group
+
+# Data: replace this block with your own table, for example df = pd.read_csv("companies.csv")
+# Fictional companies by sector, market cap in billions USD
 sectors = {
-    "Technology": [("Apple", 180), ("Microsoft", 160), ("Google", 120), ("NVIDIA", 95), ("Meta", 75)],
-    "Finance": [("JPMorgan", 85), ("Visa", 70), ("Mastercard", 55), ("Goldman Sachs", 45)],
-    "Healthcare": [("UnitedHealth", 90), ("J&J", 65), ("Merck", 50), ("Pfizer", 40)],
-    "Retail": [("Amazon", 140), ("Walmart", 60), ("Costco", 45), ("Target", 30)],
+    "Technology": [("Quanta", 180), ("Nimbus", 160), ("Lumen", 120), ("Vertex", 95), ("Apex", 75)],
+    "Finance": [("Meridian", 85), ("Ledger", 70), ("Aurum", 55), ("Cobalt", 45)],
+    "Healthcare": [("Vitalis", 90), ("Curo", 65), ("Medix", 50), ("Pharmos", 40)],
+    "Retail": [("Bazaar", 140), ("Mercato", 60), ("Shoply", 45), ("Kart", 30)],
 }
+df = pd.DataFrame(
+    [
+        {COMPANY: name, MARKET_CAP: value, SECTOR: sector}
+        for sector, companies in sectors.items()
+        for name, value in companies
+    ]
+)
 
-records = []
-for sector, companies in sectors.items():
-    for name, value in companies:
-        records.append({"name": name, "value": value, "sector": sector, "radius": np.sqrt(value) * 4})
+# Plot
+df = df.sort_values(MARKET_CAP, ascending=False).reset_index(drop=True)
+radius = np.sqrt(df[MARKET_CAP]) * 4  # area proportional to value
 
-df = pd.DataFrame(records).sort_values("radius", ascending=False).reset_index(drop=True)
-
-# Circle packing — greedy closest-to-center placement without overlap
+# Circle packing: greedy closest-to-center placement without overlap
 placed_x, placed_y, placed_r = [], [], []
 
-for _, row in df.iterrows():
-    r = row["radius"]
-
+for r in radius:
     if not placed_x:
         placed_x.append(0.0)
         placed_y.append(0.0)
@@ -73,20 +81,17 @@ for _, row in df.iterrows():
     placed_y.append(by)
     placed_r.append(r)
 
-df["x"] = placed_x
-df["y"] = placed_y
-
 # Recenter into positive coordinate space with padding
 pad = 20
-df["x"] = df["x"] - (df["x"] - df["radius"]).min() + pad
-df["y"] = df["y"] - (df["y"] - df["radius"]).min() + pad
-plot_w = (df["x"] + df["radius"]).max() + pad
-plot_h = (df["y"] + df["radius"]).max() + pad
+x_pos = pd.Series(placed_x) - (pd.Series(placed_x) - radius).min() + pad
+y_pos = pd.Series(placed_y) - (pd.Series(placed_y) - radius).min() + pad
+plot_w = (x_pos + radius).max() + pad
+plot_h = (y_pos + radius).max() + pad
 max_dim = max(plot_w, plot_h)
 
-# Sector color mapping — Imprint palette positions 1–4
-sector_order = list(sectors.keys())
-sector_colors = dict(zip(sector_order, IMPRINT_PALETTE[:4], strict=True))
+# Sector colors: Imprint palette in order of first appearance
+sector_order = list(df[SECTOR].unique())
+sector_colors = dict(zip(sector_order, IMPRINT_PALETTE, strict=False))
 
 # Apply seaborn theme with adaptive chrome tokens
 sns.set_theme(
@@ -114,22 +119,18 @@ ax.set_aspect("equal")
 fig.canvas.draw()
 px_per_unit = ax.transData.transform((1, 0))[0] - ax.transData.transform((0, 0))[0]
 pts_per_unit = px_per_unit * 72 / fig.dpi
-df["marker_size"] = (df["radius"] * 2 * pts_per_unit) ** 2
-
-# Categorical ordering for consistent palette mapping
-df["sector"] = pd.Categorical(df["sector"], categories=sector_order, ordered=True)
+marker_size = (radius * 2 * pts_per_unit) ** 2
+sector = pd.Categorical(df[SECTOR], categories=sector_order, ordered=True)
 
 # Draw bubbles with seaborn scatterplot
 sns.scatterplot(
-    data=df,
-    x="x",
-    y="y",
-    hue="sector",
-    size="marker_size",
-    sizes=(df["marker_size"].min(), df["marker_size"].max()),
+    x=x_pos,
+    y=y_pos,
+    hue=pd.Series(sector, name=SECTOR),
+    size=marker_size,
+    sizes=(marker_size.min(), marker_size.max()),
     hue_order=sector_order,
     palette=sector_colors,
-    alpha=0.90,
     edgecolor=INK,
     linewidth=0.5,
     legend=True,
@@ -137,33 +138,27 @@ sns.scatterplot(
 )
 
 # Accent the largest bubble per sector with a thicker edge ring to highlight the dominant story
-sector_top_idx = df.groupby("sector")["value"].idxmax()
-accent = df.loc[sector_top_idx]
-ax.scatter(accent["x"], accent["y"], s=accent["marker_size"], facecolor="none", edgecolor=INK, linewidth=2.5, zorder=3)
+top = df.groupby(SECTOR, sort=False)[MARKET_CAP].idxmax()
+ax.scatter(x_pos[top], y_pos[top], s=marker_size[top], facecolor="none", edgecolor=INK, linewidth=2.5, zorder=3)
 
-# Labels inside bubbles — font sizes scaled for 2400×2400 canvas (dpi=400)
-for _, row in df.iterrows():
-    r = row["radius"]
-    name = row["name"]
-    value = row["value"]
-
-    if r > 38:
-        fs_name, max_chars, show_val = 10, 12, True
-    elif r > 28:
-        fs_name, max_chars, show_val = 8, 12, True
-    elif r > 22:
-        fs_name, max_chars, show_val = 6, 10, False
+# Labels inside bubbles: size tiers relative to the largest circle (canvas is 2400x2400 at dpi=400)
+for i, row in df.iterrows():
+    r = radius[i] / radius.max()
+    if r > 0.708:
+        fs_name, show_val = 10, True
+    elif r > 0.52:
+        fs_name, show_val = 8, True
+    elif r > 0.41:
+        fs_name, show_val = 6, False
     else:
-        fs_name, max_chars, show_val = 5, 8, False
-
-    display_name = name if len(name) <= max_chars else name[: max_chars - 1] + "."
+        fs_name, show_val = 5, False
 
     if show_val:
-        y_off = r * 0.13
+        y_off = radius[i] * 0.13
         ax.text(
-            row["x"],
-            row["y"] + y_off,
-            display_name,
+            x_pos[i],
+            y_pos[i] + y_off,
+            row[COMPANY],
             ha="center",
             va="center",
             fontsize=fs_name,
@@ -171,9 +166,9 @@ for _, row in df.iterrows():
             color="white",
         )
         ax.text(
-            row["x"],
-            row["y"] - y_off * 2,
-            f"${value}B",
+            x_pos[i],
+            y_pos[i] - y_off * 2,
+            f"${row[MARKET_CAP]}B",
             ha="center",
             va="center",
             fontsize=fs_name - 2,
@@ -182,9 +177,9 @@ for _, row in df.iterrows():
         )
     else:
         ax.text(
-            row["x"],
-            row["y"],
-            display_name,
+            x_pos[i],
+            y_pos[i],
+            row[COMPANY],
             ha="center",
             va="center",
             fontsize=fs_name,
@@ -213,14 +208,7 @@ sector_labels = [lbl for lbl in all_labels if lbl in sector_order]
 leg_auto.remove()
 ax.legend(sector_handles, sector_labels)
 sns.move_legend(
-    ax,
-    "lower center",
-    bbox_to_anchor=(0.5, -0.06),
-    ncol=4,
-    title="Sector",
-    title_fontsize=9,
-    fontsize=8,
-    framealpha=0.95,
+    ax, "lower center", bbox_to_anchor=(0.5, -0.06), ncol=4, title=SECTOR, title_fontsize=9, fontsize=8, framealpha=0.95
 )
 leg = ax.get_legend()
 leg.get_frame().set_facecolor(ELEVATED_BG)
