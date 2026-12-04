@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-mul
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 61
+quality_score: 62
 review:
   strengths:
   - Polygon fills built with geom_polygon in data order with alpha 0.2
@@ -21,17 +21,18 @@ review:
   weaknesses:
   - 'VQ-05 (both): canvas is 3600x3600 instead of 2400x2400, and the legend sits isolated
     at the right edge with the radar shifted left → 2400x2400 with the legend next
-    to the radar. Likely cause: figure_size=(12, 12) and plot.save(dpi=300) without
-    width/height=6 in at dpi 400; default right-side legend position.'
+    to or under the radar. Likely cause: figure_size=(12, 12) and plot.save(dpi=300)
+    without width/height=6 in at dpi 400; default right-side legend.'
   - 'VQ-01, DE-01 (both): the six category labels at geom_text size=5 read tiny beside
-    the 24 pt title and 16 pt legend → at least the axis-label reference (about 10
-    pt on the canonical canvas). Likely cause: geom_text(size=5) on a 12-inch figure.'
+    the 24 pt title and 16 pt legend → at least the 10 pt axis-label reference on
+    the canonical canvas. Likely cause: geom_text(size=5) on a 12-inch figure.'
   - 'VQ-03, DE-02 (both): the grid rings render as a hatch of vertical dashed strokes
     across the whole radar, cluttering the polygons → closed rings. Likely cause:
     geom_line sorts each ring''s points by x; use geom_path.'
   - 'SC-02 (both): gridlines are not drawn as rings and their values 20-100 are not
-    labelled, as the spec''s good-version bullet on gridlines asks → labelled rings.
-    Likely cause: geom_line on the ring data and no ring-value text layer.'
+    labelled, and the outlines do not follow the polygon vertices, as the spec''s
+    good-version bullets ask → labelled rings and outlines through the vertices. Likely
+    cause: geom_line on the ring and outline data and no ring-value text layer.'
   - 'SC-03, LM-01 (both): series outlines zig-zag across the polygons because geom_line
     joins the vertices in x order, drawing edges the data does not have → outlines
     through the vertices in spoke order. Likely cause: geom_line instead of geom_path
@@ -42,21 +43,25 @@ review:
   - 'DQ-02 (both): the series are labelled ''Product A'' to ''Product D'', which reads
     as generic placeholder data → plausible product names. Likely cause: the products
     dict keys.'
+  - 'CQ-04 (code): lines 12-13 filter sys.path and force three ''# noqa: E402'' suppressions
+    on the imports, with no effect on either render → delete the sys.path filter and
+    import normally. Likely cause: a workaround for a file-name clash that the harness
+    does not have.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3600x3600 canvas
-      Chrome: title 'radar-multi · plotnine · anyplot.ai' in dark ink, without the language segment; six category labels in tiny dark text around the radar; framed legend 'Product' isolated at the far right edge
-      Data: four translucent polygons (#009E73, #C475FD, #4467A3, #BD8233) with vertex dots; series outlines zig-zag across the polygons instead of following their vertices; grid rings render as a hatch of vertical dashed strokes covering the plot; no ring values labelled
-      Legibility verdict: PASS with small category labels
+      Chrome: title 'radar-multi · plotnine · anyplot.ai' in dark ink, without the language segment; six category labels in tiny dark text around the radar (Price at the bottom, Support at the top); framed legend 'Product' isolated at the far right edge
+      Data: four translucent polygons (#009E73, #C475FD, #4467A3, #BD8233) with vertex dots; series outlines zig-zag across the polygons instead of following their vertices; grid rings render as a hatch of vertical dashed strokes over the radar; no ring values labelled
+      Legibility verdict: PASS with tiny category labels
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title and legend in light ink; category labels tiny but light; no dark-on-dark text
       Data: categorical colors identical to the light render; the same zig-zag outlines and vertical hatch artifacts in dark gray
-      Legibility verdict: PASS with small category labels
+      Legibility verdict: PASS with tiny category labels
   criteria_checklist:
     visual_quality:
-      score: 19
+      score: 20
       max: 30
       items:
       - id: VQ-01
@@ -64,8 +69,8 @@ review:
         score: 3
         max: 8
         passed: false
-        comment: Category labels at geom_text size=5 read tiny beside the 24 pt title
-          and 16 pt legend (defect line)
+        comment: Category labels at geom_text size=5 on a 12-inch figure are tiny
+          beside the 24 pt title and 16 pt legend (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -77,8 +82,8 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: Grid rings drawn with geom_line render as a hatch of vertical dashed
-          strokes across the polygons (defect line)
+        comment: Grid rings render as a hatch of vertical dashed strokes across the
+          whole radar, cluttering the polygons (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,17 +92,17 @@ review:
         comment: Imprint hues with distinct luminance; dots and lines help
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 1
         max: 4
         passed: false
         comment: 3600x3600 canvas instead of 2400x2400; legend isolated at the right
-          edge with the radar off-centre (defect line)
+          edge with the radar pushed left (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; title and legend title descriptive
+        comment: N/A for x/y axes; legend titled 'Product'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,15 +110,15 @@ review:
         passed: true
         comment: 'Imprint positions 1-4, #009E73 first; theme-correct backgrounds'
     design_excellence:
-      score: 5
+      score: 6
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 2
+        score: 3
         max: 8
         passed: false
-        comment: Tiny category labels against a large legend break the typographic
+        comment: Tiny category labels against a large framed legend break the typographic
           hierarchy (defect line)
       - id: DE-02
         name: Visual Refinement
@@ -140,16 +145,16 @@ review:
         comment: Multi-series radar chart
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 2
         max: 4
-        passed: false
-        comment: Gridlines are not drawn as rings and their values are unlabelled;
-          outlines do not follow the polygon vertices (defect lines)
+        passed: true
+        comment: Gridlines not drawn as rings and their values unlabelled (C5); outlines
+          do not follow the polygon vertices (C3) (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 1
         max: 3
-        passed: true
+        passed: false
         comment: Outlines drawn with geom_line join vertices in x order, drawing zig-zag
           edges the data does not have (defect line)
       - id: SC-04
@@ -180,9 +185,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores 60-95 on 0-100; vertices checked against the data
+        comment: Scores 60-95 on 0-100; no Check values in the Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -205,10 +210,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: sys.path manipulation with three noqa E402 suppressions serves no
+          purpose (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,12 +242,12 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
   last_kept:
-    pr: 16991
+    pr: 18125
     code: criterion_below
-    note: '#16991 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-02 4 < 6: Ring value labels ''80'' and ''60'' on the Price
-      spoke are crossed by the Product C and Product B outlines (defect line). Do
-      not score lower than the live version on them.'
+    note: '#18125 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-02 5 < 6: The ''60'' and ''80'' ring-label boxes sit on the
+      Summit Max/Vertex Pro and Nimbus X outlines and hide short stretches of them
+      (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
