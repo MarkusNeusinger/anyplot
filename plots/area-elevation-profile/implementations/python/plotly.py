@@ -46,7 +46,7 @@ END_NAME = "End"  # role: end_name
 # Data: replace this block with your own table, for example df = pd.read_csv("transect.csv")
 np.random.seed(42)
 keypoints_dist = [0, 10, 18, 28, 35, 45, 58, 68, 82, 92, 100, 110, 120]
-keypoints_elev = [1034, 1200, 2265, 1800, 2681, 1900, 2076, 1700, 2343, 2100, 2061, 1500, 1274]
+keypoints_elev = [1034, 1200, 2265, 1800, 2681, 1900, 2076, 750, 2343, 2100, 2061, 1500, 1274]
 landmark_at = {
     0: "Grindelwald",
     18: "Bachalpsee",
@@ -81,10 +81,10 @@ window = max(1, round(SLOPE_SMOOTHING_KM / step_km))
 abs_slope = pd.Series(np.abs(np.gradient(y, x))).rolling(window, center=True, min_periods=1).mean().to_numpy()
 slope_labels = np.where(abs_slope < GENTLE_BELOW, "gentle", np.where(abs_slope < STEEP_FROM, "moderate", "steep"))
 
-# Slope palette — Imprint semantic: green=easy, ochre=moderate, red=steep/difficult
+# Slope palette — ordered levels: green pole, imprint_div marks grey midpoint, red pole
 slope_palette = {
     "gentle": IMPRINT_PALETTE[0],  # #009E73 brand green
-    "moderate": IMPRINT_PALETTE[3],  # #BD8233 ochre
+    "moderate": "#6B6A63" if THEME == "light" else "#686762",  # imprint_div marks midpoint
     "steep": IMPRINT_PALETTE[4],  # #AE3030 matte red
 }
 
