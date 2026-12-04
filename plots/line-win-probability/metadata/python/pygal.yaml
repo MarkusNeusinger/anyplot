@@ -2,67 +2,47 @@ library: pygal
 language: python
 specification_id: line-win-probability
 created: '2026-03-20T12:34:27Z'
-updated: '2026-06-21T04:08:07Z'
+updated: '2026-12-04T17:57:27Z'
 generated_by: claude-sonnet
-workflow_run: 27892153266
+workflow_run: 47391503100
 issue: 4418
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/pygal/plot-dark.html
-quality_score: 71
+quality_score: 88
 review:
   strengths:
-  - Semantic team colors from Imprint (home brand green, away matte red) consistent
-    across themes
-  - Interactive HTML with tooltip_fancy_mode and per-point labels for event hover
-  - Title font size scales with the long mandated title
+  - pygal.XY with zero=50 closes both fill series on the 50% line, and the line is
+    split at interpolated crossings so the fill changes color exactly where the line
+    crosses
+  - Event labels printed into the static render with print_labels and per-point label
+    dicts, placed above peaks and below troughs
+  - 'Semantic team colors: home in Imprint green #009E73, away in matte red #AE3030,
+    identical in both themes, fills at 0.45 opacity so the ink line leads'
+  - Consistent fictional scenario (Harbor Gulls vs Summit Wolves) whose running scores
+    add up, with an overtime finish that ends the line at 0%
+  - Interactive HTML with tooltip_fancy_mode for per-play inspection
   weaknesses:
-  - 'SC-01 (both): the fills are a 0-100 complement stack — green fills the whole
-    band and red rises from 0 to the away probability — instead of areas between the
-    line and the 50% line → fill from the 50% line to the line, home color above and
-    away color below. Likely cause: the 100.0 background series plus the chiefs_wp_pct
-    complement series.'
-  - 'VQ-03 (both): the win probability line renders as a 1-2 px hairline that nearly
-    vanishes against both fills → a clearly visible stroke of several px. Likely cause:
-    the per-series stroke_style width not taking effect on pygal.Line with the chart-level
-    stroke_style={''width'': 3}.'
-  - 'SC-02 (both): the seven scoring events are cyan dots without text in the PNG;
-    their labels exist only as HTML tooltips → event labels printed at the dots (C3).
-    Likely cause: label dicts without print_values.'
-  - 'SC-02 (both): the ochre dashed 50% line is barely visible over the fills, not
-    the prominent reference the spec asks for (C2) → a thicker, higher-contrast reference
-    line. Likely cause: #BD8233 dash on top of red/green fills.'
-  - 'SC-02 (both): the final score appears only inside the title prefix → a corner
-    annotation or subtitle (C5). Likely cause: score folded into the title string.'
-  - 'DQ-02 (both): real NFL teams and a named real game (2022 AFC Championship) carry
-    invented facts → fictional teams or facts that match the game. Likely cause: team
-    names and the data comment.'
-  - 'DQ-03 (both): the scoreline ''KC TD 13-7'' does not follow from 3-0 plus a touchdown
-    (expected 10-7, observed 13-7, +3) → consistent running scores. Likely cause:
-    scoring_events labels.'
-  - 'CQ-01 (code): no column-0 # Data / # Plot zones and no column constants; data
-    generation, label maps and chart setup interleave → one Data block ending in a
-    DataFrame, column constants above it. Likely cause: list-based data built inline.'
-  - 'Suggestion: a darker or thicker win probability line color in the light theme
-    would separate it from the green fill.'
+  - 'Suggestion: team names in the legend (''Gulls ahead'', ''Wolves ahead'') would
+    tie the fills to the title without a lookup.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'Bengals vs Chiefs (20-23 OT) · line-win-probability · python · pygal · anyplot.ai', y ticks 0%-100% in 10% steps, x ticks Kickoff, Q2, Halftime, Q4, OT; legend CIN Bengals, KC Chiefs, 50% Line, Key Events. All readable.
-      Data: green #009E73 fills the whole 0-100% band; a matte red #AE3030 area rises from 0 to the away team's probability on top of it. The home win probability line is a hairline (about 1-2 px) barely visible on the fills; the ochre dashed 50% line is nearly invisible. Seven cyan event dots carry no text labels.
+      Chrome: title 'Gulls vs Wolves (17-20 OT) · line-win-probability · python · pygal · anyplot.ai'; y ticks 0%-100% in 10% steps; x ticks Kickoff, Q2, Halftime, Q4, OT, Final; axis titles 'Home win probability (%)' and 'Game progression (play number)'; legend at bottom (Home team ahead, Away team ahead, Win probability, 50% baseline, Scoring events). All dark text, readable.
+      Data: near-black 8 px win probability line; translucent green #009E73 fill above the grey 50% line, translucent red #AE3030 below, switching at each crossing; seven black event dots labelled (SUM FG 0-3, HAR TD 7-3, SUM TD 7-10, HAR TD 14-10, SUM TD 14-17, HAR FG 17-17, SUM FG 17-20); line ends at 0% at Final; 'Final (OT): 17-20' at upper right. No stray marks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: light ink text throughout, no dark-on-dark.
-      Data: same green, red, cyan as light; the hairline line is light gray and still faint; 50% line nearly invisible.
+      Chrome: all text in light ink, no dark-on-dark; dotted grid muted grey.
+      Data: same green and red fill colors (darker look from opacity over the dark page); line and event dots flip to light ink; same labels and corner annotation, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -70,100 +50,110 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set; text readable in both themes.
+        comment: All text sizes set explicitly (title scaled to its length, ticks/axis
+          titles/legend 44, labels 40); readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions.
+        comment: Event labels clear of the line, the dots and each other; the final-score
+          text sits in empty space above the OT stretch
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: The win probability line renders about 1-2 px wide and nearly vanishes
-          against the fills (defect line).
+        passed: true
+        comment: 8 px ink line, 17 px event dots and the grey 50% line read well in
+          both themes; label anchors are transparent, no stray marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Fill boundary is also the line position; adequate contrast.
+        comment: Green/red fills are also separated by position above/below the 50%
+          line, so color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas used well, legend at bottom, nothing cut off.
+        comment: Plot fills the 3200x1800 canvas, balanced axis titles and ticks,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Win Probability (%)'' and ''Game Progression (Play Number)'' descriptive.'
+        comment: '''Home win probability (%)'' and ''Game progression (play number)'',
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 home, #AE3030 away (semantic), correct backgrounds and chrome.'
+        comment: 'Home #009E73 (position 1), away matte red #AE3030 as the semantic
+          opponent color; #FAF8F1 / #1A1A17 backgrounds; fill colors identical in
+          both renders'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline.
+        comment: Fills dropped to 0.45 opacity so the ink line and event dots carry
+          the hierarchy; dotted 3,6 guides in muted ink
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Spine and grid rules met, nothing beyond.
+        passed: false
+        comment: Labels placed above peaks and below troughs, the late trough label
+          moved left of its point; x guides only at period markers
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: No hierarchy beyond the Notes.
+        passed: false
+        comment: Title prefix carries the matchup and final score (17-20 OT) as the
+          headline, beyond the corner annotation the Notes ask for
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Fills are a 0-100 complement stack (green background, red from 0
-          to the away probability) instead of fills between the line and the 50% line
-          (defect line).
+        passed: true
+        comment: Win probability line with fills between the line and the 50% line
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Scoring events unlabeled in the PNG (C3), the 50% line is a faint
-          dash and not prominent (C2), final score only in the title prefix (C5) (defect
-          lines).
+        passed: true
+        comment: C1 y fixed 0-100%; C2 prominent 50% line, fill switching at interpolated
+          crossings; C3 events labelled at their dots; C4 Kickoff/Q2/Halftime/Q4/OT/Final
+          markers; C5 final score in the upper-right corner clear of the line
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = play, y = win probability on 0-100%.
+        comment: Line and dots at their data values; y 0-100%, x 0-140 plays; only
+          the text labels are offset
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels readable.
+        comment: '''Gulls vs Wolves (17-20 OT) · line-win-probability · python · pygal
+          · anyplot.ai''; legend names fills, line, baseline and events'
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,85 +161,86 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Swings, crossings, OT, final pin.
+        comment: Lead changes both ways, a tie at the end of regulation, overtime
+          and a decisive late swing
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Real NFL teams and a named real game carry invented facts (defect
-          line).
+        passed: true
+        comment: Fictional Harbor Gulls vs Summit Wolves with NFL-style scoring
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Running score 'KC TD 13-7' does not follow from 3-0 + TD (defect
-          line).
+        passed: true
+        comment: Running scores checked (0-3, 7-3, 7-10, 14-10, 14-17, 17-17, 17-20
+          all add up); the game-ending OT field goal takes the line to 0%
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: No Data/Plot zones and no column constants; data generation and plotting
-          interleave (defect line).
+        passed: true
+        comment: Imports, theme tokens, constants, Data block ending in df, plot,
+          save; only formatter lambdas
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity.
+        comment: Crossing split and label placement are needed for the spec; no hand-rolled
+          replacement of an available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html and .png.
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: pygal.XY with zero=BASELINE so both fill series close on the 50%
+          line; x_value_formatter maps play numbers to period names
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: pygal.Line with fill, x_labels_major.
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: true
-        comment: Label dicts for hover tooltips, tooltip_fancy_mode.
+        comment: print_labels with per-point label dicts prints event text into the
+          static render; inline css option removes the fill outline; tooltip_fancy_mode
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 16221
-    code: criterion_below
-    note: '#16221 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-02 5 < 6: The ''CIN TD 7-3'' and ''CIN TD 14-13'' labels
-      start on the descending line stroke (defect line).. Do not score lower than
-      the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T17:54:37Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
+  - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -258,3 +249,4 @@ impl_tags:
   - interpolation
   styling:
   - alpha-blending
+  - grid-styling

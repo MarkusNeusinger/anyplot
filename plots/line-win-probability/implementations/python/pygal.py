@@ -1,82 +1,103 @@
 """ anyplot.ai
 line-win-probability: Win Probability Chart
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 71/100 | Updated: 2026-06-21
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
 
-# Theme tokens — Imprint palette
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-# Win prob line: warm near-white in light gives contrast over dark-red Chiefs fill
-LINE_COLOR = "#FFFDF6" if THEME == "light" else INK
 
-# Semantic team color assignment from Imprint palette
-HOME_COLOR = "#009E73"  # CIN Bengals (home) — Imprint position 1, brand green
-AWAY_COLOR = "#AE3030"  # KC Chiefs (away) — Imprint matte red, semantic opponent
+# Imprint palette: home team takes position 1, the away team the semantic matte red
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+HOME_COLOR = IMPRINT_PALETTE[0]
+AWAY_COLOR = IMPRINT_PALETTE[4]
 
-# Data — 2022 AFC Championship: CIN Bengals vs KC Chiefs (KC wins 23-20 OT)
-np.random.seed(42)
+# Constants
+BASELINE = 50.0  # a win probability of 50 % is an even game
+PERIOD_MARKS = {0: "Kickoff", 30: "Q2", 60: "Halftime", 90: "Q4", 120: "OT", 140: "Final"}
 
-plays = 140  # regulation (0–120) + OT (120–140)
+# Columns: set these to your table's column names
+PLAY = "Game progression (play number)"  # role: game_time
+WIN_PROB = "Home win probability (%)"  # role: win_probability
+EVENT = "Scoring event"  # role: event
 
-# Key waypoints: (play_number, bengals_win_probability)
-waypoints = [
-    (0, 0.50),
-    (18, 0.38),  # KC FG 3-0
-    (33, 0.62),  # CIN TD 7-3
-    (50, 0.41),  # KC TD 13-7
-    (60, 0.45),  # Halftime
-    (72, 0.64),  # CIN TD 14-13
-    (95, 0.26),  # KC TD 20-14
-    (112, 0.72),  # CIN TD 20-20 tie
-    (120, 0.50),  # OT coin flip
-    (140, 0.04),  # KC FG wins 23-20
+# Data: replace this block with your own table, for example df = pd.read_csv("game.csv")
+# A fictional game, Harbor Gulls (home) vs Summit Wolves (away): 120 regulation plays, then overtime
+rng = np.random.default_rng(42)
+n_plays = 140
+# (play, home win probability, event): running score is home-away
+key_moments = [
+    (0, 0.50, ""),
+    (18, 0.38, "SUM FG 0-3"),
+    (33, 0.62, "HAR TD 7-3"),
+    (50, 0.41, "SUM TD 7-10"),
+    (60, 0.45, ""),
+    (72, 0.64, "HAR TD 14-10"),
+    (95, 0.26, "SUM TD 14-17"),
+    (112, 0.55, "HAR FG 17-17"),
+    (120, 0.50, ""),
+    (140, 0.0, "SUM FG 17-20"),
 ]
+win_prob = np.zeros(n_plays + 1)
+for (p1, v1, _), (p2, v2, _) in zip(key_moments[:-1], key_moments[1:], strict=True):
+    t = np.linspace(0, 1, p2 - p1, endpoint=False)
+    smooth = v1 + (v2 - v1) * (3 * t**2 - 2 * t**3)
+    win_prob[p1:p2] = np.clip(smooth + rng.normal(0, 0.012, p2 - p1) * (1 - 0.6 * t), 0.02, 0.98)
+events = [""] * (n_plays + 1)
+for play, prob, label in key_moments:
+    win_prob[play] = prob
+    events[play] = label
+df = pd.DataFrame({PLAY: np.arange(n_plays + 1), WIN_PROB: np.round(win_prob * 100, 1), EVENT: events})
 
-scoring_events = {
-    18: "KC FG 3-0",
-    33: "CIN TD 7-3",
-    50: "KC TD 13-7",
-    72: "CIN TD 14-13",
-    95: "KC TD 20-14",
-    112: "CIN TD 20-20",
-    140: "KC FG 23-20",
-}
+# Plot
+plays = df[PLAY].to_numpy(dtype=float)
+prob = df[WIN_PROB].to_numpy(dtype=float)
 
-# Smooth S-curve interpolation between waypoints
-bengals_wp = np.zeros(plays + 1)
-for i in range(len(waypoints) - 1):
-    p1, v1 = waypoints[i]
-    p2, v2 = waypoints[i + 1]
-    n_seg = p2 - p1
-    t = np.linspace(0, 1, n_seg, endpoint=False)
-    interp = v1 + (v2 - v1) * (3 * t**2 - 2 * t**3)
-    noise = np.random.normal(0, 0.012, n_seg) * (1 - 0.6 * t)
-    bengals_wp[p1:p2] = np.clip(interp + noise, 0.02, 0.98)
-bengals_wp[plays] = 0.04
+# Split the line at each crossing of the baseline so the fill changes color exactly there
+cross_x, cross_y = [plays[0]], [prob[0]]
+for i in range(len(plays) - 1):
+    a, b = prob[i] - BASELINE, prob[i + 1] - BASELINE
+    if a * b < 0:
+        cross_x.append(plays[i] + (plays[i + 1] - plays[i]) * a / (a - b))
+        cross_y.append(BASELINE)
+    cross_x.append(plays[i + 1])
+    cross_y.append(prob[i + 1])
+home_fill = [(x, max(y, BASELINE)) for x, y in zip(cross_x, cross_y, strict=True)]
+away_fill = [(x, min(y, BASELINE)) for x, y in zip(cross_x, cross_y, strict=True)]
 
-# Snap exact values at scoring events
-for play, _ in scoring_events.items():
-    for p, v in waypoints:
-        if p == play:
-            bengals_wp[play] = v
+# Event labels sit above a local peak and below a local trough, clear of the line
+marked = df.index[df[EVENT] != ""]
+labels_above, labels_below, dots = [], [], []
+for i in marked:
+    lo, hi = max(i - 6, 0), min(i + 6, len(df) - 1)
+    is_peak = prob[i] > prob[lo : hi + 1].mean()
+    text = df.loc[i, EVENT]
+    half_width = 0.61 * len(text)  # label width in plays at the 40 px value-label size
+    # pygal prints a label starting 40 px right of and about 4 points below its anchor
+    x_text = plays[i] - 2 - half_width
+    y_text = prob[i] + 11 if is_peak else prob[i] - 3
+    if not is_peak and prob[i] < 20:  # a trough near the axis floor: label left of the point
+        x_text, y_text = plays[i] - 13 - 2 * half_width, 10
+    (labels_above if is_peak else labels_below).append({"value": (x_text, y_text), "label": text})
+    dots.append((plays[i], prob[i]))
 
-bengals_wp_pct = [round(float(p) * 100, 1) for p in bengals_wp]
-# Chiefs win probability = complement; fills red from bottom up over green background
-chiefs_wp_pct = [round(100.0 - p, 1) for p in bengals_wp_pct]
+final_score = df.loc[marked[-1], EVENT].split()[-1] if len(marked) else "-"
+corner = {"value": (plays.max() * 0.72, 94), "label": f"Final (OT): {final_score}"}
 
-# Title length-scaled font size (pygal default 66 for ~67-char baseline)
-title = "Bengals vs Chiefs (20-23 OT) · line-win-probability · python · pygal · anyplot.ai"
+title = f"Gulls vs Wolves ({final_score} OT) · line-win-probability · python · pygal · anyplot.ai"
 title_font_size = max(44, round(66 * 67 / len(title)))
+font = "DejaVu Sans, Helvetica, Arial, sans-serif"
 
 custom_style = Style(
     background=PAGE_BG,
@@ -84,96 +105,78 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    # Series order: Bengals green, Chiefs red, win-prob line (high-contrast neutral), baseline ochre, events cyan
-    colors=(HOME_COLOR, AWAY_COLOR, LINE_COLOR, "#BD8233", "#2ABCCD", "#C475FD"),
-    font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
-    title_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
+    colors=(HOME_COLOR, AWAY_COLOR, INK, INK_MUTED, INK, "transparent", "transparent", "transparent"),
+    font_family=font,
+    title_font_family=font,
+    label_font_family=font,
+    major_label_font_family=font,
+    legend_font_family=font,
+    value_font_family=font,
+    tooltip_font_family=font,
     title_font_size=title_font_size,
-    label_font_size=46,
-    major_label_font_size=40,
-    value_font_size=36,
+    label_font_size=44,
+    major_label_font_size=44,
     legend_font_size=44,
-    legend_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
-    label_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
-    major_label_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
-    value_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
-    opacity=0.88,
-    opacity_hover=0.95,
-    guide_stroke_color=INK_MUTED,
-    guide_stroke_dasharray="3,3",
+    value_font_size=40,
+    tooltip_font_size=36,
+    value_label_font_size=40,
+    value_label_colors=(INK,) * 8,
+    value_colors=(INK,) * 8,
+    value_label_font_family=font,
+    stroke_width="8",
+    opacity=0.45,
+    opacity_hover=0.6,
     stroke_opacity=1.0,
     stroke_opacity_hover=1.0,
-    tooltip_font_size=36,
-    tooltip_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
-    tooltip_border_radius=8,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    guide_stroke_dasharray="3,6",
+    major_guide_stroke_dasharray="3,6",
 )
 
-chart = pygal.Line(
+chart = pygal.XY(
     width=3200,
     height=1800,
     title=title,
-    x_title="Game Progression (Play Number)",
-    y_title="Win Probability (%)",
+    x_title=PLAY,
+    y_title=WIN_PROB,
     style=custom_style,
-    fill=False,
-    show_dots=False,
-    stroke_style={"width": 3},
-    show_y_guides=True,
-    show_x_guides=False,
-    show_legend=True,
-    legend_at_bottom=True,
-    legend_box_size=28,
-    value_formatter=lambda x: f"{x:.0f}%",
+    zero=BASELINE,
     range=(0, 100),
-    min_scale=5,
-    max_scale=10,
-    margin_bottom=200,
-    margin_left=80,
-    margin_right=90,
+    xrange=(0, float(plays.max())),
+    x_labels=list(PERIOD_MARKS),
+    x_value_formatter=lambda x: PERIOD_MARKS.get(round(x), ""),
+    y_labels=list(range(0, 101, 10)),
+    value_formatter=lambda y: f"{y:.0f}%",
+    show_x_guides=True,
+    show_y_guides=True,
+    show_dots=False,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=5,
+    legend_box_size=30,
     margin_top=50,
-    spacing=10,
-    tooltip_border_radius=8,
+    margin_left=80,
+    margin_right=80,
+    margin_bottom=60,
+    truncate_label=-1,
     tooltip_fancy_mode=True,
-    x_label_rotation=45,
-    show_minor_x_labels=False,
+    print_labels=True,
+    # pygal's two stylesheets, plus: no outline on the fills, which would stroke a vertical edge at the last play
+    css=["file://style.css", "file://graph.css", "inline:.serie-0 .line, .serie-1 .line {stroke-width: 0 !important}"],
 )
 
-# Series 1: Bengals home background — fills entire 0-100% in green (#009E73, first Imprint color)
-chart.add("CIN Bengals", [100.0] * (plays + 1), fill=True, show_dots=False, stroke_style={"width": 0})
-
-# Series 2: Chiefs away overlay — fills 0-to-chiefs_wp in red, layered over green below
-# Both halves now vary dynamically: more red when Chiefs lead, more green when Bengals lead
-chart.add("KC Chiefs", chiefs_wp_pct, fill=True, show_dots=False, stroke_style={"width": 0})
-
-# Series 3: Win probability line — INK (theme-adaptive), contrasts against both fills
-# Hidden from legend (None title); stroke_style width overrides chart default
-chart.add(None, bengals_wp_pct, fill=False, show_dots=False, stroke_style={"width": 7})
-
-# Series 4: 50% baseline reference
-chart.add("50% Line", [50.0] * (plays + 1), fill=False, show_dots=False, stroke_style={"width": 8, "dasharray": "18,7"})
-
-# Series 5: Scoring event markers — dots at event plays with tooltip labels
-event_series = [None] * (plays + 1)
-for idx, label in scoring_events.items():
-    event_series[idx] = {"value": bengals_wp_pct[idx], "label": label}
-chart.add("Key Events", event_series, fill=False, show_dots=True, dots_size=20, stroke=False)
-
-# X-axis: period markers combined with scoring event labels for static PNG annotation
-# Drop Q2/Q4 to avoid crowding with nearby scoring events at plays 33 and 95
-label_map = {
-    0: "Kickoff",
-    18: "KC FG 3-0",
-    33: "CIN TD 7-3",
-    50: "KC TD 13-7",
-    60: "Halftime",
-    72: "CIN TD 14-13",
-    95: "KC TD 20-14",
-    112: "CIN TD 20-20",
-    140: "KC FG 23-20",
-}
-chart.x_labels = [label_map.get(i, "") for i in range(plays + 1)]
-chart.x_labels_major = [label_map[k] for k in sorted(label_map.keys())]
-chart.truncate_label = -1
+# Fills between the line and the 50% baseline: home color above it, away color below
+chart.add("Home team ahead", home_fill, fill=True)
+chart.add("Away team ahead", away_fill, fill=True)
+# The win probability line itself
+chart.add("Win probability", list(zip(plays, prob, strict=True)))
+# The 50% reference line
+chart.add("50% baseline", [(0, BASELINE), (plays.max(), BASELINE)])
+# Scoring events: dots on the line, labels above peaks and below troughs
+chart.add("Scoring events", dots, stroke=False, show_dots=True, dots_size=17)
+chart.add(None, labels_above, stroke=False, show_dots=True, dots_size=0.01)
+chart.add(None, labels_below, stroke=False, show_dots=True, dots_size=0.01)
+chart.add(None, [corner], stroke=False, show_dots=True, dots_size=0.01)
 
 # Save
 chart.render_to_file(f"plot-{THEME}.html")
