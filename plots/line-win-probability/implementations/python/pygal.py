@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-win-probability: Win Probability Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -47,7 +47,7 @@ key_moments = [
     (95, 0.26, "SUM TD 14-17"),
     (112, 0.55, "HAR FG 17-17"),
     (120, 0.50, ""),
-    (140, 0.04, "SUM FG 17-20"),
+    (140, 0.0, "SUM FG 17-20"),
 ]
 win_prob = np.zeros(n_plays + 1)
 for (p1, v1, _), (p2, v2, _) in zip(key_moments[:-1], key_moments[1:], strict=True):
@@ -105,7 +105,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(HOME_COLOR, AWAY_COLOR, INK, INK_MUTED, INK, INK, INK),
+    colors=(HOME_COLOR, AWAY_COLOR, INK, INK_MUTED, INK, "transparent", "transparent", "transparent"),
     font_family=font,
     title_font_family=font,
     label_font_family=font,
@@ -161,6 +161,8 @@ chart = pygal.XY(
     truncate_label=-1,
     tooltip_fancy_mode=True,
     print_labels=True,
+    # pygal's two stylesheets, plus: no outline on the fills, which would stroke a vertical edge at the last play
+    css=["file://style.css", "file://graph.css", "inline:.serie-0 .line, .serie-1 .line {stroke-width: 0 !important}"],
 )
 
 # Fills between the line and the 50% baseline: home color above it, away color below
