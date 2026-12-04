@@ -12,39 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 82
 review:
   strengths:
   - 'Every service has its own offset edge: opposite directions and the four-service
     Marlow Central-Eastvale bundle separate cleanly, each with its own arrowhead and
     label'
-  - Arrowheads end at the border of station boxes sized to each name, so travel direction
-    is visible at every destination
-  - All edge labels are native geom_label boxes in the page color, so crossing lines
-    never run through label text in either theme
-  - 'Imprint palette in data order with #009E73 first, named in a single-row ''Route
-    type'' legend'
+  - Station names in bold boxes on the elevated surface, sized to each name, readable
+    in both themes
+  - Route labels are native geom_label boxes in the page color, so crossing lines
+    stop at the text in both themes
+  - 'Imprint palette in canonical order with #009E73 first, named in a single-row
+    ''Route type'' legend'
   weaknesses:
-  - 'VQ-01 (both): the 24 edge labels, the plot''s main text, are set at 5.6 pt, below
-    the 8 pt tick-label reference, and read small beside the 8 pt legend text → 7-8
-    pt (+1.5 to +2.4 pt). Likely cause: geom_label size=5.6 for the route labels.'
-  - 'SC-02 (both): ''RB4 | 08:20→08:40'' sits between the S1 Marlow Central→Kestrel
-    Univ. line and its own RB4 Kelby Heath→Westmere edge, closer to S1, and ''S1 |
-    08:55→09:10'' sits on the RB4 stroke, so it is not plain which edge each belongs
-    to (C4) → each label directly beside its own edge. Likely cause: the LABEL_GAP
-    offset applied at the segment midpoint where the other line passes.'
-  - 'Suggestion: placing the label at a point along the edge other than its midpoint
-    (for example 40 %) would keep crowded south-west labels off neighbouring edges.'
+  - 'VQ-01 (both): the 24 route labels, the plot''s main text, are set at 5.6 and
+    read clearly smaller than the 8 pt legend text and the station names → about 7
+    (+1.4). Likely cause: geom_label size=5.6 for the route labels.'
+  - 'SC-02 (both): ''RB4 | 08:20→08:40'' sits nearer the S1 Marlow Central→Kestrel
+    Univ. line than its own Kelby Heath→Westmere edge, and ''S1 | 08:55→09:10'' sits
+    on the RB4 stroke, so it is not plain which edge each label belongs to (C4); the
+    Marlow Central→Kestrel Univ. and Fairhaven→Irwell Airport arrowheads stop about
+    80 px short of the destination box (C3) → each label beside its own edge, arrowheads
+    at the box border. Likely cause: the LABEL_GAP offset at the segment midpoint
+    where the other line passes, and half_w = len*0.0052+0.012 overestimating the
+    box half-width of short names at the far edges.'
+  - 'Suggestion: placing each label at a point along its edge other than the midpoint
+    (for example 40 %) would keep the crowded south-west labels apart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800, no axes (theme_void).
-      Chrome: bold dark title centred near the top with a small margin; 12 station names in bold dark ink inside framed #FFFDF6 boxes sized to the names; single-row 'Route type' legend (RE Express, RB Regional, AE Airport, S Local) on an elevated band at the bottom. All text readable.
-      Data: 24 directed services as offset parallel segments with closed arrowheads stopping at the station boxes: RE #009E73 (first series), RB #C475FD, AE #4467A3, S #BD8233. Every edge carries 'ID | hh:mm→hh:mm' in dark ink inside a page-colored box; crossing lines stop at the label boxes (S2 at the RE2 label, RB4 at the S1 label). The RB4 08:20 label sits closer to the S1 line than to its own edge.
+      Chrome: bold dark title centred at the top; 12 station names in bold dark ink inside framed #FFFDF6 boxes; single-row 'Route type' legend (RE Express, RB Regional, AE Airport, S Local) on an elevated band at the bottom. All text readable.
+      Data: 24 directed services as offset parallel segments with closed arrowheads: RE #009E73 (first series), RB #C475FD, AE #4467A3, S #BD8233. Every edge carries 'ID | hh:mm→hh:mm' at 5.6 in dark ink in a page-colored box. The route labels read clearly smaller than the legend text; 'RB4 | 08:20→08:40' sits nearer the S1 line than its own edge. The Marlow Central→Kestrel Univ. and Fairhaven→Irwell Airport arrowheads stop short of their boxes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, station names and edge labels in light ink #F0EFE8, station boxes #242420 with light frames, legend entries soft grey on a dark elevated band; no dark-on-dark text.
+      Chrome: title, station names and route labels in light ink #F0EFE8, station boxes #242420 with light frames, legend text soft grey on a dark elevated band; no dark-on-dark text.
       Data: route colors identical to the light render; brand green clearly visible; label boxes take the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
@@ -57,23 +60,23 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Sizes set explicitly; all text readable in both themes, but the edge
-          labels, the plot's main text, are at 5.6 pt below the 8 pt reference (defect
-          line)
+        comment: Sizes set explicitly; all text readable, but the 24 route labels,
+          the plot's main text, are at 5.6 and read clearly smaller than the 8 pt
+          legend text (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides: every edge label sits in a page-colored box, so
-          crossing lines stop at the label instead of running through the text'
+        comment: 'No text collides: each route label sits in a page-colored box, and
+          neighbouring labels in the south-west stay clear of each other'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Edges at size 1.0 with closed arrowheads at each station box; legend
-          line samples visible in both themes
+        comment: Edges at size 1.0 with closed arrowheads; 12 boxed station nodes;
+          legend line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,41 +89,42 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; title with a top margin, network spread across the canvas,
-          legend close below
+        comment: 3200x1800 canvas; network spread across the width with a title margin
+          and the legend close below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes; station and route labels are reader text'
+        comment: 'N/A: no axes; station names and route labels are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'RE #009E73 first, then #C475FD, #4467A3, #BD8233 in data order;
-          #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct; data colors identical
+        comment: 'RE #009E73 first, then #C475FD, #4467A3, #BD8233 in Imprint order;
+          #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct; route colors identical
           in both themes'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes,
-          bold boxed station names; nothing decided beyond it'
+          bold boxed station names on the elevated surface; nothing decided beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Outer labels anchored away from the bundle (ha/va per side), every
-          label boxed in the page color so crossing strokes stop at the text, edges
-          trimmed at the station boxes
+        comment: Outer labels anchored away from their bundle (ha/va per side), edges
+          trimmed at the station boxes, label boxes in the page color so crossing
+          strokes stop at the text
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -144,15 +148,16 @@ review:
         score: 3
         max: 4
         passed: true
-        comment: 'C1, C2, C3, C5 met; C4 partly missed in the south-west: ''RB4 |
-          08:20→08:40'' sits nearer the S1 line than its own edge (defect line)'
+        comment: C1, C2, C5 met; C4 partly missed (RB4 08:20 label nearer the S1 line,
+          S1 08:55 label on the RB4 stroke) and C3 partly missed (arrowheads stop
+          short of Kestrel Univ. and Irwell Airport) (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every station at its given x/y (layout-positioned type); edge offsets
-          only separate parallel services, as the Notes ask
+        comment: Every station at its given x/y (layout-positioned type); offsets
+          only separate services on the same pair, as the Notes ask
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -183,8 +188,8 @@ review:
         max: 4
         passed: true
         comment: 'No Check values in the Notes; checked: every arrival after its departure,
-          legs of 15-25 min, connecting legs leave after the previous arrives; 12
-          stations, 24 services inside 8-20 / 15-60'
+          legs of 15-25 min, connecting legs leave after the previous arrival; 12
+          stations and 24 services inside 8-20 / 15-60'
     code_quality:
       score: 10
       max: 10
@@ -194,8 +199,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short trim() helper above its first use, called
-          twice
+        comment: Top to bottom; one short trim() geometry helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,16 +217,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Offset and trim geometry is needed for the layout; no available call
-          computes it
+        comment: Offset and trim geometry is needed for parallel services; no available
+          call computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi 400
+        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi 400; current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -230,20 +234,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Layered grammar: geom_segment with arrow(), geom_label boxes (label_size,
-          label_padding), scale_color_manual with limits/labels, guides(guide_legend(nrow=1)),
-          theme_void'
+        comment: 'Layered grammar beyond the mandated baseline: geom_segment with
+          arrow(type=''closed''), geom_label with label_size/label_padding, scale_color_manual
+          with limits and labels, guides(guide_legend(nrow=1)), theme_void'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: geom_label boxes with label_size=0 and a page fill cut a gap into
-          the edge under each route label
+        comment: Nothing distinctive beyond the library prompt
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
   rendered_at: '2026-12-03T13:29:04Z'
+  last_kept:
+    pr: 17720
+    code: regression
+    note: '#17720 was kept because the review found it worse than the live version
+      here: The enlarged ''S1 | 08:30→08:50'' label box now covers the end of ''RB4
+      | 08:20→08:40'' (text over text); the two were clear in the predecessor (south-west
+      of Marlow Central, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
