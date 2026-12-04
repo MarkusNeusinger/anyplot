@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -27,38 +27,17 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-NODE = "Module"  # role: nodes
-GROUP = "Module type"  # role: axis_attribute
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_GROUP = "Source module type"  # role: source_group
+TARGET_GROUP = "Target module type"  # role: target_group
+NODE = "Module"  # role: extra
+GROUP = "Module type"  # role: extra
 DEGREE = "Degree"  # role: extra
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: edges
 
-# Data: software module dependency network. Replace this block with your own tables:
-# `nodes` holds one row per node (NODE, GROUP; DEGREE is counted from the edges) and `df` is the edge list (SOURCE, TARGET),
-# for example df = pd.read_csv("edges.csv")
-nodes = pd.DataFrame(
-    {
-        NODE: [
-            "core_main",
-            "core_data",
-            "core_config",
-            "core_init",
-            "core_base",
-            "util_io",
-            "util_parse",
-            "util_cache",
-            "util_log",
-            "util_helper",
-            "util_validate",
-            "api_rest",
-            "api_graphql",
-            "api_cli",
-            "api_web",
-        ],
-        GROUP: ["Core"] * 5 + ["Utility"] * 6 + ["Interface"] * 4,
-    }
-)
-edges = pd.DataFrame(
+# Data: software module dependency network, one row per edge. Replace this block with your own edge list,
+# for example df = pd.read_csv("edges.csv"); nodes, groups and degrees are derived from it below
+df = pd.DataFrame(
     [
         ("core_main", "util_io"),
         ("core_main", "util_log"),
@@ -89,12 +68,21 @@ edges = pd.DataFrame(
     ],
     columns=[SOURCE, TARGET],
 )
-# Degree is the number of edges touching each node
-nodes[DEGREE] = nodes[NODE].map(pd.concat([edges[SOURCE], edges[TARGET]]).value_counts()).fillna(0).astype(int)
-df = edges
+module_types = {"core": "Core", "util": "Utility", "api": "Interface"}
+df[SOURCE_GROUP] = df[SOURCE].str.split("_").str[0].map(module_types)
+df[TARGET_GROUP] = df[TARGET].str.split("_").str[0].map(module_types)
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
 W, H = 3200, 1800
+# Nodes are the distinct endpoints; the degree is the number of edges touching each node
+ends = pd.concat(
+    [
+        df[[SOURCE, SOURCE_GROUP]].set_axis([NODE, GROUP], axis=1),
+        df[[TARGET, TARGET_GROUP]].set_axis([NODE, GROUP], axis=1),
+    ]
+)
+nodes = ends.drop_duplicates(NODE).reset_index(drop=True)
+nodes[DEGREE] = nodes[NODE].map(ends[NODE].value_counts())
 groups = list(nodes[GROUP].unique())
 n_axes = len(groups)
 # Axes start up-right and spread evenly around the center
@@ -149,7 +137,7 @@ for i, g in enumerate(groups):
         [inner_radius * np.cos(a), outer_radius * np.cos(a)],
         [inner_radius * np.sin(a), outer_radius * np.sin(a)],
         line_width=6,
-        line_color=IMPRINT_PALETTE[i],
+        line_color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
         line_alpha=0.6,
     )
     p.add_layout(
@@ -177,7 +165,7 @@ edge_source = ColumnDataSource(
         "y1": tgt["y"].to_numpy(),
         "cx": (src["x"].to_numpy() + tgt["x"].to_numpy()) * 0.2,
         "cy": (src["y"].to_numpy() + tgt["y"].to_numpy()) * 0.2,
-        "color": [IMPRINT_PALETTE[group_index[g]] for g in src[GROUP]],
+        "color": [IMPRINT_PALETTE[group_index[g] % len(IMPRINT_PALETTE)] for g in src[GROUP]],
     }
 )
 p.quadratic(
@@ -200,7 +188,7 @@ for i, g in enumerate(groups):
         y="y",
         size="size",
         source=ColumnDataSource(nodes[nodes[GROUP] == g]),
-        fill_color=IMPRINT_PALETTE[i],
+        fill_color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
         line_color=PAGE_BG,
         line_width=3,
         alpha=0.9,
