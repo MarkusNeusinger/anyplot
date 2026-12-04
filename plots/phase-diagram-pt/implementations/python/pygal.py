@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -56,8 +56,10 @@ def fmt_log(v):
 TEMPERATURE = "Temperature (K)"  # role: temperature
 PRESSURE = "Pressure (Pa)"  # role: pressure
 BOUNDARY = "Phase boundary"  # role: phase_boundary
-TRIPLE_POINT = "Triple Point"  # role: triple_point
-CRITICAL_POINT = "Critical Point"  # role: critical_point
+
+# Labels of the two landmark rows, which sit in the boundary column
+TRIPLE_POINT = "Triple Point"
+CRITICAL_POINT = "Critical Point"
 
 # Data: replace this block with your own table, for example df = pd.read_csv("water_phases.csv")
 # Water phase diagram (physically accurate constants)
