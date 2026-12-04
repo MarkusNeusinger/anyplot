@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: pending | Updated: 2026-12-04
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
