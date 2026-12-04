@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 rose-basic: Basic Rose Chart
-Library: matplotlib 3.11.1 | Python 3.13.14
-Quality: pending | Updated: 2026-07-25
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
