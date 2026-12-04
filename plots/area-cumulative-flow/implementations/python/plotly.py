@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -21,7 +21,6 @@ GRID = "rgba(26, 26, 23, 0.10)" if THEME == "light" else "rgba(240, 239, 232, 0.
 
 # Imprint palette — first series is always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-FILL_ALPHA = 0.80
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
@@ -105,7 +104,6 @@ for i, name in enumerate(reversed(stages)):
             stackgroup="one",
             mode="none",
             fillcolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
-            opacity=FILL_ALPHA,
             hovertemplate=f"<b>{name}</b><br>%{{x|%b %d, %Y}}<br>WIP: %{{y:,.0f}} items<extra></extra>",
         )
     )
