@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
 Library: matplotlib 3.11.0 | Python 3.13.13
 Quality: 85/100 | Created: 2026-06-14
@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.patches import Circle, Wedge
 
 
@@ -19,20 +20,27 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Daily fitness goal data — Move / Exercise / Stand
-metrics = [
-    {"name": "Move", "value": 420, "goal": 600, "unit": "kcal"},
-    {"name": "Exercise", "value": 28, "goal": 30, "unit": "min"},
-    {"name": "Stand", "value": 9, "goal": 12, "unit": "hr"},
-]
-ring_colors = IMPRINT_PALETTE[:3]  # green → lavender → blue
-radii = [0.78, 0.53, 0.28]  # outer → inner (mid-radius of each ring)
-RING_WIDTH = 0.115  # ring thickness in data units (~linewidth 20pt equivalent)
+# Columns: set these to your table's column names
+METRIC = "Metric"  # role: metric
+VALUE = "Value"  # role: value
+GOAL = "Goal"  # role: goal
+UNIT = "Unit"  # role: extra
 
-fractions = [min(m["value"] / m["goal"], 1.0) for m in metrics]
-avg_pct = sum(fractions) / len(fractions)
+# Data: replace this block with your own table, for example df = pd.read_csv("activity.csv")
+df = pd.DataFrame(
+    {METRIC: ["Move", "Exercise", "Stand"], VALUE: [420, 28, 9], GOAL: [600, 30, 12], UNIT: ["kcal", "min", "hr"]}
+)
 
-# Plot — square canvas for circular rings
+# Plot: reads only df and the constants above
+RING_WIDTH = 0.115  # ring thickness in data units
+RING_PITCH = 0.25  # distance between ring centres, outer → inner
+OUTER_RADIUS = 0.78  # mid-radius of the outermost ring
+
+fractions = (df[VALUE] / df[GOAL]).clip(upper=1.0).to_numpy()
+avg_pct = np.nanmean(fractions)
+pitch = min(RING_PITCH, (OUTER_RADIUS - RING_WIDTH) / max(len(df) - 1, 1))  # shrinks for many rings
+radii = OUTER_RADIUS - pitch * np.arange(len(df))
+
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 ax.set_aspect("equal")
@@ -40,7 +48,8 @@ ax.set_xlim(-1.1, 1.1)
 ax.set_ylim(-1.1, 1.1)
 ax.axis("off")
 
-for _metric, color, r, frac in zip(metrics, ring_colors, radii, fractions, strict=False):
+for i, (r, frac) in enumerate(zip(radii, fractions, strict=False)):
+    color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     outer_r = r + RING_WIDTH / 2
 
     # Background track — full Wedge ring at low opacity
@@ -56,11 +65,9 @@ for _metric, color, r, frac in zip(metrics, ring_colors, radii, fractions, stric
             Wedge((0, 0), outer_r, theta1_deg, 90, width=RING_WIDTH, facecolor=color, edgecolor="none", zorder=3)
         )
 
-        # Rounded caps — half-circle at each endpoint of the progress arc
+        # Rounded caps — a disc at each endpoint of the progress arc
         cap_r = RING_WIDTH / 2
-        # Start cap at 12 o'clock
         ax.add_patch(Circle((0.0, r), cap_r, facecolor=color, edgecolor="none", zorder=4))
-        # End cap at arc terminus
         theta_end = np.radians(theta1_deg)
         ax.add_patch(
             Circle((r * np.cos(theta_end), r * np.sin(theta_end)), cap_r, facecolor=color, edgecolor="none", zorder=4)
@@ -76,14 +83,21 @@ n = len(title)
 title_fs = max(8, round(12 * 67 / n)) if n > 67 else 12
 ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=14)
 
-# Per-ring metric labels below the chart (figure coordinates) — tightened gap
+# Per-ring metric labels below the chart (figure coordinates)
 fig.subplots_adjust(left=0.05, right=0.95, top=0.93, bottom=0.12)
-label_ys = [0.160, 0.127, 0.094]
 
-for i, (metric, color, frac) in enumerate(zip(metrics, ring_colors, fractions, strict=False)):
-    pct = f"{frac:.0%}"
-    label = f"●  {metric['name']}     {metric['value']} / {metric['goal']} {metric['unit']}     ({pct})"
-    fig.text(0.50, label_ys[i], label, ha="center", va="top", fontsize=10, color=color)
+for i, (row, frac) in enumerate(zip(df.itertuples(index=False), fractions, strict=False)):
+    metric, value, goal, unit = row
+    label = f"●  {metric}     {value:g} / {goal:g} {unit}     ({frac:.0%})"
+    fig.text(
+        0.50,
+        0.160 - 0.033 * i,
+        label,
+        ha="center",
+        va="top",
+        fontsize=10,
+        color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+    )
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
