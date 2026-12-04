@@ -1,12 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: plotly 6.9.0 | Python 3.13.14
-Quality: 86/100 | Updated: 2026-08-05
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -22,30 +23,40 @@ FONT_FAMILY = "Arial, Helvetica, sans-serif"
 BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 ACCENT = "#C475FD"  # Imprint palette position 2
 
-# Data - study hours vs exam scores (clipped to a realistic 0-100% range)
+# Columns: set these to your table's column names
+STUDY_HOURS = "Study Hours per Day"  # role: x
+EXAM_SCORE = "Exam Score (%)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
 n_points = 100
 study_hours = np.random.uniform(2, 10, n_points)
 noise = np.random.normal(0, 6, n_points)
-exam_scores = np.clip(study_hours * 4.5 + 45 + noise, 0, 100)
+df = pd.DataFrame({STUDY_HOURS: study_hours, EXAM_SCORE: np.clip(study_hours * 4.5 + 45 + noise, 0, 100)})
+
+# Plot: reads only df and the constants above
+# A missing value stays missing: the plot skips it and the fit uses the complete rows
+fit_rows = df.dropna(subset=[STUDY_HOURS, EXAM_SCORE])
+x_data = fit_rows[STUDY_HOURS].to_numpy()
+y_data = fit_rows[EXAM_SCORE].to_numpy()
 
 # Linear regression
-n = len(study_hours)
-x_mean = np.mean(study_hours)
-slope, intercept = np.polyfit(study_hours, exam_scores, 1)
+n = len(x_data)
+x_mean = np.mean(x_data)
+slope, intercept = np.polyfit(x_data, y_data, 1)
 
-y_pred = slope * study_hours + intercept
-residuals = exam_scores - y_pred
+y_pred = slope * x_data + intercept
+residuals = y_data - y_pred
 ss_res = np.sum(residuals**2)
-ss_tot = np.sum((exam_scores - np.mean(exam_scores)) ** 2)
+ss_tot = np.sum((y_data - np.mean(y_data)) ** 2)
 r_squared = 1 - ss_res / ss_tot
 
 # Regression line and confidence interval
-x_line = np.linspace(study_hours.min() - 0.5, study_hours.max() + 0.5, 100)
+x_line = np.linspace(x_data.min() - 0.5, x_data.max() + 0.5, 100)
 y_line = slope * x_line + intercept
 
 # Calculate 95% confidence interval
-ss_xx = np.sum((study_hours - x_mean) ** 2)
+ss_xx = np.sum((x_data - x_mean) ** 2)
 mse = ss_res / (n - 2)
 se_line = np.sqrt(mse * (1 / n + (x_line - x_mean) ** 2 / ss_xx))
 t_val = 1.98
@@ -72,8 +83,8 @@ fig.add_trace(
 # Scatter points
 fig.add_trace(
     go.Scatter(
-        x=study_hours,
-        y=exam_scores,
+        x=df[STUDY_HOURS],
+        y=df[EXAM_SCORE],
         mode="markers",
         marker=dict(size=8, color=BRAND, opacity=0.55, line=dict(width=0.5, color=PAGE_BG)),
         name="Data points",
@@ -115,7 +126,7 @@ fig.update_layout(
     font=dict(family=FONT_FAMILY, color=INK),
     title=dict(text=title_text, font=dict(size=16, color=INK), x=0.5, xanchor="center"),
     xaxis=dict(
-        title=dict(text="Study Hours per Day", font=dict(size=12, color=INK)),
+        title=dict(text=STUDY_HOURS, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         gridcolor=GRID,
         showgrid=True,
@@ -130,7 +141,7 @@ fig.update_layout(
         spikethickness=1,
     ),
     yaxis=dict(
-        title=dict(text="Exam Score (%)", font=dict(size=12, color=INK)),
+        title=dict(text=EXAM_SCORE, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         gridcolor=GRID,
         showgrid=True,
