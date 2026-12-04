@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-Library: altair 6.1.0 | Python 3.13.13
-Quality: pending | Created: 2026-05-28
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
