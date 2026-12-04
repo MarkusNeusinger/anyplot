@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: diagnostic-regression-panel
 created: '2026-08-24T21:31:04Z'
-updated: '2026-12-04T14:28:51Z'
+updated: '2026-12-04T14:35:49Z'
 generated_by: claude-sonnet
-workflow_run: 47352828989
+workflow_run: 47354597245
 issue: 5242
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnosti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 84
 review:
   strengths:
   - 'Faithful 2x2 plot(lm) layout: Residuals vs Fitted with zero line and LOWESS,
@@ -24,23 +24,19 @@ review:
   - One shared point/highlight/label style across all four panels; the three highest-Cook's-distance
     points are ringed and index-labeled in every panel, each label in clear space
     beside its ring.
-  - Leverage panel limits fitted to the data with the Cook's contours clipping at
-    the axis edge, so the 120 points use the panel height.
+  - 'Grid fills the square canvas with a tight title band: fig.tight_layout() alone
+    reserves the suptitle space.'
   - Theme tokens threaded through every chrome element; both renders readable and
     data colors identical across themes.
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 7 % of the canvas height sits between the
-    figure title and the top row''s panel titles, so the 2x2 grid is smaller than
-    the canvas allows → close the band to about one title line of space (about −100
-    px of 2400). Likely cause: fig.tight_layout(rect=(0, 0, 1, 0.97)) reserving room
-    for a suptitle that tight_layout already accounts for.'
-  - 'Suggestion: the solid D=1 contour shows only as short slivers in the panel corners;
-    a slightly wider leverage range would show more of it beside its label.'
+  - 'Suggestion: the solid D=1 contour shows only as short slivers in the leverage
+    panel''s corners; a slightly wider leverage range would show more of it beside
+    its label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: mandated title at top (~85% width, unclipped), four panel titles, axis titles in dark ink, ticks in muted gray, subtle y-only grid; top/right spines removed. All readable. An empty band sits between the figure title and the top panel titles.
-      Data: #009E73 points (alpha 0.6, page-colored edges); lavender #C475FD LOWESS in Residuals vs Fitted and Scale-Location; dashed ink zero line and 45-degree Q-Q line; amber Cook's contours (dashed D=0.5, solid D=1) mirrored above/below zero in the leverage panel, y-range ±~5.8 fitted to the data, labels 'D=1' and 'D=0.5' in bold INK_SOFT. Observations 33, 43, 7 ringed in ink and index-labeled in every panel, each label clear of ticks and lines.
+      Background: warm off-white #FAF8F1, not pure white; 2400x2400 square canvas.
+      Chrome: mandated title 'diagnostic-regression-panel · python · matplotlib · anyplot.ai' at the top (~85% width, unclipped) with one title line of space before the panel titles; four panel titles, axis titles in dark ink, ticks in muted gray, subtle y-only grid; top/right spines removed. All readable.
+      Data: #009E73 points (alpha 0.6, page-colored edges); lavender #C475FD LOWESS in Residuals vs Fitted (U shape) and Scale-Location (rising); dashed ink zero line and 45-degree Q-Q line; amber Cook's contours (dashed D=0.5, solid D=1) mirrored above/below zero, labels 'D=1' and 'D=0.5' in bold INK_SOFT. Observations 33, 43, 7 ringed in ink and index-labeled in every panel.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -50,7 +46,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,43 +55,43 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 12, panel titles 11, axis titles
-          9, ticks 8, D= labels 8 bold, index labels 7); all text readable in both
-          themes; Cook's labels now in INK_SOFT.
+          9, ticks 8, D= labels 8 bold, index labels 7); every text element readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collisions: every index label sits in clear space beside
-          its ring; D=1 and D=0.5 labels clear of points and lines.'
+        comment: 'No text collisions: each index label sits in clear space beside
+          its ring; D=1 and D=0.5 labels clear of points and contour lines.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: n=120 at s=65, alpha 0.6 with page-colored edges suits the density;
-          rings and smoothers clearly visible in both themes.
+        comment: 120 points at s=65, alpha 0.6 with page-colored edges suit the density;
+          rings, smoothers and contours clearly visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green points, lavender smoothers, amber contours; no red-green signal,
-          adequate contrast.
+          adequate contrast on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas used by the 2x2 grid, nothing cut off, but an empty
-          band between the figure title and the panel titles (defect line).
+        passed: true
+        comment: The 2x2 grid fills the square canvas with one title line of space
+          under the figure title; nothing cut off, balanced axis labels.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Descriptive axis titles on every panel (Fitted values, Residuals,
-          Theoretical quantiles, Standardized residuals, √|Standardized residuals|,
+          Theoretical quantiles, Standardized residuals, sqrt|Standardized residuals|,
           Leverage); diagnostics are unitless.
       - id: VQ-07
         name: Palette Compliance
@@ -103,9 +99,10 @@ review:
         max: 2
         passed: true
         comment: 'Points #009E73, LOWESS Imprint position 2 #C475FD, Cook''s contours
-          on the amber warning anchor; backgrounds #FAF8F1/#1A1A17, chrome theme-correct.'
+          on the amber warning anchor; backgrounds #FAF8F1/#1A1A17, chrome theme-correct
+          in both renders.'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -117,7 +114,7 @@ review:
           decided beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: 'Beyond baseline: index-label offsets chosen per panel so each sits
@@ -125,7 +122,7 @@ review:
           panels, contour labels tucked under their lines at the panel edge.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Ink rings on the three highest-Cook's-distance points carried through
@@ -139,7 +136,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2x2 regression diagnostic panel.
+        comment: Correct 2x2 regression diagnostic panel (plot(lm) four-plot display).
       - id: SC-02
         name: Required Features
         score: 4
@@ -147,22 +144,23 @@ review:
         passed: true
         comment: 'All Notes and ''A good version shows'' properties present: zero
           line + LOWESS, Q-Q with 45-degree line, scale-location LOWESS, mirrored
-          Cook''s contours labeled D=0.5/D=1, top-3 indices labeled in every panel.'
+          Cook''s contours labeled D=0.5/D=1 closing in toward zero, top-3 indices
+          labeled in every panel, same point styling.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Mappings correct; leverage panel y-range now fitted to the data (±~5.8)
-          with the contours clipping at the edge; x extends to show the contours,
-          a needed reference.
+        comment: Mappings correct; marks at their computed values; leverage-panel
+          y-range fitted to the data with contours clipping at the edge; x extends
+          to show the contours, a needed reference.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title matches the mandated format; contours carry direct D= labels
-          and distinct line styles; single series needs no legend.
+          and distinct line styles; single series needs no legend (N/A).
     data_quality:
       score: 15
       max: 15
@@ -179,15 +177,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral OLS dose-response scenario.
+        comment: Plausible, neutral OLS dose-response scenario (dose in mg).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: leverage mean ≈ p/n = 2/120 ≈ 0.017 on the axis, n_params
-          from the hat-matrix trace = 2, std residuals within ±4; no Check values
-          in the Notes.'
+        comment: 'Checked: leverage values near p/n = 2/120 = 0.017 on the axis, n_params
+          from the hat-matrix trace = 2, standardized residuals within about +-4;
+          no Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -197,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom script: Imports → Data (ends in df) → Plot →
-          Save.'
+        comment: 'Flat top-to-bottom script: Imports -> Data (ends in df) -> Plot
+          -> Save; no functions or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,7 +215,7 @@ review:
         max: 2
         passed: true
         comment: statsmodels OLS/get_influence, lowess and scipy probplot do the computation;
-          Cook's contour formula has no library call.
+          the Cook's contour formula has no library call.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,16 +223,16 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png with default bbox; current API.
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Axes-method API with plt.subplots(2,2), shared scatter kwargs dicts,
-          annotate with textcoords='offset points' and ha/va anchoring, axhline references.
+        comment: 'Axes-method API with plt.subplots(2,2), shared scatter kwargs dicts,
+          annotate with offset points, axhline references: correct usage at the default.'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -244,21 +242,21 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-04T14:24:55Z'
+  rendered_at: '2026-12-04T14:32:58Z'
 impl_tags:
   dependencies:
-  - scipy
   - statsmodels
+  - scipy
   techniques:
   - subplots
   - annotations
-  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
   - grid-styling
-  - minimal-chrome
