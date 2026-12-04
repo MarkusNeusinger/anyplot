@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-11-22
@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.lines import Line2D
 
 
 # Theme tokens
@@ -17,6 +18,7 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 
 # Imprint palette: all eight positions, one per node type in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -32,64 +34,71 @@ sns.set_theme(
         "text.color": INK,
         "xtick.color": INK_SOFT,
         "ytick.color": INK_SOFT,
+        "legend.facecolor": ELEVATED_BG,
+        "legend.edgecolor": INK_SOFT,
     },
 )
 
 # Columns: set these to your table's column names
-NODE = "Name"  # role: nodes
-PARENT = "Parent"  # role: edges
+NODE = "Name"  # role: node
+PARENT = "Parent"  # role: parent
 LEVEL = "Depth level"  # role: level
-KIND = "Entry type"  # role: extra
+KIND = "Entry type"  # derived below from the trailing slash of the node name
 
 # Data: replace this block with your own table, for example df = pd.read_csv("tree.csv")
 # One row per node; the parent column holds the parent's name (missing for the root).
 df = pd.DataFrame(
     [
-        ("project/", None, 0, "directory"),
-        ("src/", "project/", 1, "directory"),
-        ("config/", "project/", 1, "directory"),
-        ("tests/", "project/", 1, "directory"),
-        ("docs/", "project/", 1, "directory"),
-        ("build/", "project/", 1, "directory"),
-        ("components/", "src/", 2, "directory"),
-        ("utils/", "src/", 2, "directory"),
-        ("models/", "src/", 2, "directory"),
-        ("settings.yaml", "config/", 2, "file"),
-        ("env.json", "config/", 2, "file"),
-        ("unit/", "tests/", 2, "directory"),
-        ("integration/", "tests/", 2, "directory"),
-        ("api/", "docs/", 2, "directory"),
-        ("guide.md", "docs/", 2, "file"),
-        ("button.py", "components/", 3, "file"),
-        ("input.py", "components/", 3, "file"),
-        ("form.py", "components/", 3, "file"),
-        ("helpers.py", "utils/", 3, "file"),
-        ("validators.py", "utils/", 3, "file"),
-        ("user.py", "models/", 3, "file"),
-        ("data.py", "models/", 3, "file"),
+        ("project/", None, 0),
+        ("src/", "project/", 1),
+        ("config/", "project/", 1),
+        ("tests/", "project/", 1),
+        ("docs/", "project/", 1),
+        ("build/", "project/", 1),
+        ("components/", "src/", 2),
+        ("utils/", "src/", 2),
+        ("models/", "src/", 2),
+        ("settings.yaml", "config/", 2),
+        ("env.json", "config/", 2),
+        ("unit/", "tests/", 2),
+        ("integration/", "tests/", 2),
+        ("api/", "docs/", 2),
+        ("guide.md", "docs/", 2),
+        ("button.py", "components/", 3),
+        ("input.py", "components/", 3),
+        ("form.py", "components/", 3),
+        ("helpers.py", "utils/", 3),
+        ("validators.py", "utils/", 3),
+        ("user.py", "models/", 3),
+        ("data.py", "models/", 3),
     ],
-    columns=[NODE, PARENT, LEVEL, KIND],
+    columns=[NODE, PARENT, LEVEL],
 )
 
 # Plot: reads only df and the constants above
-# Layout: one row per level, nodes spread evenly and centered within the row
-Y_SPACING = 2.0
-X_PER_NODE = 1.5
-MIN_SPREAD = 6.0
-
-pos_x = pd.Series(0.0, index=df.index)
-for _, row_index in df.groupby(LEVEL, sort=True).groups.items():
-    n = len(row_index)
-    spread = max(n * X_PER_NODE, MIN_SPREAD)
-    pos_x[row_index] = np.linspace(-spread / 2, spread / 2, n) if n > 1 else 0.0
-df["x"] = pos_x
-df["y"] = -df[LEVEL] * Y_SPACING
+# Layout: root at the left, one column per level; leaves take consecutive rows in tree order,
+# every parent sits at the mean row of its children so each subtree stays together
+X_PER_LEVEL = 3.0
+paths = {}
+for name, parent in zip(df[NODE], df[PARENT], strict=True):
+    paths[name] = (*paths.get(parent, ()), len(paths)) if pd.notna(parent) else (0,)
+parent_names = set(df[PARENT].dropna())
+leaves = sorted((n for n in df[NODE] if n not in parent_names), key=paths.get)
+rows = {name: float(-i) for i, name in enumerate(leaves)}
+for level in sorted(df[LEVEL].unique(), reverse=True):
+    for name in df.loc[df[LEVEL] == level, PARENT].dropna().unique():
+        children = df.loc[df[PARENT] == name, NODE]
+        rows[name] = float(np.mean([rows[c] for c in children]))
+df["x"] = df[LEVEL] * X_PER_LEVEL
+df["y"] = df[NODE].map(rows)
+df["is_leaf"] = ~df[NODE].isin(parent_names)
 
 # Node size shrinks with depth
-df["size"] = np.interp(df[LEVEL], [df[LEVEL].min(), df[LEVEL].max()], [300, 115])
+df["size"] = np.interp(df[LEVEL], [df[LEVEL].min(), df[LEVEL].max()], [330, 150])
 
-kinds = list(df[KIND].unique())
-kind_colors = {kind: IMPRINT_PALETTE[i] for i, kind in enumerate(kinds)}
+
+df[KIND] = np.where(df[NODE].str.endswith("/"), "directory", "file")
+kind_colors = dict(zip(["directory", "file"], IMPRINT_PALETTE, strict=False))
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -101,7 +110,7 @@ for name, parent in zip(df[NODE], df[PARENT], strict=True):
         continue
     x0, y0 = coords.loc[parent]
     x1, y1 = coords.loc[name]
-    ax.plot([x0, x1], [y0, y1], color=INK_SOFT, linewidth=1.0, alpha=0.4, zorder=1)
+    ax.plot([x0, x1], [y0, y1], color=INK_SOFT, linewidth=1.0, alpha=0.45, zorder=1)
 
 # Nodes: color by entry type, size by depth
 sns.scatterplot(
@@ -113,43 +122,58 @@ sns.scatterplot(
     s=df["size"].to_numpy(),
     edgecolor=INK_SOFT,
     linewidth=1.0,
-    alpha=0.85,
+    alpha=0.9,
     legend=False,
     zorder=2,
     ax=ax,
 )
 
-# Node labels sit just below their node; the root is larger and bold
-max_level = df[LEVEL].max()
-for name, x, y, level in zip(df[NODE], df["x"], df["y"], df[LEVEL], strict=True):
+# Labels: leaves to the right of their node, parents above it; the root is larger and bold
+for name, x, y, level, is_leaf in zip(df[NODE], df["x"], df["y"], df[LEVEL], df["is_leaf"], strict=True):
     is_root = level == df[LEVEL].min()
     ax.annotate(
         name,
         (x, y),
         textcoords="offset points",
-        xytext=(0, -14),
-        ha="center",
-        va="top",
-        fontsize=9 if is_root else 8 if level == 1 else 7 if level < max_level else 6.5,
+        xytext=(9, 0) if is_leaf else (0, 9),
+        ha="left" if is_leaf else "center",
+        va="center" if is_leaf else "bottom",
+        fontsize=10 if is_root else 8.5,
         fontweight="bold" if is_root else "normal",
         color=INK,
     )
 
-# Style
+# Style: a tree needs no axes, ticks or grid
 ax.set_title("network-hierarchical · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=10)
-ax.set_xlabel("Directory/File Distribution", fontsize=10)
-ax.set_ylabel("Directory Depth (Level)", fontsize=10)
+ax.set_xlabel("")
+ax.set_ylabel("")
 ax.set_xticks([])
 ax.set_yticks([])
-
-x_padding = 1.5
-y_padding = 1.0
-ax.set_xlim(df["x"].min() - x_padding, df["x"].max() + x_padding)
-ax.set_ylim(df["y"].min() - y_padding, df["y"].max() + y_padding)
-
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
+ax.set_xlim(df["x"].min() - 0.6, df["x"].max() + 2.6)
+ax.set_ylim(df["y"].min() - 0.8, df["y"].max() + 1.2)
 ax.grid(False)
+sns.despine(ax=ax, left=True, bottom=True)
 
-fig.tight_layout()
+handles = [
+    Line2D(
+        [],
+        [],
+        marker="o",
+        linestyle="",
+        markersize=9,
+        markerfacecolor=color,
+        markeredgecolor=INK_SOFT,
+        alpha=0.9,
+        label=kind,
+    )
+    for kind, color in kind_colors.items()
+]
+legend = ax.legend(
+    handles=handles, title=KIND, loc="lower left", fontsize=8, title_fontsize=8.5, frameon=True, labelcolor=INK
+)
+legend.get_frame().set_facecolor(ELEVATED_BG)
+legend.get_frame().set_edgecolor(INK_SOFT)
+legend.get_title().set_color(INK)
+
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
