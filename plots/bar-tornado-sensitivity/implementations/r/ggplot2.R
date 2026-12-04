@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 89/100 | Created: 2026-06-02
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-04
 
 library(ggplot2)
 library(dplyr)
@@ -79,7 +79,7 @@ df_bars <- bind_rows(
     ymax     = y_pos + bar_h,
     scenario = factor(scenario, levels = c("Low Input", "High Input")),
     label    = sprintf("$%.1fM", outer_x),
-    label_x  = if_else(label_hjust == 0L, outer_x + 0.5, outer_x - 0.5)
+    label_x  = if_else(label_hjust == 0L, outer_x + 0.4, outer_x - 0.4)
   )
 
 title_text <- "bar-tornado-sensitivity · r · ggplot2 · anyplot.ai"
@@ -93,7 +93,7 @@ p <- ggplot(df_bars) +
   geom_text(
     aes(x = label_x, y = y_pos, label = label, hjust = label_hjust),
     color = INK_SOFT,
-    size  = 1.9
+    size  = 2.6
   ) +
   geom_vline(
     xintercept = base_npv,
@@ -102,12 +102,12 @@ p <- ggplot(df_bars) +
   ) +
   annotate(
     "text",
-    x     = base_npv,
+    x     = base_npv + 0.4,
     y     = Inf,
     label = sprintf("Base: $%.1fM", base_npv),
     color = INK_MUTED,
-    size  = 2.5,
-    hjust = 0.5,
+    size  = 3,
+    hjust = 0,
     vjust = 1.4
   ) +
   scale_fill_manual(
@@ -132,7 +132,7 @@ p <- ggplot(df_bars) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG,     color = PAGE_BG),
     panel.background   = element_rect(fill = PAGE_BG,     color = NA),
-    panel.grid.major.x = element_line(color = INK_SOFT,   linewidth = 0.2),
+    panel.grid.major.x = element_line(color = alpha(INK, 0.15), linewidth = 0.3),
     panel.grid.major.y = element_blank(),
     panel.grid.minor   = element_blank(),
     panel.border       = element_blank(),

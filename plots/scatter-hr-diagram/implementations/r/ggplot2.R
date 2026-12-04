@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-hr-diagram: Hertzsprung-Russell Diagram
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 86/100 | Created: 2026-06-02
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-04
 
 library(ggplot2)
 library(scales)
@@ -16,6 +16,8 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %
+GRID_MINOR  <- alpha(INK, 0.05)  # INK at 5 %
 
 # Spectral type colors — semantic exception: conventional stellar color sequence
 # O/B are blue, A is pale lavender (white-ish), F/G are warm yellow-ochre,
@@ -30,21 +32,13 @@ SPECTRAL_COLORS <- c(
     "M" = "#AE3030"   # matte red — M stars are red
 )
 
-# Assign spectral type based on effective temperature (Harvard classification)
-spectral_class <- function(temp) {
-    ifelse(temp >= 30000, "O",
-    ifelse(temp >= 10000, "B",
-    ifelse(temp >= 7500,  "A",
-    ifelse(temp >= 6000,  "F",
-    ifelse(temp >= 5200,  "G",
-    ifelse(temp >= 3700,  "K", "M"))))))
-}
-
 # --- Data -------------------------------------------------------------------
-# Main sequence: luminosity ~ T^4 (Stefan-Boltzmann), log-linear with scatter
+# Main sequence: log L rises about 4x per dex of T below the Sun and about 6.5x
+# above it (mass-luminosity relation), so O stars reach ~1e5 L_sun
 n_ms    <- 280
 ms_temp <- 10^runif(n_ms, log10(3100), log10(38000))
-ms_lum  <- 10^(4.0 * (log10(ms_temp) - log10(5778)) + rnorm(n_ms, sd = 0.25))
+ms_dlog <- log10(ms_temp) - log10(5778)
+ms_lum  <- 10^(ifelse(ms_dlog > 0, 6.5, 4.0) * ms_dlog + rnorm(n_ms, sd = 0.25))
 
 # Red giants: evolved stars — cool, moderately luminous
 n_rg    <- 70
@@ -72,8 +66,13 @@ df <- data.frame(
     luminosity    = all_lum,
     region        = factor(all_reg, levels = c("Main Sequence", "Red Giants",
                                                "Supergiants", "White Dwarfs")),
-    spectral_type = factor(spectral_class(all_temp),
-                           levels = c("O", "B", "A", "F", "G", "K", "M"))
+    spectral_type = factor(
+        cut(all_temp,
+            breaks = c(-Inf, 3700, 5200, 6000, 7500, 10000, 30000, Inf),
+            labels = c("M", "K", "G", "F", "A", "B", "O"),
+            right  = FALSE),
+        levels = c("O", "B", "A", "F", "G", "K", "M")
+    )
 )
 
 # Sun: reference star — 5,778 K, 1.0 L_sun, G2V spectral type
@@ -120,8 +119,8 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
         color       = INK_SOFT,
         size        = 2.5,
         fontface    = "italic",
-        hjust       = c(1.1, -0.15, -0.15),
-        vjust       = -0.4,
+        hjust       = c(1.1, 1.2, -0.15),
+        vjust       = c(-0.4, 1.8, -0.4),
         inherit.aes = FALSE
     ) +
     # Stellar region annotations guide the viewer through populations
@@ -136,26 +135,26 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
         size = 3.0, fontface = "italic", hjust = 1
     ) +
     annotate("text",
-        x = 9500, y = 24,
+        x = 15000, y = 1.2,
         label = "MAIN SEQUENCE", color = INK_MUTED,
         size = 3.0, fontface = "italic", angle = -20
     ) +
     annotate("text",
-        x = 26000, y = 0.0065,
+        x = 27000, y = 0.05,
         label = "WHITE DWARFS", color = INK_MUTED,
         size = 3.0, fontface = "italic"
     ) +
-    # Sun label (amber matches the diamond marker fill)
+    # Sun label, left of the diamond in the empty gap
     annotate("text",
-        x = 4750, y = 0.60,
-        label = "Sun", color = "#DDCC77",
+        x = 7800, y = 0.45,
+        label = "Sun", color = INK,
         size = 3.0, fontface = "bold"
     ) +
     # Reversed x-axis (astrophysical convention: hot on left, cool on right)
-    # Fewer breaks at cool end to avoid label crowding
+    # 3,500 K tick dropped: it collided with the 5,000 label
     scale_x_reverse(
         name     = "Surface Temperature (K)",
-        breaks   = c(30000, 20000, 10000, 5000, 3500),
+        breaks   = c(30000, 20000, 10000, 5000),
         labels   = scales::label_comma(),
         limits   = c(42000, 2700),
         expand   = c(0.01, 0),
@@ -180,10 +179,10 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
     theme(
         plot.background   = element_rect(fill = PAGE_BG,     color = PAGE_BG),
         panel.background  = element_rect(fill = PAGE_BG,     color = NA),
-        panel.grid.major  = element_line(color = INK_MUTED,  linewidth = 0.18),
-        panel.grid.minor  = element_line(color = INK_MUTED,  linewidth = 0.09),
-        panel.border      = element_rect(color = INK_SOFT,   fill = NA,
-                                         linewidth = 0.4),
+        panel.grid.major  = element_line(color = GRID,        linewidth = 0.3),
+        panel.grid.minor  = element_line(color = GRID_MINOR,  linewidth = 0.2),
+        panel.border      = element_blank(),
+        axis.line         = element_line(color = INK_SOFT,   linewidth = 0.4),
         axis.title        = element_text(color = INK,        size = 10),
         axis.text         = element_text(color = INK_SOFT,   size = 8),
         axis.title.x.top  = element_text(color = INK,        size = 10,
@@ -192,10 +191,9 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
         plot.title        = element_text(color = INK,        size = 12,
                                          hjust = 0.5,
                                          margin = margin(b = 10)),
-        legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT,
-                                         linewidth = 0.3),
+        legend.background = element_rect(fill = ELEVATED_BG, color = NA),
         legend.text       = element_text(color = INK_SOFT,   size = 8),
-        legend.title      = element_text(color = INK_SOFT,   size = 9),
+        legend.title      = element_text(color = INK,        size = 10),
         legend.key        = element_rect(fill = PAGE_BG,     color = NA),
         legend.position   = "right",
         plot.margin       = margin(12, 15, 12, 12)
