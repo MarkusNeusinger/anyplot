@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waveform-audio: Audio Waveform Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -96,7 +96,7 @@ fig.add_trace(
         fill="toself",
         fillcolor="rgba(0,158,115,0.18)",
         line={"color": "rgba(0,158,115,0.5)", "width": 0.5},
-        name="Waveform",
+        name="Peak envelope (min / max)",
         hovertemplate="Time: %{x:.3f}s<br>Amplitude: %{y:.3f}<extra></extra>",
     )
 )
@@ -109,7 +109,7 @@ fig.add_trace(
         fill="toself",
         fillcolor="rgba(0,158,115,0.32)",
         line={"width": 0},
-        showlegend=False,
+        name="Typical level (70th pct.)",
         hoverinfo="skip",
     )
 )
@@ -181,7 +181,17 @@ fig.update_layout(
         "ticklen": 5,
         "dtick": 0.5,
     },
-    showlegend=False,
+    showlegend=True,
+    legend={
+        "x": 0.99,
+        "y": 0.03,
+        "xanchor": "right",
+        "yanchor": "bottom",
+        "bgcolor": "#FFFDF6" if THEME == "light" else "#242420",
+        "bordercolor": INK_SOFT,
+        "borderwidth": 1,
+        "font": {"size": 10, "color": INK_SOFT},
+    },
     margin={"l": 80, "r": 40, "t": 45, "b": 60},
 )
 
