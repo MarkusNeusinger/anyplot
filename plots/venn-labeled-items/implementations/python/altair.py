@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -43,11 +43,11 @@ RADIUS = 140.0
 LINE_HEIGHT = 18.0
 
 # Columns: set these to your table's column names
-CIRCLES = "Category"  # role: circles
-CIRCLE_NAME = "Category"  # role: name
-ITEMS = "Item"  # role: items
-ITEM_LABEL = "Item"  # role: label
-ZONE = "Zone"  # role: zone
+CIRCLES = "Category"  # role: circle_a
+CIRCLE_NAME = "Category"  # role: extra
+ITEMS = "Item"  # role: item
+ITEM_LABEL = "Item"  # role: extra
+ZONE = "Zone"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("items.csv").
 # The first rows name the circles (Category set), the others are items with their zone.
