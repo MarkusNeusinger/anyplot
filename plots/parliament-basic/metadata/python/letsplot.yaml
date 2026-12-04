@@ -34,7 +34,7 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 edge to edge, no strips.
-      Chrome: title "parliament-basic · python · letsplot · anyplot.ai" centered above the chamber in dark ink; "Majority: 201 of 400" in INK_SOFT above the top arc with a short dark tick below it and another inside the inner arc; legend at right on an elevated #FFFDF6 box titled "Party (seats)" with six entries and counts. No axes or grid. All text readable.
+      Chrome: title 'parliament-basic · python · letsplot · anyplot.ai' centered in dark ink; 'Majority: 201 of 400' in INK_SOFT above the top arc with a short dark tick below it and another inside the inner arc; legend at right on an elevated #FFFDF6 box titled 'Party (seats)' with six entries and counts. No axes or grid. All text readable.
       Data: 400 equal dots in 8 concentric semicircular arcs; contiguous blocks left to right: Riverbank Alliance #009E73 (85), Weavers' Union #C475FD (72), Harbor League #4467A3 (58), Quarry Collective #BD8233 (35), Orchard Guild #AE3030 (95), Lantern Assembly #2ABCCD (55). First series is #009E73.
       Legibility verdict: PASS
 
@@ -53,42 +53,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, legend 12/11 pt and the 5 mm threshold label are explicit
-          and readable in both themes
+        comment: Title 16 pt, legend title 12 pt, legend text 11 pt and the 5 mm majority
+          label are explicit and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with seats or other text; the threshold ticks and
-          label sit in the gaps above and below the arcs
+        comment: No text touches seats or other text; the threshold ticks and label
+          sit in the gaps above and inside the arcs
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 400 seats at size 3.2, evenly spaced; legend glyphs match the seat
-          dots in both themes
+        comment: 400 seats at size 3.2, evenly spaced and of one size; legend glyphs
+          match the seat dots in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six Imprint colors, each block backed by its contiguous position
-          and the legend; green and red blocks are not adjacent
+        comment: Six Imprint colors, each block also fixed by its contiguous position
+          and the legend; the green and red blocks are not adjacent
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Page color edge to edge via the one-panel gggrid; chamber and legend
-          fill the landscape canvas with padding on both sides
+          fill the landscape canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a layout chart with no axes; title and legend title read well'
+        comment: 'N/A: a layout chart without axes; title and legend title ''Party
+          (seats)'' read well'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,19 +106,18 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline, nothing beyond it
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: The spine/grid rules are met (none, theme_void); nothing beyond the
-          baseline
+        passed: false
+        comment: The spine and grid rules met (theme_void), nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed; the majority threshold is the one the Notes allow,
           no hierarchy chosen beyond it
     spec_compliance:
@@ -137,22 +137,22 @@ review:
         max: 4
         passed: true
         comment: C1 one dot per seat in 8 concentric arcs, no axes or grid; C2 contiguous
-          blocks left to right; C3 legend with names and seat counts; C4 threshold
-          at seat 201 labeled and clear of seats; C5 single chamber
+          blocks left to right; C3 legend with names and counts; C4 threshold labeled
+          and clear of seats; C5 single chamber
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each party's seat count equals its data value; positions are layout
-          (exempt)
+        comment: Each party's seat count equals its data value (np.repeat by Seats);
+          positions are layout (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title parliament-basic · python · letsplot · anyplot.ai; legend entries
-          'Name (count)'
+          'Name (count)' in data order
     data_quality:
       score: 15
       max: 15
@@ -162,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six parties of clearly different sizes, from 35 to 95 seats
+        comment: Six parties of clearly different sizes, 35 to 95 seats
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Invented neutral party names (Riverbank Alliance, Weavers' Union,
-          Harbor League …) in a fictional 400-seat chamber
+          Harbor League ...) in a fictional 400-seat chamber
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: total 400 and majority 201 (400 // 2 + 1) computed in code
-          and shown in the label; the cut sits at the vertical between seat 201 and
-          202 of the sweep (200 seats each side)'
+          and shown in the label; the cut sits between seat 201 and 202 of the left-to-right
+          sweep'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, Imports -> Data -> Plot -> Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,14 +199,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Explicit imports, all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Color column drives the scale; one two-row segment frame for the
-          threshold
+        comment: Color column drives the scale with an Imprint fallback; one two-row
+          segment frame for the threshold
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,17 +223,22 @@ review:
         max: 5
         passed: true
         comment: 'Standard grammar composition: geom_point + coord_fixed + theme_void
-          + scale_color_manual, with the gggrid canvas wrap the library prompt prescribes'
+          + scale_color_manual with the prescribed gggrid canvas wrap'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-11-26T09:58:49Z'
+  last_kept:
+    pr: 17739
+    code: no_visible_improvement
+    note: '#17739 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
