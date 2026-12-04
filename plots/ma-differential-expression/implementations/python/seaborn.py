@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 79/100 | Updated: 2026-06-21
@@ -20,6 +20,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from statsmodels.nonparametric.smoothers_lowess import lowess as sm_lowess
 
 
@@ -61,7 +63,18 @@ sns.set_theme(
     },
 )
 
-# --- Data ---
+# Constants
+FC_THRESHOLD = 1.0  # log2 fold change of a 2-fold change
+ALPHA_LEVEL = 0.05  # significance level of the adjusted p value
+
+# Columns: set these to your table's column names
+MEAN_EXPR = "Mean Expression (A)"  # role: mean_expression
+LOG_FC = "Log₂ Fold Change (M)"  # role: log_fold_change
+SIGNIFICANT = "Significant (adjusted p < 0.05)"  # role: significant
+GENE = "Gene"  # role: gene_name
+STATUS = "Gene Status"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("de_results.csv")
 np.random.seed(42)
 n_genes = 15000
 
@@ -76,67 +89,49 @@ p_values = np.ones(n_genes)
 p_values[de_indices] = 10 ** (-np.random.uniform(2, 10, n_de))
 p_values[~np.isin(np.arange(n_genes), de_indices)] = np.random.uniform(0.01, 1.0, n_genes - n_de)
 
-significant = p_values < 0.05
-
-status = np.where(
-    ~significant,
-    "Not significant",
-    np.where(log_fold_change > 1, "Up-regulated", np.where(log_fold_change < -1, "Down-regulated", "Significant")),
-)
-
-# Gene names spread across expression range for spatial storytelling
+# Gene names for the strongest hit in each slice of the expression range
 gene_names = [None] * n_genes
 top_gene_labels = ["BRCA1", "TP53", "MYC", "EGFR", "VEGFA", "IL6"]
-sig_de_mask = significant & (np.abs(log_fold_change) > 1)
-sig_de_indices = np.where(sig_de_mask)[0]
+sig_de_indices = np.where((p_values < ALPHA_LEVEL) & (np.abs(log_fold_change) > FC_THRESHOLD))[0]
 sig_de_expr = mean_expression[sig_de_indices]
 sig_de_abs_lfc = np.abs(log_fold_change[sig_de_indices])
-
-expr_min, expr_max = sig_de_expr.min(), sig_de_expr.max()
-n_labels = len(top_gene_labels)
-expr_edges = np.linspace(expr_min, expr_max + 0.01, n_labels + 1)
+expr_edges = np.linspace(sig_de_expr.min(), sig_de_expr.max() + 0.01, len(top_gene_labels) + 1)
 top_sig = []
-for b in range(n_labels):
+for b in range(len(top_gene_labels)):
     in_bin = (sig_de_expr >= expr_edges[b]) & (sig_de_expr < expr_edges[b + 1])
     if not np.any(in_bin):
         continue
     bin_idx = np.where(in_bin)[0]
-    best = bin_idx[np.argmax(sig_de_abs_lfc[bin_idx])]
-    top_sig.append(sig_de_indices[best])
-
-for i, idx in enumerate(top_sig[:n_labels]):
-    gene_names[idx] = top_gene_labels[i]
+    top_sig.append(sig_de_indices[bin_idx[np.argmax(sig_de_abs_lfc[bin_idx])]])
+for name, idx in zip(top_gene_labels, top_sig, strict=False):
+    gene_names[idx] = name
 
 df = pd.DataFrame(
-    {
-        "Mean Expression (A)": mean_expression,
-        "Log₂ Fold Change (M)": log_fold_change,
-        "Status": pd.Categorical(
-            status, categories=["Not significant", "Significant", "Up-regulated", "Down-regulated"]
-        ),
-        "gene_name": gene_names,
-    }
+    {MEAN_EXPR: mean_expression, LOG_FC: log_fold_change, SIGNIFICANT: p_values < ALPHA_LEVEL, GENE: gene_names}
 )
 
-status_palette = {
-    "Not significant": NSIG_COLOR,
-    "Significant": SIG_COLOR,
-    "Up-regulated": UP_COLOR,
-    "Down-regulated": DOWN_COLOR,
-}
+# Plot: reads only df and the constants above
+STATUS_ORDER = ["Not significant", "Significant", "Up-regulated", "Down-regulated"]
+df[STATUS] = pd.Categorical(
+    np.select(
+        [~df[SIGNIFICANT].fillna(False).to_numpy(dtype=bool), df[LOG_FC] > FC_THRESHOLD, df[LOG_FC] < -FC_THRESHOLD],
+        ["Not significant", "Up-regulated", "Down-regulated"],
+        default="Significant",
+    ),
+    categories=STATUS_ORDER,
+)
+status_palette = dict(zip(STATUS_ORDER, [NSIG_COLOR, SIG_COLOR, UP_COLOR, DOWN_COLOR], strict=True))
+point_sizes = {"Significant": 14, "Up-regulated": 20, "Down-regulated": 20}
+BG_ALPHA, FG_ALPHA = 0.3, 0.6
 
-# --- Precompute LOESS + bootstrap CI (seaborn confidence-band pattern) ---
-x_all = df["Mean Expression (A)"].values
-y_all = df["Log₂ Fold Change (M)"].values
-sort_full = np.argsort(x_all)
-x_sorted, y_sorted = x_all[sort_full], y_all[sort_full]
+# LOESS + bootstrap CI (seaborn computes no CI band for lowess)
+sort_full = np.argsort(df[MEAN_EXPR].to_numpy())
+x_sorted = df[MEAN_EXPR].to_numpy()[sort_full]
+y_sorted = df[LOG_FC].to_numpy()[sort_full]
+loess_full = sm_lowess(y_sorted, x_sorted, frac=0.3, delta=0.005 * np.ptp(x_sorted), return_sorted=True)
 
-# Full-data LOESS for annotation placement
-loess_full = sm_lowess(y_sorted, x_sorted, frac=0.3, return_sorted=True)
-
-# Bootstrap CI on 2k subsample for speed (pattern mirrors seaborn's CI bands)
 rng_boot = np.random.default_rng(0)
-sub_idx = np.sort(rng_boot.choice(len(x_sorted), 2000, replace=False))
+sub_idx = np.sort(rng_boot.choice(len(x_sorted), min(2000, len(x_sorted)), replace=False))
 xs_b, ys_b = x_sorted[sub_idx], y_sorted[sub_idx]
 x_grid = np.linspace(xs_b[0], xs_b[-1], 200)
 
@@ -152,98 +147,99 @@ for bi in range(n_boot):
 ci_lo = np.percentile(boot_curves, 2.5, axis=0)
 ci_hi = np.percentile(boot_curves, 97.5, axis=0)
 
-# --- Plot ---
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 fig.patch.set_facecolor(PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # LOESS 95% CI band drawn first so data points render on top
-ax.fill_between(x_grid, ci_lo, ci_hi, color=LOESS_COLOR, alpha=0.12, zorder=1, label="95% CI")
+ax.fill_between(x_grid, ci_lo, ci_hi, color=LOESS_COLOR, alpha=0.12, zorder=1)
 
 # Reference lines
 ax.axhline(y=0, color=INK_SOFT, linewidth=1.5, alpha=0.6, zorder=2)
-ax.axhline(y=1, color=THRESHOLD_COLOR, linewidth=1.2, linestyle="--", alpha=0.85, zorder=2)
-ax.axhline(y=-1, color=THRESHOLD_COLOR, linewidth=1.2, linestyle="--", alpha=0.85, zorder=2)
+for level in (FC_THRESHOLD, -FC_THRESHOLD):
+    ax.axhline(y=level, color=THRESHOLD_COLOR, linewidth=1.2, linestyle="--", alpha=0.85, zorder=2)
 
-# Background layer: all 15k genes, small + transparent for density
+# Background layer: non-significant genes, small and transparent for density
 sns.scatterplot(
-    data=df,
-    x="Mean Expression (A)",
-    y="Log₂ Fold Change (M)",
-    hue="Status",
-    hue_order=["Not significant", "Significant", "Up-regulated", "Down-regulated"],
-    palette=status_palette,
-    size="Status",
-    sizes={"Not significant": 6, "Significant": 14, "Up-regulated": 20, "Down-regulated": 20},
-    alpha=0.3,
+    data=df[df[STATUS] == STATUS_ORDER[0]],
+    x=MEAN_EXPR,
+    y=LOG_FC,
+    color=NSIG_COLOR,
+    s=6,
+    alpha=BG_ALPHA,
     edgecolor="none",
-    legend="full",
     ax=ax,
 )
 
-# Emphasis layer: DE genes with subtle edge for definition
-de_data = df[df["Status"].isin(["Up-regulated", "Down-regulated"])]
+# Emphasis layer: significant genes drawn on top of the gray mass, edged for definition
 sns.scatterplot(
-    data=de_data,
-    x="Mean Expression (A)",
-    y="Log₂ Fold Change (M)",
-    hue="Status",
-    hue_order=["Up-regulated", "Down-regulated"],
-    palette={"Up-regulated": UP_COLOR, "Down-regulated": DOWN_COLOR},
-    s=20,
-    alpha=0.6,
+    data=df[df[STATUS] != STATUS_ORDER[0]],
+    x=MEAN_EXPR,
+    y=LOG_FC,
+    hue=STATUS,
+    hue_order=STATUS_ORDER[1:],
+    palette=status_palette,
+    size=STATUS,
+    sizes=point_sizes,
+    size_order=STATUS_ORDER[1:],
+    alpha=FG_ALPHA,
     edgecolor=ELEVATED_BG,
     linewidth=0.3,
     legend=False,
     ax=ax,
 )
 
-# Threshold annotations (raised to 8pt for mobile legibility)
-xlim = ax.get_xlim()
-x_lbl = xlim[1] * 0.97
-ax.text(x_lbl, 1.12, "2-fold ↑", fontsize=8, color=THRESHOLD_COLOR, ha="right", fontstyle="italic")
-ax.text(x_lbl, -1.28, "2-fold ↓", fontsize=8, color=THRESHOLD_COLOR, ha="right", fontstyle="italic")
+# Threshold labels: x in axes fractions, y at the threshold, in readable ink
+for sign, text, offset in ((1, "2-fold ↑", 0.12), (-1, "2-fold ↓", -0.28)):
+    ax.text(
+        0.97,
+        sign * FC_THRESHOLD + offset,
+        text,
+        transform=ax.get_yaxis_transform(),
+        fontsize=8,
+        color=INK_MUTED,
+        ha="right",
+        fontstyle="italic",
+    )
 
-# LOESS smoothing curve (seaborn-distinctive lowess via regplot)
-sns.regplot(
-    data=df,
-    x="Mean Expression (A)",
-    y="Log₂ Fold Change (M)",
-    lowess=True,
-    scatter=False,
-    line_kws={"color": LOESS_COLOR, "linewidth": 2.0, "alpha": 0.9, "label": "LOESS trend"},
-    ax=ax,
-)
+# LOESS smoothing curve (lowess curve drawn with sns.lineplot)
+sns.lineplot(x=loess_full[:, 0], y=loess_full[:, 1], color=LOESS_COLOR, linewidth=2.0, alpha=0.9, ax=ax)
 
 # In-plot annotation foregrounding the key finding: flat LOESS = no expression bias
-x_annot = float(np.percentile(x_all, 86))
+x_annot = float(df[MEAN_EXPR].max() * 0.82)
 y_annot = float(np.interp(x_annot, loess_full[:, 0], loess_full[:, 1]))
 ax.text(
     x_annot,
-    y_annot + 0.22,
+    y_annot + 0.45,
     "No expression bias",
     fontsize=8,
     fontstyle="italic",
-    color=INK_MUTED,
+    color=INK_SOFT,
     ha="right",
     va="bottom",
+    zorder=6,
 )
 
-# Gene labels spread across expression range with refined offsets and thinner arrowheads
-labeled = df[df["gene_name"].notna()].copy()
+# Room above and below the cloud for the gene labels
+y_lo, y_hi = df[LOG_FC].min(), df[LOG_FC].max()
+y_pad = 0.18 * (y_hi - y_lo)
+ax.set_ylim(y_lo - y_pad, y_hi + y_pad)
+
+# Gene labels placed outward, away from the dense cloud
+labeled = df[df[GENE].notna()]
+x_median = df[MEAN_EXPR].median()
 label_positions = []
 for _, row in labeled.iterrows():
-    x_val = row["Mean Expression (A)"]
-    y_val = row["Log₂ Fold Change (M)"]
-    y_off = -24 if y_val > 0 else 24
-    x_off = 20 if x_val < df["Mean Expression (A)"].median() else -20
+    x_val, y_val = row[MEAN_EXPR], row[LOG_FC]
+    y_off = 34 if y_val > 0 else -34
+    x_off = 28 if x_val < x_median else -28
     for px, py in label_positions:
         if abs(x_val - px) < 2 and abs(y_val - py) < 1:
             y_off = y_off + (30 if y_off > 0 else -30)
             break
     label_positions.append((x_val, y_val))
     ax.annotate(
-        row["gene_name"],
+        row[GENE],
         xy=(x_val, y_val),
         xytext=(x_off, y_off),
         textcoords="offset points",
@@ -260,17 +256,37 @@ for _, row in labeled.iterrows():
         },
     )
 
+# Legend: glyphs match the drawn marks (alpha, edge) and key every encoded element
+legend_handles = [
+    Line2D(
+        [],
+        [],
+        marker="o",
+        linestyle="",
+        markersize=np.sqrt(6 if status == "Not significant" else point_sizes[status]) + 2,
+        markerfacecolor=status_palette[status],
+        markeredgecolor="none" if status == "Not significant" else ELEVATED_BG,
+        markeredgewidth=0.3,
+        alpha=BG_ALPHA if status == "Not significant" else FG_ALPHA,
+        label=status,
+    )
+    for status in STATUS_ORDER
+]
+legend_handles += [
+    Line2D([], [], color=LOESS_COLOR, linewidth=2.0, alpha=0.9, label="LOESS trend"),
+    Patch(facecolor=LOESS_COLOR, alpha=0.12, label="95% CI"),
+]
+ax.legend(handles=legend_handles, title=STATUS, loc="lower right", fontsize=8, title_fontsize=8, framealpha=0.92)
+
 # Style
 sns.despine(ax=ax)
-ax.set_xlabel("Mean Expression (A)", fontsize=10, color=INK)
-ax.set_ylabel("Log₂ Fold Change (M)", fontsize=10, color=INK)
+ax.set_xlabel(MEAN_EXPR, fontsize=10, color=INK)
+ax.set_ylabel(LOG_FC, fontsize=10, color=INK)
 ax.set_title(
     "ma-differential-expression · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=10, color=INK
 )
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
-
-sns.move_legend(ax, "upper right", fontsize=8, framealpha=0.92, title="Gene Status", title_fontsize=8)
 
 fig.subplots_adjust(left=0.10, right=0.97, top=0.91, bottom=0.13)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
