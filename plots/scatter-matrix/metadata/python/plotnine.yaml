@@ -2,66 +2,54 @@ library: plotnine
 language: python
 specification_id: scatter-matrix
 created: '2025-12-26T16:16:35Z'
-updated: '2026-05-09T14:54:27Z'
-generated_by: claude-haiku
-workflow_run: 25603815733
+updated: '2026-12-04T09:33:46Z'
+generated_by: claude-sonnet
+workflow_run: 47306428818
 issue: 2035
-python_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 67
+quality_score: 83
 review:
   strengths:
-  - facet_grid('var_y ~ var_x', scales='free') gives each column one x range and each
-    row one y range
-  - Native geom_density per species on the diagonal, layered with data=
-  - 'Imprint palette with #009E73 first and theme-correct chrome in both renders'
+  - facet_grid('var_y ~ var_x', scales='free') gives every column one x range and
+    every row one y range, so points trace across the grid and the triangles mirror
+  - Diagonal KDEs are rescaled into each variable's own range, so the density cells
+    fill their panels without stretching the shared row axes
+  - Small translucent points (size 0.9, alpha 0.65, stroke 0) keep each cloud's shape
+    visible across 150 points per cell
+  - mizani breaks_extended(n=4) keeps tick labels sparse enough that neighbouring
+    cells never collide
+  - 'Imprint palette in data order with #009E73 first, and theme tokens threaded through
+    every chrome element in both renders'
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4200x4200 instead of 2400x2400, rows are separated
-    by gaps about as tall as the cells and the legend floats isolated at the far right
-    → 2400x2400 with the legend next to the grid (-1800 px each side). Likely cause:
-    figure_size=(14, 14) and save(dpi=300, width=14, height=14).'
-  - 'VQ-02 (both): the Sepal Width column''s x tick labels run together into ''2.02.53.03.54.04.5''
-    → 2-3 ticks per cell. Likely cause: default breaks at axis_text size 16 in narrow
-    cells.'
-  - 'VQ-03, SC-02 (both): 150 points per cell drawn at size 3.5, alpha 0.7 merge into
-    opaque blobs (C4), and the diagonal densities are slivers at the bottom of their
-    cells → points about size 1 at alpha 0.5-0.6 and densities scaled to the cell.
-    Likely cause: geom_point(size=3.5, alpha=0.7) and geom_density on the row''s shared
-    y scale.'
-  - 'SC-03 (both): the diagonal densities share the row''s variable axis, stretching
-    rows 1-2 down to 0 so the scatter clouds occupy only the upper half of their cells
-    and density is read on a cm axis → draw the diagonal curves rescaled into the
-    variable''s own range. Likely cause: geom_density on facet_grid with the row''s
-    y scale.'
-  - 'SC-02 (both): variable names appear on the top and right strips instead of along
-    the left and bottom edges as the Notes ask (C3) → strips at left and bottom. Likely
-    cause: facet_grid without switch=''both''.'
-  - 'SC-04 (both): the title ''scatter-matrix · plotnine · anyplot.ai'' lacks the
-    language segment → ''scatter-matrix · python · plotnine · anyplot.ai''. Likely
-    cause: labs(title=...) string.'
-  - 'CQ-04 (code): lines 65-80 build the long frame row by row in a triple Python
-    loop over every observation, and the comment on line 36 says ''Okabe-Ito'' above
-    Imprint values → one comprehension of pd.DataFrame blocks passed to pd.concat,
-    and a correct comment. Likely cause: scalar iloc loop.'
+  - 'SC-02 (both): the variable names sit on the top and right facet strips instead
+    of along the left and bottom edges as the Notes ask (C3) → strips on the left
+    and bottom, outside the tick labels. Likely cause: facet_grid(''var_y ~ var_x'',
+    scales=''free'') without switch=''both'' and strip_placement=''outside''.'
+  - 'CQ-04 (code): lines 78-80 write out a Gaussian KDE with Scott''s bandwidth by
+    hand → scipy.stats.gaussian_kde(values)(grid) computes the same curve. Likely
+    cause: density_curve helper.'
+  - 'Suggestion: drop the legend''s INK_SOFT box frame (color=''none''), as the plotnine
+    prompt''s chrome mapping shows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the canvas is 4200x4200.
-      Chrome: bold title 'scatter-matrix · plotnine · anyplot.ai'; variable names on top column strips and right row strips; large INK_SOFT tick labels; panel borders and faint grid; boxed 'Species' legend isolated at the far right. Text dark and readable, but the Sepal Width column's x tick labels run together ('2.02.53.03.54.04.5').
-      Data: 4x4 grid of tall narrow cells separated by row gaps about as tall as the cells; large points (size 3.5, alpha 0.7) in setosa #009E73, versicolor #C475FD, virginica #4467A3 merge into blobs; diagonal densities drawn on the row's cm axis, so they are slivers at the bottom of their cells and rows 1-2 stretch down to 0.
-      Legibility verdict: PASS (tick overlap noted under VQ-02)
+      Background: warm off-white #FAF8F1, 2400x2400 square.
+      Chrome: bold dark title 'scatter-matrix · python · plotnine · anyplot.ai' centred at the top; boxed horizontal 'Species' legend below it; bold variable names on the top column strips and on rotated right row strips; INK_SOFT tick labels on the left and bottom edges only (2-4 per cell); thin panel borders and a very faint grid. All text dark and readable; no tick collisions.
+      Data: 4x4 grid; off-diagonal cells show small translucent points in setosa #009E73, versicolor #C475FD, virginica #4467A3; diagonal cells show filled per-species density ribbons with outlines, scaled to the variable's range so they fill each cell. Rows share y and columns share x.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, strips and ticks in light ink; legend box on #242420 with light text; no dark-on-dark text.
-      Data: same green / lilac / blue as the light render.
-      Legibility verdict: PASS (same tick overlap as light)
+      Chrome: title and strips in light ink, ticks in light grey, legend box on #242420 with light text; no dark-on-dark text.
+      Data: identical green / lilac / blue as the light render; virginica blue points are lower in contrast but clearly visible; density ribbons read well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,61 +57,66 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly; text readable in both themes
+        comment: Explicit sizes (title 12, ticks 8, strips 7-8, legend 9 pt); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Sepal Width column's x tick labels run together (defect line)
+        passed: true
+        comment: No text collisions; breaks_extended(n=4) keeps neighbouring cells'
+          tick labels apart
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Large points merge into blobs; diagonal densities squashed to slivers
-          (defect line)
+        passed: true
+        comment: Small (0.9) translucent (0.65) points show each cloud's shape; density
+          ribbons and outlines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hues differ in lightness; CVD-safe
+        comment: Green / lilac / blue differ in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4200x4200 instead of 2400x2400; gaps as tall as the cells;
-          legend isolated (defect line)
+        passed: true
+        comment: 2400x2400 square; grid fills the canvas with tight panel spacing
+          and the legend at the top
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Variable names with units
+        comment: Variable names with units in cm
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, Imprint order, theme-correct chrome'
+        comment: '#009E73 first, Imprint order, theme-correct backgrounds and chrome
+          in both renders'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: 'Clear hierarchy: bold title, bold variable strips, a horizontal
+          legend at the top centred over the grid'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Baseline grid and borders, nothing beyond
+        comment: Panel spacing tightened to 0.02 and tick density chosen for small
+          cells with breaks_extended(n=4)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,7 +124,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 11
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,24 +135,24 @@ review:
         comment: Scatter matrix with density diagonal
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'C3 missed: variable names on top and right strips; C4: large opaque
-          points hide the cloud shapes (defect lines)'
+        comment: 'C3 missed: variable names on top and right strips instead of left
+          and bottom edges (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Diagonal densities share the row's cm axis, stretching rows to 0
-          (defect line)
+        passed: true
+        comment: Rows share y and columns share x; diagonal densities rescaled into
+          the variable's own range
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line); legend correct
+        passed: true
+        comment: Title in the mandated format; one Species legend for the whole grid
     data_quality:
       score: 15
       max: 15
@@ -169,20 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Separated and overlapping groups, differing distributions
+        comment: Separated and overlapping groups, different diagonal shapes, correlated
+          and uncorrelated pairs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Iris flower measurements: real, neutral'
+        comment: 'Iris-like flower measurements: real, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked axes: sepal length 4-8 cm, petal length 1-7 cm, petal width
-          0-2.7 cm match iris'
+        comment: 'Checked axes: sepal length 4-8 cm, sepal width 2-4 cm, petal length
+          1-7 cm, petal width 0-2.8 cm match iris'
     code_quality:
       score: 9
       max: 10
@@ -192,13 +186,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes
+        comment: Top to bottom; one short density helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,8 +204,8 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Row-by-row triple loop builds the long frame; palette comment contradicts
-          the values (defect line)
+        comment: Gaussian KDE written out by hand where scipy.stats.gaussian_kde computes
+          it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,7 +213,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -227,32 +221,29 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: facet_grid with free scales and native geom_density per species
+        comment: facet_grid with free scales, layered data= geoms; KDE precomputed
+          rather than a stat
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Generic faceting
+        comment: mizani breaks_extended for sparse per-panel ticks
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  last_kept:
-    pr: 17451
-    code: criterion_below
-    note: '#17451 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-01 7 < 8: Readable in both themes; tick labels 7 pt and edge
-      variable names 7 pt below the style-guide sizes (defect line); LM-01 2 < 3:
-      facet_grid with free scales and layered geoms with data=, but the edge names
-      are matplotlib fig.text at typed fractions instead of switched strips (defect
-      line). Do not score lower than the live version on them.'
+  rendered_at: '2026-12-04T09:29:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
+  - layer-composition
   patterns:
   - data-generation
-  - wide-to-long
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - kde
+  - normalization
   styling:
   - alpha-blending
+  - grid-styling
