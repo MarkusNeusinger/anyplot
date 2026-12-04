@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-basic: Basic Ternary Plot
-Library: matplotlib 3.11.1 | Python 3.13.14
-Quality: 82/100 | Updated: 2026-08-04
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
@@ -13,7 +13,7 @@ if sys.path and (sys.path[0] == "" or sys.path[0].endswith("/python")):
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Polygon
+import pandas as pd
 
 
 # Theme tokens
@@ -21,134 +21,76 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"
 
-# Data - Soil composition samples (sand, silt, clay summing to 100%)
+# Imprint palette: position 1 (brand green) colors the single series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+GRID_STEP = 20  # grid lines and edge scale numbers every 20 % of the total
+SQRT3_2 = np.sqrt(3) / 2  # height of the unit equilateral triangle
+
+
+def to_xy(a, b, c):
+    """Ternary parts (a at the top vertex, b bottom-left, c bottom-right) to Cartesian."""
+    total = a + b + c
+    return 0.5 * (2 * c + a) / total, SQRT3_2 * a / total
+
+
+# Columns: set these to your table's column names
+SAND = "Sand (%)"  # role: component_a
+SILT = "Silt (%)"  # role: component_b
+CLAY = "Clay (%)"  # role: component_c
+
+# Data: replace this block with your own table, for example df = pd.read_csv("soil.csv")
+# Soil composition samples (sand, silt, clay summing to 100 %)
 np.random.seed(42)
-n_points = 60
+raw = np.random.dirichlet([1, 1, 1], 60) * 100
+df = pd.DataFrame({SAND: raw[:, 0], SILT: raw[:, 1], CLAY: raw[:, 2]})
 
-# Generate compositions with better edge/corner coverage using Dirichlet
-# Lower alpha values concentrate points at edges; higher values favor center
-# Use alpha=1 for more uniform distribution across the simplex
-raw = np.random.dirichlet([1, 1, 1], n_points) * 100
-sand = raw[:, 0]
-silt = raw[:, 1]
-clay = raw[:, 2]
+# Plot: reads only df and the constants above
+x_points, y_points = to_xy(df[SAND], df[SILT], df[CLAY])
+levels = np.arange(GRID_STEP, 100, GRID_STEP)
+ticks = np.arange(0, 101, GRID_STEP)
 
-# Convert ternary coordinates to Cartesian (equilateral triangle)
-# Triangle: Sand at top (0.5, sqrt(3)/2), Silt at bottom-left (0, 0), Clay at bottom-right (1, 0)
-sqrt3_2 = np.sqrt(3) / 2
-total = sand + silt + clay
-x_points = 0.5 * (2 * clay + sand) / total
-y_points = sqrt3_2 * sand / total
-
-
-def to_xy(a_sand, b_silt, c_clay):
-    t = a_sand + b_silt + c_clay
-    return 0.5 * (2 * c_clay + a_sand) / t, sqrt3_2 * a_sand / t
-
-
-# USDA-style "Loam" classification zone (sand 23-52%, silt 28-50%, clay 7-27%)
-loam_vertices = [(23, 50, 27), (45, 28, 27), (52, 28, 20), (52, 41, 7), (43, 50, 7)]
-loam_xy = [to_xy(*v) for v in loam_vertices]
-loam_cx = sum(p[0] for p in loam_xy) / len(loam_xy)
-loam_cy = sum(p[1] for p in loam_xy) / len(loam_xy)
-
-# Create figure (square format for triangle) — 6x6in @ dpi=400 -> exactly 2400x2400px
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
+fig.subplots_adjust(left=0.01, right=0.99, bottom=0.01, top=0.93)
 ax.set_facecolor(PAGE_BG)
 
-# Draw triangle outline
-triangle_x = [0.5, 0, 1, 0.5]
-triangle_y = [sqrt3_2, 0, 0, sqrt3_2]
-ax.plot(triangle_x, triangle_y, color=INK_SOFT, linewidth=1.5)
+# Triangle outline
+ax.plot(*to_xy(*np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 0]]).T), color=INK_SOFT, linewidth=1.5)
 
-# Draw grid lines at 20% intervals
-grid_levels = [0.2, 0.4, 0.6, 0.8]
-for level in grid_levels:
-    # Lines parallel to bottom edge (constant sand)
-    a_val = level
-    x1 = 0.5 * (2 * (1 - a_val) + a_val)
-    y1 = sqrt3_2 * a_val
-    x2 = 0.5 * (2 * 0 + a_val)
-    y2 = sqrt3_2 * a_val
-    ax.plot([x1, x2], [y1, y2], color=INK, alpha=0.15, linewidth=0.8, linestyle="--")
+# Grid: each set runs parallel to the side opposite its component's vertex
+for level in levels / 100:
+    for start, end in (
+        ((level, 1 - level, 0), (level, 0, 1 - level)),  # constant sand
+        ((1 - level, level, 0), (0, level, 1 - level)),  # constant silt
+        ((1 - level, 0, level), (0, 1 - level, level)),  # constant clay
+    ):
+        (x1, y1), (x2, y2) = to_xy(*start), to_xy(*end)
+        ax.plot([x1, x2], [y1, y2], color=INK, alpha=0.15, linewidth=0.8, linestyle="--")
 
-    # Lines parallel to right edge (constant silt)
-    b_val = level
-    x1 = 0.5 * (2 * (1 - b_val) + 0)
-    y1 = sqrt3_2 * 0
-    x2 = 0.5 * (2 * 0 + (1 - b_val))
-    y2 = sqrt3_2 * (1 - b_val)
-    ax.plot([x1, x2], [y1, y2], color=INK, alpha=0.15, linewidth=0.8, linestyle="--")
+# Edge scale numbers: each scale increases toward its component's vertex
+for frac in ticks / 100:
+    x, y = to_xy(frac, 1 - frac, 0)  # sand up the left edge
+    ax.text(x - 0.04, y, f"{frac * 100:.0f}", fontsize=11, ha="right", va="center", color=INK_SOFT)
+    x, y = to_xy(0, frac, 1 - frac)  # silt leftward along the base
+    ax.text(x, y - 0.035, f"{frac * 100:.0f}", fontsize=11, ha="center", va="top", color=INK_SOFT)
+    x, y = to_xy(1 - frac, 0, frac)  # clay down the right edge
+    ax.text(x + 0.04, y, f"{frac * 100:.0f}", fontsize=11, ha="left", va="center", color=INK_SOFT)
 
-    # Lines parallel to left edge (constant clay)
-    c_val = level
-    x1 = 0.5 * (2 * c_val + 0)
-    y1 = sqrt3_2 * 0
-    x2 = 0.5 * (2 * c_val + (1 - c_val))
-    y2 = sqrt3_2 * (1 - c_val)
-    ax.plot([x1, x2], [y1, y2], color=INK, alpha=0.15, linewidth=0.8, linestyle="--")
+# Data points
+ax.scatter(x_points, y_points, s=130, color=IMPRINT_PALETTE[0], alpha=0.75, edgecolors=PAGE_BG, linewidth=0.8, zorder=5)
 
-# Add tick labels at 20% intervals along each edge
-tick_fontsize = 10
-for level in [0, 20, 40, 60, 80, 100]:
-    frac = level / 100
+# Vertex labels name the component that is 100 % there
+ax.text(0.5, SQRT3_2 + 0.05, SAND, fontsize=18, ha="center", va="bottom", fontweight="bold", color=INK)
+ax.text(0, -0.12, SILT, fontsize=18, ha="center", va="top", fontweight="bold", color=INK)
+ax.text(1, -0.12, CLAY, fontsize=18, ha="center", va="top", fontweight="bold", color=INK)
 
-    # Sand axis (A) - along left edge from bottom to top
-    x_tick = 0.5 * (2 * 0 + frac)
-    y_tick = sqrt3_2 * frac
-    ax.text(x_tick - 0.06, y_tick, f"{level}", fontsize=tick_fontsize, ha="right", va="center", color=INK_SOFT)
+ax.set_title("ternary-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=6)
 
-    # Silt axis (B) - along bottom edge from right to left
-    x_tick = 0.5 * (2 * (1 - frac) + 0)
-    y_tick = 0
-    ax.text(x_tick, y_tick - 0.05, f"{level}", fontsize=tick_fontsize, ha="center", va="top", color=INK_SOFT)
-
-    # Clay axis (C) - along right edge from top to bottom
-    x_tick = 0.5 * (2 * frac + (1 - frac))
-    y_tick = sqrt3_2 * (1 - frac)
-    ax.text(x_tick + 0.06, y_tick, f"{level}", fontsize=tick_fontsize, ha="left", va="center", color=INK_SOFT)
-
-# Highlight the "Loam" soil-classification zone with a filled Polygon patch
-loam_patch = Polygon(
-    loam_xy, closed=True, facecolor="#BD8233", alpha=0.18, edgecolor="#BD8233", linewidth=1.0, linestyle=":", zorder=2
-)
-ax.add_patch(loam_patch)
-ax.text(
-    loam_cx,
-    loam_cy,
-    "Loam",
-    fontsize=11,
-    ha="center",
-    va="center",
-    fontstyle="italic",
-    color=INK_SOFT,
-    alpha=0.9,
-    zorder=3,
-)
-
-# Plot data points
-ax.scatter(x_points, y_points, s=130, color=BRAND, alpha=0.75, edgecolors=PAGE_BG, linewidth=0.8, zorder=5)
-
-# Add vertex labels with component names
-label_fontsize = 16
-ax.text(
-    0.5, sqrt3_2 + 0.12, "Sand (%)", fontsize=label_fontsize, ha="center", va="bottom", fontweight="bold", color=INK
-)
-ax.text(-0.1, -0.1, "Silt (%)", fontsize=label_fontsize, ha="right", va="top", fontweight="bold", color=INK)
-ax.text(1.1, -0.1, "Clay (%)", fontsize=label_fontsize, ha="left", va="top", fontweight="bold", color=INK)
-
-# Title
-ax.set_title("ternary-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=14)
-
-# Clean up axes
 ax.set_aspect("equal")
 ax.axis("off")
+ax.set_xlim(-0.14, 1.14)
+ax.set_ylim(-0.2, 1.0)
 
-# Adjust limits to prevent clipping
-ax.set_xlim(-0.28, 1.28)
-ax.set_ylim(-0.22, 1.15)
-
-plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
