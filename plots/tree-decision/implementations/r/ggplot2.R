@@ -95,7 +95,7 @@ p <- ggplot() +
   geom_segment(
     data = e_live,
     aes(x = x0, y = y0, xend = x1, yend = y1),
-    color = INK_SOFT, linewidth = 0.75
+    color = INK_SOFT, linewidth = 1.0
   ) +
   # Edges: pruned (dashed, muted)
   geom_segment(
@@ -119,33 +119,33 @@ p <- ggplot() +
   geom_point(
     data = n_chc,
     aes(x = x, y = y),
-    shape = 21, size = 9.5, fill = COL_CHC, color = INK_SOFT, stroke = 0.5
+    shape = 21, size = 14.5, fill = COL_CHC, color = INK_SOFT, stroke = 0.5
   ) +
   # Decision nodes (squares)
   geom_point(
     data = n_dec,
     aes(x = x, y = y),
-    shape = 22, size = 9.5, fill = COL_DEC, color = INK_SOFT, stroke = 0.5
+    shape = 22, size = 14.5, fill = COL_DEC, color = INK_SOFT, stroke = 0.5
   ) +
   # EMV values inside decision/chance nodes
   geom_text(
     data = n_emv,
     aes(x = x, y = y, label = emv_lbl),
-    color = "white", size = 2.4, fontface = "bold"
+    color = "white", size = 2.7, fontface = "bold"
   ) +
   # Branch labels: active
   geom_label(
     data = e_live,
     aes(x = lx, y = ly + dy, label = label),
-    color = INK_SOFT, fill = ELEVATED_BG, size = 2.3, lineheight = 0.85,
-    label.padding = unit(0.13, "lines"), label.size = 0
+    color = INK_SOFT, fill = ELEVATED_BG, size = 2.9, lineheight = 0.85,
+    label.padding = unit(0.13, "lines"), linewidth = 0
   ) +
   # Branch labels: pruned
   geom_label(
     data = e_dead,
     aes(x = lx, y = ly + dy, label = label),
-    color = INK_MUTED, fill = ELEVATED_BG, size = 2.3, lineheight = 0.85,
-    label.padding = unit(0.13, "lines"), label.size = 0
+    color = INK_MUTED, fill = ELEVATED_BG, size = 2.9, lineheight = 0.85,
+    label.padding = unit(0.13, "lines"), linewidth = 0
   ) +
   # Double-strike pruned mark
   geom_text(
@@ -157,31 +157,31 @@ p <- ggplot() +
   geom_text(
     data = n_paylv,
     aes(x = x + hw + 0.09, y = y, label = paste0("$", payoff, "K")),
-    color = INK, size = 3.0, fontface = "bold", hjust = 0
+    color = INK, size = 3.4, fontface = "bold", hjust = 0
   ) +
   # Payoff labels: pruned terminals
   geom_text(
     data = n_paydt,
     aes(x = x + hw + 0.09, y = y, label = paste0("$", payoff, "K")),
-    color = INK_MUTED, size = 2.8, hjust = 0, alpha = 0.6
+    color = INK_MUTED, size = 3.2, hjust = 0, alpha = 0.6
   ) +
   # Legend: Decision node
   annotate("point", x = 1.0, y = -0.90, shape = 22, size = 5,
            fill = COL_DEC, color = INK_SOFT) +
   annotate("text", x = 1.18, y = -0.90, label = "Decision",
-           hjust = 0, size = 2.4, color = INK_SOFT) +
+           hjust = 0, size = 3.0, color = INK_SOFT) +
   # Legend: Chance node
   annotate("point", x = 2.75, y = -0.90, shape = 21, size = 5,
            fill = COL_CHC, color = INK_SOFT) +
   annotate("text", x = 2.93, y = -0.90, label = "Chance",
-           hjust = 0, size = 2.4, color = INK_SOFT) +
+           hjust = 0, size = 3.0, color = INK_SOFT) +
   # Legend: Terminal node (small right-pointing triangle)
   annotate("polygon",
            x = c(4.35 - 0.07, 4.35 - 0.07, 4.35 + 0.07),
            y = c(-0.90 - 0.06, -0.90 + 0.06, -0.90),
            fill = COL_TERM, color = INK_SOFT) +
   annotate("text", x = 4.50, y = -0.90, label = "Terminal",
-           hjust = 0, size = 2.4, color = INK_SOFT) +
+           hjust = 0, size = 3.0, color = INK_SOFT) +
   coord_cartesian(xlim = c(0.35, 8.15), ylim = c(-1.15, 1.95), expand = FALSE) +
   labs(title = "tree-decision · r · ggplot2 · anyplot.ai") +
   theme_void() +
