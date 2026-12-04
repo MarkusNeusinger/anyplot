@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 83/100 | Updated: 2026-08-05
@@ -36,47 +36,42 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint position 1 — scatter points
 ACCENT = "#C475FD"  # Imprint position 2 — regression line + CI band
 
-# Data - Study hours vs exam score relationship
+# Columns: set these to your table's column names
+STUDY_HOURS = "Study Hours"  # role: x
+EXAM_SCORE = "Exam Score (%)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
 n_points = 80
-study_hours = np.random.uniform(1, 10, n_points)
-exam_score = 45 + 5 * study_hours + np.random.normal(0, 6, n_points)
-exam_score = np.clip(exam_score, 0, 100)
+hours = np.random.uniform(1, 10, n_points)
+score = np.clip(45 + 5 * hours + np.random.normal(0, 6, n_points), 0, 100)
+df = pd.DataFrame({STUDY_HOURS: hours, EXAM_SCORE: score})
 
-df = pd.DataFrame({"study_hours": study_hours, "exam_score": exam_score})
-
-# Calculate regression statistics for annotation
-slope, intercept, r_value, p_value, std_err = stats.linregress(study_hours, exam_score)
-r_squared = r_value**2
-
-equation_text = f"y = {slope:.2f}x + {intercept:.2f}"
-r_squared_text = f"R² = {r_squared:.3f}"
-annotation_text = f"{equation_text}\n{r_squared_text}"
-
-# Title — mandated format, length within the 67-char baseline so fontsize stays at default
+# Plot: reads only df and the constants above
+fit = stats.linregress(df[STUDY_HOURS], df[EXAM_SCORE])
+sign = "+" if fit.intercept >= 0 else "-"
+annotation_text = f"y = {fit.slope:.2f}x {sign} {abs(fit.intercept):.2f}\nR² = {fit.rvalue**2:.3f}"
 title = "scatter-regression-linear · python · plotnine · anyplot.ai"
-title_fontsize = round(12 * (67 / len(title) if len(title) > 67 else 1.0))
 
-# Plot
 plot = (
-    ggplot(df, aes(x="study_hours", y="exam_score"))
+    ggplot(df, aes(x=STUDY_HOURS, y=EXAM_SCORE))
     + geom_point(size=3.0, stroke=0.6, alpha=0.70, fill=BRAND, color="white")
     + geom_smooth(method="lm", se=True, color=ACCENT, fill=ACCENT, alpha=0.25, size=1.2)
     + annotate(
         "label",
-        x=2,
-        y=94,
+        x=df[STUDY_HOURS].min(),
+        y=df[EXAM_SCORE].max(),
         label=annotation_text,
         ha="left",
         va="top",
-        size=5,
+        size=8,
         fontweight="bold",
         color=INK,
         fill=ELEVATED_BG,
         boxcolor=INK_SOFT,
         label_padding=0.4,
     )
-    + labs(title=title, x="Study Hours", y="Exam Score (%)")
+    + labs(title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -87,7 +82,7 @@ plot = (
         axis_line=element_line(color=INK_SOFT, size=0.5),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
-        plot_title=element_text(size=title_fontsize, color=INK, weight="bold"),
+        plot_title=element_text(size=12, color=INK, weight="bold"),
         text=element_text(size=7, color=INK),
     )
 )
