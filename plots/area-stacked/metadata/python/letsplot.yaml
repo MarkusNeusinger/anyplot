@@ -15,30 +15,30 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stac
 quality_score: 86
 review:
   strengths:
-  - Correct stacked area chart via geom_area(position='stack') with an ordered Categorical
-    putting the largest channel at the bottom and a zero baseline
-  - 'Imprint palette in canonical order from #009E73, identical across themes; page-colored
-    strokes keep neighbouring layers distinct'
-  - Theme tokens threaded through all chrome — readable in both themes; evenly spaced
-    x ticks
-  - layer_tooltips() gives a channel-titled hover with formatted visits in the HTML
+  - Correct stacked area via geom_area(position='stack') with an ordered Categorical
+    putting Organic Search at the bottom on a zero baseline
+  - 'Imprint positions 1-4 from #009E73, identical across themes; page-colored strokes
+    separate neighbouring layers in both themes'
+  - 'Theme tokens threaded through all chrome - every text element readable on #FAF8F1
+    and #1A1A17'
+  - layer_tooltips() gives a channel-titled hover with the visit count in the HTML
     output
   weaknesses:
   - 'Suggestion: the campaign-launch label is small beside the 10 pt tick labels and
-    the dashed line renders gray rather than the intended amber; raising the label
-    size and checking the line color would give the marker more presence.'
-  - 'Suggestion: a second lets-plot-specific touch (e.g. interactive legend toggling)
-    would strengthen LM-02.'
+    the dashed line renders gray; drawing it in the amber anchor would give the marker
+    more presence.'
+  - 'Suggestion: an interactive legend (lets-plot''s legend toggling) would show more
+    of the library in the HTML output.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1.
-      Chrome: Bold dark title with the mandated text; dark axis titles 'Website Visits (Thousands)' and 'Month'; soft-gray ticks 0-200 and four evenly placed month ticks Jan 2023 / Jul 2023 / Jan 2024 / Aug 2024; subtle y-only grid; legend 'Acquisition Channel' on the right. All text readable.
-      Data: Four stacked bands, Organic Search #009E73 at the bottom, then Direct #C475FD, Social Media #4467A3, Referral #BD8233, alpha 0.85 with page-colored separators. A gray dashed vline at Feb 2024 with a small 'Paid social campaign launch' label. Zero baseline; axis reaches past the ~196k peak.
+      Chrome: Bold dark title 'area-stacked · python · letsplot · anyplot.ai'; dark axis titles 'Website Visits (Thousands)' and 'Month'; soft-gray ticks 0-200 and Jan 2023 / Jul 2023 / Jan 2024 / Aug 2024; subtle y-only grid; legend 'Acquisition Channel' right. All text readable.
+      Data: Four stacked layers from a zero baseline - Organic Search #009E73 bottom, Direct #C475FD, Social Media #4467A3, Referral #BD8233 - alpha 0.85 with page-colored separators. Gray dashed vline at Feb 2024 with a small dark label 'Paid social campaign launch'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Title, axis titles, ticks, legend and annotation in light tokens; no dark-on-dark.
+      Chrome: Title, axis titles, ticks, legend and callout in light tokens; no dark-on-dark.
       Data: Categorical colors identical to the light render; separators in the dark page color; light-gray dashed vline.
       Legibility verdict: PASS
   criteria_checklist:
@@ -51,35 +51,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16pt, axis titles 12pt, ticks/legend 10pt; all text legible
+        comment: Title 16 pt, axis titles 12 pt, ticks/legend 10 pt; all text readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; four evenly readable x ticks
+        comment: No text collisions; callout sits clear of the stack top
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Four bands clearly visible including the thin Referral layer; page-colored
-          strokes separate the layers in both themes; legend swatches match fills
+        comment: All four layers visible incl. thin Referral band; page-colored separators;
+          legend swatches match fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue/ochre bands are CVD-distinguishable; no red-green
-          sole signal
+        comment: Green/lavender/blue/ochre are CVD-distinguishable; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins holding title, ticks and legend; nothing
-          cut off
+        comment: 3200x1800, drawing fills the canvas with title, axes and legend;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -91,8 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 in canonical order starting with #009E73,
-          identical across themes; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint positions 1-4 from #009E73, identical across themes; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -102,22 +102,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: explicit type hierarchy, bold title, theme
-          tokens; nothing decided beyond it'
+        comment: Style-guide baseline type hierarchy and tokens; nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored strokes between layers give crisp band separation beyond
-          the grid/spine baseline; y-only grid
+        comment: Page-colored strokes between layers give crisp band edges beyond
+          the grid/spine baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Campaign-launch marker gives a focal point at the Social Media inflection,
-          chosen by the implementation (not in the Notes)
+        comment: Data built around a visible Social Media surge after Feb 2024, marked
+          as the chart's focal point
     spec_compliance:
       score: 15
       max: 15
@@ -127,22 +127,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: geom_area with position='stack' — correct stacked area chart
+        comment: geom_area(position='stack') - correct stacked area chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Notes: distinct colors, largest series (Organic Search) at bottom,
-          legend, semi-transparent fills (alpha 0.85), zero baseline — all present;
-          C1-C4 shown'
+        comment: Distinct colors, largest at bottom, legend, alpha 0.85, zero baseline;
+          C1-C4 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layers stack without gaps from zero; y-axis 0-200 reaches past the
-          highest total (~196k); marks at their data values
+        comment: Layers stack from zero without gaps; y-axis 0-200+ reaches past the
+          ~196k peak; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,21 +158,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows stacking, composition shift over time, varying total, thin
-          and thick layers
+        comment: Stacking, composition shift, varying total, thick and thin layers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral website-acquisition-channel scenario with real
-          channel names
+        comment: Neutral, plausible website acquisition-channel scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Totals 175-196k visits/month, sensible for a mid-size site; no Check
+        comment: Totals ~175-196k visits/month, sensible for a mid-size site; no Check
           values in the Notes
     code_quality:
       score: 10
@@ -184,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,27 +215,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic grammar: geom_area(position=''stack''), scale_fill_manual,
-          ordered Categorical for stacking order, scale_y_continuous(format='',d''),
-          ggsize'
+        comment: 'Grammar idioms: ordered Categorical driving stack order, geom_area(position=''stack''),
+          scale_y_continuous(format='',d''), scale_x_continuous breaks/labels'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: layer_tooltips() with .title()/.line() for a channel-titled hover
-          in the HTML output — a lets-plot-specific feature
+        comment: layer_tooltips().title().line() channel-titled hover in the HTML
+          output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 16983
-    code: regression
-    note: '#16983 was kept because the review found it worse than the live version
-      here: x-axis ticks now include Jul 2024 next to Aug 2024; the two labels collide
-      and ''Aug 2024'' is staggered onto a second row, where the predecessor had four
-      cleanly spaced ticks (x-axis right end, both re. Keep these as the live version
-      has them.'
+    pr: 17856
+    code: no_defect_improvement
+    note: '#17856 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
