@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-04
@@ -71,21 +71,27 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 bar_width = 0.6
-for idx in range(n_steps):
-    if is_total[idx]:
-        color = COLOR_TOTAL
-    else:
-        color = COLOR_UP if values[idx] > 0 else COLOR_DOWN
-    ax.bar(
-        idx,
-        abs(ends[idx] - starts[idx]),
-        bar_width,
-        bottom=min(starts[idx], ends[idx]),
-        color=color,
-        edgecolor=PAGE_BG,
-        linewidth=1.2,
-    )
+heights = np.abs(ends - starts)
+bases = np.minimum(starts, ends)
+bar_colors = [COLOR_TOTAL if t else (COLOR_UP if v > 0 else COLOR_DOWN) for t, v in zip(is_total, values, strict=True)]
 
+# seaborn draws one bar per step from zero; each is then lifted to its base so the changes float
+sns.barplot(
+    x=df[STEP],
+    y=heights,
+    hue=df[STEP],
+    palette=bar_colors,
+    width=bar_width,
+    saturation=1,
+    edgecolor=PAGE_BG,
+    linewidth=1.2,
+    legend=False,
+    ax=ax,
+)
+for bar, base in zip(ax.patches, bases, strict=True):
+    bar.set_y(base)
+
+for idx in range(n_steps):
     # Connecting line to the next bar, emphasizing the cumulative flow
     if idx < n_steps - 1:
         sns.lineplot(
@@ -135,6 +141,7 @@ for idx in range(n_steps):
 # Style
 ax.set_xticks(range(n_steps))
 ax.set_xticklabels(df[STEP], fontsize=8, rotation=20, ha="right")
+ax.set_xlabel("")
 ax.set_ylabel(AMOUNT, fontsize=10, color=INK)
 title = "Quarterly Financial Breakdown · waterfall-basic · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=10, fontweight="medium", color=INK, pad=14)
