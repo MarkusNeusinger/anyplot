@@ -2,55 +2,55 @@ library: altair
 language: python
 specification_id: spiral-timeseries
 created: '2026-05-07T15:50:22Z'
-updated: '2026-05-07T16:04:55Z'
+updated: '2026-12-04T20:41:32Z'
 generated_by: claude-sonnet
-workflow_run: 25505819153
+workflow_run: 47419897844
 issue: 5243
-python_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/altair/plot-dark.html
-quality_score: 76
+quality_score: 86
 review:
   strengths:
-  - Archimedean spiral with one revolution per year, continuous across year boundaries
-    and leap-year aware
-  - Color bar with round ticks 0/10/20/30 lets a value be read off any color
-  - Theme tokens threaded through all layers; no dark-on-dark text
-  - Tooltips with year, day and temperature in the HTML output
+  - Archimedean spiral with one revolution per year, leap-year aware (phase = (day_of_year
+    - 1) / n_days), continuous across year boundaries with the earliest data at the
+    center
+  - The temperature color uses the Imprint sequential marks ramp per theme as a piecewise
+    alt.Scale with interpolate='rgb', and the color bar with round ticks 0/10/20/30
+    lets a value be read off any color
+  - Jan 1 at the bottom so the bold year labels stack in one column on the Jan spoke,
+    each sitting between the start of its revolution and the next ring
+  - Month spokes at 0.25 opacity under the spiral, labeled around the rim, and a color
+    bar placed in its own column beside the square plot area
+  - Layered Altair composition (grid, spiral, month and year text) sharing scale objects,
+    with a detail channel for the spokes and tooltips for year, date and temperature
+    in the HTML output
   weaknesses:
-  - 'VQ-07 (both): the temperature color uses viridis, a colormap outside the style
-    guide → imprint_seq with the theme''s marks stops. Likely cause: alt.Scale(scheme=''viridis'').'
-  - 'VQ-05 (both): the render saves at 3972x3762, not a canonical canvas, and the
-    color bar sits flush against the right edge → 2400x2400 square with the legend
-    inside the padding. Likely cause: width/height=1200 at scale_factor=3 without
-    autosize fit and padding.'
-  - 'SC-04 (both): title ''Daily Temperatures 2019–2023 · spiral-timeseries · altair
-    · anyplot.ai'' lacks the language segment → ''… · spiral-timeseries · python ·
-    altair · anyplot.ai''. Likely cause: the title string.'
-  - 'DQ-02 (both): the ''Daily Temperatures'' peak in mid-January (~26 °C) and fall
-    near −2 °C in July, a cycle no real city has → shift the cosine peak to mid-July
-    or name a plausible southern-hemisphere station with matching values. Likely cause:
-    cos(2π(doy − 15)/n_days).'
-  - 'Suggestion: run the months clockwise from the top, the convention readers expect
-    for a yearly cycle.'
+  - 'VQ-05 (both): the chart is rendered smaller than the 2400x2400 canvas and centered
+    by the pad block, leaving empty bands of about 9 % of the height above the title
+    and below the Jan label → let the chart fill the square canvas. Likely cause:
+    VIEW_W/VIEW_H 640x540 without autosize=alt.AutoSizeParams(type=''fit'', contains=''padding'')
+    and width/height 600, so the PIL block pads instead of the chart fitting.'
+  - 'Suggestion: drop the unused IMPRINT_PALETTE constant; only the SEQ_MARKS ramp
+    is used.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 3972x3762 (not a canonical size).
-      Chrome: bold title 'Daily Temperatures 2019–2023 · spiral-timeseries · altair · anyplot.ai' (no language segment); month labels with Jan at the bottom running counter-clockwise; bold year labels stacked below the center on the Jan spoke; viridis color bar 'Temp (°C)' with ticks 0–30 pressed against the right canvas edge. All readable.
-      Data: five-revolution Archimedean spiral of daily circles colored by viridis (purple cold, yellow warm); faint radial month spokes.
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: bold title 'Daily Temperatures 2019–2023 · spiral-timeseries · python · altair · anyplot.ai' centered at the top; month labels Jan (bottom) through Dec counter-clockwise around the rim in INK_SOFT; bold year labels 2019–2023 stacked on the Jan spoke between the rings; color bar 'Temperature (°C)' with ticks 0/10/20/30 on an elevated card to the right. All text dark and readable.
+      Data: five-revolution Archimedean spiral of daily circles colored by the Imprint marks ramp (#009E73 cold → #024582 → #351E45 warm); winters at the bottom green, summers at the top dark blue/purple, lined up along the radii; light gray month spokes under the spiral.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, month, year and legend text; legend card #242420. No dark-on-dark text.
-      Data: same viridis colors as light (no per-theme stops); dark purple cold days sit low-contrast on the dark page but remain visible.
+      Chrome: title, month and year labels and the color bar text are light (#F0EFE8 / #B8B7B0) and readable; legend card #242420. No dark-on-dark text.
+      Data: same spiral with the dark-theme marks stops (#6F7E20 olive cold → #009E73 → #CDD9FF pale blue warm); summers at the top bright, winters green/olive; spokes subtle gray.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -58,68 +58,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, month, year and legend text readable in both themes
+        comment: Title 16, month labels 16, year labels 14 bold, legend 15/14; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions; year labels sit between rings
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Daily circles form a clear band
+        comment: Daily circles at size 34 form a continuous band; legend gradient
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Viridis is CVD-safe
+        comment: Single-hue-family sequential ramp with lightness change; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: Saved at 3972x3762, not a canonical canvas; legend jammed against
-          the right edge (defect line)
+        comment: Empty bands above the title and below the Jan label because the chart
+          is padded instead of fitted (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Months on the rim, legend 'Temp (°C)'
+        comment: Months on the rim, legend title 'Temperature (°C)' with units
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Continuous color uses viridis instead of imprint_seq (defect line)
+        passed: true
+        comment: imprint_seq marks stops per theme, interpolate rgb; backgrounds correct
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: 'Clear hierarchy: bold ink year labels over soft month labels, legend
+          in its own column on an elevated card'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Spokes at 0.25 opacity under the spiral, a hub left open at the center,
+          year labels placed between rings
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy beyond the Notes
+        comment: Jan at the bottom turns the Jan spoke into a reading column of years;
+          summers line up at the top
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,21 +138,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All Notes features present
+        comment: One revolution per year, color + color bar, labeled month spokes,
+          cycle starts labeled, outward expansion (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct mapping; color bar ticks 0/10/20/30
+        comment: Marks at their computed spiral positions; color bar ticks 0/10/20/30
+          readable
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the 'python' language segment (defect line)
+        passed: true
+        comment: Title has the descriptive prefix and the python language segment;
+          legend title readable
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -155,20 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 cycles, seasonal alignment
+        comment: 5 cycles, seasonal alignment, slight warming trend, daily noise
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Temperatures peak in January and reach about −2 °C in July without
-          southern-hemisphere context (defect line)
+        passed: true
+        comment: Northern-hemisphere city, warmest mid-July, about −7 to 32 °C
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About −8 to 32 °C, 1826 points
+        comment: 1826 daily points within 100–3000; temperatures plausible for a continental
+          climate
     code_quality:
       score: 10
       max: 10
@@ -178,68 +186,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat top-to-bottom script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate
+        comment: Vectorized pandas/numpy data and coordinates
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png + .html
+        comment: plot-{THEME}.png + .html, Altair 6 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Layered charts with shorthand encodings and Detail channel; standard
+        comment: alt.layer with shared Scale objects, detail channel for spokes, escaped
+          fields with explicit types
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltips (year, day, temperature) in the HTML and alt.layer composition
+        comment: Tooltips with year, formatted date and temperature in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 16984
-    code: regression
-    note: '#16984 was kept because the review found it worse than the live version
-      here: Color bar lost its round ticks (0/10/20/30); only the ends −10 and 32
-      are labelled, so mid-ramp values cannot be read off (color bar, both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-04T20:37:53Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - layer-composition
+  - colorbar
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - custom-colormap
   - minimal-chrome
+  - custom-colormap
   - alpha-blending
