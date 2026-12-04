@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:03:39Z'
-updated: '2026-11-30T22:11:28Z'
+updated: '2026-12-04T10:14:39Z'
 generated_by: claude-sonnet
-workflow_run: 46523370766
+workflow_run: 47313144179
 issue: 4670
 language_version: 3.14.10
 library_version: 6.3.0
@@ -24,14 +24,14 @@ review:
   - Fit autosize fills the 3200x1800 canvas exactly, with tickless axes and a faint
     ink grid
   weaknesses:
-  - 'Suggestion: a 5-week tick and grid step (alt.Axis(values=...) or tickCount) would
-    thin the 26 vertical grid lines.'
+  - 'Suggestion: a 4- or 5-week tick and grid step (alt.Axis(values=...) or tickCount)
+    would thin the 26 vertical grid lines.'
   - 'Suggestion: the 9 pt italic median label could sit a little further from the
     plot''s top edge.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: left-anchored title 'swimmer-clinical-timeline · python · altair · anyplot.ai' in dark ink; PT-001..PT-025 y labels and 0-50 x ticks (step 2) in INK_SOFT; bold x title 'Time on Study (Weeks)'; dashed median rule labelled 'Median: 26 wk'; two elevated legend cards (Treatment Arm, Clinical Event) at right. All readable.
+      Chrome: left-anchored title 'swimmer-clinical-timeline · python · altair · anyplot.ai' in dark ink; PT-001..PT-025 y labels and 0-50 x ticks (step 2) in INK_SOFT; bold x title 'Time on Study (Weeks)'; dashed median rule labelled 'Median: 26 wk'; two elevated legend cards (Treatment Arm, Clinical Event) at the right. All readable.
       Data: Arm A bars #009E73, Arm B #C475FD, sorted with the longest at the bottom; ochre triangles (partial response), cyan crosses (complete response), red diamonds (progressive disease), gray right arrows (ongoing) at bar ends, all with page-colored outlines.
       Legibility verdict: PASS
 
@@ -50,36 +50,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis title 12, ticks and legend 10, median annotation 9
-          italic; all readable in both themes
+        comment: Title 16, axis title 12, ticks and legend 10, median label 9 italic;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; PT-001's partial and complete response markers
-          sit close together, which the spec permits
+          sit close together, which the spec permits (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 12 px bars and size-180 markers with page-colored outlines read clearly
-          over both arm fills; legend glyphs match the marks
+          over both arm fills; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Events double-encoded by shape and color; green/purple arms separate
+        comment: Events double-encoded by shape and color; green and purple arms separate
           under CVD
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Fit autosize fills the 3200x1800 canvas; title, plot, legends use
-          the frame
+        comment: Fit autosize fills the 3200x1800 canvas; title, plot and legend cards
+          use the frame without clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -91,8 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73, Arm B #C475FD; events in Imprint ochre/cyan/red,
-          Ongoing in theme-adaptive neutral; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Arm A #009E73, Arm B #C475FD; events in Imprint ochre, cyan and
+          red, Ongoing in the theme-adaptive neutral; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -102,23 +102,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: page-colored marker outlines that cut events out
-          of the bars, rounded bar ends, elevated-fill legend cards with a separate
-          arm and event card'
+        comment: 'Beyond baseline: page-colored marker outlines cut events out of
+          the bars, rounded bar ends, separate elevated legend cards for arms and
+          events'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Tickless axes, cornerRadiusEnd=3, grid at 0.15 opacity in ink; a
-          small step past the spine/grid rules
+        comment: Tickless axes, cornerRadiusEnd=3, ink grid at 0.15 opacity; a small
+          step past the spine and grid rules
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Dashed median reference with italic label gives the eye a cohort
-          benchmark against the sorted bars
+        comment: Dashed median rule with italic label gives a cohort benchmark against
+          the sorted bars
     spec_compliance:
       score: 15
       max: 15
@@ -134,15 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: sorted bars (longest at bottom), distinct symbols
-          per event, ongoing arrows at bar end, arm color coding, legend for symbols,
-          ongoing mark and arms'
+        comment: 'C1-C5 met: bars sorted with the longest at the bottom, distinct
+          symbol per event, ongoing arrows at bar ends, arm colors, one legend for
+          arms and one for events incl. Ongoing'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from 0 to duration, events at their times, no displacement
+        comment: Bars from 0 to duration, events at their times, no displacement;
+          0-50 week axis with readable 2-week ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,21 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four event types, ongoing and completed patients, patients with
-          zero to three events, two arms
+        comment: All four event types, ongoing and completed patients, zero to three
+          events per patient, two arms
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial, combo vs mono arm; neutral
+        comment: Simulated Phase II oncology trial, combination vs monotherapy arm;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 25 patients, 4-48 weeks; PD near end of treatment, responses early;
-          no Check values in the Notes
+        comment: 25 patients, 5-47 weeks; responses early, progression near end of
+          treatment; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -183,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions or classes
+        comment: Imports -> Data -> Plot -> Save, no functions or classes; column
+          constants carry spec roles
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,13 +204,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; the PIL canvas block is the library prompt's
+          mandated save guard
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, current API
+        comment: plot-{THEME}.png and .html, current Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -217,19 +221,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layer composition with +, separate fill and color channels to keep
-          two legends, shape+color merged into one legend by shared field
+        comment: Layer composition with +, separate fill and color channels keep two
+          legends, shape and color on one field merge into one event legend
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: 'selection_point(bind=''legend'') with alt.condition opacity: click
-          an arm in the legend to fade the other in the HTML'
+          an arm in the legend to fade the other in the HTML view'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T22:08:04Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T10:11:28Z'
 impl_tags:
   dependencies:
   - pillow
@@ -244,4 +248,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
+  - grid-styling

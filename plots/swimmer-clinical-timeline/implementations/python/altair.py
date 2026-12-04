@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -48,8 +48,8 @@ ONGOING = "Ongoing"  # event type marking a patient still on treatment at data c
 PATIENT = "Patient"  # role: patient_id
 DURATION = "Time on Study (Weeks)"  # role: duration
 ARM = "Treatment Arm"  # role: group
-EVENT = "Clinical Event"  # role: events
-EVENT_TIME = "Event Week"  # role: extra
+EVENT = "Clinical Event"  # role: event_type
+EVENT_TIME = "Event Week"  # role: event_time
 
 # Data: replace this block with your own table, one row per patient event
 # (a patient without events has one row with empty event columns).
