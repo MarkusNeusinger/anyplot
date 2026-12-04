@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: ternary-basic
 created: '2025-12-24T09:50:06Z'
-updated: '2026-12-04T21:08:07Z'
+updated: '2026-12-04T21:14:07Z'
 generated_by: claude-sonnet
-workflow_run: 47424484187
+workflow_run: 47425765686
 issue: 1001
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Correct ternary geometry: equilateral triangle, every point placed through one
@@ -21,23 +21,20 @@ review:
   - Edge scale numbers in the grid's 20 % steps increase toward their component's
     vertex on each edge (Sand up the left, Silt leftward along the base, Clay down
     the right)
-  - Triangle and vertex labels fill the square 2400 x 2400 canvas with balanced margins
+  - Vertex labels at 13 pt bold sit in proportion to the 12 pt title and 11 pt scale
+    numbers, and the triangle fills the square canvas with balanced margins
   - Page-colored marker outlines with alpha 0.75 keep clustered points separable in
     both themes
   - 'Theme tokens threaded through every element: title, vertex labels, scale numbers,
     outline and grid flip correctly; brand green identical in both renders'
   weaknesses:
-  - 'VQ-05 (both): the vertex labels Sand (%), Silt (%), Clay (%) are drawn at 18
-    pt bold, larger than the 12 pt title and nearly twice the 10 pt axis-title reference,
-    so three short labels dominate the chart → about 12-13 pt bold (-5 to -6 pt).
-    Likely cause: fontsize=18 in the three vertex ax.text calls.'
   - 'Suggestion: short tick marks on each edge, angled along the grid direction, would
     make it clearer which grid line each scale number belongs to.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "ternary-basic · python · matplotlib · anyplot.ai" at 12 pt in dark ink at the top; bold dark vertex labels Sand (%) above the apex, Silt (%) at the bottom-left and Clay (%) at the bottom-right corner; triangle outline in soft ink; dashed light-grey 20 % grid inside the triangle; soft-ink scale numbers 0-100 along all three edges. All text readable, nothing clipped.
-      Data: 60 brand-green #009E73 points (alpha 0.75, page-colored outline) spread over the whole simplex, a few overlapping pairs. The triangle spans about 77 % of the canvas width.
+      Chrome: title "ternary-basic · python · matplotlib · anyplot.ai" at 12 pt in dark ink at the top; bold dark vertex labels at 13 pt: Sand (%) above the apex, Silt (%) below the bottom-left and Clay (%) below the bottom-right corner; triangle outline in soft ink; dashed light-grey 20 % grid inside the triangle; soft-ink scale numbers 0-100 along all three edges. All text readable, nothing clipped.
+      Data: 60 brand-green #009E73 points (alpha 0.75, page-colored outline) spread over the whole simplex, a few overlapping pairs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -47,7 +44,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,7 +52,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12 pt, vertex labels 18 pt bold, scale numbers
+        comment: Explicit sizes (title 12 pt, vertex labels 13 pt bold, scale numbers
           11 pt); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
@@ -80,11 +77,11 @@ review:
           no color-only distinction needed
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Triangle and labels now fill the square canvas (triangle about 77
-          % of the width), but the 18 pt bold vertex labels dominate (defect line)
+        passed: true
+        comment: Triangle and labels fill the square 2400 x 2400 canvas with balanced
+          margins; vertex labels in proportion to the title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,14 +106,14 @@ review:
         max: 8
         passed: false
         comment: 'Deliberate type hierarchy beyond the baseline: bold ink vertex names
-          over soft-ink 11 pt scale numbers and a medium-weight title'
+          over soft-ink scale numbers and a medium-weight title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Page-colored marker outlines keep touching points separable; scale
-          numbers offset clear of the edges in both themes
+          numbers offset clear of each edge, with paired 100/0 labels at each vertex
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -177,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Percentages in 0-100 that sum to 100 per sample; no Check values
-          in the Notes
+        comment: Percentages in 0-100 that sum to 100 per sample (Dirichlet x 100);
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -214,7 +211,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400; current API
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
+          API
     library_mastery:
       score: 4
       max: 10
@@ -235,11 +233,11 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-04T21:04:22Z'
+  rendered_at: '2026-12-04T21:11:16Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
+  - annotations
   patterns:
   - data-generation
   - explicit-figure
