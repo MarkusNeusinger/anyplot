@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ternary-basic: Basic Ternary Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -82,9 +82,9 @@ for frac in ticks / 100:
 ax.scatter(x_points, y_points, s=130, color=IMPRINT_PALETTE[0], alpha=0.75, edgecolors=PAGE_BG, linewidth=0.8, zorder=5)
 
 # Vertex labels name the component that is 100 % there
-ax.text(0.5, SQRT3_2 + 0.05, SAND, fontsize=18, ha="center", va="bottom", fontweight="bold", color=INK)
-ax.text(0, -0.12, SILT, fontsize=18, ha="center", va="top", fontweight="bold", color=INK)
-ax.text(1, -0.12, CLAY, fontsize=18, ha="center", va="top", fontweight="bold", color=INK)
+ax.text(0.5, SQRT3_2 + 0.05, SAND, fontsize=13, ha="center", va="bottom", fontweight="bold", color=INK)
+ax.text(0, -0.12, SILT, fontsize=13, ha="center", va="top", fontweight="bold", color=INK)
+ax.text(1, -0.12, CLAY, fontsize=13, ha="center", va="top", fontweight="bold", color=INK)
 
 ax.set_title("ternary-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=6)
 
