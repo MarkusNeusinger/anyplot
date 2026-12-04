@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -36,8 +36,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: nodes
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
 WEIGHT = "Trade volume (billion USD)"  # role: weight
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
@@ -148,7 +148,8 @@ plot = (
         legend_title=element_text(size=8, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_margin=8,
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_position="right",
         plot_margin=0.05,
     )
