@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 radar-innovation-timeline: Innovation Radar with Time-Horizon Rings
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-12-04
+Quality: 81/100 | Updated: 2026-12-04
 """
 
 import math
