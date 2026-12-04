@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -32,6 +32,7 @@ IMPRINT_PALETTE = (
 
 # Constants
 THRESHOLDS = (90, 95)  # common variance thresholds the spec asks for, in percent
+SHIFT = (9, 9, 0)  # no-break spaces in front of the first individual-variance labels
 ELBOW_SLOPE_SHARE = 0.35  # the elbow is where the slope falls below this share of the first slope
 
 # Columns: set these to your table's column names
@@ -181,7 +182,8 @@ individual_values = [
     {
         "value": None if np.isnan(v) else round(v, 1),
         "label": f"PC{i + 1}: {v:.1f}%",
-        "formatter": lambda x: f"{x:.1f}%" if x > 3 else "",
+        # leading no-break spaces shift the centred label right, off the steep falling line (first components only)
+        "formatter": lambda x, pad=SHIFT[i] if i < len(SHIFT) else 0: "\u00a0" * pad + f"{x:.1f}%" if x > 3 else "",
     }
     for i, v in enumerate(individual_variance)
 ]
