@@ -33,14 +33,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'Sensor Calibration Forecast · band-basic · python · plotnine · anyplot.ai' in dark ink, grey subtitle, axis titles 'Time (days)' and 'Temperature (°C)', ticks 0-30 and 15/20/25 °C, y-only subtle grid. Small italic zone labels 'Calibration Phase' and 'Extrapolation' below the band.
-      Data: one #009E73 band at alpha 0.35 with a near-black central line; a dashed grey vertical line at day 15 spans the panel.
-      Legibility verdict: PASS (zone labels small but readable)
+      Chrome: title 'Sensor Calibration Forecast · band-basic · python · plotnine · anyplot.ai' in dark ink, grey subtitle about the 95% interval, axis titles 'Time (days)' and 'Temperature (°C)', x ticks 0-30 by 5, y ticks 15°C, 20°C, 25°C, subtle y-only grid, left and bottom axis lines. All readable.
+      Data: one #009E73 band at alpha 0.35, wide at day 0, narrowing, widening after day 20; near-black central line on top. A dashed grey vertical separator at day 15 and small italic zone labels 'Calibration Phase' / 'Extrapolation' below the band.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, ticks, subtitle and zone labels in light ink tokens; no dark-on-dark text.
-      Data: same #009E73 band, light central line, light dashed separator at day 15.
+      Chrome: title, subtitle, axis titles and ticks in light ink tokens; grid subtle; no dark-on-dark text.
+      Data: same #009E73 band (reads deep green at alpha 0.35 on the dark page) with a light central line, light dashed separator and zone labels; data color identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,7 +51,7 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: false
+        passed: true
         comment: Zone labels 'Calibration Phase' / 'Extrapolation' at annotate size
           3.5 read small beside the 8 pt ticks (defect line)
       - id: VQ-02
@@ -59,26 +59,26 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the central line sits cleanly inside the band
+        comment: No text collisions; central line sits cleanly inside the band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Band at alpha 0.35 and 1.0 central line clearly visible in both themes
+        comment: Band at alpha 0.35 and the 1.0 central line clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green band plus ink line contrasts by luminance; no red-green signal
+        comment: Green band plus ink line contrast by luminance; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; the y range extended below the band for the
-          zone labels
+        comment: Plot fills the 3200x1800 canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,7 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Band #009E73, backgrounds #FAF8F1 / #1A1A17, chrome theme-adaptive'
+        comment: 'Band #009E73, backgrounds #FAF8F1 / #1A1A17, chrome theme-adaptive
+          in both renders'
     design_excellence:
       score: 9
       max: 20
@@ -113,7 +114,7 @@ review:
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Separator and zone labels are excluded additions and earn no credit;
           subtitle as the Notes suggest
     spec_compliance:
@@ -124,7 +125,7 @@ review:
         name: Plot Type
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Band plus central line correct, but a dashed separator at day 15
           and two zone callouts are unasked layers on a -basic spec (defect line)
       - id: SC-02
@@ -133,13 +134,13 @@ review:
         max: 4
         passed: true
         comment: Semi-transparent fill, contrasting central line on top, linear segments
-          through every value (C1-C5 met)
+          through every value (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Mapping correct; y ticks 15/20/25 °C at round values
+        comment: Mapping correct; y ticks 15/20/25 °C at round values cover the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,8 +157,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Band width varies (narrowing, then widening), asymmetric extremes,
-          central line; all aspects shown
+        comment: Band width varies (narrowing then widening), central line inside;
+          all aspects shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -169,8 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 14-25 °C sensor range, 60 points over 30 days, CI 1.96 x sigma; no
-          Check values in the spec
+        comment: 14-25 °C sensor range, 60 points over 30 days, CI = 1.96 x sigma;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -180,7 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear structure; sys.path guard for the plotnine.py filename
+        comment: Linear Imports -> Data -> Plot -> Save; sys.path guard for the plotnine.py
+          filename
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,7 +206,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with current plotnine API
+        comment: Saves plot-{THEME}.png with the current plotnine API
     library_mastery:
       score: 5
       max: 10
@@ -214,24 +216,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar layering, scale label callable, annotate layers
+        comment: Grammar layering, scale label callable, theme element tree; annotate
+          layers are excluded additions and earn nothing
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: geom_ribbon is the standard grammar; nothing distinctively plotnine
           beyond it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-46a4077b7e
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
   last_kept:
-    pr: 14975
+    pr: 17862
     code: regression
-    note: '#14975 was kept because the review found it worse than the live version
-      here: Y tick labels now mislabel the 17.5 and 22.5 breaks as ''18°C'' and ''22°C''
-      (the predecessor''s 15/20/25 °C ticks were correct) (y axis, both renders).
-      Keep these as the live version has them.'
+    note: '#17862 was kept because the review found it worse than the live version
+      here: The y axis lost its 25 °C tick and gridline; the upper third of the band
+      (20-24.8 °C) has no labelled value to read against (y axis and grid above 20
+      °C, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
