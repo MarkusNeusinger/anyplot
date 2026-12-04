@@ -38,6 +38,9 @@ df = pd.DataFrame({TIME: x, SIGNAL: center, LOWER: center - 1.96 * uncertainty, 
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 time_f, signal_f, lower_f, upper_f = (c.translate(ESCAPE) for c in (TIME, SIGNAL, LOWER, UPPER))
 
+# The y-axis title also names the band, so the PNG explains what the fill shows
+Y_TITLE = f"{SIGNAL} · band: 95% CI"
+
 # Nearest-point selection for the interactive HTML export
 nearest = alt.selection_point(nearest=True, on="pointerover", fields=[time_f], empty=False)
 
@@ -47,7 +50,7 @@ band = (
     .mark_area(opacity=0.3, color=IMPRINT_BLUE, interpolate="monotone")
     .encode(
         x=alt.X(time_f, type="quantitative", title=TIME),
-        y=alt.Y(lower_f, type="quantitative", title=SIGNAL),
+        y=alt.Y(lower_f, type="quantitative", title=Y_TITLE),
         y2=alt.Y2(upper_f),
     )
 )
@@ -56,7 +59,7 @@ band = (
 line = (
     alt.Chart(df)
     .mark_line(strokeWidth=2.5, color=BRAND, interpolate="monotone")
-    .encode(x=alt.X(time_f, type="quantitative"), y=alt.Y(signal_f, type="quantitative"))
+    .encode(x=alt.X(time_f, type="quantitative"), y=alt.Y(signal_f, type="quantitative", title=Y_TITLE))
 )
 
 # Hover point with tooltip: visible in the HTML only
