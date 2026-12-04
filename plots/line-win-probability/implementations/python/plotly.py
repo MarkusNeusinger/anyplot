@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-win-probability: Win Probability Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Quality: 89/100 | Updated: 2026-12-04
 """
 
 import os
@@ -97,7 +97,7 @@ fig.add_trace(
         x=plays,
         y=win_pct,
         mode="lines",
-        line={"width": 2.5, "color": INK, "shape": "spline", "smoothing": 0.8},
+        line={"width": 2.5, "color": INK, "shape": "linear"},
         name=WIN_PROB,
         hovertemplate="Play %{x}<br>Win Prob: %{y:.1f}%<extra></extra>",
     )
