@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -29,11 +29,11 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SEPAL_LENGTH = "Sepal Length (cm)"  # role: variables
-SEPAL_WIDTH = "Sepal Width (cm)"  # role: extra
-PETAL_LENGTH = "Petal Length (cm)"  # role: extra
-PETAL_WIDTH = "Petal Width (cm)"  # role: extra
-SPECIES = "Species"  # role: extra
+SEPAL_LENGTH = "Sepal Length (cm)"  # role: variable_
+SEPAL_WIDTH = "Sepal Width (cm)"  # role: variable_
+PETAL_LENGTH = "Petal Length (cm)"  # role: variable_
+PETAL_WIDTH = "Petal Width (cm)"  # role: variable_
+SPECIES = "Species"  # role: group
 
 # Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
 np.random.seed(42)
@@ -47,7 +47,8 @@ df = pd.DataFrame(
     {
         SPECIES: np.repeat(["Setosa", "Versicolor", "Virginica"], 50),
         **{
-            name: np.concatenate([np.random.normal(m, s, 50) for m, s in zip(*cols, strict=True)])
+            # Measurements are lengths, so none falls below 0.1 cm
+            name: np.maximum(np.concatenate([np.random.normal(m, s, 50) for m, s in zip(*cols, strict=True)]), 0.1)
             for name, cols in stats.items()
         },
     }
