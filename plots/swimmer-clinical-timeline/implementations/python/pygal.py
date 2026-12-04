@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -37,23 +37,20 @@ WIDTH, HEIGHT = 3200, 1800
 PATIENT_ID = "Patient ID"  # role: patient_id
 DURATION = "Time on treatment (weeks)"  # role: duration
 ARM = "Treatment arm"  # role: group
-ONGOING = "Ongoing at data cutoff"  # role: extra
-PARTIAL = "Partial response"  # role: events
-COMPLETE = "Complete response"
-PROGRESSION = "Progressive disease"
-ADVERSE = "Adverse event"
-EVENTS = [PARTIAL, COMPLETE, PROGRESSION, ADVERSE]
+EVENT_TIME = "Event time (weeks)"  # role: event_time
+EVENT_TYPE = "Event type"  # role: event_type
 
-# Event marker colors: Imprint positions 3-6, visually distinct from both arm colors
-EVENT_STYLES = [
-    {"color": IMPRINT_PALETTE[2], "label": "Partial Response", "symbol": "▲"},
-    {"color": IMPRINT_PALETTE[3], "label": "Complete Response", "symbol": "★"},
-    {"color": IMPRINT_PALETTE[4], "label": "Progressive Disease", "symbol": "◆"},
-    {"color": IMPRINT_PALETTE[5], "label": "Adverse Event", "symbol": "■"},
-]
+PARTIAL, COMPLETE, PROGRESSION, ADVERSE = (
+    "partial_response",
+    "complete_response",
+    "progressive_disease",
+    "adverse_event",
+)
+EVENT_ORDER = [PARTIAL, COMPLETE, PROGRESSION, ADVERSE]
+ONGOING = "ongoing"
 
-# Data: replace this block with your own table, one row per patient, for example df = pd.read_csv("trial.csv")
-# (a blank event cell means that event did not happen)
+# Data: replace this block with your own table, one row per clinical event of a patient (one row for a patient
+# without events), for example df = pd.read_csv("trial.csv")
 np.random.seed(42)
 n_a, n_b = 13, 12
 durations_a = np.random.exponential(scale=28, size=n_a) + 6
@@ -63,40 +60,55 @@ durations = np.clip(np.concatenate([durations_a, durations_b]), 4, CUTOFF_WEEKS)
 
 event_times = []
 for dur in durations:
-    pat = dict.fromkeys(EVENTS, np.nan)
+    pat = dict.fromkeys(EVENT_ORDER, np.nan)
     if np.random.random() < 0.75:
         pr_time = np.random.uniform(4, min(12, dur - 1))
-        pat[EVENTS[0]] = round(pr_time, 1)
+        pat[PARTIAL] = round(pr_time, 1)
         if np.random.random() < 0.35 and dur > pr_time + 6:
             cr_time = pr_time + np.random.uniform(6, min(16, dur - pr_time - 1))
-            pat[EVENTS[1]] = round(cr_time, 1)
+            pat[COMPLETE] = round(cr_time, 1)
     if np.random.random() < 0.4:
-        pat[EVENTS[2]] = round(np.random.uniform(min(max(8, dur * 0.5), dur - 1), dur), 1)
+        pat[PROGRESSION] = round(np.random.uniform(min(max(8, dur * 0.5), dur - 1), dur), 1)
     if np.random.random() < 0.3:
-        pat[EVENTS[3]] = round(np.random.uniform(2, min(dur - 1, 20)), 1)
+        pat[ADVERSE] = round(np.random.uniform(2, min(dur - 1, 20)), 1)
     event_times.append(pat)
 
 # A bar that reaches the cutoff is censored there, so it is marked ongoing
 ongoing = [
-    bool((np.isnan(pat[EVENTS[2]]) and dur > 30 and np.random.random() < 0.6) or dur >= CUTOFF_WEEKS)
+    bool((np.isnan(pat[PROGRESSION]) and dur > 30 and np.random.random() < 0.6) or dur >= CUTOFF_WEEKS)
     for pat, dur in zip(event_times, durations, strict=True)
 ]
 
-df = pd.DataFrame(event_times)
-df.insert(0, PATIENT_ID, [f"PT-{i:03d}" for i in range(1, n_a + n_b + 1)])
-df.insert(1, ARM, ["Arm A (Combo)"] * n_a + ["Arm B (Mono)"] * n_b)
-df.insert(2, DURATION, durations)
-df.insert(3, ONGOING, ongoing)
+rows = []
+for i, (pat, dur, is_ongoing) in enumerate(zip(event_times, durations, ongoing, strict=True)):
+    base = {PATIENT_ID: f"PT-{i + 1:03d}", ARM: "Arm A (Combo)" if i < n_a else "Arm B (Mono)", DURATION: dur}
+    events = {etype: etime for etype, etime in pat.items() if not np.isnan(etime)}
+    if is_ongoing:
+        events[ONGOING] = dur
+    rows += [{**base, EVENT_TYPE: etype, EVENT_TIME: etime} for etype, etime in events.items()]
+    if not events:
+        rows.append({**base, EVENT_TYPE: np.nan, EVENT_TIME: np.nan})
+df = pd.DataFrame(rows)
 
 # Plot: reads only df and the constants above
-# The event columns follow the four identifying columns, in the order of EVENT_STYLES
-EVENT_CONFIG = dict(zip(df.columns[4:], EVENT_STYLES, strict=False))
 arm_colors = dict(zip(df[ARM].unique(), IMPRINT_PALETTE, strict=False))
 
 # Sort by duration, longest at top; pygal HorizontalBar draws bottom-to-top, so the order is reversed
-table = df.iloc[np.argsort(-df[DURATION].to_numpy())].iloc[::-1].reset_index(drop=True)
+patients = df.drop_duplicates(PATIENT_ID)
+table = patients.iloc[np.argsort(-patients[DURATION].to_numpy())].iloc[::-1].reset_index(drop=True)
 num_patients = len(table)
 max_duration = float(np.ceil(table[DURATION].max() / 10) * 10)
+events_by_patient = dict(iter(df.dropna(subset=[EVENT_TYPE]).groupby(PATIENT_ID)))
+
+# Event marker colors: Imprint positions 3-6, visually distinct from both arm colors; other event types follow in order
+KNOWN_LABELS = {PARTIAL: "Partial Response", COMPLETE: "Complete Response", PROGRESSION: "Progressive Disease"}
+KNOWN_LABELS[ADVERSE] = "Adverse Event"
+SYMBOLS = ["▲", "★", "◆", "■"]
+event_types = EVENT_ORDER + [t for t in df[EVENT_TYPE].dropna().unique() if t not in EVENT_ORDER + [ONGOING]]
+EVENT_CONFIG = {
+    etype: {"color": IMPRINT_PALETTE[2 + i % 6], "label": KNOWN_LABELS.get(etype, str(etype)), "symbol": SYMBOLS[i % 4]}
+    for i, etype in enumerate(event_types)
+}
 
 title = "swimmer-clinical-timeline · python · pygal · anyplot.ai"
 
@@ -198,7 +210,10 @@ if len(bar_rects) == num_patients:
         cy = bar["y"] + bar["height"] / 2
         dur = row[DURATION]
 
-        if row[ONGOING]:
+        patient_events = events_by_patient.get(row[PATIENT_ID])
+        if patient_events is None:
+            continue
+        if (patient_events[EVENT_TYPE] == ONGOING).any():
             ax = bx + bw
             marker_svgs.append(
                 f'<polygon points="{ax:.1f},{cy - ms:.1f} '
@@ -206,10 +221,10 @@ if len(bar_rects) == num_patients:
                 f'fill="{arm_colors[row[ARM]]}" opacity="0.9"/>'
             )
 
-        for etype, cfg in EVENT_CONFIG.items():
-            etime = row[etype]
-            if np.isnan(etime):
+        for etype, etime in zip(patient_events[EVENT_TYPE], patient_events[EVENT_TIME], strict=True):
+            if etype == ONGOING:
                 continue
+            cfg = EVENT_CONFIG[etype]
             col = cfg["color"]
             ex = bx + (etime / dur) * bw
 
