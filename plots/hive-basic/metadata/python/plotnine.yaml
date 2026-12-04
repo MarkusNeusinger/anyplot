@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: hive-basic
 created: '2025-12-24T22:18:58Z'
-updated: '2026-12-03T12:26:48Z'
+updated: '2026-12-04T06:49:49Z'
 generated_by: claude-sonnet
-workflow_run: 47104513510
+workflow_run: 47283590932
 issue: 1879
 language_version: 3.14.10
 library_version: 0.15.9
@@ -15,44 +15,42 @@ preview_html_dark: null
 quality_score: 81
 review:
   strengths:
-  - Three straight radial axes from a common center, each labeled in bold in its own
-    Imprint color
-  - Node radius computed from the edge list, so the caption's 'number of connections'
-    matches the drawn network
-  - Nodes placed on their group axis by degree with a caption naming the property,
-    so the same data always draws the same way
-  - Edges drawn as vectorized quadratic Bezier curves pulled toward the center, translucent
-    and thinner than the nodes, so the core-utility and interface bands stay traceable
-  - Theme tokens threaded through title, caption, labels and background; both renders
-    read cleanly
+  - 'Three straight radial axes from a common center, each labeled in bold in its
+    own Imprint color (CORE #009E73, UTILITY #C475FD, INTERFACE #4467A3)'
+  - Node radius computed from the edge list (degree), with a caption naming the property,
+    so the same network always draws the same way
+  - Edges drawn as quadratic Bezier curves pulled toward the center, thinner and translucent
+    (alpha 0.5) so the core-utility and utility-interface bands stay traceable
+  - 'Y-limits fitted to the drawn shape (-0.75 to 1.3): the hive fills and centres
+    in the square canvas'
+  - Theme tokens threaded through title, caption, node labels and background; both
+    renders read cleanly
+  - Layered grammar with per-layer data=, scale_color_manual(limits=...) and coord_fixed(ratio=1)
+    keeps the radial geometry undistorted
   weaknesses:
-  - 'VQ-02 (both): the ''grpc'' and ''validator'' node labels are printed on top of
-    the blue interface-utility edge curves, which run through their letters → keep
-    labels clear of the edge bands. Likely cause: the outward label step 0.13 drops
-    these labels into the edge corridor below the axes.'
-  - 'VQ-05 (both): symmetric xlim/ylim(-1.45, 1.45) centre the hive''s origin, not
-    its drawing, so a band of about 30 % of the canvas height stays empty between
-    the UTILITY/INTERFACE labels and the caption while the hive sits high → fit the
-    y-limits to the drawn shape (about -0.75 to 1.3) so the hive can grow and centre.
-    Likely cause: ylim(-1.45, 1.45).'
-  - 'Suggestion: several node labels now sit far from their markers (''cli'' and ''router''
-    float below the interface axis, ''parser'' about 200 px from its node), so matching
-    label to node takes effort; a smaller outward step would keep each label beside
-    its node.'
-  - 'Suggestion: within-group edges (kernel-runtime, cache-logger, db-auth) run along
-    their axis and vanish behind it; a lower alpha on the axis line would let them
-    show.'
+  - 'VQ-02 (both): the ''grpc'' label sits on the lowest blue utility-interface edge
+    arc, which crosses its letters, and ''queue'' sits on the green utility-core edge
+    bundle; ''http'' and ''websocket'' touch each other → keep node labels clear of
+    the edge corridors and of each other (lower edge alpha near labels is not the
+    fix; choose label sides/offsets per axis so they fall outside the edge bands).
+    Likely cause: the alternating perpendicular offset (label_offset 0.075 + 0.11
+    step) puts labels on the inner side of the axes, where the edge curves run.'
+  - 'Suggestion: several node labels sit far from their markers (''cli'' and ''router''
+    float below the interface axis, ''parser'' well left of its node), so matching
+    label to node takes effort.'
+  - 'Suggestion: the right-aligned caption reaches close to the right edge while the
+    title is centred; centring the caption would balance the bottom.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, theme_void, no axis chrome.
-      Chrome: bold near-black title 'hive-basic · python · plotnine · anyplot.ai'; bold colored axis labels CORE (top), UTILITY (lower left), INTERFACE (lower right); grey caption 'Distance from the center = module degree (number of connections)' at the bottom; dark node labels at 7 pt beside the axes. All readable.
-      Data: three axes in #009E73, #C475FD, #4467A3; 21 nodes sized and placed by computed degree (auth and logger outermost, queue at the inner radius); equal-degree nodes coincide (interface shows 3 markers); 30 translucent Bezier edges colored by source group. 'grpc' and 'validator' labels sit on blue edge arcs; 'cli' and 'router' labels float below the interface axis. Hive sits high, with an empty band above the caption.
+      Chrome: bold near-black title 'hive-basic · python · plotnine · anyplot.ai' centred at top; bold axis-group labels CORE (top, green), UTILITY (lower left, purple), INTERFACE (lower right, blue); grey caption 'Distance from the center = module degree (number of connections)' at the bottom right; dark 7 pt node labels beside the axes. All readable.
+      Data: three axes in #009E73, #C475FD, #4467A3 (first group #009E73); 21 nodes sized and placed by degree (auth and logger outermost, queue at the inner radius); equal-degree nodes coincide; 30 translucent Bezier edges coloured by source group. The hive now fills the square, from y≈380 to the axis labels at ≈1560 of 1932. 'grpc' sits on a blue edge arc and 'queue' on the green bundle; 'http'/'websocket' touch.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title light #F0EFE8, caption light grey, node labels light; axis labels keep their data colors. No dark-on-dark text.
-      Data: identical axis, node and edge colors to the light render; edges dimmer on the dark surface but visible.
+      Chrome: title #F0EFE8, caption light grey, node labels light; axis-group labels keep their data colours. No dark-on-dark text.
+      Data: axis, node and edge colours identical to the light render; edges dimmer on the dark surface but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,51 +62,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 14 pt, axis-group labels 11 bold, node labels 7, caption 10;
+        comment: Title 14 pt bold, group labels 11 bold, node labels 7, caption 10;
           all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: No text-on-text collisions; the 'grpc' and 'validator' labels sit
-          on the blue interface-utility edge arcs (defect line)
+        comment: '''grpc'' on a blue edge arc, ''queue'' on the green edge bundle,
+          ''http''/''websocket'' touching (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Markers sized by degree, translucent edges thinner than nodes; coinciding
-          nodes of equal degree are permitted by the spec (C5)
+          equal-degree nodes permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue Imprint positions; groups also carry direct
-          axis labels, no red-green signal
+        comment: Green, purple, blue Imprint positions; groups also carry direct labels;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'The hive sits in the upper-middle of the square: symmetric ylim(-1.45,
-          1.45) leaves a band of about 30 % of the height empty between the lowest
-          axis label and the caption (defect line)'
+        passed: true
+        comment: Y-limits fitted to the drawing; hive fills the square with only a
+          modest band above the caption
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design (theme_void); axes labeled by group, caption names
-          the radial property
+        comment: No coordinate axes by design; each radial axis labeled by group,
+          caption names the radial property
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-3 in canonical order, first group #009E73; backgrounds
-          #FAF8F1 / #1A1A17; colors identical across themes'
+          #FAF8F1 / #1A1A17; colours identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -118,8 +115,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Axis labels set bold in their axis color, caption in INK_SOFT under
-          a bold INK title: a type hierarchy beyond the baseline'
+        comment: 'Group labels set bold in their axis colour, caption in INK_SOFT
+          under a bold INK title: a type hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -164,7 +161,7 @@ review:
         max: 3
         passed: true
         comment: Title 'hive-basic · python · plotnine · anyplot.ai' correct; groups
-          labeled directly at the axis ends, so no legend needed
+          labeled directly at axis ends, legend not needed
     data_quality:
       score: 15
       max: 15
@@ -188,9 +185,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked radius against the degree counted from the 30 edges: auth
-          and logger (7) outermost, db and session (5) next, queue (0) at the inner
-          radius; all match'
+        comment: 'Checked degree from the 30 edges: auth and logger 7 (outermost),
+          queue 0 at the inner radius; radii match'
     code_quality:
       score: 10
       max: 10
@@ -200,7 +196,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script Imports -> Data -> Plot -> Save, no functions or classes
+        comment: Linear Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,15 +214,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Bezier edges vectorized over t with numpy; groups, angles and colors
+        comment: Bezier points vectorized over t with numpy; groups, angles and colours
           derived from the data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 6x6 in, 400 dpi (2400x2400) with the current
-          API
+        comment: Saves plot-{THEME}.png at 6x6 in, 400 dpi (2400x2400), current API
     library_mastery:
       score: 4
       max: 10
@@ -237,7 +232,7 @@ review:
         max: 5
         passed: false
         comment: 'Default: layered ggplot with per-layer data=, scale_color_manual(limits=...),
-          coord_fixed: the mandated grammar, nothing beyond'
+          coord_fixed: the mandated grammar'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -247,18 +242,22 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T12:22:34Z'
+  rendered_at: '2026-12-04T06:46:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - annotations
-  - layer-composition
+  - custom-layout
+  - direct-labeling
+  - network-graph
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
-  - normalization
+  - degree-centrality
+  - coordinate-transformation
   styling:
   - alpha-blending
+  - theme-adaptive
   - minimal-chrome
