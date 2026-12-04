@@ -5,14 +5,10 @@
 
 using CairoMakie
 using Colors
-using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
@@ -29,8 +25,8 @@ const IMPRINT_PALETTE = [
 ]
 
 const COL_DECISION = IMPRINT_PALETTE[1]  # brand green — decision nodes
-const COL_CHANCE   = IMPRINT_PALETTE[3]  # blue         — chance nodes
-const COL_TERMINAL = IMPRINT_PALETTE[4]  # ochre        — terminal nodes
+const COL_CHANCE   = IMPRINT_PALETTE[2]  # violet       — chance nodes
+const COL_TERMINAL = IMPRINT_PALETTE[3]  # blue         — terminal nodes
 
 # Data: software company product-launch decision tree
 # Stage 1: Launch (D1) vs Abandon (T1)
