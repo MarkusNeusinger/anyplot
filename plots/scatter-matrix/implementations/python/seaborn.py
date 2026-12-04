@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -23,7 +23,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-VARIABLES = ["Annual Return (%)", "Volatility (%)", "P/E Ratio", "Dividend Yield (%)"]  # role: variables
+VARIABLES = ["Annual Return (%)", "Volatility (%)", "P/E Ratio", "Dividend Yield (%)"]  # role: variable_
 SEGMENT = "Segment"  # role: group
 
 # Data: replace this block with your own table, for example df = pd.read_csv("stocks.csv")
@@ -34,32 +34,32 @@ df = pd.DataFrame(
         VARIABLES[0]: np.concatenate(
             [
                 np.random.exponential(8, n_per_segment) + 15,  # Growth: high return
-                np.random.exponential(5, n_per_segment) + 8,  # Value: moderate return
+                np.random.exponential(5, n_per_segment) + 8,  # Core: moderate return
                 np.random.exponential(4, n_per_segment) + 5,  # Dividend: steady return
             ]
         ),
         VARIABLES[1]: np.concatenate(
             [
                 np.random.exponential(3, n_per_segment) + 18,  # Growth: high volatility
-                np.random.exponential(2, n_per_segment) + 12,  # Value: medium volatility
+                np.random.exponential(2, n_per_segment) + 12,  # Core: medium volatility
                 np.random.exponential(1.5, n_per_segment) + 8,  # Dividend: low volatility
             ]
         ),
         VARIABLES[2]: np.concatenate(
             [
                 np.random.exponential(5, n_per_segment) + 22,  # Growth: high multiples
-                np.random.exponential(3, n_per_segment) + 12,  # Value: low multiples
+                np.random.exponential(3, n_per_segment) + 12,  # Core: low multiples
                 np.random.exponential(2, n_per_segment) + 16,  # Dividend: moderate multiples
             ]
         ),
         VARIABLES[3]: np.concatenate(
             [
                 np.random.exponential(0.4, n_per_segment) + 0.5,  # Growth: low yield
-                np.random.exponential(0.6, n_per_segment) + 1.5,  # Value: moderate yield
+                np.random.exponential(0.6, n_per_segment) + 1.5,  # Core: moderate yield
                 np.random.exponential(0.8, n_per_segment) + 3.5,  # Dividend: high yield
             ]
         ),
-        SEGMENT: np.repeat(["Growth", "Value", "Dividend"], n_per_segment),
+        SEGMENT: np.repeat(["Growth", "Core", "Dividend"], n_per_segment),
     }
 )
 
