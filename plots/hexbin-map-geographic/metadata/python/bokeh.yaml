@@ -16,40 +16,42 @@ quality_score: 74
 review:
   strengths:
   - 'Idiomatic Bokeh hexbin pipeline: hexbin() -> hex_tile() with transform() and
-    a LinearColorMapper on mercator axes'
+    a LinearColorMapper on mercator axis types'
   - Theme-switched CartoDB Positron / Dark Matter basemap gives street and coastline
     context through the 0.78-alpha cells
   - Realistic NYC taxi pickup scenario around real Manhattan hot spots
   - HoverTool exposes per-cell pickup counts in the interactive HTML
   weaknesses:
-  - 'VQ-01 (dark): the colorbar title ''Pickup Count'' renders in light ink on a light
-    grey colorbar panel and cannot be read → the panel on PAGE_BG so the INK title
-    reads. Likely cause: ColorBar without background_fill_color, leaving bokeh''s
-    light default.'
-  - 'VQ-07 (dark): the colorbar panel is light grey in the dark render, wrong-theme
-    chrome → background_fill_color=PAGE_BG (#1A1A17). Likely cause: ColorBar background_fill_color
+  - 'VQ-01 (dark): the color bar title ''Pickup Count'' renders in light ink on a
+    light grey color bar panel and cannot be read → put the panel on PAGE_BG (#1A1A17)
+    so the INK title reads. Likely cause: ColorBar without background_fill_color,
+    leaving bokeh''s light default.'
+  - 'VQ-07 (dark): the color bar panel is light grey in the dark render, wrong-theme
+    chrome → background_fill_color=PAGE_BG. Likely cause: ColorBar background_fill_color
     not set.'
   - 'VQ-07 (both): the cells use a two-stop #009E73 → #4467A3 ramp, the same in both
     themes, instead of imprint_seq with the theme''s fields stops → SEQ_FIELDS sampled
     at 256 steps with ramp_color. Likely cause: the hand-built c0/c1 linear ramp.'
-  - 'Suggestion: an annotation for the Midtown peak would give the map a focal point.'
-  - 'Suggestion: a value column with a sum or mean aggregation switch would show the
-    other aggregation methods the Notes mention.'
+  - 'VQ-04 (both): the green and blue ramp ends are close in lightness, so the high-count
+    cores are told apart from the low cells only by hue → a ramp with a wide lightness
+    span (imprint_seq). Likely cause: the two-stop c0/c1 ramp.'
+  - 'Suggestion: a value column with a sum or mean aggregation would show the other
+    aggregation methods the Notes mention.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; plot area filled by the CartoDB Positron basemap of the NYC area with place names (Newark, Jersey City, New York, Queens).
-      Chrome: bold dark title 'hexbin-map-geographic · python · bokeh · anyplot.ai'; 'Longitude' / 'Latitude' in dark ink; degree ticks in dark grey; subtle grid; colorbar on the right with bold 'Pickup Count' title and 20-140 labels, on a near-white panel. All readable.
-      Data: regular hexagon grid over Manhattan at alpha 0.78, colored by a two-stop ramp from brand green #009E73 (low) to blue #4467A3 (high); the low and high ends are close in lightness, so the cores read only as a slightly bluer patch.
+      Chrome: bold dark title 'hexbin-map-geographic · python · bokeh · anyplot.ai'; 'Longitude' / 'Latitude' in dark ink; degree ticks in dark grey; subtle grid; color bar on the right with bold 'Pickup Count' title and 20-140 labels, on a near-white panel. All readable.
+      Data: regular hexagon grid over Manhattan at alpha 0.78, colored by a two-stop ramp from brand green #009E73 (low) to blue #4467A3 (high); the two ends are close in lightness, so the cores read only as a slightly bluer patch.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; plot area filled by the CartoDB Dark Matter basemap.
-      Chrome: title, axis titles and ticks in light ink, readable. The colorbar sits on a light grey panel (bokeh's default fill, not the page color): its light-ink 'Pickup Count' title is near-invisible on that panel and the grey tick labels read weakly.
-      Data: same hex grid and the same green-to-blue two-stop ramp as the light render (not the dark fields stops); cores are a muted blue patch.
-      Legibility verdict: FAIL (colorbar title unreadable on the light panel)
+      Chrome: title, axis titles and ticks in light ink, readable. The color bar sits on a light grey panel (bokeh's default fill): its light-ink 'Pickup Count' title is near-invisible on that panel and the grey tick labels read weakly.
+      Data: same hex grid and the same green-to-blue two-stop ramp as the light render, not the dark fields stops; the cores are a muted blue patch.
+      Legibility verdict: FAIL (color bar title unreadable on the light panel)
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 19
       max: 30
       items:
       - id: VQ-01
@@ -57,7 +59,7 @@ review:
         score: 0
         max: 8
         passed: false
-        comment: 'Dark render: the colorbar title ''Pickup Count'' is light ink on
+        comment: 'Dark render: the color bar title ''Pickup Count'' is light ink on
           a light grey panel and cannot be read (defect line)'
       - id: VQ-02
         name: No Overlap
@@ -70,13 +72,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hex cells clearly visible over the basemap in both themes
+        comment: Cells clearly visible over the basemap in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Green and blue are CVD-distinguishable
+        passed: false
+        comment: The two-stop green-blue ramp has little lightness change; the cores
+          read only by hue (defect line)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -88,15 +91,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Longitude / Latitude, colorbar 'Pickup Count'
+        comment: Longitude / Latitude, color bar 'Pickup Count'
       - id: VQ-07
         name: Palette Compliance
         score: 0
         max: 2
         passed: false
-        comment: 'Wrong-theme chrome: light colorbar panel in the dark render; the
-          ramp is a two-stop green-blue line, not the theme''s imprint_seq fields
-          stops (defect lines)'
+        comment: 'Wrong-theme chrome: light color bar panel in the dark render; ramp
+          is a two-stop line, not imprint_seq with the theme''s fields stops (defect
+          lines)'
     design_excellence:
       score: 8
       max: 20
@@ -105,20 +108,19 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline with a theme-switched CartoDB basemap; nothing
-          beyond it
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Spine and grid rules met; nothing beyond
+        passed: false
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -129,26 +131,25 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hexbin map on a geographic basemap
+        comment: Hexbin map over a geographic basemap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 hex grid, C2 balanced 650 m cells, C3 sequential ramp with colorbar
-          naming the count, C4 basemap showing through at alpha 0.78; hover present
+        comment: Hex grid, sequential ramp with legend, basemap, transparency, hover
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Mercator projection correct; all data in view
+        comment: Cells at their binned positions; color bar spans the counts
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; colorbar as key
+        comment: Mandated title; color bar names the statistic
     data_quality:
       score: 15
       max: 15
@@ -158,7 +159,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense cores, sparse fringes, gaps
+        comment: Cores, edges and gaps visible
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -170,8 +171,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: NYC coordinates; 1-~148 pickups per cell plausible; no Check values
-          in the spec
+        comment: 8,000 points; plausible counts per 650 m cell
     code_quality:
       score: 10
       max: 10
@@ -181,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script
+        comment: Reads top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,25 +207,31 @@ review:
         passed: true
         comment: plot-{THEME}.html and .png
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: hexbin() -> hex_tile() with transform() and LinearColorMapper, mercator
-          axes
+        passed: false
+        comment: hexbin() -> hex_tile() with transform() and LinearColorMapper on
+          mercator axis types
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: add_tile with named xyzservices providers, HoverTool
+        passed: false
+        comment: add_tile with named xyzservices providers, mercator axis types, HoverTool
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-5823bf4a9f
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 18007
+    code: readiness_regression
+    note: '#18007 was kept because the agent chat''s validator refused its source
+      for security:banned-keyword, security:url-literal, which it does not refuse
+      the live version for.'
 impl_tags:
   dependencies:
   - selenium

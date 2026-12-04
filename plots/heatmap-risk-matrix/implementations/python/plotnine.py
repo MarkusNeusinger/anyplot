@@ -124,12 +124,12 @@ plot = (
     )
     # Critical-zone emphasis: thicker matte-red border on the highest-risk cells
     + geom_tile(data=critical, mapping=aes(x=IMPACT, y=LIKELIHOOD), fill="none", color=RAMP_HIGH, size=1.8)
-    # Risk score numbers in top-left corners (semi-transparent to stay secondary)
+    # Risk score numbers in top-left corners (near-opaque so they read on every cell color)
     + geom_text(
         data=grid,
         mapping=aes(x=SCORE_X, y=SCORE_Y, label=SCORE),
         color=INK,
-        alpha=0.5,
+        alpha=0.9,
         size=7,
         fontweight="bold",
         ha="left",
