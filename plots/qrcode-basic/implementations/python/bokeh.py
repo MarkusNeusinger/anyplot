@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 qrcode-basic: Basic QR Code Generator
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-04
@@ -21,8 +21,7 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
-# Imprint palette (the code itself is drawn near-black on the light tile, as scanners need)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# The code is drawn near-black on a light tile, as scanners need
 TILE_BG = "#FAF8F1"  # light tile behind the code in both themes, so the code stays scannable
 MODULE_COLOR = "#1A1A17"
 
