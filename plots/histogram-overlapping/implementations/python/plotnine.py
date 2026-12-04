@@ -1,7 +1,7 @@
 """anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: plotnine 0.15.8 | Python 3.13.15
-Quality: 85/100 | Updated: 2026-08-18
+Quality: pending | Updated: 2026-08-18
 """
 
 import os
