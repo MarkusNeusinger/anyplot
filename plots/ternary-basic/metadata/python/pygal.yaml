@@ -2,65 +2,50 @@ library: pygal
 language: python
 specification_id: ternary-basic
 created: '2025-12-24T09:54:54Z'
-updated: '2026-08-04T15:48:08Z'
+updated: '2026-12-04T21:11:53Z'
 generated_by: claude-sonnet
-workflow_run: 30921833198
+workflow_run: 47424888167
 issue: 1001
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 84
 review:
   strengths:
-  - Points, grid segments, boundary and tick marks are all pygal XY series styled
-    through per-series add() options, with Style.colors indexed to the series order
-  - 'Barycentric mapping is correct for every composition: copper-rich bronzes cluster
-    at the top vertex, zero-zinc and zero-tin alloys sit on their edges'
-  - Vertex and edge labels are placed from the pixel transform read back from pygal's
-    own rendered boundary path
-  - 'Both renders are theme-correct: identical #009E73 points, #FAF8F1 / #1A1A17 surfaces,
+  - Points, boundary, dashed grid and tick marks are all pygal XY series styled through
+    per-series add() options, with Style.colors indexed to the series order
+  - Equilateral triangle obtained by measuring pygal's rendered pixels per unit and
+    widening the x range so both axes share one scale
+  - 'Edge scales follow the cyclic ternary convention: each tick continues its grid
+    line past the edge, so each scale''s component and direction are readable'
+  - 'Correct barycentric mapping: copper-rich bronzes cluster at the top vertex, zero-zinc
+    and zero-tin alloys sit on their edges'
+  - 'Theme-correct in both renders: identical #009E73 points, #FAF8F1 / #1A1A17 surfaces,
     muted dashed grid lighter than the points'
-  - Real, neutral alloy scenario whose named recipes match their real compositions
+  - Real, neutral alloy scenario in a tidy df with named column constants
   weaknesses:
-  - 'SC-01 (both): the points are split into Named Alloys (dots_size 27) and Survey
-    Points (dots_size 14) with a legend — a size channel the basic variant excludes
-    (C5) → one set of points at one size, no legend. Likely cause: the two chart.add()
-    calls with different dots_size and show_legend=True.'
-  - 'SC-02 (both): the triangle is flattened — base about 1696 px, height about 1354
-    px (0.80 × base instead of 0.866, about −115 px), so the sloped sides are shorter
-    than the base (C1) → three equal sides. Likely cause: pygal XY scales x and y
-    independently; xrange=(-0.15, 1.15) and yrange=(-0.20, 1.05) over a plot area
-    wider than tall give fewer px per y unit than per x unit.'
-  - 'SC-02 (both): the left and the right edge both label copper (20–80 rising upward)
-    and zinc has no edge scale at all, so its share cannot be read from any edge (C4)
-    → one component per edge in cyclic order, e.g. copper on the left, tin on the
-    right edge where the tin grid lines end, zinc on the base. Likely cause: the right-edge
-    tick_segments and labels use the copper level H*frac.'
-  - 'VQ-05 (both): the drawing stops at about 80 % of the canvas height, leaving the
-    bottom fifth empty, while ZINC (%) sits against the left canvas edge → spread
-    the triangle over the full square and keep the vertex labels inside the margins.
-    Likely cause: margin_bottom=120 plus the bottom legend row and the end-anchored
-    ZINC label at x=-0.05.'
-  - 'Suggestion: tilting each edge''s tick marks along its grid direction would make
-    it obvious which grid lines an edge scale belongs to.'
+  - 'Suggestion: the title renders in pygal''s default monospace while vertex and
+    tick labels are sans-serif; one family would unify the typography.'
+  - 'Suggestion: the band between the title and the COPPER (%) label could shrink
+    slightly so the triangle grows a little.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — not pure white.
-      Chrome: Two-line title "Bronze Alloy Composition · ternary-basic · python · pygal · anyplot.ai" in dark ink. Bold dark vertex labels COPPER (%) at the top, ZINC (%) bottom-left against the canvas edge, TIN (%) bottom-right. Muted tick labels 20/40/60/80 on both sloped edges (copper levels) and on the base (tin). Dashed muted grid at 20 %. The triangle is slightly flattened (height about 0.80 × base). Legend row "Named Alloys / Survey Points" bottom-left; the bottom fifth of the canvas is empty. All text readable.
-      Data: 16 #009E73 points in two sizes: six large Named Alloys near the copper vertex and its edges, ten small Survey Points across the interior. No overlap.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: one-line title "Bronze Alloy Composition · ternary-basic · python · pygal · anyplot.ai" in dark ink at the top (about 87 % width); bold dark vertex labels COPPER (%) above the apex, ZINC (%) bottom-left, TIN (%) bottom-right; muted grey tick labels 20/40/60/80 on the left edge (copper, horizontal ticks), right edge (tin, ticks tilted along the tin grid lines, 20 at the top) and base (zinc, 80 at the left). Dark-grey boundary, lighter dashed grid at 20 %. All text readable.
+      Data: 16 #009E73 points of one size: four near the copper apex, points on the zero-zinc and zero-tin edges, the rest spread through the interior. Triangle equilateral; no overlap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — not pure black.
-      Chrome: Same title, vertex, tick and legend labels in light ink / muted light grey; boundary in light stroke. No dark-on-dark text.
-      Data: Same #009E73 points at identical positions and sizes — data color identical to the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, vertex labels and tick labels in light ink / muted light grey; light boundary, grey dashed grid. No dark-on-dark text.
+      Data: the same #009E73 points at identical positions and size; data color identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,53 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (tick labels 42, vertex labels 56 bold);
-          every text readable in both themes
+        comment: Sizes set explicitly (title 50, vertex labels 56 bold, tick labels
+          42); title fits at about 87 % of the width; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or points; vertex labels clear of the
-          edge tick labels
+        comment: No text collides with text or points; tick labels sit clear of the
+          edges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse points at dots_size 27 and 14, all clearly visible; legend
-          swatches visible in both themes
+        comment: '16 points at dots_size 24 with opacity 0.85: prominent for sparse
+          data; boundary heavier than the dashed grid'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, strong contrast on both surfaces; no red-green
-          signal
+        comment: Single green series on a muted grid; strong contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'The drawing ends at about 80 % of the canvas height: the bottom
-          fifth is empty while ZINC (%) is pushed against the left canvas edge (defect
-          line)'
+        passed: true
+        comment: Square canvas for an equal-sided drawing; triangle spans nearly the
+          full width, margins hold title and labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertex labels name each component with its unit (COPPER (%), TIN
-          (%), ZINC (%)); descriptive title prefix
+        comment: Vertex labels Copper / Tin / Zinc with (%) units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 points identical in both renders; #FAF8F1 / #1A1A17 backgrounds;
-          chrome flips correctly'
+        comment: 'Points #009E73 in both renders; #FAF8F1 / #1A1A17 backgrounds; ink
+          and muted-ink chrome theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -122,56 +104,55 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; bold vertex labels over muted tick labels is
-          a modest hierarchy, nothing beyond it to raise the item
+        comment: 'Style-guide baseline: Imprint green, theme tokens, explicit sizes,
+          bold uppercase vertex labels; title monospace vs sans labels'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Dashed muted grid kept lighter than the points and outward edge tick
-          marks chosen for the ternary grid, a step beyond the spine/grid rules
+        comment: Ticks continue each grid line past its edge so every scale shows
+          its grid direction; labels offset along the tick direction; triangle measured
+          to equal sides
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The size hierarchy is an addition the basic variant excludes and
-          earns no credit; otherwise data displayed
+        comment: Data displayed without a chosen focal point
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Ternary scatter, but a size channel splits the points into Named
-          Alloys and Survey Points with a legend, an addition the basic variant excludes
-          (C5, defect line)
+        passed: true
+        comment: 'Ternary scatter, single series, one color, one size: basic variant
+          (C5)'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Breaks C1 (triangle flattened: height about 0.80 × base instead
-          of 0.866) and C4 (both sloped edges label copper, zinc has no edge scale)
-          (defect lines)'
+        passed: true
+        comment: Equilateral triangle (C1), vertex labels, 20 % grid for all three
+          components parallel to the opposite sides (C3), edge ticks in cyclic order
+          copper-left/tin-right/zinc-base (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Barycentric mapping correct (copper to the top vertex, tin to the
-          right, zinc to the left); all points inside the triangle at their compositions,
-          no displacement
+        comment: Barycentric mapping verified (e.g. 20/65/15 lands on the copper-20
+          line near the tin side); no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend labels match the two point groups
+        comment: Title in mandated format with descriptive prefix; single series,
+          legend N/A
     data_quality:
       score: 15
       max: 15
@@ -181,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points near the copper vertex, along the zero-zinc and zero-tin edges
+        comment: Points near the copper vertex, on the zero-zinc and zero-tin edges
           and across the interior
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Bronze and brass alloy compositions: real, neutral, comprehensible'
+        comment: 'Bronze and brass compositions: real, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Every composition sums to 100 %; named alloys (bell bronze 78/22,
-          gunmetal 90/5/5, cartridge brass 70/30) match their real recipes. Spec carries
-          no Check values
+        comment: 'Checked: every row sums to 100; 88/12 bronze, 78/22 bell metal,
+          70/30 cartridge brass match real recipes. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -206,14 +186,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; only the short to_px helper above its first
-          use
+        comment: Top to bottom; boundary_pixels and to_px are short helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -225,14 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Parsing the rendered boundary path to place the SVG labels is justified
-          by pygal having no ternary axes; nothing a shorter form replaces
+        comment: Second render to equalize x/y scale has no pygal option that replaces
+          it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
+        comment: plot-{THEME}.png and plot-{THEME}.html; pygal 3 API
     library_mastery:
       score: 4
       max: 10
@@ -242,8 +222,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with Style and per-series add() options at the default;
-          labels are appended SVG
+        comment: pygal.XY with per-series add() options and Style.colors; labels appended
+          to the SVG
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -253,23 +233,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 16781
-    code: regression
-    note: '#16781 was kept because the review found it worse than the live version
-      here: The triangle went from slightly flattened (height about 0.80 × base, close
-      to equilateral) to clearly stretched (base 1701 px, sides 1963 px, height about
-      1.04 × base): it now reads as a tall isoscele. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-04T21:07:42Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
   - manual-ticks
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - alpha-blending
-  - publication-ready
+  - grid-styling
+  - minimal-chrome
