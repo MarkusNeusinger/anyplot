@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-22
@@ -23,15 +23,17 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Exporter"  # role: edges
-TARGET = "Importer"  # role: extra
+SOURCE = "Exporter"  # role: source
+TARGET = "Importer"  # role: target
 WEIGHT = "Trade volume (billion USD)"  # role: weight
-NODE = "Country"  # role: nodes
+SOURCE_REGION = "Exporter region"  # role: source_group
+TARGET_REGION = "Importer region"  # role: target_group
+NODE = "Country"  # role: extra
 REGION = "Region"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("trade.csv")
 np.random.seed(42)
-nodes = pd.DataFrame(
+_nodes = pd.DataFrame(
     {
         NODE: [
             "USA",
@@ -105,16 +107,33 @@ df = pd.DataFrame(
     ],
     columns=[SOURCE, TARGET, WEIGHT],
 )
+_region_of = dict(zip(_nodes[NODE], _nodes[REGION], strict=True))
+df = df.assign(**{SOURCE_REGION: df[SOURCE].map(_region_of), TARGET_REGION: df[TARGET].map(_region_of)})
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 TOTAL = "Total trade (billion USD)"
+nodes = pd.concat(
+    [
+        df[[SOURCE, SOURCE_REGION]].set_axis([NODE, REGION], axis=1),
+        df[[TARGET, TARGET_REGION]].set_axis([NODE, REGION], axis=1),
+    ]
+).drop_duplicates(NODE, ignore_index=True)
 regions = list(dict.fromkeys(nodes[REGION]))
 names = list(nodes[NODE])
 index = {name: i for i, name in enumerate(names)}
-src = df[SOURCE].map(index).to_numpy()
-tgt = df[TARGET].map(index).to_numpy()
-w = df[WEIGHT].to_numpy(dtype=float)
+# One edge per country pair: the weights of both directions are summed
+pairs = pd.DataFrame(
+    {
+        "a": df[[SOURCE, TARGET]].apply(lambda r: min(r, key=index.get), axis=1),
+        "b": df[[SOURCE, TARGET]].apply(lambda r: max(r, key=index.get), axis=1),
+        WEIGHT: df[WEIGHT],
+    }
+)
+pairs = pairs.groupby(["a", "b"], sort=False, as_index=False)[WEIGHT].sum()
+src = pairs["a"].map(index).to_numpy()
+tgt = pairs["b"].map(index).to_numpy()
+w = pairs[WEIGHT].to_numpy(dtype=float)
 
 # Force-directed layout (Fruchterman-Reingold), attraction scaled by edge weight
 n = len(names)
@@ -150,8 +169,8 @@ edge_df = pd.DataFrame(
         "y": pos[src, 1],
         "x2": pos[tgt, 0],
         "y2": pos[tgt, 1],
-        SOURCE: df[SOURCE],
-        TARGET: df[TARGET],
+        SOURCE: pairs["a"],
+        TARGET: pairs["b"],
     }
 )
 
@@ -204,6 +223,16 @@ node_layer = (
     )
 )
 
+halo_layer = (
+    alt.Chart(node_df)
+    .mark_text(fontSize=11, fontWeight="bold", dy=-17, align="center", color=PAGE_BG, stroke=PAGE_BG, strokeWidth=4)
+    .encode(
+        x=alt.X("x", type="quantitative", axis=None, scale=x_scale),
+        y=alt.Y("y", type="quantitative", axis=None, scale=y_scale),
+        text=alt.Text(NODE.translate(ESCAPE), type="nominal"),
+    )
+)
+
 label_layer = (
     alt.Chart(node_df)
     .mark_text(fontSize=11, fontWeight="bold", dy=-17, align="center", color=INK)
@@ -215,11 +244,13 @@ label_layer = (
 )
 
 chart = (
-    (edge_layer + node_layer + label_layer)
+    (edge_layer + node_layer + halo_layer + label_layer)
     .resolve_scale(size="independent", strokeWidth="independent", color="independent")
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "International trade flows · network-weighted · python · altair · anyplot.ai",
@@ -241,8 +272,9 @@ chart.save(f"plot-{THEME}.html")
 # Pad (never crop) to the canonical landscape canvas
 TW, TH = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > TW or img.height > TH:
-    raise SystemExit(f"altair render {img.width}x{img.height} exceeds target {TW}x{TH}; shrink width/height")
-canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
-canvas.save(f"plot-{THEME}.png")
+if img.size != (TW, TH):
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
