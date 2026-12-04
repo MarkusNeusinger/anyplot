@@ -1,7 +1,7 @@
 """ anyplot.ai
 horizon-basic: Horizon Chart
-Library: altair 6.2.2 | Python 3.13.15
-Quality: 77/100 | Updated: 2026-08-18
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -9,24 +9,39 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
-from PIL import Image, ImageColor
+from PIL import Image
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data: server metrics over 24 hours at 15-minute resolution
-np.random.seed(42)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Constants
+BAND_NAMES = ["Low", "Medium", "High"]  # intensity steps, lowest magnitude first
+POSITIVE_ANCHOR = IMPRINT_PALETTE[2]  # imprint_div blue pole
+NEGATIVE_ANCHOR = IMPRINT_PALETTE[4]  # imprint_div red pole
+# imprint_div midpoint: the page on the light theme, the marks grey on the dark theme so
+# the palest steps keep contrast against the dark page
+DIV_MIDPOINT = PAGE_BG if THEME == "light" else "#686762"
+
+# Columns: set these to your table's column names
+DATE = "Time (15-min intervals)"  # role: date
+VALUE = "Deviation from daily mean (% load)"  # role: value
+SERIES = "Server"  # role: series
+
+# Data: replace this block with your own table, for example df = pd.read_csv("metrics.csv")
+np.random.seed(42)
 n_points = 96
 hours = pd.date_range("2024-01-15 00:00", periods=n_points, freq="15min")
-
-data_list = []
 servers = ["Web Server 1", "Web Server 2", "Database", "Cache", "API Gateway", "Worker"]
 
+frames = []
 for server in servers:
     t = np.linspace(0, 2 * np.pi, n_points)
     if server == "Database":
@@ -38,79 +53,68 @@ for server in servers:
         base = 20 + 50 * (np.sin(t * 3) > 0.7) + np.random.randn(n_points) * 6
     else:
         base = 30 + 25 * np.sin(t - np.pi / 3) + np.random.randn(n_points) * 10
+    frames.append(pd.DataFrame({DATE: hours, VALUE: base - base.mean(), SERIES: server}))
+df = pd.concat(frames, ignore_index=True)
 
-    values = base - base.mean()
-
-    for hour, val in zip(hours, values, strict=True):
-        data_list.append({"date": hour, "value": val, "series": server})
-
-df = pd.DataFrame(data_list)
-
-# Horizon bands: fold magnitude into 3 mirrored intensity bands per polarity.
-# band_height is computed per series (not globally) so low-variance series
-# like Cache still span the full Low/Medium/High range instead of being
-# flattened into "Low" by a shared global max.
-n_bands = 3
-FIXED_BAND_HEIGHT = 1.0
-intensity_labels = {0: "Low", 1: "Medium", 2: "High"}
-
-band_data = []
-for _series, group in df.groupby("series"):
-    local_band_height = group["value"].abs().max() / n_bands
-    for _, row in group.iterrows():
-        val = row["value"]
-        direction = "positive" if val >= 0 else "negative"
-        abs_val = abs(val)
-        for band in range(n_bands):
-            band_min = band * local_band_height
-            band_frac = max(0.0, min(abs_val - band_min, local_band_height) / local_band_height)
-            band_data.append(
-                {
-                    "date": row["date"],
-                    "series": row["series"],
-                    "band": band,
-                    "value": band_frac * FIXED_BAND_HEIGHT,
-                    "label": f"{direction.capitalize()} {intensity_labels[band]}",
-                }
-            )
-
-band_df = pd.DataFrame(band_data)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+BAND = "Band"
+FILL = "Band fill"
+LABEL = "Intensity step"
 
 
 def _lerp_hex(c1, c2, t):
-    """Linear-interpolate two hex colors — builds the imprint_div ramp below."""
-    r1, g1, b1 = ImageColor.getrgb(c1)
-    r2, g2, b2 = ImageColor.getrgb(c2)
-    return "#{:02X}{:02X}{:02X}".format(round(r1 + (r2 - r1) * t), round(g1 + (g2 - g1) * t), round(b1 + (b2 - b1) * t))
+    """Linear-interpolate two hex colors: builds the imprint_div steps."""
+    ch1 = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
+    ch2 = [int(c2[i : i + 2], 16) for i in (1, 3, 5)]
+    mixed = [round(a + (b - a) * t) for a, b in zip(ch1, ch2, strict=True)]
+    return f"#{mixed[0]:02X}{mixed[1]:02X}{mixed[2]:02X}"
 
 
-# imprint_div gradient: anchors #AE3030 red / #4467A3 blue, theme-adaptive
-# midpoint (PAGE_BG). The 3 intensity steps per polarity are interpolated
-# from the midpoint toward the anchor, so Low/Medium/High are built from the
-# documented gradient rather than hand-picked hexes.
-positive_colors = [_lerp_hex(PAGE_BG, "#4467A3", (i + 1) / n_bands) for i in range(n_bands)]
-negative_colors = [_lerp_hex(PAGE_BG, "#AE3030", (i + 1) / n_bands) for i in range(n_bands)]
+# One band height for every row, so a color stands for the same magnitude in all series.
+n_bands = len(BAND_NAMES)
+band_height = df[VALUE].abs().max() / n_bands
 
+# Fold each polarity into its bands. A polarity series is 0 wherever the value has the
+# other sign, so its area never bridges across the opposite stretch.
+band_frames = []
+for polarity, sign in (("Positive", 1), ("Negative", -1)):
+    for band, level in enumerate(BAND_NAMES):
+        fill = ((df[VALUE] * sign - band * band_height).clip(lower=0, upper=band_height) / band_height).where(
+            df[VALUE].notna()
+        )
+        part = df.copy()
+        part[BAND] = band
+        part[FILL] = fill
+        part[LABEL] = f"{polarity} {level}"
+        band_frames.append(part)
+band_df = pd.concat(band_frames, ignore_index=True)
+
+steps = [(i + 1) / n_bands for i in range(n_bands)]
 color_scale = alt.Scale(
-    domain=["Positive Low", "Positive Medium", "Positive High", "Negative Low", "Negative Medium", "Negative High"],
-    range=positive_colors + negative_colors,
+    domain=[f"Positive {level}" for level in BAND_NAMES] + [f"Negative {level}" for level in BAND_NAMES],
+    range=[_lerp_hex(DIV_MIDPOINT, POSITIVE_ANCHOR, s) for s in steps]
+    + [_lerp_hex(DIV_MIDPOINT, NEGATIVE_ANCHOR, s) for s in steps],
 )
 
-# Canvas — landscape inner view sized so vl-convert's title/legend/facet-header
-# padding still lands the saved PNG within 3200x1800 at scale_factor=4.0.
-VIEW_W = 600
-ROW_H = 44
+# Canvas: facet cells size each row; the whole chart is padded to 3200x1800 below.
+VIEW_W = 590
+ROW_H = 59
 
 chart = (
     alt.Chart(band_df)
     .mark_area(clip=True)
     .encode(
         x=alt.X(
-            "date:T", title="Time (15-min intervals)", axis=alt.Axis(format="%H:%M", labelFontSize=10, titleFontSize=12)
+            DATE.translate(ESCAPE),
+            type="temporal",
+            title=DATE,
+            axis=alt.Axis(format="%H:%M", labelFontSize=10, titleFontSize=12),
         ),
-        y=alt.Y("value:Q", title=None, axis=None, stack=None, scale=alt.Scale(domain=[0, FIXED_BAND_HEIGHT])),
+        y=alt.Y(FILL, type="quantitative", title=None, axis=None, stack=None, scale=alt.Scale(domain=[0, 1])),
         color=alt.Color(
-            "label:N",
+            LABEL,
+            type="nominal",
             scale=color_scale,
             legend=alt.Legend(
                 title="Intensity",
@@ -118,20 +122,27 @@ chart = (
                 titleFontSize=10,
                 labelFontSize=10,
                 symbolSize=100,
+                padding=8,
                 fillColor=ELEVATED_BG,
                 strokeColor=INK_SOFT,
                 labelColor=INK_SOFT,
                 titleColor=INK,
             ),
         ),
-        tooltip=["date:T", "series:N", "value:Q"],
-        order=alt.Order("band:O"),
+        tooltip=[
+            alt.Tooltip(DATE.translate(ESCAPE), type="temporal", title=DATE),
+            alt.Tooltip(SERIES.translate(ESCAPE), type="nominal", title=SERIES),
+            alt.Tooltip(VALUE.translate(ESCAPE), type="quantitative", title=VALUE, format=".1f"),
+        ],
+        order=alt.Order(BAND, type="ordinal"),
     )
     .properties(width=VIEW_W, height=ROW_H)
     .facet(
         row=alt.Row(
-            "series:N",
+            SERIES.translate(ESCAPE),
+            type="nominal",
             title=None,
+            sort=None,
             header=alt.Header(labelFontSize=10, labelAngle=0, labelAlign="left", labelPadding=8, labelColor=INK),
         )
     )
@@ -149,16 +160,15 @@ chart = (
 
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# PAD-only to the canonical landscape target — never crop (would clip text).
+# PAD-only to the canonical landscape target, never crop (would clip text).
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
 _w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if (_w, _h) != (TW, TH):
+    # Scale an overshoot (more rows than the sample) down as a whole, then centre on the canvas.
+    _scale = min(1.0, TW / _w, TH / _h)
+    _img = _img.resize((round(_w * _scale), round(_h * _scale)), Image.LANCZOS)
+    _w, _h = _img.size
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
     _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
     _canvas.save(f"plot-{THEME}.png")
