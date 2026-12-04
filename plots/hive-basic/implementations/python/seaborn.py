@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-11
@@ -42,22 +42,17 @@ sns.set_theme(
 )
 
 # Columns: set these to your table's column names
-NODE = "Module"  # role: nodes
-GROUP = "Module type"  # role: axis_attribute
+SOURCE = "Source module"  # role: source
+TARGET = "Target module"  # role: target
+SOURCE_GROUP = "Source module type"  # role: source_group
+TARGET_GROUP = "Target module type"  # role: target_group
+NODE = "Module"  # role: extra
+GROUP = "Module type"  # role: extra
 DEGREE = "Degree (connections)"  # role: extra
-SOURCE = "Source module"  # role: edges
-TARGET = "Target module"  # role: extra
 
-# Data: replace this block with your own tables, for example df = pd.read_csv("edges.csv")
-# df is the edge list; nodes holds one row per module with its axis group and degree.
-rng = np.random.default_rng(42)
-nodes = pd.DataFrame(
-    {
-        NODE: [f"M{i}" for i in range(30)],
-        GROUP: ["core"] * 10 + ["utility"] * 10 + ["interface"] * 10,
-        DEGREE: rng.integers(1, 15, 30),
-    }
-)
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
+# df has one row per edge with the module type of both ends.
+module_type = {f"M{i}": ["core", "utility", "interface"][i // 10] for i in range(30)}
 df = pd.DataFrame(
     [
         # Core to utility connections
@@ -96,15 +91,27 @@ df = pd.DataFrame(
     ],
     columns=[SOURCE, TARGET],
 )
+df[SOURCE_GROUP] = df[SOURCE].map(module_type)
+df[TARGET_GROUP] = df[TARGET].map(module_type)
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
+# One row per module: its axis group comes from the edge ends
+ends = pd.concat(
+    [
+        df[[SOURCE, SOURCE_GROUP]].set_axis([NODE, GROUP], axis=1),
+        df[[TARGET, TARGET_GROUP]].set_axis([NODE, GROUP], axis=1),
+    ]
+)
+nodes = ends.drop_duplicates(NODE).reset_index(drop=True)
 groups = list(dict.fromkeys(nodes[GROUP]))
 n_groups = len(groups)
 axis_angles = {g: np.pi / 2 + 2 * np.pi * i / n_groups for i, g in enumerate(groups)}
-axis_colors = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
+axis_colors = {g: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, g in enumerate(groups)}
 
-# Position along each axis: degree scaled within its group
+# Position along each axis: degree (edges per node, counted from df) scaled within its group
 nodes = nodes.copy()
+edge_ends = pd.concat([df[SOURCE], df[TARGET]])
+nodes[DEGREE] = nodes[NODE].map(edge_ends.value_counts()).fillna(0).astype(int)
 group_min = nodes.groupby(GROUP)[DEGREE].transform("min")
 group_span = (nodes.groupby(GROUP)[DEGREE].transform("max") - group_min).replace(0, np.nan)
 nodes["radius"] = (0.3 + 0.7 * (nodes[DEGREE] - group_min) / group_span).fillna(0.65)
