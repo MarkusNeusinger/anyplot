@@ -1,7 +1,7 @@
 """ anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Quality: 82/100 | Updated: 2026-12-04
 """
 
 import os
@@ -177,8 +177,10 @@ leg = ax.legend(
         mpatches.Patch(facecolor=PRECIP_COLOR, alpha=HUMID_ALPHA, label="Humid period"),
         mpatches.Patch(facecolor=PRECIP_COLOR, alpha=0.90, label="Perhumid >100 mm"),
         mpatches.Patch(facecolor=TEMP_COLOR, alpha=ARID_ALPHA, label="Arid period"),
+        mpatches.Patch(facecolor=PRECIP_COLOR, alpha=0.50, label="Frost month (mean T < 0 °C)"),
     ],
     fontsize=8,
+    ncol=2,
     loc="upper left",
     bbox_to_anchor=(0.01, 0.89),
     facecolor=ELEVATED_BG,

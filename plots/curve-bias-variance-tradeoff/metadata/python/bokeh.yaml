@@ -2,142 +2,136 @@ library: bokeh
 language: python
 specification_id: curve-bias-variance-tradeoff
 created: '2026-01-26T19:58:10Z'
-updated: '2026-05-28T03:40:20Z'
+updated: '2026-12-04T13:52:40Z'
 generated_by: claude-sonnet
-workflow_run: 26552395767
+workflow_run: 47346775866
 issue: 4134
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/bokeh/plot-dark.html
-quality_score: 78
+quality_score: 89
 review:
   strengths:
-  - Optimal complexity computed from the data (argmin) and marked with a bokeh Span
-    plus a dot at the total-error minimum
-  - Uses bokeh's native BoxAnnotation for the light underfitting/overfitting zones
-  - 'Clear weight hierarchy: thick green total curve, thinner components, dashed neutral
-    noise floor'
-  - Theme tokens threaded through all chrome; both renders readable with identical
-    data colors
+  - Every curve label is placed from its own curve's value via np.interp, so Bias²,
+    Variance, Total Error and Irreducible Error each sit next to their curve
+  - Distinct color and dash pattern per curve, mirrored in enlarged 60x40 px legend
+    keys
+  - Optimal complexity from idxmin marked by a bokeh Span and a page-ringed dot exactly
+    at the total-error minimum
+  - Bias² and Variance colors linked to the BoxAnnotation underfitting/overfitting
+    zones they explain, with color-matched zone labels flanking the guide
+  - All annotations at the 34pt tick reference; theme tokens give clean, readable
+    chrome in both renders
+  - Tidy df with column constants feeding one ColumnDataSource and a single p.line
+    loop
   weaknesses:
-  - 'VQ-02 (both): the end of the formula ''Total Error = Bias² + Variance + Irreducible
-    Error'' runs into the dotted optimal-complexity line → end the text at least a
-    few px left of the guide. Likely cause: the formula Label at x=0.3, y=4.88 with
-    24pt text reaching the Span at x ≈ 2.7.'
-  - 'VQ-01 (both): annotations are below the 34pt tick-label reference and read small:
-    zone sub-labels at 20pt (−14 pt), formula and zone labels at 24pt (−10 pt), Irreducible
-    Error at 22pt (−12 pt) → about 34pt. Likely cause: the Label text_font_size values.'
-  - 'VQ-03 (both): the legend keys are bokeh''s default 20 px specks beside the 34pt
-    labels → glyph_width and glyph_height about 40 px (+20 px). Likely cause: p.legend.glyph_width
-    / glyph_height not set.'
-  - 'VQ-05 (dark): a 1 px light line runs along the top and left edge of the canvas
-    → page color to the edge. Likely cause: the browser page is not painted in PAGE_BG
-    before the screenshot.'
-  - 'SC-02 (both): the Bias² label sits beside the Total Error curve, and the Total
-    Error label floats about 1.5 units above its own curve, so not every label is
-    next to its curve (C2) → place each label from its curve''s value at the label''s
-    x. Likely cause: hard-coded Label coordinates (0.7, 2.85) and (5.8, 3.85).'
-  - 'SC-02 (both): Bias², Variance and Total Error are all solid, so the four curves
-    lack distinct line styles (C2) → own dash patterns for Bias² and Variance. Likely
-    cause: line_dash only on the irreducible line.'
-  - 'Suggestion: give the optimum annotation more weight so the minimum reads as the
-    key point.'
-  - 'Suggestion: loosen the vertical spacing of the formula and zone-label stack in
-    the top-left.'
+  - 'Suggestion: a HoverTool on the curves would let the HTML read off each component''s
+    value at any complexity.'
+  - 'Suggestion: the legend repeats the direct curve labels; with every curve labelled
+    on the plot it could be dropped to free the top-right corner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 with a faint blue tint over the underfitting zone and a faint purple tint over the overfitting zone.
-      Chrome: bold title "curve-bias-variance-tradeoff · python · bokeh · anyplot.ai" in dark ink; italic axis titles Model Complexity / Prediction Error; INK_SOFT ticks; horizontal grid only; legend top-right on an elevated box with tiny keys. All readable.
-      Data: green #009E73 U-shaped Total Error with a minimum dot and dotted vertical guide at complexity ≈ 2.7; blue #4467A3 Bias² falling; purple #C475FD Variance rising; dashed grey floor at 0.5. Labels: Bias² sits beside the Total Error curve rather than its own, Total Error floats about 1.5 units above its curve, Variance between the variance and total curves, plain 'Optimal' near the minimum. The italic formula's end runs into the dotted optimal line. Zone sub-labels at 20pt read small.
+      Background: warm off-white #FAF8F1; the underfitting zone left of x≈2.7 carries a faint blue-grey tint, the overfitting zone a faint purple tint.
+      Chrome: bold title "curve-bias-variance-tradeoff · python · bokeh · anyplot.ai" in dark ink; italic axis titles Model Complexity / Prediction Error; INK_SOFT ticks 0-10 and 0-6; subtle y-grid only; legend top right on an elevated box with 60 px keys. All readable.
+      Data: #009E73 solid 8 px U-shaped Total Error with a ringed dot and thin vertical guide at its minimum ≈2.7; #4467A3 dashed Bias² falling; #C475FD dash-dot Variance rising; grey dashed noise floor at 0.5. Each curve labelled beside its own curve; bold "Optimal" right of the guide; color-matched zone labels flank the guide near the top; italic formula below the Overfitting label, clear of the curves. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with the same zone tints; a 1 px light line along the top and left canvas edge.
-      Chrome: title, axis titles, ticks and legend in light tokens; no dark-on-dark text.
-      Data: curve colors identical to the light render; brand green clearly visible; blue labels dimmer but readable.
+      Background: warm near-black #1A1A17 with the same faint zone tints; page color to the canvas edge.
+      Chrome: title, axis titles, ticks and legend labels in light tokens; legend box #242420; guide line light. No dark-on-dark text.
+      Data: curve and label colors identical to the light render; brand green and purple clearly visible; the blue Bias² and Underfitting labels are dimmer but readable; noise floor and its label switch to the light INK_SOFT.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, ticks and legend at the bokeh reference sizes;
-          annotations at 20-28pt well below the 34pt tick reference, the 20pt zone
-          sub-labels read small
+        comment: 'All sizes explicit: title 50pt, axis titles 42pt, ticks/legend 34pt,
+          every annotation at the 34pt tick reference; all text readable in both themes,
+          the blue zone and Bias² labels included on the dark page'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The end of the formula runs into the dotted optimal-complexity line
+        comment: No text collisions; the formula and zone labels sit clear of the
+          curves and the optimal guide
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Curves and optimum dot clear; legend keys at bokeh's 20 px default
-          are specks beside the 34pt labels
+        comment: Curves 5-8 px with distinct dash patterns, optimum dot 26 px with
+          a page-colored ring, legend keys 60x40 px match the line styles in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint colors plus a dashed neutral line
+        comment: Green/blue/purple/neutral plus four different dash patterns; nothing
+          relies on hue alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas fills well and nothing is cut off; a 1 px light line runs
-          along the top and left edge of the dark render
+        comment: Plot fills the 3200x1800 canvas; the band above the curves holds
+          the zone labels, formula and legend; page color to the edge in both renders
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: Model Complexity / Prediction Error, descriptive; the theoretical
+          error is unitless (N/A for units)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Total Error #009E73, Imprint positions 2-3 for the components, neutral
-          floor; correct backgrounds in both themes'
+        comment: 'Total Error #009E73, Imprint #C475FD and #4467A3 for the components,
+          theme-adaptive neutral (INK_SOFT) for the noise floor; backgrounds #FAF8F1
+          / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: Weight hierarchy of a 7 px total over 5 px components and a dashed
-          floor, bold colored curve labels, subdued italic formula
+        comment: 'Color linking decided for this chart: the Bias² curve shares the
+          underfitting zone''s blue and Variance the overfitting zone''s purple; typographic
+          hierarchy of bold curve labels, regular zone labels and an italic formula/noise
+          label; custom dash patterns per curve'
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Hard-coded label positions drift away from their curves; the formula
-          meets the optimal guide
-      - id: DE-03
-        name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: The thick green total curve with its minimum dot is the chosen focal
-          point
+        comment: Every curve label placed from its own curve's value (curve_at), zone
+          labels flanking the guide symmetrically with right/left alignment, optimum
+          dot ringed in the page color, x-grid dropped for a line chart
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: The 8 px brand-green Total Error drawn on top is the focal curve,
+          its minimum emphasised by a ringed dot and a bold Optimal label; components
+          recede in thinner dashed strokes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,24 +142,24 @@ review:
         comment: Four theoretical error curves over model complexity
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C3, C4, C5 met; C2 missed twice: Bias² label sits beside the
-          Total Error curve and Total Error floats far above its curve, and three
-          of the four curves share one solid line style'
+        passed: true
+        comment: 'C1-C5 met: four curves with distinct colors and line styles, each
+          labelled next to its own curve, optimum Span + dot at argmin, formula on
+          the plot clear of curves, labelled light zones left and right of the optimum'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct mapping, zero baseline, readable ticks
+        comment: Complexity on x, error on y, zero baseline, round readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend matches the curves
+        comment: Mandated title; legend entries match curves and line styles
     data_quality:
       score: 15
       max: 15
@@ -175,7 +169,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four curve behaviours and the minimum visible
+        comment: Bias falls, variance rises, flat noise floor, U-shaped total with
+          a clear interior minimum
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,8 +182,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: total = bias² + variance + 0.5; optimum from argmin at
-          ≈ 2.7 matches the dot and guide'
+        comment: 'Checked: total = bias² + variance + 0.5 (line 58), total lies above
+          each component in the render, optimum from idxmin at ≈2.7 matches dot and
+          Span, noise floor reads 0.5'
     code_quality:
       score: 10
       max: 10
@@ -198,13 +194,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Top to bottom; one 2-line curve_at helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic closed-form curves
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -216,15 +212,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; np.interp for label placement
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and .png
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -232,26 +228,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource, legend_label glyphs, annotation models
+        comment: ColumnDataSource built from the tidy df, glyphs named by column constants,
+          one p.line loop with legend_label per column
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: BoxAnnotation zones and Span optimum guide
+        passed: false
+        comment: BoxAnnotation, Span and Label are the calls every bokeh version of
+          this spec would use; nothing beyond
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-5823bf4a9f
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-04T13:48:40Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
   - grid-styling
