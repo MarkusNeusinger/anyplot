@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -27,7 +27,8 @@ WN_VALUES = [1, 2, 3, 4, 5]  # constant natural frequency arcs
 ZERO_EXCLUSION_RADIUS = 0.35  # the branch is cut this close to the zero it ends in
 ARROW_GAINS = [3, 8, 20, 60, 180]  # gains where a direction arrow is drawn
 ARROW_SIZE = 0.28
-PLANE_SPAN = 10  # width and height of the plotted plane, equal on both axes
+PLANE_SPAN = 10  # imaginary-axis span of the plotted plane
+X_SPAN = 11  # real-axis span: the plot area is 11:10 wide, so units are equally long on both axes
 
 # Columns: set these to your table's column names
 REAL = "Real part (σ)"  # role: real
@@ -81,7 +82,7 @@ ol_zeros = [branches[int(np.argmin(end_radius))][REAL].iloc[-1].round(2)]
 
 # Plane limits, equal span on both axes (square canvas)
 x_lo = np.floor(min(ol_poles.min(), min(ol_zeros))) - 2
-x_hi = x_lo + PLANE_SPAN
+x_hi = x_lo + X_SPAN
 y_lim = PLANE_SPAN / 2
 
 # Imaginary axis crossings (stability boundary)
@@ -248,7 +249,8 @@ for b in branches:
         if idx < 3:
             continue
         x, y = float(re[idx]), float(im[idx])
-        if abs(y) < 0.25 or not (x_lo + 0.2 <= x <= x_hi - 0.2 and abs(y) <= y_lim - 0.2):
+        near_zero_ring = any(abs(x - z) < 0.5 and abs(y) < 0.5 for z in ol_zeros)
+        if near_zero_ring or not (x_lo + 0.2 <= x <= x_hi - 0.2 and abs(y) <= y_lim - 0.2):
             continue
         dx, dy = float(re[idx] - re[idx - 3]), float(im[idx] - im[idx - 3])
         length = np.hypot(dx, dy)
