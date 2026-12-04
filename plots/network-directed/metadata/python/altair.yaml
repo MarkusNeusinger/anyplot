@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: network-directed
 created: '2025-12-30T23:54:55Z'
-updated: '2026-11-21T14:09:55Z'
+updated: '2026-12-04T07:15:01Z'
 generated_by: claude-sonnet
-workflow_run: 44911832450
+workflow_run: 47286782115
 issue: 2858
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,47 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Arrow tips computed to land exactly on each target node's border, with the triangle
-    rotated to the edge heading through the Angle channel
+  - Arrow tips computed to land on each target node's border, the triangle rotated
+    to the edge heading through the Angle channel (scale=None)
   - Hierarchical layout with crossing-reducing column ordering makes the dependency
     flow read left to right
-  - Page-coloured label halos keep edges out of node labels in both themes
-  - Imprint palette in canonical order with identical data colours across themes;
-    chrome fully theme-adaptive
+  - autosize fit with padding fills the 3200×1800 canvas, the rows spread over most
+    of the height
+  - Imprint palette in canonical order with identical data colors across themes; chrome
+    fully theme-adaptive
   - Node tooltips (module and type) in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the Logger label sits among five incoming arrowheads and its halo
-    cuts into their tips, so the label and arrows crowd each other → arrowheads clear
-    of the label by a few px. Likely cause: label dy=-(NODE_R + 8) places labels on
-    the side where the Logger in-edges arrive; a larger vertical gap between rows
-    (more of VIEW_H used) spreads the approach angles.'
-  - 'VQ-03 (both): the API→Database edge shows two short unexplained breaks in empty
-    space between API and Models → one continuous line. Likely cause: the page-coloured
-    label_halo layer or the polyline filter path[path[:, 0] >= 0] splitting that edge.'
-  - 'VQ-05 (both): the graph occupies only about 35 % of the canvas height (roughly
-    y 380–770 of 1125 in the displayed render), leaving wide empty bands above and
-    below → spread the rows to use about 60–70 % of the height. Likely cause: margin_y=34
-    with only three rows inside VIEW_H=320 and the padded 3200×1800 canvas.'
+  - 'VQ-02 (both): incoming arrowheads tuck under node labels — five tips stacked
+    beneath ''Logger'', the Database→Config tip touching ''Config'', the Router→API
+    tip partly hidden behind the ''API'' halo — so labels and arrowheads crowd each
+    other → labels clear of the arrival side of incoming edges, arrowheads a few px
+    clear of every halo. Likely cause: every label sits at dy=-(NODE_R + 8) above
+    its node, the side these in-edges arrive from.'
   - 'Suggestion: a weight column driving edge width would show the optional weight
     encoding the Data allows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 3200×1800 (padded).
-      Chrome: centred title "network-directed · python · altair · anyplot.ai" in dark bold; dark bold node labels above each node on page-coloured halos; legend "Module type" at right on an elevated panel. All readable.
-      Data: 12 nodes in a five-colour Imprint encoding (Entry #009E73 green, Core purple, Service blue, Utility amber, Data red) in a left-to-right hierarchical layout; grey straight edges ending in filled triangle arrowheads whose tips touch the target node border. Wide empty bands above and below the graph.
+      Background: warm off-white #FAF8F1, canvas 3200×1800 filled by the fitted chart.
+      Chrome: centred bold title "network-directed · python · altair · anyplot.ai" in dark ink; bold dark node labels above each node on page-colored halos; legend "Module type" at top right on an elevated panel. All readable.
+      Data: 12 nodes in a left-to-right hierarchical layout over three rows spanning most of the height (Entry #009E73 green, Core purple, Service blue, Data amber, Utility red); grey straight edges ending in filled triangle arrowheads at the target border. Arrowheads crowd under the Logger, Config and API labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and node labels in light ink, legend text light grey on a dark elevated panel; no dark-on-dark.
-      Data: node colours identical to the light render; edges and arrowheads in light grey.
+      Data: node colors identical to the light render; edges and arrowheads in light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -60,50 +55,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, node labels 11 bold, legend 12/11 at scale 4 (library-prompt
-          sizes); all text readable in both themes
+        comment: Title 16, node labels 11 bold, legend 12/11 at scale 4 per the library
+          prompt; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Halos keep text clean, but the Logger label sits in the cluster of
-          incoming arrowheads and its halo cuts into their tips (defect line)
+        comment: Five incoming arrowheads stack under 'Logger', Database→Config tip
+          touches 'Config', Router→API tip partly behind the 'API' halo (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Nodes, edges and arrowheads well sized; the API→Database edge shows
-          two unexplained breaks mid-route (defect line)
+        comment: Nodes, edges and arrowheads well sized; every edge continuous
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical colours with page-coloured node outlines; labels
-          carry identity, colour is not the sole signal
+        comment: Imprint categorical colors with page-colored outlines; every node
+          also carries its name, color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas 3200×1800 correct, but the graph fills only about a third
-          of the height with wide empty bands above and below (defect line)
+        comment: autosize fit fills the 3200×1800 canvas; the rows span about three
+          quarters of the height
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a layout-positioned network; legend title 'Module
-          type' readable
+        comment: 'N/A: layout-positioned network without axes; legend title ''Module
+          type'' reads as text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Entry #009E73 first, then Imprint positions 2–5 in canonical order;
-          backgrounds #FAF8F1/#1A1A17; data colours identical across themes'
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -113,23 +107,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Page-coloured label halos and node outlines, bold labels over nodes,
-          muted INK_SOFT edges below saturated nodes: a deliberate typographic and
-          weight hierarchy beyond the baseline'
+        comment: 'Page-colored label halos and node outlines, bold labels above saturated
+          nodes over muted INK_SOFT edges: a weight hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Arrow tips computed to sit exactly on the target node border; view
-          frame removed; label halos break edges cleanly
+        comment: Arrow tips computed to sit on the target node border; view frame
+          removed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Barycentric ordering within each dependency column reduces crossings
-          so the left-to-right build order reads at a glance
+        comment: Barycentric ordering inside each dependency column so the build order
+          reads left to right
     spec_compliance:
       score: 15
       max: 15
@@ -145,16 +138,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 arrowheads at the target border pointing source→target, C2 one
-          filled-triangle style and uniform width, C3 n/a (no mutual pair in the data;
-          the code bends mutual pairs), C4 hierarchical layout without axes or grid,
-          edges thinner and lighter than nodes, C5 labels attached with halos
+        comment: C1 arrowheads at target borders pointing source→target; C2 one filled-triangle
+          style, uniform width; C3 n/a (no mutual pair in the data, code bends mutual
+          pairs); C4 hierarchical layout, no axes or grid, edges thinner and lighter
+          than nodes; C5 labels attached with halos
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; every node and all 24 edges drawn
+        comment: Layout-positioned type; all 12 nodes and 24 edges drawn
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,21 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fan-out (App, API), fan-in (Logger, Config), multi-level dependency
-          chains and sinks; no mutual pair, which the conditional C3 does not require
+        comment: Fan-out (App, API), fan-in (Logger, Config), multi-level chains and
+          sinks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible web-application module dependency graph
+        comment: Plausible web-application module dependency graph, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 nodes, 24 edges inside the spec's 10–50 node range; no Check values
-          in the Notes
+        comment: 12 nodes, 24 edges inside the 10–50 node range; no Check values in
+          the Notes
     code_quality:
       score: 10
       max: 10
@@ -195,33 +188,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script, no functions or classes; a sort-key lambda only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used (PIL for padding)
+        comment: All imports used (PIL for the canvas block)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact layered layout and one Bézier pass; no installed package
-          computes a hierarchical graph layout
+        comment: Compact layered layout and one Bézier pass; networkx is not available,
+          so the layout is no hand-roll of an available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png padded to 3200×1800 and plot-{THEME}.html;
-          current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API
     library_mastery:
       score: 6
       max: 10
@@ -239,23 +231,21 @@ review:
         max: 5
         passed: false
         comment: Angle channel with scale=None rotates triangle marks to each edge
-          heading; tooltips on nodes in the HTML output
+          heading; node tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-21T14:05:32Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T07:11:33Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - bezier-curves
   - hover-tooltips
-  - html-export
-  patterns:
-  - data-generation
-  - iteration-over-groups
+  - annotations
+  - bezier-curves
+  patterns: []
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
