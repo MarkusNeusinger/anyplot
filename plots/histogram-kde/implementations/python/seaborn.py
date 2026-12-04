@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 histogram-kde: Histogram with KDE Overlay
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: pending | Updated: 2026-08-05
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
