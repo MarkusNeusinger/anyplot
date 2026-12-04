@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-basic: Basic Donut Chart
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 85/100 | Updated: 2026-06-25
@@ -14,6 +14,7 @@ import sys
 sys.path.pop(0)
 
 import cairosvg  # noqa: E402
+import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
@@ -25,13 +26,43 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — first series is always brand green
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+# Imprint palette — first series is always brand green
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — model portfolio allocation (USD thousands)
-categories = ["US Stocks", "Intl Stocks", "Bonds", "Real Estate", "Cash"]
-values = [450, 200, 200, 80, 70]
-total = sum(values)
+# Constants
+INK_DARK, INK_LIGHT = "#1A1A17", "#F0EFE8"  # label inks that sit on a slice fill
+
+
+def luminance(hex_color):
+    """Relative luminance (WCAG) of a #RRGGBB color."""
+    r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def ink_on(fill):
+    """The label ink (dark or light) with the higher contrast on a fill."""
+
+    def contrast(ink):
+        hi, lo = sorted((luminance(fill), luminance(ink)), reverse=True)
+        return (hi + 0.05) / (lo + 0.05)
+
+    return max((INK_DARK, INK_LIGHT), key=contrast)
+
+
+# Columns: set these to your table's column names
+ASSET_CLASS = "Asset class"  # role: category
+ALLOCATION = "Allocation (USD thousand)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("portfolio.csv")
+df = pd.DataFrame(
+    {ASSET_CLASS: ["US Stocks", "Intl Stocks", "Bonds", "Real Estate", "Cash"], ALLOCATION: [450, 200, 200, 80, 70]}
+)
+
+# Plot
+categories = df[ASSET_CLASS].tolist()
+values = df[ALLOCATION].tolist()
+total = df[ALLOCATION].sum()
 
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
 
@@ -46,7 +77,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT,
+    colors=IMPRINT_PALETTE,
     font_family=font,
     title_font_family=font,
     label_font_family=font,
@@ -55,12 +86,12 @@ custom_style = Style(
     tooltip_font_family=font,
     value_font_family=font,
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     tooltip_font_size=36,
     value_font_size=44,
-    value_colors=[INK] * len(categories),
+    value_colors=[ink_on(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i in range(len(categories))],
     opacity=1,
     opacity_hover=0.85,
     transition="200ms ease-in",
@@ -123,7 +154,7 @@ center_text = (
     f'x2="{cx + divider_half:.2f}" y2="{divider_y:.2f}" '
     f'stroke="{INK_MUTED}" stroke-width="1.5" opacity="0.5"/>'
     f'<text x="{cx:.2f}" y="{value_y:.2f}" text-anchor="middle" '
-    f'fill="{INK}" style="font-size:148px;font-weight:700;font-family:{font};">${total:,}K</text>'
+    f'fill="{INK}" style="font-size:148px;font-weight:700;font-family:{font};">${total:,.0f}K</text>'
     f"</g>"
 )
 
