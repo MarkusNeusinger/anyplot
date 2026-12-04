@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-22
@@ -22,16 +22,16 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Column constants
-ROUTE_ID = "Route"  # role: routes
-SOURCE = "From"  # role: extra
-TARGET = "To"  # role: extra
-DEPARTURE = "Departure"  # role: extra
-ARRIVAL = "Arrival"  # role: extra
-ROUTE_TYPE = "Route type"  # role: extra
-SOURCE_X = "From x"  # role: stations
-SOURCE_Y = "From y"  # role: extra
-TARGET_X = "To x"  # role: extra
-TARGET_Y = "To y"  # role: extra
+ROUTE_ID = "Route"  # role: route_id
+SOURCE = "From"  # role: source
+TARGET = "To"  # role: target
+DEPARTURE = "Departure"  # role: departure_time
+ARRIVAL = "Arrival"  # role: arrival_time
+ROUTE_TYPE = "Route type"  # role: route_type
+SOURCE_X = "From x"  # role: source_x
+SOURCE_Y = "From y"  # role: source_y
+TARGET_X = "To x"  # role: target_x
+TARGET_Y = "To y"  # role: target_y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("routes.csv")
 # Regional rail network: one row per directed route, station coordinates attached to both ends
@@ -86,9 +86,19 @@ sy = (HEIGHT - MARGIN["t"] - MARGIN["b"]) / (y_range[1] - y_range[0])
 NODE_PX = 16  # marker diameter
 GAP_PX = NODE_PX / 2 + 3  # edges stop just outside the node so arrowheads stay visible
 OFFSET_PX = 9  # spacing between parallel routes of one station pair
-LABEL_PX = 12  # route label distance from its edge
+LABEL_AT = {  # fraction along the edge for labels that would collide at the midpoint
+    ("East Harbor", "Downtown"): 0.32,
+    ("Tech Campus", "Industrial Zone"): 0.3,
+    ("Industrial Zone", "Beach Resort"): 0.7,
+    ("Airport", "Tech Campus"): 0.36,
+    ("Tech Campus", "Beach Resort"): 0.5,
+    ("Central Station", "North Park"): 0.35,
+    ("North Park", "Downtown"): 0.62,
+    ("Downtown", "Airport"): 0.6,
+}
+LABEL_PX = 15  # route label distance from its edge
 
-type_color = {t: IMPRINT_PALETTE[i] for i, t in enumerate(df[ROUTE_TYPE].unique())}
+type_color = {t: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, t in enumerate(df[ROUTE_TYPE].unique())}
 
 fig = go.Figure()
 pair_count = {}
@@ -146,7 +156,8 @@ for _, r in df.iterrows():
     )
 
     # Route label beside the middle of its own edge, text running along the edge
-    mx, my = (ax0 + ax1) / 2 + px * LABEL_PX, (ay0 + ay1) / 2 + py * LABEL_PX
+    t = LABEL_AT.get((r[SOURCE], r[TARGET]), 0.5)
+    mx, my = ax0 + (ax1 - ax0) * t + px * LABEL_PX, ay0 + (ay1 - ay0) * t + py * LABEL_PX
     angle = np.degrees(np.arctan2(uy, ux))  # direction in screen space (y up)
     if angle > 90:
         angle -= 180
@@ -157,7 +168,7 @@ for _, r in df.iterrows():
         y=my / sy,
         text=f"<b>{r[ROUTE_ID]}</b><br>{r[DEPARTURE]}→{r[ARRIVAL]}",
         showarrow=False,
-        font=dict(size=7.5, color=INK),
+        font=dict(size=9, color=INK),
         bgcolor=ELEVATED_BG,
         bordercolor=color,
         borderwidth=0.6,
@@ -186,8 +197,9 @@ fig.add_trace(
 )
 
 
-def label_shift(name):
-    """Pixel shift of the name label: the side (below, above, right, left) whose direction the fewest edges leave toward."""
+# Station name beside each node, on the side (below, above, right, left) the fewest edges leave toward
+for _, s in nodes.iterrows():
+    name = s["name"]
     vecs = []
     for _, r in df.iterrows():
         if r[SOURCE] == name:
@@ -197,22 +209,17 @@ def label_shift(name):
         else:
             continue
         vecs.append((v[0] / np.hypot(*v), v[1] / np.hypot(*v)))
-    reach = 14 + 2.8 * len(name)  # half the label width plus a gap
-    sides = [((0, -28), (0, -1), 0.0), ((0, 28), (0, 1), 0.0), ((reach, 0), (1, 0), 0.0), ((-reach, 0), (-1, 0), 0.0)]
-    best = min(sides, key=lambda c: max(vx * c[1][0] + vy * c[1][1] for vx, vy in vecs) + c[2])
-    return best[0]
-
-
-for _, s in nodes.iterrows():
-    xshift, yshift = label_shift(s["name"])
+    reach = 15 + 3.1 * len(name)  # half the label width plus a gap
+    sides = [((0, -28), (0, -1)), ((0, 28), (0, 1)), ((reach, 0), (1, 0)), ((-reach, 0), (-1, 0))]
+    xshift, yshift = min(sides, key=lambda c: max(vx * c[1][0] + vy * c[1][1] for vx, vy in vecs))[0]
     fig.add_annotation(
         x=s["x"],
         y=s["y"],
         xshift=xshift,
         yshift=yshift,
-        text=f"<b>{s['name']}</b>",
+        text=f"<b>{name}</b>",
         showarrow=False,
-        font=dict(size=9, color=INK),
+        font=dict(size=10, color=INK),
         bgcolor=ELEVATED_BG,
         bordercolor=INK_SOFT,
         borderwidth=0.6,
