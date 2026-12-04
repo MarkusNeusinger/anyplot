@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: windrose-basic
 created: '2025-12-24T22:20:12Z'
-updated: '2026-12-04T21:32:05Z'
+updated: '2026-12-04T21:39:10Z'
 generated_by: claude-sonnet
-workflow_run: 47428332398
+workflow_run: 47429744113
 issue: 1880
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 83
 review:
   strengths:
   - Stacked segments radially proportional to each bin's share from a zero center,
@@ -20,42 +20,30 @@ review:
     order
   - Ring step, ring radii, spoke length, plot limits and the ring-label angle are
     all derived from the data table, so the rose re-scales to other wind records
-  - Page-colored segment outlines and an angular inset per wedge keep stack levels
-    and neighbouring sectors distinct in both themes
+  - Ring labels rotated along the empty gap beside the shortest sector, clear of every
+    wedge in both themes
+  - Speed bins colored with evenly spaced steps of the imprint_seq marks ramp per
+    theme, keeping the ordered bins in one direction
   - 'Theme chrome threaded through tokens: compass labels, ring labels, legend panel
     and rings adapt cleanly between #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'VQ-02 (both): the ''5%'' ring label sits on the E wedge''s 5-10 segment and the
-    ''1'' of ''10%'' touches the E wedge''s outer 15-20 corner → keep every ring label
-    on blank background (anchor the labels so they grow away from the wedge, or place
-    them along the middle of the inter-sector gap). Likely cause: freq_label_angle
-    = E centre + sector/2 - 0.1 with centred 10 pt bold labels that widen back into
-    the E wedge.'
-  - 'VQ-05 (both): compass labels at 16 pt bold outweigh the 12 pt title and the 8-10
-    pt ring and legend text → about 11-12 pt (-4 pt). Likely cause: geom_text(size=16)
-    on label_df.'
-  - 'VQ-07 (both): the wind-speed bins run in one direction (calm → strong) but take
-    steps of the imprint_div marks ramp, whose grey midpoint signals a neutral centre
-    the scale does not have → steps of the imprint_seq marks ramp with the theme''s
-    stops (style guide, Ordered Categories: one direction). Likely cause: SPEED_RAMP
-    built from the diverging stops #4467A3 / DIV_MID_MARKS / #AE3030.'
   - 'Suggestion: a ring at 20% would let the S spoke (19.7%) be read against a ring
     instead of past the last one.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 over the whole 2400x2400 canvas, not pure white.
-      Chrome: bold dark 12 pt title 'windrose-basic · python · plotnine · anyplot.ai', italic grey 'Frequency (%)' above the N label, large bold dark compass labels N/NE/E/SE/S/SW/W/NW around the rim, bold grey ring labels 5%/10%/15% between the NE and E spokes ('5%' sits on the E wedge's blue segment), thin grey spokes and dashed rings; bottom legend 'Wind Speed (m/s)' on a cream boxed panel. All text readable.
-      Data: 8 stacked wedges with angular gaps and page-colored outlines; speed bins in steps of the imprint_div marks ramp: blue #4467A3 (0-5), slate blue (5-10), grey midpoint (10-15), brownish red (15-20), red #AE3030 (20+); N and S longest (~18-20%), E and W shortest. Ordered categories, so first-series green does not apply.
+      Chrome: bold dark 12 pt title 'windrose-basic · python · plotnine · anyplot.ai', italic grey 'Frequency (%)' above the N label, 11 pt bold dark compass labels N/NE/E/SE/S/SW/W/NW around the rim, bold grey ring labels 5%/10%/15% rotated along the empty gap between the E and NE wedges, thin grey spokes and dashed rings; bottom legend 'Wind Speed (m/s)' on a cream boxed panel. All text readable.
+      Data: 8 equal-width stacked wedges with clear angular gaps and page-colored outlines; speed bins in steps of the imprint_seq marks ramp: brand green #009E73 (0-5), teal, blue-teal, deep blue, dark violet (20+); N (~17.7%) and S (~19.7%) longest, E and W shortest. Ordered categories, so the ramp sets the colors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title and compass labels off-white, axis note and ring labels light grey, spokes and dashed rings subtle grey, legend on a dark elevated panel with a light border and light-grey text. No dark-on-dark text anywhere.
-      Data: identical geometry; the speed steps take the dark-theme midpoint #686762 (10-15 slightly lighter grey), poles blue and red the same; outlines in the dark page color.
+      Data: identical geometry; the speed steps take the dark-theme imprint_seq marks stops: olive (0-5), brand green (5-10), teal, light blue, pale lavender (20+), as an ordered ramp should per theme; outlines in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,38 +52,37 @@ review:
         max: 8
         passed: true
         comment: 'All text sized explicitly and readable in both themes: 12 pt bold
-          title, compass labels, ring labels in INK_SOFT, 8-9 pt legend; no dark-on-dark
-          or light-on-light'
+          title, 11 pt bold compass labels, 8 pt ring labels in INK_SOFT, 8-9 pt legend;
+          no dark-on-dark or light-on-light'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The '5%' ring label sits on the E wedge's 5-10 segment and '10%'
-          touches the E wedge's outer corner (defect line); all other text is on blank
-          background
+        passed: true
+        comment: Ring labels run radially in the empty gap between E and NE, clear
+          of every wedge; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 8 spokes and 5 speed segments visible; thin 20+ segments in rare
-          sectors are permitted (C6); legend swatches match the wedge fills in both
-          themes
+        comment: All 8 spokes and 5 speed segments visible in both themes; thin 20+
+          segments in rare sectors are permitted (C6); legend swatches match the wedge
+          fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red ramp with a grey middle; neighbouring bins differ in
-          lightness and hue; no red-green as sole signal
+        comment: Neighbouring speed bins differ in lightness and hue in both themes;
+          no red-green as sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 2400x2400 canvas, nothing clipped; the 16 pt bold compass labels
-          outweigh the 12 pt title and the 8-10 pt ring and legend text (defect line)
+        passed: true
+        comment: 2400x2400 canvas, rose centred and filling the drawing area, nothing
+          clipped; compass labels balanced against the title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,12 +92,12 @@ review:
           axis, legend title 'Wind Speed (m/s)' carries the unit
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds and chrome theme-correct with theme stops; but the one-direction
-          speed bins take steps of the imprint_div marks ramp instead of imprint_seq
-          (defect line)
+        passed: true
+        comment: 'Speed bins take evenly spaced steps of the imprint_seq marks ramp
+          with the theme''s stops (light green -> deep blue -> violet; dark olive
+          -> green -> pale blue); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -120,15 +107,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Default: style-guide baseline with bold compass labels and a boxed
-          legend; no typographic decision beyond it'
+        comment: 'Default: style-guide baseline with bold compass labels, italic radial-axis
+          note and a boxed legend; no typographic decision beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond the baseline: ring labels placed at the data''s sparsest
-          sector (computed from the table), angular insets leave gaps between sectors,
+        comment: 'Beyond the baseline: ring labels placed in the gap next to the data''s
+          shortest sector (computed from the table), angular gaps between sectors,
           page-colored segment outlines separate the stack levels'
       - id: DE-03
         name: Data Storytelling
@@ -153,7 +140,7 @@ review:
         passed: true
         comment: 8 equal sectors, N at top clockwise, compass labels (C1); spoke length
           = frequency from a zero center with labeled 5/10/15% rings (C2); stacked
-          speed bins in one order (C3); one color per bin cool to warm with a legend
+          speed bins in one order (C3); one color per bin with a legend of speed ranges
           (C4); all Notes met
       - id: SC-03
         name: Data Mapping
@@ -191,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: the 40 shares sum to 100.1%, spoke totals 8.4-19.7% match
-          the rings, speed bins 0-5 ... 20+ m/s sensible'
+        comment: 'Checked: the 40 shares sum to 100.1%, spoke totals 8.4-19.7% (N
+          17.7, S 19.7) match the rings in the render; speed bins 0-5 ... 20+ m/s
+          sensible'
     code_quality:
       score: 10
       max: 10
@@ -221,9 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-built arc polygons are needed because plotnine has no polar
-          coordinates; ring step, radii and label angle derived from the data; no
-          replaceable algorithm
+        comment: Hand-built arc polygons needed because plotnine has no polar coordinates;
+          ring step, radii and label angle derived from the data; no replaceable algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -251,18 +238,21 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-04T21:28:13Z'
+  rendered_at: '2026-12-04T21:35:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - patches
   - layer-composition
   - annotations
   patterns:
-  - data-generation
+  - long-to-wide
   - iteration-over-groups
   dataprep:
-  - long-to-wide
+  - cumulative-sum
   styling:
+  - minimal-chrome
+  - grid-styling
   - alpha-blending
   - edge-highlighting
