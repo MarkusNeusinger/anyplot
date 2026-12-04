@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parliament-basic: Parliament Seat Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -36,12 +36,12 @@ df = pd.DataFrame(
     {
         PARTY: ["Harbor Union", "Ember League", "Quarry Alliance", "Meadow Circle", "Cinder Forum", "Willow Bloc"],
         SEATS: [42, 52, 85, 58, 67, 96],
-        COLOR: ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"],  # Imprint positions 1-6
     }
 )
 
 # Plot: reads only df and the constants above
-counts = df[SEATS].round().astype(int).to_numpy()
+df[COLOR] = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]  # Imprint positions in data order
+counts = df[SEATS].fillna(0).round().astype(int).to_numpy()
 total = int(counts.sum())
 majority = total // 2 + 1
 
@@ -116,7 +116,7 @@ p.xaxis.visible = False
 p.yaxis.visible = False
 p.xgrid.visible = False
 p.ygrid.visible = False
-p.outline_line_alpha = 0
+p.outline_line_color = None
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 
@@ -143,6 +143,10 @@ try:
         "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
     )
     driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+    driver.execute_script(
+        "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];",
+        PAGE_BG,
+    )
     time.sleep(3)  # let bokeh's JS render the canvas
     driver.save_screenshot(f"plot-{THEME}.png")
 finally:
