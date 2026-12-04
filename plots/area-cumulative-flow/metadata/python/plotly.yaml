@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: area-cumulative-flow
 created: '2026-05-07T20:55:24Z'
-updated: '2026-12-04T11:44:17Z'
+updated: '2026-12-04T11:51:10Z'
 generated_by: claude-sonnet
-workflow_run: 47326798853
+workflow_run: 47328045151
 issue: 5239
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-cumu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Correct CFD stacking via go.Scatter stackgroup: Backlog on top, Done at the bottom
@@ -28,24 +28,19 @@ review:
   - Long tidy table with DATE/STAGE/COUNT constants pivoted for plotting; axis titles
     taken from the column constants
   weaknesses:
-  - 'CQ-04 (code): opacity=FILL_ALPHA on every trace has no visible effect, the fills
-    render at the full Imprint hex (#009E73 sampled in both renders), so FILL_ALPHA
-    and the opacity argument are dead config → delete both (or move the alpha into
-    fillcolor if translucency is wanted). Likely cause: trace-level opacity on stackgroup
-    fills (lines 24, 108).'
-  - 'Suggestion: a thin page-colored boundary stroke (mode=''lines'') would separate
-    adjacent bands where a stage is very thin.'
+  - 'Suggestion: a thin page-colored boundary stroke between bands would separate
+    adjacent stages where one is very thin.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (sampled 250,248,241), not pure white.
-      Chrome: title 'area-cumulative-flow · python · plotly · anyplot.ai' top-left in dark ink; axis titles 'Date' and 'Cumulative Items' dark; bi-weekly date ticks Jan 15 - Apr 08 and count ticks 0-140 in soft gray; subtle horizontal grid; cream legend box with thin border upper-left listing Backlog, Analysis, Development, Testing, Done. Plot area starts right below the title band.
-      Data: five stacked filled bands at full Imprint saturation: Done #009E73 at the bottom from zero, then Testing #C475FD, Development #4467A3, Analysis #BD8233, Backlog #AE3030 on top; the Testing band widens Feb to mid-March and narrows as Done climbs in late March; total reaches ~146.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'area-cumulative-flow · python · plotly · anyplot.ai' top-left in dark ink; axis titles 'Date' and 'Cumulative Items' in dark ink; bi-weekly date ticks Jan 15 - Apr 08 and count ticks 0-140 in soft gray; subtle horizontal grid; cream elevated legend box with thin border upper-left listing Backlog, Analysis, Development, Testing, Done. All readable.
+      Data: five stacked filled bands in full Imprint hues: Done #009E73 at the bottom from zero, then Testing #C475FD, Development #4467A3, Analysis #BD8233, Backlog #AE3030 on top; the Testing band widens Feb to mid-March and narrows as Done climbs in late March; total reaches ~146.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 (sampled 26,26,23), not pure black.
+      Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and ticks in light ink, fully readable; legend box on the dark elevated surface with light text and light border; faint visible grid. No dark-on-dark text.
-      Data: identical five Imprint hues (Done sampled #009E73 in both) and identical shapes and order.
+      Data: identical five Imprint hues (Done #009E73), identical shapes and stack order.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 12, ticks and legend 10); all
-          text readable in both themes
+        comment: Explicit sizes (title 16, axis titles 12, ticks and legend 10); every
+          text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,7 +66,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Filled bands over 90 daily points, every band visible; legend swatches
+        comment: Five filled bands over 90 daily points, all visible; legend swatches
           match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -85,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800; t=60 margin, plot area starts right under the title
-          band and fills the canvas
+        comment: 3200x1800 canvas; pinned margins, plot area fills the canvas under
+          the title band
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,7 +96,7 @@ review:
         comment: 'Done = #009E73 first, canonical Imprint order, #FAF8F1 / #1A1A17
           backgrounds, identical data colors in both themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -120,7 +115,7 @@ review:
           in the empty upper-left wedge of the stack
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: 'Data built around a QA-capacity dip: the Testing band visibly widens
@@ -150,7 +145,7 @@ review:
         max: 3
         passed: true
         comment: Band thickness = WIP, top boundaries at the cumulative counts, y
-          from 0
+          axis from 0
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -184,7 +179,7 @@ review:
         comment: 0-146 cumulative items over 90 days (~1.5 arrivals/day) read off
           the axis; sensible for one team; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -207,17 +202,17 @@ review:
         comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'opacity=FILL_ALPHA on every trace has no effect in the render: the
-          fills come out at full #009E73 etc. (defect line)'
+        passed: true
+        comment: No dead config or hand-rolled computation; WIP from one vectorised
+          shift/diff
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png 800x450 scale 4 plus write_html
+        comment: write_image plot-{THEME}.png 800x450 scale 4 plus write_html plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -239,18 +234,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T11:41:06Z'
+  rendered_at: '2026-12-04T11:48:19Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   - long-to-wide
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
   - time-series
   styling:
-  - publication-ready
+  - grid-styling
