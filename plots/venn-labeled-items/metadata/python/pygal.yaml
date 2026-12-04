@@ -2,59 +2,55 @@ library: pygal
 language: python
 specification_id: venn-labeled-items
 created: '2026-04-25T06:01:58Z'
-updated: '2026-06-25T12:14:48Z'
+updated: '2026-12-04T11:24:43Z'
 generated_by: claude-sonnet
-workflow_run: 28166518718
+workflow_run: 47323769811
 issue: 5364
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 87
 review:
   strengths:
-  - Correct symmetric three-circle Venn with Imprint positions 1-3 and 0.18 semi-transparent
-    fills that keep all seven zones distinguishable in both themes
-  - Editorial serif typography with bold italic category names in each circle's color
-    echoes the magazine look the spec asks for
-  - Bold, larger triple-overlap labels give the diagram a focal point
-  - Theme tokens threaded through chrome and the pygal text-overlay CSS so item text
-    is light-on-dark in the dark render
+  - 'Item placement is computed, not hand-tuned: a clearance grid search finds, per
+    zone, the spot where the whole stack of centered text boxes sits farthest from
+    every outline, so all 16 labels stay inside their zones with clear margins in
+    both renders'
+  - Equal pixels per unit on both axes (Y_HALF derived from the canvas and title band)
+    keeps the three circles truly round in the standard symmetric layout
+  - Editorial serif typography with bold italic category names in each circle's own
+    Imprint color and an italic INK_SOFT subtitle gives the magazine-print look the
+    spec asks for
+  - Bold, slightly larger triple-overlap items (Quiet Luxury, Ballet Flats) give the
+    diagram a focal point at its center
+  - Data is a tidy item-by-three-boolean table with columns named after the categories,
+    and zones are derived from the boolean pattern
+  - pygal.XY with per-point value/label dicts and print_labels carries the item text,
+    and the HTML keeps pygal's interactive SVG
   weaknesses:
-  - 'VQ-02 (both): circle outlines cut through item labels (Digital Fashion, Ballet
-    Flats, Linen Separates, Straight-Leg Jeans, Minimalist Sneakers) and the GUILTY
-    CLOSET name sits on the top circle''s outline → every label clear of every outline
-    by at least ~10 px. Likely cause: labels start at the zone centroid and run right
-    (start-anchored), and the C category label at cy + 1.12 is too close to the circle
-    top (cy + 1.0).'
-  - 'SC-02 (both): C3 missed — labels leave their assigned zone: White Sneakers runs
-    past the B circle onto the page, Minimalist Sneakers and Linen Separates extend
-    into B-only, Oversized Blazers / Straight-Leg Jeans extend into B-only, Quiet
-    Luxury / Ballet Flats cross the C outline → each label''s full text box inside
-    its zone. Likely cause: ZONE_CENTERS used as the left edge of start-anchored text
-    instead of the label''s centre; centre the text (text-anchor middle) on the zone
-    centroid and shift the B and BC centroids inward.'
-  - 'Suggestion: place category names a little further from the circles so they read
-    as headings rather than touching the outlines.'
-  - 'Suggestion: use pygal''s per-series formatter or value style options where they
-    reach, to reduce the number of regex passes over the SVG.'
+  - 'Suggestion: the band between the bottom category names and the subtitle stays
+    empty; a slightly larger SPREAD or RADIUS could use it for the circles.'
+  - 'Suggestion: tie the label anchoring and focal styling into pygal series options
+    (a separate ''Focal'' series with its own value style) to shorten the regex passes
+    over the SVG.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid
-      Chrome: two-line serif title 'Fashion Micro-Trends 2026 · venn-labeled-items · python · pygal · anyplot.ai' in dark ink at the top; italic INK_SOFT subtitle at the bottom; bold italic category names GUILTY CLOSET (blue, on top of the upper circle's outline), TREND REPORT (green, lower left), WARDROBE STAPLE (lavender, lower right) — all readable
-      Data: three equal circles, green #009E73 (A), lavender #C475FD (B), blue #4467A3 (C) at 0.18 fill; 16 item labels in dark serif text, two per zone (three in A and B), ABC items bold. Several labels run out of their zone: White Sneakers past the B circle, Minimalist Sneakers / Linen Separates and the AB pair into B-only, Ballet Flats across the C outline; outlines cross several labels
+      Chrome: two-line serif title 'Fashion Micro-Trends 2026 · venn-labeled-items · python · pygal · anyplot.ai' in dark ink at the top (fully visible); italic INK_SOFT subtitle at the bottom; bold italic category names GUILTY CLOSET (blue, well above the top circle), TREND REPORT (green, below the left circle), WARDROBE STAPLE (lavender, below the right circle) — all readable
+      Data: three equal, truly round circles in green #009E73 (A), lavender #C475FD (B), blue #4467A3 (C) with 0.18 fills; all seven zones tinted distinctly. 16 centered serif item labels in dark ink, each stack inside its zone and clear of every outline; Quiet Luxury and Ballet Flats bold in the triple overlap
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and item labels in light cream, subtitle in light grey, category names in the same Imprint colors — all readable, no dark-on-dark
-      Data: circle colors identical to the light render; fills darker over the dark page but every zone still distinct; same label placement and the same spill across outlines
+      Chrome: title and item labels in light cream, subtitle in light grey, category names in the same Imprint colors (GUILTY CLOSET blue is the dimmest but readable) — no dark-on-dark text
+      Data: circle colors identical to the light render; fills darker over the dark page, every zone still distinguishable; identical label placement, all clear of the outlines
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,52 +58,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text has explicit sizes (title 50, items 52, ABC items 60 bold,
-          category names 56, subtitle 38) and reads clearly in both themes
+        comment: Explicit sizes (title 50, items 40, triple items 46 bold, names 56,
+          subtitle 38); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Circle outlines run through item labels (Digital Fashion, Ballet
-          Flats, Linen Separates, Straight-Leg Jeans, Minimalist Sneakers) and the
-          GUILTY CLOSET name sits on the top circle's outline (defect line)
+        passed: true
+        comment: Every label stack sits inside its zone, clear of all outlines and
+          neighbors; GUILTY CLOSET well clear of the top circle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Text-only labels at 52 px; circles with 5 px outlines and 0.18 fills
-          are clearly visible in both themes
+        comment: Text-only labels and 5 px outlines with 0.18 fills clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-3 are CVD-distinct; no red-green signal
+        comment: Imprint positions 1-3 are CVD-distinct; text carries the data, color
+          only identifies circles
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, the diagram fills it with balanced margins;
+        comment: Square 2400x2400, diagram fills the canvas with balanced margins;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for a Venn without axes; descriptive title prefix and readable
+        comment: N/A for an axis-less Venn; descriptive title prefix and reader-facing
           category names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Circles take Imprint #009E73, #C475FD, #4467A3 in order; backgrounds
+        comment: 'Circles #009E73, #C475FD, #4467A3 in canonical order; backgrounds
           #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,26 +111,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Serif editorial typography throughout, bold italic category names
-          in each circle''s own color, an italic INK_SOFT subtitle: a magazine look
-          decided beyond the baseline'
+        comment: 'Serif editorial typography, bold italic category names in each circle''s
+          color, italic subtitle: a magazine look beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Frameless and gridless as the style guide asks; label placement within
-          zones is not refined (labels spill across outlines), so nothing beyond the
-          baseline
+        comment: Label stacks centered at each zone's point of maximum clearance,
+          generous even whitespace around the circles
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Bold, larger labels for the triple-overlap items create a focal point
-          the Notes do not prescribe
+        comment: Bold, larger triple-overlap items form a focal point the Notes do
+          not prescribe
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,30 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct symmetric three-circle Venn with labeled items
+        comment: Symmetric three-circle Venn with labeled items
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: several labels run out of their assigned zone (White
-          Sneakers past the B circle onto the page, Minimalist Sneakers into B-only,
-          the AB items into B-only, Ballet Flats across the C outline) (defect line);
-          semi-transparent fills, outer category names and gridless background met'
+        passed: true
+        comment: 'C1 round equal circles, C2 semi-transparent fills, C3 every label
+          inside its zone, C4 names outside on the outer side, serif title/subtitle,
+          gridless: all met; no outside items (optional)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Zone membership mapped correctly; each item is anchored at its zone's
-          centroid
+        comment: Zone derived from the three booleans; each item placed in its own
+          zone
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Fashion Micro-Trends 2026 · venn-labeled-items · python ·
-          pygal · anyplot.ai' is correct; no legend needed
+          pygal · anyplot.ai' correct; no legend needed (C6)
     data_quality:
       score: 15
       max: 15
@@ -175,20 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven interior zones populated; outside zone optional
+        comment: All seven interior zones populated, 16 items
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fashion micro-trends, neutral and plausible editorial taxonomy
+        comment: Fashion micro-trends; neutral, plausible editorial taxonomy, no people
+          or parties
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; assignments (Fast Fashion in GUILTY
-          CLOSET, White Sneakers in WARDROBE STAPLE) are sensible
+        comment: No Check values in the spec; memberships are sensible (Fast Fashion
+          in Guilty Closet, Trench Coats in Wardrobe Staple)
     code_quality:
       score: 10
       max: 10
@@ -198,14 +192,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; four short helpers above their first use, none nested,
-          no class or main()
+        comment: Top to bottom; four short helpers above first use, no class or main()
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data and geometry
+        comment: Deterministic data and grid search
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -217,15 +210,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Regex post-processing is justified (pygal cannot fill a closed polyline);
-          no dead code
+        comment: SVG post-processing justified (pygal cannot fill a polyline); vectorised
+          clearance search, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html (+svg); current cairosvg
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API
     library_mastery:
       score: 5
       max: 10
@@ -235,29 +227,25 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with value/label dicts and a Style object; much styling
-          goes through SVG regex rather than the API, so the default
+        comment: pygal.XY with value/label dicts and a Style object; fills and label
+          styling go through SVG regex, so the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: print_labels with per-point label dicts as the item text, and the
-          interactive SVG in the HTML
+        comment: print_labels with per-point label dicts as the item text, interactive
+          SVG in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 16426
-    code: no_visible_improvement
-    note: '#16426 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T11:21:08Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
-  - html-export
   - annotations
+  - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
