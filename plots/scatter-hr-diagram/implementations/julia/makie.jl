@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-hr-diagram: Hertzsprung-Russell Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-04
+# Quality: 86/100 | Updated: 2026-12-04
 
 using CairoMakie
 using Colors
@@ -28,17 +28,17 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Spectral type color assignments — G first so brand green (#009E73) leads the legend.
-# Colors approximate the conventional O(blue)→M(red) spectral temperature sequence.
-const SPECTRAL_ORDER = ["G", "K", "M", "F", "A", "B", "O"]
+# Spectral types run hot -> cool (O..M), colored blue -> cyan -> neutral (white) -> lime -> amber -> ochre -> red
+# (the Notes' conventional order; amber and the muted neutral are the style guide's semantic anchors).
+const SPECTRAL_ORDER = ["O", "B", "A", "F", "G", "K", "M"]
 const SPECTRAL_COLORS = Dict{String, typeof(IMPRINT_PALETTE[1])}(
-    "G" => IMPRINT_PALETTE[1],   # #009E73 brand green  (G-type solar, most recognisable)
-    "K" => IMPRINT_PALETTE[4],   # #BD8233 ochre        (K-type orange)
-    "M" => IMPRINT_PALETTE[5],   # #AE3030 matte red    (M-type conventional red)
-    "F" => IMPRINT_PALETTE[8],   # #99B314 lime         (F-type yellow-white)
-    "A" => IMPRINT_PALETTE[2],   # #C475FD lavender     (A-type white)
-    "B" => IMPRINT_PALETTE[6],   # #2ABCCD cyan         (B-type blue-white)
-    "O" => IMPRINT_PALETTE[3],   # #4467A3 blue         (O-type conventional deep blue)
+    "O" => IMPRINT_PALETTE[3],                                       # #4467A3 blue
+    "B" => IMPRINT_PALETTE[6],                                       # #2ABCCD cyan (blue-white)
+    "A" => THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F", # muted neutral (white)
+    "F" => IMPRINT_PALETTE[8],                                       # #99B314 lime (yellow-white)
+    "G" => colorant"#DDCC77",                                        # amber (yellow)
+    "K" => IMPRINT_PALETTE[4],                                       # #BD8233 ochre (orange)
+    "M" => IMPRINT_PALETTE[5],                                       # #AE3030 matte red
 )
 
 # Assign spectral type by surface temperature (standard Harvard classification)
@@ -53,9 +53,10 @@ function spectral_type(T::Float64)
 end
 
 # Data — synthetic stellar populations for HR diagram
+MS_SLOPE = 7.5   # log-log slope of the main sequence: ~4e-3 L☉ at 2,800 K to ~4e5 L☉ at 32,000 K
 n_ms = 200
-ms_temp = exp.(range(log(3200.0), log(38000.0), length=n_ms) .+ randn(n_ms) .* 0.06)
-ms_lum  = (ms_temp ./ 5778.0) .^ 3.5 .* exp.(randn(n_ms) .* 0.22)
+ms_temp = exp.(range(log(2800.0), log(32000.0), length=n_ms) .+ randn(n_ms) .* 0.05)
+ms_lum  = (ms_temp ./ 5778.0) .^ MS_SLOPE .* exp.(randn(n_ms) .* 0.35)
 
 n_rg = 45
 rg_temp = exp.(log(3900.0) .+ randn(n_rg) .* 0.16)
@@ -63,7 +64,7 @@ rg_lum  = exp.(range(log(10.0), log(600.0), length=n_rg) .+ randn(n_rg) .* 0.35)
 
 n_sg = 18
 sg_temp = exp.(range(log(3500.0), log(22000.0), length=n_sg) .+ randn(n_sg) .* 0.18)
-sg_lum  = exp.(range(log(4000.0), log(180000.0), length=n_sg) .+ randn(n_sg) .* 0.30)
+sg_lum  = exp.(range(log(30000.0), log(800000.0), length=n_sg) .+ randn(n_sg) .* 0.25)
 
 n_wd = 28
 wd_temp = exp.(range(log(9000.0), log(55000.0), length=n_wd) .+ randn(n_wd) .* 0.12)
@@ -110,29 +111,30 @@ ax = Axis(
     xreversed          = true,
     xticks             = ([3000, 5000, 10000, 20000, 40000],
                           ["3k", "5k", "10k", "20k", "40k"]),
+    yticks             = LogTicks(-4:2:6),
 )
 
 # Faint main-sequence reference spine highlights the diagonal trend
-ms_T_spine = collect(range(3000.0, 40000.0, length=120))
-ms_L_spine = (ms_T_spine ./ 5778.0) .^ 3.5
+ms_T_spine = collect(range(2800.0, 32000.0, length=120))
+ms_L_spine = (ms_T_spine ./ 5778.0) .^ MS_SLOPE
 lines!(ax, ms_T_spine, ms_L_spine;
     color = (INK_SOFT, 0.30), linewidth = 1.5, linestyle = :dash)
 
-# Scatter by spectral type — G first so brand green leads as first series
+# Scatter by spectral type, hot to cool
 for stype in SPECTRAL_ORDER
     idx = findall(==(stype), all_stype)
     isempty(idx) && continue
     scatter!(ax, all_temp[idx], all_lum[idx];
-        color       = (SPECTRAL_COLORS[stype], 0.70),
+        color       = (SPECTRAL_COLORS[stype], 0.85),
         markersize  = 8,
         strokewidth = 0,
         label       = stype * "-type")
 end
 
-# Sun reference — G2V, gold star5 marker
+# Sun reference — G2V, brand-green star5 marker (amber is the G-type color)
 scatter!(ax, [5778.0], [1.0];
-    color       = colorant"#DDCC77",
-    markersize  = 20,
+    color       = IMPRINT_PALETTE[1],
+    markersize  = 22,
     marker      = :star5,
     strokewidth = 1.5,
     strokecolor = INK,
@@ -143,10 +145,14 @@ text!(ax, 7000.0, 25.0;
     text = "Main Sequence", fontsize = 12, color = INK_SOFT, align = (:center, :center))
 text!(ax, 3750.0, 200.0;
     text = "Red Giants",    fontsize = 12, color = INK_SOFT, align = (:center, :center))
-text!(ax, 10000.0, 80000.0;
+text!(ax, 7500.0, 25000.0;
     text = "Supergiants",   fontsize = 12, color = INK_SOFT, align = (:center, :center))
-text!(ax, 25000.0, 0.002;
+text!(ax, 30000.0, 0.00003;
     text = "White Dwarfs",  fontsize = 12, color = INK_SOFT, align = (:center, :center))
+
+# Room right of the cool end keeps the legend clear of the M-type stars
+xlims!(ax, maximum(all_temp) * 1.15, minimum(all_temp) / 1.7)
+ylims!(ax, 3e-6, 3e6)
 
 # Legend
 axislegend(ax;
