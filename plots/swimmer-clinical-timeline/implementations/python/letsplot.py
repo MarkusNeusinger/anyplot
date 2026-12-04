@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -36,7 +36,7 @@ EVENT_COLORS = {
     PROGRESSION: IMPRINT_PALETTE[4],
     ONGOING: IMPRINT_PALETTE[5],
 }
-EVENT_SHAPES = {PARTIAL: 17, COMPLETE: 8, PROGRESSION: 18, ONGOING: 32}  # triangle, asterisk, diamond
+EVENT_SHAPES = {PARTIAL: 17, COMPLETE: 8, PROGRESSION: 18}  # triangle, asterisk, diamond; ongoing is an arrow
 
 # Columns: set these to your table's column names
 PATIENT = "Patient"  # role: patient_id
@@ -132,7 +132,7 @@ plot = (
     + geom_text(aes(x=X, y=Y, label=LABEL), data=median_label, size=3.5, hjust=0, color=INK_MUTED)
     + scale_fill_manual(name=ARM, values=dict(zip(arms, IMPRINT_PALETTE)))
     + scale_color_manual(name=EVENT_TYPE, values={e: EVENT_COLORS[e] for e in event_types})
-    + scale_shape_manual(name=EVENT_TYPE, values={e: EVENT_SHAPES[e] for e in event_types})
+    + scale_shape_manual(name=EVENT_TYPE, values={e: EVENT_SHAPES[e] for e in event_types if e in EVENT_SHAPES})
     + scale_y_continuous(breaks=list(patients[Y_POS]), labels=list(patients[PATIENT]), expand=[0.03, 0.05])
     + scale_x_continuous(name=DURATION, expand=[0.01, 0.04])
     + labs(title=title, y=PATIENT)
