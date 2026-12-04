@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 49/100 | Updated: 2026-05-09
@@ -6,293 +6,210 @@ Quality: 49/100 | Updated: 2026-05-09
 
 import os
 
-import cairosvg
-import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+# Imprint palette: all eight positions, one per category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-np.random.seed(42)
+# Constants
+BAND_SHARE = 0.4  # how strongly a band shows its source color over the page (translucency)
+BLOCK_LABEL_INK = "#1A1A17"  # dark text on the Imprint blocks, identical in both themes
 
-# Data: Voter migration between political parties across 4 election cycles
-years = ["2012", "2016", "2020", "2024"]
-parties = ["Democratic", "Republican", "Independent", "Other"]
+# Columns: set these to your table's column names
+QUARTER = "Quarter"  # role: time_point
+NEXT_QUARTER = "Next quarter"  # role: extra
+FROM_PLAN = "From plan"  # role: category
+TO_PLAN = "To plan"  # role: extra
+CUSTOMERS = "Customers (thousands)"  # role: flow
+PLAN_SIZE = "Plan size (thousands)"  # role: value
 
-# Map parties to Okabe-Ito colors
-party_colors = {
-    "Democratic": IMPRINT[0],  # #009E73 (brand green)
-    "Republican": IMPRINT[1],  # #C475FD (vermillion)
-    "Independent": IMPRINT[2],  # #4467A3 (blue)
-    "Other": IMPRINT[3],  # #BD8233 (reddish purple)
-}
-
-# Voter counts (millions) at each time point
-voter_counts = np.array(
-    [
-        [65.9, 65.8, 81.3, 72.0],  # Democratic
-        [60.9, 63.0, 74.2, 77.0],  # Republican
-        [8.5, 7.8, 5.2, 6.5],  # Independent
-        [3.0, 4.5, 2.8, 3.5],  # Other
-    ]
-)
-
-# Flow matrix between consecutive years (transitions between parties)
-flows = [
-    # 2012 -> 2016
+# Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
+quarters = ["Q1", "Q2", "Q3", "Q4"]
+plans = ["Free", "Basic", "Pro", "Churned"]
+start = {"Free": 30.0, "Basic": 28.0, "Pro": 18.0, "Churned": 6.0}
+# Share of each plan's customers that moves to each plan in the next quarter
+moves = [
     {
-        ("Democratic", "Democratic"): 58.0,
-        ("Democratic", "Republican"): 4.5,
-        ("Democratic", "Independent"): 2.5,
-        ("Democratic", "Other"): 0.9,
-        ("Republican", "Republican"): 55.0,
-        ("Republican", "Democratic"): 3.0,
-        ("Republican", "Independent"): 1.5,
-        ("Republican", "Other"): 1.4,
-        ("Independent", "Democratic"): 3.2,
-        ("Independent", "Republican"): 2.8,
-        ("Independent", "Independent"): 2.0,
-        ("Independent", "Other"): 0.5,
-        ("Other", "Democratic"): 1.6,
-        ("Other", "Republican"): 0.7,
-        ("Other", "Independent"): 0.3,
-        ("Other", "Other"): 0.4,
+        "Free": {"Free": 0.70, "Basic": 0.18, "Pro": 0.04, "Churned": 0.08},
+        "Basic": {"Free": 0.04, "Basic": 0.74, "Pro": 0.12, "Churned": 0.10},
+        "Pro": {"Free": 0.01, "Basic": 0.05, "Pro": 0.86, "Churned": 0.08},
+        "Churned": {"Churned": 1.0},
     },
-    # 2016 -> 2020
     {
-        ("Democratic", "Democratic"): 60.0,
-        ("Democratic", "Republican"): 2.5,
-        ("Democratic", "Independent"): 2.0,
-        ("Democratic", "Other"): 1.3,
-        ("Republican", "Republican"): 58.0,
-        ("Republican", "Democratic"): 3.5,
-        ("Republican", "Independent"): 1.0,
-        ("Republican", "Other"): 0.5,
-        ("Independent", "Democratic"): 5.5,
-        ("Independent", "Republican"): 1.5,
-        ("Independent", "Independent"): 0.5,
-        ("Independent", "Other"): 0.3,
-        ("Other", "Democratic"): 2.0,
-        ("Other", "Republican"): 1.5,
-        ("Other", "Independent"): 0.5,
-        ("Other", "Other"): 0.5,
+        "Free": {"Free": 0.66, "Basic": 0.22, "Pro": 0.05, "Churned": 0.07},
+        "Basic": {"Free": 0.03, "Basic": 0.72, "Pro": 0.15, "Churned": 0.10},
+        "Pro": {"Free": 0.01, "Basic": 0.04, "Pro": 0.87, "Churned": 0.08},
+        "Churned": {"Churned": 1.0},
     },
-    # 2020 -> 2024
     {
-        ("Democratic", "Democratic"): 65.0,
-        ("Democratic", "Republican"): 10.0,
-        ("Democratic", "Independent"): 4.5,
-        ("Democratic", "Other"): 1.8,
-        ("Republican", "Republican"): 62.0,
-        ("Republican", "Democratic"): 5.5,
-        ("Republican", "Independent"): 1.2,
-        ("Republican", "Other"): 0.5,
-        ("Independent", "Democratic"): 1.0,
-        ("Independent", "Republican"): 3.0,
-        ("Independent", "Independent"): 0.7,
-        ("Independent", "Other"): 0.5,
-        ("Other", "Democratic"): 0.5,
-        ("Other", "Republican"): 2.0,
-        ("Other", "Independent"): 0.1,
-        ("Other", "Other"): 0.7,
+        "Free": {"Free": 0.62, "Basic": 0.25, "Pro": 0.06, "Churned": 0.07},
+        "Basic": {"Free": 0.02, "Basic": 0.70, "Pro": 0.18, "Churned": 0.10},
+        "Pro": {"Free": 0.00, "Basic": 0.03, "Pro": 0.90, "Churned": 0.07},
+        "Churned": {"Churned": 1.0},
     },
 ]
+rows = []
+counts = dict(start)
+for step, shares in enumerate(moves):
+    after = dict.fromkeys(plans, 0.0)
+    for source in plans:
+        for target, share in shares[source].items():
+            if share > 0:
+                flow = round(counts[source] * share, 2)
+                rows.append((quarters[step], quarters[step + 1], source, target, flow, round(counts[source], 2)))
+                after[target] += counts[source] * share
+    counts = after
+df = pd.DataFrame(rows, columns=[QUARTER, NEXT_QUARTER, FROM_PLAN, TO_PLAN, CUSTOMERS, PLAN_SIZE])
 
-# Custom style for text elements
+# Plot: reads only df and the constants above
+stages = list(dict.fromkeys(df[QUARTER])) + [df[NEXT_QUARTER].iloc[-1]]
+plan_order = list(dict.fromkeys(df[FROM_PLAN]))
+colors = {plan: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, plan in enumerate(plan_order)}
+
+
+def blend(hex_color):
+    """The source color mixed with the page color, so a band reads as a translucent wash."""
+    mixed = (
+        round(int(hex_color[i : i + 2], 16) * BAND_SHARE + int(PAGE_BG[i : i + 2], 16) * (1 - BAND_SHARE))
+        for i in (1, 3, 5)
+    )
+    return "#" + "".join(f"{v:02X}" for v in mixed)
+
+
+# Block sizes come from the flows: what leaves a plan, and at the last stage what arrives
+leaving = df.groupby([QUARTER, FROM_PLAN], sort=False)[PLAN_SIZE].first()
+arriving = df[df[QUARTER] == stages[-2]].groupby(TO_PLAN, sort=False)[CUSTOMERS].sum()
+size = {(s, p): leaving.get((s, p), 0.0) for s in stages[:-1] for p in plan_order}
+size.update({(stages[-1], p): arriving.get(p, 0.0) for p in plan_order})
+total = sum(size[(stages[0], p)] for p in plan_order)
+
+# Blocks stack top-down in plan order: each block spans [bottom, top] on the y scale
+block_top, block_bottom = {}, {}
+for s in stages:
+    edge = total
+    for p in plan_order:
+        block_top[(s, p)] = edge
+        edge -= size[(s, p)]
+        block_bottom[(s, p)] = edge
+
+chart_width, chart_height = 3200, 1800
+margin_side = 60
+x_pad = 0.42
+plot_px = chart_width - 2 * margin_side - 230  # the rest is taken by the y labels and title
+unit_px = plot_px / (len(stages) - 1 + 2 * x_pad)  # pixels per column step on x
+block_px = 300
+half_block = block_px / 2 / unit_px
+slice_px = max(8, len(df) / 4)  # marks are vertical slices this many pixels apart; coarser with more flows to stay fast
+band_slices = round((1 - 2 * half_block) * unit_px / slice_px)
+block_slices = round(block_px / slice_px)
+value_px = 52  # block label size
+y_unit_px = (chart_height - 390) / total  # pixels per customer unit on y (title, ticks and axis title take 390)
+
+# One series per band (blended source color), then one per block on top
+series, series_colors, bands, labels = [], [], [], []
+for k, quarter in enumerate(stages[:-1]):
+    step = df[df[QUARTER] == quarter]
+    out_used, in_used = {}, {}
+    for source in plan_order:
+        for target in plan_order:
+            flow = step[(step[FROM_PLAN] == source) & (step[TO_PLAN] == target)][CUSTOMERS].sum()
+            if flow <= 0:
+                continue
+            a_top = block_top[(quarter, source)] - out_used.get(source, 0.0)
+            out_used[source] = out_used.get(source, 0.0) + flow
+            b_top = block_top[(stages[k + 1], target)] - in_used.get(target, 0.0)
+            in_used[target] = in_used.get(target, 0.0) + flow
+            points = []
+            for j in range(band_slices):
+                t = (j + 0.5) / band_slices
+                ease = t * t * (3 - 2 * t)
+                top = a_top + (b_top - a_top) * ease
+                x = k + half_block + t * (1 - 2 * half_block)
+                points += [(x, top), (x, top - flow), None]
+            bands.append((flow, f"{source} → {target} ({quarter})", points, blend(colors[source])))
+# Widest bands first, so the thin ones stay visible on top of them
+for _, name, points, band_color in sorted(bands, key=lambda band: -band[0]):
+    series.append((name, points))
+    series_colors.append(band_color)
+for k, stage in enumerate(stages):
+    for plan in plan_order:
+        mid = (block_top[(stage, plan)] + block_bottom[(stage, plan)]) / 2
+        # pygal prints a value left-aligned, one font size right of and below its point: offset the point
+        text_px = value_px * 0.6 * len(str(plan))
+        labels.append(
+            (
+                f"{plan} label ({stage})",
+                [
+                    {
+                        "value": (k - (value_px + text_px / 2) / unit_px, mid + value_px * 0.95 / y_unit_px),
+                        "formatter": lambda _, plan=plan: plan,
+                    }
+                ],
+            )
+        )
+        # a zigzag of vertical strokes fills the block
+        points = []
+        for j in range(block_slices):
+            x = k - half_block + (j + 0.5) / block_slices * 2 * half_block
+            points += [(x, block_top[(stage, plan)]), (x, block_bottom[(stage, plan)])]
+        series.append((f"{plan} ({stage})", points))
+        series_colors.append(colors[plan])
+# Labels last, on top of the blocks
+for name, points in labels:
+    series.append((name, points))
+    series_colors.append(PAGE_BG)
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    title_font_size=28,
-    label_font_size=22,
-    major_label_font_size=18,
-    legend_font_size=16,
+    colors=tuple(series_colors),
+    title_font_size=66,
+    label_font_size=52,
+    major_label_font_size=52,
+    value_font_size=value_px,
+    value_colors=tuple(INK if i < len(bands) else BLOCK_LABEL_INK for i in range(len(series))),
+    stroke_width=slice_px * 1.3,
+    stroke_width_hover=slice_px * 1.3,
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
 )
 
-# Create minimal chart just for title rendering
 chart = pygal.XY(
-    width=4800,
-    height=2700,
+    width=chart_width,
+    height=chart_height,
     style=custom_style,
-    title="alluvial-basic·pygal·anyplot.ai",
+    title="alluvial-basic · python · pygal · anyplot.ai",
+    x_title=QUARTER,
+    y_title=CUSTOMERS,
     show_legend=False,
     show_x_guides=False,
     show_y_guides=False,
-    show_x_labels=False,
-    show_y_labels=False,
     dots_size=0,
-    stroke=False,
-    range=(0, 100),
-    xrange=(0, 100),
+    range=(0, total),
+    xrange=(-x_pad, len(stages) - 1 + x_pad),
+    margin=margin_side,
+    print_values=True,
+    x_labels=list(range(len(stages))),
+    x_value_formatter=lambda v: stages[int(round(v))],
+    value_formatter=lambda v: f"{v:g}",
+    truncate_label=-1,
 )
+for name, points in series:
+    # the series formatter blanks every value; only the label point carries its own formatter
+    chart.add(name, points, stroke_style={"linecap": "butt"}, formatter=lambda v: "")
 
-# Add empty data to avoid "No data" message
-chart.add("", [(50, 50)])
-
-# Render base SVG
-base_svg = chart.render().decode("utf-8")
-
-# SVG coordinate mapping
-margin_left = 600
-margin_right = 600
-margin_top = 400
-margin_bottom = 350
-chart_width = 4800 - margin_left - margin_right
-chart_height = 2700 - margin_top - margin_bottom
-
-# Calculate positions for each time point
-n_years = len(years)
-x_positions = [margin_left + i * chart_width / (n_years - 1) for i in range(n_years)]
-bar_width = 150
-total_height = chart_height
-
-# Track node positions
-node_positions = {}
-
-# Build SVG elements for nodes and flows
-alluvial_svg = '<g id="alluvial-diagram">'
-
-# Calculate node positions and draw bars
-for year_idx, year in enumerate(years):
-    x = x_positions[year_idx]
-    year_total = voter_counts[:, year_idx].sum()
-
-    y_top = margin_top
-    for party_idx, party in enumerate(parties):
-        height = (voter_counts[party_idx, year_idx] / year_total) * total_height
-        y_bottom = y_top + height
-
-        # Store position for flow drawing
-        node_positions[(year_idx, party)] = (y_top, y_bottom)
-
-        # Draw rectangle for this party at this year
-        alluvial_svg += f'''
-    <rect x="{x - bar_width / 2:.0f}" y="{y_top:.0f}" width="{bar_width:.0f}" height="{height:.0f}"
-          fill="{party_colors[party]}" stroke="{PAGE_BG}" stroke-width="3"/>'''
-
-        y_top = y_bottom
-
-    # Add year label at bottom
-    alluvial_svg += f'''
-    <text x="{x:.0f}" y="{margin_top + total_height + 80:.0f}" text-anchor="middle"
-          font-size="52" font-weight="bold" font-family="sans-serif"
-          fill="{INK}">{year}</text>'''
-
-# Add party labels on left side
-for party in parties:
-    y_top, y_bottom = node_positions[(0, party)]
-    y_center = (y_top + y_bottom) / 2
-    alluvial_svg += f'''
-    <text x="{x_positions[0] - bar_width / 2 - 30:.0f}" y="{y_center:.0f}" text-anchor="end"
-          font-size="44" font-weight="bold" font-family="sans-serif"
-          fill="{party_colors[party]}" dominant-baseline="middle">{party}</text>'''
-
-# Add party labels on right side
-for party in parties:
-    y_top, y_bottom = node_positions[(n_years - 1, party)]
-    y_center = (y_top + y_bottom) / 2
-    alluvial_svg += f'''
-    <text x="{x_positions[-1] + bar_width / 2 + 30:.0f}" y="{y_center:.0f}" text-anchor="start"
-          font-size="44" font-weight="bold" font-family="sans-serif"
-          fill="{party_colors[party]}" dominant-baseline="middle">{party}</text>'''
-
-# Draw flows between consecutive time points
-for flow_idx, flow_dict in enumerate(flows):
-    x0 = x_positions[flow_idx]
-    x1 = x_positions[flow_idx + 1]
-
-    # Calculate totals for normalization
-    year0_total = voter_counts[:, flow_idx].sum()
-    year1_total = voter_counts[:, flow_idx + 1].sum()
-
-    # Track cumulative offsets for each source and target
-    source_offsets = {party: node_positions[(flow_idx, party)][0] for party in parties}
-    target_offsets = {party: node_positions[(flow_idx + 1, party)][0] for party in parties}
-
-    # Draw each flow
-    for (source_party, target_party), flow_value in flow_dict.items():
-        if flow_value <= 0:
-            continue
-
-        # Calculate normalized heights
-        source_height = (flow_value / year0_total) * total_height
-        target_height = (flow_value / year1_total) * total_height
-
-        # Get current positions
-        y0_top = source_offsets[source_party]
-        y0_bottom = y0_top + source_height
-        y1_top = target_offsets[target_party]
-        y1_bottom = y1_top + target_height
-
-        # Bezier curve control points
-        band_x0 = x0 + bar_width / 2
-        band_x1 = x1 - bar_width / 2
-        cx0 = band_x0 + 0.4 * (band_x1 - band_x0)
-        cx1 = band_x0 + 0.6 * (band_x1 - band_x0)
-
-        # Create path for the curved band
-        path_d = (
-            f"M {band_x0:.0f},{y0_top:.0f} "
-            f"C {cx0:.0f},{y0_top:.0f} {cx1:.0f},{y1_top:.0f} {band_x1:.0f},{y1_top:.0f} "
-            f"L {band_x1:.0f},{y1_bottom:.0f} "
-            f"C {cx1:.0f},{y1_bottom:.0f} {cx0:.0f},{y0_bottom:.0f} {band_x0:.0f},{y0_bottom:.0f} "
-            f"Z"
-        )
-
-        alluvial_svg += f'''
-    <path d="{path_d}" fill="{party_colors[source_party]}" fill-opacity="0.35" stroke="none"/>'''
-
-        # Update offsets
-        source_offsets[source_party] = y0_bottom
-        target_offsets[target_party] = y1_bottom
-
-# Add subtitle explaining the visualization
-subtitle_y = margin_top + total_height + 150
-alluvial_svg += f'''
-    <text x="2400" y="{subtitle_y:.0f}" text-anchor="middle"
-          font-size="42" font-style="italic" font-family="sans-serif"
-          fill="{INK_SOFT}">Voter Migration Between Political Parties (Millions of Voters)</text>'''
-
-alluvial_svg += "\n</g>"
-
-# Insert alluvial elements before closing </svg> tag
-svg_with_alluvial = base_svg.replace("</svg>", f"{alluvial_svg}\n</svg>")
-
-# Save outputs
-cairosvg.svg2png(bytestring=svg_with_alluvial.encode("utf-8"), write_to=f"plot-{THEME}.png")
-
-with open(f"plot-{THEME}.html", "w") as f:
-    f.write(
-        """<!DOCTYPE html>
-<html>
-<head>
-    <title>alluvial-basic·pygal·anyplot.ai</title>
-    <style>
-        body { margin: 0; padding: 20px; background: """
-        + ("#f5f5f5" if THEME == "light" else "#2a2a2a")
-        + """; font-family: sans-serif; }
-        .container { max-width: 100%; margin: 0 auto; }
-        object { width: 100%; height: auto; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <object type="image/svg+xml" data="plot-"""
-        + THEME
-        + """.svg">
-            Alluvial diagram not supported
-        </object>
-    </div>
-</body>
-</html>"""
-    )
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
