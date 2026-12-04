@@ -1,24 +1,12 @@
 """ anyplot.ai
 titration-curve: Acid-Base Titration Curve
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: 82/100 | Updated: 2026-06-24
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 89/100 | Updated: 2026-12-04
 """
-
 import os
-import sys
-
-
-# Prioritize venv's site-packages over current directory
-if sys.prefix not in sys.path:
-    import site
-
-    site_packages = site.getsitepackages()
-    if isinstance(site_packages, list):
-        sys.path = site_packages + sys.path
-    else:
-        sys.path.insert(0, site_packages)
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -33,57 +21,58 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint categorical palette — 8 hues, theme-independent
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — 25 mL of 0.1 M HCl titrated with 0.1 M NaOH
+# Columns: set these to your table's column names
+VOLUME = "Volume of NaOH added (mL)"  # role: volume_ml
+PH = "pH"  # role: ph
+
+# Data: replace this block with your own table, for example df = pd.read_csv("titration.csv")
+# 25 mL of 0.1 M HCl titrated with 0.1 M NaOH
 c_acid = 0.1
 v_acid = 25.0
 c_base = 0.1
 volume_ml = np.unique(
-    np.concatenate([np.linspace(0.0, 24.0, 80), np.linspace(24.0, 26.0, 30), np.linspace(26.0, 50.0, 50)])
+    np.concatenate([np.linspace(0.0, 24.0, 80), np.linspace(24.0, 26.0, 31), np.linspace(26.0, 50.0, 50)])
 )
+excess = (c_acid * v_acid - c_base * volume_ml) / 1000.0
+total_vol = (v_acid + volume_ml) / 1000.0
+with np.errstate(divide="ignore"):  # the exact equivalence point has excess 0; it is set to 7 below
+    ph = np.where(
+        np.abs(excess) < 1e-10,
+        7.0,
+        np.where(excess > 0, -np.log10(np.abs(excess) / total_vol), 14.0 + np.log10(np.abs(excess) / total_vol)),
+    )
+df = pd.DataFrame({VOLUME: volume_ml, PH: np.clip(ph, 0, 14)})
 
-ph = np.zeros_like(volume_ml)
-for i, v in enumerate(volume_ml):
-    total_vol = (v_acid + v) / 1000.0
-    moles_acid = c_acid * v_acid / 1000.0
-    moles_base = c_base * v / 1000.0
-    diff = moles_acid - moles_base
-    if diff > 1e-10:
-        ph[i] = -np.log10(diff / total_vol)
-    elif diff < -1e-10:
-        ph[i] = 14.0 + np.log10(-diff / total_vol)
-    else:
-        ph[i] = 7.0
-
-ph = np.clip(ph, 0, 14)
-
+# Plot
 # Derivative — log-scaled on secondary axis to reveal both the spike and subtle
 # pre/post-equivalence variation (linear scale compressed everything to near zero)
-dph_dv = np.gradient(ph, volume_ml)
+dph_dv = np.gradient(df[PH].to_numpy(), df[VOLUME].to_numpy())
 dph_dv_log = np.clip(dph_dv, 1e-4, None)
 
-# Equivalence point (strong acid/base: pH 7 at 25 mL)
-eq_volume = 25.0
-eq_ph = 7.0
+# Equivalence point: the steepest point of the curve
+eq_idx = int(np.argmax(dph_dv))
+eq_volume = float(df[VOLUME].iloc[eq_idx])
+eq_ph = float(df[PH].iloc[eq_idx])
 
 # Excess acid region — gradual pH change zone before the steep transition
-# Renamed from "Buffer Region": strong acid-base titrations have no true buffer capacity
-ea_start, ea_end = 5.0, 20.0
-ea_mask = (volume_ml >= ea_start) & (volume_ml <= ea_end)
+# Strong acid-base titrations have no true buffer capacity, so it is not called one
+ea_start, ea_end = 0.2 * eq_volume, 0.8 * eq_volume
+ea_mask = (df[VOLUME] >= ea_start) & (df[VOLUME] <= ea_end)
 
 # Figure
 fig = make_subplots(specs=[[{"secondary_y": True}]])
 
 # Excess acid region shading
-ea_v = volume_ml[ea_mask]
-ea_p = ph[ea_mask]
+ea_v = df.loc[ea_mask, VOLUME].to_numpy()
+ea_p = df.loc[ea_mask, PH].to_numpy()
 fig.add_trace(
     go.Scatter(
         x=np.concatenate([ea_v, ea_v[::-1]]),
         y=np.concatenate([ea_p, np.zeros(len(ea_p))]),
         fill="toself",
-        fillcolor="rgba(68,103,163,0.10)",
+        fillcolor=f"rgba(68,103,163,{0.10 if THEME == 'light' else 0.25})",
         line={"width": 0},
         name="Excess Acid Region",
         hoverinfo="skip",
@@ -94,11 +83,11 @@ fig.add_trace(
 # pH curve — Imprint pos 1 (brand green), always first series
 fig.add_trace(
     go.Scatter(
-        x=volume_ml,
-        y=ph,
+        x=df[VOLUME],
+        y=df[PH],
         mode="lines",
-        name="pH",
-        line={"color": IMPRINT[0], "width": 3.0},
+        name=PH,
+        line={"color": IMPRINT_PALETTE[0], "width": 3.0},
         hovertemplate="Volume: %{x:.1f} mL<br>pH: %{y:.2f}<extra></extra>",
     ),
     secondary_y=False,
@@ -107,11 +96,11 @@ fig.add_trace(
 # Derivative curve — Imprint pos 2 (lavender), log scale reveals shape throughout
 fig.add_trace(
     go.Scatter(
-        x=volume_ml,
+        x=df[VOLUME],
         y=dph_dv_log,
         mode="lines",
         name="dpH/dV",
-        line={"color": IMPRINT[1], "width": 2.5, "dash": "dot"},
+        line={"color": IMPRINT_PALETTE[1], "width": 2.5, "dash": "dot"},
         hovertemplate="Volume: %{x:.1f} mL<br>dpH/dV: %{y:.3f} mL⁻¹<extra></extra>",
     ),
     secondary_y=True,
@@ -125,7 +114,7 @@ fig.add_trace(
         y=[eq_ph],
         mode="markers",
         name="Equivalence Point",
-        marker={"size": 14, "color": IMPRINT[4], "symbol": "diamond", "line": {"width": 2, "color": PAGE_BG}},
+        marker={"size": 14, "color": IMPRINT_PALETTE[4], "symbol": "diamond", "line": {"width": 2, "color": PAGE_BG}},
         showlegend=False,
         hovertemplate="Equivalence Point<br>%{x:.1f} mL, pH %{y:.1f}<extra></extra>",
     ),
@@ -151,7 +140,7 @@ fig.add_annotation(
 # Region label
 fig.add_annotation(
     x=(ea_start + ea_end) / 2,
-    y=1.8,
+    y=df.loc[ea_mask, PH].min() / 2,
     text="Excess Acid Region",
     showarrow=False,
     font={"size": 10, "color": INK_MUTED, "family": "Arial"},
@@ -161,7 +150,7 @@ fig.add_annotation(
 fig.update_layout(
     autosize=False,
     title={
-        "text": "HCl + NaOH Titration · titration-curve · plotly · anyplot.ai",
+        "text": "HCl + NaOH Titration · titration-curve · python · plotly · anyplot.ai",
         "font": {"size": 16, "family": "Arial", "color": INK},
         "x": 0.5,
         "xanchor": "center",
@@ -182,7 +171,7 @@ fig.update_layout(
 )
 
 fig.update_xaxes(
-    title={"text": "Volume of NaOH added (mL)", "font": {"size": 12, "family": "Arial", "color": INK}},
+    title={"text": VOLUME, "font": {"size": 12, "family": "Arial", "color": INK}},
     tickfont={"size": 10, "family": "Arial", "color": INK_SOFT},
     showgrid=False,
     showline=True,
@@ -195,7 +184,7 @@ fig.update_xaxes(
 )
 
 fig.update_yaxes(
-    title={"text": "pH", "font": {"size": 12, "family": "Arial", "color": INK}},
+    title={"text": PH, "font": {"size": 12, "family": "Arial", "color": INK}},
     tickfont={"size": 10, "family": "Arial", "color": INK_SOFT},
     range=[0, 14],
     dtick=2,
@@ -216,6 +205,8 @@ fig.update_yaxes(
     title={"text": "dpH/dV (mL⁻¹, log)", "font": {"size": 12, "family": "Arial", "color": INK}},
     tickfont={"size": 10, "family": "Arial", "color": INK_SOFT},
     type="log",
+    dtick=1,
+    minor={"showgrid": False, "ticks": ""},
     showgrid=False,
     showline=True,
     linewidth=1,

@@ -2,135 +2,124 @@ library: plotly
 language: python
 specification_id: titration-curve
 created: '2026-03-21T22:11:43Z'
-updated: '2026-06-24T11:33:11Z'
+updated: '2026-12-04T21:19:54Z'
 generated_by: claude-sonnet
-workflow_run: 28094643750
+workflow_run: 47426582321
 issue: 4407
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 89
 review:
   strengths:
-  - 'Stoichiometrically computed strong acid/strong base data: pH 1.0 start, equivalence
-    25.0 mL at pH 7.0, ~12.5 plateau'
+  - 'Stoichiometrically computed strong acid/strong base data, vectorised with np.where:
+    pH 1.0 start, equivalence 25.0 mL at pH 7.0, ~12.5 plateau'
   - make_subplots(secondary_y=True) puts dpH/dV on its own labelled log axis with
-    readable decade ticks
-  - Theme tokens threaded through every element; both renders theme-correct with brand
-    green first
-  - Region labelled 'Excess Acid Region', never called a buffer
+    clean decade ticks (dtick=1, minor labels off)
+  - Theme tokens threaded through every element, including a per-theme fill alpha;
+    both renders theme-correct with brand green first
+  - Region labelled 'Excess Acid Region', never called a buffer, label placed inside
+    the fill
   - 'Native HTML interactivity: hovertemplates with units and hovermode=''x unified'''
   weaknesses:
-  - 'VQ-02 (both): the ''Excess Acid Region'' label at y=1.8 touches the pH curve
-    near 17-20 mL → clear of the curve by a few px (about +0.2 pH). Likely cause:
-    add_annotation y=1.8 in data units.'
-  - 'SC-04 (both): title ''HCl + NaOH Titration · titration-curve · plotly · anyplot.ai''
-    lacks the language segment → ''… · titration-curve · python · plotly · anyplot.ai''.
-    Likely cause: title text.'
-  - 'VQ-01 (both): the log-axis minor digit labels on the right axis render at roughly
-    70 % of the 10 pt tick font and read small → full 10 pt decade labels only. Likely
-    cause: plotly''s default log-axis minor labels.'
-  - 'CQ-04 (code): lines 8-19 rewrite sys.path via site.getsitepackages() with no
-    effect on either render → delete the block and the sys import. Likely cause: an
-    environment workaround left in the plot file.'
-  - 'Suggestion: the equivalence diamond in #AE3030 could take the ink colour so red
-    is not read as a warning anchor.'
+  - 'Suggestion: a slightly thinner derivative trace (about 2 px) would make it read
+    even more clearly as subordinate to the pH curve.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'HCl + NaOH Titration · titration-curve · plotly · anyplot.ai' (no language segment) in dark ink; axis titles 'Volume of NaOH added (mL)', 'pH', 'dpH/dV (mL⁻¹, log)' readable; right log axis with decade labels 0.01, 0.1, 1, 10 and small minor digits; legend and callout on elevated boxes.
-      Data: green #009E73 pH S-curve, dotted lavender derivative peaking at 25 mL, dashed vertical line at 25 mL, red diamond at (25, 7), pale 'Excess Acid Region' fill 5-20 mL whose label touches the curve near 17-20 mL.
+      Chrome: title 'HCl + NaOH Titration · titration-curve · python · plotly · anyplot.ai' centred in dark ink; axis titles 'Volume of NaOH added (mL)', 'pH' (0-14, step 2), right 'dpH/dV (mL⁻¹, log)' with decade ticks 0.01-10; legend and equivalence callout on elevated boxes with soft borders; all readable.
+      Data: green #009E73 pH S-curve from pH 1 to ~12.5, dotted lavender #C475FD derivative peaking at 25 mL, grey dashed vertical line at 25 mL, red #AE3030 diamond at (25, 7) with arrow callout '25.0 mL, pH 7.0', pale blue 'Excess Acid Region' fill 5-20 mL with its label inside.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: all text light on dark, no dark-on-dark failures; legend and callout on #242420.
-      Data: colours identical to the light render; brand green clearly visible.
+      Chrome: all text light on dark (title, axis titles, ticks, legend, callout on #242420); no dark-on-dark failures.
+      Data: categorical colours identical to the light render; brand green clearly visible; the region fill and its legend swatch now read as a distinct slate-blue block.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Log-axis minor digit labels render visibly smaller than the 10 pt
-          ticks (defect line)
+        passed: true
+        comment: Arial 16/12/10 set explicitly; title, axis titles, ticks, legend
+          and callout readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''Excess Acid Region'' label touches the pH curve near 17-20 mL
-          (defect line)'
+        passed: true
+        comment: No text collisions; region label sits inside the fill below the curve,
+          callout offset into empty space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: pH line width 3, derivative dotted 2.5, diamond marker size 14; all
-          clearly visible in both themes
+        comment: Lines, diamond and the Excess Acid Region fill (alpha 0.25 on dark)
+          and its legend swatch clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Solid vs dotted lines give redundant encoding; Imprint hues CVD-safe
+        comment: 'Solid green pH vs dotted lavender derivative: redundant line-style
+          encoding; CVD-safe Imprint hues'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
-          margins
+        comment: 3200x1800 canvas well used, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Volume of NaOH added (mL)'', ''pH'', ''dpH/dV (mL⁻¹, log)'': descriptive
-          with units'
+        comment: '''Volume of NaOH added (mL)'', ''pH'', ''dpH/dV (mL⁻¹, log)'' with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'pH #009E73 first, derivative #C475FD, region #4467A3; backgrounds
-          #FAF8F1/#1A1A17, chrome theme-correct'
+        comment: 'pH #009E73 first, derivative #C475FD, region #4467A3, marker #AE3030;
+          backgrounds #FAF8F1/#1A1A17, chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: Arial hierarchy 16/12/10, theme tokens; nothing
-          beyond'
+        comment: 'Beyond baseline: elevated-surface (#FFFDF6/#242420) legend and callout
+          boxes with soft ink borders give a clear hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: x-grid suppressed for a dual-axis chart, elevated-surface
-          callout and legend boxes with soft borders'
+        comment: 'Beyond baseline: x-grid suppressed on a dual-axis chart so only
+          the pH grid reads; log-axis minor ticks hidden; callout offset into empty
+          space'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Chose its own focal point: a red diamond on the equivalence point
-          where the pH jump and derivative spike converge, beyond the Notes'' line
-          and annotation'
+        comment: 'Own focal point: a diamond where the pH jump and the derivative
+          spike converge'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,21 +133,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Dashed equivalence line with volume/pH annotation, dpH/dV on secondary
-          axis, labelled non-buffer region, y 0-14, HCl+NaOH: all present (C1-C5)'
+        comment: Dashed equivalence line with volume/pH annotation, dpH/dV on a labelled
+          secondary axis, region labelled for what it is (not a buffer), y 0-14, equivalence
+          at pH 7 (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Volume, pH and log derivative mapped correctly; right axis has readable
-          decade labels 0.01, 0.1, 1, 10
+        comment: Volume, pH and log derivative mapped at their values; readable decade
+          ticks on the right axis
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the 'python' language segment (defect line)
+        passed: true
+        comment: '''HCl + NaOH Titration · titration-curve · python · plotly · anyplot.ai'';
+          legend entries match'
     data_quality:
       score: 15
       max: 15
@@ -168,24 +159,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gradual pre-equivalence zone, vertical jump, post-equivalence plateau,
-          derivative peak
+        comment: Gradual pre-equivalence zone, near-vertical jump, post-equivalence
+          plateau, derivative peak
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 25 mL 0.1 M HCl vs 0.1 M NaOH, classic lab titration
+        comment: 25 mL 0.1 M HCl titrated with 0.1 M NaOH, a classic lab titration
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: initial pH 1.0 (0.1 M HCl), equivalence 25.0 mL at pH 7.0,
-          pH at 50 mL ≈12.5 (0.0333 M OH⁻), all computed from stoichiometry and read
-          off the axis'
+        comment: 'Checked: initial pH 1.0 (0.1 M HCl), equivalence at 25.0 mL and
+          pH 7.0, pH at 50 mL ≈12.5 (0.0333 M OH⁻); computed from stoichiometry and
+          read off the axis'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -193,13 +184,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom, no functions or classes
+        comment: Linear top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic chemistry formulas
+        comment: Deterministic chemistry formulas
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,11 +199,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: A sys.path/site-packages manipulation block (lines 8-19) has no effect
-          on either render (defect line)
+        passed: true
+        comment: Vectorised pH via np.where, np.gradient for the derivative; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,7 +211,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -232,21 +223,15 @@ review:
           update_yaxes(secondary_y=...)
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: type='log' secondary axis and hovermode='x unified' with custom hovertemplates
-          in the HTML
+        comment: type='log' secondary axis with dtick=1 decade ticks, hovermode='x
+          unified' with unit-bearing hovertemplates in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 16296
-    code: regression
-    note: '#16296 was kept because the review found it worse than the live version
-      here: Right dpH/dV log axis lost its readable decade labels (0.01, 0.1, 1, 10);
-      it now shows ''7'' at top and bottom, ''0.1016471'' and bare digits (right y
-      axis, both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T21:17:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,6 +241,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - derivative
   styling:
   - alpha-blending
+  - publication-ready
