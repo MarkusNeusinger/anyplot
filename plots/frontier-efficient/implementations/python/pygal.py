@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -21,6 +22,24 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint sequential ramp for marks (colored points on the page), stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants
 RISK_FREE_RATE = 0.02  # risk-free rate for the Sharpe ratio
@@ -87,7 +106,7 @@ if has_frontier:
     min_var = frontier_df.loc[frontier_df[RISK].idxmin()]
     max_sharpe = frontier_df.loc[frontier_df["sharpe"].idxmax()]
 
-# Sharpe bins for the cloud: terciles, coloured along the Imprint sequential ramp (#009E73 to #4467A3)
+# Sharpe bins for the cloud: terciles, coloured in three steps of the Imprint sequential marks ramp
 edge_lo, edge_hi = random_df["sharpe"].quantile([1 / 3, 2 / 3])
 bins = [
     (f"Sharpe below {edge_lo:.2f}", random_df[random_df["sharpe"] < edge_lo]),
@@ -97,9 +116,8 @@ bins = [
     ),
     (f"Sharpe above {edge_hi:.2f}", random_df[random_df["sharpe"] >= edge_hi]),
 ]
-seq_start, seq_end = IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]
-seq_mid = "#" + "".join(f"{(int(seq_start[i : i + 2], 16) + int(seq_end[i : i + 2], 16)) // 2:02X}" for i in (1, 3, 5))
-series_colors = [seq_start, seq_mid, seq_end, IMPRINT_PALETTE[3], IMPRINT_PALETTE[1], IMPRINT_PALETTE[5]]
+sharpe_colors = [ramp_color(SEQ_MARKS, t) for t in (0.0, 0.5, 1.0)]
+series_colors = [*sharpe_colors, IMPRINT_PALETTE[3], IMPRINT_PALETTE[1], IMPRINT_PALETTE[5]]
 
 custom_style = Style(
     background=PAGE_BG,
