@@ -1,7 +1,7 @@
 """ anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Quality: 89/100 | Updated: 2026-12-04
 """
 import os
 
@@ -72,7 +72,7 @@ fig.add_trace(
         x=np.concatenate([ea_v, ea_v[::-1]]),
         y=np.concatenate([ea_p, np.zeros(len(ea_p))]),
         fill="toself",
-        fillcolor="rgba(68,103,163,0.10)",
+        fillcolor=f"rgba(68,103,163,{0.10 if THEME == 'light' else 0.25})",
         line={"width": 0},
         name="Excess Acid Region",
         hoverinfo="skip",
