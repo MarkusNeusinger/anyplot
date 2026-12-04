@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-04
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import math
@@ -35,9 +35,12 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint diverging ramp (marks) for the ordered speed bins: calm blue -> grey midpoint -> strong red
-DIV_MID_MARKS = "#6B6A63" if THEME == "light" else "#686762"
-SPEED_RAMP = [(0.0, "#4467A3"), (0.5, DIV_MID_MARKS), (1.0, "#AE3030")]
+# Imprint sequential ramp (marks) for the ordered speed bins: calm (low) -> strong (high)
+SPEED_RAMP = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Columns: set these to your table's column names
 DIRECTION = "Direction"  # role: direction
@@ -74,7 +77,7 @@ n_dirs = len(directions)
 sector = 2 * math.pi / n_dirs  # equal angular width; first direction at the top, the rest clockwise
 dir_angles = {d: math.pi / 2 - i * sector for i, d in enumerate(directions)}
 
-# Speed bins take evenly spaced steps of the diverging ramp, in their natural order
+# Speed bins take evenly spaced steps of the sequential ramp, in their natural order
 ramp_pos = [p for p, _ in SPEED_RAMP]
 ramp_rgb = np.array([[int(h[i : i + 2], 16) for i in (1, 3, 5)] for _, h in SPEED_RAMP])
 speed_colors = [
@@ -93,11 +96,12 @@ limit = spoke_len * 1.2
 # Stacked wedges, inset slightly from the sector boundary so neighbouring sectors stay apart
 wedge_rows = []
 n_arc_points = 20
+inset = 0.12  # half of the angular gap between neighbouring sectors, wide enough to hold the ring labels
 wedge_id = 0
 for i, (_, shares) in enumerate(table.iterrows()):
     center = math.pi / 2 - i * sector
-    start_angle = center + sector / 2 - 0.03
-    end_angle = center - sector / 2 + 0.03
+    start_angle = center + sector / 2 - inset
+    end_angle = center - sector / 2 + inset
     arc_angles = np.linspace(start_angle, end_angle, n_arc_points)
     cumulative = 0.0
     for speed_bin in speed_order:
@@ -135,10 +139,10 @@ label_df = pd.DataFrame(
     ]
 )
 
-# Ring labels start at the counterclockwise edge of the shortest sector and run into it, so the
-# outer rings fall on blank background beyond its stack, clear of the neighbouring wedge's tip
+# Ring labels run radially inside the gap between the shortest sector and its counterclockwise
+# neighbour, so they sit on blank background clear of every wedge
 shortest = table.sum(axis=1).idxmin()
-freq_label_angle = dir_angles[shortest] + sector / 2 - 0.1
+freq_label_angle = dir_angles[shortest] + sector / 2
 freq_label_df = pd.DataFrame(
     [{"label": f"{r:g}%", "x": r * math.cos(freq_label_angle), "y": r * math.sin(freq_label_angle)} for r in grid_radii]
 )
@@ -155,8 +159,15 @@ plot = (
     + geom_polygon(
         aes(x="x", y="y", fill="speed", group="wedge_id"), data=wedge_df, color=PAGE_BG, size=0.3, alpha=0.95
     )
-    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=16, fontweight="bold", color=INK)
-    + geom_text(aes(x="x", y="y", label="label"), data=freq_label_df, size=10, color=INK_SOFT, fontweight="bold")
+    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=11, fontweight="bold", color=INK)
+    + geom_text(
+        aes(x="x", y="y", label="label"),
+        data=freq_label_df,
+        size=8,
+        angle=math.degrees(freq_label_angle),
+        color=INK_SOFT,
+        fontweight="bold",
+    )
     + geom_text(aes(x="x", y="y", label="label"), data=axis_label_df, size=9, color=INK_SOFT, fontstyle="italic")
     + scale_fill_manual(values=speed_colors, limits=speed_order, name=SPEED, guide=guide_legend(reverse=False))
     + scale_x_continuous(limits=(-limit, limit))
