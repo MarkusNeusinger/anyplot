@@ -2,108 +2,98 @@ library: letsplot
 language: python
 specification_id: histogram-capability
 created: '2026-03-19T21:43:56Z'
-updated: '2026-06-20T15:44:53Z'
+updated: '2026-12-04T15:53:53Z'
 generated_by: claude-sonnet
-workflow_run: 27874959537
+workflow_run: 47368325516
 issue: 4552
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/letsplot/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Semantic color use: matte red (#AE3030) for spec limits communicates danger/out-of-spec
-    without legend'
-  - Callout box with ELEVATED_BG creates a visually anchored focal point for Cp/Cpk
-    — the primary engineering insight
-  - 'Fully theme-adaptive: all chrome tokens correctly flip between light and dark
-    with no dark-on-dark failures'
-  - 'All spec requirements met precisely: correct Six Sigma formulas (Cp, Cpk), correct
-    nominal values, 200 measurements'
-  - letsplot-specific layer_tooltips() adds genuine interactivity in the HTML output
+  - Spec limits in matte red (#AE3030) and the target in theme-adaptive INK, all dashed
+    at size 1.5, are clearly distinct from each other and visible against bars and
+    page in both themes
+  - The fitted normal curve is scaled by bin width times n against bins that match
+    lets-plot's own 30 bins over the scale limits, so it follows the bar outline exactly
+  - 'Every label is clear of the data: LSL/USL labels sit outside the limits, the
+    target label ends left of its line, and the Cp/Cpk callout sits in the empty left
+    tail'
+  - 'Callout typography carries a hierarchy: bold INK Cp/Cpk over lighter INK_SOFT
+    mean and std'
+  - layer_tooltips().format().line() gives the bars a formatted count tooltip in the
+    HTML output
   weaknesses:
-  - '"Target\n10.000" label is positioned at y_max * 1.05 which is tight near the
-    top of the plot panel; within the 15% y-axis expansion but little breathing room
-    — could be moved lower or offset with vjust'
-  - Callout box left edge nearly touches the LSL dashed line (ann_x = lsl + 0.004),
-    creating minor visual crowding; a wider offset (lsl + 0.006) would improve separation
-  - Callout box proportions and internal padding could be more refined for a more
-    polished appearance (consistent padding all sides)
-  - 'LM-02 could be stronger: using letsplot''s geom_density() or stat_density() would
-    be more distinctively idiomatic than manual PDF calculation and custom geom_area'
+  - 'Suggestion: the callout box''s lower third is empty below the Std line; fitting
+    ymin to the text would give it even padding.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1) — correct, not pure white
-      Chrome: Title "histogram-capability · python · letsplot · anyplot.ai" in bold dark (#1A1A17) — fully readable. Axis labels "Shaft Diameter (mm)" and "Frequency" in dark text. Tick labels in #4A4A44 (INK_SOFT) — all readable.
-      Data: Histogram bars in brand green (#009E73) with alpha=0.75. Normal distribution curve overlay in same green (solid 1.5pt + 15% alpha fill). LSL/USL dashed lines in matte red (#AE3030) clearly visible. Target dashed line in black (INK = #1A1A17). Callout box (ELEVATED_BG #FFFDF6 fill, INK_SOFT border) with bold Cp/Cpk text and lighter Mean/Std text. LSL/USL/Target labels visible. First series = #009E73.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "histogram-capability · python · letsplot · anyplot.ai" across about 60 % of the width; axis titles "Shaft Diameter (mm)" and "Frequency" in dark ink; tick labels 9.940–10.060 and 0–40 in INK_SOFT; subtle y-only grid; left and bottom axis lines only. All readable.
+      Data: 30 contiguous #009E73 bars (alpha 0.75, page-colored outlines) with a green fitted normal curve and a 15 % green fill under it peaking near 31; red dashed LSL at 9.950 and USL at 10.050 with bold red "LSL 9.950"/"USL 10.050" labels outside them; black dashed target at 10.000 labelled "Target 10.000" left of the line near the top; an elevated off-white callout box in the left tail with bold "Cp = 1.49 | Cpk = 1.45" and lighter "Mean = 10.0015 mm / Std = 0.0112 mm". No overlaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black (~#1A1A17) — correct, not pure black
-      Chrome: Title in light cream (#F0EFE8) — fully readable against dark background. Axis labels in light cream. Tick labels in #B8B7B0 (INK_SOFT dark) — readable. Subtle dark grey grid lines (#3A3A37). No dark-on-dark failures detected.
-      Data: Histogram bars still #009E73 — identical to light render (data colors preserved). Distribution curve same green. LSL/USL lines still #AE3030 — visible on dark background. Target line flips to #F0EFE8 (white/cream) — correctly theme-adaptive. Callout box uses ELEVATED_BG (#242420) with light-colored Cp/Cpk text (#F0EFE8) and lighter Mean/Std (#B8B7B0) — all readable on dark elevated background. Brand green #009E73 clearly visible on dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light cream, ticks in light grey #B8B7B0, subtle grid. No dark-on-dark text.
+      Data: bars and curve still #009E73, identical to light; LSL/USL lines and labels still #AE3030 and readable; target line flips to cream; callout box on #242420 with light text. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; both renders fully legible. Target
-          label tight at top but within expanded y-axis range.
+        comment: Title 16, axis titles 12, ticks 10, annotations 4-5 mm; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text overlap; callout box cleanly isolates Cp/Cpk from
-          histogram; LSL/USL labels in open space.
+        comment: No text collides with text, lines or bars; callout text sits inside
+          its box
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Histogram bars at alpha=0.75 prominent; curve at size=1.5 clearly
-          visible; spec limit dashed lines at size=1.5 highly visible in both themes.
+        comment: Bars, curve and size-1.5 dashed lines clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe by design; brand green and matte red have
-          strong hue+luminance separation; target line in neutral INK universally
-          distinguishable.
+        comment: Green vs red differ in luminance and line style; target neutral ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate not triggered (3200x1800 confirmed). Good margins, callout
-          box in upper-left uses sparse area effectively. No content clipped.
+        comment: Canvas gate passed; panel fills canvas, all ticks inside the frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Shaft Diameter (mm) with units. Y: Frequency (appropriate, counts
-          need no unit). Title matches required format exactly.'
+        comment: Shaft Diameter (mm), Frequency
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series = #009E73. LSL/USL use #AE3030 (Imprint pos 5, semantic
-          exception for danger). Target uses theme-adaptive INK. Backgrounds #FAF8F1/#1A1A17.
-          Chrome correctly flips.'
+        comment: 'Bars #009E73; limits #AE3030 as semantic out-of-spec; backgrounds
+          correct per theme'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -111,25 +101,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above generic configured default: semantic color assignment, elevated
-          callout box with ELEVATED_BG, clear visual layering. Callout box slightly
-          crowded near LSL line.'
+        comment: Bold Cp/Cpk over soft mean/std in an elevated callout; semantic red
+          limits vs neutral target
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Strategic grid: y-major only (x-major and minor suppressed). theme_minimal()
-          removes top/right spines. Explicit axis_line styling. Legend correctly absent.
-          Room to improve whitespace.'
+        comment: y-only grid chosen because the vertical limit lines carry the x reference;
+          limit labels placed outside the limits
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear focal point (Cp/Cpk callout box conveys key insight: process
-          is capable). Semantic red for spec limits. Hierarchy within annotation (bold
-          Cp/Cpk, lighter Mean/Std). Above default.'
+        comment: Capability callout is the focal point, with mean and std as secondary
+          context
     spec_compliance:
       score: 15
       max: 15
@@ -139,30 +126,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: histogram + fitted normal curve + spec limit vlines + target
-          line — all elements of a process capability plot.'
+        comment: Histogram + fitted normal + LSL/USL/target lines + Cp/Cpk
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All present: histogram, normal curve fitted to sample stats, LSL/USL
-          red dashed, target neutral dashed, Cp/Cpk via Six Sigma formulas annotated,
-          labels for all lines, 200 measurements.'
+        comment: 'All Notes bullets and C1-C4 met: curve follows bars, lines labelled,
+          red vs ink distinct, Cp/Cpk clear of marks'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: measurement values; Y-axis: frequency count; normal curve
-          scaled by bin_width*n to match histogram scale; all elements correctly positioned.'
+        comment: Axis spans both limits, y from zero, curve scaled to counts
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: histogram-capability · python · letsplot · anyplot.ai (exact
-          required format). No legend (correctly omitted; series annotated directly).'
+        comment: Mandated title; no legend needed, lines directly labelled
     data_quality:
       score: 15
       max: 15
@@ -172,24 +155,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects demonstrated: frequency distribution, normality fit,
-          spec boundaries, target reference, Cp/Cpk indices, descriptive stats. Slight
-          centering offset produces Cpk < Cp showing the distinction.'
+        comment: Mean slightly off target so Cpk < Cp; capable process with margin
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter measurement in precision CNC machining; Six Sigma
-          application; neutral industrial scenario.
+        comment: Shaft diameter machining, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: +-50um tolerance on 10mm shaft realistic for precision machining.
-          sigma~0.011mm producing Cp~1.49 factually consistent with 6-sigma capable
-          process. 200 measurements appropriate.
+        comment: Cp/Cpk computed from data with the spec formulas (sample std ddof=1);
+          1.49/1.45 consistent with sigma 0.0112 on a 0.1 mm tolerance
     code_quality:
       score: 10
       max: 10
@@ -199,69 +178,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> tokens -> data -> computation -> DataFrames ->
-          plot layers -> save. No functions or classes.'
+        comment: Linear imports -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 18 lets_plot symbols verified used. scipy.stats for norm.pdf.
-          os, numpy, pandas all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and idiomatic. Manual bin computation for curve scaling necessary
-          (histogram scale-matching). Comments explain non-obvious decisions. No fake
-          interactivity.
+        comment: norm.pdf for the curve; bin computation needed to scale it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html. Current API.
-          LetsPlot.setup_html() called.
+        comment: plot-{THEME}.png at scale 4 and .html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct ggplot grammar. geom_area with custom DataFrame for PDF curve
-          (more precise than auto geom_density). inherit_aes=False correctly used.
-          ggsize()+ggsave(scale=4) per library convention.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips().format().line() is distinctly letsplot-specific
-          tooltip customization. Dual PNG+HTML output leverages letsplot's interactive
-          pipeline. geom_rect callout annotation is idiomatic.
+        comment: Grammar-of-graphics layers, geom_histogram bins, inherit_aes=False;
+          the library prompt's baseline
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips().format().line() count tooltip
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T15:50:24Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - layer-composition
-  - hover-tooltips
   - annotations
+  - reference-lines
   - html-export
+  - custom-tooltips
   patterns:
   - data-generation
+  - columns-as-constants
   dataprep:
   - binning
+  - normal-fit
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
