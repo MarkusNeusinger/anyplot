@@ -12,10 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hive-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 72
+quality_score: 70
 review:
   strengths:
-  - 'Hive layout by fixed rules: angle by module type, radius by order, reproducible'
+  - 'Hive layout by fixed rules: axis by module type, radius by an order attribute,
+    reproducible'
   - Edges in one LineCollection, translucent and colored by source axis
   - Theme tokens threaded through all text and the legend frame; both themes readable
   weaknesses:
@@ -29,18 +30,17 @@ review:
     segment → "hive-basic · python · matplotlib · anyplot.ai". Likely cause: the ax.set_title
     string.'
   - 'SC-03 (both): the four within-group edges (Engine-Config, Engine-Logger, Parser-Validator,
-    API-SDK) are drawn as curves through the origin between two points on the same
-    axis and collapse onto the axis line, invisible → drop links within a group (the
-    basic variant has no duplicated axes for them). Likely cause: the edges list and
-    the Bezier through (0, 0).'
+    API-SDK) collapse onto their axis line and are invisible → drop links within a
+    group (the basic variant has no duplicated axes for them). Likely cause: the edges
+    list and the Bezier through (0, 0).'
   - 'SC-02 (both): no caption, legend or note names the property that sets each node''s
-    distance from the center (C2) → a short caption naming it. Likely cause: no text
-    for the order attribute.'
+    distance from the center → a short caption naming it. Likely cause: no text for
+    the order attribute.'
   - 'SC-02 (both): edges are quadratic Beziers with their control point at the origin,
     so each curve leaves its node along its own axis and runs over other nodes (Core-to-Interface
-    curves over SDK, CLI and Web), hiding where a band ends (C3) → curves that bow
-    between the two axes (control point at the bisector angle). Likely cause: the
-    zero control point in curve_x / curve_y.'
+    curves over SDK, CLI and Web) → curves that bow between the two axes (control
+    point at the bisector angle). Likely cause: the zero control point in curve_x
+    / curve_y.'
   - 'SC-01 (both): an open ring marker is drawn at the hive center, an element the
     basic variant excludes → remove it. Likely cause: ax.scatter(0, 0, s=200, c=PAGE_BG,
     edgecolors=INK_SOFT).'
@@ -54,18 +54,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; canvas 3295x3593 px with a large empty band below the hive.
-      Chrome: title "hive-basic · matplotlib · anyplot.ai" in dark ink, bold axis labels Core / Utility / Interface in their group hues, dark node labels, framed legend at the bottom; all readable.
-      Data: three radial axes (green #009E73 Core at top, lavender #C475FD Utility lower left, blue #4467A3 Interface lower right), 13 nodes with page-colored outlines, uniform-width translucent Bezier edges colored by source axis, an open ring at the center.
+      Chrome: title "hive-basic · matplotlib · anyplot.ai" in dark ink, bold group-colored axis labels Core / Utility / Interface, dark node labels, framed legend at the bottom; all readable.
+      Data: three radial axes (#009E73 Core top, #C475FD Utility lower left, #4467A3 Interface lower right), 13 nodes with page-colored outlines, uniform translucent Bezier edges through the origin colored by source axis, an open ring at the center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, node labels and legend text in light ink, no dark-on-dark text; legend handles show white line stubs either side of each dot.
-      Data: same Imprint colors as the light render; edges darker translucent green and purple on the dark surface, still traceable.
+      Chrome: title, node labels and legend text in light ink, no dark-on-dark text; legend handles show white line stubs beside each dot.
+      Data: same Imprint colors as the light render; edges darker translucent green and purple, still traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -73,21 +73,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis-group labels, node labels and legend sized generously;
-          readable in both themes
+        comment: Title, axis-group labels, node labels and legend readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Node labels clear of each other and of the axis labels
+        comment: Node labels clear of each other, of the axis labels and of the edges
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Legend handles carry white line stubs beside each dot (color="w"),
-          visible on the dark background and matching no mark (defect line)
+        comment: Legend handles carry white line stubs beside each dot that match
+          no mark (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -96,7 +96,7 @@ review:
         comment: Green, lavender, blue separable; group also carried by position
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 1
         max: 4
         passed: false
         comment: Canvas 3295x3593 px, neither canonical size, with a large empty band
@@ -112,31 +112,30 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3, first #009E73; correct backgrounds; identical
+        comment: 'Imprint positions 1-3, #009E73 first; correct backgrounds; identical
           data colors in both renders'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Axis labels bold in their group's hue give a clear hierarchy
+        comment: 'Style-guide baseline: bold axis labels in group hues'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Page-colored node outlines and rounded caps, offset by a large unused
-          band under the hive; baseline
+        comment: Baseline; large unused band under the hive
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Edges colored by source axis let the reader follow dependency direction
+        comment: Data displayed; no hierarchy chosen beyond the spec
     spec_compliance:
       score: 10
       max: 15
@@ -146,37 +145,35 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Hive plot, with an open ring marker at the center the basic variant
+        comment: Hive plot, but an open ring marker at the center the basic variant
           excludes (defect line)
       - id: SC-02
         name: Required Features
         score: 2
         max: 4
         passed: false
-        comment: 'C2 missed: no caption, legend or note names the property that sets
-          the distance from the center; C3 partly missed: curves through the origin
-          run along the axes over other nodes (defect lines)'
+        comment: 'C2 missed: nothing names the radial property; C3 partly missed:
+          curves through the origin run along the axes over other nodes (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Four within-group edges (Engine-Config, Engine-Logger, Parser-Validator,
-          API-SDK) collapse onto their axis line and are invisible (defect line)
+        comment: Four within-group edges collapse onto their axis line and are invisible
+          (defect line)
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Title hive-basic · matplotlib · anyplot.ai lacks the python language
-          segment (defect line)
+        comment: Title lacks the python language segment (defect line)
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
         passed: false
         comment: 13 nodes, below the spec's 20-100 range (defect line)
@@ -219,15 +216,15 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: np.random.seed(42) with no random call, and a 2 * (1 - t) * t * 0
-          term that is always zero (defect line)
+        comment: np.random.seed(42) with no random call and an always-zero Bezier
+          term (defect line)
       - id: CQ-05
         name: Output & API
         score: 0
         max: 1
         passed: false
-        comment: Saves with bbox_inches="tight" at dpi=300 from a 12x12 figure, which
-          the library prompt forbids (defect line)
+        comment: savefig with bbox_inches='tight' and dpi=300, forbidden by the library
+          prompt (defect line)
     library_mastery:
       score: 5
       max: 10
@@ -237,8 +234,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Axes methods and a LineCollection for edges, but one scatter call
-          per node in a loop
+        comment: Axes methods and a LineCollection, but one scatter call per node
+          in a loop
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -249,12 +246,13 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
   last_kept:
-    pr: 17359
+    pr: 17657
     code: regression
-    note: '#17359 was kept because the review found it worse than the live version
-      here: The "API" node label now touches the "Interface" axis label; in the predecessor
-      the two were clearly separated (Interface axis end, both renders). Keep these
-      as the live version has them.'
+    note: '#17657 was kept because the review found it worse than the live version
+      here: Utility-axis node labels are now crossed by translucent Interface-Utility
+      edges; the predecessor''s labels sat clear of all edges (Converter, Helper,
+      Compressor, Formatter, Crypto, Parser labels, both. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
