@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: hive-basic
 created: '2025-12-24T22:23:15Z'
-updated: '2026-11-27T08:17:43Z'
+updated: '2026-12-04T06:43:40Z'
 generated_by: claude-sonnet
-workflow_run: 45963824063
+workflow_run: 47282715476
 issue: 1879
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,41 +12,30 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hive-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/letsplot/plot-dark.html
-quality_score: 80
+quality_score: 82
 review:
   strengths:
   - 'Rule-based placement: axis angle fixed by group order, radius by within-axis
     degree rank, named in a caption, so the same network always draws the same way'
-  - Only between-axis edges are drawn as translucent quadratic curves, thin and light
-    beneath outlined nodes
+  - Cubic Bezier edges with control points at the mid angle leave and reach each axis
+    at a clear angle, so each edge's end node can be read
+  - Only between-axis edges drawn, thin and translucent beneath outlined nodes
   - Theme tokens threaded through title, group labels, legend and caption; both renders
     fully legible
-  - Coordinate limits fitted to the drawn extent and the legend placed below, so the
-    fixed-aspect hive fills the square canvas
   weaknesses:
-  - 'SC-02 (both): edges reach their end axis almost tangentially and run over the
-    inner nodes of that axis (most visibly the Utility→Core and Interface→Core curves
-    sliding along the Core axis), so which node an edge ends on cannot be read and
-    C3''s traceable bands are only partly met → curves that arrive at an angle to
-    the axis. Likely cause: the Bezier control point (sx+tx, sy+ty)*CURVE_PULL=0.15
-    sits near the center, so each curve approaches its endpoint from the center along
-    the axis direction.'
-  - 'DQ-03 (both): the network has 15 nodes, below the spec''s 20-100 range → at least
-    20 modules (+5 or more), keeping the axes balanced. Likely cause: module_info
-    lists 5 Core, 6 Utility and 4 Interface modules.'
   - 'Suggestion: align the caption under the Module type legend block instead of offset
     to its right.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 over the whole 2400x2400 canvas
-      Chrome: bold dark title 'hive-basic · python · letsplot · anyplot.ai' at top; bold dark group labels Utility (upper left), Core (right), Interface (lower left); 'Module type' legend in an elevated box below; grey caption 'Distance from the center: rank by connections within each axis' under it; all readable
-      Data: three grey radial axis lines; 5 green #009E73 Core, 6 purple #C475FD Utility and 4 blue #4467A3 Interface nodes of equal size with dark outline; thin translucent grey curved edges between axes, converging onto the outer Core nodes
+      Chrome: bold dark title 'hive-basic · python · letsplot · anyplot.ai' at top; bold dark group labels Utility (upper left), Core (right), Interface (lower left); 'Module type' legend in an elevated box below; grey caption 'Distance from the center: rank by connections within each axis'; all readable
+      Data: three grey radial axes; 8 green #009E73 Core, 8 purple #C475FD Utility and 7 blue #4467A3 Interface outlined nodes evenly spaced by rank; thin translucent grey cubic curves between axes, Utility-Interface curves bowing outward on the left, all reaching their nodes at a clear angle
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, group labels and legend title in light ink; legend text and caption in soft light grey; legend box elevated #242420; no dark-on-dark text
-      Data: identical node colors to the light render with light-grey outlines; edges and axes in lighter grey, still visible; brand green clearly visible
+      Data: node colors identical to the light render with light-grey outlines; edges and axes in lighter grey, still visible; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,22 +47,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, group labels bold ~20 pt, legend and caption explicitly
-          sized; all text readable on both backgrounds
+        comment: Title 16, bold group labels size 7, legend 11/10, caption 10, all
+          explicitly set; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; edge/node overlap near the axes is the bunching
+        comment: No text collisions; edge crossings near the axes are the bunching
           the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Uniform 6-size nodes with outline, thin translucent edges; only between-axis
-          edges drawn, so no edge hides on an axis line
+        comment: Outlined size-6 nodes, thin translucent edges; legend glyphs match
+          the node fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,14 +75,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas painted; limits fitted to the drawn extent so the hive
-          and labels fill most of the canvas, legend below
+        comment: Square canvas painted by the gggrid wrap; limits fitted to the drawn
+          extent, legend below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes labelled Core/Utility/Interface; legend title 'Module type';
+        comment: Axes labelled Core/Utility/Interface, legend title 'Module type',
           caption names the radial property
       - id: VQ-07
         name: Palette Compliance
@@ -101,7 +90,7 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-3 in order with #009E73 first; backgrounds #FAF8F1/#1A1A17;
-          data colors identical across themes'
+          node colors identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -127,7 +116,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,23 +124,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct hive plot with axes, nodes and curved edges only; no extra
-          encoding
+        comment: Hive plot with axes, nodes and curved edges only; no extra encoding
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: 'C1 three labelled radial axes, C2 rank-by-degree placement named
-          in the caption, C4 basic variant met; C3 only partly: edges reach their
-          end axis tangentially and run over the inner nodes (defect line)'
+          in the caption, C3 translucent curved edges that leave and reach each axis
+          at a clear angle, C4 basic variant: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Nodes at their rule-based radius (rank by degree within axis); no
-          layout algorithm
+          layout algorithm or displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,7 +147,7 @@ review:
         passed: true
         comment: Title format correct; 'Module type' legend matches the node fills
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -167,21 +155,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three axes with between-axis bands in all three directions, degree
-          spread 1-6
+        comment: Three axes with between-axis bands in all three directions and a
+          spread of degrees
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module dependency network, neutral and plausible
+        comment: Software module dependency network (core/util/api modules), neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Degree computed from the edge list via value_counts (core_main 6,
-          util_compress 1); but 15 nodes, below the spec's 20-100 size (defect line)
+        passed: true
+        comment: Degree computed from the edge list via value_counts; no Check values
+          in the Notes; ranks spread evenly from R_MIN to R_MAX
     code_quality:
       score: 10
       max: 10
@@ -191,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat script Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,8 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Bezier edges need the center pull geom_curve cannot reproduce; no
-          dead code
+        comment: Bezier edges need control points geom_curve cannot set; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,9 +213,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Grammar-of-graphics layers, scale_fill_manual, theme_void; the mandated
-          gggrid wrap
+          gggrid wrap; default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -236,16 +224,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-29ee7e6061
-  rendered_at: '2026-11-27T08:14:28Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T06:40:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - network-degree
   styling:
   - alpha-blending
   - minimal-chrome
