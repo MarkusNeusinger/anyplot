@@ -2,57 +2,50 @@ library: plotly
 language: python
 specification_id: chord-basic
 created: '2025-12-23T10:01:12Z'
-updated: '2026-06-17T05:38:56Z'
+updated: '2026-12-04T13:27:39Z'
 generated_by: claude-sonnet
-workflow_run: 27667123968
+workflow_run: 47342758975
 issue: 858
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-dark.html
-quality_score: 74
+quality_score: 84
 review:
   strengths:
-  - Imprint palette in canonical order with fully theme-adaptive chrome in both renders
-  - Rich plotly hovertemplates per arc and per chord with hoveron='fills'
-  - Bidirectional flows drawn as separate source-colored translucent chords
+  - Arcs tile the circle exactly once with length proportional to each continent's
+    total flow, and every chord occupies a slot of exactly flow*unit on both its source
+    and target arc
+  - Bidirectional flows drawn as separate source-colored translucent chords, so both
+    directions of every pair are visible
+  - 'Theme-adaptive chrome from tokens: INK labels and title readable on #FAF8F1 and
+    #1A1A17, Imprint colors identical across themes'
+  - Plotly hovertemplates per arc (outgoing/incoming/total) and per chord (flow and
+    share) with hoveron='fills' for ribbon tooltips in the HTML
+  - Direct labels with bold name and total at each arc, anchored by quadrant, replace
+    a legend
   weaknesses:
-  - 'SC-03, SC-02 (both): arc lengths are normalised by the matrix sum (half of all
-    flow ends), so the arcs add up to about twice the circle and overlap; Asia shows
-    as a sliver between S. America and N. America and chords leave from the wrong
-    arcs (C1, C2) → normalise by totals.sum() so the arcs tile the circle once. Likely
-    cause: arc_ends uses total / total_flow with total_flow = flow_matrix.sum().'
-  - 'SC-03 (both): chord widths are floored at 0.010 of the circle and target offsets
-    sum only earlier sources, so chord slots no longer equal their flows and overrun
-    neighbouring slots → width = flow * unit with a running slot cursor per arc. Likely
-    cause: min_chord_width and the tgt_offset sum.'
-  - 'SC-01 (both): the Europe–Asia chord is highlighted (0.75 opacity, 2 px outline),
-    a subtitle calls out the strongest flow, and a second translucent ring surrounds
-    the arcs: additions the basic variant excludes (C5) → remove all three. Likely
-    cause: is_dominant styling, the subtitle annotation and the COLORS_DIM outer-ring
-    traces.'
-  - 'VQ-02 (both): the Africa total ''36M'' runs into the legend frame, and the subtitle
-    sits directly on top of the ''Asia 59M'' label → clear both by at least 10 px.
-    Likely cause: the legend anchored at x=0.99, y=0.01 over the label zone and the
-    subtitle annotation at y=0.965.'
-  - 'Suggestion: drop the legend, since the arcs are labeled directly.'
+  - 'Suggestion: the Europe chords (#4467A3 at 0.5 opacity) read dim on the dark surface;
+    a slightly higher chord opacity in the dark theme would lift them.'
+  - 'Suggestion: a little less vertical whitespace between the title and the Europe
+    label would let the circle grow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: dark title at top, grey subtitle 'Europe–Asia dominates at 22M · chord width ∝ flow' sitting on the 'Asia 59M' label; entity labels with totals around the circle; boxed 'Continents' legend bottom right whose frame touches the 'Africa 36M' label.
-      Data: six arcs in Imprint colors with a second translucent outer ring; arcs overlap (Asia only a sliver), chords at 0.5 opacity with Europe–Asia emphasised; first entity Africa #009E73.
-      Legibility verdict: PASS (text readable; overlaps noted)
+      Chrome: dark title 'Migration Flows Between Continents · chord-basic · python · plotly · anyplot.ai' centred at top; six bold entity labels with totals (Europe 68M, Asia 59M, Africa 36M, Oceania 23M, S. America 34M, N. America 50M) beside their arcs; no axes, no legend. All text readable.
+      Data: six solid arcs in Imprint order (Africa #009E73, Asia #C475FD, Europe #4467A3, N. America #BD8233, S. America #AE3030, Oceania #2ABCCD) tiling one circle with small gaps; 30 translucent source-colored chords anchored in slots on both arcs, widths matching flows, crossing in the centre.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, subtitle, labels and legend text readable; no dark-on-dark.
-      Data: same entity colors as the light render; chords blend darker on the dark surface but stay distinguishable.
+      Chrome: title and entity labels in light ink, all readable; no dark-on-dark text.
+      Data: arc colors identical to the light render; chords blend darker against the surface (Europe's blue chords dimmest) but remain distinguishable; brand green Africa arc clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,101 +53,109 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, labels, legend sized explicitly and readable in both themes
+        comment: Title 14 px, bold entity labels 14 px in INK; all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Africa '36M' runs into the legend frame; subtitle sits on top of
-          the 'Asia 59M' label (defect lines)
+        passed: true
+        comment: No text collisions; labels sit clear of the arcs; chord overlap in
+          the centre is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Chords and arcs visible in both themes
+        comment: Arcs solid, chords at 0.5 opacity stay distinguishable in both themes;
+          thinnest chords (1M) still visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six Imprint hues, CVD-safe
+        comment: Six Imprint hues, every entity directly labelled, so color is never
+          the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle and legend fill the square canvas reasonably
+        comment: Square canvas; circle centred with labels fitting inside the frame,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed; descriptive title
+        comment: No axes needed; descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-6, correct theme backgrounds and chrome
+        comment: 'Imprint positions 1-6 in canonical order, first entity Africa #009E73;
+          #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline; the dual ring is an excluded extra ring and
-          earns nothing
+        comment: Bold name plus regular-weight total in one label gives a clear two-level
+          hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Baseline only
+        comment: Page-colored hairline on the arcs, even gaps between arcs and labels
+          anchored by quadrant so none crowds the ring
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The dominant-corridor highlight and subtitle are excluded by the
-          basic variant and earn no credit
+        comment: Data displayed as the spec asks; no hierarchy chosen beyond the Notes
+          (default)
     spec_compliance:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: 'Dominant chord highlighted, a strongest-flow callout subtitle and
-          a second translucent ring: additions C5 excludes (defect line)'
+        passed: true
+        comment: Chord diagram with only arcs, labels and chords; no excluded layers
+          (C5 met)
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 missed: arcs overlap so Asia shows as a sliver and arcs do not
-          grow with totals; C2 missed: chords are not anchored inside their own arcs
-          (defect line)'
+        passed: true
+        comment: 'C1-C5 all met: arcs tile one circle with length = total flow, chords
+          anchored on both arcs with slot width = flow, source-colored translucent
+          chords, both directions as separate chords, hover tooltips'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Arc lengths normalised by half the flow-end total so the arcs sum
-          to ~2x the circle and overlap; 0.010 minimum chord width and inconsistent
-          target offsets misplace chords (defect line)
+        passed: true
+        comment: Each chord takes a slot of flow*unit on its source and on its target
+          arc via a running cursor; arcs normalised by totals.sum() so they tile the
+          circle once
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend and direct labels name the entities
+        comment: Title 'Migration Flows Between Continents · chord-basic · python
+          · plotly · anyplot.ai'; entities directly labelled at their arcs, so no
+          legend is needed
     data_quality:
       score: 15
       max: 15
@@ -164,19 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 30 directed flows with varied magnitudes
+        comment: 30 directed flows, 6 entities, every pair bidirectional with asymmetric
+          values, sizes from 1M to 12M
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Inter-continental migration, neutral
+        comment: Inter-continental migration, the spec's own example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible aggregate migration scale
+        comment: 'Checked arc totals against the matrix: Europe out 34 + in 34 = 68M,
+          Asia 29 + 30 = 59M, matching the labels; computed, not typed'
     code_quality:
       score: 10
       max: 10
@@ -186,31 +189,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script
+        comment: Flat top-to-bottom script; one short point() helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic matrix
+        comment: Deterministic hard-coded matrix
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Geometry justified, no fake UI
+        comment: Geometry is the minimum a chord needs in plotly, which has no chord
+          trace; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: Writes plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html
     library_mastery:
       score: 4
       max: 10
@@ -220,35 +225,32 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'go.Scatter fill=''toself'' with hovertemplate: standard idiom'
+        comment: 'go.Scatter fill=''toself'' with hovertemplate: the standard plotly
+          idiom for custom shapes (default)'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Legendgroup and hover are standard; the highlight earns nothing
+        comment: hoveron='fills' tooltips are what the Notes suggest; nothing beyond
+          (default)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 15924
-    code: criterion_below
-    note: '#15924 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-05 3 < 4: Circle spans only ~58 % of the canvas width; wide
-      empty band around labels (defect line). Do not score lower than the live version
-      on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T13:24:18Z'
 impl_tags:
   dependencies: []
   techniques:
+  - bezier-curves
   - annotations
   - hover-tooltips
   - html-export
-  - bezier-curves
   patterns:
   - data-generation
   - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
   - minimal-chrome
