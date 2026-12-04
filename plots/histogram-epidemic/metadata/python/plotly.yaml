@@ -2,130 +2,127 @@ library: plotly
 language: python
 specification_id: histogram-epidemic
 created: '2026-03-05T18:44:27Z'
-updated: '2026-06-02T03:47:09Z'
+updated: '2026-12-04T15:54:34Z'
 generated_by: claude-sonnet
-workflow_run: 26796192234
+workflow_run: 47368738440
 issue: 4426
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/plotly/plot-dark.html
-quality_score: 74
+quality_score: 86
 review:
   strengths:
-  - Right-axis title and ticks colored to match the ochre cumulative line
-  - Imprint palette in canonical order with theme-correct chrome in both renders
-  - Idiomatic Plotly stacked bars with a yaxis2 overlay and paper-referenced intervention
-    shapes and annotations
-  - hovermode='x unified' with spike lines and per-trace hovertemplates in the HTML
-  - Realistic, seeded two-season ILI surveillance data with weekly bins
+  - Adjacent weekly bins (bargap=0) stacked Confirmed/Probable/Suspect in Imprint
+    order, reading as a true epi curve
+  - Case-axis headroom keeps the legend and both intervention labels clear of the
+    bars in both themes
+  - Right axis title and ticks colored to match the ochre cumulative line, which sits
+    on its own labelled secondary axis
+  - 'Idiomatic Plotly: go.Bar per group with barmode=''stack'', yaxis2 overlay, paper-referenced
+    shapes and annotations'
+  - hovermode='x unified' with spike lines and per-trace hovertemplates for the HTML
+    view
+  - Realistic, seeded two-season ILI surveillance data with horizontal quarterly date
+    ticks
   weaknesses:
-  - 'VQ-02, VQ-05 (both): the horizontal legend box sits over the x-axis area, covering
-    the middle date tick labels and the x-axis title ''Week of Symptom Onset'' → place
-    the legend above the plot (yanchor=''bottom'', y≥1.02 with matching top margin)
-    so the axis is clear. Likely cause: legend placement interacts with the bottom
-    margin and rotated ticks.'
-  - 'VQ-02 (both): the left ''Flu vaccine rollout'' annotation box covers the tops
-    of the tallest first-season bars → keep it clear of the data with case-axis headroom
-    or a label above the plot area. Likely cause: annotation y=0.85 paper while the
-    bars reach the plot top.'
-  - 'VQ-01, SC-02 (both): five of eight rotated quarterly date ticks lose their leading
-    letters (''pr 2023'', ''ul 2023''), so the date axis is crowded and partly unreadable
-    (C2) → horizontal ticks (tickangle=0) clear of the legend. Likely cause: tickangle=-30
-    under the legend box.'
-  - 'VQ-05 (both): a wide empty band separates the title from the plot area → let
-    the plot start just under the title. Likely cause: margin t=90 with the title
-    at y=0.93 and the legend moved below.'
-  - 'SC-02 (both): the weekly bars are separated by visible gaps, so the curve reads
-    as a bar chart rather than adjacent bins (C1) → bargap=0. Likely cause: bargap=0.15.'
+  - 'Suggestion: give both ''Flu vaccine rollout'' events one shared color, so the
+    red/cyan difference does not suggest two different kinds of intervention.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct.
-      Chrome: centered dark title 'histogram-epidemic · python · plotly · anyplot.ai'; left axis 'Weekly New Cases' 0–350, right ochre axis 'Cumulative Cases' 0/5k/10k/15k; quarterly date ticks rotated -30°. The boxed horizontal legend sits at the bottom over the x-axis area: it covers the middle date tick labels ('pr 2023', 'ul 2023', 'ct 2023', 'an 2024', 'pr 2024' remain) and the x-axis title 'Week of Symptom Onset' runs through its lower edge. A wide empty band separates the title from the plot.
-      Data: 104 weekly stacked bars with small gaps, Confirmed #009E73, Probable #C475FD, Suspect #4467A3; two winter waves (~370 and ~330); ochre #BD8233 cumulative line rising to ~16k; red #AE3030 and cyan #2ABCCD dash-dot vaccine-rollout lines with boxed labels, the left box covering the tops of the tallest first-season bars.
-      Legibility verdict: FAIL — several date tick labels and the x-axis title are partly hidden by the legend.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered dark title 'histogram-epidemic · python · plotly · anyplot.ai'; boxed horizontal legend (Confirmed, Probable, Suspect, Cumulative) between title and plot; left axis 'Weekly New Cases' 0-400 with subtle horizontal grid; right ochre axis 'Cumulative Cases' 0/5k/10k/15k; horizontal quarterly date ticks Oct 2022 - Jul 2024; x title 'Week of Symptom Onset'. All readable.
+      Data: 104 adjacent weekly stacked bars, Confirmed #009E73 at the base, Probable #C475FD, Suspect #4467A3; two winter waves peaking ~370 (Jan 2023) and ~330 (Feb 2024); ochre #BD8233 cumulative S-curve to ~16k; red #AE3030 and cyan #2ABCCD dash-dot 'Flu vaccine rollout' lines (Dec 2022, Oct 2023) with boxed labels above the bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct.
-      Chrome: light title, axis titles and ticks; legend on dark elevated fill; no dark-on-dark text. Same legend collision with tick labels and x-axis title as the light render.
-      Data: categorical colors identical to the light render; same annotation box over the first-season peak bars.
-      Legibility verdict: FAIL — same occluded tick labels and x-axis title.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles and ticks; legend on the dark elevated surface with light text; grid subtle; no dark-on-dark text.
+      Data: categorical colors identical to the light render; bar segment outlines now page-dark; event lines and labels visible against bars and background.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 21
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Five of eight date tick labels lose their leading letters under the
-          legend
+        passed: true
+        comment: Title 16, axis titles 12, ticks 10 px per the library prompt; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 1
+        score: 6
         max: 6
-        passed: false
-        comment: Legend box covers x tick labels and the x-axis title; left annotation
-          box covers peak bars
+        passed: true
+        comment: 'No text collisions: legend and event labels sit above the bars thanks
+          to case-axis headroom'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, line and event lines clearly visible
+        comment: 104 adjacent bars, 2.5 px cumulative line and dash-dot event lines
+          all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-distinct stack colors
+        comment: Green/purple/blue stack is CVD-distinct; cumulative line in ochre
+          on its own colored axis
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Legend placed in the x-axis area, empty band between title and plot
+        passed: true
+        comment: Plot fills the canvas; legend and labels tucked between title and
+          plot without an empty band
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: '''Week of Symptom Onset'', ''Weekly New Cases'', ''Cumulative Cases''
+          are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint canonical order, correct backgrounds and chrome
+        comment: 'Imprint canonical order, first series #009E73; backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Right axis title and ticks colored to match the cumulative line
+        passed: false
+        comment: Right axis title and ticks colored to match the cumulative line;
+          event labels in color-matched boxes on the elevated surface
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Baseline spine and grid rules; legend collision undercuts the segment-outline
-          refinement
+        passed: false
+        comment: Case-axis headroom (max x 1.25) reserved for the event labels; x
+          grid off for a date axis; page-colored segment outlines
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed; spec-required elements only
+        passed: false
+        comment: Data displayed; only the spec's elements (stack, events, cumulative),
+          no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,26 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked weekly epi curve
+        comment: Stacked weekly epi curve with optional cumulative overlay and intervention
+          lines, all asked or suggested by the spec
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: C1 missed (gaps between bars); C2 broken (date ticks crowded and
-          occluded)
+        passed: true
+        comment: C1 adjacent bars (bargap=0), C2 one weekly bin and quarterly horizontal
+          ticks, C3 stacked by classification with a legend, C4 annotated event lines,
+          C5 cumulative on labelled secondary axis
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Zero-based axes, round ticks on both y axes
+        comment: Bars rise from zero; both y axes zero-based with round ticks; dates
+          in order
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact title, legend names all series
+        comment: Exact mandated title; legend names Confirmed/Probable/Suspect/Cumulative;
+          events directly labelled
     data_quality:
       score: 15
       max: 15
@@ -162,19 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two waves, baseline, three classes, cumulative, interventions
+        comment: Two waves, endemic baseline, three classes, two interventions, cumulative
+          burden
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral ILI surveillance
+        comment: Neutral influenza-like illness surveillance over two seasons
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible weekly peaks and cumulative total; cumulative never falls
+        comment: Weekly peaks ~370 and ~330, ~16k cumulative over two years; cumulative
+          never falls (cumsum). No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -184,31 +187,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear, no functions
+        comment: Imports -> constants -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded
+        comment: np.random.seed(17)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: os, numpy, pandas, graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: One groupby loop for the stack; cumsum for the burden line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: PNG and HTML per theme
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -217,36 +220,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Stacked go.Bar, yaxis2 overlay, paper-referenced shapes and annotations
+        passed: false
+        comment: go.Bar per group with barmode='stack', yaxis2 overlay, paper-referenced
+          add_shape/add_annotation
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: x unified hover with spike lines
+        passed: false
+        comment: hovermode='x unified' with dotted spike lines and per-trace hovertemplates
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 15130
-    code: regression
-    note: '#15130 was kept because the review found it worse than the live version
-      here: Cumulative Cases axis ticks changed from round 0/5k/10k/15k to non-round
-      2.09k, 4.18k … 14.64k (right y-axis, both renders). Keep these as the live version
-      has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T15:51:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
+  - groupby-aggregation
   dataprep:
   - cumulative-sum
   - time-series
   styling:
-  - edge-highlighting
+  - publication-ready
