@@ -159,7 +159,7 @@ ox = nx * side
 oy = ny * side
 lone = count == 1
 outer = lone | (shift.abs() >= shift.abs().groupby(pair_key).transform("max") - 1e-9)
-LABEL_GAP = 0.012
+LABEL_GAP = 0.016
 # A lone service labels on its right or upper side
 flip = (ox < -1e-9) | ((ox.abs() < 1e-9) & (oy < 0))
 ox = ox.where(~(lone & flip), -ox)
@@ -185,7 +185,7 @@ plot = (
     + geom_label(
         data=edges[~edges["outer"]],
         mapping=aes(x="lx", y="ly", label="text"),
-        size=5.6,
+        size=7,
         color=INK,
         fill=PAGE_BG,
         label_size=0,
@@ -226,7 +226,7 @@ for (ha, va), group in edges[edges["outer"]].groupby(["ha", "va"]):
     plot += geom_label(
         data=group,
         mapping=aes(x="lx", y="ly", label="text"),
-        size=5.6,
+        size=7,
         color=INK,
         fill=PAGE_BG,
         label_size=0,
