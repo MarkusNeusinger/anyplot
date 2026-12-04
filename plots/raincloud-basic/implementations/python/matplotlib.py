@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 raincloud-basic: Basic Raincloud Plot
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 85/100 | Updated: 2026-05-26
@@ -8,35 +8,40 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from scipy.stats import gaussian_kde
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette positions 1-3
-COLORS = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Reaction times (ms) for three experimental conditions
+# Columns: set these to your table's column names
+CONDITION = "Experimental Condition"  # role: category
+REACTION = "Reaction Time (ms)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("reaction_times.csv")
 np.random.seed(42)
+control = np.random.normal(350, 50, 80)  # roughly normal around 350 ms
+treatment_a = np.concatenate([np.random.normal(250, 25, 45), np.random.normal(340, 25, 35)])  # bimodal
+treatment_b = np.concatenate(
+    [np.random.normal(300, 40, 60), np.random.normal(400, 25, 15), np.array([500, 520, 480])]
+)  # slow tail and a few outliers
+df = pd.DataFrame(
+    {
+        CONDITION: ["Control"] * len(control) + ["Treatment A"] * len(treatment_a) + ["Treatment B"] * len(treatment_b),
+        REACTION: np.concatenate([control, treatment_a, treatment_b]),
+    }
+)
 
-# Control: roughly normal around 350 ms
-control = np.random.normal(350, 50, 80)
-
-# Treatment A: clearly bimodal — two response strategies
-treatment_a = np.concatenate([np.random.normal(250, 25, 45), np.random.normal(340, 25, 35)])
-
-# Treatment B: mostly central with a slow tail and a few outliers
-treatment_b = np.concatenate([np.random.normal(300, 40, 60), np.random.normal(400, 25, 15), np.array([500, 520, 480])])
-
-categories = ["Control", "Treatment A", "Treatment B"]
-data = [control, treatment_a, treatment_b]
-
-fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
+# Plot: reads only df and the constants above
+groups = [(name, rows[REACTION].dropna().to_numpy(dtype=float)) for name, rows in df.groupby(CONDITION, sort=False)]
 
 # Raincloud layout: cloud above baseline, boxplot on baseline, rain below
 cloud_offset = 0.05
@@ -44,13 +49,16 @@ cloud_height = 0.32
 rain_offset = -0.22
 box_width = 0.08
 
-for i, (d, color) in enumerate(zip(data, COLORS, strict=True)):
-    pos = i + 1
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+ax.set_facecolor(PAGE_BG)
 
-    # Cloud — half-violin via scipy KDE, Silverman's rule
+for i, (_, d) in enumerate(groups):
+    pos = i + 1
+    color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
+
+    # Cloud: half-violin via scipy KDE, Silverman's rule
     kde = gaussian_kde(d, bw_method="silverman")
-    x_min, x_max = d.min() - 30, d.max() + 30
-    x_vals = np.linspace(x_min, x_max, 256)
+    x_vals = np.linspace(d.min() - 30, d.max() + 30, 256)
     density = kde(x_vals)
     density_scaled = density / density.max() * cloud_height
 
@@ -65,8 +73,10 @@ for i, (d, color) in enumerate(zip(data, COLORS, strict=True)):
         zorder=1,
     )
 
-    # Boxplot — sits on the category baseline
-    bp = ax.boxplot([d], positions=[pos], widths=box_width, vert=False, patch_artist=True, showfliers=False, zorder=3)
+    # Boxplot: sits on the category baseline
+    bp = ax.boxplot(
+        [d], positions=[pos], widths=box_width, orientation="horizontal", patch_artist=True, showfliers=False, zorder=3
+    )
     bp["boxes"][0].set_facecolor(ELEVATED_BG)
     bp["boxes"][0].set_edgecolor(INK_SOFT)
     bp["boxes"][0].set_linewidth(1.2)
@@ -79,7 +89,7 @@ for i, (d, color) in enumerate(zip(data, COLORS, strict=True)):
         cap.set_color(INK_SOFT)
         cap.set_linewidth(1.0)
 
-    # Rain — jittered points below the baseline
+    # Rain: jittered points below the baseline
     jitter = np.random.uniform(-0.07, 0.07, len(d))
     ax.scatter(
         d,
@@ -93,10 +103,10 @@ for i, (d, color) in enumerate(zip(data, COLORS, strict=True)):
     )
 
 # Axes & ticks
-ax.set_yticks([1, 2, 3])
-ax.set_yticklabels(categories, fontsize=10, color=INK_SOFT)
-ax.set_xlabel("Reaction Time (ms)", fontsize=10, color=INK)
-ax.set_ylabel("Experimental Condition", fontsize=10, color=INK)
+ax.set_yticks(np.arange(1, len(groups) + 1))
+ax.set_yticklabels([name for name, _ in groups], fontsize=10, color=INK_SOFT)
+ax.set_xlabel(REACTION, fontsize=10, color=INK)
+ax.set_ylabel(CONDITION, fontsize=10, color=INK)
 
 title = "raincloud-basic · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=10)
@@ -104,9 +114,8 @@ ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=10)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 
 # Range with breathing room
-all_data = np.concatenate(data)
-ax.set_xlim(all_data.min() - 40, all_data.max() + 40)
-ax.set_ylim(0.45, 3.55)
+ax.set_xlim(df[REACTION].min() - 40, df[REACTION].max() + 40)
+ax.set_ylim(0.45, len(groups) + 0.55)
 
 # Subtle x-axis grid only
 ax.xaxis.grid(True, alpha=0.15, color=INK, linewidth=0.8)
