@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-04
@@ -166,7 +166,7 @@ plot = (
     + geom_path(aes(x="x", y="y", group="line", color=Z_AXIS), data=mesh_df, size=0.6)
     + scale_color_gradientn(colors=IMPRINT_SEQ, name=Z_AXIS)
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=axis_df, color=INK_SOFT, size=0.6, alpha=0.85)
-    + geom_text(aes(x="x", y="y", label="label"), data=tick_label_df, color=INK_SOFT, size=3.2)
+    + geom_text(aes(x="x", y="y", label="label"), data=tick_label_df, color=INK_SOFT, size=3.5)
     + geom_text(aes(x="x", y="y", label="label"), data=axis_title_df, color=INK, size=4.2, fontface="bold")
     + ggsize(800, 450)
     + theme_void()
