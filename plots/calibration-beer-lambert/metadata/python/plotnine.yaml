@@ -2,80 +2,75 @@ library: plotnine
 language: python
 specification_id: calibration-beer-lambert
 created: '2026-03-09T10:48:02Z'
-updated: '2026-06-03T08:16:41Z'
+updated: '2026-12-04T13:16:34Z'
 generated_by: claude-sonnet
-workflow_run: 26871523272
+workflow_run: 47340238804
 issue: 4410
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 84
 review:
   strengths:
-  - stat_smooth(method='lm', fullrange=True) draws the regression line and the prediction
-    band in one grammar layer
-  - The red diamond against green circles uses both hue and shape, so the pair stays
-    CVD-safe
-  - x breaks every 2 mg/L and y every 0.1 let the reader read every standard and the
-    unknown off the axes
-  - Both themes are fully adaptive with correct backgrounds and no dark-on-dark text
+  - stat_smooth(method='lm', fullrange=True) draws the regression line and its prediction
+    band in one grammar layer, behind the standards and the unknown
+  - The red diamond against green circles separates the unknown from the standards
+    by hue and shape, so the pair stays CVD-safe
+  - The dashed projections start at the panel limits, so the unknown's absorbance
+    and concentration can be traced to both axes
+  - The x breaks sit exactly at the standards' concentrations, and the axis limits
+    are fitted to the data
+  - 'Both themes are fully adaptive: correct page colors, no dark-on-dark text, and
+    a band alpha raised for the dark theme so the band stays visible'
   weaknesses:
-  - 'VQ-01 (both): the equation and R² labels (geom_label size=3.5) render at about
-    4 pt against the 8 pt tick labels and read small for the key content they carry
-    → at least the tick-label size (about +4 pt). Likely cause: geom_label size=3.5.'
-  - 'SC-02 (both): the dashed projection lines stop at x=0 and y=0, short of the axes
-    at x=−0.5 and y=−0.02, so they do not run to both axes (C4) → start them at the
-    panel limits. Likely cause: df_seg_h x=0.0 and df_seg_v y=0.0.'
-  - 'VQ-05 (both): the legend frame does not fit its content: an empty band at the
-    left, ''Unknown Sample'' butting the right frame edge, and page-colored key tiles
-    on the elevated fill → a frameless legend with keys on its own fill. Likely cause:
-    legend_background color=INK_SOFT and legend_key fill=PAGE_BG.'
-  - 'VQ-03 (dark): the prediction band (#009E73 at alpha 0.15) reads only as a faint
-    dark fringe on #1A1A17 → raise its alpha in the dark theme (for example 0.3).
-    Likely cause: stat_smooth alpha=0.15 for both themes.'
-  - 'Suggestion: a 12 pt title would give the mandated title more presence; it fits
-    comfortably.'
+  - 'VQ-05 (dark): the legend''s elevated-fill box does not fit its content: an empty
+    band of about 60 px at the left of the first key and ''Unknown Sample'' ending
+    flush with the right edge of the fill → an even inner padding, or no legend fill
+    at all. Likely cause: legend_background fill=ELEVATED_BG with the default legend
+    box margins.'
+  - 'Suggestion: placing the equation and R² in one two-line label would tie the fit
+    statistics together and leave the 0.6 gridline clear.'
   - 'Suggestion: axis_ticks_length=0 would remove the small tick marks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: the bold title at about 55 % width, the bold axis titles in dark ink, the INK_SOFT tick labels (x every 2 from 0 to 12, y every 0.1 from 0.0 to 0.6), subtle horizontal grid lines. The equation and R² boxes at upper left are tiny, at about 4 pt. The bottom legend has a dark frame and page-colored key tiles on the elevated fill, an empty band at its left, and 'Unknown Sample' touching the right frame edge.
-      Data: seven green #009E73 circles on a green regression line with a narrow light-green prediction band; a red #AE3030 diamond for the unknown at about (10.3, 0.47); dashed grey lines from it to x=0 and y=0, stopping short of the axes.
+      Chrome: bold dark title centred at about 55 % of the width; bold dark axis titles 'Concentration (mg/L)' and 'Absorbance'; INK_SOFT tick labels (x at 0, 2, ..., 12, the standards' concentrations; y at 0.0, 0.2, 0.4, 0.6); faint horizontal grid only; left and bottom axis lines. The equation 'y = 0.0453x + 0.0023' and 'R² = 0.99901' sit in two framed boxes at upper left, about 9 pt, readable. Bottom legend on a near-invisible elevated fill, no frame.
+      Data: seven green #009E73 circles on a thick green regression line with a narrow light-green prediction band extending across the full range; a red #AE3030 diamond for the unknown at about (10.3, 0.47) on the line; dashed dark-grey lines from it to the left panel edge and down to the bottom axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks; light-framed legend with dark key tiles; light text on the annotation boxes. No dark-on-dark text.
-      Data: the same green and red marks as in the light render; the prediction band reads only as a faint dark fringe; the dashed lines are light grey.
+      Chrome: light title, axis titles and tick labels; subtle dark grid; annotation boxes with light text on the #242420 fill; the legend's #242420 fill box is visible, with an empty band left of the first key and 'Unknown Sample' flush with its right edge. No dark-on-dark text.
+      Data: the same green and red categorical colors as the light render; the prediction band reads as a darker green fringe along the line (alpha 0.3); the dashed lines are light grey and reach both axes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
         passed: true
-        comment: Sizes set; the equation and R² labels (geom_label size=3.5) are about
-          4 pt against 8 pt ticks and read small (defect line)
+        comment: All sizes set; equation and R² labels at about 9 pt, ticks 8 pt,
+          titles 10 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; the R² box clears the dashed projection
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The markers suit sparse data; the prediction band is barely visible
-          in the dark render (defect line)
+        comment: Prominent markers for 7 sparse standards; band visible in both themes
+          (alpha 0.3 on dark); legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,38 +82,38 @@ review:
         score: 3
         max: 4
         passed: true
-        comment: 'The legend frame does not fit its content: an empty band at the
-          left, ''Unknown Sample'' butting the right frame edge, and page-colored
-          key tiles on the elevated fill (defect line)'
+        comment: The dark legend fill box has an empty left band and 'Unknown Sample'
+          flush with its right edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Units on x, 'Absorbance' on y
+        comment: '''Concentration (mg/L)'' with unit; ''Absorbance'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, semantic #AE3030; theme chrome correct'
+        comment: '#009E73 first, semantic #AE3030 for the unknown; theme chrome correct
+          in both renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Grid reduced to horizontal lines, but the framed legend with mismatched
-          key tiles offsets it; baseline
+        comment: x breaks placed at the standards' concentrations and axis limits
+          fitted so the projections meet the panel edges
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,7 +121,7 @@ review:
         passed: false
         comment: Only what the spec prescribes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,26 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct
+        comment: Calibration curve with scatter and linear fit
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: The dashed projection lines stop at x=0 and y=0 instead of reaching
-          the axes (C4) (defect line)
+        comment: Equation and R² text, prediction band, unknown with dashed lines
+          to both axes, x unit, y 'Absorbance' (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct mapping; x breaks every 2, y every 0.1
+        comment: Concentration on x, absorbance on y; marks at their values; readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend explains both markers
+        comment: Mandated title; legend explains both marker kinds
     data_quality:
       score: 15
       max: 15
@@ -163,20 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Blank, 7 standards, unknown inside the range
+        comment: Blank plus 6 standards, scatter around the line, unknown inside the
+          range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: UV-Vis calibration
+        comment: UV-Vis calibration in mg/L with plausible absorbances
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: the unknown at ≈10.3 mg/L from (0.47 − b)/m matches the
-          render; the line matches the stated equation'
+        comment: 'Checked: unknown at (0.47 − 0.0023)/0.0453 ≈ 10.3 mg/L, computed
+          and matching the render; the drawn line matches the stated slope and intercept'
     code_quality:
       score: 10
       max: 10
@@ -186,32 +183,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seed 42
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; the repeated geom_label and geom_segment blocks are
-          a few lines of taste
+        comment: Shared label_kw/seg_kw remove repetition; scipy linregress for the
+          stated equation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png
+        comment: plot-{THEME}.png at 3200×1800
     library_mastery:
       score: 6
       max: 10
@@ -222,32 +219,29 @@ review:
         max: 5
         passed: true
         comment: Grammar layering with per-layer data, inherit_aes=False, merged manual
-          scales
+          color/fill/shape scales into one legend, axis titles from the mapped columns
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: stat_smooth(method='lm', fullrange=True) band; geom_label label_r
+        comment: stat_smooth(method='lm', fullrange=True) prediction band; geom_label
+          with label_r rounded boxes
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  last_kept:
-    pr: 15419
-    code: regression
-    note: '#15419 was kept because the review found it worse than the live version
-      here: Concentration axis breaks thinned from every 2 mg/L to 0, 5, 10, so the
-      standards'' and the unknown''s concentrations can no longer be read off (x axis,
-      both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-04T13:12:15Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
+  - publication-ready
   - alpha-blending
