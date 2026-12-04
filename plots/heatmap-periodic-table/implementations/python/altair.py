@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
-Library: altair 6.2.1 | Python 3.13.13
-Quality: pending | Created: 2026-06-15
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
