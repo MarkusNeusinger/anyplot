@@ -1,7 +1,7 @@
 """ anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 79/100 | Updated: 2026-07-25
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
@@ -31,9 +31,22 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Stock prices over 10 years with highlighted periods
+# Constants
+VERTICAL = "vertical"  # the spec's direction value for a span along the x-axis
+
+# Columns: set these to your table's column names
+START = "start"  # role: start
+END = "end"  # role: end
+DIRECTION = "direction"  # role: direction
+YEAR = "Year"  # role: extra
+PRICE = "Price ($)"  # role: extra
+REGION = "Highlighted Region"  # role: extra
+
+# Data: replace this block with your own table: one row per span (start, end, direction, region)
+# and one row per point of the underlying series (Year, Price)
 np.random.seed(42)
 years = np.linspace(2006, 2016, 100)
 price = 100 + np.cumsum(np.random.randn(100) * 2)
@@ -42,33 +55,48 @@ price[recession_mask] -= np.linspace(0, 25, recession_mask.sum())
 price[years >= 2010] -= 25
 price = price + np.abs(price.min()) + 50
 
-df = pd.DataFrame({"year": years, "price": price})
+df = pd.concat(
+    [
+        pd.DataFrame(
+            {
+                START: [2008, 145],
+                END: [2009, 165],
+                DIRECTION: ["vertical", "horizontal"],
+                REGION: ["Recession Period", "Risk Zone"],
+            }
+        ),
+        pd.DataFrame({YEAR: years, PRICE: price}),
+    ],
+    ignore_index=True,
+)
 
-y_min = df["price"].min() - 5
-y_max = df["price"].max() + 5
-x_min = years.min()
-x_max = years.max()
-
-spans = pd.DataFrame(
+# Plot
+spans = df[df[DIRECTION].notna()]
+series = df[df[YEAR].notna()]
+vertical = spans[DIRECTION] == VERTICAL
+rects = pd.DataFrame(
     {
-        "xmin": [2008, x_min],
-        "xmax": [2009, x_max],
-        "ymin": [y_min, 145],
-        "ymax": [y_max, 165],
-        "label": ["Recession Period", "Risk Zone"],
+        "xmin": np.where(vertical, spans[START], -np.inf),
+        "xmax": np.where(vertical, spans[END], np.inf),
+        "ymin": np.where(vertical, -np.inf, spans[START]),
+        "ymax": np.where(vertical, np.inf, spans[END]),
+        REGION: spans[REGION],
     }
 )
 
-annotation = pd.DataFrame({"x": [x_max - 0.3], "y": [167], "text": ["Risk Threshold"]})
+# In-span labels: inside each horizontal span, at the left edge of the series where the line is above the band
+horizontal = spans[~vertical]
+label = pd.DataFrame(
+    {"x": series[YEAR].min() + 0.1, "y": (horizontal[START] + horizontal[END]) / 2, "text": horizontal[REGION]}
+)
 
-# Plot
 plot = (
     ggplot()
-    + geom_rect(data=spans, mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="label"), alpha=0.25)
-    + geom_line(data=df, mapping=aes(x="year", y="price"), color=IMPRINT[0], size=1.2)
-    + geom_text(data=annotation, mapping=aes(x="x", y="y", label="text"), ha="right", size=7, color=INK_SOFT)
-    + scale_fill_manual(values={"Recession Period": IMPRINT[1], "Risk Zone": IMPRINT[2]}, name="Highlighted Region")
-    + labs(x="Year", y="Price ($)", title="span-basic · plotnine · anyplot.ai")
+    + geom_rect(data=rects, mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill=REGION), alpha=0.25)
+    + geom_line(data=series, mapping=aes(x=YEAR, y=PRICE), color=IMPRINT_PALETTE[0], size=1.2)
+    + geom_text(data=label, mapping=aes(x="x", y="y", label="text"), ha="left", size=7, color=INK_SOFT)
+    + scale_fill_manual(values=IMPRINT_PALETTE[1:], limits=spans[REGION].tolist())
+    + labs(x=YEAR, y=PRICE, title="span-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
