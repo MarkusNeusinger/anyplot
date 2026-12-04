@@ -1,7 +1,7 @@
 """anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Quality: pending | Updated: 2026-11-22
 """
 
 import os
