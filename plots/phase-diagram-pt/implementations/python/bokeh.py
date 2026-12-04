@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -43,13 +43,13 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 SUBLIMATION = "Sublimation"  # solid-gas boundary
 VAPORIZATION = "Vaporization"  # liquid-gas boundary
 MELTING = "Melting"  # solid-liquid boundary
+TRIPLE = "Triple point"  # label of the special-point row
+CRITICAL = "Critical point"  # label of the special-point row
 
 # Column constants
 TEMPERATURE = "Temperature (K)"  # role: temperature
 PRESSURE = "Pressure (Pa)"  # role: pressure
 BOUNDARY = "Phase boundary"  # role: phase_boundary
-TRIPLE = "Triple point"  # role: triple_point
-CRITICAL = "Critical point"  # role: critical_point
 
 # Data: replace this block with your own table, for example df = pd.read_csv("water_phase_boundaries.csv")
 # Water phase diagram from Clausius-Clapeyron curves. The triple point (273.16 K, 611.73 Pa) and the
@@ -90,9 +90,10 @@ cp = vap.iloc[-1]  # and ends at the critical point
 
 # Axis window around the data: the pressure axis spans the full range of the curves
 x_lo, x_hi = df[TEMPERATURE].min() * 0.9, cp[TEMPERATURE] * 1.24
-y_lo, y_hi = tp[PRESSURE] / 12.2, cp[PRESSURE] * 22.7
+y_lo, y_hi = df[PRESSURE].min() * 0.8, cp[PRESSURE] * 22.7
+y_ref = tp[PRESSURE] / 12.2  # anchor of the label layout below
 x_span = x_hi - x_lo
-log_span = np.log(y_hi / y_lo)
+log_span = np.log(y_hi / y_ref)
 
 title = "phase-diagram-pt · python · bokeh · anyplot.ai"
 
@@ -104,7 +105,7 @@ def x_at(frac):
 
 def y_at(frac):
     """Data y at a fraction of the log pressure axis."""
-    return y_lo * np.exp(frac * log_span)
+    return y_ref * np.exp(frac * log_span)
 
 
 p = figure(
