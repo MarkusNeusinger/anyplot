@@ -1,7 +1,7 @@
 """ anyplot.ai
 venn-basic: Venn Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Quality: 77/100 | Updated: 2026-12-04
 """
 
 import os
@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from scipy.optimize import brentq
 
 
 # Theme tokens
@@ -31,34 +32,31 @@ sns.set_theme(
 # Constants
 MAX_SETS = 3  # a Venn diagram stays readable with at most three circles
 
-# Columns: set these to your table's column names
-SETS = "Sets"  # role: set_labels
-SIZE = "Organizations"  # role: set_sizes
-OVERLAP = "Is overlap"  # role: intersections
+# Columns: set these to your table's column names; each set column is named after its set
+SET_A = "AWS"  # role: set_a
+SET_B = "Google Cloud"  # role: set_b
+SET_C = "Azure"  # role: set_c
+SIZE = "Organizations"  # role: size
 
-# Data: one row per set or overlap, SIZE is inclusive (AWS & Google Cloud counts the triple overlap too).
+# Data: one row per set or overlap, SIZE is inclusive (the AWS and Google Cloud row counts the triple overlap too).
 # Replace this block with your own table, for example df = pd.read_csv("overlaps.csv")
 df = pd.DataFrame(
     {
-        SETS: [
-            "AWS",
-            "Google Cloud",
-            "Azure",
-            "AWS & Google Cloud",
-            "AWS & Azure",
-            "Google Cloud & Azure",
-            "AWS & Google Cloud & Azure",
-        ],
+        SET_A: [True, False, False, True, True, False, True],
+        SET_B: [False, True, False, True, False, True, True],
+        SET_C: [False, False, True, False, True, True, True],
         SIZE: [120, 95, 75, 35, 28, 22, 12],
-        OVERLAP: [False, False, False, True, True, True, True],
     }
 )
 
 # Plot: reads only df and the constants above
-table = df.dropna(subset=[SETS, SIZE, OVERLAP]).drop_duplicates(subset=[SETS])
-members = [tuple(s.strip() for s in str(name).split("&")) for name in table[SETS]]
-size_of = {frozenset(m): n for m, n in zip(members, table[SIZE], strict=True)}
-names = [m[0] for m, overlap in zip(members, table[OVERLAP], strict=True) if not bool(overlap)][:MAX_SETS]
+set_columns = [SET_A, SET_B, SET_C][:MAX_SETS]
+table = df.dropna(subset=[*set_columns, SIZE]).drop_duplicates(subset=set_columns)
+names = set_columns
+size_of = {
+    frozenset(name for name in names if flags[name]): size
+    for flags, size in zip(table[names].astype(bool).to_dict("records"), table[SIZE], strict=True)
+}
 n_sets = len(names)
 
 
@@ -93,15 +91,9 @@ def lens_area(d, r1, r2):
 
 
 def pair_distance(i, j):
-    target = inclusive(i, j)
-    lo, hi = abs(radii[i] - radii[j]), radii[i] + radii[j]
-    for _ in range(60):
-        mid = (lo + hi) / 2
-        if lens_area(mid, radii[i], radii[j]) > target:
-            lo = mid
-        else:
-            hi = mid
-    return (lo + hi) / 2
+    return brentq(
+        lambda d: lens_area(d, radii[i], radii[j]) - inclusive(i, j), abs(radii[i] - radii[j]), radii[i] + radii[j]
+    )
 
 
 centers = np.zeros((n_sets, 2))
@@ -115,7 +107,7 @@ centers -= centers.mean(axis=0)
 
 # Region label anchors: the point of each region closest to its centroid
 reach = np.abs(centers).max() + radii.max()
-span = reach * 1.3
+span = reach * 1.2
 grid = np.linspace(-reach, reach, 700)
 gx, gy = np.meshgrid(grid, grid)
 inside_circle = [(gx - c[0]) ** 2 + (gy - c[1]) ** 2 <= r**2 for c, r in zip(centers, radii, strict=True)]
@@ -139,14 +131,14 @@ for i, (center, radius) in enumerate(zip(centers, radii, strict=True)):
         )
     )
     # Set label outside its circle, pushed away from the middle of the diagram
-    away = center / (np.linalg.norm(center) or 1.0)
-    pos = center + away * (radius + radii.max() * 0.08)
+    above = center[1] >= 0
+    pos = center + np.array([0.0, (radius + radii.max() * 0.08) * (1 if above else -1)])
     ax.text(
         pos[0],
         pos[1],
         f"{names[i]}\n(n={inclusive(i)})",
-        ha="left" if away[0] > 0.3 else "right" if away[0] < -0.3 else "center",
-        va="bottom" if away[1] > 0.7 else "center",
+        ha="center",
+        va="bottom" if above else "top",
         fontsize=11,
         fontweight="bold",
         color=INK,

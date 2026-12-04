@@ -1,7 +1,7 @@
 """ anyplot.ai
 venn-basic: Venn Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -27,43 +27,37 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions, one per set in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Columns: set these to your table's column names
-SETS = "Sets"  # role: set_labels
-SIZE = "Size"  # role: set_sizes
-OVERLAP = "Sets in overlap"  # role: intersections
+# Columns: set these to your table's column names (each set column's name is that set's label)
+SET_A = "Basic"  # role: set_a
+SET_B = "Plus"  # role: set_b
+SET_C = "Pro"  # role: set_c
+SIZE = "size"  # role: size
 
 # Data: replace this block with your own table, for example df = pd.read_csv("sets.csv")
-# One row per set or intersection, in the order A, B, C, A+B, A+C, B+C, A+B+C. Sizes are inclusive
-# (the A+B row counts the A+B+C elements too); the label of an intersection row is free text.
+# One row per set and per overlap; the set columns flag which sets a row covers. Sizes are inclusive
+# (the Basic + Plus row counts the Basic + Plus + Pro elements too).
 df = pd.DataFrame(
     {
-        SETS: [
-            "Product A",
-            "Product B",
-            "Product C",
-            "Product A + Product B",
-            "Product A + Product C",
-            "Product B + Product C",
-            "Product A + Product B + Product C",
-        ],
+        SET_A: [True, False, False, True, True, False, True],
+        SET_B: [False, True, False, True, False, True, True],
+        SET_C: [False, False, True, False, True, True, True],
         SIZE: [100, 80, 60, 30, 20, 25, 10],
-        OVERLAP: [1, 1, 1, 2, 2, 2, 3],
     }
 )
 
 # Plot: reads only df and the constants above
-# Rows are ordered singles, then pairs, then the triple, each group in combination order
-table = df.sort_values(OVERLAP, kind="stable")
-k = min(3, int(np.log2(len(table) + 1)))  # a table of 2**k - 1 rows describes k sets
-names = [str(s) for s in table[SETS].iloc[:k]]
+names = [c for c in (SET_A, SET_B, SET_C) if c in df.columns]  # two or three sets
+k = len(names)
 regions = [frozenset(c) for r in range(1, k + 1) for c in combinations(range(k), r)]
-inclusive = dict(zip(regions, np.nan_to_num(table[SIZE].to_numpy(dtype=float)[: len(regions)]), strict=False))
+flags = df[names].fillna(False).astype(bool).to_numpy()
+sizes = np.nan_to_num(df[SIZE].to_numpy(dtype=float))
+inclusive = {frozenset(np.flatnonzero(f).tolist()): v for f, v in zip(flags, sizes, strict=True)}
 
 # Exclusive size of every region: inclusion-exclusion over the supersets of its member sets
 exclusive = {s: sum((-1) ** (len(t) - len(s)) * inclusive.get(t, 0) for t in regions if s <= t) for s in regions}
 
 # Circle areas follow the set sizes; the distance of each pair follows its overlap area
-radii = [np.sqrt(inclusive[frozenset([i])] / np.pi) for i in range(k)]
+radii = [np.sqrt(inclusive.get(frozenset([i]), 1.0) / np.pi) for i in range(k)]
 
 
 def lens_area(r1, r2, d):
@@ -100,7 +94,7 @@ radii = np.array(radii)
 # Region label anchors: the point of each region farthest from any circle outline
 pad = 0.3 * radii.max()
 x_lo, x_hi = (centers[:, 0] - radii).min() - pad, (centers[:, 0] + radii).max() + pad
-y_lo, y_hi = (centers[:, 1] - radii).min() - pad, (centers[:, 1] + radii).max() + 1.6 * pad
+y_lo, y_hi = (centers[:, 1] - radii).min() - 0.3 * pad, (centers[:, 1] + radii).max() + 1.6 * pad
 gx, gy = np.meshgrid(np.linspace(x_lo, x_hi, 900), np.linspace(y_lo, y_hi, 900))
 dist = np.stack([np.hypot(gx - c[0], gy - c[1]) for c in centers])
 inside = dist < radii[:, None, None]
@@ -114,7 +108,7 @@ for s in regions:
         anchors[s] = (gx.flat[idx], gy.flat[idx])
 
 # Equal data scale on both axes: widen the shorter span to the aspect of the inner plot area
-INNER_W, INNER_H = 3200 - 120, 1800 - 170
+INNER_W, INNER_H = 2400 - 120, 2400 - 170
 x_mid, y_mid = (x_lo + x_hi) / 2, (y_lo + y_hi) / 2
 scale = max((x_hi - x_lo) / INNER_W, (y_hi - y_lo) / INNER_H)
 x_lo, x_hi = x_mid - scale * INNER_W / 2, x_mid + scale * INNER_W / 2
@@ -125,8 +119,8 @@ circles = ColumnDataSource(
     {"x": centers[:, 0], "y": centers[:, 1], "r": radii, "color": [IMPRINT_PALETTE[i] for i in range(k)]}
 )
 p = figure(
-    width=3200,
-    height=1800,
+    width=2400,
+    height=2400,
     title="venn-basic · python · bokeh · anyplot.ai",
     x_range=(x_lo, x_hi),
     y_range=(y_lo, y_hi),
@@ -171,7 +165,7 @@ for i, name in enumerate(names):
         Label(
             x=ax,
             y=ay + (0.1 if away[1] > 0 else -0.1) * radii.max(),
-            text=f"n = {inclusive[frozenset([i])]:g}",
+            text=f"n = {inclusive.get(frozenset([i]), 1.0):g}",
             text_font_size="28pt",
             text_align=align,
             text_baseline="middle",
@@ -211,7 +205,7 @@ output_file(f"plot-{THEME}.html")
 save(p)
 
 # Screenshot with headless Chrome
-W, H = 3200, 1800
+W, H = 2400, 2400
 opts = Options()
 for arg in (
     "--headless=new",
@@ -228,6 +222,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
