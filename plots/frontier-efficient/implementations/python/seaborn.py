@@ -1,7 +1,7 @@
 """ anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Quality: 82/100 | Updated: 2026-12-04
 """
 
 import os
@@ -24,7 +24,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: canonical order, first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Continuous ramp for colored marks (style guide, "Continuous Data")
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 sns.set_theme(
     style="whitegrid",
@@ -179,7 +185,7 @@ ax.scatter(0, RISK_FREE_RATE * 100, color=IMPRINT_PALETTE[2], s=70, edgecolors=P
 ax.annotate(
     f"Risk-free rate ({RISK_FREE_RATE:.0%})",
     xy=(0, RISK_FREE_RATE * 100),
-    xytext=(8, 8),
+    xytext=(8, -14),
     textcoords="offset points",
     fontsize=8,
     color=INK,
@@ -193,5 +199,6 @@ ax.tick_params(axis="both", labelsize=8)
 ax.set_xlim(-0.03 * df[RISK].max(), df[RISK].max() * 1.05)
 ax.set_ylim(0, df[RETURN].max() * 1.15)
 ax.legend(loc="lower right", fontsize=8, framealpha=0.95)
+sns.despine(ax=ax)
 fig.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

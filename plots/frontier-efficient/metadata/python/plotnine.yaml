@@ -2,64 +2,51 @@ library: plotnine
 language: python
 specification_id: frontier-efficient
 created: '2026-01-08T21:53:36Z'
-updated: '2026-05-17T04:56:43Z'
-generated_by: claude-haiku
-workflow_run: 25981613220
+updated: '2026-12-03T23:57:15Z'
+generated_by: claude-sonnet
+workflow_run: 47230934379
 issue: 3342
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 82
 review:
   strengths:
-  - Frontier computed with scipy.optimize.minimize under long-only constraints and
-    drawn as a thick, clearly distinct line
-  - Minimum variance and maximum Sharpe portfolios marked with different shapes and
-    direct labels
-  - Theme tokens threaded through all chrome; both renders readable
+  - Efficient frontier computed with scipy.optimize.minimize under long-only constraints
+    and trimmed to the efficient branch, so the curve starts exactly at the minimum-variance
+    portfolio
+  - Sharpe-ratio coloring uses the Imprint sequential marks ramp per theme through
+    scale_color_gradientn with explicit stop positions
+  - Min Var (square) and Max Sharpe (diamond) told apart by shape and direct labels,
+    both placed in the empty region left of the frontier, clear of the cloud
+  - Canvas 3200x1800 with theme tokens threaded through every chrome element; both
+    renders fully readable
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800x2700 → 3200x1800 (-1600 x -900 px). Likely cause:
-    figure_size=(16, 9) with ggsave dpi=300; use figure_size=(8, 4.5) and dpi=400.'
-  - 'VQ-07 (both): the Sharpe ratio is colored with viridis, a forbidden colormap
-    → the imprint_seq marks stops of each theme. Likely cause: scale_color_cmap(cmap_name=''viridis'').'
-  - 'VQ-02 (both): the ''Max Sharpe'' label is drawn on the dense scatter around risk
-    0.20-0.23, return 0.117 → clear of the cloud, in the empty region left of or above
-    the frontier. Likely cause: annotate text at max_sharpe_risk + 0.012 on the cloud
-    side.'
-  - 'SC-02 (both): the frontier line continues below the minimum-variance square down
-    to about return 0.089 (the inefficient branch) → start the curve at the minimum-variance
-    portfolio. Likely cause: frontier points below the minimum-variance return are
-    kept.'
-  - 'SC-04 (both): the title ''frontier-efficient · plotnine · anyplot.ai'' lacks
-    the language segment → ''frontier-efficient · python · plotnine · anyplot.ai''.
-    Likely cause: the title string.'
-  - 'SC-03 (both): the Sharpe ratio colorbar labels only 0.35 and 0.40 over a 0.31-0.46
-    range, so the upper third carries no value → breaks at 0.32, 0.36, 0.40, 0.44.
-    Likely cause: default breaks of the color scale.'
-  - 'DE-02 (both): a full four-sided panel border frames the plot → the open L frame
-    of the style guide (left and bottom axis lines only). Likely cause: panel_border=element_rect(color=INK_SOFT).'
-  - 'Suggestion: a capital market line from the risk-free rate through the maximum-Sharpe
-    diamond would make the tangency explicit (the Notes allow it).'
-  - 'Suggestion: one tidy df with column constants above the Data block would make
-    the file adaptable to a user''s table.'
+  - 'SC-03 (both): the Sharpe Ratio colorbar labels only 0.32, 0.36 and 0.40 while
+    the ramp runs to about 0.45, so its upper third carries no value → a labelled
+    break near the top (0.44). Likely cause: sharpe_breaks = np.round(np.linspace(min,
+    max, 4), 2) rounds the top break above the data maximum and plotnine drops it;
+    use breaks inside the limits, e.g. np.arange(0.32, max, 0.04).'
+  - 'Suggestion: a capital market line from the 3 % risk-free rate through the Max
+    Sharpe diamond would make the tangency explicit (the Notes allow it).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 4800x2700.
-      Chrome: title 'frontier-efficient · plotnine · anyplot.ai', axis titles 'Risk (Standard Deviation)' and 'Expected Return', ticks 0.15-0.45 and 0.100-0.150, a full four-sided panel border, 'Sharpe Ratio' colorbar in a framed box; all readable.
-      Data: 300 random portfolios on viridis (purple to yellow); thick #009E73 frontier from risk 0.16 to 0.39 that continues below the minimum-variance square to about 0.089; red square 'Min Var' and red diamond 'Max Sharpe', the 'Max Sharpe' label sitting on the dense scatter.
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: title 'frontier-efficient · python · plotnine · anyplot.ai' (about half the width), axis titles 'Risk (Standard Deviation)' and 'Expected Return', ticks 0.15-0.45 and 0.09-0.17, open L frame, subtle grid; 'Sharpe Ratio' colorbar on an elevated panel labelled 0.32/0.36/0.40; all readable.
+      Data: 300 random portfolios at alpha 0.6 colored by Sharpe on the Imprint seq marks ramp (green low to deep navy/violet high); thick #009E73 frontier from the minimum-variance point (risk 0.16, return 0.093) up to risk 0.39; red square 'Min Var' at the leftmost frontier point and red diamond 'Max Sharpe' at risk 0.19, return 0.117, labels in the empty region left of the curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink; no dark-on-dark text.
-      Data: viridis scatter, green frontier and red markers identical to the light render.
+      Chrome: title, axis titles, ticks and colorbar text in light ink; no dark-on-dark text.
+      Data: same layout; the Sharpe ramp uses the dark marks stops (olive to green to pale lavender), so the high-Sharpe core reads light against the dark page; frontier green and red markers identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,69 +54,70 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (24/20/16/18 pt at 16x9 in); all text readable
-          in both themes
+        comment: Sizes set (12/10/8/9 pt at 8x4.5 in); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Max Sharpe' label is drawn on top of the dense scatter (defect
-          line)
+        passed: true
+        comment: Min Var and Max Sharpe labels sit in the empty region, clear of the
+          cloud and curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 300 points at size 3, alpha 0.6; prominent frontier
+        comment: 300 points at size 2, alpha 0.6; frontier thick; key markers prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Key markers told apart by shape and label
+        comment: Key points told apart by shape and label; ramp is lightness-ordered
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not one of the two canonical sizes (defect line)
+        passed: true
+        comment: 3200x1800, drawing fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Risk (Standard Deviation) / Expected Return, descriptive
+        comment: Risk (Standard Deviation) / Expected Return
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Sharpe ratio colored with viridis, a forbidden colormap (defect line)
+        passed: true
+        comment: 'Imprint seq marks stops per theme; frontier #009E73; theme-correct
+          backgrounds'
     design_excellence:
-      score: 7
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline; nothing beyond it
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
         passed: false
-        comment: A full four-sided panel border, short of the baseline's open L frame
+        comment: Labels placed by data-range fractions into the empty region left
+          of the frontier, keeping them clear of the cloud
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed; hierarchy only what the Notes prescribe
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,27 +125,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Efficient frontier with scatter
+        comment: Efficient frontier over a random-portfolio scatter
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: The frontier curve continues below the minimum-variance square along
-          the inefficient branch (defect line)
+        passed: true
+        comment: Thick distinct frontier, scatter below, min-variance and max-Sharpe
+          marked; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Marks at their values; the colorbar labels only 0.35 and 0.40 over
-          a 0.31-0.46 range (defect line)
+        comment: Marks at their values; colorbar upper third unlabeled (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the python language segment (defect line)
+        passed: true
+        comment: Mandated title; Sharpe Ratio colorbar
     data_quality:
       score: 15
       max: 15
@@ -167,20 +154,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Cloud, frontier and both key portfolios shown
+        comment: Cloud, frontier, both key portfolios
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Five-asset portfolio optimisation, real scenario
+        comment: Five-asset mean-variance optimisation
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: returns 8-18 %, vols 20-50 %, rf 3 %, Sharpe 0.31-0.46
-          consistent with the colorbar; max Sharpe on the frontier'
+        comment: 'Checked: returns 8-18 %, vols 16-44 %, rf 3 %, Sharpe 0.31-0.45;
+          Max Sharpe on the frontier at the highest (r-rf)/sigma'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +177,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Top to bottom; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,7 +195,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy minimize; appropriate
+        comment: scipy minimize for the frontier; appropriate
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,35 +210,30 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct layered ggplot, geoms and annotate
+        passed: false
+        comment: Layered ggplot with per-layer data, geoms, annotate, theme
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: Generic usage
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  last_kept:
-    pr: 17330
-    code: regression
-    note: '#17330 was kept because the review found it worse than the live version
-      here: The x-axis no longer fits the data: it now starts near 0.035 while the
-      leftmost portfolio sits at 0.16, leaving an empty band left of the key-point
-      labels and squeezing the cloud into the right part o. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-03T23:53:47Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
+  - colorbar
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - optimization
   styling:
   - alpha-blending
   - custom-colormap
