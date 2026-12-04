@@ -2,59 +2,52 @@ library: bokeh
 language: python
 specification_id: network-basic
 created: '2025-12-23T15:14:18Z'
-updated: '2026-07-24T04:09:59Z'
+updated: '2026-12-04T07:03:51Z'
 generated_by: claude-sonnet
-workflow_run: 30065461470
+workflow_run: 47284755688
 issue: 989
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/bokeh/plot-dark.html
-quality_score: 76
+quality_score: 86
 review:
   strengths:
-  - Spring layout separates the four friend groups evenly across the plot area, with
-    no axes or grid
-  - Nodes sized by degree with page-colored rings, HoverTool with name and connection
-    count in the HTML
-  - Theme tokens threaded through all chrome; Imprint colors identical in both renders
+  - Spring layout seeded per friend circle separates the four circles cleanly, with
+    no axes or grid (C1)
+  - Every node name sits just outside its own node; the 8-direction pixel-space placement
+    keeps labels clear of nodes, edges and each other in both renders (C4)
+  - Edges are thin, translucent soft-ink lines, clearly lighter than the nodes, so
+    each friendship can be followed (C3)
+  - 'Both allowed encodings are keyed: a ''Friend circle'' legend for color and a
+    caption ''Node size = number of friends'' for size (C5)'
+  - Theme tokens threaded through title, labels, legend and caption; Imprint colors
+    identical in both renders
+  - HoverTool shows name and friend count in the HTML output
+  - Data block driven by column constants and a tidy edge-list DataFrame, ready for
+    the user's own data
   weaknesses:
-  - 'SC-01 (both): translucent community hulls behind each group and dashed styling
-    of the bridge edges are additions the basic variant excludes (C5) → remove the
-    hulls and draw every edge alike. Likely cause: the p.ellipse hull loop and the
-    is_bridge line_dash branch.'
-  - 'SC-02 (both): node names sit 60–100 px from their nodes, often nearer another
-    node (''Eve'' between Group A nodes, ''Kate'' beside Eve), so a reader cannot
-    tell which name belongs to which node (C4) → place each label just outside its
-    node. Likely cause: label_offset = 0.065 plot units added to the node radius.'
-  - 'SC-04 (both): title reads ''network-basic · bokeh · anyplot.ai'' without the
-    language → ''network-basic · python · bokeh · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'VQ-02 (both): labels sit on hull borders and bridge edges (''Carol'' on the green
-    hull edge, ''Kate'' on the Eve–Kate bridge) → labels clear of edges. Likely cause:
-    the label placement ignores edges and hulls.'
-  - 'DQ-02 (both): the four communities are labelled ''Group A''–''Group D'', which
-    reads as generic → name them as friend circles. Likely cause: the group_names
-    list.'
-  - 'Suggestion: the PIL pad/crop fallback after the screenshot can be dropped once
-    the CDP viewport override guarantees the canvas.'
+  - 'Suggestion: draw the 31 edges with one p.multi_line on a ColumnDataSource (or
+    a GraphRenderer with a StaticLayoutProvider) instead of one p.line call per edge.'
+  - 'Suggestion: the PIL pad/crop fallback after the screenshot can be dropped, since
+    the CDP viewport override already fixes the canvas.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, thin soft-ink frame around the plot area, no axes or grid.
-      Chrome: centered bold title 'network-basic · bokeh · anyplot.ai' in dark ink; legend 'Communities' with Group A–D on the right; all readable.
-      Data: 20 nodes in four Imprint colors (#009E73, #C475FD, #4467A3, #BD8233) sized by degree, each group inside a translucent colored ellipse (hull); intra-group edges solid grey, cross-group bridges dashed. Bold names float 60–100 px from their nodes, often nearer another node ('Eve' between Group A nodes, 'Kate' beside Eve); 'Carol' sits on the hull border.
+      Chrome: centered bold title 'network-basic · python · bokeh · anyplot.ai' in dark ink; legend 'Friend circle' (Hiking club, Book club, Work team, Neighbours) on an elevated panel at the right; caption 'Node size = number of friends' at the bottom left; all readable.
+      Data: 20 nodes in four Imprint colors (#009E73, #C475FD, #4467A3, #BD8233), sized 48–62 px by degree with page-colored rings, grouped by circle across the plane; 31 thin translucent grey edges, all drawn alike. Bold 24pt names sit just outside their own nodes, clear of edges, nodes and other labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels and legend in light ink; no dark-on-dark text.
-      Data: node and hull colors identical to the light render; same layout and labels.
+      Chrome: title, node labels and legend title in light ink, legend labels and caption in soft light ink; no dark-on-dark text.
+      Data: node colors identical to the light render; same layout, edges lighter grey on dark, labels in the same places.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,22 +55,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, node labels 24pt bold, legend 36/30pt; all text readable
+        comment: Title 50pt, labels 24pt bold, legend 36/30pt, caption 26pt; readable
           in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Labels sit on hull borders and dashed bridge edges ('Carol' on the
-          green hull edge, 'Kate' on the Eve–Kate bridge) (defect line)
+        comment: Labels sit just outside their nodes, clear of edges, nodes and labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse nodes at 48–62 px with page-colored rings; legend dots visible
-          in both themes
+        comment: 20 sparse nodes at 48–62 px with rings; edges thin but visible; legend
+          dots visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,7 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Four clusters spread evenly across the plot area
+        comment: Network spans the plot frame; legend and caption placed outside the
+          data
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,10 +94,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, canonical Imprint order; theme-correct backgrounds
-          in both renders'
+        comment: '#009E73 first, canonical Imprint order; theme-correct backgrounds'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,39 +104,38 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; the hulls and dashed bridges are excluded additions
-          and earn nothing
+        comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Baseline only; labels float far from their nodes
+        comment: Collision-aware label placement in pixel space puts each name tight
+          to its node; legend and caption kept off the data
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Hulls and dashed bridge edges are excluded additions on a -basic
-          spec and earn no credit
+        comment: Per-circle seeding of the spring layout lays the four circles out
+          as separate regions, so the bridge friendships read at a glance
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Community hulls and dashed highlighting of bridge edges are additions
-          C5 excludes (defect line)
+        passed: true
+        comment: Nodes and links only, with the allowed size-by-degree and color-by-group
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 missed: names sit 60–100 px away from their nodes, often closer
-          to another node (defect line)'
+        passed: true
+        comment: 'C1, C3, C4, C5 all met: spring layout, light edges, labels clear,
+          encodings keyed'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -153,12 +144,12 @@ review:
         comment: All 20 nodes and 31 edges drawn; layout-positioned type
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the mandated 'python' segment (defect line)
+        passed: true
+        comment: Mandated title; 'Friend circle' legend and size caption
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -166,20 +157,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clusters, bridging ties, varying degree
+        comment: Clusters, bridging ties between circles and varying degree
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible friendship network, but communities labelled 'Group A'–'Group
-          D' (defect line)
+        comment: Friendship network with named friend circles (Hiking club, Book club,
+          Work team, Neighbours)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes and 31 edges, inside the spec's range
+        comment: 20 nodes, 31 edges, inside the spec's 10–50 range; no Check values
     code_quality:
       score: 10
       max: 10
@@ -222,40 +213,35 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: ColumnDataSource, scatter, text, LegendItem; standard Bokeh at the
-          default level
+        passed: false
+        comment: ColumnDataSource per circle, scatter with a size column, LegendItem;
+          edges as 31 separate p.line calls rather than multi_line or GraphRenderer
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool shows name and connection count in the HTML
+        comment: HoverTool with name and friend count in the HTML; screen-unit Label
+          for the caption
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 16527
-    code: regression
-    note: '#16527 was kept because the review found it worse than the live version
-      here: Layout balance: the predecessor spread its four clusters evenly over the
-      plot area; the new layout leaves the lower-right quarter empty (lower-right
-      of the plot area, both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-04T06:59:57Z'
 impl_tags:
   dependencies:
   - selenium
   - pillow
   techniques:
   - hover-tooltips
-  - custom-legend
   - html-export
+  - custom-legend
+  - annotations
   patterns:
   - data-generation
-  - columndatasource
   - iteration-over-groups
+  - columndatasource
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
-  - edge-highlighting
-  - minimal-chrome

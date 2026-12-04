@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-basic: Basic Network Graph
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 76/100 | Updated: 2026-07-24
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
@@ -9,8 +9,9 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Legend, LegendItem
+from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -23,81 +24,95 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette — first 4 positions for the 4 communities
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint categorical palette: all eight positions, one per friend circle in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: A small social network with 20 people in 4 friend groups
+# Columns: set these to your table's column names
+SOURCE = "Person"  # role: source
+TARGET = "Friend"  # role: target
+SOURCE_GROUP = "Person's circle"  # role: source_group
+TARGET_GROUP = "Friend's circle"  # role: target_group
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("friendships.csv")
+# A small social network: 20 people in 4 friend circles, one row per friendship
 np.random.seed(42)
-nodes = [
-    {"id": 0, "label": "Alice", "group": 0},
-    {"id": 1, "label": "Bob", "group": 0},
-    {"id": 2, "label": "Carol", "group": 0},
-    {"id": 3, "label": "David", "group": 0},
-    {"id": 4, "label": "Eve", "group": 0},
-    {"id": 5, "label": "Frank", "group": 1},
-    {"id": 6, "label": "Grace", "group": 1},
-    {"id": 7, "label": "Henry", "group": 1},
-    {"id": 8, "label": "Ivy", "group": 1},
-    {"id": 9, "label": "Jack", "group": 1},
-    {"id": 10, "label": "Kate", "group": 2},
-    {"id": 11, "label": "Leo", "group": 2},
-    {"id": 12, "label": "Mia", "group": 2},
-    {"id": 13, "label": "Noah", "group": 2},
-    {"id": 14, "label": "Olivia", "group": 2},
-    {"id": 15, "label": "Paul", "group": 3},
-    {"id": 16, "label": "Quinn", "group": 3},
-    {"id": 17, "label": "Ryan", "group": 3},
-    {"id": 18, "label": "Sara", "group": 3},
-    {"id": 19, "label": "Tom", "group": 3},
+circles = {
+    "Hiking club": ["Alice", "Bob", "Carol", "David", "Eve"],
+    "Book club": ["Frank", "Grace", "Henry", "Ivy", "Jack"],
+    "Work team": ["Kate", "Leo", "Mia", "Noah", "Olivia"],
+    "Neighbours": ["Paul", "Quinn", "Ryan", "Sara", "Tom"],
+}
+circle_of = {person: circle for circle, people in circles.items() for person in people}
+friendships = [
+    # Within a circle
+    ("Alice", "Bob"),
+    ("Alice", "Carol"),
+    ("Bob", "Carol"),
+    ("Bob", "David"),
+    ("Carol", "Eve"),
+    ("David", "Eve"),
+    ("Frank", "Grace"),
+    ("Frank", "Henry"),
+    ("Grace", "Ivy"),
+    ("Henry", "Ivy"),
+    ("Henry", "Jack"),
+    ("Ivy", "Jack"),
+    ("Kate", "Leo"),
+    ("Kate", "Mia"),
+    ("Leo", "Noah"),
+    ("Mia", "Noah"),
+    ("Mia", "Olivia"),
+    ("Noah", "Olivia"),
+    ("Paul", "Quinn"),
+    ("Paul", "Ryan"),
+    ("Quinn", "Sara"),
+    ("Ryan", "Sara"),
+    ("Ryan", "Tom"),
+    ("Sara", "Tom"),
+    # Across circles
+    ("Alice", "Frank"),
+    ("Eve", "Kate"),
+    ("Jack", "Paul"),
+    ("Olivia", "Tom"),
+    ("Carol", "Grace"),
+    ("Ivy", "Leo"),
+    ("Noah", "Quinn"),
 ]
+df = pd.DataFrame(
+    {
+        SOURCE: [a for a, _ in friendships],
+        TARGET: [b for _, b in friendships],
+        SOURCE_GROUP: [circle_of[a] for a, _ in friendships],
+        TARGET_GROUP: [circle_of[b] for _, b in friendships],
+    }
+)
 
-edges = [
-    # Group 0 internal
-    (0, 1),
-    (0, 2),
-    (1, 2),
-    (1, 3),
-    (2, 4),
-    (3, 4),
-    # Group 1 internal
-    (5, 6),
-    (5, 7),
-    (6, 8),
-    (7, 8),
-    (7, 9),
-    (8, 9),
-    # Group 2 internal
-    (10, 11),
-    (10, 12),
-    (11, 13),
-    (12, 13),
-    (12, 14),
-    (13, 14),
-    # Group 3 internal
-    (15, 16),
-    (15, 17),
-    (16, 18),
-    (17, 18),
-    (17, 19),
-    (18, 19),
-    # Cross-group bridges
-    (0, 5),
-    (4, 10),
-    (9, 15),
-    (14, 19),
-    (2, 6),
-    (8, 11),
-    (13, 16),
-]
-group_of = {node["id"]: node["group"] for node in nodes}
-is_bridge = {(src, tgt): group_of[src] != group_of[tgt] for src, tgt in edges}
+# Plot: reads only df and the constants above
+edges = df.dropna(subset=[SOURCE, TARGET])
+names = sorted(set(edges[SOURCE]) | set(edges[TARGET]))
+index_of = {name: i for i, name in enumerate(names)}
+membership = pd.concat(
+    [
+        edges[[SOURCE, SOURCE_GROUP]].set_axis(["name", "circle"], axis=1),
+        edges[[TARGET, TARGET_GROUP]].set_axis(["name", "circle"], axis=1),
+    ]
+).drop_duplicates("name")
+circle_by_name = dict(zip(membership["name"], membership["circle"], strict=True))
+groups = list(dict.fromkeys(circle_by_name[name] for name in names))
+edge_pairs = [(index_of[a], index_of[b]) for a, b in zip(edges[SOURCE], edges[TARGET], strict=True)]
 
-# Spring layout (force-directed algorithm)
-n = len(nodes)
-group_centers = {0: (0.35, 0.60), 1: (0.65, 0.60), 2: (0.35, 0.40), 3: (0.65, 0.40)}
+n = len(names)
+degree = np.zeros(n, dtype=int)
+for src, tgt in edge_pairs:
+    degree[src] += 1
+    degree[tgt] += 1
+node_size = 34 + degree * 7  # marker diameter in px, larger for better-connected people
+
+# Spring layout (Fruchterman-Reingold): start each circle in its own corner of the plane
 positions = np.zeros((n, 2))
-for i, node in enumerate(nodes):
-    cx, cy = group_centers[node["group"]]
+for i, name in enumerate(names):
+    g = groups.index(circle_by_name[name])
+    cx, cy = 0.35 + 0.30 * (g % 2), 0.60 - 0.20 * (g // 2)
     angle = np.random.rand() * 2 * np.pi
     radius = np.random.rand() * 0.12
     positions[i] = [cx + radius * np.cos(angle), cy + radius * np.sin(angle)]
@@ -112,7 +127,7 @@ for iteration in range(200):
             force = (k * k / dist) * (diff / dist)
             displacement[i] += force
             displacement[j] -= force
-    for src, tgt in edges:
+    for src, tgt in edge_pairs:
         diff = positions[src] - positions[tgt]
         dist = max(np.linalg.norm(diff), 0.01)
         force = (dist * dist / k) * (diff / dist)
@@ -125,39 +140,17 @@ for iteration in range(200):
             positions[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.08 * cooling)
 
 pos_min = positions.min(axis=0)
-pos_max = positions.max(axis=0)
-pos_range = pos_max - pos_min + 1e-6
+pos_range = positions.max(axis=0) - pos_min + 1e-6
 positions = (positions - pos_min) / pos_range * 0.70 + 0.15
-pos = {node["id"]: positions[i] for i, node in enumerate(nodes)}
 
-degrees = {node["id"]: 0 for node in nodes}
-for src, tgt in edges:
-    degrees[src] += 1
-    degrees[tgt] += 1
-
-group_names = ["Group A", "Group B", "Group C", "Group D"]
-
-# Per-community hull (padded bounding ellipse around each group's nodes)
-hull_pad = 0.075
-hulls = []
-for group_id in range(4):
-    group_ids = [node["id"] for node in nodes if node["group"] == group_id]
-    gx = [pos[gid][0] for gid in group_ids]
-    gy = [pos[gid][1] for gid in group_ids]
-    hulls.append(
-        {
-            "cx": (min(gx) + max(gx)) / 2,
-            "cy": (min(gy) + max(gy)) / 2,
-            "w": (max(gx) - min(gx)) + 2 * hull_pad,
-            "h": (max(gy) - min(gy)) + 2 * hull_pad,
-        }
-    )
-
-# Plot
+# Figure: the plot frame is about 2700 x 1630 px inside the 3200 x 1800 canvas, which
+# the label placement below needs to work in pixels rather than in layout units
+W, H = 3200, 1800
+FRAME_W, FRAME_H = 2700, 1630
 p = figure(
-    width=3200,
-    height=1800,
-    title="network-basic · bokeh · anyplot.ai",
+    width=W,
+    height=H,
+    title="network-basic · python · bokeh · anyplot.ai",
     x_range=(-0.02, 1.02),
     y_range=(-0.02, 1.02),
     toolbar_location=None,  # bokeh's default toolbar adds ~30-50px above the canvas,
@@ -178,97 +171,105 @@ p.title.text_color = INK
 p.axis.visible = False
 p.grid.visible = False
 
-# Community hulls (soft translucent regions behind edges/nodes)
-for hull, color in zip(hulls, IMPRINT, strict=True):
-    p.ellipse(
-        x=hull["cx"],
-        y=hull["cy"],
-        width=hull["w"],
-        height=hull["h"],
-        fill_color=color,
-        fill_alpha=0.12,
-        line_color=color,
-        line_alpha=0.25,
-        line_width=1.5,
+# Edges: one thin, light line per friendship
+for src, tgt in edge_pairs:
+    p.line(
+        [positions[src][0], positions[tgt][0]],
+        [positions[src][1], positions[tgt][1]],
+        line_width=2.4,
+        line_color=INK_SOFT,
+        line_alpha=0.45,
     )
 
-# Edges — intra-community ties are solid, cross-group bridges are dashed and
-# thinner so the two connection types read as visually distinct at a glance
-for src, tgt in edges:
-    x0, y0 = pos[src]
-    x1, y1 = pos[tgt]
-    if is_bridge[(src, tgt)]:
-        p.line([x0, x1], [y0, y1], line_width=1.8, line_color=INK_SOFT, line_alpha=0.35, line_dash=[8, 5])
-    else:
-        p.line([x0, x1], [y0, y1], line_width=2.4, line_color=INK_SOFT, line_alpha=0.45)
-
-# Nodes by group
+# Nodes, one renderer per circle, sized by number of friends
 legend_items = []
 renderers_for_hover = []
-for group_id, (color, name) in enumerate(zip(IMPRINT, group_names, strict=True)):
-    group_nodes = [node for node in nodes if node["group"] == group_id]
-    node_x = [pos[node["id"]][0] for node in group_nodes]
-    node_y = [pos[node["id"]][1] for node in group_nodes]
-    node_sizes = [34 + degrees[node["id"]] * 7 for node in group_nodes]
-    node_labels = [node["label"] for node in group_nodes]
-    node_degrees = [degrees[node["id"]] for node in group_nodes]
-
+for i, circle in enumerate(groups):
+    members = [j for j, name in enumerate(names) if circle_by_name[name] == circle]
     source = ColumnDataSource(
-        data={"x": node_x, "y": node_y, "size": node_sizes, "label": node_labels, "connections": node_degrees}
+        {
+            "x": positions[members, 0],
+            "y": positions[members, 1],
+            "size": node_size[members],
+            SOURCE: [names[j] for j in members],
+            "Friends": degree[members],
+        }
     )
     renderer = p.scatter(
-        x="x", y="y", size="size", source=source, fill_color=color, line_color=PAGE_BG, line_width=2, fill_alpha=0.9
+        x="x",
+        y="y",
+        size="size",
+        source=source,
+        fill_color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+        line_color=PAGE_BG,
+        line_width=2,
+        fill_alpha=0.9,
     )
-    legend_items.append(LegendItem(label=name, renderers=[renderer]))
+    legend_items.append(LegendItem(label=circle, renderers=[renderer]))
     renderers_for_hover.append(renderer)
 
-# Node labels: greedy 8-direction placement. Each label tries N/NE/E/SE/S/SW/W/NW
-# offsets from its own node and keeps whichever direction lands farthest from every
-# other node and every already-placed label — this is what actually prevents collisions
-# in a force-directed layout, where a fixed "always above" or "always radial" rule still
-# stacks labels wherever two nodes happen to sit close together (as bridge-region nodes do).
-label_offset = 0.065
-placed_labels = []
-all_positions = list(pos.values())
-label_order = sorted(nodes, key=lambda nd: -degrees[nd["id"]])
-for node in label_order:
-    x, y = pos[node["id"]]
-    node_size = 34 + degrees[node["id"]] * 7
-    reach = label_offset + node_size / 2000
-    best_xy, best_dxdy, best_score = None, None, -1.0
-    for angle_deg in (90, 135, 45, 270, 0, 180, 315, 225):
-        dx, dy = np.cos(np.radians(angle_deg)), np.sin(np.radians(angle_deg))
-        lx, ly = x + reach * dx, y + reach * dy
-        if ly > 0.95 and dy > 0:  # keep labels from clipping the top edge under the title
-            continue
-        rivals = all_positions + placed_labels
-        score = min(((lx - ox) ** 2 + (ly - oy) ** 2) ** 0.5 for ox, oy in rivals) if rivals else 1.0
-        if score > best_score:
-            best_score, best_xy, best_dxdy = score, (lx, ly), (dx, dy)
-    x_label, y_label = best_xy
-    dx, dy = best_dxdy
-    placed_labels.append((x_label, y_label))
-    align = "left" if dx > 0.25 else ("right" if dx < -0.25 else "center")
-    baseline = "bottom" if dy > 0.25 else ("top" if dy < -0.25 else "middle")
+# Node labels, placed just outside each node. Work in pixels: for every label try eight
+# directions and keep the one whose text box hits the fewest nodes, edges and labels.
+px = positions * [FRAME_W / 1.04, FRAME_H / 1.04]
+edge_samples = np.vstack([px[src] + t * (px[tgt] - px[src]) for src, tgt in edge_pairs for t in np.linspace(0, 1, 40)])
+FONT_PX = 32  # 24pt in px
+directions = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
+placed = []
+for i in np.argsort(-degree):
+    box_w, box_h = 0.62 * FONT_PX * len(names[i]), 1.25 * FONT_PX
+    best = None
+    for dx, dy in directions:
+        norm = np.hypot(dx, dy)
+        ax_, ay_ = px[i] + (node_size[i] / 2 + 10) * np.array([dx, dy]) / norm
+        x0 = ax_ if dx > 0 else (ax_ - box_w if dx < 0 else ax_ - box_w / 2)
+        y0 = ay_ if dy > 0 else (ay_ - box_h if dy < 0 else ay_ - box_h / 2)
+        box = (x0 - 4, x0 + box_w + 4, y0 - 4, y0 + box_h + 4)
+        nearest_x = np.clip(px[:, 0], box[0], box[1])
+        nearest_y = np.clip(px[:, 1], box[2], box[3])
+        hits_nodes = np.hypot(px[:, 0] - nearest_x, px[:, 1] - nearest_y) < node_size / 2 + 4
+        in_box = (
+            (edge_samples[:, 0] > box[0])
+            & (edge_samples[:, 0] < box[1])
+            & (edge_samples[:, 1] > box[2])
+            & (edge_samples[:, 1] < box[3])
+        )
+        hits_labels = sum(box[0] < b[1] and b[0] < box[1] and box[2] < b[3] and b[2] < box[3] for b in placed)
+        outside = box[0] < 0 or box[2] < 0 or box[1] > FRAME_W or box[3] > FRAME_H * 0.97
+        penalty = 1000 * hits_nodes.sum() + 1000 * hits_labels + 1000 * outside + in_box.sum()
+        if best is None or penalty < best[0]:
+            best = (penalty, ax_, ay_, dx, dy, box)
+    _, ax_, ay_, dx, dy, box = best
+    placed.append(box)
     p.text(
-        x=[x_label],
-        y=[y_label],
-        text=[node["label"]],
+        x=[ax_ / (FRAME_W / 1.04)],
+        y=[ay_ / (FRAME_H / 1.04)],
+        text=[names[i]],
         text_font_size="24pt",
         text_font_style="bold",
         text_color=INK,
-        text_align=align,
-        text_baseline=baseline,
-        background_fill_color=PAGE_BG,
-        background_fill_alpha=0.7,
+        text_align="left" if dx > 0 else ("right" if dx < 0 else "center"),
+        text_baseline="bottom" if dy > 0 else ("top" if dy < 0 else "middle"),
     )
 
+# Caption naming the size encoding
+p.add_layout(
+    Label(
+        x=30,
+        y=30,
+        x_units="screen",
+        y_units="screen",
+        text="Node size = number of friends",
+        text_font_size="26pt",
+        text_color=INK_SOFT,
+    )
+)
+
 # Hover tool
-hover = HoverTool(tooltips=[("Name", "@label"), ("Connections", "@connections")], renderers=renderers_for_hover)
+hover = HoverTool(tooltips=[("Name", f"@{{{SOURCE}}}"), ("Friends", "@Friends")], renderers=renderers_for_hover)
 p.add_tools(hover)
 
 # Legend
-legend = Legend(items=legend_items, location="center", title="Communities")
+legend = Legend(items=legend_items, location="center", title="Friend circle")
 legend.title_text_font_size = "36pt"
 legend.title_text_color = INK
 legend.label_text_font_size = "30pt"
@@ -291,7 +292,6 @@ save(p)
 # Screenshot with headless Chrome via Selenium (export_png uses snap chromedriver which fails)
 # CDP setDeviceMetricsOverride forces the exact inner viewport — --window-size alone is
 # consumed by browser chrome in headless mode and shrinks the rendered height.
-W, H = 3200, 1800
 opts = Options()
 for arg in (
     "--headless=new",
@@ -307,6 +307,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
