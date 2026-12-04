@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.patheffects import withStroke
 
 
 # Theme tokens
@@ -92,7 +93,10 @@ for i, segments in enumerate(major.allsegs):
     line = line[inside]
     if len(line):
         label_spots.append(line[int(len(line) * ((0.2 + 0.31 * i) % 1))])
-ax.clabel(major, inline=True, fontsize=8, fmt="%d m", inline_spacing=5, manual=label_spots)
+labels = ax.clabel(major, inline=True, fontsize=8, fmt="%d m", inline_spacing=5, manual=label_spots)
+# A page-colored halo keeps each label readable on the darkest and lightest fills of the ramp
+for label in labels:
+    label.set_path_effects([withStroke(linewidth=2.2, foreground=PAGE_BG)])
 
 # Colorbar
 cbar = fig.colorbar(filled, ax=ax, shrink=0.88, aspect=30, pad=0.025)
@@ -113,5 +117,5 @@ for spine in ("top", "right"):
 for spine in ("left", "bottom"):
     ax.spines[spine].set_color(INK_SOFT)
 
-fig.subplots_adjust(left=0.07, right=0.84, top=0.93, bottom=0.11)
+fig.subplots_adjust(left=0.07, right=0.995, top=0.93, bottom=0.11)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
