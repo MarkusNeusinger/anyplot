@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -27,21 +27,25 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions, one per route type in order of appearance
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Columns: set these to your tables' column names
-STATION_ID = "Station ID"  # role: stations
+# Columns: set these to your table's column names
+SOURCE = "From"  # role: source
+TARGET = "To"  # role: target
+ROUTE = "Route"  # role: route_id
+DEPARTURE = "Departure"  # role: departure_time
+ARRIVAL = "Arrival"  # role: arrival_time
+SOURCE_X = "From x"  # role: source_x
+SOURCE_Y = "From y"  # role: source_y
+TARGET_X = "To x"  # role: target_x
+TARGET_Y = "To y"  # role: target_y
+SERVICE = "Service type"  # role: route_type
 STATION = "Station"  # role: extra
 X = "x"  # role: extra
 Y = "y"  # role: extra
-SOURCE = "From"  # role: extra
-TARGET = "To"  # role: extra
-ROUTE = "Route"  # role: routes
-DEPARTURE = "Departure"  # role: extra
-ARRIVAL = "Arrival"  # role: extra
-SERVICE = "Service type"  # role: extra
 
-# Data: replace this block with your own tables, for example nodes = pd.read_csv("stations.csv")
-# and df = pd.read_csv("routes.csv"). Coordinates are schematic canvas units, not geography.
-nodes = pd.DataFrame(
+# Data: replace this block with your own table, for example df = pd.read_csv("routes.csv"), one row per route.
+# Coordinates are schematic canvas units, not geography.
+STATION_ID = "Station ID"
+stations = pd.DataFrame(
     {
         STATION_ID: list("ABCDEFGHIJKL"),
         STATION: [
@@ -62,7 +66,7 @@ nodes = pd.DataFrame(
         Y: [720, 1260, 495, 225, 1305, 270, 720, 1260, 225, 1260, 225, 990],
     }
 )
-df = pd.DataFrame(
+routes = pd.DataFrame(
     {
         SOURCE: list("AAABBCCDDEFFLLJKAHI"),
         TARGET: list("BDCHELFIFJGKEGGGLAA"),
@@ -152,16 +156,29 @@ df = pd.DataFrame(
         ],
     }
 )
+lookup = stations.set_index(STATION_ID)
+df = routes.copy()
+df[SOURCE_X] = lookup.loc[routes[SOURCE], X].to_numpy()
+df[SOURCE_Y] = lookup.loc[routes[SOURCE], Y].to_numpy()
+df[TARGET_X] = lookup.loc[routes[TARGET], X].to_numpy()
+df[TARGET_Y] = lookup.loc[routes[TARGET], Y].to_numpy()
+df[SOURCE] = lookup.loc[routes[SOURCE], STATION].to_numpy()
+df[TARGET] = lookup.loc[routes[TARGET], STATION].to_numpy()
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
 W, H = 3200, 1800
 BORDER_L, BORDER_R, BORDER_T, BORDER_B = 70, 0, 290, 60
 NODE_SIZE = 72  # circle diameter in px; the canvas maps one data unit to one px
 
 # Edges run from the border of the source node to the border of the target node
-pos = nodes.set_index(STATION_ID)
-start = pos.loc[df[SOURCE], [X, Y]].to_numpy(dtype=float)
-end = pos.loc[df[TARGET], [X, Y]].to_numpy(dtype=float)
+ends_of = [
+    df[[col, x, y]].set_axis([STATION, X, Y], axis=1)
+    for col, x, y in ((SOURCE, SOURCE_X, SOURCE_Y), (TARGET, TARGET_X, TARGET_Y))
+]
+nodes = pd.concat(ends_of).drop_duplicates(STATION).reset_index(drop=True)
+pos = nodes.set_index(STATION)
+start = df[[SOURCE_X, SOURCE_Y]].to_numpy(dtype=float)
+end = df[[TARGET_X, TARGET_Y]].to_numpy(dtype=float)
 unit = (end - start) / np.linalg.norm(end - start, axis=1, keepdims=True)
 gap = NODE_SIZE / 2 + 6
 edges = df.assign(
@@ -171,8 +188,8 @@ edges = df.assign(
     y1=end[:, 1] - unit[:, 1] * gap,
     angle=np.arctan2(unit[:, 1] * np.sign(unit[:, 0] + 1e-9), np.abs(unit[:, 0])),  # reads left to right
     label=df[ROUTE] + " | " + df[DEPARTURE] + "→" + df[ARRIVAL],
-    origin=pos.loc[df[SOURCE], STATION].to_numpy(),
-    dest=pos.loc[df[TARGET], STATION].to_numpy(),
+    origin=df[SOURCE],
+    dest=df[TARGET],
 )
 edges["xs"] = edges["x1"] - 60 * unit[:, 0]  # the arrow's short shaft starts 60 px before the head
 edges["ys"] = edges["y1"] - 60 * unit[:, 1]
@@ -182,9 +199,9 @@ edges["ym"] = (edges["y0"] + edges["y1"]) / 2
 # Station names go on the side (above, below, left or right) that is farthest from every route at the station;
 # a two-word name that fits beside the node only on two lines may break after its first word
 name_dx, name_dy, name_text = [], [], []
-for sid, name in zip(nodes[STATION_ID], nodes[STATION], strict=True):
-    here = pos.loc[sid, [X, Y]].to_numpy(dtype=float)
-    ends = pd.concat([df.loc[df[SOURCE] == sid, TARGET], df.loc[df[TARGET] == sid, SOURCE]])
+for name in nodes[STATION]:
+    here = pos.loc[name, [X, Y]].to_numpy(dtype=float)
+    ends = pd.concat([df.loc[df[SOURCE] == name, TARGET], df.loc[df[TARGET] == name, SOURCE]])
     vec = pos.loc[ends, [X, Y]].to_numpy(dtype=float) - here
     vec /= np.linalg.norm(vec, axis=1, keepdims=True)
     reach = NODE_SIZE / 2 + 34
