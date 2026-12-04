@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:07:29Z'
-updated: '2026-12-02T10:06:32Z'
+updated: '2026-12-04T06:33:20Z'
 generated_by: claude-sonnet
-workflow_run: 46856332236
+workflow_run: 47281560700
 issue: 857
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,24 +12,20 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - pygal.Gauge draws the needle from chart.add('Sales', 72) on its own polar scale,
+  - pygal.Gauge draws the needle from chart.add('Sales', value) on its own polar scale,
     so the needle sits exactly at 72
   - Zone band changes exactly at 30 and 70 with semantic red/amber/green and thin
     page-colored seams between zones
   - Threshold and end values (0, 30, 70, 100) labeled directly on the dial
-  - Bold 72 readout in the zone's green with the 'Good' verdict below the pivot gives
-    a clear focal point
+  - Bold '72%' readout in the zone's green with 'Good' and 'of annual target' below
+    the pivot gives a clear focal point and states the unit
   - value_formatter gives '72 of 100' tooltips in the interactive HTML
   - 'Theme tokens threaded through Style: needle and text flip with the theme, readable
     in both renders'
   weaknesses:
-  - 'VQ-06 (both): the readout ''72'' and the 0–100 scale carry no unit, so the reader
-    cannot tell 72 of what (sales in % of the annual target) → state the unit in the
-    readout or verdict line, e.g. ''72 %'' / ''% of annual target''. Likely cause:
-    fmt(value) printed bare in the readout text.'
   - 'Suggestion: pygal''s Gauge runs counterclockwise from the lower right, so the
     scale reads right-to-left with red on the right; a clockwise left-to-right scale
     would match the usual speedometer reading.'
@@ -38,18 +34,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title 'Quarterly Sales Performance · gauge-basic · python · pygal · anyplot.ai' in dark ink at the top, ~77% of width; tick labels 0, 30, 70, 100 in dark ink around the dial; thin muted hairline tick strokes outside the labels. All readable.
-      Data: 300-degree dial from 0 (lower right) counterclockwise to 100 (lower left); zone band red #AE3030 (0–30), amber #DDCC77 (30–70), green #009E73 (70–100) with page-colored seams; near-black tapered needle pivots at the centre and points just past the 70 boundary into the green; bold '72' in green with 'Good' in soft ink below.
+      Chrome: title 'Quarterly Sales Performance · gauge-basic · python · pygal · anyplot.ai' in dark ink at the top (~77% of width); tick labels 0, 30, 70, 100 in dark ink around the dial with thin muted hairline strokes outside them. All readable.
+      Data: 300-degree dial from 0 (lower right) counterclockwise to 100 (lower left); zone band red #AE3030 (0–30), amber #DDCC77 (30–70), green #009E73 (70–100) with page-colored seams; near-black tapered needle pivots at the centre and points just past the 70 boundary into the green; bold '72%' in green, 'Good' and 'of annual target' in soft ink below.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and tick labels in light ink (#F0EFE8), verdict 'Good' in light soft grey; no dark-on-dark text.
-      Data: zone colors identical to the light render; needle flips to light ink and stays clearly visible; '72' in the same green.
+      Chrome: title and tick labels in light ink (#F0EFE8), 'Good' and 'of annual target' in light soft grey; no dark-on-dark text.
+      Data: zone colors identical to the light render, seams flip to the dark page color; needle flips to light ink and stays clearly visible; '72%' in the same green.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,72 +53,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 44 px, tick labels 56 px, bold readout; all text readable in
-          both themes
+        comment: Title 36+ px, tick labels 56 px, bold readout; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; needle crosses only the green band
+        comment: No text collisions; the needle crosses only the green band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Needle, zone band and ticks clearly visible in both themes
+        comment: Needle, zone band and end/threshold ticks clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green zones are backed by threshold tick labels and the value
-          readout
+        comment: Red/green zones are backed by the threshold tick labels and the value
+          readout, not color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Dial fills the square canvas; nothing clipped
+        comment: Dial fills the square 2400x2400 canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Descriptive title, but the value and scale carry no unit (defect
-          line)
+        passed: true
+        comment: Descriptive title; readout '72%' with 'of annual target' states the
+          unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Semantic red #AE3030 / amber #DDCC77 / green #009E73 for bad/warn/good;
-          theme-correct chrome'
+          #FAF8F1 and #1A1A17 backgrounds; theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Large bold readout in its zone''s color over a soft-ink verdict
-          word: a typographic hierarchy beyond the baseline'
+        passed: true
+        comment: 'Large bold readout in its zone''s color over soft-ink secondary
+          lines: a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Zone band separated by page-colored seams; detached hairline tick
-          strokes outside the labels hold it back
+        comment: Zone band separated by page-colored seams that flip with the theme
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Readout colored by the zone the value falls in makes the verdict
-          the focal point
+        passed: true
+        comment: Readout colored by the zone the value falls in, with the zone verdict
+          word, makes the verdict the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -132,29 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Circular (300-degree) gauge with needle, zones, value label; no unasked
-          layers
+        comment: Circular (300-degree) gauge with needle, zones and value label; no
+          unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: C1 ends labeled 0/100, C2 needle at 72, C3 zones change at 30/70
-          red→amber→green, C4 prominent 72 below the pivot, C5 single value
+          red→amber→green, C4 prominent value below the pivot, C5 single value
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Needle rests just past the 70 boundary at 72; zones span exactly
-          0–30–70–100
+        comment: Needle rests just past the 70 boundary at 72 on pygal's own scale;
+          zones span exactly 0–30–70–100
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct with descriptive prefix; zones keyed directly
-          by threshold ticks; no legend needed
+          by threshold ticks; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -164,20 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three zones, needle, ends, readout
+        comment: Three zones, needle, labeled ends and thresholds, readout
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales performance, neutral
+        comment: Quarterly sales performance against an annual target, neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: value 72, range 0–100, thresholds 30/70 as in the spec
-          example; no Check values in Notes'
+          example, needle and readout agree; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short fmt and dial_point helpers
+        comment: Top to bottom; one column constant per spec role; only short fmt
+          and dial_point helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,7 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Dial geometry read from pygal's own SVG; no dead code
+        comment: Dial geometry read from pygal's own SVG rather than recomputed; no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,28 +219,32 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Value goes in through pygal.Gauge chart.add and pygal draws the needle;
-          zone band is SVG injected beside it
+        passed: true
+        comment: Value goes in through pygal.Gauge chart.add and pygal draws the needle
+          on its polar scale; the zone band and readout are SVG injected beside it,
+          so nothing beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: pygal.Gauge native needle with value_formatter tooltips ('72 of 100')
-          in the interactive HTML
+        comment: value_formatter gives '72 of 100' tooltips in the interactive HTML;
+          native Gauge needle
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T10:02:27Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T06:30:25Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - patches
+  - hover-tooltips
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - edge-highlighting
+  - publication-ready
