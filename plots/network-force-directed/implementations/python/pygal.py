@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Created: 2026-12-02
@@ -132,6 +132,8 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
+    value_label_font_size=36,
+    value_colors=(INK,) * 5,
     stroke_width=2.5,
     opacity=0.9,
     opacity_hover=1.0,
@@ -139,12 +141,15 @@ custom_style = Style(
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
 )
 
+hub_degree = 6  # proteins with at least this many interactions get a printed label
 chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
     title="network-force-directed · python · pygal · anyplot.ai",
+    x_title=f"Node size = interactions; labels: hubs with {hub_degree}+",
     show_legend=True,
+    print_labels=True,
     show_x_guides=False,
     show_y_guides=False,
     show_x_labels=False,
@@ -170,10 +175,10 @@ for mod_idx, mod_name in enumerate(module_names):
         x, y = pos[node["id"]]
         degree = degrees[node["id"]]
         radius = min_radius + (max_radius - min_radius) * (degree / max_degree)
-        label = f"Protein {node['id']} | {degree} interactions"
-        if degree >= 8:
-            label += " (Hub)"
-        node_points.append({"value": (x, y), "label": label, "node": {"r": round(radius, 1)}})
+        point = {"value": (x, y), "node": {"r": round(radius, 1)}}
+        if degree >= hub_degree:  # print_labels draws a label on every point that has one: hubs only
+            point["label"] = f"P{node['id']}"
+        node_points.append(point)
     chart.add(mod_name, node_points, stroke=False)
 
 # Build intra-module edge set for fast lookup
