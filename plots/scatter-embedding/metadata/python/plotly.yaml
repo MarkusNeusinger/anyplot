@@ -2,57 +2,52 @@ library: plotly
 language: python
 specification_id: scatter-embedding
 created: '2026-05-07T10:23:24Z'
-updated: '2026-08-11T09:05:45Z'
+updated: '2026-12-04T19:32:33Z'
 generated_by: claude-sonnet
-workflow_run: 31474686322
+workflow_run: 47408174962
 issue: 5236
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/python/plotly/plot-dark.html
-quality_score: 79
+quality_score: 82
 review:
   strengths:
-  - 'Semantic exception: Erythrocytes in matte red #AE3030 for the blood association,
-    the others in Imprint order'
+  - Cluster labels sit at each cluster's centroid (groupby mean), on their own cluster
+    and matching the legend, as C5 asks
+  - 'Text hierarchy is balanced: 13 px bold title, subtitle naming t-SNE (perplexity=30),
+    12 px axis titles and cluster labels, 11 px legend entries'
   - Theme tokens threaded through background, text, grid, legend, label boxes and
-    hoverlabel; colors identical across themes
-  - Tick labels hidden and grid subtle, matching the spec's note on uninterpretable
-    embedding coordinates
-  - Custom hovertemplate with %{fullData.name} gives clean per-point inspection in
-    the HTML output
+    hoverlabel; categorical colors identical across themes
+  - Tidy df with column constants and a groupby(sort=False) trace loop, the graph-objects
+    pattern of the library prompt
+  - Custom hovertemplate with %{fullData.name} and a themed hoverlabel give clean
+    per-point inspection in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the Erythrocytes label box covers the top edge of the NK Cells
-    cluster and hides its points → no label box over another cluster''s points. Likely
-    cause: the label is anchored a fixed 6 % below its own cluster''s minimum, which
-    lands on the neighboring NK cluster, with 17 px bold text making the box large.'
-  - 'VQ-05 (both): legend title at 18 px, legend entries at 16 px and bold cluster
-    labels at 17 px outsize the 13 px chart title and dominate the canvas → title
-    largest, then labels/axis titles ~12 px, legend ~11 px (about −5 to −6 px). Likely
-    cause: legend.title.font.size=18, legend.font.size=16, annotation font size=17.'
-  - 'SC-02 (both): the cluster labels sit below each point cloud, not at the centroid,
-    and the Erythrocytes label lands on the NK Cells cluster → place each label at
-    its cluster''s centroid (C5). Likely cause: y=embedding_2d[mask,1].min() - y_margin
-    with yanchor=''top''.'
+  - 'VQ-02 (both): each cluster label''s elevated box (opacity 0.85) covers roughly
+    the central third of its own cluster and hides those points → let the points show
+    through the label, for example a much lower bgcolor opacity or no box with a page-colored
+    text outline. Likely cause: add_annotation bgcolor=ELEVATED_BG with opacity=0.85
+    at 12 px bold.'
   - 'Suggestion: generate the example with less extreme separation so the embedding
-    shows within-cluster density and neighboring groups.'
+    shows within-cluster density variation and neighboring groups.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title with descriptive prefix and a small subtitle 't-SNE (perplexity=30) | 1,500 synthetic transcriptomes across 6 cell types'; axis titles t-SNE Dimension 1/2, tick labels hidden, subtle grid; framed legend 'Cell Type' at right with oversized text (legend title larger than the chart title). All text readable.
-      Data: six compact clusters — T Cells #009E73 (first series), B Cells purple, NK Cells blue, Monocytes ochre, Dendritic Cells cyan, Erythrocytes matte red #AE3030; large bold boxed labels below each cluster, the Erythrocytes box covering the top edge of the NK Cells cluster.
+      Chrome: bold dark title 'Single-Cell RNA-Seq Clustering · scatter-embedding · python · plotly · anyplot.ai' (~62 % of width) with subtitle 't-SNE (perplexity=30) | 1,500 synthetic transcriptomes across 6 cell types'; axis titles t-SNE Dimension 1/2, tick labels hidden, subtle grid, no axis lines; framed 'Cell Type' legend at right. All text readable.
+      Data: six compact, well-separated clusters — NK Cells #009E73 (first trace), T Cells purple, Monocytes blue, B Cells ochre, Dendritic Cells matte red, Erythrocytes cyan; size-9 markers at 0.65 opacity with thin page-colored outlines; bold labels in light boxes at each centroid, the boxes covering the middle of each cluster.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, legend and label boxes flip to light text on the elevated dark surface; no dark-on-dark text.
-      Data: cluster colors identical to the light render; the same label overlap on the NK Cells cluster.
+      Chrome: title, subtitle, axis titles, legend text and label text flip to light ink; legend and label boxes on the #242420 elevated surface; no dark-on-dark text.
+      Data: cluster colors identical to the light render; outlines now page-dark; same centroid labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -60,49 +55,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly; all text readable in both themes
+        comment: All sizes set explicitly (13/12/11 px); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: The Erythrocytes label box covers the top of the NK Cells cluster,
-          hiding points (defect line)
+        comment: Centroid label boxes at 0.85 opacity hide the central points of each
+          cluster (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Size 9, opacity 0.65 and a page-colored outline for ~250 points per
-          cluster; legend glyphs visible in both themes
+        comment: Size 9, opacity 0.65, page-colored outline for ~250 points per cluster;
+          legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues are CVD-separated, and clusters are additionally named
-          in place
+        comment: Imprint hues CVD-separated; clusters also named in place
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Legend title 18 px, legend text 16 px and bold 17 px cluster labels
-          outsize the 13 px chart title and dominate the canvas (defect line)
+        passed: true
+        comment: Plot fills the canvas, balanced axis titles, nothing cut off; canvas
+          gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: t-SNE Dimension 1/2 — unitless by nature, tick labels hidden as the
-          spec asks
+        comment: t-SNE Dimension 1/2 — unitless by nature
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Erythrocytes take #AE3030 under the semantic
-          exception; backgrounds #FAF8F1/#1A1A17'
+        comment: 'First trace #009E73, Imprint canonical order; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -112,23 +104,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; inverted text hierarchy, nothing beyond the
-          baseline
+        comment: Style-guide baseline with a sensible hierarchy, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spines off, subtle grid — the spine and grid rules met, nothing beyond
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Cluster labels are the optional feature the Notes allow; no hierarchy
-          chosen beyond the Notes
+        comment: Centroid labels are the optional feature the Notes allow; no hierarchy
+          beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,29 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D embedding scatter colored by class
+        comment: 2D embedding scatter colored by class
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Legend, alpha markers, subtitle, hidden ticks present; C5 missed:
-          labels below each cloud, and the Erythrocytes label sits on the NK Cells
-          cluster (defect line)'
+        passed: true
+        comment: Legend, alpha markers, parameter subtitle, hidden ticks, centroid
+          labels on their own clusters (C1–C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points plotted at their t-SNE coordinates, no displacement; autorange
-          shows all data
+        comment: Points at their t-SNE coordinates, no displacement; autorange shows
+          all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in required format with descriptive prefix; legend 'Cell Type'
-          with readable entries
+        comment: Title format with descriptive prefix; legend 'Cell Type' with readable
+          entries
     data_quality:
       score: 15
       max: 15
@@ -168,22 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six separated clusters, colors, legend, cluster labels and parameter
-          subtitle — all aspects of the type shown
+        comment: Six colored clusters, legend, centroid labels, parameter subtitle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Named immune cell types in a synthetic scRNA-seq embedding — plausible
-          and neutral
+        comment: Named immune and blood cell types in a synthetic scRNA-seq embedding
+          — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1,500 points in the spec's 500–5000 range, six groups in the 5–10
-          range; no Check values in the Notes
+        comment: 1,500 points within 500–5000, six groups within 5–10; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -193,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save, no functions or classes
+        comment: Flat Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,19 +194,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects, make_blobs, TSNE — all used
+        comment: os, pandas, plotly.graph_objects, make_blobs, TSNE — all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Concise, no fake UI, nothing a named call replaces
+        comment: Centroids via groupby().mean(); nothing a named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png at 800x450 scale 4 and write_html plot-{THEME}.html
+        comment: write_image plot-{THEME}.png 800x450 scale 4 and write_html plot-{THEME}.html
     library_mastery:
       score: 5
       max: 10
@@ -227,8 +216,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Standard go.Figure + one go.Scatter per group + add_annotation —
-          idiomatic, nothing beyond
+        comment: go.Figure + groupby trace loop + add_annotation as the library prompt
+          shows, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -239,25 +228,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 16929
-    code: criterion_below
-    note: '#16929 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Line 57 counts assigned non-semantic groups with
-      a list comprehension on every iteration (defect line). Do not score lower than
-      the live version on them.'
+  rendered_at: '2026-12-04T19:29:09Z'
 impl_tags:
   dependencies:
-  - sklearn
+  - scikit-learn
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - dimensionality-reduction
+  - groupby-aggregation
   styling:
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
