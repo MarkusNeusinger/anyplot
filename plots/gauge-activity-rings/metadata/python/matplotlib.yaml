@@ -2,12 +2,12 @@ library: matplotlib
 language: python
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:27:46Z'
-updated: '2026-06-14T20:44:10Z'
+updated: '2026-12-04T15:10:23Z'
 generated_by: claude-sonnet
-workflow_run: 27510810756
+workflow_run: 47360831117
 issue: 8648
-language_version: 3.13.13
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/matplotlib/plot-dark.png
 preview_html_light: null
@@ -15,13 +15,12 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - Wedge patches with width= draw each progress arc as a true annular sector starting
-    at 12 o'clock and sweeping clockwise, with Circle patches giving the rounded end
-    caps
+  - Wedge patches with width= draw each progress arc as a true annular sector from
+    12 o'clock clockwise, with Circle patches giving the rounded end caps
   - Faint full-circle tracks in each ring's own color at 15% alpha stay visible on
     both surfaces
-  - 'Clear typographic hierarchy: bold 22pt center average over a soft subtitle, and
-    per-ring labels set in the ring''s own hue with value, goal, unit and percent'
+  - 'Clear typographic hierarchy: bold 22pt center average over a muted subtitle,
+    and per-ring label rows in each ring''s own hue with value, goal, unit and percent'
   - Theme tokens (INK, INK_MUTED) carry all text; Imprint data colors identical in
     both renders
   weaknesses:
@@ -31,14 +30,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'gauge-activity-rings · python · matplotlib · anyplot.ai' in dark ink, about 75% of the width; bold '79%' in the center with 'Daily Goals' (9pt, tertiary gray #6B6A63) beneath; three colored 10pt label rows below the rings — all readable.
-      Data: outer Move ring #009E73 at 70%, middle Exercise #C475FD at 93%, inner Stand #4467A3 at 75%, each from 12 o'clock clockwise with rounded caps over a 15% alpha track of its own color.
+      Chrome: title 'gauge-activity-rings · python · matplotlib · anyplot.ai' in dark ink, about 75% of the width; bold '79%' in the center with 'Daily Goals' in muted gray beneath; three colored 10pt label rows below the rings (Move 420 / 600 kcal (70%), Exercise 28 / 30 min (93%), Stand 9 / 12 hr (75%)) — all readable.
+      Data: outer Move ring #009E73 at 70%, middle Exercise #C475FD at 93%, inner Stand #4467A3 at 75%, each starting at 12 o'clock and sweeping clockwise with rounded caps over a 15% alpha track of its own color. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and '79%' in light ink, 'Daily Goals' in muted gray #A8A79F; label rows in ring colors — no dark-on-dark text.
-      Data: same green, lavender and blue as the light render; tracks read as dim tints of each ring color.
+      Chrome: title and '79%' in light ink, 'Daily Goals' in muted gray #A8A79F; label rows in ring colors (the blue Stand row is the dimmest but readable) — no dark-on-dark text.
+      Data: same green, lavender and blue as the light render; tracks read as dim tints of each ring color and remain visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,15 +50,14 @@ review:
         max: 8
         passed: true
         comment: 'All sizes set explicitly: title 12pt, center 22pt bold, subtitle
-          9pt, per-ring labels 10pt; all at or above the 8pt reference and readable
-          in both themes'
+          9pt, per-ring label rows 10pt; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: 'No collisions: center text sits inside the innermost ring''s hole,
-          label rows below the rings are well separated'
+          label rows well clear of the rings'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -72,8 +70,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are CVD-distinct; each ring is also named
-          by a label
+        comment: Green, lavender and blue are CVD-distinct; every ring is also named
+          by a text label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -86,8 +84,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (no axes on a ring chart); per-ring labels carry the
-          units (kcal, min, hr)
+        comment: N/A for axes (none on a ring chart); label rows carry units (kcal,
+          min, hr)
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -104,21 +102,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate typographic hierarchy: 22pt bold headline over a soft
-          secondary subtitle, and per-ring labels set in each ring''s own hue'
+        comment: 'Deliberate typographic hierarchy beyond the baseline: 22pt bold
+          headline over a muted 9pt subtitle, and label rows set in each ring''s own
+          hue so color and name bind without a legend box'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Clean composition, but the label rows are spaced with literal blanks,
-          so their columns do not line up; nothing refined beyond the baseline
+        comment: Clean composition at the style-guide baseline; label rows are spaced
+          with literal blanks so their columns do not line up; nothing refined beyond
+          the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Center average is the optional headline the Notes offer; no hierarchy
+        comment: The center average is the optional headline the Notes offer; no hierarchy
           chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -161,9 +161,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three rings at different completion levels show the arc, track, caps
-          and center summary; no metric exceeds its goal, so the conditional over-goal
-          label does not apply
+        comment: Three rings at different completion levels show arc, track, caps
+          and center summary; the conditional over-goal indication does not apply
+          to this data
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,7 +176,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: 420/600 = 70%, 28/30 = 93%, 9/12 = 75%, mean 79% — computed
-          in code and shown in the render'
+          in code and matching the render'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions or classes
+        comment: Flat top-to-bottom script (Imports → Data → Plot → Save), no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,7 +199,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, pyplot, numpy, Circle, Wedge — all used
+        comment: os, pyplot, numpy, pandas, Circle, Wedge — all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -221,31 +222,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic fig/ax with add_patch, Wedge(width=) for annular sectors
-          and fig.text for figure-level labels
+        comment: Idiomatic fig/ax with add_patch, Wedge(width=) annular sectors and
+          fig.text for figure-level labels, beyond plain plotting calls
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: matplotlib.patches.Wedge's width parameter gives a native annulus
-          sector, combined with Circle caps for rounded ends
+          sector, combined with Circle patches for rounded caps
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 15687
-    code: no_visible_improvement
-    note: '#15687 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T15:07:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
   - annotations
   patterns:
-  - iteration-over-groups
   - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome

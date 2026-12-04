@@ -15,36 +15,36 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-me
 quality_score: 77
 review:
   strengths:
-  - Inverse-variance pooled effect and weight-sized markers
+  - Inverse-variance pooled effect with weight-sized markers
   - Circle/diamond shape redundancy beside green/red
   - Span models for pooled and null lines; HoverTool with per-study tooltips
   - Both themes correct with theme-token chrome
   weaknesses:
   - 'SC-03, SC-02 (both): the fixed x_range (-0.85, 1.15) leaves the study at log
-    OR ~1.55 off the plot and cuts the right pseudo-95% limit at the plot edge around
-    SE 0.45 → x range fitted to the studies and the funnel limits (about +0.5 on the
-    right). Likely cause: hard-coded x_range=(-0.85, 1.15).'
-  - 'VQ-03 (both): the outside-funnel diamonds are a few px wide and the low-weight
-    circles ~14 px, hard to see for 15 sparse points; in the dark render the funnel
-    fill at alpha 0.05 barely separates from the background → markers ~24 px and up,
-    diamonds sized up to match circles, dark fill ~0.10. Likely cause: marker_sizes
-    = 14 + w*22 and FUNNEL_ALPHA 0.05 on dark.'
+    OR ~1.55 off the plot and cuts the right pseudo-95% limit at the plot edge near
+    SE 0.45 → x range computed from the studies and the funnel base (about +0.5 on
+    the right). Likely cause: hard-coded x_range=(-0.85, 1.15).'
+  - 'VQ-03 (both): outside-funnel diamonds are a few px wide and low-weight circles
+    ~14 px for 15 sparse points; the dark funnel fill at alpha 0.05 barely separates
+    from #1A1A17 → markers about 24 px and up with diamonds matching circles, dark
+    fill about 0.10. Likely cause: marker_sizes = 14 + w*22 and FUNNEL_ALPHA 0.05
+    on dark.'
   - 'LM-01 (code): the key is two hand-placed Label annotations with unicode glyphs
-    instead of bokeh''s legend → legend_label= on the scatter renderers. Likely cause:
-    one scatter with field-driven marker/color instead of one renderer per group.'
+    instead of bokeh''s legend → legend_label on per-group scatter renderers. Likely
+    cause: one scatter with field-driven marker/color.'
   - 'Suggestion: the Summary label in INK would read more strongly on the dark surface
     than the medium blue.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title in INK, italic axis titles, INK_SOFT ticks, inverted SE axis; "Null (0)" in INK_SOFT and bold "Summary: 0.26" in blue at the top; a key of two Label lines lower left ("● Inside funnel (12 studies)" in green, "◆ Outside funnel (3 studies)" in red). All readable.
-      Data: translucent green funnel with dashed edges, apex at 0.26; the x axis ends at 1.15, so the right funnel limit runs into the plot edge at SE ~0.45 and one study is off the plot; green circles 14-36 px, many small; two red diamonds only a few px wide.
+      Chrome: bold INK title, italic axis titles, INK_SOFT ticks, inverted SE axis; 'Null (0)' and bold blue 'Summary: 0.26' labels below the apex; a key of two colored Label lines lower left. All readable.
+      Data: translucent green funnel with dashed edges, apex at 0.26; x axis ends at 1.15 so the right limit runs into the plot edge near SE 0.45 and one study is off the plot; green circles 14-36 px, red diamonds only a few px wide.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light INK/INK_SOFT text, no dark-on-dark; blue Summary label bold and legible.
-      Data: identical colors; funnel fill at 0.05 alpha barely separates from the background, the shape carried by the faint dashed edges.
+      Chrome: light INK/INK_SOFT text, no dark-on-dark; blue Summary label legible.
+      Data: identical categorical colors; funnel fill at alpha 0.05 barely separates from the surface, shape carried by faint dashed edges.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,8 +56,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, readable in both themes; blue Summary label is bold
-          and legible on dark
+        comment: Explicit sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,21 +67,22 @@ review:
         name: Element Visibility
         score: 3
         max: 6
-        passed: true
-        comment: Tiny diamonds and small points; dark funnel fill near invisible (defect
+        passed: false
+        comment: Outside-funnel diamonds a few px wide, low-weight circles ~14 px;
+          dark funnel fill at alpha 0.05 barely separates from the surface (defect
           line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundancy
+        comment: Shape redundancy beside color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot uses the canvas
+        comment: Plot area fills the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,9 +94,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Correct palette and surfaces
+        comment: Imprint positions and surfaces correct in both themes
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -104,19 +104,20 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Style-guide baseline; key as colored text lines
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Baseline spines and grid
+        comment: Baseline spines and grid; line labels float below the apex
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Outside-funnel studies picked out by color and shape with counts
+        comment: Outside-funnel studies picked out by color, shape and counted in
+          the key
     spec_compliance:
       score: 11
       max: 15
@@ -131,7 +132,7 @@ review:
         name: Required Features
         score: 2
         max: 4
-        passed: true
+        passed: false
         comment: 'C1 missed: one study is off the plot; C3: right funnel limit cut
           at the plot edge (defect line)'
       - id: SC-03
@@ -139,13 +140,13 @@ review:
         score: 1
         max: 3
         passed: false
-        comment: Fixed x_range hides a study (defect line)
+        comment: Fixed x_range hides the study at log OR ~1.55 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; Label-based key
+        comment: Correct title; Label-based key readable
     data_quality:
       score: 15
       max: 15
@@ -167,7 +168,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plausible log OR and SE; pooled 0.26 computed
+        comment: Plausible log OR and SE; pooled 0.26 computed by inverse-variance
+          weighting
     code_quality:
       score: 10
       max: 10
@@ -189,7 +191,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -203,32 +205,32 @@ review:
         passed: true
         comment: plot-{THEME}.png/.html
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: ColumnDataSource, Span; key hand-built from Label instead of bokeh's
-          Legend
+        comment: ColumnDataSource and Span, but the key is hand-built from Label annotations
+          instead of bokeh's legend (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: HoverTool with per-study tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
   last_kept:
-    pr: 15612
-    code: regression
-    note: '#15612 was kept because the review found it worse than the live version
-      here: legend keys shrank: the old key''s ● and ◆ glyphs were legible at 30 pt,
-      the new legend''s circle and diamond glyphs are ~8 px beside 34 pt labels (legend,
-      both renders). Keep these as the live version has them.'
+    pr: 17979
+    code: criterion_below
+    note: '#17979 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Two off-canvas twin scatter renderers exist only
+      to carry legend keys (defect line). Do not score lower than the live version
+      on them.'
 impl_tags:
   dependencies:
   - selenium
