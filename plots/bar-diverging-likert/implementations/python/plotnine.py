@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-diverging-likert: Likert Scale Diverging Bar Chart
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: pending | Updated: 2026-06-01
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import sys
