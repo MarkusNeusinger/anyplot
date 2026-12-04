@@ -1,7 +1,7 @@
 """ anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-04
+Quality: 82/100 | Updated: 2026-12-04
 """
 
 import os
@@ -86,7 +86,7 @@ for j, x_value in enumerate(xs):
                     "bgcolor": ELEVATED_BG,
                     "len": 0.6,
                     "thickness": 18,
-                    "x": 0.9,
+                    "x": 0.82,
                 }
                 if is_last
                 else None,
@@ -115,16 +115,16 @@ fig.update_layout(
         "xaxis": {"title": {"text": X, "font": {"size": 14, "color": INK}}, **axis_style},
         "yaxis": {"title": {"text": Y, "font": {"size": 14, "color": INK}}, **axis_style},
         "zaxis": {"title": {"text": Z, "font": {"size": 14, "color": INK}}, **axis_style},
-        "camera": {"eye": {"x": 1.55, "y": 1.55, "z": 0.95}},  # ~30° elevation, ~45° azimuth
+        "camera": {"eye": {"x": 1.6, "y": 1.6, "z": 1.0}},  # ~30° elevation, ~45° azimuth
         "aspectmode": "cube",
-        "domain": {"x": [0.05, 0.85], "y": [0.1, 0.92]},
+        "domain": {"x": [0.0, 0.82], "y": [0.0, 0.94]},
     },
     annotations=[
         {
             "text": "z = sin(√(x² + y²))",
             "font": {"size": 12, "color": INK_SOFT},
             "x": 0.5,
-            "y": 0.93,
+            "y": 0.95,
             "xref": "paper",
             "yref": "paper",
             "showarrow": False,
@@ -132,7 +132,7 @@ fig.update_layout(
     ],
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    margin={"l": 20, "r": 60, "t": 60, "b": 20},
+    margin={"l": 20, "r": 60, "t": 60, "b": 0},
 )
 
 # Save PNG (3200x1800) and interactive HTML
