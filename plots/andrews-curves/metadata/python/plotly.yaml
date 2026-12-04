@@ -2,53 +2,46 @@ library: plotly
 language: python
 specification_id: andrews-curves
 created: '2025-12-31T21:34:18Z'
-updated: '2026-05-15T13:09:30Z'
-generated_by: claude-haiku
-workflow_run: 25918836175
+updated: '2026-12-04T23:43:12Z'
+generated_by: claude-sonnet
+workflow_run: 47447862021
 issue: 2859
-python_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/plotly/plot-dark.html
-quality_score: 80
+quality_score: 84
 review:
   strengths:
-  - Andrews Fourier sum over z-scored variables in the correct basis order, 200 samples
-    from -π to π
-  - Real iris data; setosa separates while versicolor and virginica overlap
-  - π-labelled ticks at multiples of π/2 suit the periodic axis
-  - legendgroup and a per-species hovertemplate for the HTML version
-  - Compact legend placed in the empty top-right corner, clear of the curves
+  - Andrews Fourier basis (1/sqrt(2), sin t, cos t, sin 2t) applied to z-scored variables
+    in one matrix product, 200 samples from -pi to pi
+  - 'Real iris data: setosa separates as its own bundle while versicolor and virginica
+    overlap'
+  - Pi-labelled ticks at multiples of pi/2 suit the periodic axis
+  - Full-opacity legend-only traces keep the legend glyphs in the true Imprint colors
+    while the curves stay at opacity 0.4
+  - legendgroup toggles a whole species with one legend click and a per-species hovertemplate
+    shows t and f(t) in the HTML
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800×2700, not one of the two canonical sizes → 3200×1800
-    (−1600 × −900). Likely cause: write_image(width=1600, height=900, scale=3) instead
-    of width=800, height=450, scale=4.'
-  - 'SC-04 (both): the title ''andrews-curves · plotly · anyplot.ai'' lacks the language
-    segment → ''andrews-curves · python · plotly · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'VQ-03 (both): the legend''s line samples inherit the curves'' opacity=0.4 and
-    read faint (the versicolor sample barely visible on light, setosa and virginica
-    dim on the dark legend box) → full-opacity glyphs in the Imprint colors. Likely
-    cause: trace-level opacity=0.4 on the trace that carries showlegend=True.'
   - 'Suggestion: a legend title naming the grouping (Species) would tell the reader
     what the colors stand for.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 4800×2700.
-      Chrome: title 'andrews-curves · plotly · anyplot.ai' centred in dark ink; axis titles 'Parameter t (radians)' and 'f(t) (normalized units)'; π-labelled x ticks; subtle grid; small boxed legend top right, clear of the curves. All text readable.
-      Data: 150 translucent curves: setosa #009E73 as a separate bundle, versicolor #C475FD and virginica #4467A3 overlapping near zero. The legend line samples are faint at the curves' 0.4 opacity, versicolor barely visible.
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: title 'andrews-curves · python · plotly · anyplot.ai' centred in dark ink; axis titles 'Parameter t (radians)' and 'f(t) (normalized units)'; x ticks -π, -π/2, 0, π/2, π; y ticks -4 to 6; subtle grid; boxed legend top right in the reserved headroom. All text readable.
+      Data: 150 translucent curves (opacity 0.4): setosa #009E73 as a separate bundle below zero on the left and peaking near 3π/4, versicolor #C475FD and virginica #4467A3 overlapping near zero. Legend samples are solid, thick lines in the same three colors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks, subtle grid, legend on #242420 with a light border; no dark-on-dark text.
-      Data: the same Imprint colors as the light render; the setosa and virginica legend glyphs read dim on the dark legend box.
+      Chrome: light title, axis titles and tick labels, subtle grid, legend on #242420 with a light border; no dark-on-dark text.
+      Data: identical Imprint colors to the light render; curves and the solid legend samples read clearly on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,22 +49,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 28, axis titles 22, ticks 18, legend
-          16 px at scale 3); readable in both themes
+        comment: Sizes set explicitly (title 20, axis titles 16, ticks 14, legend
+          13 at 800x450, scale 4), at or above the plotly reference; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap; the legend sits in the empty top-right corner above the
-          curves
+        comment: No text collisions; the legend sits in the reserved headroom above
+          the curves
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Curves at width 2, opacity 0.4 suit the density; the legend glyphs
-          inherit the 0.4 opacity and read faint (defect line)
+        passed: true
+        comment: 150 curves at width 1.5, opacity 0.4 suit the density; legend glyphs
+          come from full-opacity legend-only traces and read clearly in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,10 +74,11 @@ review:
         comment: Green, purple and blue differ in hue and luminance; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800×2700, not one of the two canonical sizes (defect line)
+        passed: true
+        comment: 3200x1800 canvas; the plot fills it with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,33 +90,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73, #C475FD, #4467A3 in canonical order; backgrounds and chrome
-          theme-correct'
+        comment: '#009E73, #C475FD, #4467A3 in canonical Imprint order; #FAF8F1 /
+          #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Ticks at multiples of π/2 with π labels; compact legend placed clear
-          of the curves
+        passed: true
+        comment: Pi-labelled ticks at multiples of pi/2 chosen for the periodic axis;
+          y headroom reserved so the legend sits clear of every curve
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed; no hierarchy chosen
+        passed: true
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -129,26 +124,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Andrews curves
+        comment: Correct Andrews curves, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Normalization, alpha 0.4, color by species with a legend, t from
-          -π to π, 200 samples (C1–C5 met)
+          -pi to pi, 200 samples (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: t on x, f(t) on y, every curve at its computed values
+        comment: t on x, f(t) on y, every curve at its computed values; axes show
+          all data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line); legend entries correct
+        passed: true
+        comment: Title 'andrews-curves · python · plotly · anyplot.ai'; legend names
+          the three species
     data_quality:
       score: 15
       max: 15
@@ -158,7 +155,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clustering, partial overlap and stray curves
+        comment: Clustering (setosa), partial overlap (versicolor/virginica) and stray
+          curves all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -170,8 +168,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: basis 1/√2, sin t, cos t, sin 2t (lines 47–53), z-scored
-          variables'
+        comment: 'Checked: basis 1/sqrt(2), sin t, cos t, sin 2t (lines 41-44) applied
+          to z-scored variables; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -199,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short inline Fourier sum
+        comment: Basis matrix and one matrix product compute all curves
       - id: CQ-05
         name: Output & API
         score: 1
@@ -207,41 +205,39 @@ review:
         passed: true
         comment: plot-{THEME}.png + html, current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: go.Scatter with legendgroup so one legend click toggles a whole species
+        passed: true
+        comment: go.Scatter traces per curve with legendgroup; idiomatic, nothing
+          beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-species hovertemplate and grouped legend toggling in the HTML
+        passed: true
+        comment: Grouped legend toggling (legendgroup) and per-species hovertemplate
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 17232
-    code: regression
-    note: '#17232 was kept because the review found it worse than the live version
-      here: The taller legend box (title plus wide gaps between entries) now covers
-      the peaks of about a dozen setosa curves near t≈3π/4, f(t)≈2.6–4.1; the predecessor''s
-      compact legend sat clear of them (top-righ. Keep these as the live version has
-      them.'
+  rendered_at: '2026-12-04T23:39:46Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
+  - manual-ticks
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - dataset-loading
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - normalization
   styling:
