@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -27,10 +27,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 TEMPERATURE = "Temperature (K)"  # role: temperature
 PRESSURE = "Pressure (Pa)"  # role: pressure
 BOUNDARY = "Phase boundary"  # role: phase_boundary
-TRIPLE_POINT = "Triple point"  # role: triple_point
-CRITICAL_POINT = "Critical point"  # role: critical_point
 
 # Constants
+TRIPLE_POINT = "Triple point"  # names of the two marked points, taken from the boundary data
+CRITICAL_POINT = "Critical point"
 SUBLIMATION = "Sublimation curve"  # BOUNDARY labels of the three curves, in drawing order
 VAPORIZATION = "Vaporization curve"
 MELTING = "Melting curve"
@@ -65,7 +65,7 @@ critical_T, critical_P = vap[[TEMPERATURE, PRESSURE]].iloc[-1]
 
 # Axis bounds from the data: 10 % below the coldest point, a decade above the highest pressure
 x_min, x_max = df[TEMPERATURE].min() * 0.9, critical_T * 1.235
-y_log_min = int(np.ceil(np.log10(df[PRESSURE].min())))
+y_log_min = int(np.floor(np.log10(df[PRESSURE].min())))
 y_log_max = int(np.ceil(np.log10(df[PRESSURE].max()))) + 1
 y_lo, y_hi = 10.0**y_log_min, 10.0**y_log_max
 
@@ -158,7 +158,7 @@ for text, x, y in [
     fig.add_annotation(x=x, y=y, text=text, font=label_font, showarrow=False, yref="y")
 fig.add_annotation(
     x=(critical_T + x_max) / 2,
-    y=y_log_max - 0.25,
+    y=y_log_max - 0.6,
     text="Supercritical<br>Fluid",
     font={"size": 14, "color": INK_MUTED, "family": "Arial Black"},
     showarrow=False,
