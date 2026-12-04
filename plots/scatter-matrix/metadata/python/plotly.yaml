@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: scatter-matrix
 created: '2025-12-26T16:14:52Z'
-updated: '2026-12-03T14:43:12Z'
+updated: '2026-12-04T09:30:09Z'
 generated_by: claude-sonnet
-workflow_run: 47128224037
+workflow_run: 47306057639
 issue: 2035
 language_version: 3.14.10
 library_version: 7.1.0
@@ -15,28 +15,25 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-m
 quality_score: 84
 review:
   strengths:
-  - One shared, padded range per variable (ranges dict, lines 80-84) applied to every
-    cell of its row and column, so a point lines up across the grid and the upper
-    triangle mirrors the lower
-  - Region legend in its own band above the grid, clear of every cell, with legendgroup
-    tying each region's 16 traces to one entry so a click toggles the region across
-    the whole grid in the HTML
+  - One shared, padded range per variable (ranges dict) applied to every cell of its
+    row and column, so a point lines up across the grid and the upper triangle mirrors
+    the lower
+  - Region legend in its own band above the grid, with legendgroup tying each region's
+    16 traces to one entry so a click toggles the region across the whole grid in
+    the HTML
   - Theme tokens threaded through title, ticks, grid, axis lines and legend; both
-    renders readable and zero lines switched off
+    renders readable, zero lines switched off
   - nticks=3 keeps the small cells' tick labels sparse so neighboring cells never
     collide
   - Humidity clipped to 0-100 % so every value stays physically plausible
   weaknesses:
   - 'Suggestion: the legend title ''Region'' sits above the entries'' baseline in
     the horizontal legend; legend title side=''left'' would align it.'
-  - 'Suggestion: plotly''s native go.Splom trace (diagonal_visible=False, showupperhalf)
-    could carry the off-diagonal cells in one trace, with histograms overlaid on the
-    diagonal axes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square
-      Chrome: title 'scatter-matrix · python · plotly · anyplot.ai' centered in dark ink; boxed horizontal 'Region' legend (Coastal, Mountain, Desert) in a band above the grid on the elevated surface; variable names with units on the left and bottom edges; three tick labels per axis in soft dark gray; subtle grid; all readable
-      Data: 4x4 grid; overlaid per-region histograms (15 bins, 0.75 opacity) on the diagonal, scatter off-diagonal; Coastal #009E73 (first series), Mountain #C475FD, Desert #4467A3; small translucent 4 px markers with a page-colored outline; humidity tops out exactly at the 100 gridline
+      Chrome: title 'scatter-matrix · python · plotly · anyplot.ai' centered in dark ink; boxed horizontal 'Region' legend (Coastal, Mountain, Desert) above the grid on the elevated surface; variable names with units on the left and bottom edges; two to three tick labels per axis in soft dark gray; subtle grid; all readable
+      Data: 4x4 grid; overlaid per-region histograms (15 bins, 0.75 opacity) on the diagonal, scatter off-diagonal; Coastal #009E73 (first series), Mountain #C475FD, Desert #4467A3; small translucent 4 px markers with a page-colored outline
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,21 +52,22 @@ review:
         max: 8
         passed: true
         comment: Title 17, axis titles 10, ticks 8, legend 10 px, all set explicitly;
-          crisp and legible at full size in both themes
+          crisp and proportionate at full size in both themes, light ink on dark and
+          dark ink on light
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend in its own band above the grid; data overlap
-          handled with alpha and outline
+        comment: No text collisions; legend in its own band above the grid; marker
+          overlap handled with 0.7 alpha and a page-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 198 points at 4 px, 0.7 opacity with page-colored outline suit the
-          density; histograms and legend swatches visible in both themes
+        comment: 198 points at 4 px, 0.7 opacity suit the density; histograms and
+          legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -107,15 +105,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean hierarchy, theme tokens, boxed legend;
-          nothing decided beyond it'
+        comment: 'Style-guide baseline: clean hierarchy, theme tokens, boxed legend
+          on the elevated surface; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: nticks=3 grid and tick density chosen for the small cells, 6 % padding
-          keeps marks off the frames, tight 0.04 cell spacing
+        comment: Grid and tick density chosen for the small cells (nticks=3), 6 %
+          padding keeps marks off the cell frames, tight 0.04 cell spacing
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -145,15 +143,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Correct x/y per cell; every axis fitted to its variable's data range,
-          all data visible
+        comment: Correct x/y per cell; every axis fitted to its variable's padded
+          data range, all data visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'scatter-matrix · python · plotly · anyplot.ai'; one Region
-          legend, entries match
+          legend, entries match the marks
     data_quality:
       score: 15
       max: 15
@@ -163,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows correlation (temperature vs humidity), clusters (pressure separates
-          Mountain) and differing distributions on the diagonal
+        comment: Shows a correlation (temperature vs humidity), clusters (pressure
+          separates Mountain) and differing distributions on the diagonal
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'No check values. Checked: pressure 950 vs ~1012 hPa, temperatures
-          5-40 °C, wind 0-10 m/s, humidity clipped to 0-100 % - all plausible'
+        comment: 'No check values in the spec. Checked: pressure ~950 vs ~1012 hPa,
+          temperatures ~5-40 °C, wind 0-10 m/s, humidity clipped to 0-100 %; all plausible'
     code_quality:
       score: 10
       max: 10
@@ -205,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a grid with histogram diagonal
+        comment: Appropriate complexity for a grid with a histogram diagonal
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html, current API
+        comment: plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html, current
+          API
     library_mastery:
       score: 5
       max: 10
@@ -233,7 +232,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T14:39:54Z'
+  rendered_at: '2026-12-04T09:27:17Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,4 +245,5 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
+  - edge-highlighting
   - grid-styling
