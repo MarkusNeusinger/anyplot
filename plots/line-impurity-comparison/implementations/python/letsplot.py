@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-impurity-comparison: Gini Impurity vs Entropy Comparison
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -134,14 +134,14 @@ plot = (
     + geom_text(  # noqa: F405
         data=region_label_df,
         mapping=aes(x=P, y=IMPURITY, label=NOTE),  # noqa: F405
-        size=3.5,
+        size=5,
         color=INK_SOFT,
         fontface="italic",
     )
     + geom_text(  # noqa: F405
         data=boundary_df,
         mapping=aes(x=P, y=IMPURITY, label=NOTE, hjust=ALIGN),  # noqa: F405
-        size=3.5,
+        size=5,
         color=INK_SOFT,
         fontface="italic",
     )
