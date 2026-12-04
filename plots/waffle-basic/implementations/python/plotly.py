@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 waffle-basic: Basic Waffle Chart
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: pending | Updated: 2026-07-26
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
