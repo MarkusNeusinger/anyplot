@@ -1,7 +1,7 @@
 """ anyplot.ai
 qrcode-basic: Basic QR Code Generator
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 82/100 | Updated: 2026-06-24
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -41,6 +41,7 @@ qr.make(fit=True)
 qr_matrix = np.array(qr.get_matrix(), dtype=int)
 rows, cols = qr_matrix.shape  # includes 4-module quiet zone border on each side
 
+# Plot
 # Square canvas: 2400×2400 px — QR code is inherently square
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -85,33 +86,6 @@ shadow = mpatches.FancyBboxPatch(
 )
 ax.add_patch(shadow)
 
-# Highlight the 3 Position Detection (finder) patterns with BRAND green outlines
-# QR v2: 25×25 data area + 4-module quiet zone → 33×33 total matrix
-# Finder centers in data coords (x=col, y=row):
-#   top-left (bsz+3, bsz+3), top-right (cols-1-bsz-3, bsz+3), bottom-left (bsz+3, rows-1-bsz-3)
-bsz = qr.border  # quiet zone border width in modules
-fhalf = 3.5  # half of 7-module finder pattern width
-
-finder_centers = [
-    (bsz + 3, bsz + 3),  # top-left
-    (cols - 1 - bsz - 3, bsz + 3),  # top-right
-    (bsz + 3, rows - 1 - bsz - 3),  # bottom-left
-]
-for fx, fy in finder_centers:
-    ax.add_patch(
-        mpatches.FancyBboxPatch(
-            (fx - fhalf, fy - fhalf),
-            7,
-            7,
-            boxstyle=mpatches.BoxStyle.Round(pad=0.2, rounding_size=0.4),
-            facecolor="none",
-            edgecolor=BRAND,
-            linewidth=1.5,
-            alpha=0.75,
-            zorder=3,
-        )
-    )
-
 # Title with subtle PathEffects glow
 title_str = "qrcode-basic · python · matplotlib · anyplot.ai"
 title = ax.set_title(title_str, fontsize=11, fontweight="medium", color=INK, pad=10)
@@ -127,11 +101,8 @@ accent_ax.set_axis_off()
 encoded_t = fig.text(0.5, 0.083, f"Encoded: {content}", ha="center", fontsize=9, color=INK_SOFT, family="monospace")
 encoded_t.set_path_effects([pe.withStroke(linewidth=1.5, foreground=PAGE_BG), pe.Normal()])
 
-meta_str = (
-    f"Version {qr.version}  ·  {rows}×{cols} modules  ·  "
-    f"Error Correction M (15%)  ·  3 position detection patterns highlighted"
-)
-meta_t = fig.text(0.5, 0.047, meta_str, ha="center", fontsize=7.5, color=INK_MUTED, style="italic")
+meta_str = f"Version {qr.version}  ·  {rows}×{cols} modules  ·  Error Correction M (15%)"
+meta_t = fig.text(0.5, 0.047, meta_str, ha="center", fontsize=8.5, color=INK_MUTED, style="italic")
 meta_t.set_path_effects([pe.withStroke(linewidth=1.2, foreground=PAGE_BG), pe.Normal()])
 
 fig.subplots_adjust(left=0.08, right=0.92, top=0.91, bottom=0.14)

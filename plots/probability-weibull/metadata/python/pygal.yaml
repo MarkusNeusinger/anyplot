@@ -2,58 +2,52 @@ library: pygal
 language: python
 specification_id: probability-weibull
 created: '2026-03-11T21:54:05Z'
-updated: '2026-06-07T23:10:45Z'
+updated: '2026-12-04T18:21:42Z'
 generated_by: claude-sonnet
-workflow_run: 27107121698
+workflow_run: 47395722583
 issue: 4668
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 88
 review:
   strengths:
-  - 'Correct Weibull probability paper: ln(time) x-axis with hour labels and a linearized
-    Weibull y-axis in percent'
-  - Median-rank plotting positions with censored units excluded from the ranks
-  - Fitted beta/eta/R² in the legend agree with the line; eta marker at the 63.2 %
-    crossing
-  - x ticks 1,000–15,000 bracket all observations
-  - Per-point tooltips and value formatters mapping the linearized axes back to hours
-    and percent in the HTML
+  - 'Correct Weibull probability paper: ln(time) x-axis with hour tick labels via
+    value/label dicts and a linearized ln(-ln(1-F)) y-axis labelled in percent, so
+    the fit is a straight line'
+  - Median-rank plotting positions (i-0.3)/(n+0.4) computed over the failures only,
+    with failures at their exact time and position
+  - Fitted line from stats.linregress with beta=2.08, eta=7,772 h and R² in the legend,
+    agreeing with the line; the eta marker sits exactly at the 63.2 % crossing
+  - 'Canonical Imprint order: green fit, #C475FD failures, #4467A3 censored, theme-neutral
+    dashed 63.2 % reference clearly visible in both themes'
+  - Two-column bottom legend with every entry clear of its neighbour
+  - 'pygal-native interactivity: per-point dict labels, x_value_formatter/value_formatter
+    mapping the linearized axes back to hours and percent, and dynamic_print_values
+    hover labels for the eta and B10 markers'
   weaknesses:
-  - 'VQ-02 (both): in the three-column bottom legend the first entry ''Weibull Fit
-    (β=2.08, η=7,772h, R²=0.979)'' runs into the Failures swatch of the next column
-    → legend entries clear of each other. Likely cause: legend_at_bottom_columns=3
-    with a long first label.'
-  - 'VQ-07 (both): failures are drawn in Imprint position 3 (#4467A3) and censored
-    in position 2 (#C475FD) with no semantic reason → canonical order, failures #C475FD
-    and censored #4467A3. Likely cause: the colors tuple swaps IMPRINT[1] and IMPRINT[2].'
-  - 'VQ-03 (both): the fitted Weibull line and the 63.2 % reference line render as
-    hairlines (about 1–2 px on the 3200 px canvas); the reference dash is faint on
-    the light render → visibly thicker strokes (about 4–6 px). Likely cause: the stroke
-    width in stroke_style does not reach the rendered path.'
   - 'Suggestion: censored units could be drawn as hollow markers in addition to the
-    hue difference.'
-  - 'Suggestion: drop lines from the eta and B10 markers to the time axis would make
-    those values easier to read off.'
+    hue difference, so the distinction does not rest on hue alone.'
+  - 'Suggestion: the B10 marker sits on the failure at about 2,600 h; a slightly smaller
+    marker would leave that failure fully visible.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "Turbine Blade Fatigue Life · probability-weibull · python · pygal · anyplot.ai" in dark ink; y title "Cumulative Failure Probability", x title "Time to Failure (hours, log scale)"; y ticks 1 %–99 % incl. 63.2 % on the Weibull scale, x ticks 1,000 / 2,000 / 3,000 / 5,000 / 7,000 / 10,000 / 15,000; dotted grid subtle; all text readable.
-      Data: thin green #009E73 fitted line; 18 blue #4467A3 failure dots around it; 5 lavender #C475FD censored dots on the line; faint dashed 63.2 % reference; large ochre eta marker at the crossing (~7,772 h) and large red B10 marker at 10 % (~2,640 h). Three-column bottom legend whose first entry runs into the Failures swatch.
+      Chrome: title "Turbine Blade Fatigue Life · probability-weibull · python · pygal · anyplot.ai" in dark ink (~67 % of width); y title "Cumulative Failure Probability", x title "Time to failure (hours), log scale"; y ticks 1 %–99 % on the Weibull scale including 63.2 %, x ticks 1,000 / 2,000 / 3,000 / 5,000 / 7,000 / 10,000 / 15,000; dotted grid subtle; two-column bottom legend, entries clear of each other; all text readable.
+      Data: thick green #009E73 fitted line; 18 lavender #C475FD failure dots around it; 5 blue #4467A3 censored dots on the line; thick dashed muted-grey 63.2 % reference across the plot; large ochre eta marker at the crossing (~7,772 h) and large red B10 marker at 10 % (~2,640 h).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; grid subtle.
-      Data: identical colors to the light render; the dashed 63.2 % line reads clearly; same legend collision in the first row.
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; grid subtle but visible.
+      Data: categorical colors identical to the light render; the dashed 63.2 % reference flips to light grey and reads clearly; blue censored dots still distinct from lavender failures.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,20 +55,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; all text readable in both themes
+        comment: Explicit sizes at the library prompt's values (66/44/44); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The first legend entry's text 'R²=0.979)' runs into the Failures
-          swatch in the three-column legend (defect line)
+        passed: true
+        comment: Two-column legend clear; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Fitted and 63.2 % reference lines render as hairlines (defect line)
+        passed: true
+        comment: Fit line and dashed reference thick and visible in both themes; 23
+          sparse points prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -95,13 +90,13 @@ review:
         comment: Descriptive axis titles with units and scale note
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Failures use position 3 and censored position 2 — canonical order
-          swapped without a semantic reason (defect line)
+        passed: true
+        comment: 'Canonical Imprint order from #009E73; neutral reference; correct
+          backgrounds in both themes'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,16 +107,18 @@ review:
         comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Oversized eta and B10 markers as focal points beyond the Notes
+        comment: 63.2 % added as its own y tick so the reference line is labelled
+          on the axis; balanced two-column legend
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: false
+        comment: Oversized eta and B10 markers as chosen focal points; B10 beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -137,19 +134,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All Notes and C1–C5 shown
+        comment: Log x, linearized y, median ranks, beta/eta annotated, censored distinct,
+          63.2 % line visible in both themes; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ticks 1,000–15,000 bracket all data; marks at their values
+        comment: Ticks 1,000-15,000 bracket all data; failures at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format; legend labels informative
+        comment: Title in the required format with prefix; legend entries informative
     data_quality:
       score: 15
       max: 15
@@ -159,20 +157,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Complete feature coverage
+        comment: Failures and suspensions mixed, scatter around the line
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral turbine blade scenario
+        comment: Plausible, neutral turbine blade fatigue scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: beta=2.08, eta=7,772 h from linregress on median ranks; eta at the
-          63.2 % crossing
+        comment: 'Checked: beta=2.08, eta=7,772 h from linregress on median ranks;
+          eta marker at the 63.2 % crossing; B10 2,640 h on the line at 10 %'
     code_quality:
       score: 10
       max: 10
@@ -182,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat script; one short weibull_y helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: linregress for the fit
+        comment: linregress for the fit; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -208,42 +206,35 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: pygal.XY with Style object — standard
+        passed: true
+        comment: pygal.XY with Style, value/label dict ticks for the transformed axes
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Per-point dict labels, value formatters inverting the linearized
-          axes, value-label dict ticks
+        passed: true
+        comment: Per-point dict labels, x_value_formatter/value_formatter inverting
+          the linearization, dynamic_print_values hover labels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 15512
-    code: regression
-    note: '#15512 was kept because the review found it worse than the live version
-      here: x axis lost its 1,000 and 15,000 ticks; the labelled span is now 2,000–10,000
-      h, leaving the earliest failure (~1,700 h) and the four latest failures (>10,000
-      h) outside it (x-axis tick labels, both r. Keep these as the live version has
-      them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T18:18:09Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep:
   - regression
-  - cumulative-sum
-  styling: []
+  styling:
+  - publication-ready
