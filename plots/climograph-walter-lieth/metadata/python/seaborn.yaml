@@ -2,65 +2,52 @@ library: seaborn
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:04:17Z'
-updated: '2026-06-15T01:26:20Z'
+updated: '2026-12-04T13:36:50Z'
 generated_by: claude-sonnet
-workflow_run: 27517640383
+workflow_run: 47343876120
 issue: 8656
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 83
 review:
   strengths:
-  - 'A complete Walter-Lieth construction: 2:1 scaling below 100 mm, 10:1 compression
-    above it, humid, arid and perhumid fills switching at the curve crossings (fill_between
-    with interpolate=True), frost blocks, and the station header'
-  - Each axis spine, tick and label is colored to its series, so every curve is tied
-    to its axis without an extra key
-  - Theme-adaptive fill alphas keep the arid and humid fills visible on the dark page
+  - 'Complete Walter-Lieth construction: 2:1 scaling below 100 mm, 10:1 compression
+    above, humid, arid and perhumid fills switching at the crossings via fill_between(interpolate=True),
+    frost blocks and station header'
+  - Both axes now share identical limits, so 10 °C aligns with 20 mm and the 100 mm
+    tick sits exactly on the dashed threshold line
+  - Each axis spine, tick and label is colored to its series, tying every curve to
+    its axis
+  - Theme-adaptive fill alphas keep the arid and humid fills visible on the dark page,
+    and the legend swatches use the same alphas
   - Header annual mean and total are computed from the data (11.0 °C, 625 mm)
   weaknesses:
-  - 'SC-03 (both): the right precipitation axis does not line up with the left temperature
-    axis. set_yticks places the 200 mm tick at position 60, above Y_MAX of 58, so
-    matplotlib widens ax2''s limits to about -10..60 while ax keeps -10..58. As a
-    result 100 mm sits about 23 px below the dashed 100 mm threshold line, 20 mm sits
-    about 7 px off 10 °C, and the October peak (120 mm) reads about 139 mm on the
-    right axis (+19 mm) → keep both axes on identical limits, for example by setting
-    ax2.set_ylim after set_yticks, dropping the 200 mm tick, or raising Y_MAX past
-    60. Likely cause: ax2.set_yticks(tick_pos) with tick_pos up to 60 > Y_MAX, called
-    after ax2.set_ylim.'
-  - 'VQ-03 (light): the legend''s ''Humid period'' and ''Arid period'' swatches are
-    drawn at alpha 0.40 while the fills use 0.26 and 0.22, so the swatches look clearly
-    darker than the areas they explain → use the fills'' alphas (HUMID_ALPHA, ARID_ALPHA).
-    Likely cause: hard-coded alpha=0.40 in the mpatches.Patch handles.'
-  - 'VQ-02 (both): the legend box sits over the precipitation line between March and
-    April (the line runs behind the ''Perhumid >100 mm'' and ''Arid period'' rows
-    at about 55–75 mm) → place the legend in an empty area, such as below the header
-    between May and June above the curves, or lower its anchor so it clears the line.
-    Likely cause: bbox_to_anchor=(0.01, 0.83).'
-  - 'DQ-02 (both): the real Serra del Montsec carries invented normals that do not
-    fit a 1240 m Pre-Pyrenean site (July mean 27 °C, hotter than lowland Lleida, and
-    January mean −4 °C) → use a clearly fictional station name, or normals plausible
-    for that elevation. Likely cause: the STATION value ''Montsec Ridge''.'
-  - 'Suggestion: legend text at 8 pt (the style-guide reference) instead of 7.5 pt.'
+  - 'SC-04 (both): the solid blue frost blocks beneath the 0 °C line in Jan, Feb and
+    Dec have no legend entry or label, and share the precipitation blue, so a reader
+    cannot tell what they mark → add a ''Frost month (mean T < 0 °C)'' patch to the
+    legend handles. Likely cause: the legend handles list omits the frost blocks.'
+  - 'Suggestion: draw the frost marks as a short band just beneath the x-axis instead
+    of blocks spanning the whole sub-zero range, so the temperature line does not
+    run through them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: dark-ink title 'climograph-walter-lieth · python · seaborn · anyplot.ai'; an elevated header box reads 'Montsec Ridge · 1240 m · 1991–2020  T = 11.0 °C · P = 625 mm'; red left axis 'Temperature (°C)' with ticks 0/10/20/30; blue right axis 'Precipitation (mm)' with ticks 0/20/40/60/100/200; month letters J–D in muted ink. All readable.
-      Data: red #AE3030 temperature line, blue #4467A3 precipitation line, translucent blue humid fill, pink arid fill (the legend's humid and arid swatches are noticeably more saturated than the fills) June–August, a thin solid band above the dashed 100 mm line in October, blue frost blocks for Jan, Feb and Dec. The right axis's 100 mm tick sits about 23 px below the dashed threshold line (axis misalignment). The legend covers the precipitation line between March and April.
+      Chrome: dark-ink title 'climograph-walter-lieth · python · seaborn · anyplot.ai'; elevated header box 'Serra Alta Station (1991–2020) · 1240 m  T = 11.0 °C · P = 625 mm'; red left axis 'Temperature (°C)' with ticks 0/10/20/30; blue right axis 'Precipitation (mm)' with ticks 0/20/40/60/100/200; month letters J–D in muted ink. All readable.
+      Data: red #AE3030 temperature line, blue #4467A3 precipitation line (semantic exception), translucent blue humid fill, pink arid fill Jun–Aug switching at the crossings, thin solid perhumid band above the dashed 100 mm line in October; the 100 mm tick sits exactly on the dashed line and 20 mm aligns with 10 °C. Blue frost blocks below 0 °C for Jan, Feb, Dec (no legend key). Legend top-left clears the precipitation line; swatches match the fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, header and legend text in light ink; tick labels in light muted ink; axis labels in red and blue stay legible. No dark-on-dark text.
-      Data: identical red and blue hues; the fills use higher alphas (humid navy, arid deep red) and stay visible; frost blocks are visible.
+      Chrome: title, header and legend text in light ink; tick labels muted light; red and blue axis labels legible. No dark-on-dark text.
+      Data: identical red and blue hues as the light render; fills use higher alphas (humid navy, arid deep red) and remain clearly visible; frost blocks visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,43 +55,41 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, header 8.5 pt; all readable
-          in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, header 8.5
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The legend box covers the precipitation line between March and April
-          (see the defect line)
+        passed: true
+        comment: Legend clears the precipitation line; header, legend and curves do
+          not collide
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Lines, fills and frost blocks are visible, but in the light render
-          the humid and arid legend swatches (alpha 0.40) are clearly more saturated
-          than their fills (0.26 / 0.22)
+        passed: true
+        comment: Lines, fills and frost blocks visible; legend swatches use the fills'
+          alphas and match them
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red and blue are distinguishable under common CVD types; fills are
-          also separated by the line positions
+        comment: Red and blue stay distinguishable under common CVD types; the fills
+          are also separated by the line positions
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; the plot fills it with balanced margins and nothing
-          is cut off
+        comment: 3200x1800 canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) / Precipitation (mm) with units
+        comment: Temperature (°C) / Precipitation (mm), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -128,8 +113,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Color-coded twin spines remove the need for an axis-to-series key;
-          theme-adaptive fill alphas
+        comment: Color-coded twin spines tie each curve to its axis without an extra
+          key; theme-adaptive fill alphas keep the fills visible on the dark page
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,7 +123,7 @@ review:
         comment: The fills the spec asks for carry the story; no hierarchy chosen
           beyond the Notes
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -152,23 +137,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All Notes bullets and A-good-version properties are present (C1's
-          alignment is scored in SC-03)
+        comment: 'All Notes bullets and A-good-version properties present: 2:1 scaling,
+          10:1 compression and solid band above 100 mm, humid/arid fills, header,
+          frost blocks'
       - id: SC-03
         name: Data Mapping
-        score: 1
-        max: 3
-        passed: false
-        comment: The right axis is misaligned with the left (see the defect line)
-      - id: SC-04
-        name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format is correct; the legend keys both lines and all three
-          fills
+        comment: 'Both axes share one limit range: 0 °C ↔ 0 mm, 10 °C ↔ 20 mm, 100
+          mm on the dashed threshold line; every month at its value'
+      - id: SC-04
+        name: Title & Legend
+        score: 2
+        max: 3
+        passed: false
+        comment: Title format correct; the legend keys both lines and the three fills,
+          but the frost blocks have no key (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,18 +167,19 @@ review:
           100 mm are all present
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: A real place name with invented normals that do not fit the site
-          (see the defect line)
+        passed: true
+        comment: Clearly fictional 'Serra Alta Station' highland climate with plausible
+          normals
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the header: mean of the 12 temperatures = 11.0 °C and the
-          precipitation sum = 625 mm, both match'
+        comment: 'Checked the header: mean of the 12 temperatures = 132/12 = 11.0
+          °C and the precipitation sum = 625 mm, both match and are computed from
+          the data'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with no functions
+        comment: Flat script; one short to_scale helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -244,27 +232,19 @@ review:
         comment: Nothing beyond the mandated seaborn use
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 15735
-    code: regression
-    note: '#15735 was kept because the review found it worse than the live version
-      here: The 30 °C tick on the left temperature axis is gone; the axis is labelled
-      only up to 20 °C while July and August reach 26–27 °C (left axis, both renders).
-      Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T13:33:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - manual-ticks
-  - annotations
+  - layer-composition
   - custom-legend
-  - patches
+  - annotations
   patterns:
-  - explicit-figure
-  - iteration-over-groups
+  - dataframe-input
   dataprep:
   - normalization
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
