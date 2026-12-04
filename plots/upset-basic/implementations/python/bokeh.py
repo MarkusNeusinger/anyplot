@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -34,31 +34,33 @@ MAX_INTERSECTIONS = 12  # the largest intersections shown, in descending order
 
 # Columns: set these to your table's column names
 ELEMENT = "element"  # role: element
-SETS = "sets"  # role: sets
+SETS = ["Heat Shock", "Drought", "Salt", "Hypoxia", "Cold", "Pathogen"]  # role: set_
 
 # Data: genes from 6 genomic differential expression experiments, one row per gene
-# listing the experiments it is differentially expressed in. Replace this block
-# with your own table, for example df = pd.read_csv("genes.csv") with the sets of each row joined by commas.
+# with one boolean column per experiment it is differentially expressed in. Replace this block
+# with your own table, for example df = pd.read_csv("genes.csv").
 np.random.seed(42)
 n_genes = 800
-experiments = ["Exp A", "Exp B", "Exp C", "Exp D", "Exp E", "Exp F"]
+experiments = SETS
 membership_probs = [0.38, 0.33, 0.27, 0.30, 0.24, 0.21]
 membership = np.zeros((n_genes, len(experiments)), dtype=bool)
+# a shared stress-response module: its genes respond in Heat Shock, Drought and Salt together
+module = np.random.rand(n_genes) < 0.12
 for j, prob in enumerate(membership_probs):
     membership[:, j] = np.random.rand(n_genes) < prob
+    if j < 3:
+        membership[:, j] |= module & (np.random.rand(n_genes) < 0.8)
 for i in range(n_genes):
     if not membership[i].any():
         membership[i, np.random.randint(len(experiments))] = True
-df = pd.DataFrame(
-    {
-        ELEMENT: [f"gene_{i + 1:04d}" for i in range(n_genes)],
-        SETS: [", ".join(experiments[j] for j in np.where(row)[0]) for row in membership],
-    }
-)
+df = pd.DataFrame(membership, columns=SETS)
+df.insert(0, ELEMENT, [f"gene_{i + 1:04d}" for i in range(n_genes)])
 
 # Plot: reads only df and the constants above
-memberships = df[SETS].dropna().map(lambda cell: frozenset(part.strip() for part in cell.split(",")))
-set_names = sorted(set().union(*memberships))
+flags = df[SETS].fillna(False).astype(bool)
+memberships = [frozenset(name for name in SETS if row[name]) for _, row in flags.iterrows()]
+memberships = [sig for sig in memberships if sig]
+set_names = sorted(SETS)
 n_sets = len(set_names)
 set_sizes = [sum(name in sig for sig in memberships) for name in set_names]
 
@@ -200,9 +202,9 @@ p_bar.title.text_color = INK
 p_bar.title.align = "center"
 
 p_bar.yaxis.axis_label = "Intersection Size"
-p_bar.yaxis.axis_label_text_font_size = "34pt"
+p_bar.yaxis.axis_label_text_font_size = "42pt"
 p_bar.yaxis.axis_label_text_color = INK
-p_bar.yaxis.major_label_text_font_size = "28pt"
+p_bar.yaxis.major_label_text_font_size = "34pt"
 p_bar.yaxis.major_label_text_color = INK_SOFT
 p_bar.yaxis.axis_line_color = INK_SOFT
 p_bar.yaxis.major_tick_line_color = INK_SOFT
@@ -247,9 +249,9 @@ p_sets.hbar(
 )
 
 p_sets.xaxis.axis_label = "Set Size"
-p_sets.xaxis.axis_label_text_font_size = "34pt"
+p_sets.xaxis.axis_label_text_font_size = "42pt"
 p_sets.xaxis.axis_label_text_color = INK
-p_sets.xaxis.major_label_text_font_size = "28pt"
+p_sets.xaxis.major_label_text_font_size = "34pt"
 p_sets.xaxis.major_label_text_color = INK_SOFT
 p_sets.xaxis.axis_line_color = INK_SOFT
 p_sets.xaxis.major_tick_line_color = INK_SOFT
