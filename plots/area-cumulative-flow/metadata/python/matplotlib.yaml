@@ -12,48 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-cumu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - ax.stackplot draws the five bands from per-stage WIP thicknesses (each boundary
-    minus the next stage's), so every boundary sits exactly at its cumulative count
-    and the Done band rises from a zero baseline
-  - 'Stack order matches the spec in both the stack and the legend: Backlog on top,
-    Done on the bottom in brand green #009E73, with the legend reversed so it reads
-    in the same order as the bands'
+  - ax.stackplot draws the five bands from per-stage WIP thicknesses, so every boundary
+    sits exactly at its cumulative count and Done rises from a zero baseline
+  - 'Stack order matches the spec in the stack and the legend: Backlog on top, Done
+    at the bottom in brand green #009E73, legend reversed to read in band order'
   - Thin INK-colored 0.5 px edge strokes on every band keep adjacent boundaries readable,
-    including the close lavender Testing / blue Development pair, and flip with the
+    including the close lavender/blue Testing–Development pair, and flip with the
     theme
-  - 'Complete theme-token threading: title, axis titles, ticks, legend frame and text
-    all readable on #FAF8F1 and #1A1A17, with identical Imprint band colors in both
-    renders'
-  - Idiomatic date handling with mdates.WeekdayLocator(byweekday=MO, interval=2) and
-    DateFormatter('%b %d'), giving bi-weekly ticks as the Notes ask
-  - Realistic 90-day Kanban scenario whose generated data shows an S-curve Done line,
-    a Testing band that builds then drains, a steady Development buffer and a growing
-    Backlog
+  - 'Complete theme-token threading: title, axis titles, ticks, legend and callout
+    readable on #FAF8F1 and #1A1A17 with identical Imprint band colors'
+  - Realistic 90-day Kanban scenario showing a Testing bottleneck that builds and
+    drains, a steady Development buffer, a growing Backlog and an S-curve Done line
   weaknesses:
-  - 'Suggestion: the peak callout box at the right edge sits on the Analysis and the
-    top of the Development band for the last ~10 days; placing its text in free space
-    (for example above the stack around Feb 05–Feb 19, y ≈ 150–190) would leave every
-    band visible.'
-  - 'Suggestion: the band edge strokes could use PAGE_BG instead of INK for a softer
-    separation that still reads in both themes.'
+  - 'VQ-05 (both): the axes stop at about 87 % of the canvas width while the left
+    margin is about 7 %; the right margin is an empty band except for the callout
+    box, which overhangs the axes end by about 330 px → axes reaching to about 95
+    % of the width with balanced margins (about +8 % axes width). Likely cause: the
+    annotate xytext places the box past the last date and tight_layout reserves the
+    margin for it.'
+  - 'Suggestion: the peak callout box sits on the Analysis band and the top of the
+    Development band for the last ~2 weeks; placing it in the free space above the
+    stack (around Feb 05–Feb 19, y ≈ 150–190) would leave every band visible and keep
+    it inside the axes.'
+  - 'Suggestion: the shaded build-up window carries no label; naming it inside the
+    callout text (for example ''Testing WIP builds from Jan 17 and peaks at 30 items'')
+    would explain the tint.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "Sprint Kanban Board · area-cumulative-flow · python · matplotlib · anyplot.ai" in dark ink at the top, ~80 % of the width, fully visible. Axis titles "Date" and "Cumulative Items" in dark ink, y ticks 0–200 in steps of 25, rotated bi-weekly date ticks Jan 08 … Mar 18 in soft dark ink. Subtle horizontal grid. Cream legend box top left listing Backlog, Analysis, Development, Testing, Done. A faint grey shaded window spans ~Jan 17 to Mar 03; an italic "Testing WIP peaks at 30 items" callout in a cream rounded box at the right edge, with an arrow pointing to the top of the Testing band near Mar 03 (y ≈ 100). The callout box sits on the right end of the Analysis band.
-      Data: five stacked bands, bottom to top: Done #009E73 green, Testing #C475FD lavender, Development #4467A3 blue, Analysis #BD8233 ochre, Backlog #AE3030 red, alpha 0.88 with thin dark edge strokes. Done rises from 0 to ~113, the total top from ~9 to ~191; boundaries never descend or cross.
+      Chrome: title "Sprint Kanban Board · area-cumulative-flow · python · matplotlib · anyplot.ai" in dark ink, ~67 % of the width, fully visible. Axis titles "Date" and "Cumulative Items" in dark ink; y ticks 0-200 every 25; rotated bi-weekly date ticks Jan 08 … Mar 18 in soft ink; subtle horizontal grid. Cream legend box top left: Backlog, Analysis, Development, Testing, Done. A faint grey shaded window spans ~Jan 16 to Mar 03; an italic "Testing WIP peaks at 30 items" callout in a cream rounded box at the right, overhanging the axes end, with an arrow to the top of the Testing band near Mar 03 (y ≈ 100). The box rests on the right end of the Analysis band. Right margin noticeably wider than the left.
+      Data: five stacked bands, bottom to top Done #009E73, Testing #C475FD, Development #4467A3, Analysis #BD8233, Backlog #AE3030, alpha 0.88, thin dark edge strokes. Done rises from 0 to ~113, the stack top from ~9 to ~191; no boundary descends or crosses.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and legend text in light ink, all clearly readable; no dark-on-dark text anywhere. Legend and callout boxes use the dark elevated fill with light borders. Grid subtle but visible; the shaded window is a light grey tint of similar weight.
-      Data: band colors identical to the light render (#009E73, #C475FD, #4467A3, #BD8233, #AE3030); only the chrome and the edge strokes (now light ink) flip. Brand green Done band reads clearly.
+      Chrome: title, axis titles, ticks, legend and callout text in light ink, all readable; no dark-on-dark text. Legend and callout boxes use the dark elevated fill with light borders; grid subtle but visible; the shaded window is a light tint of similar weight.
+      Data: band colors identical to the light render; only chrome and the edge strokes (now light ink) flip. Brand green Done band reads clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -61,22 +62,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 11 pt scaled for length, labels 10, ticks 8);
-          all text readable in both themes
+        comment: 'Explicit sizes (title 10 pt scaled for its length, axis titles 10,
+          ticks and legend 8, callout 9); all text readable on #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; the callout box resting on the
-          right end of the bands is an unrequested annotation, its placement a suggestion
-          (8a)
+        comment: No text collides with text; the unrequested callout resting on the
+          right end of the bands is a placement suggestion (8a), not a defect
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five bands clearly visible with alpha 0.88 and edge strokes; legend
+        comment: Five bands at alpha 0.88 with thin theme-adaptive edge strokes; legend
           swatches match the bands in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -84,27 +84,29 @@ review:
         max: 2
         passed: true
         comment: Edge strokes separate adjacent bands; red Backlog and green Done
-          are never adjacent and differ in lightness
+          never adjacent and differ in lightness
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (3200x1800); the stack fills the axes, nothing
-          cut off
+        passed: false
+        comment: Right margin is wide and empty except for the callout box that overhangs
+          the axes (defect line); nothing cut off, canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date'' and ''Cumulative Items'' read as text for a reader'
+        comment: '''Date'' and ''Cumulative Items'' (items is the unit) read as text
+          for a reader'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Done = #009E73, remaining stages in canonical Imprint order (the
-          spec allows a distinct palette for stages); correct theme backgrounds'
+        comment: 'Done = #009E73, then Imprint positions 2-5 in canonical order (the
+          spec allows a distinct palette for stages); correct backgrounds and chrome
+          in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -113,23 +115,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: elevated legend frame matching the callout box,
-          an italic secondary text level for the callout, alpha 0.88 bands'
+        passed: false
+        comment: 'Beyond baseline: an italic secondary text level for the callout
+          in an elevated rounded box that matches the legend frame, alpha 0.88 bands'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Thin theme-adaptive edge strokes on every band boundary sharpen the
-          WIP read; the callout placement over the bands keeps it from more
+        passed: false
+        comment: Thin INK edge strokes on every band boundary sharpen the WIP read,
+          tick marks removed (length=0), x-limits fitted to the data; the callout
+          placement over the bands keeps it from more
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Self-chosen focal point: shaded Testing build-up window plus a quantified
-          peak callout guide the reader to the bottleneck'
+        passed: false
+        comment: 'Self-chosen focal point: shaded build-up window plus a quantified
+          ''Testing WIP peaks at 30 items'' callout lead the eye to the bottleneck'
     spec_compliance:
       score: 15
       max: 15
@@ -145,22 +148,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Workflow order (Backlog top, Done bottom), legend, bi-weekly date
-          ticks, distinct stage colors; C1–C4 all shown
+        comment: Backlog on top, Done at the bottom, legend in stack order, bi-weekly
+          date ticks, distinct stage colors; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = date over all 90 days, y = cumulative items from 0; boundaries
-          at cumulative counts
+        comment: x = date over all 90 days, y = cumulative items from 0 to 200 with
+          round ticks every 25; boundaries at cumulative counts
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with descriptive prefix; legend names
-          every stage in stack order
+        comment: Mandated title with descriptive prefix; legend names every stage
+          in stack order
     data_quality:
       score: 15
       max: 15
@@ -170,8 +173,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Widening Testing bottleneck that drains, steady Development, growing
-          Backlog, S-curve Done
+        comment: Testing band widens into a bottleneck then drains, steady Development,
+          growing Backlog, flat stretches (Jan 17-30), S-curve Done
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,8 +186,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 90 days, 5 stages, 0–191 items; peak Testing WIP 30 is sensible;
-          Notes carry no Check values
+        comment: 'Checked: 90 days, 5 stages, total 9 -> 191 items, Done 0 -> ~113,
+          boundaries non-decreasing (np.maximum.accumulate), Testing peak 30 matches
+          the callout; Notes carry no Check values'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +198,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save script, no functions
+        comment: Flat Imports -> Data -> Plot -> Save script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,23 +231,23 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Axes API throughout: ax.stackplot with labels/colors/edgecolor,
-          mdates locator/formatter, tick_params(length=0)'
+        passed: false
+        comment: ax.stackplot fed a list of per-stage WIP series with labels/colors/edgecolor
+          in one call, mdates locator/formatter for dates; Axes API throughout
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: matplotlib-specific annotate with FancyBbox (round boxstyle) and
-          arrowprops, plus mdates WeekdayLocator(byweekday=MO, interval=2)
+        comment: matplotlib annotate with a round FancyBbox and arrowprops, axvspan
+          window, mdates.WeekdayLocator(byweekday=MO, interval=2)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
   last_kept:
-    pr: 17040
+    pr: 17840
     code: no_visible_improvement
-    note: '#17040 was kept because the review saw no visible improvement over the
+    note: '#17840 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
