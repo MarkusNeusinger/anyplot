@@ -2,60 +2,56 @@ library: plotly
 language: python
 specification_id: wireframe-3d-basic
 created: '2025-12-24T09:50:45Z'
-updated: '2026-08-04T18:33:42Z'
+updated: '2026-12-04T21:34:23Z'
 generated_by: claude-sonnet
-workflow_run: 30937573431
+workflow_run: 47428716082
 issue: 1015
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/plotly/plot-dark.html
-quality_score: 77
+quality_score: 81
 review:
   strengths:
-  - True see-through wireframe built from go.Scatter3d line traces in both grid directions,
-    every vertex at its z value
-  - Height-based coloring with per-vertex line.color arrays and a single shared colorbar
-    on the last trace, idiomatic plotly
-  - Theme-adaptive chrome threaded through title, axis titles, ticks and the elevated
-    colorbar panel; text readable in both renders
+  - True see-through wireframe drawn by plotly from go.Scatter3d line traces in both
+    grid directions, every vertex at its z value, open cells throughout
+  - 'Height coloring uses the Imprint diverging marks ramp with the grey #6B6A63/#686762
+    midpoint and a symmetric cmin/cmax, so lines near z = 0 stay visible on both pages
+    and one shared colorbar (showscale on the last trace) explains it'
+  - Per-vertex line.color arrays give a continuous height gradient along each 3D line,
+    a plotly-specific idiom
   - Hovertemplate exposes X/Y/Z per vertex in the HTML output
-  - Correct 3200x1800 PNG plus HTML outputs, deterministic linear code
+  - Theme tokens threaded through title, axis titles, ticks, grid and the elevated
+    colorbar panel; all text readable in both renders
+  - Tidy df with column constants feeds the plot via pivot_table, so the axis titles
+    come from the constants and the file adapts to a user's table
   weaknesses:
-  - 'VQ-03, VQ-07 (both): the line marks use imprint_div with the page-colored fields
-    midpoint, so lines near z = 0 fade into the background (near-white on light, near-black
-    on dark) and the mesh breaks up at mid-height → the marks midpoint #6B6A63 (light)
-    / #686762 (dark). Likely cause: imprint_div = [[0,''#AE3030''],[0.5,PAGE_BG],[1,''#4467A3'']].'
-  - 'VQ-05 (both): the projected cube spans only about x 25–58 % of the width, leaving
-    an empty band of about 730 px between the mesh and the colorbar and about 300
-    px between the formula subtitle and the top of the mesh → let the cube fill the
-    scene, e.g. a nearer camera eye (about 1.3, 1.3, 0.85) and the colorbar moved
-    next to the mesh. Likely cause: camera eye x=1.6, y=1.6, z=1.0 with aspectmode
-    cube, colorbar x=0.8.'
-  - 'VQ-06 (both): the x and y axes are titled ''Radius (x)'' and ''Radius (y)'',
-    but they are Cartesian coordinates; the radius is √(x²+y²) → ''x'' and ''y'' (e.g.
-    ''X position'', ''Y position''). Likely cause: the axis title strings.'
-  - 'VQ-07 (light): the back-pane grid at 10 % opacity is nearly invisible on #FAF8F1
-    → the plotly prompt''s GRID token at 15 % (+5 %). Likely cause: GRID = ''rgba(26,26,23,0.10)''.'
+  - 'VQ-05 (both): the projected cube spans only about x 28–58 % of the canvas width,
+    leaving an empty band of about 500 px (display scale) between the mesh and the
+    colorbar at x = 0.9 and about 140 px between the formula subtitle and the top
+    of the mesh → let the cube fill the scene and sit the colorbar beside it, e.g.
+    a nearer camera eye (about 1.25, 1.25, 0.8) and colorbar x about 0.8. Likely cause:
+    camera eye (1.55, 1.55, 0.95) with aspectmode cube and scene domain x [0.05, 0.85]
+    while the colorbar sits at x = 0.9.'
   - 'Suggestion: tighten the gap between the title and the formula subtitle so the
     header reads as one block.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title centered top in dark ink, formula subtitle 'z = sin(√(x² + y²))' in soft ink well below it; axis titles 'Radius (x)', 'Radius (y)', 'Height (z)' and ticks readable; colorbar 'Height' (-1 to 1) in an elevated panel. Back-pane grid nearly invisible.
-      Data: 24x24 wireframe ripple in lines along x and y, colored red → near-white → blue; lines near z = 0 turn near-white and fade into the page, so the mesh breaks up at mid-height. Mesh occupies well under half the width with a wide gap to the colorbar.
-      Legibility verdict: PASS (text), data lines near zero fade
+      Chrome: title 'wireframe-3d-basic · python · plotly · anyplot.ai' centered top in dark ink; formula subtitle 'z = sin(√(x² + y²))' in soft ink below; axis titles 'X position', 'Y position', 'Height (z)' and tick labels readable; colorbar 'Height' (-1 to 1) in an elevated panel at the right; back-pane grid subtle but visible.
+      Data: 24x24 wireframe ripple drawn as lines along x and y, colored red (troughs) → grey (z ≈ 0) → blue (peak); central peak, ring trough and rising corners all visible with open cells; mid-height lines grey and clearly visible. The mesh occupies roughly x 28–58 % of the width with a wide empty band to the colorbar.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and colorbar labels in light ink, readable; grid subtle and visible; no dark-on-dark text.
-      Data: same mesh; the ramp midpoint is the page color, so lines near z = 0 turn near-black and vanish against the background.
-      Legibility verdict: PASS (text), data lines near zero vanish
+      Chrome: title, subtitle, axis titles, ticks and colorbar labels in light ink, readable; grid subtle and visible; colorbar panel #242420; no dark-on-dark text.
+      Data: same mesh, same red/blue poles; the ramp's grey midpoint uses the dark marks stop #686762, so lines near z = 0 remain visible against the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -63,68 +59,67 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, axis titles 14 px, ticks 11 px, subtitle 12 px, colorbar
-          14/11 px, all at or above the plotly references; readable in both themes
+        comment: Title 16, axis titles 14, ticks 11, subtitle 12, colorbar 14/11,
+          all at or above the plotly references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or mesh lines in either render; axis titles
-          sit clear of the mesh
+        comment: No text collides with text or mesh lines; axis titles clear of the
+          mesh
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Lines near z = 0 fade into the page: near-white on light, near-black
-          on dark (defect line)'
+        passed: true
+        comment: Lines at width 3.5 visible across the whole height range in both
+          themes, grey marks midpoint keeps z≈0 lines visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging pair is CVD-safe and contrasts with both pages
+        comment: Red/blue diverging pair with grey midpoint is CVD-safe and contrasts
+          with both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 2
         max: 4
         passed: false
-        comment: Mesh fills well under half the canvas width; wide empty bands to
-          the colorbar and above the mesh (defect line)
+        comment: Mesh fills only about 30 % of the width; wide empty band to the colorbar
+          and above the mesh (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: x/y titled 'Radius (x)'/'Radius (y)' although they are Cartesian
-          coordinates (defect line)
+        passed: true
+        comment: '''X position'', ''Y position'', ''Height (z)'' describe the Cartesian
+          coordinates; values are unitless'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: imprint_div built with the fields midpoint (page color) on line marks,
-          and the light back-pane grid at 10 % opacity is nearly invisible (defect
-          lines)
+        passed: true
+        comment: 'imprint_div with the theme''s marks midpoint (#6B6A63/#686762) on
+          line marks; backgrounds #FAF8F1/#1A1A17; GRID at 15 %'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Formula subtitle under the title adds a typographic hierarchy beyond
-          the baseline; otherwise baseline styling
+        comment: Style-guide baseline; the formula subtitle adds a small typographic
+          layer but nothing beyond the default
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: true
-        comment: Spine/grid baseline only; the whitespace balance is not refined (see
-          VQ-05)
+        comment: Spine/grid baseline only; whitespace balance not refined (see VQ-05)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,29 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'True see-through wireframe: Scatter3d line traces in both grid directions,
-          no surface fill, no extra layers'
+        comment: See-through wireframe from Scatter3d lines in both directions; no
+          surface fill or extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Lines in both x and y, height-based coloring with a color bar, oblique
-          ~30°/45° perspective, all three axes labeled and ticked (C1–C4 met)
+        comment: Lines in x and y, height coloring with colorbar, oblique ~25°/45°
+          view, all three axes labeled and ticked, open mesh density (C1–C4, C6 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every vertex at its z value; full [-5,5] grid and [-1,1] height range
-          shown
+          shown; symmetric cmin/cmax from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; color bar titled Height explains
-          the line color
+        comment: Title in the mandated format; colorbar titled 'Height' keys the line
+          color
     data_quality:
       score: 15
       max: 15
@@ -173,8 +168,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24x24 grid inside the 20–50 range; ripple shows central peak, ring
-          trough and rising corners
+        comment: 24x24 grid shows central peak, ring trough and rising corners
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: z = sin(hypot(x, y)) computed in code, heights fall in [-1, 1] as
-          read off the z axis and color bar; no Check values in the spec
+        comment: z = sin(hypot(x, y)) computed in code; heights read off the z axis
+          and colorbar fall in [-1, 1]; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,32 +191,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Data → Plot → Save, no functions or classes
+        comment: Imports → constants → Data → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic (linspace/meshgrid), no randomness
+        comment: Deterministic linspace/meshgrid
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: numpy, plotly.graph_objects, os all used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no dead code
+        comment: Appropriate complexity; shared axis_style dict avoids repetition
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 and plot-{THEME}.html with current
-          API
+        comment: plot-{THEME}.png at 3200x1800 and plot-{THEME}.html, current API
     library_mastery:
       score: 5
       max: 10
@@ -232,35 +225,30 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: The library draws the data from go.Scatter3d traces; standard plotly
-          wireframe idiom, default credit
+        comment: plotly draws the data from go.Scatter3d traces; standard wireframe
+          idiom, default credit
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Per-vertex line.color arrays on Scatter3d lines with one shared colorbar
-          (showscale on the last trace) plus hovertemplates for point inspection in
-          HTML
+        comment: Per-vertex line.color arrays on 3D lines with one shared colorbar
+          plus hovertemplates for HTML inspection
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 16785
-    code: criterion_below
-    note: '#16785 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Unused IMPRINT_PALETTE constant (defect line).
-      Do not score lower than the live version on them.'
+  rendered_at: '2026-12-04T21:31:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - long-to-wide
   styling:
   - custom-colormap
