@@ -15,7 +15,7 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labe
 quality_score: 86
 review:
   strengths:
-  - Large symmetric three-circle layout that spans the square canvas, with pairwise
+  - Large symmetric three-circle layout spanning the square canvas, with pairwise
     and triple overlaps wide enough for two labels each
   - Every item label sits inside its zone and clear of the circle outlines in both
     themes
@@ -32,7 +32,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
       Chrome: serif title 'Pop Culture Vibes · venn-labeled-items · python · altair · anyplot.ai' in near-black, italic serif subtitle 'An opinionated three-circle taxonomy' in INK_SOFT; category names 'Overhyped' (green, lower left), 'Actually Useful' (lavender, lower right), 'Secretly Loved' (blue, top) in bold italic serif outside their circles, aligned outward. All readable.
-      Data: three equal circles (#009E73 lower left, #C475FD lower right, #4467A3 top) with 30 % fills and solid outlines; 14 near-black item labels, two per zone (NFTs/Metaverse, Spreadsheets/USB Hubs, Bubble Wrap/Karaoke, ChatGPT/Smartphones, Vinyl Records/Avocado Toast, Google Maps/Crocs, Sourdough/Coffee), all inside their zones and clear of the outlines.
+      Data: three equal circles (#009E73 lower left first, #C475FD lower right, #4467A3 top) with 30 % fills and solid outlines; 14 near-black item labels, two per zone (NFTs/Metaverse, Spreadsheets/USB Hubs, Bubble Wrap/Karaoke, ChatGPT/Smartphones, Vinyl Records/Avocado Toast, Google Maps/Crocs, Sourdough/Coffee), all inside their zones and clear of the outlines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -50,46 +50,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt serif, subtitle 12 pt italic serif, category names 15
-          pt bold italic serif, item labels 12 pt; every text readable in both themes,
-          light text on the dark page and dark text on the light page
+        comment: 'Title 16 pt serif, subtitle 12 pt italic serif, category names 15
+          pt bold italic serif, item labels 12 pt; every text readable in both themes
+          (dark text on #FAF8F1, light text on #1A1A17)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Every item label sits clear of its neighbours and of the circle outlines;
+        comment: All 14 item labels clear of their neighbours and of the circle outlines;
           category names clear of the circles; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles with 30 % fills and 2.5 px outlines are clearly visible in
-          both themes; every zone, including the dark-theme top circle, reads against
+        comment: Circles with 30 % fills and 2.5 px outlines read clearly in both
+          themes; every zone, the dark-theme top circle included, stands out from
           the page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are well separated in hue and lightness,
-          also under CVD; no red-green signal
+        comment: Green, lavender and blue well separated in hue and lightness, also
+          under CVD; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square drawing on the 2400x2400 canvas; the category names reach
+        comment: 'Square drawing fills the 2400x2400 canvas: the category names reach
           almost both side edges, so an enlarged drawing would not fit; nothing cut
-          off
+          off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: N/A for axes (none, as the spec asks); descriptive title prefix 'Pop
-          Culture Vibes' and a subtitle
+          Culture Vibes' and an italic subtitle
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -106,18 +106,17 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Bold-italic serif category names coloured like their own circle,
-          a serif title over an italic serif subtitle in INK_SOFT: an editorial type
-          hierarchy decided for this chart beyond the baseline'
+        comment: 'Editorial serif type hierarchy decided for this chart: bold-italic
+          category names coloured like their own circle, serif title over an italic
+          serif subtitle in INK_SOFT'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: A fill layer plus a separate outline layer keeps every zone edge
-          crisp through the overlaps; diagram and category names centred as a block
-          under the title; outward alignment of the names is what the Notes ask, so
-          it raises nothing
+        comment: Separate fill and outline layers keep every zone edge crisp through
+          the overlaps; diagram and category names centred as one block under the
+          title
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,10 +139,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Equal circles in the symmetric layout with overlaps that hold their
-          items (C1), semi-transparent fills (C2), every label inside its zone as
-          text only (C3), category names outside on the outer side (C4); outside zone
-          unused, so C5 does not apply; serif editorial title
+        comment: C1 equal circles in the symmetric layout with overlaps that hold
+          their items on a gridless, axis-less background; C2 semi-transparent fills;
+          C3 every label inside its zone as text only; C4 category names outside on
+          the outer side; C5 does not apply (no outside items); serif editorial title
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,8 +156,8 @@ review:
         max: 3
         passed: true
         comment: Title 'Pop Culture Vibes · venn-labeled-items · python · altair ·
-          anyplot.ai' in the required format; the coloured category names are direct
-          labels for the circles; no legend needed
+          anyplot.ai' in the required format; coloured category names label the circles
+          directly; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -168,22 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven interior zones populated with two items each; the optional
-          outside zone unused, which deducts nothing
+        comment: All seven interior zones populated, two items each; the optional
+          outside zone is unused, which deducts nothing
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Witty pop-culture taxonomy of products, apps, foods and trends only
-          (Crocs replaces the former real person), as the spec asks
+        comment: Witty pop-culture taxonomy of products, apps, foods and trends only;
+          no person or party
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 14 items, inside the 10-25 range; checked every zone assignment in
-          the render against the data (no check values in the spec)
+          the render against the data (the spec has no Check values)
     code_quality:
       score: 10
       max: 10
@@ -242,8 +241,13 @@ review:
           radius
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
   rendered_at: '2026-12-02T09:32:11Z'
+  last_kept:
+    pr: 17822
+    code: no_visible_improvement
+    note: '#17822 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies:
   - pillow
