@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -32,9 +32,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GREY_TILE = "#D9D6CB" if THEME == "light" else "#34332E"
 AMBER = "#DDCC77"
-
-# Imprint palette (categorical, canonical order); the tiles use the sequential ramp below
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint sequential ramp for fields (colored cells that fill the plot), as (position, hex) stops
 SEQ_FIELDS = (
@@ -239,6 +236,31 @@ color_bar = ColorBar(
     padding=0,
 )
 p.add_layout(color_bar, "center")
+
+# Key for the grey tiles and the amber outlines, in the notch below the color bar
+key_x = (df["x"].min() + df["x"].max()) / 2
+key_y = -(df[PERIOD].min() + 1.5)
+key = ColumnDataSource(
+    {
+        "x": [key_x - 3.5, key_x - 0.2],
+        "y": [key_y, key_y],
+        "fill": [GREY_TILE, PAGE_BG],
+        "line": [GREY_TILE, AMBER],
+        "label": ["No measured value", "Highest / lowest value"],
+    }
+)
+p.rect(x="x", y="y", width=0.7, height=0.7, source=key, fill_color="fill", line_color="line", line_width=5)
+p.text(
+    x="x",
+    y="y",
+    text="label",
+    source=key,
+    text_align="left",
+    text_baseline="middle",
+    text_color=INK_SOFT,
+    text_font_size="26pt",
+    x_offset=0.55 * unit,
+)
 
 # Chrome (theme-adaptive)
 p.background_fill_color = PAGE_BG
