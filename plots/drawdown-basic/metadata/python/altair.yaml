@@ -2,64 +2,51 @@ library: altair
 language: python
 specification_id: drawdown-basic
 created: '2026-01-20T11:57:08Z'
-updated: '2026-05-23T11:11:53Z'
+updated: '2026-12-04T14:48:11Z'
 generated_by: claude-sonnet
-workflow_run: 26330642218
+workflow_run: 47356756291
 issue: 3752
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/python/altair/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'Semantic Imprint roles: matte red #AE3030 for loss, brand green #009E73 for new
-    highs, lavender #C475FD for the max-DD focal point — identical in both themes'
-  - Statistics subtitle (Max Drawdown 41.7 %, Duration 56d, Recovery 105d) computed
+  - 'Semantic Imprint roles: #AE3030 for the loss area and line, brand green #009E73
+    for new highs, violet #C475FD for the max-DD focal point, identical in both themes'
+  - Statistics subtitle (Max Drawdown 26.8 %, Duration 73d, Recovery 70d) computed
     from the series and consistent with the curve
-  - 'Full theme-token threading: no dark-on-dark text, elevated legend surface in
-    both themes'
-  - Tooltip on recovery markers adds value in the HTML view
+  - alt.layer composition with shared x/y encodings and AutoSizeParams fit filling
+    the 3200x1800 canvas
+  - 'Full theme-token threading: no dark-on-dark text, legend on an elevated surface
+    in both themes'
+  - Tooltip on the recovery markers adds value in the HTML view
   weaknesses:
-  - 'VQ-02 (both): the ''New High'' legend box sits on the zero line and covers the
-    Apr 2023 recovery triangle → place the legend clear of the data, e.g. orient=''top-right''
-    with the y domain ending at 0 so it sits outside, or orient=''bottom-right''.
-    Likely cause: legend orient=''top-right'' inside a plot whose top band holds the
-    recovery markers.'
-  - 'VQ-05 (both): the chart occupies only about 80 % of the canvas width with a wide
-    empty page-color frame around it (≈270 px left, ≈130 px top and bottom at full
-    size) → fill the canvas. Likely cause: view sized 620x320 and the PNG padded up
-    to 3200x1800; use width=800, height=450 with autosize type=''fit'', contains=''padding'',
-    padding=10.'
-  - 'SC-03 (both): the y-axis runs up to +5 % above the zero baseline, so zero is
-    not at the top of the axis (C1) → domain max 0 (−5). Likely cause: scale domain
-    upper bound hard-coded to 5.'
-  - 'DQ-02 (both): the asset is unnamed and swings through five drawdowns of 19–42
-    % in 16 months, which reads as an engineered pattern rather than a stock or portfolio
-    → name the asset (e.g. a single growth stock or a crypto series) in the subtitle
-    or axis title, or temper the drawdown depths to about 10–25 %. Likely cause: the
-    hard-coded return regimes in the Data block.'
-  - 'Suggestion: a thin leader from the ''Max DD'' label to its marker would tie them
-    more tightly.'
-  - 'Suggestion: an interval selection on x (alt.selection_interval with bind=''scales'')
-    would add zoom/pan in the HTML view.'
+  - 'VQ-02 (both): the left edge of the bold ''Max DD: 26.8%'' label touches the drawdown
+    line at the trough (about 2 px gap at 3200 px, the ''M'' abuts the line''s late-July
+    wiggles) → at least 8 px clear of the line (about +6 px). Likely cause: mark_text
+    dx=12 is too small for the 250-size point and the neighbouring trough values;
+    raise dx (for example dx=18) or anchor the label below-right of the point.'
+  - 'Suggestion: the underlying closing price on a secondary axis, which the Notes
+    allow, would show how the drawdowns relate to the price path.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: bold dark title 'drawdown-basic · python · altair · anyplot.ai' top-left, soft-ink subtitle 'Max Drawdown: 41.7% · Duration: 56d · Recovery: 105d'; y-axis 'Drawdown (%)' from +5 to -50, x-axis 'Date' Jan 2022 – May 2023; subtle horizontal grid only; all text readable
-      Data: matte red #AE3030 line with 45 % red fill down to a dashed soft-ink zero line; five brand green #009E73 triangles at new highs; lavender #C475FD circle with ink outline at the -41.7 % trough with bold 'Max DD: 41.7%' label; 'New High' legend top-right overlapping the Apr 2023 triangle and the zero line. Chart sits inside a wide empty frame of page color.
+      Chrome: bold dark title 'drawdown-basic · python · altair · anyplot.ai' top-left; soft-ink subtitle 'ACME Corp (ACME) daily close · Max Drawdown: 26.8% · Duration: 73d · Recovery: 70d'; boxed 'New high' legend with a green triangle above the plot; y-axis 'Drawdown (%)' 0 at top down to -30, x-axis 'Date' Jan 2022 - May 2023; subtle horizontal grid only; all text readable
+      Data: #AE3030 line with 45 % red fill down from a dashed soft-ink zero line at the top of the axis; the line stays on or below zero at every peak; three brand green #009E73 triangles at new highs (Apr 2022, late Sep 2022, mid-Jan 2023); opaque violet #C475FD circle with ink outline at the -26.8 % trough (late Jul 2022) with bold 'Max DD: 26.8%' label whose 'M' touches the line; open drawdown of about -8 % at the end
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title, axis titles in light ink, ticks and subtitle in soft light grey; dashed zero line light grey and clearly visible; legend on elevated dark surface with light text; no dark-on-dark text
-      Data: identical red, green and lavender as the light render; fill reads as deep red at 45 % on the dark page
+      Chrome: title and axis titles in light ink, ticks and subtitle in soft light grey; dashed zero line light grey and clearly visible; legend on the elevated dark surface with light text; no dark-on-dark text
+      Data: identical red, green and violet as the light render; the max-DD circle takes a light outline; the 45 % fill reads as deep red on the dark page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -67,78 +54,81 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, subtitle 12, axis titles 12, ticks 10,
-          annotation 11, legend 10); all text readable in both themes
+        comment: Explicit sizes per the altair prompt (title 16, subtitle 12, axis
+          titles 12, ticks 10, annotation 11, legend 10); every text element readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: '''New High'' legend box covers the Apr 2023 recovery triangle and
-          the zero line — defect line'
+        comment: 'No text-text collisions; but the ''Max DD: 26.8%'' label''s left
+          edge touches the drawdown line at the trough (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 500-point series as continuous line + 45 % area; max-DD circle (size
-          250) and recovery triangles (size 150) clearly visible; legend triangle
+        comment: 500-point series as a 2 px line over a 45 % area; opaque max-DD circle
+          (size 250) and recovery triangles (size 150) clearly visible; legend triangle
           matches the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red fill, green triangles and lavender circle differ in hue and lightness;
-          no red-green-only signal (shapes differ too)
+        comment: 'Red fill, green triangles and violet circle differ in hue and lightness,
+          and the markers also differ in shape: no red-green-only signal'
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Chart sized 620x320 then padded: a wide empty frame (~170 px left,
-          ~80 px top/bottom at display scale) surrounds it — defect line'
+        passed: true
+        comment: autosize fit with padding 10 fills the 3200x1800 canvas; nothing
+          cut off; balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Drawdown (%)'' with unit, ''Date'''
+        comment: '''Drawdown (%)'' with unit and ''Date'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception: loss in matte red #AE3030, new highs in brand
-          green #009E73, max-DD in Imprint lavender #C475FD; backgrounds #FAF8F1 /
-          #1A1A17; chrome flips correctly'
+        comment: 'Semantic Imprint roles: loss #AE3030, new highs #009E73, focal max-DD
+          #C475FD, identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome
+          flips correctly'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Raised one: a clear type hierarchy of bold title over a soft-ink
-          statistics subtitle, and semantic red/green/lavender roles'
+        passed: false
+        comment: 'Raised one: bold title over a soft-ink statistics subtitle is a
+          deliberate type hierarchy; semantic red/green/violet roles chosen for meaning'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Raised one: x-grid removed so only the value grid remains, view
-          frame off, legend on an elevated surface'
+        passed: false
+        comment: 'Raised one: x-grid removed so only the value grid stays, view frame
+          off, legend placed outside the data area, y-domain un-niced with a small
+          headroom below the trough'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Focal point (max-DD highlight) and statistics are what the Notes
-          prescribe; no hierarchy beyond them
+        passed: false
+        comment: 'Raised one: recovery markers filtered to drawdowns deeper than 5
+          %, so only meaningful recoveries are marked and the violet max-DD point
+          is the clear focal point'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,30 +136,34 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct drawdown chart; no layers beyond those the Notes ask for
+        comment: Correct drawdown chart; only the layers the Notes ask for (zero line,
+          max-DD highlight, recovery markers, statistics)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent red fill, visible dashed zero line, max-DD marker
-          + label, recovery markers, statistics subtitle — all Notes and C2–C5 met
+        comment: 'Semi-transparent red fill, clearly visible dashed zero line, max-DD
+          marker + label, recovery markers, statistics subtitle: all Notes and C1-C5
+          met'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Drawdown computed from the running maximum; but the y-axis extends
-          above zero, so zero is not at the top of the axis (C1) — defect line
+        passed: true
+        comment: Drawdown computed from the running maximum, zero at the top of the
+          axis, deeper losses further down; strokeJoin='round' keeps the line at or
+          below the zero line at every peak
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; 'New High' legend keys the triangles; red
-          area and lavender circle are directly labelled by subtitle and annotation
+        comment: Title in the mandated format; 'New high' legend keys the triangles;
+          the red area and violet circle are explained by the axis title and the direct
+          label
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,23 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Several drawdowns of different depth, recoveries, flat stretches
-          at new highs, an open drawdown at the end
+        comment: Four drawdowns of different depth and duration, recoveries, flat
+          stretches at new highs and an open drawdown at the end
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Unnamed asset with five 19–42 % drawdowns in 16 months reads as engineered
-          — defect line
+        passed: true
+        comment: Plausible stock-like path for a named fictional company, ACME Corp
+          (ACME), daily close; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: max DD 41.7 % read off the axis matches the subtitle; Duration
-          56d and Recovery 105d are computed from the series (trough Oct 2022, recovery
-          Jan 2023), not placed'
+        comment: 'Checked: max DD 26.8 % read off the axis at the violet point matches
+          the subtitle; Duration 73d (peak about May 9 to trough about Jul 21 2022)
+          and Recovery 70d (new-high triangle about Sep 29 2022) are computed from
+          the series, not placed'
     code_quality:
       score: 10
       max: 10
@@ -203,7 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes
+        comment: Linear script through the six zones, no functions or classes; the
+          PIL canvas fit is the altair prompt's mandated block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,13 +217,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; cummax for the running maximum; no fake UI
+        comment: 'Vectorised: cummax for the running maximum, groupby().cummin() for
+          episode depths; no fake UI'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -236,18 +233,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Raised one: alt.layer composition of area/line/rule/point/text,
-          alt.Title with subtitle, configure_* theming'
+        passed: false
+        comment: 'Raised one: alt.layer composition of area/line/rule/point/text sharing
+          x/y encodings, alt.Title with subtitle, AutoSizeParams fit, configure_*
+          theming'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: 'Raised one: tooltip on recovery markers for the HTML view; no selections/params'
+        passed: false
+        comment: 'Raised one: tooltip on the recovery markers for the HTML view'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-7008ecd1e0
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T14:44:28Z'
 impl_tags:
   dependencies:
   - pillow
@@ -262,3 +261,5 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling

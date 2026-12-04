@@ -5,7 +5,15 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from core.images import create_responsive_variants, create_thumbnail, optimize_png, process_plot_image
+from core.constants import IMAGE_COPYRIGHT_NOTICE, IMAGE_CREDIT_TEXT, IMAGE_LICENSE_PAGE_URL
+from core.images import (
+    RIGHTS_XMP,
+    create_responsive_variants,
+    create_thumbnail,
+    embed_png_xmp,
+    optimize_png,
+    process_plot_image,
+)
 
 
 @pytest.fixture
@@ -15,6 +23,115 @@ def sample_image(tmp_path: Path) -> Path:
     img = Image.new("RGB", (800, 600), color=(100, 150, 200))
     img.save(img_path)
     return img_path
+
+
+def _xmp_of(path: Path) -> str:
+    """Return the XMP packet Pillow reads from a PNG or WebP, or an empty string."""
+    with Image.open(path) as img:
+        img.load()
+        xmp = img.info.get("xmp") or img.info.get("XML:com.adobe.xmp") or b""
+    return xmp.decode("utf-8") if isinstance(xmp, bytes) else xmp
+
+
+class TestRightsXmp:
+    """The rights statement travels inside every published file."""
+
+    def test_packet_is_well_formed_and_carries_the_rights(self) -> None:
+        import xml.etree.ElementTree as ET
+
+        text = RIGHTS_XMP.decode("utf-8")
+        start, end = text.index("<x:xmpmeta"), text.index("</x:xmpmeta>") + len("</x:xmpmeta>")
+        root = ET.fromstring(text[start:end])
+        ns = {
+            "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+            "dc": "http://purl.org/dc/elements/1.1/",
+            "photoshop": "http://ns.adobe.com/photoshop/1.0/",
+            "xmpRights": "http://ns.adobe.com/xap/1.0/rights/",
+            "plus": "http://ns.useplus.org/ldf/xmp/1.0/",
+        }
+        desc = root.find("rdf:RDF/rdf:Description", ns)
+        assert desc is not None
+        assert desc.get(f"{{{ns['photoshop']}}}Credit") == IMAGE_CREDIT_TEXT
+        assert desc.get(f"{{{ns['xmpRights']}}}WebStatement") == IMAGE_LICENSE_PAGE_URL
+        assert desc.findtext("dc:rights/rdf:Alt/rdf:li", namespaces=ns) == IMAGE_COPYRIGHT_NOTICE
+        assert desc.findtext("dc:creator/rdf:Seq/rdf:li", namespaces=ns) == "anyplot"
+        licensor = desc.findtext("plus:Licensor/rdf:Seq/rdf:li/plus:LicensorURL", namespaces=ns)
+        assert licensor == IMAGE_LICENSE_PAGE_URL
+
+    def test_embed_keeps_pixels_and_is_idempotent(self, sample_image: Path) -> None:
+        with Image.open(sample_image) as img:
+            before = img.tobytes()
+
+        embed_png_xmp(sample_image)
+        once = sample_image.read_bytes()
+        embed_png_xmp(sample_image)
+
+        assert sample_image.read_bytes() == once
+        assert once.count(b"XML:com.adobe.xmp") == 1
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(sample_image)
+        with Image.open(sample_image) as img:
+            assert img.tobytes() == before
+
+    def test_embed_survives_pngquant(self, sample_image: Path) -> None:
+        optimize_png(sample_image)
+        embed_png_xmp(sample_image)
+        assert IMAGE_CREDIT_TEXT in _xmp_of(sample_image)
+
+    def test_embed_drops_bytes_after_iend(self, sample_image: Path) -> None:
+        sample_image.write_bytes(sample_image.read_bytes() + b"\x00\x00trailing")
+        embed_png_xmp(sample_image)
+        assert sample_image.read_bytes().endswith(b"IEND\xaeB`\x82")
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(sample_image)
+
+    def test_embed_keeps_other_itxt_chunks(self, tmp_path: Path) -> None:
+        from PIL.PngImagePlugin import PngInfo
+
+        path = tmp_path / "note.png"
+        info = PngInfo()
+        info.add_itxt("Comment", "kept")
+        Image.new("RGB", (40, 30)).save(path, pnginfo=info)
+        embed_png_xmp(path)
+        with Image.open(path) as img:
+            img.load()
+            assert img.info.get("Comment") == "kept"
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(path)
+
+    def test_process_to_non_png_output_does_not_raise(self, sample_image: Path, tmp_path: Path) -> None:
+        output, thumb = tmp_path / "plot.webp", tmp_path / "thumb.webp"
+        process_plot_image(sample_image, output, thumb, thumb_width=400, optimize=False)
+        assert output.exists()
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(thumb)
+
+    def test_embed_refuses_non_png(self, tmp_path: Path) -> None:
+        path = tmp_path / "not.png"
+        path.write_bytes(b"GIF89a")
+        with pytest.raises(ValueError, match="not a PNG"):
+            embed_png_xmp(path)
+
+    def test_process_plot_image_embeds_in_output_and_thumbnail(self, sample_image: Path, tmp_path: Path) -> None:
+        output, thumb = tmp_path / "plot.png", tmp_path / "thumb.png"
+        process_plot_image(sample_image, output, thumb, thumb_width=400)
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(output)
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(thumb)
+
+    def test_create_thumbnail_embeds_for_direct_callers(self, sample_image: Path, tmp_path: Path) -> None:
+        png, webp = tmp_path / "thumb.png", tmp_path / "thumb.webp"
+        create_thumbnail(sample_image, png, width=400)
+        create_thumbnail(sample_image, webp, width=400)
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(png)
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(webp)
+
+    def test_process_in_place_embeds(self, sample_image: Path) -> None:
+        process_plot_image(sample_image, sample_image)
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(sample_image)
+
+    def test_responsive_variants_all_carry_xmp(self, tmp_path: Path) -> None:
+        src = tmp_path / "plot-light.png"
+        Image.new("RGB", (1600, 900), color=(250, 248, 241)).save(src)
+        variants = create_responsive_variants(src, tmp_path / "out")
+        assert {v["format"] for v in variants} == {"png", "webp"}
+        for variant in variants:
+            assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(Path(str(variant["path"]))), variant["path"]
 
 
 class TestCreateThumbnail:
