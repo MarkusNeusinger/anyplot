@@ -12,90 +12,88 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/altair/plot-dark.html
-quality_score: 78
+quality_score: 73
 review:
   strengths:
   - 'All required features present: monotone curve, three Imprint-filled regions,
-    dashed labelled capacity tiers, region labels, total energy annotation'
+    dashed labelled capacity tiers, region labels, total-energy annotation'
   - Imprint positions 1-3 in canonical order, identical in both themes, with correct
     theme chrome
   - Native Altair crosshair via selection_point(nearest=True) and alt.condition in
     the HTML
-  - Region boundaries interpolated with np.interp so fills meet the curve exactly
   weaknesses:
-  - 'VQ-02 (both): the curve passes straight through the ''Peak'' label (at 1,150
-    MW) and the ''Base Load'' label (at 480 MW) → place each label inside its fill
-    clear of the curve. Likely cause: hand-picked label y values 1150 and 480 that
-    lie on the curve.'
-  - 'VQ-01 (both): the region labels are drawn in their fill''s own hue on that fill,
-    so ''Base Load'' (#4467A3 on the blue fill) nearly vanishes in dark and ''Intermediate''
+  - 'VQ-02 (both): the curve passes through the ''Peak'' label (at 1,150 MW) and the
+    ''Base Load'' label (at 480 MW) → place each label inside its fill clear of the
+    curve. Likely cause: hand-picked label y values 1150 and 480 that lie on the curve.'
+  - 'VQ-01 (both): region labels drawn in their fill''s own hue on that fill, so ''Base
+    Load'' (#4467A3 on the blue fill) nearly vanishes in dark and ''Intermediate''
     reads weak in light → INK text on the fills. Likely cause: color=PEAK_COLOR /
     INTER_COLOR / BASE_COLOR on the label marks.'
-  - 'VQ-05 (both): the chart occupies about 80% of the canvas with a wide empty page-colored
-    frame around it → fill the 3200x1800 canvas. Likely cause: width=620, height=320
+  - 'VQ-05 (both): the chart occupies about 80 % of the canvas inside a wide empty
+    page-colored frame → fill the 3200x1800 canvas. Likely cause: width=620, height=320
     without autosize fit, padded up by PIL.'
   - 'DQ-02 (both): the curve sits flat at exactly 1,250 MW for about 200 hours and
-    at exactly 380 MW for about 260 hours, hard plateaus no real load profile has
-    → let the extremes taper naturally. Likely cause: np.clip(load_mw, 380, 1250).'
+    at exactly 380 MW for about 260 hours, plateaus no real load profile has → let
+    the extremes taper. Likely cause: np.clip(load_mw, 380, 1250).'
   - 'CQ-04 (code): lines 185-202 and 220-238 repeat the same properties/configure
-    block for the PNG and the HTML chart, and INK_MUTED and configure_legend are unused
-    → one chart object saved twice. Likely cause: separate static and interactive
-    charts.'
+    block for the PNG and HTML charts, and INK_MUTED, ELEVATED_BG and configure_legend
+    have no effect → one chart object saved twice. Likely cause: separate static and
+    interactive charts.'
+  - 'SC-03 (both): the x axis runs to 9,000 h, past the 8,760-hour year, leaving an
+    empty strip right of the curve → domain [0, 8,759] (−240 h). Likely cause: default
+    nice x scale.'
   - 'Suggestion: a focal emphasis at the peak/intermediate boundary could guide the
     reader.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title, axis titles and ticks (0-1,400 MW, 0-9,000 h) readable in dark ink; chart drawn smaller inside a wide empty page-colored frame
-      Data: black decreasing curve over green / lavender / blue fills at 0.5 opacity; dashed tiers at 1,100 / 900 / 550 MW labelled at right; region labels in each fill's own hue, with the curve running through 'Peak' and 'Base Load'; 'Total energy: 7,075 GWh/yr' in the intermediate fill
+      Background: warm off-white #FAF8F1; the chart sits inside a wide empty page-colored frame
+      Chrome: title, axis titles 'Power Demand (MW)' / 'Hours of Year (ranked)' and ticks (0-1,400 MW, 0-9,000 h) readable in dark ink
+      Data: black descending curve with flat plateaus at 1,250 MW and 380 MW, over #009E73 / #C475FD / #4467A3 fills at 0.5 opacity; dashed tiers at 1,100 / 900 / 550 MW labelled at the right; small italic region labels in each fill's own hue, the curve running through 'Peak' and 'Base Load'; 'Total energy: 7,075 GWh/yr' in the intermediate fill
       Legibility verdict: PASS (region labels weak in contrast)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, axis titles, ticks and tier labels in light ink, readable
-      Data: same fill colors as light; near-white curve; 'Base Load' blue label nearly vanishes on the dark blue fill
+      Data: same fill colors as light; near-white curve; the blue 'Base Load' label nearly vanishes on the dark blue fill
       Legibility verdict: PASS (Base Load label marginal)
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 23
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Region labels drawn in their own fill''s hue on that fill: ''Base
-          Load'' blue on the blue fill is barely readable in dark, ''Intermediate''
-          lavender on lavender weak in light (defect line)'
+        comment: 'Region labels drawn in their fill''s own hue: Base Load nearly vanishes
+          on the blue fill in dark, Intermediate and Peak weak in light (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
-        passed: false
-        comment: The curve runs through the 'Peak' and 'Base Load' labels in both
-          renders (defect line)
+        passed: true
+        comment: The curve runs through the Peak and Base Load labels in both renders
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2 px curve over 0.5-opacity fills; dashed tier lines visible on both
-          surfaces
+        comment: 2 px curve over 0.5-opacity fills; dashed tiers visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue regions differ in lightness too; no red-green
-          signal
+        comment: Fills differ in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
         passed: true
-        comment: 'View sized 620x320 and padded: wide empty frame around the chart,
-          the drawing uses roughly 80% of the canvas (defect line)'
+        comment: 620x320 view padded to the canvas leaves a wide empty frame (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -116,24 +114,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Style-guide baseline; colored region labels are a choice that costs
-          legibility
+        passed: true
+        comment: Style-guide baseline; hue-matched region labels cost legibility
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond; label placement collides
-          with the curve
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the required regions and tiers, no focal point of its own'
+        comment: Required regions and tiers, no focal point of its own
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,7 +137,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Load duration curve: sorted descending load against ranked hour'
+        comment: Load duration curve
       - id: SC-02
         name: Required Features
         score: 4
@@ -150,16 +146,16 @@ review:
         comment: All Notes features present
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Y axis 0-1,400 fitted to the 1,250 MW peak; full year on x
+        comment: X axis runs to 9,000 h, past the 8,760-hour year (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; regions labelled directly, no legend needed
+        comment: Title format correct; direct region labels
     data_quality:
       score: 14
       max: 15
@@ -169,22 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 8,760-hour year with peak, intermediate and base segments all
-          visible
+        comment: Full year with all three segments
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
         passed: true
-        comment: Plausible mid-sized utility, but np.clip(380, 1250) produces flat
-          plateaus at both ends (defect line)
+        comment: np.clip produces hard plateaus at exactly 1,250 and 380 MW (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peak ~1,250 MW, base ~380 MW as the spec's example; 7,075 GWh/yr
-          matches the mean load (~808 MW x 8,760 h) under the curve
+        comment: Peak 1,250 MW, base 380 MW; 7,075 GWh/yr consistent with the mean
+          load under the curve
     code_quality:
       score: 9
       max: 10
@@ -211,42 +206,42 @@ review:
         name: Code Elegance
         score: 1
         max: 2
-        passed: false
-        comment: PNG and HTML charts duplicate the whole properties/configure block,
-          plus unused INK_MUTED and a configure_legend with no legend (defect line)
+        passed: true
+        comment: PNG and HTML charts duplicate the properties/configure block; INK_MUTED,
+          ELEVATED_BG and configure_legend unused (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the Altair 6 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: alt.layer composition, shared scale, configure_* theming
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
+        passed: true
+        comment: alt.layer with shared scale; but one DataFrame and one area layer
+          per region instead of a color encoding
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
         passed: false
-        comment: selection_point(nearest=True) crosshair with alt.condition, tooltips,
-          interactive HTML
+        comment: selection_point(nearest=True) crosshair with alt.condition in the
+          HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
   last_kept:
-    pr: 15624
-    code: regression
-    note: '#15624 was kept because the review found it worse than the live version
-      here: Load axis extended from 1,400 to 1,600 MW, leaving a larger empty band
-      above the 1,250 MW peak (top of the plot area, both renders). Keep these as
-      the live version has them.'
+    pr: 18067
+    code: criterion_below
+    note: '#18067 was kept because it scored below the live version''s re-score on
+      these criteria: LM-02 1 < 2: Tooltips and .interactive() only, both mandated
+      by the library prompt. Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - pillow
