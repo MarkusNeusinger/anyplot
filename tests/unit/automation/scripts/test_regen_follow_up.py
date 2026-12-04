@@ -78,6 +78,7 @@ class TestTrigger:
             ("merge", "merge", None, None, "none"),  # an unreadable review triggers nothing
             ("merge", "adapt_identity", 2, None, "repair"),  # a reviewed adapt-route merge, like any merge
             ("merge", "adapt_identity", None, None, "none"),  # no review ran: no defect lines
+            ("merge", "adapt_form", 1, None, "repair"),  # a form-path merge always had a review
             ("keep", "regression", 0, None, "retry"),
             ("keep", "regression", None, None, "retry"),
             ("keep", "below_tolerance", 2, None, "none"),

@@ -3869,6 +3869,44 @@ class TestFormPath:
         result = decide(_form_inp(adapt=AdaptInput()))
         assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
 
+    @pytest.mark.parametrize(
+        "adapt",
+        [
+            _adapt(prev=_adapt_record("prev", "fail", spec="scatter-basic"), pair=_DIFFERENT),
+            _adapt(new=_adapt_record("new", "pass", lib="seaborn"), pair=_DIFFERENT),
+            _adapt(
+                new={**_adapt_record("new", "pass"), "status": "fail"},
+                prev=_adapt_record("prev", "fail"),
+                pair=_DIFFERENT,
+            ),
+            _adapt(language="r", pair=_DIFFERENT),
+        ],
+        ids=["prev-other-spec", "new-other-lib", "status-not-derived", "not-python"],
+    )
+    def test_an_invalid_or_foreign_record_opens_no_path(self, adapt):
+        """``adapt_assess`` summarizes only valid Python records of this pair, so nothing else reaches the path."""
+        result = decide(_form_inp(adapt=adapt))
+        assert result.adapt is not None and result.adapt.why in ("record_invalid", "not_python")
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "form path" not in result.reason
+
+    def test_unread_sources_keep(self):
+        result = decide(_form_inp(prev_source=None))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "(form path: not counted — the gate did not read both sources)" in result.reason
+
+    def test_a_skipped_review_never_reaches_the_path(self):
+        """Without a score the gate keeps before ``_judge``; only the identity route merges unreviewed."""
+        result = decide(_form_inp(score=None, regen=None, adapt=_adapt(pair=_DIFFERENT, review_skipped=True)))
+        assert (result.verdict, result.code) == (KEEP, "no_score")
+
+    def test_the_readiness_path_keeps_its_code(self, monkeypatch):
+        monkeypatch.setattr(gate_module, "readiness_gain", lambda readiness: True)
+        monkeypatch.setattr(gate_module, "readiness_path_problem", lambda inp, payload, result: None)
+        result = decide(_form_inp())
+        assert (result.verdict, result.code) == (MERGE, "merge")
+        assert result.reason.startswith("readiness path:")
+
     def test_the_tolerance_applies(self):
         result = decide(_form_inp(score=83))
         assert (result.verdict, result.code) == (KEEP, "below_tolerance")
