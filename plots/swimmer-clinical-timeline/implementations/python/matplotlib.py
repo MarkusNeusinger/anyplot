@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -37,8 +37,8 @@ EVENT_STYLES = {
 # Columns: set these to your table's column names
 PATIENT = "Patient"  # role: patient_id
 DURATION = "Time on Study (weeks)"  # role: duration
-EVENT_TYPE = "Event type"  # role: events
-EVENT_TIME = "Event time (weeks)"  # role: extra
+EVENT_TYPE = "Event type"  # role: event_type
+EVENT_TIME = "Event time (weeks)"  # role: event_time
 ARM = "Treatment arm"  # role: group
 ONGOING = "Ongoing at cutoff"  # role: extra
 
