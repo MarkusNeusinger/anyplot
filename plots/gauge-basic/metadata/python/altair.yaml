@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:03:02Z'
-updated: '2026-12-02T10:12:21Z'
+updated: '2026-12-04T00:19:35Z'
 generated_by: claude-sonnet
-workflow_run: 46857892120
+workflow_run: 47234560421
 issue: 857
 language_version: 3.14.10
 library_version: 6.3.0
@@ -19,8 +19,8 @@ review:
     zones, mark_rule x2/y2 for the needle, composed with alt.layer'
   - Needle pivots exactly at the arc center and points at 72; zones change exactly
     at the threshold angles
-  - Threshold labels sit on the page just outside the arc and the 0/100 labels directly
-    under the arc ends, readable in both themes
+  - Threshold labels sit just outside the arc and the 0/100 labels under the arc ends,
+    readable in both themes
   - Value colored by the zone it falls in, with a clear bold-value / muted-caption
     hierarchy
   - Theme tokens drive needle, hub, labels and title while zone colors stay identical
@@ -31,18 +31,18 @@ review:
     opacity of 0.7 turns the INK hub gray and lets the needle show through the inner
     disc.'
   - 'Suggestion: a shared base chart (alt.Chart().encode(x=..., y=...)) would remove
-    the six repeated x/y scale encodings.'
+    the repeated x/y scale encodings.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'gauge-basic · python · altair · anyplot.ai' in dark ink at the top; threshold labels '30' and '70' in bold dark gray just outside the arc at the zone boundaries; '0' and '100' in bold dark gray under the arc ends; 'Current Sales' caption in muted gray near the bottom, leaving about 9 % empty below. All readable.
-      Data: semi-circular dial spanning about 90 % of the width, matte red #AE3030 (0-30), amber #DDCC77 (30-70), brand green #009E73 (70-100), with page-colored gaps and rounded corners; near-black needle from a gray two-tone hub at the arc center pointing at 72 in the green zone; value '72' large, bold, green, centered below.
+      Chrome: title 'gauge-basic · python · altair · anyplot.ai' in dark ink at the top; threshold labels '30' and '70' in bold dark gray just outside the arc at the zone boundaries; '0' and '100' in bold dark gray under the arc ends; 'Current Sales' caption in muted gray near the bottom. All readable.
+      Data: semi-circular dial spanning about 90 % of the width, red #AE3030 (0-30), amber #DDCC77 (30-70), brand green #009E73 (70-100), with page-colored gaps and rounded corners; near-black needle from a gray two-tone hub at the arc center pointing at 72 in the green zone; value '72' large, bold, green, centered below.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title in light cream; 30/70/0/100 in light gray; 'Current Sales' in muted light gray. No dark-on-dark text.
-      Data: zone colors identical to the light render; needle flips to cream and stands out; hub light gray with dark center; '72' in the same green.
+      Data: zone colors identical to the light render; needle flips to cream and stands out; hub light gray with a dark center; '72' in the same green.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -74,15 +74,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Zones positional with labeled boundaries; red and green differ in
-          lightness, amber between
+        comment: Zones are positional with labeled boundaries; red and green differ
+          in lightness, amber between
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Dial now spans about 90 % of the width and the value/caption fill
-          the lower canvas; balanced square layout
+        comment: Dial spans about 90 % of the 2400x2400 canvas width; value and caption
+          fill the lower half; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,23 +105,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: bold 64 px value in the zone color over a muted
-          20 px caption gives a clear typographic hierarchy'
+        passed: true
+        comment: 'Beyond baseline: bold 64 px value over a muted 20 px caption gives
+          a clear typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: 'Beyond baseline: page-colored 4 px gaps between zones, cornerRadius=6
           segments, threshold labels placed just outside the arc at their angles'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Value colored by the zone it falls in ties the number to the green
-          'good' range at a glance
+        passed: true
+        comment: Value label colored by the zone it falls in ties the number to the
+          green 'good' range at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -137,8 +137,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: ends labeled, needle at value, zones at thresholds
-          red/yellow/green, prominent value centered below, single dial'
+        comment: 'C1-C5 met: ends labeled, needle at value, red/yellow/green zones
+          at thresholds, prominent value centered below, single dial'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -209,8 +209,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale_factor=4 and plot-{THEME}.html; autosize
-          fit on the layer
+        comment: Saves plot-{THEME}.png at scale_factor=4 and plot-{THEME}.html; current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -219,7 +219,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: alt.layer composition, mark_arc theta/theta2 with scale=None for
           zones, mark_rule x/y/x2/y2 for the needle
       - id: LM-02
@@ -231,8 +231,8 @@ review:
           for segment gaps
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T10:09:18Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T00:16:50Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,4 +245,3 @@ impl_tags:
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready

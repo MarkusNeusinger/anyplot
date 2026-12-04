@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-02
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -25,16 +25,16 @@ ZONE_COLORS = ["#AE3030", "#DDCC77", "#009E73"]
 VALUE = "value"  # role: value
 MIN_VALUE = "min_value"  # role: min_value
 MAX_VALUE = "max_value"  # role: max_value
-THRESHOLDS = "thresholds"  # role: thresholds
+THRESHOLDS = ["threshold_1", "threshold_2"]  # role: threshold_
 METRIC = "Current Sales"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
-df = pd.DataFrame({VALUE: [72, 72], MIN_VALUE: [0, 0], MAX_VALUE: [100, 100], THRESHOLDS: [30, 70]})
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
 
 # Plot
 row = df.iloc[0]
 value, lo, hi = float(row[VALUE]), float(row[MIN_VALUE]), float(row[MAX_VALUE])
-thresholds = sorted(float(t) for t in df[THRESHOLDS].dropna())
+thresholds = sorted(float(t) for t in row[THRESHOLDS].dropna())
 
 
 def to_angle(v):
