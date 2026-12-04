@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dep
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 81
 review:
   strengths:
   - Group header rows with aggregate bars spanning each phase's earliest start to
@@ -21,61 +21,65 @@ review:
     and opaque outlined task bars
   - Idiomatic plotly Gantt via go.Bar with base= dates, barmode='overlay' and a fixed
     categoryarray row order
-  - legendgroup links each phase's header and task bars to one legend entry, and hover
-    tooltips give dates, duration and critical-path status in the HTML
-  - Theme tokens threaded through every chrome element; both renders fully readable
+  - legendgroup links each phase's header and task bars to one legend entry; hovertemplates
+    give dates, duration and critical-path status in the HTML
   weaknesses:
-  - 'VQ-02 (both): the critical-path arrowheads are drawn as chevrons about 80 px
-    wide (arrowsize 1.3 x arrowwidth 2.5) and cover the start of the Design, Development
-    and Deployment header bars and of Integration Testing → arrowheads no wider than
-    a task bar''s height (about a third of the current size). Likely cause: arrowsize=1.3
-    combined with arrowwidth=2.5 on the critical edges in fig.add_annotation.'
-  - 'SC-02 (both): C3 missed — dependency arrows are straight diagonals from the predecessor''s
-    end to the successor''s start, so Unit Testing → Bug Fixes cuts through the Integration
-    Testing and User Acceptance Testing bars and the vertical critical links run through
-    the Design, Testing and Deployment header bars → route each arrow through the
-    row gaps (out horizontally from the end, down in the gap, into the start), e.g.
-    elbow connectors drawn as line traces or shapes with the arrowhead annotation
-    only on the last segment. Likely cause: one straight fig.add_annotation per link
-    with ax/ay at the predecessor''s end.'
-  - 'VQ-04 (both): critical-path arrows use #AE3030, the same red as the Deployment
-    phase, so the red arrow into Deployment Preparation merges with the Deployment
-    header bar → a critical-path color that no phase uses (or mark the critical path
-    by line weight only in INK). Likely cause: CP_RED equals IMPRINT_PALETTE[4], which
-    the fifth group also takes.'
-  - 'Suggestion: the leading spaces meant to indent task labels are not visible because
-    plotly right-aligns tick labels; an explicit visual indent (e.g. a lighter label
-    color for task rows) would make the hierarchy read faster.'
+  - 'VQ-02 (both): the critical-path chevrons are about 80 px wide and cover the starts
+    of the Design, Development and Deployment header bars and of Integration Testing
+    → arrowheads no wider than a task bar''s height (about a third of the size). Likely
+    cause: arrowsize=1.3 with arrowwidth=2.5 on the critical edges in fig.add_annotation.'
+  - 'SC-02 (both): C3 missed and C2 partly missed — straight diagonal arrows cut through
+    bars (Unit Testing → Bug Fixes crosses Integration Testing and User Acceptance
+    Testing; vertical critical links cross the Design, Testing and Deployment header
+    bars), and links whose successor starts at the predecessor''s end (Requirements
+    Gathering → Analysis → Sign-off) show no visible arrow → elbow connectors out
+    of the end, down in the row gap, into the start, with a visible arrowhead on every
+    link. Likely cause: one straight fig.add_annotation per link from the predecessor''s
+    end.'
+  - 'VQ-04 (both): critical-path arrows use #AE3030, the Deployment phase color, so
+    the arrow into Deployment Preparation merges with the Deployment header bar →
+    mark the critical path by weight in INK or a color no phase uses. Likely cause:
+    CP_RED equals IMPRINT_PALETTE[4].'
+  - 'VQ-01 (both): the dependency key annotations are set at 9 pt, below the 10 pt
+    legend text they sit beside → 10 pt (+1 pt), ideally as legend entries. Likely
+    cause: font size=9 in the two key annotations.'
+  - 'CQ-04 (code): lines 11-16 filter sys.path and force noqa E402 on the imports
+    to guard against self-shadowing that the render harness never causes → delete
+    the filter and import normally. Likely cause: a defensive workaround carried into
+    the file.'
+  - 'Suggestion: the leading spaces meant to indent task labels are invisible because
+    plotly right-aligns tick labels; a lighter label color for task rows would make
+    the hierarchy read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across paper and plot area.
-      Chrome: centered title 'gantt-dependencies · python · plotly · anyplot.ai' in dark ink; horizontal 'Project Phases' legend in a framed elevated cream box; 23 y-rows (5 '▼' phase headers, 18 tasks) in soft dark ink; weekly x ticks Mar 03 - May 12 and x title 'Timeline (2024)'; dependency key bottom right ('Critical Path' in red, 'Dependency (finish-to-start)' in gray). All readable.
-      Data: phase colors #009E73, #C475FD, #4467A3, #BD8233, #AE3030 (first is brand green). Wide opaque header bars, narrow task bars (critical opaque with outline, others ~60 % opacity). Gray translucent arrows for ordinary links, thick red arrows with large chevron heads for critical links; the chevrons cover the starts of several header bars and diagonal arrows cross bars.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'gantt-dependencies · python · plotly · anyplot.ai' in dark ink; framed single-row 'Project Phases' legend; 23 rows (5 '▼' headers, 18 tasks) in soft dark ink; weekly ticks Mar 03 - May 12, x title 'Timeline (2024)'; a small red/gray dependency key at the bottom right. All readable.
+      Data: phases #009E73, #C475FD, #4467A3, #BD8233, #AE3030 (first is brand green); wide opaque header bars, narrow task bars (critical outlined and opaque, others ~60 %). Gray diagonal arrows for ordinary links, thick red arrows with large chevrons for critical links; chevrons cover header-bar starts and a diagonal crosses Integration Testing and User Acceptance Testing.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, row labels, ticks, x title and legend in light ink in a framed #242420 legend box; no dark-on-dark text.
-      Data: categorical phase colors identical to the light render; non-critical task bars read darker at 60 % opacity on the dark page but stay visible; gray arrows fainter but traceable; red critical arrows and brand green clearly visible.
+      Chrome: title, row labels, ticks, legend (#242420 box) and key in light ink; no dark-on-dark text.
+      Data: phase colors identical to the light render; non-critical bars darker at 60 % opacity but visible; gray arrows fainter but traceable; red chevrons clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title 16, axis title 12, ticks and legend 10 set explicitly; all
-          text readable in both themes, no dark-on-dark.
+        passed: false
+        comment: Title 16, axis title 12, ticks and legend 10; the dependency key
+          annotations are at 9 pt, below the legend's 10 pt (defect line).
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
         passed: false
-        comment: Oversized red critical-path arrowheads cover the starts of the Design,
+        comment: Oversized red critical-path chevrons cover the starts of the Design,
           Development and Deployment header bars and of Integration Testing (defect
           line).
       - id: VQ-03
@@ -83,35 +87,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Group bars, task bars and both arrow kinds visible in both themes;
-          legend swatches match the header bars.
+        comment: Header bars, task bars and arrows visible in both themes; legend
+          swatches match the header bars.
       - id: VQ-04
         name: Color Accessibility
         score: 1
         max: 2
         passed: false
-        comment: 'Critical-path arrows use #AE3030, the same red as the Deployment
-          phase, so the red arrows into the Deployment rows merge with the Deployment
-          bars (defect line).'
+        comment: 'Critical-path arrows use #AE3030, the Deployment phase color, and
+          merge with the Deployment bars (defect line).'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, nothing clipped, labels balanced.
+        comment: Plot fills the canvas, single-row legend under the title, nothing
+          clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Timeline (2024)'' descriptive; task names label the rows.'
+        comment: '''Timeline (2024)''; task names label the rows.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Phases in Imprint positions 1-5 in canonical order, first #009E73;
-          backgrounds #FAF8F1/#1A1A17; identical data colors across themes.'
+        comment: 'Phases on Imprint positions 1-5, first #009E73; backgrounds #FAF8F1/#1A1A17;
+          identical data colors across themes.'
     design_excellence:
       score: 12
       max: 20
@@ -120,25 +124,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Deliberate hierarchy: wide opaque header bars vs narrow task bars,
-          opacity tiers for critical vs non-critical tasks.'
+        passed: false
+        comment: Wide opaque header bars vs narrow task bars, opacity tiers for critical
+          vs non-critical tasks, ▼ header markers.
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Weekly x-only grid chosen for a day-scale schedule, framed legend
-          on an elevated band, ▼ markers on header rows.
+          band; diagonal arrows and the corner key weaken it.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Computes and highlights the critical path (red arrows, opaque outlined
-          bars) as the focal point, beyond what the Notes prescribe.
+        passed: false
+        comment: Computes the critical path and makes it the focal point with heavy
+          arrows and outlined opaque bars.
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -149,25 +153,25 @@ review:
         comment: Gantt chart with dependency arrows and group header rows.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: 'C1, C2, C4 met; C5 not applicable (only FS). C3 missed: straight
-          diagonal arrows cut through task and header bars (defect line).'
+        comment: 'C1 and C4 met; C5 n/a. C3 missed: straight diagonals cut through
+          bars and header bars. C2 partly missed: back-to-back links in the Requirements
+          and Deployment chains draw no visible arrow (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their dates on a shared date axis fitted to the schedule;
-          all 18 tasks and 5 headers shown.
+        comment: Bars at their dates on a shared date axis; all tasks and headers
+          shown.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; phase legend and a dependency key for the
-          two arrow kinds.
+        comment: Mandated title; phase legend plus a key for both arrow kinds.
     data_quality:
       score: 15
       max: 15
@@ -177,24 +181,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sequential chains, fan-out, fan-in (Integration, Production Deployment),
-          cross-group links, overlapping groups.
+        comment: Chains, fan-out, fan-in, cross-phase links, overlapping phases.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software project with real-sounding tasks in five phases; neutral.
+        comment: Software project with plausible tasks in five phases; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked every FS link in the data: each successor starts at or after
-          its predecessor''s end (e.g. Unit Testing Apr 08 = DB Implementation end,
-          Integration Apr 16 = latest predecessor end). 2-17 day durations plausible.'
+        comment: 'Checked every FS link: each successor starts at or after its predecessor''s
+          end.'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -217,44 +219,46 @@ review:
         comment: os, sys, pandas, plotly.graph_objects all used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; groupby aggregate for header spans.
+        passed: false
+        comment: A sys.path filter with noqa E402 imports guards against self-shadowing
+          that the harness never causes (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with autosize=False and explicit
-          size.
+        comment: plot-{THEME}.png and .html, autosize=False, explicit size.
     library_mastery:
       score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: go.Bar with base= for date ranges, barmode='overlay', categoryarray
-          ordering, data-referenced annotation arrows (axref/ayref='x'/'y').
+        passed: false
+        comment: go.Bar with base= dates and barmode='overlay', categoryarray ordering;
+          the dependency key is hand-typed text annotations rather than legend entries.
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: legendgroup ties each phase's header and task bars to one legend
-          toggle in the HTML; per-task hovertemplate with duration and critical-path
-          flag.
+        passed: false
+        comment: Data-referenced annotation arrows (axref/ayref), legendgroup per
+          phase, hovertemplates with duration and critical-path flag.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
   last_kept:
-    pr: 15317
-    code: no_visible_improvement
-    note: '#15317 was kept because the review saw no visible improvement over the
-      live version.'
+    pr: 17630
+    code: regression
+    note: '#17630 was kept because the review found it worse than the live version
+      here: Legend wraps to two rows under an empty band below the title, taking about
+      a quarter of the canvas height, so the rows are more compressed than in the
+      predecessor''s single-row legend (top band above t. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
