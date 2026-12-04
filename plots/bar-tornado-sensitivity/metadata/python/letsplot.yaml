@@ -2,63 +2,49 @@ library: letsplot
 language: python
 specification_id: bar-tornado-sensitivity
 created: '2026-03-07T08:46:47Z'
-updated: '2026-06-02T23:18:49Z'
+updated: '2026-12-04T12:43:10Z'
 generated_by: claude-sonnet
-workflow_run: 26853167674
+workflow_run: 47335751044
 issue: 4566
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/letsplot/plot-dark.html
-quality_score: 76
+quality_score: 88
 review:
   strengths:
-  - Correct tornado shape with range-sorted bars and a clear base line in both themes
-  - layer_tooltips() adds a multi-line hover in the HTML output
-  - Subtitle anchors the base NPV for the change axis
+  - Segments colored by the scenario that produced them, so the six parameters whose
+    low scenario raises NPV show the low color on the right, as the spec's C2 property
+    requires
+  - Value labels placed a data-scaled gap beyond each bar end, clear of bars and the
+    base-case line in both themes
+  - Caption share computed from the data (38%) rather than typed
+  - 'Canonical Imprint order (#009E73, #C475FD) with subtle INK-15% value-axis grid
+    and L-shaped axes'
+  - layer_tooltips() gives a multi-line hover with resulting NPV in the HTML output
   weaknesses:
-  - 'SC-02 (both): colors are assigned by side, not by scenario (C2): for Discount
-    Rate, Material Cost, Tax Rate, Labor Cost, Operating Expenses and Inflation Rate
-    the low scenario raises NPV, yet its bar is drawn on the right in the ''High Scenario''
-    green → color each segment by the scenario that produced it. Likely cause: low_side/high_side
-    = min/max of the two values in the row loop.'
-  - 'SC-04 (both): the legend ''◀ Low Scenario'' / ''High Scenario ▶'' labels the
-    left bars of those six parameters as low-scenario results although they are high-scenario
-    results → legend entries that match the scenario of each segment. Likely cause:
-    same min/max mapping plus the directional arrows in labels.'
-  - 'DQ-03 (both): caption says Revenue Growth and Discount Rate account for over
-    50% of total NPV sensitivity; the data gives (9.1+7.7)/44.1 = 38% (−12 points
-    or more) → compute the share from the data. Likely cause: hard-coded caption string.'
-  - 'VQ-02 (both): value labels touch their bar ends (e.g. ''+1.7'' Tax Rate, ''+0.9''
-    Inflation Rate; in dark they sit on the black bar outlines) → clear of the bar
-    by a few px. Likely cause: fixed 0.25 nudge plus hjust=±0.1.'
-  - 'VQ-05 (both): the italic caption sits directly under the x-axis title with almost
-    no gap → add a top margin to plot_caption. Likely cause: plot_caption without
-    margin.'
-  - 'VQ-07 (both): red #AE3030 / green #009E73 via the gain/loss semantic exception
-    for ''Low/High Scenario'' labels that do not mean loss/gain → canonical Imprint
-    order (#009E73, #C475FD). Likely cause: COLOR_HIGH/COLOR_LOW constants.'
-  - 'Suggestion: drop flavor_high_contrast_dark(); its black bar outlines and white
-    frame add clutter in the dark render.'
-  - 'Suggestion: a softer grid (INK at 15 %) and an L-shaped or borderless frame would
-    match the style guide''s look.'
+  - 'Suggestion: the bar outlines render white in both themes (lets-plot''s default
+    stroke), which reads heavy on the dark page; color=PAGE_BG on geom_bar would blend
+    them.'
+  - 'Suggestion: the value axis runs to a 6.0 tick with no data past 4.8; a slightly
+    smaller right expand would tighten it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold centered title in dark ink; subtitle with base NPV $12.5M; legend at top on elevated box ('◀ Low Scenario' red, 'High Scenario ▶' green); y-axis 'Input Parameter', x-axis 'Change in NPV ($M)' with ticks -5.0…5.0; italic caption directly under the x-axis title. Grid lines in solid INK_SOFT, heavy black four-sided frame. All text readable.
-      Data: ten bars sorted by range around a thick black base line; every left segment red, every right segment green (colored by side, not scenario); white bar outlines; bold dark value labels touching the bar ends.
+      Chrome: bold centred title "NPV Sensitivity Analysis · bar-tornado-sensitivity · python · letsplot · anyplot.ai" in dark ink, subtitle with base NPV $12.5M, legend at top in an elevated box ("Low scenario" green, "High scenario" lavender); y-axis "Input parameter", x-axis "Change in NPV ($M)" with ticks -5.0…6.0; italic muted caption "…account for 38%…" with its own margin. L-shaped axes, subtle INK-15% vertical grid only. All text readable.
+      Data: ten bars sorted by range (Revenue Growth top, Inflation Rate bottom) around a thick dark base line at 0; colors by scenario: low #009E73, high #C475FD, so Discount Rate, Material Cost, Tax Rate, Labor Cost, Operating Expenses and Inflation Rate show green on the right. White bar outlines. Bold dark value labels sit clear of each bar end.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis text light, no dark-on-dark; white panel frame and light grid lines.
-      Data: same red/green as light; thick black outlines around each bar; near-white base line visible; light value labels touching the bar outlines.
+      Chrome: title, subtitle, ticks, axis titles, legend text and caption all light; no dark-on-dark; legend box #242420; light axis lines; faint grid.
+      Data: same #009E73 / #C475FD as light; near-white base line visible across all bars; white bar outlines; light value labels clear of the bars.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,73 +52,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set; title scaled; all text readable in both themes
+        comment: Explicit sizes (title scaled to its length, axis 12, ticks/legend
+          10, labels 4 mm bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Value labels touch their bar ends (e.g. '+1.7' Tax Rate, '+0.9' Inflation
-          Rate), in dark onto the black bar outlines — defect line
+        passed: true
+        comment: Value labels sit a data-scaled gap beyond each bar end, clear of
+          bars, base line and parameter names
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars and base line clearly visible; legend swatches match
+        comment: Ten bars and the base-case line clearly visible; legend swatches
+          match the bar fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Scenario also encoded by side, so hue is not the only cue
+        comment: 'Green #009E73 vs lavender #C475FD is CVD-safe and high-contrast
+          on both backgrounds'
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3200x1800; the italic caption sits directly under the x-axis
-          title with almost no gap — defect line
+        passed: true
+        comment: 3200x1800; drawing fills the canvas, balanced margins, caption separated
+          by a margin
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Change in NPV ($M)'' with unit; ''Input Parameter'''
+        comment: '''Change in NPV ($M)'' with unit; ''Input parameter'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds/chrome correct, but red/green semantic exception used
-          for 'Low/High Scenario' labels that do not mean loss/gain — defect line
+        passed: true
+        comment: 'Imprint positions 1-2 in canonical order; #FAF8F1/#1A1A17 backgrounds;
+          chrome theme-correct; identical data colors across themes'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline with subtitle and caption; bar outlines from
-          the high-contrast flavor add clutter in dark
+        comment: 'Beyond baseline: deliberate title/subtitle/italic muted caption
+          hierarchy with the base NPV in the subtitle, bold value labels'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Grid in full-strength INK_SOFT lines and a heavy four-sided frame;
-          nothing beyond baseline
+        comment: 'Beyond baseline: horizontal grid removed and only the value-axis
+          grid kept for this chart, label gap derived from the data range, caption
+          given its own margin'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Sorted order and a caption naming the top drivers give a focal point,
-          though the stated share is wrong
+        comment: Caption computed from the data names the two dominant drivers and
+          their 38% share, a focal point the spec does not prescribe
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,31 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct tornado diagram
+        comment: Tornado diagram with diverging horizontal bars around the base case
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: colors are assigned by side (min/max), not by scenario,
-          so six parameters whose low scenario raises NPV show the high result in
-          the ''Low Scenario'' color — defect line'
+        passed: true
+        comment: Base-case line, range-sorted widest-at-top, scenario colors applied
+          by scenario on every bar (C2), names on the y-axis, values at bar ends clear
+          of everything (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars span base→result values; symmetric axis around 0
+        comment: Bars span base to result; axis fitted with a little room; round ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; legend 'Low Scenario ◀' / 'High Scenario ▶'
-          misattributes the left bars of Discount Rate, Material Cost, Tax Rate, Labor
-          Cost, Operating Expenses, Inflation Rate — defect line
+        passed: true
+        comment: Title format correct with descriptive prefix; legend 'Low scenario'
+          / 'High scenario' matches every segment
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 parameters, unequal sides, full tornado shape
+        comment: 10 parameters, unequal sides, six parameters whose low scenario lies
+          above base (low color on the right)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic NPV sensitivity scenario
+        comment: Neutral, plausible NPV capital-project sensitivity
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Values plausible, but caption states Revenue Growth and Discount
-          Rate account for over 50% of the swing; data gives (9.1+7.7)/44.1 = 38%
-          — defect line
+        passed: true
+        comment: 'Checked caption: (9.1+7.7)/44.1 = 38% matches the render; values
+          plausible in $M'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,52 +203,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Long form built with pd.concat of two frames; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current API
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Tidy long frame with column constants mapped straight through aes;
+          scale_fill_manual with breaks; data-subset geom_text layers
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Grammar idioms present but the long table is built row by row with
-          iterrows and typed column strings
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: true
-        comment: layer_tooltips() with multi-line content in the HTML output
+        comment: layer_tooltips() with multi-line hover showing scenario, change and
+          resulting NPV in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  last_kept:
-    pr: 15365
-    code: criterion_below
-    note: '#15365 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-04 1 < 2: Red #AE3030 vs green #009E73 is now the only cue
-      for scenario (bars of one scenario sit on both sides) — defect line. Do not
-      score lower than the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T12:39:25Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - layer-composition
   - hover-tooltips
   - html-export
-  - annotations
-  - manual-ticks
   patterns:
   - wide-to-long
-  - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - grid-styling
+  - edge-highlighting

@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: bar-pareto
 created: '2026-03-20T07:27:26Z'
-updated: '2026-12-04T12:33:53Z'
+updated: '2026-12-04T12:42:08Z'
 generated_by: claude-sonnet
-workflow_run: 47334389397
+workflow_run: 47335593298
 issue: 4550
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,35 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-paret
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Bars coloured by cumulative share: vital few in brand green, tail in the theme-adaptive
-    muted grey, so the 80/20 split reads without a legend'
-  - Titled right-hand percentage axis with axis line and ticks, mapped exactly onto
+    muted grey, so the 80/20 split reads at a glance'
+  - Titled right-hand percentage axis with axis line and ticks mapped exactly onto
     the count scale, so the line reads against its own axis
   - 'Amber #DDCC77 semantic anchor for the dashed 80% threshold, running to the percentage
     axis and visible in both themes'
   - layer_tooltips() shows defect, count and cumulative share per bar in the HTML
     output
   weaknesses:
-  - 'VQ-05 (both): the right axis title ''Cumulative share (%)'' renders visibly smaller
-    than the 14 pt left axis title ''Frequency (count)'' → match the left axis title
-    (about +3 pt). Likely cause: geom_text(size=5) for axis_title instead of a size
-    equivalent to 14 pt.'
+  - 'VQ-05 (both): the hand-built right tick labels (20%–100%) render visibly smaller
+    than the 14 pt left tick labels (about 11 pt equivalent) → match the left ticks
+    (about +3 pt). Likely cause: geom_text(size=5.6) for pct_ticks labels.'
   - 'Suggestion: stop the y grid lines and the x-axis line at the hand-built percentage
-    axis so the strip right of it reads as margin, not as empty panel.'
+    axis so the strip right of it reads as margin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold centred title 'bar-pareto · python · letsplot · anyplot.ai'; left axis 'Frequency (count)' 0-600; x-axis 'Defect type' with 45-degree category ticks; a hand-built right axis (line, ticks, 20%-100% labels, rotated title 'Cumulative share (%)', smaller than the left title); caption 'Line: cumulative % · Dashed: 80% threshold'; L-shaped frame, subtle y grid. All text dark and readable.
-      Data: 8 descending bars, the first five (to the 80% crossing) in brand green #009E73, the tail in muted grey; lavender #C475FD cumulative line with open markers centred over each bar, ending at 100% fully inside the panel; bold lavender 29/52/67/79/87% labels above the vital-few markers; amber dashed 80% line from the left edge to the percentage axis.
+      Chrome: bold centred title 'bar-pareto · python · letsplot · anyplot.ai'; left axis 'Frequency (count)' 0-600; x-axis 'Defect type' with 45-degree category ticks; hand-built right axis (line, ticks, 20%-100% labels slightly smaller than the left ticks, rotated title 'Cumulative share (%)' now the same size as the left title); caption 'Line: cumulative % · Dashed: 80% threshold'; subtle y grid. All text dark and readable.
+      Data: 8 descending bars, first five in brand green #009E73, tail in muted grey; lavender #C475FD cumulative line with open markers centred over each bar, ending at 100%; bold lavender 29/52/67/79/87% labels above the vital-few markers; amber dashed 80% line to the percentage axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, ticks and right-axis labels in light ink; subtle dark grid; no dark-on-dark text.
-      Data: identical brand green bars and lavender line/markers as the light render; tail bars in the light muted grey with light outlines; amber dashed line clearly visible.
+      Chrome: title, axis titles, ticks, right-axis labels and caption in light ink; subtle dark grid; no dark-on-dark text.
+      Data: identical brand green bars and lavender line/markers; tail bars in the dark muted grey #A8A79F with light outlines; amber dashed line clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,49 +51,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly and readable in both themes; no dark-on-dark
+        comment: All sizes set explicitly; title, ticks, axis titles, cumulative labels
+          and caption readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Cumulative labels sit above their markers, right-axis tick labels
-          clear of the dashed line and markers
+        comment: Cumulative labels sit above their markers and clear of the dashed
+          80% line; rotated category labels do not collide
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, line, open markers and the last 100% marker fully visible in
-          both themes
+        comment: 8 wide bars, thick line with open markers; only the five vital-few
+          markers carry labels
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/grey split backed by the dashed threshold and the labels; no
+        comment: Green/grey split backed by luminance and by the threshold line; no
           red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Right axis title 'Cumulative share (%)' visibly smaller than the
-          14 pt left axis title (defect line)
+        comment: Right axis title now matches the left one; the hand-built right tick
+          labels remain visibly smaller than the left tick labels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Frequency (count)'', ''Defect type'', ''Cumulative share (%)''
-          descriptive'
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green vital few, Imprint lavender line, amber #DDCC77 warning
-          anchor, muted tail; correct backgrounds'
+        comment: 'Brand green #009E73 vital few, Imprint lavender #C475FD line, amber
+          #DDCC77 anchor for the threshold, muted anchor for the tail; #FAF8F1/#1A1A17
+          backgrounds, theme-correct chrome'
     design_excellence:
       score: 12
       max: 20
@@ -104,15 +105,17 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold cumulative labels in the line colour tie the annotations to
-          the line; restrained type hierarchy
+        comment: Bold cumulative labels in the line colour tie the annotation to the
+          line; open page-filled markers; a decided colour role per element beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: L-shaped frame with a hand-built right axis line and ticks integrated
-          into the frame; grid and x-axis line run past the right axis
+        comment: x grid removed, hand-built right axis integrated into the L-frame,
+          labels only on the vital few; grid and x-axis line still run past the right
+          axis
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -129,27 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Pareto: descending bars with cumulative line and 80% reference'
+        comment: 'Pareto: descending bars, cumulative line, 80% reference'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: sorted bars from zero, centred markers to 100%, dashed
-          80% line to the percentage axis, both y axes titled'
+        comment: 'C1-C4 met: sorted bars from zero, one centred marker per bar rising
+          to 100%, dashed 80% line to the percentage axis, both y axes titled'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero; percentage axis maps p to p/100*total so the line
-          reads against it exactly
+        comment: Bars from zero; count axis spans 0..total, the Pareto convention
+          that lets the line read against the percentage axis exactly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; caption keys line and threshold
+        comment: Title format correct; caption keys line and threshold; colour split
+          restates the threshold and the labels
     data_quality:
       score: 15
       max: 15
@@ -165,14 +169,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing defect types with plausible counts, neutral
+        comment: Manufacturing defect types, the spec's example scenario, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked labels: 186/636=29%, 331=52%, 429=67%, 501=79%, 555=87%,
-          last marker at 636=100% on the right axis'
+        comment: 'Checked: total 636; 186=29%, 331=52%, 429=67%, 501=79%, 555=87%,
+          last marker at 636 on the 100% tick'
     code_quality:
       score: 10
       max: 10
@@ -200,8 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: geom_line over numeric positions draws the cumulative line; no fake
-          UI
+        comment: Hand-built right axis is needed (no secondary axis in lets-plot);
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -209,7 +213,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -221,27 +225,27 @@ review:
           the default
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: layer_tooltips() with .title() and two .line() rows (count and cumulative
+        passed: true
+        comment: layer_tooltips() with .title() and two .line() rows (count, cumulative
           share) for the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-04T12:30:23Z'
+  rendered_at: '2026-12-04T12:38:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
-  - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
   - publication-ready
-  - grid-styling
