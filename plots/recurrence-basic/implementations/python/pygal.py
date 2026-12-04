@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 recurrence-basic: Recurrence Plot for Nonlinear Time Series
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-04
@@ -99,7 +99,7 @@ custom_style = Style(
     title_font_size=66,
     label_font_size=48,
     major_label_font_size=48,
-    legend_font_size=44,
+    legend_font_size=36,
     value_font_size=36,
     stroke_width=2.5,
     font_family="sans-serif",
@@ -117,11 +117,12 @@ chart = pygal.XY(
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=N_BINS,
-    legend_box_size=36,
+    legend_box_size=30,
     show_x_guides=True,
     show_y_guides=True,
     margin_left=60,
     margin_right=60,
+    margin_bottom=70,
 )
 
 for b in range(N_BINS):
@@ -131,7 +132,7 @@ for b in range(N_BINS):
         {"value": (float(times[j]), float(times[i])), "label": f"t{times[j]}–t{times[i]} · {THRESHOLD} {epsilon:.2f}"}
         for i, j in zip(rows[keep], cols[keep], strict=True)
     ]
-    chart.add(f"{lo:.1f}–{hi:.1f}", points)
+    chart.add(f"Distance {lo:.1f}–{hi:.1f}", points)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
