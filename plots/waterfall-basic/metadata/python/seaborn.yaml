@@ -2,46 +2,50 @@ library: seaborn
 language: python
 specification_id: waterfall-basic
 created: '2026-05-06T00:56:34Z'
-updated: '2026-08-04T11:34:26Z'
+updated: '2026-12-04T21:24:31Z'
 generated_by: claude-sonnet
-workflow_run: 30903202362
+workflow_run: 47427191423
 issue: 777
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 80
 review:
   strengths:
-  - 'Correct waterfall geometry: each change bar floats from the previous running
-    total, connectors meet the next bar, and the end total equals start plus all changes
-    ($117,000)'
-  - 'Theme-adaptive chrome via sns.set_theme rc overrides with correct #FAF8F1 / #1A1A17
-    backgrounds and readable text in both themes'
-  - 'Imprint semantic colors via sns.color_palette: #009E73 increases, #AE3030 decreases,
-    #4467A3 totals'
+  - 'Exact waterfall geometry: np.cumsum running totals, each change floats from the
+    previous total, end total meets the last connector at $117,000'
+  - Running total on every change bar with its signed delta beside it, in a clear
+    9 pt / 7 pt two-tier hierarchy
+  - 'Theme-adaptive chrome via sns.set_theme rc overrides; every label readable on
+    #FAF8F1 and #1A1A17'
+  - 'Imprint semantic mapping: #009E73 increases, #AE3030 decreases, #4467A3 totals,
+    keyed in a frameless legend'
+  - Adaptable data block with STEP / AMOUNT column constants and a tidy df
   weaknesses:
-  - 'SC-02 (both): change bars show only their delta, no running-total label as the
-    Notes and C4 ask → add the running total ($250,000, $225,000, $165,000, $135,000,
-    $117,000) on or near each change bar. Likely cause: the rendered output carries
-    no ''Total:'' text for intermediate bars.'
-  - 'Suggestion: a legend keying Increase / Decrease / Total would spell out the color
-    convention.'
+  - 'LM-01 (code): every bar is drawn by matplotlib''s ax.bar (lines 74–87, one call
+    per step); seaborn draws only the two-point dashed connectors through sns.lineplot,
+    so the main content is matplotlib''s → hand the bars to seaborn, e.g. sns.barplot(data=...,
+    x=STEP, y=<bar height>, hue=<role>, palette=..., bottom=<bar base>) with the heights
+    and bases as df columns, or note that seaborn has no floating-bar call. Likely
+    cause: a matplotlib bar loop with seaborn used for theme and connectors only.'
   - 'Suggestion: format signed deltas as +$150,000 / −$25,000 rather than $+150,000
     / $-25,000.'
+  - 'Suggestion: draw the connectors with one ax.hlines call over the arrays instead
+    of a sns.lineplot per pair.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Quarterly Financial Breakdown · waterfall-basic · python · seaborn · anyplot.ai' in dark ink, y label 'Amount ($)', $0K–$250K ticks, rotated step names; faint grid; no legend. All readable.
-      Data: blue #4467A3 Starting Balance ($100,000) from zero; green #009E73 Sales floating $100K→$250K ($+150,000); red #AE3030 Returns, COGS, Operating Costs, Taxes stepping down to $117K; blue Net Profit $117,000 from zero; dashed connectors meet each next bar. Change bars carry only their delta labels, no running totals.
+      Chrome: title 'Quarterly Financial Breakdown · waterfall-basic · python · seaborn · anyplot.ai' in dark ink (~68 % of width), y label 'Amount ($)', $0K–$300K ticks, rotated step names, faint y grid, frameless legend upper right (Increase / Decrease / Total). All readable.
+      Data: blue #4467A3 Starting Balance ($100,000) from zero; green #009E73 Sales floating $100K→$250K; red #AE3030 Returns, COGS, Operating Costs, Taxes stepping down to $117K; blue Net Profit $117,000 from zero; grey dashed connectors meet each next bar. Each change bar carries its signed delta (9 pt) with 'Total: $…' (7 pt, softer ink) above it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis label and ticks in light ink; grid faint but visible; no dark-on-dark text.
-      Data: bar colors identical to the light render; same layout and labels.
+      Chrome: title, axis label, ticks, legend text and labels in light ink; running totals in light grey; grid faint but visible; no dark-on-dark text.
+      Data: bar colors identical to the light render; same layout, labels and connectors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,33 +57,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly; every text element readable in both
-          themes
+        comment: All sizes set explicitly (title 10, labels 9/7, ticks 8); every label
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Delta labels, connectors and tick labels clear of each other
+        comment: Delta and running-total labels, connectors, legend and tick labels
+          all clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars and dashed connectors clearly visible for seven steps
+        comment: Bars and dashed connectors clearly visible; legend swatches match
+          the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red/blue trio CVD-distinguishable; sign also in the +/- labels
+        comment: Green/red/blue trio is CVD-distinguishable; the sign is also carried
+          by the +/- labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good canvas use; headroom above the $250K peak is moderate and holds
-          the labels
+        comment: Chart fills the canvas; headroom to $300K holds the two-tier labels
+          and the legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -91,33 +98,34 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 / #AE3030 / #4467A3 semantic mapping; correct theme
-          backgrounds; identical data colors'
+        comment: 'Imprint #009E73 increases, #AE3030 decreases, #4467A3 totals; #FAF8F1
+          / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: 'Two-tier label typography: delta at 9 pt in INK, running total at
+          7 pt in INK_SOFT, a hierarchy the style guide does not prescribe'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Despined axes and subtle grid: spine and grid rules met, nothing
-          beyond'
+        comment: Bars edged in the page color so the grid breaks around them, x tick
+          marks removed under rotated step names, connectors softened with alpha
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -125,28 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct waterfall with totals, floating changes and connectors
+        comment: 'Correct basic waterfall: start total, floating changes, end total,
+          no subtotals or reference lines'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 missed: change bars carry only their delta, no running-total
-          label (defect line)'
+        passed: true
+        comment: 'All Notes and C1–C5 met: semantic colors, connectors, distinct totals,
+          running total on every bar with the delta beside it'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars float exactly from the previous running total to the next; axis
-          starts at zero
+        comment: Each change floats from the previous running total; value axis starts
+          at zero; ticks in $K
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; the colors are directly labelled by the signed
-          delta labels and the total step names
+        comment: Mandated title with descriptive prefix; legend keys Increase / Decrease
+          / Total
     data_quality:
       score: 15
       max: 15
@@ -156,20 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Start total, increase, four decreases, end total
+        comment: Start total, one increase, four decreases, end total
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic quarterly financial breakdown
+        comment: 'Plausible quarterly breakdown: sales, returns, COGS, operating costs,
+          taxes'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 100,000+150,000−25,000−60,000−30,000−18,000 = 117,000,
-          and the end bar meets the last connector at $117K'
+        comment: 'Checked: 100,000+150,000−25,000−60,000−30,000−18,000 = 117,000;
+          running totals 250K/225K/165K/135K/117K match the bar ends; no Check values
+          in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -179,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save
+        comment: Flat Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Running totals via np.cumsum; appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -205,48 +216,37 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: 'seaborn theme, palette, lineplot connectors and despine over matplotlib
-          bars: default level'
+        comment: 'The file draws the data: bars are matplotlib ax.bar, seaborn only
+          draws the connectors (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: 0 by the drawing route
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16758
-    code: regression
-    note: '#16758 was kept because the review found it worse than the live version
-      here: Change bars no longer begin where the previous running total ended: running
-      totals omit the $100K start, so Sales rises from $0, every change bar sits $100K
-      too low, and the last connector at $17K lea; Bars no longer sit at their data
-      values and the new running-total labels state wrong totals ($150,000 … $17,000
-      instead of $250,000 … $117,000) (Total: labels above Sales through Taxes, both
-      renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T21:20:49Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - manual-ticks
   patterns:
-  - data-generation
-  - iteration-over-groups
   - explicit-figure
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
-  - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - minimal-chrome
+  - publication-ready
