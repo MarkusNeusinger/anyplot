@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-04
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
