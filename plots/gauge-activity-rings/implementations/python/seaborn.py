@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-04
@@ -86,24 +86,34 @@ ax.set_xlim(-1.3, 1.3)
 ax.set_ylim(-1.0 - label_rows - 0.1, 1.0)
 ax.axis("off")
 
-for i, radius in enumerate(radii):
-    color = ring_colors[i]
 
-    # Background track: full faint circle
-    theta_bg = np.linspace(np.pi / 2, np.pi / 2 - 2 * np.pi, 500)
-    ax.plot(
-        radius * np.cos(theta_bg),
-        radius * np.sin(theta_bg),
-        color=color,
-        alpha=TRACK_ALPHA,
-        linewidth=LW,
-        solid_capstyle="round",
-    )
+def ring_points(sweeps):
+    """Tidy x/y points of one arc per metric, clockwise from 12 o'clock, ring after ring."""
+    parts = []
+    for metric, radius, sweep in zip(df[METRIC], radii, sweeps, strict=True):
+        theta = np.pi / 2 - np.linspace(0, sweep, max(3, int(sweep * 300)))
+        parts.append(pd.DataFrame({"x": radius * np.cos(theta), "y": radius * np.sin(theta), METRIC: metric}))
+    return pd.concat(parts, ignore_index=True)
 
-    # Progress arc: clockwise from 12 o'clock
-    sweep = fractions.iloc[i] * 2 * np.pi
-    theta_arc = np.linspace(np.pi / 2, np.pi / 2 - sweep, max(3, int(sweep * 300)))
-    ax.plot(radius * np.cos(theta_arc), radius * np.sin(theta_arc), color=color, linewidth=LW, solid_capstyle="round")
+
+tracks = ring_points(np.full(n_rings, 2 * np.pi))
+arcs = ring_points(fractions.to_numpy() * 2 * np.pi)
+
+# seaborn draws each ring as a line per metric, in point order (sort=False), with round caps
+line_style = {
+    "x": "x",
+    "y": "y",
+    "hue": METRIC,
+    "palette": ring_colors,
+    "estimator": None,
+    "sort": False,
+    "linewidth": LW,
+    "solid_capstyle": "round",
+    "legend": False,
+    "ax": ax,
+}
+sns.lineplot(data=tracks, alpha=TRACK_ALPHA, **line_style)  # faint full-circle track
+sns.lineplot(data=arcs, **line_style)  # progress arc
 
 # seaborn marks the end of each arc: hue + palette keep the metric-to-color mapping in one place
 sns.scatterplot(
