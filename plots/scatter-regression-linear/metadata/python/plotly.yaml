@@ -2,45 +2,48 @@ library: plotly
 language: python
 specification_id: scatter-regression-linear
 created: '2025-12-24T21:29:35Z'
-updated: '2026-08-05T13:25:15Z'
+updated: '2026-12-04T19:55:04Z'
 generated_by: claude-sonnet
-workflow_run: 31008592747
+workflow_run: 47412100676
 issue: 1821
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Theme tokens threaded through title, axes, ticks, grid, legend and callout boxes;
-    both renders fully legible
-  - 'Imprint palette: #009E73 points with #C475FD regression line, identical across
+  - Theme tokens threaded through title, axes, ticks, grid, legend and callout; both
+    renders fully legible
+  - 'Imprint palette: #009E73 points with a #C475FD regression line, identical across
     themes'
   - Confidence band built natively with go.Scatter fill='toself', semi-transparent
     and labelled '95% CI' in the legend
-  - R² and the fitted equation shown in a borderless callout in an empty corner, sign
+  - R² and the fitted equation in a callout in an empty corner, the positive slope
     agreeing with the rising line
+  - Column names declared once as constants and the data bound to df, so the plot
+    block adapts to a user's table and fits only the complete rows
   - 'Library-native interactivity: hovertemplate on points and dotted cross-axis spike
     lines for the HTML view'
   weaknesses:
-  - 'Suggestion: plotly express px.scatter(..., trendline=''ols'') could showcase
-    the library''s native regression shortcut.'
-  - 'Suggestion: a slightly smaller top margin would close the gap between the title
-    and the plot area.'
+  - 'Suggestion: compute the t value with scipy.stats.t.ppf(0.975, n - 2) instead
+    of the fixed 1.98, so the band stays a 95% interval when the table has far fewer
+    rows.'
+  - 'Suggestion: build the hovertemplate labels from STUDY_HOURS and EXAM_SCORE so
+    the tooltip follows renamed columns.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'scatter-regression-linear · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Study Hours per Day' and 'Exam Score (%)'; tick labels in soft dark grey; subtle grid; borderless elevated legend top-left (95% CI, Data points, Linear Regression (R² = 0.769)) and callout bottom-right (y = 4.16x + 47.0, R² = 0.769). All text readable.
-      Data: 100 translucent #009E73 points with page-colored edges, a lavender #C475FD 3 px fitted line rising from ~53 to ~90, a pale green 95% CI band narrowest near x≈6 and widening at both ends; points inside the band remain visible.
+      Chrome: centered title 'scatter-regression-linear · python · plotly · anyplot.ai' in dark ink; axis titles 'Study Hours per Day' and 'Exam Score (%)'; soft dark tick labels (2-10, 50-90); subtle grid; elevated legend box top-left (95% CI, Data points, Linear Regression (R² = 0.769)) and callout bottom-right (y = 4.16x + 47.0, R² = 0.769). All text readable.
+      Data: 100 translucent #009E73 points with page-colored edges; lavender #C475FD 3 px fitted line rising from ~53 to ~90; pale green 95% CI band narrowest near x≈6 and widening at both ends, points inside it visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and ticks in light ink; grid faint but visible; legend and callout on the elevated dark fill with light text. No dark-on-dark text.
-      Data: identical colors to the light render (green points, lavender line, green band at low alpha); only chrome flipped.
+      Data: same colors as the light render (green points, lavender line, green band at low alpha); only chrome flipped. The band is faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,21 +56,21 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 16, axis titles 12, ticks 10, legend 10, callout
-          12); all text readable in both themes
+          12 at scale 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Legend top-left and equation callout bottom-right sit in empty regions;
-          no text collisions
+          no text collides with text or marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 100 points at size 8 with alpha 0.55 and page-colored edge; 3 px
-          line; legend glyphs match marks in both themes
+        comment: 100 points at size 8, opacity 0.55 with a page-colored edge; 3 px
+          line; legend glyphs (band swatch, dot, line) match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,45 +83,47 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot area fills canvas, nothing clipped
+        comment: 3200x1800, plot area fills the canvas with balanced margins; nothing
+          clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Study Hours per Day'' and ''Exam Score (%)'' with units'
+        comment: '''Study Hours per Day'' and ''Exam Score (%)'' are reader text with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Points #009E73, line #C475FD, backgrounds #FAF8F1/#1A1A17, chrome
-          theme-correct'
+        comment: 'Points #009E73 (position 1), line #C475FD (position 2), identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Borderless elevated-surface legend and callout boxes give a quiet,
-          consistent hierarchy beyond the baseline
+        comment: 'The style-guide baseline: theme tokens, elevated legend and callout
+          fills; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored marker edges separate overlapping points; CI band edge
-          drawn as a faint outline
+        comment: 'Beyond the spine and grid rules: page-colored marker edges separate
+          overlapping points, and the CI band carries a faint same-hue outline'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Accent line over brand points is the palette order; equation callout
-          is the Notes' suggestion
+        passed: true
+        comment: Data displayed; the line-over-points hierarchy and the equation callout
+          are what the Notes ask for
     spec_compliance:
       score: 15
       max: 15
@@ -128,27 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter with fitted line and CI band
+        comment: Scatter with fitted straight line and CI band, as specified
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R² in legend and callout, solid contrasting line, translucent 95%
-          CI band widening at the ends, alpha 0.55, equation shown (C1–C4 met)
+        comment: R² shown (legend and callout), solid contrasting line, semi-transparent
+          95% CI band widening at both ends, translucent points, equation annotation;
+          C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values, axes fitted to data, readable ticks
+        comment: Points at their exact values, axes fitted to the data with readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title; legend entries '95% CI', 'Data points', 'Linear Regression
-          (R² = 0.769)'
+          (R² = 0.769)' are reader text
     data_quality:
       score: 15
       max: 15
@@ -158,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clear positive trend with visible scatter; band narrows at center
-          and widens at ends
+        comment: Clear positive trend with visible scatter, a few outliers, band narrowest
+          near x≈6 and widening at both ends
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,9 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: scores clipped to 0–100 for ''(%)''; slope 4.16 positive
-          and line rising; R² 0.769 computed from data; t = 1.98 matches t(0.975,
-          98)'
+        comment: 'Checked: scores clipped to 0-100 for ''(%)'' (max ~96 on the axis);
+          slope 4.16 positive and the drawn line rises; R² 0.769 computed from the
+          residuals; t = 1.98 matches t(0.975, 98) for n = 100'
     code_quality:
       score: 10
       max: 10
@@ -183,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: 'Linear script: column constants, Data block binding df, Plot block;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,19 +203,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects all used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.polyfit for the fit; closed-form CI is appropriate
+        comment: np.polyfit for the fit; the closed-form CI band is appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html; current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -217,28 +226,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatter fill='toself' for the band, hovertemplate with <extra></extra>,
-          hoverinfo='skip' on band and line
+        comment: 'Idiomatic graph_objects: go.Scatter fill=''toself'' for the band,
+          hovertemplate with <extra></extra>, hoverinfo=''skip'' on band and line'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Plotly cross-axis dotted spike lines (spikemode='across') for HTML
-          inspection
+        passed: true
+        comment: Plotly cross-axis dotted spike lines (spikemode='across', spikesnap='cursor')
+          for HTML inspection
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 16886
-    code: no_visible_improvement
-    note: '#16886 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-04T19:51:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
