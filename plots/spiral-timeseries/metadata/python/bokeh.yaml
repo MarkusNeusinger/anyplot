@@ -12,10 +12,10 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 80
 review:
   strengths:
-  - Correct Archimedean spiral with one revolution per year starting at 12 o'clock;
+  - Correct Archimedean spiral with one revolution per year from 12 o'clock clockwise;
     summer peaks align along the Jul spoke
   - 'Restrained chrome: low-alpha dashed month spokes, thin boundary ring, hidden
     axes, muted rim labels'
@@ -26,38 +26,38 @@ review:
     ramp, identical in both themes, so the dark render does not run dark→bright →
     imprint_seq with the theme''s SEQ_MARKS stops sampled at 256 steps. Likely cause:
     _lerp_hex(''#009E73'', ''#4467A3'') palette.'
-  - 'VQ-01 (both): colorbar tick labels at 26pt and the center subtitle ''warming,
-    2019 → 2023'' at 18pt are below the 34pt bokeh tick/legend reference and read
-    small → 34pt (+8pt) for the colorbar ticks and at least 34pt for any remaining
-    callout text (+16pt). Likely cause: ColorBar major_label_text_font_size=''26pt''
-    and the Label text_font_size=''18pt''.'
-  - 'VQ-02 (both): the year labels 2020–2023 sit right on the previous revolution''s
-    arc near the Jan spoke, so the spiral line runs behind each label → place each
-    label between revolutions (half a revolution spacing inward of its start radius)
-    so no arc crosses the text. Likely cause: Label y=yr_r with text_baseline=''middle''
-    at x=-22, exactly where the incoming arc passes.'
-  - 'SC-03 (both): equal x/y ranges (-820..820) on a frame narrowed by the right-hand
-    colorbar draw the spiral about 4% taller than wide, so it is an ellipse and the
-    final 2023 revolution crosses the circular boundary ring near Dec → equal data
-    scales on both axes. Likely cause: no match_aspect=True / equal frame_width and
-    frame_height while the ColorBar takes width.'
+  - 'VQ-01 (both): colorbar tick labels at 26pt and the center subtitle at 18pt are
+    below the 34pt reference and read small → 34pt (+8pt, +16pt). Likely cause: ColorBar
+    major_label_text_font_size=''26pt'' and the subtitle Label text_font_size=''18pt''.'
+  - 'VQ-02 (both): the year labels 2020–2023 sit on the previous revolution''s arc
+    near the Jan spoke, so the line runs behind each label → place each label between
+    revolutions, half a revolution spacing inside its start radius. Likely cause:
+    Label y=yr_r at the start radius.'
+  - 'SC-03 (both): equal x/y ranges (-820..820) on a frame narrowed by the colorbar
+    draw the spiral about 4% taller than wide, and the last revolution crosses the
+    circular boundary ring near Dec → equal data scales on both axes. Likely cause:
+    no square frame (frame_width/frame_height) while the ColorBar takes width.'
+  - 'VQ-05 (dark): a thin light outline rectangle shows around the plot frame and
+    along the canvas edge on the #1A1A17 page → no visible frame or edge line. Likely
+    cause: the HTML page behind the canvas left white, showing through the anti-aliased
+    canvas edge.'
   - 'Suggestion: the center warming callout is an annotation the spec does not request;
-    dropping it would leave the trend to the color ramp, as the Notes describe.'
+    the trend can be left to the color ramp.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'spiral-timeseries · python · bokeh · anyplot.ai' dark ink; muted Jan–Dec rim labels with low-alpha dashed spokes; bold dark year labels 2019–2023 left of the Jan spoke; center '+1.3°C' callout with small subtitle; thin boundary ring; colorbar top-right 'Temperature (°C)'. All readable; colorbar ticks and subtitle small.
-      Data: five-revolution Archimedean spiral from the center outward, colored from #009E73 (cold) to #4467A3 (hot); year labels 2020–2023 sit on the incoming arc; spiral slightly taller than wide, its end crossing the boundary ring near Dec.
+      Chrome: dark-ink title; muted Jan–Dec rim labels with faint dashed spokes; bold ink year labels 2019–2023 left of the Jan spoke; center '+1.3°C' with a small 18pt subtitle 'warming, 2019 → 2023'; thin boundary ring; colorbar 'Temperature (°C)' top-right with small 26pt ticks. All readable, colorbar ticks and subtitle small.
+      Data: five-revolution Archimedean spiral colored #009E73 (cold) to #4467A3 (hot); year labels 2020–2023 sit on the previous arc; spiral slightly taller than wide, its end crossing the boundary ring near Dec.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: light title, month labels, year labels and callout; dark elevated colorbar box; no dark-on-dark text.
-      Data: same two-stop green→blue ramp as the light render, unchanged for the dark page, so hot values do not brighten against the background.
+      Background: warm near-black #1A1A17, with a thin light outline around the plot frame and the canvas edge.
+      Chrome: light title, month labels, year labels and callout; dark elevated colorbar panel; no dark-on-dark text.
+      Data: same two-stop green→blue ramp as the light render, so hot values do not brighten against the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 24
       max: 30
       items:
       - id: VQ-01
@@ -65,51 +65,47 @@ review:
         score: 6
         max: 8
         passed: false
-        comment: Colorbar tick labels at 26pt and the center subtitle 'warming, 2019
-          → 2023' at 18pt sit below the 34pt bokeh tick/legend reference and read
-          small (defect line); title, month and year labels legible in both themes.
+        comment: Colorbar ticks at 26pt and the center subtitle at 18pt read small
+          beside the 32–36pt labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
         passed: false
-        comment: Year labels 2020–2023 sit directly on the previous revolution's arc
-          near Jan, which runs behind the text (defect line).
+        comment: Year labels 2020–2023 sit on the previous revolution's arc, which
+          runs behind the text (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: line_width=9 segments clearly visible over ~1825 days in both themes;
-          colorbar swatch visible.
+        comment: line_width=9 segments clearly visible; colorbar swatch visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp with lightness change, no red-green signal.
+        comment: Green→blue ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Spiral uses the square canvas well; colorbar top-right, nothing clipped;
-          canvas gate passed.
+        passed: false
+        comment: Dark render shows a thin light outline around the frame and the canvas
+          edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar titled 'Temperature (°C)' with unit; month labels around
-          the rim; axes hidden as appropriate for a spiral.
+        comment: Colorbar titled 'Temperature (°C)'; month rim labels
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Uses the legacy two-stop #009E73→#4467A3 ramp, the same in both
-          themes, instead of imprint_seq with the theme''s SEQ_MARKS stops (defect
-          line).'
+        comment: 'Legacy two-stop #009E73→#4467A3 ramp, identical in both themes,
+          instead of imprint_seq marks stops (defect line)'
     design_excellence:
       score: 10
       max: 20
@@ -119,22 +115,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear hierarchy beyond baseline: bold ink year labels, muted month
-          labels, centered title; restrained otherwise.'
+        comment: Bold ink year labels against muted rim labels; elevated colorbar
+          panel
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Low-alpha dashed month spokes stopping at the rim, a thin boundary
-          ring, hidden axes and generous whitespace.
+        comment: Low-alpha dashed spokes stopping short of the center, thin boundary
+          ring
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Seasonal alignment reads from the color ramp; the center warming
-          callout is an annotation the spec does not request and earns no credit.
+        comment: Center warming callout is an unrequested annotation and earns no
+          credit
     spec_compliance:
       score: 14
       max: 15
@@ -144,31 +140,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Archimedean spiral time series, earliest data at the center.
+        comment: Archimedean spiral time series
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'One revolution per year, color encodes value with a colorbar, radial
-          month grid labeled at the rim, cycle-start year labels, outward expansion:
-          all Notes and C1–C5 met.'
+        comment: One revolution per year, colorbar, month grid, cycle-start labels,
+          outward expansion
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: The x and y ranges are equal (-820..820) but the frame is narrower
-          than tall (colorbar on the right), so the spiral is drawn ~4% taller than
-          wide and its last revolution crosses the circular boundary ring near Dec
-          (defect line).
+        comment: Equal ranges on a non-square frame draw the spiral ~4% taller than
+          wide; the last revolution crosses the boundary ring near Dec (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'spiral-timeseries · python · bokeh · anyplot.ai' correct;
-          colorbar labeled.
+        comment: Title format correct; colorbar labeled
     data_quality:
       score: 15
       max: 15
@@ -178,21 +170,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows periodicity aligned by month, multi-year trend and daily noise
-          across 5 full cycles.
+        comment: Five cycles with seasonality, drift and noise
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible daily temperatures of a temperate city 2019–2023.
+        comment: Neutral temperate-city temperatures
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Range about −7 to 34 °C, 14 °C seasonal amplitude, 0.3 °C/yr drift:
-          plausible; spec has no Check values.'
+        comment: About −7 to 34 °C; plausible; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -202,32 +192,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Data → Plot → Save; one short ramp helper above
-          first use.
+        comment: Linear flow; one short color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html via Selenium; current Bokeh 3 API.
+        comment: Saves plot-{THEME}.png/.html; Bokeh 3 API
     library_mastery:
       score: 7
       max: 10
@@ -238,24 +227,23 @@ review:
         max: 5
         passed: false
         comment: ColumnDataSource, segment glyph with field + LinearColorMapper transform,
-          ColorBar and Label via add_layout.
+          ColorBar and Label via add_layout
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: HoverTool with line_policy='interp' plus a CustomJS callback that
-          moves a halo glyph onto the hovered segment in the HTML.
+        comment: HoverTool line_policy='interp' plus a CustomJS callback moving a
+          halo glyph onto the hovered segment in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
   last_kept:
-    pr: 17025
+    pr: 18202
     code: criterion_below
-    note: '#17025 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 2 < 3: HoverTool with line_policy=''interp'' on the segment
-      renderer gives per-day inspection in the HTML.. Do not score lower than the
-      live version on them.'
+    note: '#18202 was kept because it scored below the live version''s re-score on
+      these criteria: LM-02 2 < 3: HoverTool with line_policy=''interp'' giving date/temperature
+      on the spiral in the HTML. Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - selenium
