@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -50,7 +50,8 @@ CENTER_DEC_DEG = 30.0  # ... and declination in degrees (northern sky)
 RADIUS_LIMIT = 3.5  # circular sky boundary in projection units
 RA_LABEL_GAP = 0.2  # distance of the RA labels outside the boundary
 DEC_LABEL_RA_H = 12.0  # meridian that carries the declination tick labels
-DEC_RINGS = [0, 20, 40, 60]  # declination grid circles, degrees
+DEC_RINGS = [-40, -20, 0, 20, 40, 60]  # declination grid circles, degrees
+RA_POLAR_DEC = -50  # declination where meridians that run into the south pole carry their label
 RA_STEP_H = 3  # right ascension grid meridians every 3 hours
 
 # Display names of the constellations
@@ -78,9 +79,9 @@ CONSTELLATION_NAMES = {
     "UMi": "URSA MINOR",
     "Dra": "DRACO",
 }
-LABEL_CHAR_W = 0.088  # approximate label width per character, projection units
-LABEL_H = 0.17  # approximate label height, projection units
-LABEL_REACH = 0.45  # farthest a label may sit from its centroid
+LABEL_CHAR_W = 0.115  # approximate label width per character, projection units
+LABEL_H = 0.21  # approximate label height, projection units
+LABEL_REACH = 0.9  # farthest a label may sit from its centroid
 
 
 def project(ra_hours, dec_deg):
@@ -102,7 +103,7 @@ RA = "Right ascension (h)"  # role: ra
 DEC = "Declination (°)"  # role: dec
 MAGNITUDE = "Apparent magnitude"  # role: magnitude
 CONSTELLATION = "Constellation"  # role: constellation
-LINKS = "Linked stars"  # role: edges
+LINKS = "Linked stars"  # role: links
 
 # Data: replace this block with your own stars table, for example df = pd.read_csv("stars.csv");
 # LINKS holds the stars a row is joined to by a stick-figure line, and a star in no figure has no constellation
@@ -337,7 +338,7 @@ for a, b in edges:
     links.setdefault(a, []).append(b)
 
 df = pd.DataFrame(catalog, columns=[STAR_ID, RA, DEC, MAGNITUDE, CONSTELLATION])
-df[LINKS] = [links.get(name, []) for name in df[STAR_ID]]
+df[LINKS] = [tuple(links.get(name, ())) for name in df[STAR_ID]]
 
 # Plot: reads only df and the constants above
 # Project every star and clip to the circular sky boundary
@@ -359,7 +360,7 @@ df_edges = pd.DataFrame(
 
 # Coordinate grid: declination rings + RA meridians, cut at the sky boundary
 grid_curves = [project(np.linspace(0, 24, 240), np.full(240, dec_grid)) for dec_grid in DEC_RINGS] + [
-    project(np.full(300, ra_h), np.linspace(-60, 89, 300)) for ra_h in range(0, 24, RA_STEP_H)
+    project(np.full(600, ra_h), np.linspace(-89, 89, 600)) for ra_h in range(0, 24, RA_STEP_H)
 ]
 grid_segs = []
 for gx, gy in grid_curves:
@@ -372,19 +373,23 @@ df_grid = pd.concat(grid_segs, ignore_index=True)
 angle = np.linspace(0, 2 * np.pi, 361)
 df_boundary = pd.DataFrame({"x": RADIUS_LIMIT * np.cos(angle), "y": RADIUS_LIMIT * np.sin(angle)})
 
-# RA tick labels just outside the boundary, where each meridian first enters the disc from the south
-dec_sweep = np.linspace(-60, 89, 600)
+# RA tick labels: just outside the boundary where a meridian enters the disc from the south; meridians
+# that never leave the disc (they run into the south pole) are labelled on the RA_POLAR_DEC ring instead
+dec_sweep = np.linspace(-89, 89, 1200)
 ra_rows = []
 for ra_h in range(0, 24, RA_STEP_H):
     mx, my = project(np.full(len(dec_sweep), float(ra_h)), dec_sweep)
     inside = np.flatnonzero(np.hypot(mx, my) < RADIUS_LIMIT)
-    if len(inside):
+    if len(inside) and inside[0] > 0:
         px, py = mx[inside[0]], my[inside[0]]
         scale = (RADIUS_LIMIT + RA_LABEL_GAP) / np.hypot(px, py)
         ra_rows.append({"x": px * scale, "y": py * scale, "label": f"{ra_h}h"})
+    else:
+        px, py = project(float(ra_h), float(RA_POLAR_DEC))
+        ra_rows.append({"x": float(px), "y": float(py) - 0.14, "label": f"{ra_h}h"})
 df_ra_ticks = pd.DataFrame(ra_rows)
 
-# Dec tick labels on the 21h meridian, just inside the next ring's crossing
+# Dec tick labels on the DEC_LABEL_RA_H meridian, just beside each ring's crossing
 tx, ty = project(np.full(len(DEC_RINGS), DEC_LABEL_RA_H), np.array(DEC_RINGS, dtype=float))
 keep = np.hypot(tx, ty) < RADIUS_LIMIT - 0.1
 df_dec_ticks = pd.DataFrame(
@@ -403,7 +408,7 @@ obstacles.append(df_dec_ticks[["x", "y"]].to_numpy() + [0.3, 0.0])
 obstacles = np.vstack(obstacles)
 offsets = [(0.0, 0.0)] + [
     (r * np.cos(a), r * np.sin(a))
-    for r in np.linspace(0.12, LABEL_REACH, 6)
+    for r in np.linspace(0.12, LABEL_REACH, 10)
     for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)
 ]
 placed, label_rows = [], []
