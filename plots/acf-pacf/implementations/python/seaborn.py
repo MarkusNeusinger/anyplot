@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-Library: seaborn 0.13.2 | Python 3.13.15
-Quality: pending | Updated: 2026-10-01
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
