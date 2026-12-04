@@ -2,94 +2,91 @@ library: pygal
 language: python
 specification_id: line-pca-variance-cumulative
 created: '2026-02-17T21:43:13Z'
-updated: '2026-05-29T06:13:45Z'
+updated: '2026-12-04T17:11:16Z'
 generated_by: claude-sonnet
-workflow_run: 26620308241
+workflow_run: 47383015657
 issue: 4131
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - 'Imprint palette in canonical order with #009E73 first; correct #FAF8F1 / #1A1A17
-    backgrounds'
-  - 'Clear hierarchy: thick filled green cumulative area versus thin dashed thresholds
-    and a subordinate ochre secondary series'
-  - Per-point formatter dicts annotate the elbow and the 90%/95% crossings on the
-    curve's markers, with the decision components promoted to major x labels
-  - Elbow and crossings computed from the data; deterministic Wine-like eigenvalues;
-    tooltip_fancy_mode for the HTML view
+  - 'Theme ink threaded through value_colors: every value label and annotation reads
+    in both renders'
+  - Custom y ticks at 0-100 plus 90 and 95 let the threshold lines read directly against
+    the axis
+  - Per-point formatter dicts annotate the elbow (n=4, 75%) and the 90%/95% crossings
+    on the curve's own markers, all computed from the data
+  - 'Imprint palette in canonical order with #009E73 first; correct backgrounds in
+    both themes'
+  - tooltip_fancy_mode with per-point labels gives useful hover detail in the HTML
+    view
   weaknesses:
-  - 'SC-03 (both): neither y axis shows any tick value, so the cumulative curve and
-    the individual-variance series cannot be read off an axis and the 90/95% lines
-    are only identified through the legend → numeric tick labels on both axes. Likely
-    cause: value_formatter=lambda x: '''' also blanks the axis labels.'
-  - 'VQ-01 (dark): the value and annotation labels (''36.7%'', ''Elbow (75%)'', ''90%:
-    n=7'') render near-black on the dark green fill and the #1A1A17 page → light text
-    from the INK token. Likely cause: Style without value_colors, so pygal''s default
-    dark value color is kept.'
-  - 'VQ-02 (both): the ochre individual-variance line passes through its own ''11.3%''
-    value label at PC3 → label clear of the line. Likely cause: print_values_position=''top''
-    with the cubic-interpolated line descending through the label box.'
-  - 'Suggestion: the individual variance could be drawn as subordinate bars behind
-    the curve.'
+  - 'VQ-02 (both): the ochre individual-variance segment from PC2 to PC3 runs through
+    its own ''19.5%'' value label and grazes the top of ''11.3%'' → labels clear of
+    their line by at least a few px. Likely cause: print_values_position=''top'' places
+    the labels right-below the dot, where the steeply falling line passes.'
+  - 'Suggestion: draw the individual variance as subordinate bars behind the cumulative
+    curve, the overlay form the Notes allow.'
+  - 'Suggestion: the cumulative stroke renders thinner than the ochre series'' dots
+    suggest; a heavier primary stroke would sharpen the hierarchy.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: mandated title in dark ink; y title 'Cumulative Explained Variance (%)' and x title 'Number of Components'; x ticks 1-13; no tick values on either y axis (only dotted guides); bottom legend with four entries. All present text readable.
-      Data: #009E73 cumulative curve with a strong green fill and markers at all 13 components; lavender dashed 90% and blue dashed 95% lines; ochre individual-variance line with value labels 36.7% … 4.3%; annotations 'Elbow (75%)', '90%: n=7', '95%: n=9' in black. The ochre line crosses the '11.3%' label.
+      Chrome: mandated title in dark ink; y title 'Cumulative Explained Variance (%)' (wraps to two lines), x title 'Number of Components'; y ticks 0, 20, 40, 60, 80, 90, 95, 100; x ticks 1-13; four-column bottom legend. All text readable.
+      Data: #009E73 cumulative curve with translucent green fill and markers at all 13 components; lavender dashed 90% and blue dashed 95% lines; ochre individual-variance line with value labels 36.7% ... 4.3%; annotations 'Elbow: n=4 (75%)', '90%: n=7', '95%: n=9' in dark ink. The ochre line crosses the '19.5%' label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, x ticks and legend in light ink; no y tick values.
-      Data: same series colors as the light render. The value labels and annotations stay black on the dark green fill, low contrast (theme ink not applied).
-      Legibility verdict: PASS with reduced contrast on the value labels
+      Chrome: title, axis titles, all ticks and legend in light ink; no dark-on-dark text.
+      Data: same series colors as the light render; fill darker green through the same opacity on the dark page; value labels and annotations in light ink and readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Value and annotation labels stay black in the dark render (theme
-          ink not threaded through value_colors), low contrast on the dark green fill
-          (defect line)
+        passed: true
+        comment: Explicit sizes (title 66, ticks 48, legend 44, values 36 px); value
+          labels and annotations use the theme ink via value_colors and read in both
+          renders
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: The ochre individual-variance line runs through its own '11.3%' value
-          label at PC3 in both renders (defect line)
+        comment: The ochre individual-variance segment PC2→PC3 runs through its own
+          '19.5%' label and grazes '11.3%' in both renders (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers at every component, thick primary stroke, thin dashed thresholds;
+        comment: Markers at all 13 components for both curves; threshold lines and
           legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue/ochre are CVD-distinguishable; threshold lines
-          also differ by dash pattern
+        comment: Green, lavender, blue and ochre are CVD-distinguishable; the two
+          thresholds also differ by dash pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well used, balanced margins, bottom legend in four
-          columns, nothing clipped
+        comment: 3200x1800 canvas well filled, four-column bottom legend, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +99,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, then Imprint positions 2-4 in canonical order;
-          #FAF8F1 / #1A1A17 backgrounds; chrome flips per theme'
+        comment: '#009E73 first, then Imprint positions 2-4 in order; #FAF8F1 / #1A1A17
+          backgrounds; chrome flips per theme'
     design_excellence:
       score: 12
       max: 20
@@ -112,25 +109,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Deliberate hierarchy beyond the baseline: 10 px primary stroke with
-          translucent fill versus 3 px dashed thresholds and a subordinate ochre series'
+        passed: false
+        comment: Translucent green area under the primary curve against thin dashed
+          thresholds sets a clear hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Long-gap guide dashes that recede, decision components promoted to
-          major x labels; default top/right frame kept
+        passed: false
+        comment: Custom y ticks placed at 90 and 95 so the thresholds read straight
+          off the axis; long-gap dotted guides recede
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Threshold crossing labels (''90%: n=7'', ''95%: n=9'') beside the
-          elbow annotation give the reader the component decision directly'
+        passed: false
+        comment: 'Crossing labels ''90%: n=7'' and ''95%: n=9'' next to the elbow
+          note hand the reader the component decision'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,30 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line plot of cumulative variance with markers and threshold
+        comment: Line plot of cumulative explained variance with markers and threshold
           lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cumulative sum, percentage scale, dashed 90/95 lines, elbow annotated
-          on its marker, optional individual-variance overlay (drawn as a line on
-          its own axis, named in the legend)
+        comment: Cumulative sum, percent axis, dashed 90/95 lines, elbow annotated
+          at n=4 on its marker, x axis starts at 1; optional individual variance drawn
+          and named in the legend
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: 'No tick values on either y axis: value_formatter returns '''' so
-          neither the cumulative axis nor the secondary axis can be read (defect line)'
+        passed: true
+        comment: Y ticks 0-100 with 90 and 95; x whole-number ticks from 1; polyline
+          without spline overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries Cumulative Variance,
-          90% Threshold, 95% Threshold, Individual Variance (%) match the series
+        comment: Mandated title; legend entries Cumulative Variance, 90% Threshold,
+          95% Threshold, Individual Variance (%) match the series
     data_quality:
       score: 15
       max: 15
@@ -171,22 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Steep rise then flattening, elbow, both threshold crossings and per-component
+        comment: Steep rise, flattening, elbow, both threshold crossings and per-component
           decay all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Wine-like 13-feature PCA eigenvalues: plausible, neutral scientific
-          context'
+        comment: 'Wine-like 13-feature PCA eigenvalues: plausible, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: cumulative 90.4% at n=7 and 95.4% at n=9 from the eigenvalues,
-          matching the annotations; reaches 100% at n=13'
+        comment: 'Checked from the eigenvalues: 90.4% at n=7, 95.4% at n=9, 74.6%
+          at the elbow n=4 (label ''75%''), 100% at n=13; matches the render'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions or classes
+        comment: 'Flat script: constants, data block, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,20 +204,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pygal, Style all used
+        comment: os, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No hand-rolled algorithm; cumsum/diff/argmax used directly
+        comment: cumsum/diff/argmax/searchsorted used directly; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: render_to_png('plot-{THEME}.png') and render() to plot-{THEME}.html,
-          current pygal API
+        comment: render_to_png('plot-{THEME}.png') and render() to plot-{THEME}.html
     library_mastery:
       score: 7
       max: 10
@@ -230,32 +225,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Style object carrying all theme tokens, x_labels_major/y_labels_major,
-          secondary=True axis, per-series stroke_style
+        passed: false
+        comment: Style object carrying theme tokens incl. value_colors, y_labels as
+          value/label dicts, x_labels_major / y_labels_major
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Per-point formatter dicts as the annotation mechanism and tooltip_fancy_mode
           in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
-  last_kept:
-    pr: 14883
-    code: regression
-    note: '#14883 was kept because the review found it worse than the live version
-      here: The right axis now shows tick labels, but at the wrong heights: 0-52.5
-      in even 7.5 steps placed on the left axis'' uneven tick positions, so a reader
-      reads the individual-variance dots wrong (PC1''s 36.. Keep these as the live
-      version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T17:07:30Z'
 impl_tags:
   dependencies: []
   techniques:
-  - twin-axes
   - annotations
+  - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -263,3 +252,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
+  - grid-styling
