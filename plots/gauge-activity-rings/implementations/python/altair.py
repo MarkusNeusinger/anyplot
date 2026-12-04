@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -40,9 +40,8 @@ HOLE_R = 0.36 * OUTER_R
 GAP = 6
 n_rings = len(df)
 step = (OUTER_R - HOLE_R) / n_rings
-fractions = (df[VALUE] / df[GOAL]).tolist()
-fractions_s = pd.Series(fractions, dtype="float")
-best_idx = int(fractions_s.idxmax())
+fractions = df[VALUE] / df[GOAL]
+best_idx = fractions.idxmax()
 
 # Title with adaptive fontsize
 title = "gauge-activity-rings · python · altair · anyplot.ai"
