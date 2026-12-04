@@ -103,7 +103,7 @@ p = figure(
     x_axis_label="1/T (K⁻¹)",
     y_axis_label="ln(k)",
     x_range=(inv_T.min() - x_margin, inv_T.max() + x_margin),
-    y_range=(ln_k.min() - 1.5, ln_k.max() + 5.0),
+    y_range=(ln_k.min() - 1.5, ln_k.max() + 1.2),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -159,7 +159,7 @@ p.add_tools(hover)
 eq_text = f"Slope = −Eₐ/R = {slope:.0f} K\nEₐ = {Ea_fitted / 1000:.1f} kJ/mol\nR² = {r_squared:.4f}"
 eq_label = Label(
     x=x_mean,
-    y=ln_k.max() - 1.0,
+    y=ln_k.mean() + 1.5,
     text=eq_text,
     text_font_size="30pt",
     text_color=INK,

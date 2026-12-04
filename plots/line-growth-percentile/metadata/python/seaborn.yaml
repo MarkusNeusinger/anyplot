@@ -2,57 +2,47 @@ library: seaborn
 language: python
 specification_id: line-growth-percentile
 created: '2026-03-19T19:54:31Z'
-updated: '2026-06-20T09:25:06Z'
+updated: '2026-12-04T16:46:02Z'
 generated_by: claude-sonnet
-workflow_run: 27866563166
+workflow_run: 47377621815
 issue: 4555
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Percentile curves drawn by one sns.lineplot over a long-format frame, with hue
-    and size mapped to the percentile and a sizes dict that thickens the median —
-    idiomatic seaborn semantic mapping
+  - Percentile curves are a monotone cubic (PchipInterpolator) through the WHO median
+    anchors, so all seven curves read smooth, stay in order and never cross
+  - 'Wide table melted to long format and drawn by one sns.lineplot with hue and size
+    mapped to the percentile and a sizes dict that thickens the median: idiomatic
+    seaborn semantic mapping'
   - Graduated band fills darker at the extremes and lighter around the median, with
-    stronger alphas on the dark theme so the steps stay distinguishable
-  - P50 emphasized by a thicker, opaque line and a bold blue right-margin label
+    stronger alphas on the dark theme so the band steps stay distinguishable
+  - P50 emphasized by a thick opaque line and a bold blue right-margin label; P3–P97
+    labels sit beside their own curve ends
   - Patient trajectory in Imprint matte red with page-colored marker edges stands
     out against the blue bands in both themes
-  - Realistic WHO weight-for-age boys reference with a z-score spread and a patient
-    drifting from the median toward P10
+  - Y-axis fitted to the data (about 1.9–17.7 kg), so the bands fill the plot height
   weaknesses:
-  - 'SC-02 (both): the percentile curves are piecewise-linear between the WHO anchor
-    ages, with visible kinks at 9 and 12 months, so they do not read as the smooth
-    reference curves the spec asks for → smooth curves through the anchors, e.g. a
-    monotone cubic (scipy.interpolate.PchipInterpolator) or a log-age fit. Likely
-    cause: np.interp(age_months, who_ref_ages, who_ref_p50) on line 48.'
-  - 'SC-03 (both): the y-axis starts at 0 kg while the lowest curve starts near 2.5
-    kg; 0 kg is no reference a reader needs, so about 15 % of the plot height stays
-    empty → limits a little below the P3 curve, about 2 kg. Likely cause: ax.set_ylim(0,
-    None) on line 152.'
-  - 'CQ-04 (code): lines 55–59 build the long-format frame with a nested loop over
-    percentiles and ages appending dicts → one pd.DataFrame(percentiles).assign(...).melt(...)
-    call. Likely cause: hand-built records list.'
-  - 'Suggestion: a short note on the patient''s crossing from P50 toward P10 would
-    make the growth-faltering story explicit.'
-  - 'Suggestion: np.random.seed(42) seeds nothing, since the data is fully deterministic;
-    it can go.'
+  - 'Suggestion: x ticks every 6 months (0, 6, …, 36) would lighten the axis while
+    keeping the well-child visit ages readable.'
+  - 'Suggestion: the patient''s last visit marker and the P10 margin label sit close
+    at 36 months; a slightly larger label gap would separate them more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "line-growth-percentile · python · seaborn · anyplot.ai" in dark ink at about 55 % of the width; axis titles "Age (months)" and "Weight (kg)" in dark ink; tick labels 0–36 (step 3) and 0–16 kg in INK_SOFT; subtle horizontal grid only; top and right spines removed. Right-margin labels P97…P3 in gray, P50 bold blue, each beside its curve end. All readable.
-      Data: six blue (#4467A3) bands between seven percentile curves, darker at the outer bands and lighter near the median; thin semi-transparent curve lines, P50 thick and opaque. Patient: twelve red (#AE3030) markers with off-white edges connected by a thick red line, starting near P50 and ending at P10 at 36 months. The curves have visible kinks at 9 and 12 months (piecewise-linear interpolation). Y-axis starts at 0, leaving the area below ~2.5 kg empty.
+      Chrome: title "line-growth-percentile · python · seaborn · anyplot.ai" in dark ink at about 55 % of the width; axis titles "Age (months)" and "Weight (kg)" in dark ink; tick labels 0–36 (step 3) and 2–16 kg in INK_SOFT; subtle horizontal grid only; top and right spines removed. Right-margin labels P97…P3 in gray with P50 bold blue, each beside its curve end. All text readable.
+      Data: six Imprint-blue (#4467A3) bands between seven smooth percentile curves (monotone cubic, no kinks), darker outer bands and lighter centre; thin semi-transparent curve lines, P50 thick and opaque. Patient: twelve matte-red (#AE3030) markers with off-white edges joined by a thick red line, starting near P50 and drifting to P10 at 36 months. Y-axis starts near 1.9 kg, fitted to the data.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, tick labels and margin labels in light gray, P50 label bold blue; grid faint but visible. No dark-on-dark text.
-      Data: the same blue and red as the light render; band alphas raised so the outer bands read as a clearly lighter navy and the inner bands darker, steps distinguishable. Patient markers carry dark edges (page color) and stay clearly visible; P50 line stands out.
+      Chrome: title and axis titles in light ink, tick labels and margin labels in light gray, P50 label bold blue; grid faint but visible; no dark-on-dark text.
+      Data: the same blue and red as the light render; band alphas raised so the outer bands read as a lighter navy and the inner bands darker, steps distinguishable. Patient markers carry dark page-colored edges and stay clearly visible; P50 line stands out.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -79,7 +69,7 @@ review:
         max: 6
         passed: true
         comment: 12 sparse patient markers at s=80 with page-colored edges; curve
-          lines and thick median clearly visible in both themes
+          lines and thick median visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -106,8 +96,8 @@ review:
         max: 2
         passed: true
         comment: 'Imprint blue #4467A3 for the boys convention and matte red #AE3030
-          for the patient (semantic exception the spec asks for); correct backgrounds
-          and theme chrome in both renders'
+          for the patient (semantic exception); correct backgrounds and chrome in
+          both renders'
     design_excellence:
       score: 11
       max: 20
@@ -117,8 +107,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'One above default: the median carried in a single hue by line weight,
-          opacity and a bold blue matching label, with gray labels for the other curves'
+        comment: 'One above default: median carried in a single hue by line weight,
+          opacity and a bold blue matching label, gray labels for the other curves'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -134,7 +124,7 @@ review:
         comment: 'One above default: the red patient line against a monochrome blue
           reference makes the patient the focal point'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,18 +135,18 @@ review:
         comment: Growth chart with percentile bands and patient overlay
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2–C5 met; C1 missed: curves kink at 9 and 12 months instead of
-          reading smooth (defect line)'
+        passed: true
+        comment: 'C1–C5 all met: smooth ordered curves, graduated blue bands, emphasized
+          median, right-margin labels, red connected patient markers'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: X=age, Y=weight correct, marks at their values; y-axis runs from
-          0 although data starts near 2.5 kg (defect line)
+        passed: true
+        comment: X=age, Y=weight, marks at their values; PCHIP is monotone, no overshoot;
+          y-axis fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -186,10 +176,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: P50 3.3 kg at birth and 14.3 kg at 36 months (WHO), P3
-          about 2.5 kg at birth, P97 about 17 kg at 36 months — plausible'
+        comment: 'Checked: P50 3.3 kg at birth and 14.3 kg at 36 months (WHO anchors),
+          P3 about 2.5 kg at birth, P97 about 17 kg at 36 months; no Check values
+          in the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,13 +188,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat: tokens, data, plot, save; no functions'
+        comment: 'Flat: tokens, columns, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set; data deterministic
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,11 +203,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Long frame built by a nested record loop (lines 55–59) where pd.melt
-          does it in one call (defect line)
+        passed: true
+        comment: Long frame via df.melt; PchipInterpolator for smoothing; no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -243,24 +234,20 @@ review:
           bands and labels are matplotlib
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16110
-    code: regression
-    note: '#16110 was kept because the review found it worse than the live version
-      here: An x-axis tick at 39 months now sits past the last data point at 36 months
-      (x-axis, both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T16:42:54Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
+  - layer-composition
   - annotations
-  - manual-ticks
   patterns:
   - data-generation
+  - wide-to-long
   - iteration-over-groups
   dataprep:
   - interpolation
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - publication-ready
