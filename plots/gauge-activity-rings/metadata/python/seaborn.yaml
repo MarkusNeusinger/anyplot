@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:33:42Z'
-updated: '2026-12-04T15:14:08Z'
+updated: '2026-12-04T15:21:30Z'
 generated_by: claude-sonnet
-workflow_run: 47361252586
+workflow_run: 47362791443
 issue: 8648
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,36 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-act
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 88
 review:
   strengths:
-  - Arcs start at 12 o'clock and sweep clockwise with rounded caps over same-color
-    faint tracks visible in both themes
-  - Center headline (70% Move) sized to sit fully inside the innermost hole
-  - Per-ring label table below the rings with ring-colored names and value / goal
-    / unit (percent), aligned on a central gutter
-  - Imprint palette indexed per ring from the full eight-color list, theme-adaptive
-    chrome, identical data colors across themes
-  - Ring geometry derived from the row count (radii, stroke width), so equal strokes
-    and gaps hold for 2-5 rings
+  - 'seaborn draws the rings: sns.lineplot on tidy long-form arc points with one hue/palette
+    mapping, estimator=None and sort=False to trace each arc in order, plus sns.scatterplot
+    for the arc tips'
+  - Arcs start at 12 o'clock, sweep clockwise with round caps, and match value/goal
+    exactly (70/83/75%), with the sweep clipped at one turn
+  - Faint same-color full-circle tracks, equal stroke widths and equal gaps, first
+    metric outermost
+  - Per-ring labels in ring color with value, goal, unit and percentage; center headline
+    inside the innermost ring
+  - Theme-adaptive chrome threads through both renders; Imprint colors identical across
+    themes
   weaknesses:
-  - 'LM-01 (code): the arcs and tracks, the plot''s main content, are drawn by matplotlib
-    ax.plot loops (lines 89-106) while seaborn only places tip dots → seaborn has
-    no radial-arc or polar progress call that takes the value/goal data, so the file
-    draws the data. Likely cause: no seaborn plotting call for arcs.'
   - 'Suggestion: the label table leaves about 250 px empty below it; the rings could
     grow slightly to use it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'gauge-activity-rings · python · seaborn · anyplot.ai' in dark ink at top; no axes. Center '70%' bold in INK with 'Move' in INK_SOFT, both inside the innermost hole. Below the rings a three-row label table: bold metric names in ring colors right-aligned, '420 / 600 kcal  (70%)' etc. in muted gray left-aligned. All readable.
-      Data: three concentric thick arcs with rounded caps from 12 o'clock clockwise: outer Move #009E73 (70%), middle Exercise #C475FD (83%), inner Stand #4467A3 (75%), each over a faint full-circle track of its own color; equal strokes and gaps; seaborn tip dots with page-colored outline at each arc end. Rings fill about 65% of the canvas width.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title 'gauge-activity-rings · python · seaborn · anyplot.ai' in dark ink at top; center '70%' bold dark with 'Move' in soft ink; label table below rings with bold ring-colored names (Move, Exercise, Stand) and muted 'value / goal unit (pct)' text; all readable. No axes, as permitted.
+      Data: three concentric rings starting at 12 o'clock and sweeping clockwise: Move #009E73 outer at 70%, Exercise #C475FD middle at 83%, Stand #4467A3 inner at 75%; faint same-color tracks complete each circle; round caps and page-ringed tip dots at each arc end.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title, center '70%' and value text in light ink/gray; metric names in ring colors. No dark-on-dark text.
-      Data: ring colors identical to the light render; tracks visible as dark tinted bands; tip dots outlined in the dark page color.
+      Background: warm near-black #1A1A17.
+      Chrome: title and '70%' in light ink, 'Move' and value text in light soft/muted ink; no dark-on-dark text.
+      Data: ring colors identical to the light render; tracks are dark low-opacity tints of each ring color (the Stand track is the faintest but still discernible); tip dots ringed in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,42 +58,43 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Center 70%/Move fits inside the innermost hole; labels below the
-          rings, no collisions
+        comment: Center 70%/Move inside the innermost hole; label table below the
+          rings; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick arcs, visible tracks and tip dots in both themes
+        comment: Thick arcs, faint tracks discernible in both themes, tip dots ringed
+          in page color
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue Imprint 1-3, CVD-distinct, direct text labels
+        comment: Green/purple/blue Imprint 1-3 are CVD-distinct and every ring is
+          also named in text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rings fill about 65% of the canvas width, label table below; balanced
-          use of the square canvas
+        comment: Rings and label table fill the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; labels carry units
+        comment: N/A axes; ring labels carry value, goal and unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, canonical Imprint order, correct backgrounds in both
-          themes'
+        comment: '#009E73 first, canonical Imprint order, #FAF8F1 / #1A1A17 backgrounds,
+          identical data colors in both themes'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -103,21 +102,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear typographic hierarchy: bold 18 pt headline, ring-colored bold
-          metric names against muted value text'
+        comment: 'Typographic hierarchy beyond the baseline: bold 18 pt headline,
+          ring-colored bold metric names against muted value text'
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: Label table aligned on a central gutter (names right, values left);
+          tip dots ringed in page color so they separate from the track
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Label table aligned on a central gutter (names right, values left)
-          under the rings; tip dots ringed in page color
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: Center headline is the optional element the Notes name; nothing beyond
+        comment: Center headline gives the primary metric's completion as the focal
+          point; nothing further
     spec_compliance:
       score: 15
       max: 15
@@ -135,20 +135,22 @@ review:
         max: 4
         passed: true
         comment: 'C1-C4 met: tracks, equal strokes and gaps, outer-to-inner order,
-          labels, headline inside the innermost ring; C5 condition not met by the
-          data'
+          per-ring labels, headline inside the innermost ring; C5''s condition not
+          met by the data'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sweeps 70/83/75% match value/goal; sweep clipped at one turn
+        comment: Sweeps 70/83/75% match value/goal; sweep clipped at one turn; equal
+          aspect
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; per-ring labels map colors to metrics
+        comment: Title format correct; per-ring labels in ring color map colors to
+          metrics
     data_quality:
       score: 15
       max: 15
@@ -158,20 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three rings at different completion; no metric at goal so the over-goal
+        comment: Three rings at different completion; no metric at goal, so the over-goal
           condition does not apply
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily fitness summary, neutral and plausible
+        comment: Daily fitness summary (Move kcal, Exercise min, Stand hr), neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked 420/600=70%, 25/30=83%, 9/12=75% in code and labels
+        comment: Checked 420/600=70%, 25/30=83%, 9/12=75% in the data code and in
+          the labels and sweeps
     code_quality:
       score: 10
       max: 10
@@ -181,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports, constants, Data block, Plot, Save'
+        comment: Flat script top to bottom; ring_points is a short data helper above
+          its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,37 +210,37 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API, no bbox_inches
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: matplotlib ax.plot draws the arcs (defect
-          line)'
+        comment: 'seaborn draws the data: sns.lineplot on tidy long-form points with
+          hue/palette for tracks and arcs, sns.scatterplot for tips (lines 115-131);
+          one hue mapping across three layers'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data
+        comment: lineplot with estimator=None and sort=False traces parametric arc
+          paths in point order, a lineplot capability beyond plain series
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T15:10:51Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-04T15:18:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   patterns:
-  - iteration-over-groups
-  - explicit-figure
+  - data-generation
   dataprep: []
   styling:
   - minimal-chrome
