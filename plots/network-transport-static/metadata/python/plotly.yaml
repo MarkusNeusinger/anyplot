@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: network-transport-static
 created: '2026-01-09T23:48:59Z'
-updated: '2026-11-22T13:28:33Z'
+updated: '2026-12-04T08:19:52Z'
 generated_by: claude-sonnet
-workflow_run: 45026985505
+workflow_run: 47295287718
 issue: 3463
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/plotly/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
   - Every station sits at its provided coordinates and carries a bordered name label
-    placed on the side with the fewest edges, so no name sits on an edge
+    placed on the side the fewest edges leave toward, so no name sits on an edge
   - Route labels run along their own edges with the route id in bold over the times,
     boxed in the route color, so each label is plainly tied to its edge and clear
     of the nodes
@@ -27,56 +27,44 @@ review:
   - 'Native plotly interactivity: hovertext with full route details on every edge,
     station names on hover, and legendgroup toggling all routes of a type in the HTML'
   weaknesses:
-  - 'VQ-01 (both): route labels at 7.5 px and station labels at 9 px sit below the
-    style guide''s 10 px reference, and the route times read small beside the 18 px
-    title → route labels about 9 px (+1.5 px), station labels 10 px (+1 px). Likely
-    cause: font=dict(size=7.5) on the route annotations and size=9 on the station
-    annotations.'
-  - 'VQ-02 (both): the RE 12 (East Harbor → Downtown) label box and the EX 01 (Downtown
-    → Airport) label box touch at their corners right of Downtown → leave at least
-    3 px between them. Likely cause: LABEL_PX=12 places both labels on the same side
-    of two converging edges near the hub.'
-  - 'CQ-01 (code): a label_shift() helper function wraps the station-label side choice
-    → inline the loop at the station-label annotation. Likely cause: the side search
-    was written as a function.'
-  - 'CQ-04 (code): every entry of sides carries a constant 0.0 third element that
-    the min key adds (+ c[2]) to no effect → drop the third element and the addition.
-    Likely cause: a removed per-side penalty left behind.'
+  - 'VQ-01 (both): route labels at 9 px sit below the style guide''s 10 px reference
+    and the departure/arrival times read small beside the 10 px station names → 10
+    px (+1 px). Likely cause: font=dict(size=9) on the route-label annotations.'
   - 'Suggestion: emphasise the Downtown hub, for example with a slightly larger node,
     to give the map a focal point.'
+  - 'Suggestion: example data with two services on one station pair would show the
+    offset-edge handling the spec describes.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: Title "network-transport-static · python · plotly · anyplot.ai" centered in dark ink at ~51% width; framed legend top-left titled "Route type" (Express, Regional, Local); station names in bold dark text in bordered light boxes beside each node; all readable.
-      Data: 11 hollow circular nodes with dark outlines at schematic coordinates; 19 straight directed edges with arrowheads at the destination border — Express #009E73 (first series), Regional #C475FD, Local #4467A3. Each edge carries a rotated label (bold route id, then departure→arrival) boxed in the route color. RE 12 and EX 01 label boxes near Downtown touch at their corners.
+      Chrome: Title "network-transport-static · python · plotly · anyplot.ai" centered in dark ink at about half the width; framed legend top-left titled "Route type" (Express, Regional, Local); station names bold dark text in bordered light boxes beside each node; all readable.
+      Data: 11 hollow circular nodes with dark outlines at schematic coordinates; 19 straight directed edges with arrowheads at the destination border - Express #009E73 (first series), Regional #C475FD, Local #4467A3. Each edge carries a rotated label (bold route id over departure→arrival) boxed in the route color; labels near Downtown are spread along their edges and do not touch.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Title, legend text, station names and route label text all flip to light ink on #242420 boxes; no dark-on-dark text anywhere; node outlines light.
+      Chrome: Title, legend text, station names and route label text flip to light ink on #242420 boxes; no dark-on-dark text; node outlines light.
       Data: Edge and arrow colors identical to the light render (#009E73, #C475FD, #4467A3); brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: All text readable in both themes with INK text on ELEVATED_BG boxes;
-          route labels at 7.5 px and station labels at 9 px sit below the 10 px reference
-          and the route labels read small (defect line)
+        comment: Station labels at 10 px and title readable in both themes; route
+          labels at 9 px sit just below the 10 px reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Station labels clear of edges; the RE 12 (East Harbor → Downtown)
-          and EX 01 (Downtown → Airport) label boxes touch at their corners (defect
-          line)
+        comment: 'No text collisions: route label boxes clear of each other and of
+          station labels in both renders'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -89,15 +77,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue are CVD-distinguishable; route id text also
-          carries the type (EX/RE/LO)
+        comment: Green / lavender / blue are CVD-distinguishable; route id prefix
+          (EX/RE/LO) also carries the type
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, network fills the canvas width with balanced margins;
-          title ~51% of width; nothing clipped
+        comment: 3200x1800; network fills the canvas with balanced margins; nothing
+          clipped; legend in the empty top-left corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -119,24 +107,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Route label boxes are bordered in their route's color with ink text,
-          tying each label to its edge while keeping text neutral; bold route id over
-          lighter times gives a clear two-level hierarchy
+        passed: false
+        comment: Route label boxes bordered in their route's color with neutral ink
+          text; bold route id over lighter times gives a two-level label hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Route labels rotated along their edges and offset to one side; each
-          station name placed on the side the fewest edges leave toward, keeping names
-          off the edges
+          station name placed on the side the fewest edges leave toward; per-edge
+          label positions (LABEL_AT) keep neighbouring labels apart near the hubs
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Network displayed clearly; no hierarchy chosen beyond the Notes
+        comment: Network displayed clearly; no hierarchy or focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -155,7 +143,7 @@ review:
         passed: true
         comment: C1 stations at given x/y; C2 every station labeled beside its node;
           C3 arrowheads at destination borders; C4 id + times along each edge, clear
-          of nodes; C5 offset logic present (data has no shared pairs), route types
+          of nodes; C5 offset logic present (data has no shared pair), route types
           in a titled legend; hover tooltips on edges and nodes
       - id: SC-03
         name: Data Mapping
@@ -186,24 +174,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible fictional regional rail network with neutral station names
+        comment: Plausible fictional regional rail network with neutral station names;
+          RE 10 and LO 05 run as consistent multi-leg services
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 11 stations / 19 routes inside the 8-20 / 15-60 range; 12-25 min
-          journeys, morning departures; arrivals after departures checked
+        comment: 11 stations / 19 routes inside 8-20 / 15-60; checked every arrival
+          is after its departure (12-25 min legs) and chained legs depart after the
+          previous arrival
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A label_shift() helper function (defect line)
+        comment: 'Reads top to bottom: tokens, data, edge loop, nodes, station-label
+          loop, style, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,11 +209,10 @@ review:
         comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: A constant 0.0 third element on every side tuple, added in the min
-          key (defect line)
+        comment: No dead code; the side search is a direct min() over four candidates
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,31 +227,29 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: go.Figure with Scatter traces and add_annotation arrows; standard
-          usage
+        passed: false
+        comment: go.Figure with go.Scatter traces for edges and nodes, add_annotation
+          arrows; standard usage
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: legendgroup lets one legend click toggle every route of a type in
-          the HTML, plus hovertext on edges and stations
+          the HTML, plus hovertext with full route details
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3e8cb5ea3d
-  rendered_at: '2026-11-22T13:24:32Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T08:16:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
-  - edge-highlighting
-  - minimal-chrome
+  - publication-ready
