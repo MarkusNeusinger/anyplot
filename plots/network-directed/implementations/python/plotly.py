@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -28,72 +28,61 @@ ARROW_LEN = 0.4  # tail distance of the arrow annotation (data units)
 CURVE = 0.55  # sideways bow of an edge whose reverse edge also exists (data units)
 
 # Columns: set these to your table's column names
-SOURCE = "Source module"  # role: edges
-TARGET = "Target module"  # role: edges
-MODULE = "Module"  # role: nodes
-GROUP = "Module group"  # role: nodes
+SOURCE = "Source module"  # role: source
+TARGET = "Target module"  # role: target
+SOURCE_GROUP = "Source group"  # role: source_group
+TARGET_GROUP = "Target group"  # role: target_group
 
-# Data: replace this block with your own edge list (df) and node table (nodes),
-# for example df = pd.read_csv("edges.csv")
-nodes = pd.DataFrame(
-    {
-        MODULE: [
-            "main",
-            "api",
-            "auth",
-            "database",
-            "models",
-            "utils",
-            "config",
-            "logging",
-            "cache",
-            "router",
-            "middleware",
-            "validators",
-            "schemas",
-        ],
-        GROUP: [
-            "Entry",
-            "Core",
-            "Core",
-            "Core",
-            "Data",
-            "Helpers",
-            "Helpers",
-            "Helpers",
-            "Core",
-            "Core",
-            "Core",
-            "Data",
-            "Data",
-        ],
-    }
-)
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
+# Rows are ordered so that the first appearance of each module sets its place on the ring
+group_of = {
+    "main": "Entry",
+    "api": "Core",
+    "auth": "Core",
+    "database": "Core",
+    "models": "Data",
+    "utils": "Helpers",
+    "config": "Helpers",
+    "logging": "Helpers",
+    "cache": "Core",
+    "router": "Core",
+    "middleware": "Core",
+    "validators": "Data",
+    "schemas": "Data",
+}
 edge_pairs = [
     ("main", "api"),
+    ("api", "auth"),
+    ("auth", "database"),
+    ("database", "models"),
+    ("auth", "utils"),
     ("main", "config"),
     ("main", "logging"),
-    ("api", "auth"),
+    ("database", "cache"),
     ("api", "router"),
     ("api", "middleware"),
-    ("auth", "database"),
-    ("auth", "utils"),
-    ("database", "models"),
-    ("database", "cache"),
+    ("router", "validators"),
     ("models", "schemas"),
     ("utils", "logging"),
     ("config", "logging"),
     ("cache", "logging"),
     ("router", "middleware"),
-    ("router", "validators"),
     ("middleware", "auth"),
     ("validators", "schemas"),
     ("schemas", "utils"),
     ("utils", "schemas"),
 ]
 df = pd.DataFrame(edge_pairs, columns=[SOURCE, TARGET])
+df[SOURCE_GROUP] = df[SOURCE].map(group_of)
+df[TARGET_GROUP] = df[TARGET].map(group_of)
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
+# Node table derived from the edge list: one row per module, in order of first appearance
+MODULE, GROUP = "Module", "Module group"
+nodes = pd.DataFrame(
+    {MODULE: np.ravel(df[[SOURCE, TARGET]].to_numpy()), GROUP: np.ravel(df[[SOURCE_GROUP, TARGET_GROUP]].to_numpy())}
+).drop_duplicates(MODULE, ignore_index=True)
+
 # Circular layout: nodes evenly spaced in the order of the node table
 n_nodes = len(nodes)
 angles = np.linspace(0, 2 * np.pi, n_nodes, endpoint=False)
@@ -120,6 +109,8 @@ for src, dst in zip(df[SOURCE], df[TARGET], strict=True):
     path = ((1 - t) ** 2)[:, None] * p0 + (2 * (1 - t) * t)[:, None] * ctrl + (t**2)[:, None] * p2
     keep = (np.hypot(*(path - p0).T) > trim) & (np.hypot(*(path - p2).T) > trim)
     path = path[keep]
+    if len(path) < 2:  # nodes closer than their markers leave no edge to draw
+        continue
     fig.add_trace(
         go.Scatter(
             x=path[:, 0],
@@ -154,14 +145,16 @@ for src, dst in zip(df[SOURCE], df[TARGET], strict=True):
 for i, (group, members) in enumerate(nodes.groupby(GROUP, sort=False)):
     xs = np.array([pos[m][0] for m in members[MODULE]])
     ys = np.array([pos[m][1] for m in members[MODULE]])
-    side = np.where(xs > 0.5, "middle right", np.where(xs < -0.5, "middle left", "top center"))
-    side = np.where((side == "top center") & (ys < 0), "bottom center", side)
+    centre = np.where(ys < 0, "bottom center", "top center")
+    side = np.where(xs > 0.5, "middle right", np.where(xs < -0.5, "middle left", centre))
     fig.add_trace(
         go.Scatter(
             x=xs,
             y=ys,
             mode="markers+text",
-            marker=dict(size=NODE_PX, color=IMPRINT_PALETTE[i], line=dict(width=1.5, color=INK_SOFT)),
+            marker=dict(
+                size=NODE_PX, color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], line=dict(width=1.5, color=INK_SOFT)
+            ),
             text=members[MODULE],
             textposition=list(side),
             textfont=dict(size=11, color=INK, family="monospace"),
