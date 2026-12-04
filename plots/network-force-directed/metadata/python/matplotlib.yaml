@@ -2,61 +2,50 @@ library: matplotlib
 language: python
 specification_id: network-force-directed
 created: '2025-12-23T15:14:17Z'
-updated: '2026-07-01T01:33:20Z'
+updated: '2026-12-04T07:51:37Z'
 generated_by: claude-sonnet
-workflow_run: 28486437476
+workflow_run: 47290094538
 issue: 990
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 88
 review:
   strengths:
-  - 'Imprint positions 1–3 in canonical order with Engineering on #009E73; chrome
-    threads INK/INK_SOFT/INK_MUTED/ELEVATED_BG tokens so both themes read cleanly'
-  - Dashed, darker bridge edges against a faint solid intra-team mesh make the cross-team
-    links the focal story
-  - LineCollection batches both edge classes; Axes methods throughout
-  - Caption keys every encoding (node size ∝ degree, dashed = bridges) and reports
-    the edge count computed from the data
+  - 'Imprint palette listed in full with groups taking positions 1-3 in order (Engineering
+    on #009E73); chrome threads INK/INK_SOFT/INK_MUTED/ELEVATED_BG so both themes
+    read cleanly'
+  - Hub labels use a patheffects.withStroke halo and are placed on the side of each
+    node with the most free room, so none covers a node
+  - Nodes drawn by one vectorized ax.scatter with size and color arrays; both edge
+    classes batched in LineCollections
+  - Network fills the landscape canvas, with the legend tucked into the free lower-right
+    corner
+  - Caption keys every encoding (node size ∝ degree, dashed = cross-team bridges)
+    and reports node and edge counts computed from the data
   weaknesses:
-  - 'VQ-02 (both): the hub label boxes (opaque ELEVATED_BG at alpha 0.85) sit over
-    neighbouring nodes — the right ''Hub (E)'' box covers two Engineering nodes, the
-    upper ''Hub (S)'' and the lower ''Hub (M)'' each hide part of a node → place each
-    label where no other node lies (label offset direction, not node position), or
-    drop the opaque box for a thin text halo. Likely cause: fixed upward offset `y
-    + offset` with a filled bbox, regardless of neighbours.'
-  - 'VQ-05 (both): positions are rescaled to 0.08–0.92 inside axis limits −0.02..1.02,
-    leaving an empty band of about 10 % of the width/height on every side and a gap
-    of ~130 px above the caption → rescale to about 0.02–0.98 so the network fills
-    the canvas (legend corner stays clear). Likely cause: `* 0.84 + 0.08` normalization
-    combined with the padded xlim/ylim.'
-  - 'SC-02 (both): bridge edges are drawn wider (1.2) than intra-team edges (0.7)
-    although no weight exists; the spec''s C6 allows width to vary only when it encodes
-    weight → keep one width and separate bridges by dash and alpha only (−0.5 px on
-    bridges). Likely cause: `linewidths=1.2` on the bridge LineCollection.'
-  - 'Suggestion: draw the nodes with one vectorized `ax.scatter` using size and color
-    arrays instead of 50 calls in a loop (lines 107–114).'
-  - 'Suggestion: name the hub people (e.g. the person''s first name) instead of the
-    generic ''Hub (E)'' so the labels carry information beyond the color.'
+  - 'Suggestion: name the hub people (e.g. ''Person 07 (E)'') instead of the generic
+    ''Hub (E)'' so each label identifies its node.'
+  - 'Suggestion: a slightly darker tone on the dashed bridge edges in the light render
+    would keep the cross-team story as prominent as the cluster mesh.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'network-force-directed · python · matplotlib · anyplot.ai' in dark INK centered at top; 'Teams' legend upper left on an elevated #FFFDF6 frame; bold hub labels in dark text on light boxes; muted grey caption at the bottom; no axes or grid. All readable.
-      Data: 50 nodes in three clusters — Engineering #009E73 (right), Marketing #C475FD (lower left), Sales #4467A3 (upper left); node size grows with degree; thin light-grey intra-team edges, darker dashed bridge edges between clusters; six 'Hub (X)' labels, some boxes covering neighbouring nodes.
+      Chrome: title 'network-force-directed · python · matplotlib · anyplot.ai' in dark INK centered at top; 'Teams' legend lower right on an elevated #FFFDF6 frame; six bold dark 'Hub (X)' labels with a page-colored halo beside their nodes; muted grey caption '50 nodes · 133 edges · node size ∝ degree · dashed = cross-team bridges' at the bottom; no axes or grid. All readable.
+      Data: 50 nodes in three clusters filling the canvas: Sales #4467A3 (upper left), Marketing #C475FD (lower left), Engineering #009E73 (right); first group is #009E73; node size grows with degree, page-colored outlines; faint grey intra-team edges, darker dashed bridges at the same width; no label covers a node.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title in light INK, legend on #242420 frame with light text, hub labels light on dark boxes, caption in light grey; no dark-on-dark text.
-      Data: node colors identical to the light render (#009E73, #C475FD, #4467A3); edges in lighter grey tokens, still subtle; same layout.
+      Chrome: title in light INK, legend on #242420 frame with light text, hub labels light with a dark halo, caption light grey; no dark-on-dark text.
+      Data: node colors identical to the light render (#009E73, #C475FD, #4467A3); edges in the lighter dark-theme tokens, still subtle; identical layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,38 +53,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12, legend 8/10, hub labels
-          8 bold, caption 8); all text readable in both themes
+        comment: All font sizes set explicitly (title 12, hub labels 8 bold, legend
+          8/10, caption 8); every text reads in both themes, hub labels carry a page-colored
+          halo
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'Hub label boxes sit over neighbouring nodes: ''Hub (E)'' (right
-          cluster) covers two Engineering nodes, the upper ''Hub (S)'' and lower ''Hub
-          (M)'' each cover part of a node (defect line)'
+        comment: Hub labels sit beside their node on the side with the most free room;
+          no label covers a node, edges under labels are masked by the halo
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 50 nodes at s=80-260 with a page-colored outline are clearly visible;
-          intra edges thin and light, legend glyphs match the nodes in both themes
+        comment: 50 nodes at s=80-260 with page-colored outlines; edges thin and light;
+          legend glyphs match the nodes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-3 are CVD-distinguishable; bridges also separated
-          by dash pattern, not hue
+        comment: Imprint positions 1-3 are CVD-distinguishable; bridges separated
+          by dash and tone, not hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Layout normalized to 0.08-0.92 inside limits -0.02..1.02 leaves an
-          empty band of about 10 % on every side plus a gap above the caption (defect
-          line)
+        comment: 'Positions rescaled to 0.02-0.98: the network fills the canvas, legend
+          in the free lower-right corner, caption clear'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,8 +96,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering #009E73, Marketing #C475FD, Sales #4467A3 in canonical
-          order; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
+        comment: 'Full IMPRINT_PALETTE listed, groups take positions 1-3 in order
+          (Engineering #009E73); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
+          in both renders'
     design_excellence:
       score: 12
       max: 20
@@ -119,26 +108,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: elevated-surface label boxes with bold hub labels,
-          a muted single-line caption explaining every encoding, a two-weight edge
-          hierarchy'
+        comment: 'Above baseline: bold hub labels with a page-colored stroke halo
+          instead of boxes, a muted one-line caption keying every encoding, a two-tone
+          edge hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: 'Above baseline: all chrome removed, edge alpha tuned per class,
-          node outlines in the page color for separation; held back by label boxes
-          covering nodes'
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chosen emphasis: dashed, darker bridge edges make the cross-team
-          links the focal story against the faint intra-team mesh'
+        comment: 'Above baseline: each hub label is placed in the direction of most
+          free room, node outlines in the page color, edge alpha tuned per class,
+          canvas filled edge to edge'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Chosen emphasis: dashed, darker bridge edges set the eight cross-team
+          links apart from the faint intra-team mesh'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,15 +135,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Force-directed graph via a Fruchterman-Reingold simulation
+        comment: Force-directed graph via a Fruchterman-Reingold simulation, 200 iterations
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Degree sizing, labels on key hubs, 200 iterations, fixed seed, no
-          axes; but edge width varies by bridge/intra class (1.2 vs 0.7) without encoding
-          weight, against C6 (defect line)
+        comment: C1 no axes, fixed seed; C3 irregular clusters; C4 size = degree and
+          color = team with legend and caption; C5 labels on six hubs, readable; C6
+          one edge width for all, bridges by dash and tone only
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -167,7 +156,7 @@ review:
         max: 3
         passed: true
         comment: Title correct; 'Teams' legend matches the node colors; caption keys
-          size (degree) and dashed bridges
+          node size (degree) and dashed bridges
     data_quality:
       score: 15
       max: 15
@@ -177,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows three communities, hubs, peripheral nodes, and sparse bridges
-          between clusters
+        comment: Three communities, hubs, peripheral nodes and sparse bridges between
+          clusters
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,9 +180,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: caption reports 50 nodes and 133 edges, computed from the
-          data (len(df)); ~30 % intra-team density gives degrees of about 3-9, plausible
-          for a team; no check values in the spec'
+        comment: 'Checked: caption reports 50 nodes and 133 edges computed from the
+          data (n, len(df)); degrees about 3-10, plausible; no check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -203,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; no functions or classes
+        comment: 'Flat script in the six zones: constants, Data block binding df,
+          Plot reading only df; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,57 +205,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, pathlib, pyplot, numpy, LineCollection all used
+        comment: os, pathlib, patheffects, pyplot, numpy, pandas, LineCollection all
+          used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Fruchterman-Reingold written out, but nothing installed provides
-          a force layout (networkx unavailable); no fake UI
+        comment: Fruchterman-Reingold written out, but no installed package provides
+          a force layout (networkx unavailable); repulsion vectorized; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches; current API
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches; current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: LineCollection for edges and Axes methods throughout (default); nodes
-          drawn by 50 separate ax.scatter calls in a loop instead of one vectorized
-          call
+        comment: One vectorized ax.scatter with size and color arrays, LineCollection
+          for both edge classes, Axes methods throughout
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: LineCollection with a dashed linestyle for the bridge class and themed
-          bbox text are matplotlib-specific idioms beyond the mandated baseline
+        comment: patheffects.withStroke halos on the hub labels and a dashed LineCollection
+          are matplotlib-specific idioms beyond the baseline
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 16489
-    code: no_visible_improvement
-    note: '#16489 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T07:48:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting

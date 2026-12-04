@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-02
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -42,11 +42,11 @@ sns.set_theme(
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your edge list's column names
-SOURCE = "Source node"  # role: nodes
-TARGET = "Target node"  # role: edges
+SOURCE = "Source node"  # role: source
+TARGET = "Target node"  # role: target
 WEIGHT = "Edge weight"  # role: weight
-SOURCE_DEPT = "Source department"  # role: extra
-TARGET_DEPT = "Target department"  # role: extra
+SOURCE_DEPT = "Source department"  # role: source_group
+TARGET_DEPT = "Target department"  # role: target_group
 
 # Columns of the node table derived below the Data block (also the legend title)
 LAYOUT_X = "Layout x"  # role: extra
@@ -149,7 +149,7 @@ nodes = pd.DataFrame(
     }
 )
 departments = list(pd.unique(nodes[DEPARTMENT]))
-dept_colors = {dept: IMPRINT_PALETTE[i] for i, dept in enumerate(departments)}
+dept_colors = {dept: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, dept in enumerate(departments)}
 
 # Canvas — 3200×1800 px landscape (figsize=(8,4.5) × dpi=400)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)

@@ -1,19 +1,20 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 83/100 | Updated: 2026-07-01
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
 import pathlib
 
+import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.collections import LineCollection
 
 
 OUTPUT_DIR = pathlib.Path(__file__).parent
-
 
 # Theme tokens (see prompts/default-style-guide.md)
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -23,56 +24,65 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — first series is always #009E73
-COMMUNITY_COLORS = ["#009E73", "#C475FD", "#4467A3"]
-COMMUNITY_NAMES = ["Engineering", "Marketing", "Sales"]
+# Imprint palette: all eight positions, one per group in order of appearance
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: 50-person company social network with 3 departments
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_GROUP = "Source team"  # role: source_group
+TARGET_GROUP = "Target team"  # role: target_group
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
+# 50-person company friendship network with 3 departments: dense inside a team, a few bridges between teams
 np.random.seed(42)
-community_sizes = [18, 17, 15]
-
-nodes = []
-nid_counter = 0
-for comm_idx, size in enumerate(community_sizes):
-    for _ in range(size):
-        nodes.append({"id": nid_counter, "community": comm_idx})
-        nid_counter += 1
-
-intra_edges = []
-ranges = [(0, 18), (18, 35), (35, 50)]
-for start, stop in ranges:
-    for i in range(start, stop):
-        for j in range(i + 1, stop):
+teams = {"Engineering": range(0, 18), "Marketing": range(18, 35), "Sales": range(35, 50)}
+team_of = {person: team for team, members in teams.items() for person in members}
+edges = []
+for members in teams.values():
+    for i in members:
+        for j in range(i + 1, members.stop):
             if np.random.random() < 0.3:
-                intra_edges.append((i, j))
+                edges.append((i, j))
+edges += [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
+df = pd.DataFrame(
+    {
+        SOURCE: [f"Person {i + 1:02d}" for i, _ in edges],
+        TARGET: [f"Person {j + 1:02d}" for _, j in edges],
+        SOURCE_GROUP: [team_of[i] for i, _ in edges],
+        TARGET_GROUP: [team_of[j] for _, j in edges],
+    }
+)
 
-# Sparse cross-department bridge edges
-bridge_edges = [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
-all_edges = intra_edges + bridge_edges
+# Plot: reads only df and the constants above
+df = df.dropna()
+nodes = sorted(set(df[SOURCE]) | set(df[TARGET]))
+index = {name: i for i, name in enumerate(nodes)}
+group_of = {
+    **dict(zip(df[SOURCE], df[SOURCE_GROUP], strict=True)),
+    **dict(zip(df[TARGET], df[TARGET_GROUP], strict=True)),
+}
+groups = list(dict.fromkeys([*df[SOURCE_GROUP], *df[TARGET_GROUP]]))
+group_color = {g: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, g in enumerate(groups)}
+src = df[SOURCE].map(index).to_numpy()
+tgt = df[TARGET].map(index).to_numpy()
+is_bridge = (df[SOURCE_GROUP] != df[TARGET_GROUP]).to_numpy()
+degree = np.bincount(np.concatenate([src, tgt]), minlength=len(nodes))
 
-# Force-directed layout (Fruchterman-Reingold)
+# Force-directed layout (Fruchterman-Reingold, 200 iterations)
 n = len(nodes)
 positions = np.random.rand(n, 2) * 2 - 1
 k = 0.5
-
 for iteration in range(200):
-    displacement = np.zeros((n, 2))
-
-    for i in range(n):
-        for j in range(i + 1, n):
-            diff = positions[i] - positions[j]
-            dist = max(np.linalg.norm(diff), 0.01)
-            repulsive_force = (k * k / dist) * (diff / dist)
-            displacement[i] += repulsive_force
-            displacement[j] -= repulsive_force
-
-    for src, tgt in all_edges:
-        diff = positions[src] - positions[tgt]
+    diff = positions[:, None, :] - positions[None, :, :]
+    dist = np.maximum(np.linalg.norm(diff, axis=2), 0.01)
+    displacement = ((k * k / dist**2)[:, :, None] * diff).sum(axis=1)
+    for a, b in zip(src, tgt, strict=True):
+        diff = positions[a] - positions[b]
         dist = max(np.linalg.norm(diff), 0.01)
         attractive_force = (dist * dist / k) * (diff / dist)
-        displacement[src] -= attractive_force
-        displacement[tgt] += attractive_force
-
+        displacement[a] -= attractive_force
+        displacement[b] += attractive_force
     temperature = 1 - iteration / 200
     for i in range(n):
         disp_norm = np.linalg.norm(displacement[i])
@@ -81,62 +91,58 @@ for iteration in range(200):
 
 pos_min = positions.min(axis=0)
 pos_max = positions.max(axis=0)
-positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.84 + 0.08
-pos = {node["id"]: positions[i] for i, node in enumerate(nodes)}
-
-degrees = {node["id"]: 0 for node in nodes}
-for src, tgt in all_edges:
-    degrees[src] += 1
-    degrees[tgt] += 1
+positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.96 + 0.02
 
 # Canvas: 3200×1800 px (landscape 16:9)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Intra-community edges (solid, subtle — dense within-team connections)
-intra_lines = [(pos[src], pos[tgt]) for src, tgt in intra_edges]
-lc_intra = LineCollection(intra_lines, colors=INK_SOFT, linewidths=0.7, alpha=0.22, zorder=1)
-ax.add_collection(lc_intra)
+# Edges: one width for all, bridges set apart by dash and tone only
+segments = np.stack([positions[src], positions[tgt]], axis=1)
+ax.add_collection(LineCollection(segments[~is_bridge], colors=INK_SOFT, linewidths=0.7, alpha=0.22, zorder=1))
+ax.add_collection(
+    LineCollection(segments[is_bridge], colors=INK_MUTED, linewidths=0.7, alpha=0.8, linestyle="dashed", zorder=1)
+)
 
-# Bridge edges (dashed, more visible — sparse cross-team connections reveal structure)
-bridge_lines = [(pos[src], pos[tgt]) for src, tgt in bridge_edges]
-lc_bridge = LineCollection(bridge_lines, colors=INK_MUTED, linewidths=1.2, alpha=0.65, linestyle="dashed", zorder=1)
-ax.add_collection(lc_bridge)
+# Nodes sized by degree, colored by team
+node_sizes = 80 + degree * 12
+node_colors = [group_color[group_of[name]] for name in nodes]
+ax.scatter(
+    positions[:, 0],
+    positions[:, 1],
+    s=node_sizes,
+    c=node_colors,
+    edgecolors=PAGE_BG,
+    linewidths=1.2,
+    alpha=0.92,
+    zorder=2,
+)
 
-# Nodes sized by degree
-node_sizes = {}
-for node in nodes:
-    x, y = pos[node["id"]]
-    degree = degrees[node["id"]]
-    size = 80 + degree * 12
-    node_sizes[node["id"]] = size
-    color = COMMUNITY_COLORS[node["community"]]
-    ax.scatter(x, y, s=size, c=color, edgecolors=PAGE_BG, linewidths=1.2, alpha=0.92, zorder=2)
-
-# Label top 2 hubs per community
-top_hubs = []
-for comm_idx in range(3):
-    comm_degrees = [(node["id"], degrees[node["id"]]) for node in nodes if node["community"] == comm_idx]
-    comm_degrees.sort(key=lambda x: x[1], reverse=True)
-    top_hubs.extend([nid for nid, _ in comm_degrees[:2]])
-
-for node in nodes:
-    nid = node["id"]
-    if nid in top_hubs:
-        x, y = pos[nid]
-        offset = 0.008 + 0.0007 * np.sqrt(node_sizes[nid])
-        team_initial = COMMUNITY_NAMES[node["community"]][0]
+# Label the top 2 hubs per team, on the side of the node with the most free room
+members_by_group = {g: [i for i, name in enumerate(nodes) if group_of[name] == g] for g in groups}
+directions = [(np.cos(a), np.sin(a)) for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)]
+for g, members in members_by_group.items():
+    for hub in sorted(members, key=lambda m: degree[m], reverse=True)[:2]:
+        others = np.delete(positions, hub, axis=0)
+        reach = np.array([0.012, 0.022]) * (1 + node_sizes[hub] / 400)
+        best = max(
+            directions,
+            key=lambda d: np.linalg.norm(others - (positions[hub] + 3.5 * reach * np.array(d)), axis=1).min(),
+        )
+        x, y = positions[hub] + reach * np.array(best)
+        ha = "left" if best[0] > 0.35 else "right" if best[0] < -0.35 else "center"
+        va = "bottom" if best[1] > 0.35 else "top" if best[1] < -0.35 else "center"
         ax.text(
             x,
-            y + offset,
-            f"Hub ({team_initial})",
+            y,
+            f"Hub ({g[0]})",
             fontsize=8,
             fontweight="bold",
-            ha="center",
-            va="bottom",
+            ha=ha,
+            va=va,
             color=INK,
             zorder=4,
-            bbox={"facecolor": ELEVATED_BG, "edgecolor": "none", "boxstyle": "round,pad=0.2", "alpha": 0.85},
+            path_effects=[patheffects.withStroke(linewidth=2.5, foreground=PAGE_BG)],
         )
 
 title = "network-force-directed · python · matplotlib · anyplot.ai"
@@ -147,12 +153,11 @@ ax.set_ylim(-0.02, 1.02)
 ax.axis("off")
 
 legend_handles = [
-    ax.scatter([], [], c=color, s=80, edgecolors=PAGE_BG, linewidths=1.2, label=name)
-    for color, name in zip(COMMUNITY_COLORS, COMMUNITY_NAMES, strict=True)
+    ax.scatter([], [], c=group_color[g], s=80, edgecolors=PAGE_BG, linewidths=1.2, label=g) for g in groups
 ]
 leg = ax.legend(
     handles=legend_handles,
-    loc="upper left",
+    loc="lower right",
     fontsize=8,
     title="Teams",
     title_fontsize=10,
@@ -167,7 +172,7 @@ plt.setp(leg.get_texts(), color=INK_SOFT)
 fig.text(
     0.5,
     0.01,
-    f"50 nodes · {len(all_edges)} edges · node size ∝ degree · dashed = cross-team bridges",
+    f"{n} nodes · {len(df)} edges · node size ∝ degree · dashed = cross-team bridges",
     ha="center",
     va="bottom",
     fontsize=8,
