@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -35,13 +35,14 @@ sns.set_theme(
 )
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
-PERSON = "Person"  # role: nodes
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_GROUP = "Source community"  # role: source_group
+TARGET_GROUP = "Target community"  # role: target_group
+PERSON = "Person"  # role: extra
 COMMUNITY = "Community"  # role: extra
 
-# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv"),
-# and a nodes table with one row per person and its community
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
 np.random.seed(42)
 people = {
     "Design": ["Alice", "Bob", "Carol", "David", "Eve"],
@@ -49,10 +50,9 @@ people = {
     "Marketing": ["Kate", "Leo", "Mia", "Noah", "Olivia"],
     "Sales": ["Paul", "Quinn", "Ryan", "Sara", "Tom"],
 }
-nodes = pd.DataFrame(
-    [(person, team) for team, members in people.items() for person in members], columns=[PERSON, COMMUNITY]
-)
-# Friendship connections as index pairs into the node table: within the teams, then across them.
+team_of = {person: team for team, members in people.items() for person in members}
+names_in_order = [person for members in people.values() for person in members]
+# Friendship connections as index pairs into the people list: within the teams, then across them.
 # The direct Design <-> Sales bridges close the A-B-C-D chain into a loop, which pulls the
 # force-directed layout into a rounder shape instead of stretching it diagonally.
 pairs = [
@@ -63,9 +63,20 @@ pairs = [
     (0, 5), (4, 10), (9, 15), (14, 19), (2, 6), (8, 11), (13, 16),
     (3, 17), (4, 15),
 ]  # fmt: skip
-df = pd.DataFrame({SOURCE: [nodes[PERSON][i] for i, _ in pairs], TARGET: [nodes[PERSON][j] for _, j in pairs]})
+df = pd.DataFrame(
+    {
+        SOURCE: [names_in_order[i] for i, _ in pairs],
+        TARGET: [names_in_order[j] for _, j in pairs],
+        SOURCE_GROUP: [team_of[names_in_order[i]] for i, _ in pairs],
+        TARGET_GROUP: [team_of[names_in_order[j]] for _, j in pairs],
+    }
+)
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
+# Nodes are the distinct names of the edge list, in order of first appearance
+node_names = pd.unique(np.column_stack([df[SOURCE], df[TARGET]]).ravel())
+group_of = dict(zip(df[SOURCE], df[SOURCE_GROUP], strict=True)) | dict(zip(df[TARGET], df[TARGET_GROUP], strict=True))
+nodes = pd.DataFrame({PERSON: node_names, COMMUNITY: [group_of[name] for name in node_names]})
 names = nodes[PERSON].tolist()
 n = len(names)
 index = {name: i for i, name in enumerate(names)}
