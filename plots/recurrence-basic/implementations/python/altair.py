@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 recurrence-basic: Recurrence Plot for Nonlinear Time Series
 Library: altair 6.2.1 | Python 3.13.13
 Quality: 76/100 | Updated: 2026-06-10
@@ -25,150 +25,114 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap for continuous single-polarity distances
-SEQ_LOW = "#009E73"  # brand green — near-identical states (distance ≈ 0)
-SEQ_HIGH = "#4467A3"  # blue — close to threshold
+# Imprint sequential ramp for colored cells that fill the plot (fields stops), low → high
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Data — logistic map near type-I intermittency (r = 3.8284)
-# 100 steps (reduced from 152) for larger cells; ε=0.17 (raised) for more V/H structure
-np.random.seed(42)
-n_steps = 100
-r = 3.8284
-x = np.zeros(n_steps)
+# Constants
+EMBEDDING_DIM = 3  # Takens embedding dimension
+DELAY = 1  # embedding delay in steps
+THRESHOLD = 0.17  # recurrence threshold ε
+GROWTH_RATE = 3.8284  # logistic map near type-I intermittency
+N_STEPS = 100
+
+# Column names
+TIME_I = "Time index i (step)"  # role: time
+TIME_J = "Time index j (step)"  # role: extra
+DISTANCE = "Distance"  # role: value
+
+# Data — logistic map time series, time-delay embedding, thresholded distance matrix
+x = np.zeros(N_STEPS)
 x[0] = 0.1
-for i in range(1, n_steps):
-    x[i] = r * x[i - 1] * (1 - x[i - 1])
-
-# Time-delay embedding (dimension=3, delay=1) per Takens' theorem
-embedding_dim = 3
-delay = 1
-n_embedded = n_steps - (embedding_dim - 1) * delay
-embedded = np.column_stack([x[d * delay : d * delay + n_embedded] for d in range(embedding_dim)])
-
-# Pairwise Euclidean distance matrix + threshold
+for i in range(1, N_STEPS):
+    x[i] = GROWTH_RATE * x[i - 1] * (1 - x[i - 1])
+n_embedded = N_STEPS - (EMBEDDING_DIM - 1) * DELAY
+embedded = np.column_stack([x[d * DELAY : d * DELAY + n_embedded] for d in range(EMBEDDING_DIM)])
 diff = embedded[:, np.newaxis, :] - embedded[np.newaxis, :, :]
 distance_matrix = np.sqrt(np.sum(diff**2, axis=2))
-threshold = 0.17
-recurrence_matrix = distance_matrix < threshold
+rows, cols = np.where(distance_matrix < THRESHOLD)
+df = pd.DataFrame({TIME_I: rows, TIME_J: cols, DISTANCE: distance_matrix[rows, cols]})
 
-# Sparse encoding: recurrent points only (absent cells render as PAGE_BG background)
-rows, cols = np.where(recurrence_matrix)
-distances = distance_matrix[rows, cols]
-df = pd.DataFrame({"time_i": rows, "time_j": cols, "distance": distances})
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+n_cells = int(max(df[TIME_I].max(), df[TIME_J].max())) + 1
+tick_values = list(range(0, n_cells, 20))
+lo, hi = df[DISTANCE].min(), df[DISTANCE].max()
+axis_style = {
+    "labelFontSize": 12,
+    "titleFontSize": 14,
+    "titlePadding": 10,
+    "labelAngle": 0,
+    "values": tick_values,
+    "grid": False,
+    "domainColor": INK_SOFT,
+    "tickColor": INK_SOFT,
+    "labelColor": INK_SOFT,
+    "titleColor": INK,
+}
 
-# Interactive hover selection for cross-highlighting
-hover = alt.selection_point(on="pointerover", fields=["time_i"], nearest=True, empty=False)
-
-# Imprint sequential scale: distance=0 (self-recurrence) → green; near-threshold → blue
-color_scale = alt.Scale(domain=[0, threshold], range=[SEQ_LOW, SEQ_HIGH])
-
-# Recurrence heatmap
-heatmap = (
+chart = (
     alt.Chart(df)
     .mark_rect(stroke=None)
     .encode(
         x=alt.X(
-            "time_i:O",
-            title="Time Index (step)",
-            axis=alt.Axis(
-                labelFontSize=10,
-                titleFontSize=12,
-                titlePadding=10,
-                values=list(range(0, n_embedded, 20)),
-                grid=False,
-                domainColor=INK_SOFT,
-                tickColor=INK_SOFT,
-                labelColor=INK_SOFT,
-                titleColor=INK,
-            ),
+            TIME_I.translate(ESCAPE),
+            type="ordinal",
+            title=TIME_I,
+            axis=alt.Axis(**axis_style),
             scale=alt.Scale(paddingInner=0, paddingOuter=0),
         ),
         y=alt.Y(
-            "time_j:O",
-            title="Time Index (step)",
-            axis=alt.Axis(
-                labelFontSize=10,
-                titleFontSize=12,
-                titlePadding=10,
-                values=list(range(0, n_embedded, 20)),
-                grid=False,
-                domainColor=INK_SOFT,
-                tickColor=INK_SOFT,
-                labelColor=INK_SOFT,
-                titleColor=INK,
-            ),
+            TIME_J.translate(ESCAPE),
+            type="ordinal",
+            title=TIME_J,
+            axis=alt.Axis(**axis_style),
             scale=alt.Scale(paddingInner=0, paddingOuter=0),
         ),
         color=alt.Color(
-            "distance:Q",
-            title="Distance",
-            scale=color_scale,
+            DISTANCE.translate(ESCAPE),
+            type="quantitative",
+            title=DISTANCE,
+            scale=alt.Scale(
+                domain=[lo + p * (hi - lo) for p, _ in SEQ_FIELDS], range=[c for _, c in SEQ_FIELDS], interpolate="rgb"
+            ),
             legend=alt.Legend(
-                titleFontSize=10,
-                labelFontSize=10,
+                titleFontSize=12,
+                labelFontSize=12,
                 orient="right",
                 direction="vertical",
-                gradientLength=200,
-                gradientThickness=12,
-                titlePadding=6,
-                offset=8,
+                gradientLength=220,
+                gradientThickness=14,
+                padding=10,
+                titlePadding=8,
+                offset=10,
+                format=".2f",
                 labelColor=INK_SOFT,
                 titleColor=INK,
             ),
         ),
-        opacity=alt.condition(hover, alt.value(1.0), alt.value(0.88)),
         tooltip=[
-            alt.Tooltip("time_i:Q", title="Time i"),
-            alt.Tooltip("time_j:Q", title="Time j"),
-            alt.Tooltip("distance:Q", title="Distance", format=".4f"),
+            alt.Tooltip(TIME_I.translate(ESCAPE), type="quantitative", title=TIME_I),
+            alt.Tooltip(TIME_J.translate(ESCAPE), type="quantitative", title=TIME_J),
+            alt.Tooltip(DISTANCE.translate(ESCAPE), type="quantitative", title=DISTANCE, format=".4f"),
         ],
     )
-    .add_params(hover)
-)
-
-# Annotation markers for key structural features
-annotations_data = pd.DataFrame(
-    {
-        "label": ["Main diagonal (self-recurrence)", "Laminar phase", "Diagonal lines (determinism)"],
-        "x": [20, 68, 42],
-        "y": [14, 60, 30],
-    }
-)
-
-annotation_shadow = (
-    alt.Chart(annotations_data)
-    .mark_text(fontSize=11, fontWeight="bold", color=PAGE_BG, align="left", dx=9, dy=-5, strokeWidth=3)
-    .encode(x=alt.X("x:O"), y=alt.Y("y:O"), text="label:N")
-)
-
-annotation_marks = (
-    alt.Chart(annotations_data)
-    .mark_text(fontSize=11, fontWeight="bold", color="#AE3030", align="left", dx=9, dy=-5)
-    .encode(x=alt.X("x:O"), y=alt.Y("y:O"), text="label:N")
-)
-
-annotation_dots = (
-    alt.Chart(annotations_data)
-    .mark_point(size=70, color="#AE3030", filled=True, opacity=0.9)
-    .encode(x=alt.X("x:O"), y=alt.Y("y:O"))
-)
-
-# Chart assembly — square target 2400 × 2400; inner view 450 × 450 + scale 4.0
-title_str = "recurrence-basic · python · altair · anyplot.ai"
-chart = (
-    alt.layer(heatmap, annotation_dots, annotation_shadow, annotation_marks)
     .properties(
-        width=450,
-        height=450,
+        width=600,
+        height=578,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
-            title_str,
+            "recurrence-basic · python · altair · anyplot.ai",
             subtitle=[
-                "Logistic map r=3.8284 (type-I intermittency) · ε=0.17 · Takens d=3, τ=1",
+                f"Logistic map r={GROWTH_RATE} (type-I intermittency) · ε={THRESHOLD} · Takens d={EMBEDDING_DIM}, τ={DELAY}",
                 "Green = near-identical states · Diagonal lines = determinism · Blocks = laminar phases",
             ],
-            fontSize=16,
-            subtitleFontSize=10,
+            fontSize=18,
+            subtitleFontSize=12,
             subtitleColor=INK_MUTED,
             anchor="start",
             offset=12,
@@ -182,19 +146,15 @@ chart = (
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
 )
 
-# Save PNG then pad to exact 2400 × 2400 (square target)
-TW, TH = 2400, 2400
+# Save PNG, then pad to exactly 2400 × 2400 (square target); the view stays square
+TARGET = 2400
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+if _img.width > TARGET or _img.height > TARGET:
+    raise SystemExit(f"altair vl-convert produced {_img.size}, exceeds {TARGET}×{TARGET}; shrink width/height")
+if _img.size != (TARGET, TARGET):
+    _canvas = Image.new("RGB", (TARGET, TARGET), PAGE_BG)
+    _canvas.paste(_img, ((TARGET - _img.width) // 2, (TARGET - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 # Save HTML (interactive view)
