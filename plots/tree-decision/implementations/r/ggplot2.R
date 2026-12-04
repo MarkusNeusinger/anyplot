@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' tree-decision: Decision Tree Visualization with Probabilities
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: pending | Updated: 2026-12-04
+#' Quality: 85/100 | Updated: 2026-12-04
 
 library(ggplot2)
 library(ragg)
