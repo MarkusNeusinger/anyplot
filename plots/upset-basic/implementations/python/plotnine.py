@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: pending | Created: 2026-05-13
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
