@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -23,34 +23,31 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Column constants
-SETS = "Sets"  # role: set_labels
-SET_SIZE = "Set size"  # role: set_sizes
-INTERSECTION = "Intersection size"  # role: intersections
+SET_A = "Python"  # role: set_a
+SET_B = "JavaScript"  # role: set_b
+SET_C = "SQL"  # role: set_c
+SIZE = "Size"  # role: size
 
 # Data: Developer survey on language proficiency. One row per set and per overlap,
 # sizes inclusive (an overlap counts the elements of every larger overlap it contains).
 df = pd.DataFrame(
     {
-        SETS: [
-            "Python",
-            "JavaScript",
-            "SQL",
-            "Python & JavaScript",
-            "Python & SQL",
-            "JavaScript & SQL",
-            "Python & JavaScript & SQL",
-        ],
-        SET_SIZE: [80, 70, 50, np.nan, np.nan, np.nan, np.nan],
-        INTERSECTION: [np.nan, np.nan, np.nan, 30, 20, 25, 10],
+        SET_A: [True, False, False, True, True, False, True],
+        SET_B: [False, True, False, True, False, True, True],
+        SET_C: [False, False, True, False, True, True, True],
+        SIZE: [80, 70, 50, 30, 20, 25, 10],
     }
 )
 
 # Plot
-names = df.loc[df[SET_SIZE].notna(), SETS].tolist()
-set_sizes = df[SET_SIZE].dropna().tolist()
-# Overlap rows in the order AB, AC, BC, ABC
-s_ab, s_ac, s_bc, s_abc = df[INTERSECTION].dropna().tolist()
-s_a, s_b, s_c = set_sizes
+names = [SET_A, SET_B, SET_C]
+sizes = {frozenset(n for n in names if row[n]): row[SIZE] for _, row in df.iterrows()}
+s_a, s_b, s_c = (sizes[frozenset([n])] for n in names)
+s_ab = sizes[frozenset([SET_A, SET_B])]
+s_ac = sizes[frozenset([SET_A, SET_C])]
+s_bc = sizes[frozenset([SET_B, SET_C])]
+s_abc = sizes[frozenset(names)]
+set_sizes = [s_a, s_b, s_c]
 
 # Circle areas follow the set sizes
 radii = [np.sqrt(size / np.pi) for size in set_sizes]
@@ -89,14 +86,14 @@ exclusive = {
 }
 
 # Label spot of each region: the point deepest inside it, found on a fine grid
-pad = 0.45 * max(radii)
+pad = 0.3 * max(radii)
 x_min, y_min = (centers - np.array(radii)[:, None]).min(axis=0) - pad
 x_max, y_max = (centers + np.array(radii)[:, None]).max(axis=0) + pad
 gx, gy = np.meshgrid(np.linspace(x_min, x_max, 1200), np.linspace(y_min, y_max, 1200))
 inside = [(gx - cx) ** 2 + (gy - cy) ** 2 < r**2 for (cx, cy), r in zip(centers, radii, strict=True)]
 membership = sum(m.astype(int) << i for i, m in enumerate(inside))
 
-fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 ax.set_aspect("equal")
 ax.axis("off")
