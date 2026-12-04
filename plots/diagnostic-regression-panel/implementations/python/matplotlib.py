@@ -1,7 +1,7 @@
 """ anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -168,8 +168,8 @@ for panel in axes.flat:
 
 title = "diagnostic-regression-panel · python · matplotlib · anyplot.ai"
 title_fontsize = 12 if len(title) <= 67 else max(8, round(12 * 67 / len(title)))
-fig.suptitle(title, fontsize=title_fontsize, fontweight="medium", color=INK, y=0.995)
+fig.suptitle(title, fontsize=title_fontsize, fontweight="medium", color=INK)
 
 # Save
-fig.tight_layout(rect=(0, 0, 1, 0.97))
+fig.tight_layout()  # also reserves room for the suptitle
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)  # bbox_inches MUST stay default
