@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:02:34Z'
-updated: '2026-12-02T09:58:43Z'
+updated: '2026-12-04T00:23:11Z'
 generated_by: claude-sonnet
-workflow_run: 46855237576
+workflow_run: 47234895260
 issue: 857
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Zone arcs drawn as one data-driven annular_wedge over a ColumnDataSource with
@@ -21,25 +21,20 @@ review:
   - 'Semantic Imprint zone colors (matte red #AE3030 bad, amber #DDCC77 caution, brand
     green #009E73 good) with direct zone labels so hue is not the only signal'
   - Zone labels follow each arc's tangent and switch text color to the fill (light
-    on red and green, dark on amber), readable in both themes
+    on red and green, dark on amber), readable in both themes at the 34pt reference
   - 'Theme tokens reach needle, hub, ticks and text: ink needle and hub with a page-colored
     ring flip cleanly between light and dark'
   - Value scale derived from the data (to_angle, np.linspace ticks, pairwise zone
     ranges), so other min, max or thresholds redraw correctly
   weaknesses:
-  - 'VQ-01 (both): the zone labels ''Low'', ''Caution'', ''Optimal'' at 26pt and the
-    tick labels at 31pt sit below bokeh''s 34pt tick/legend reference, and the zone
-    labels read small beside the 80pt value → 34pt for both (+8 pt zone labels, +3
-    pt ticks). Likely cause: Label text_font_size=''26pt'' for the zone labels and
-    ''31pt'' for the ticks.'
+  - 'Suggestion: the unused ELEVATED_BG token could be dropped.'
   - 'Suggestion: the dial could fill more of the canvas width by narrowing both ranges
     in proportion (equal px per unit kept), since it now spans about half the width.'
-  - 'Suggestion: the unused ELEVATED_BG token could be dropped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'gauge-basic · python · bokeh · anyplot.ai' in dark ink, centered at the top; tick labels 0/25/50/75/100 in INK_SOFT with tick marks just outside the band; bold '72' centered below the hub with 'CPU Utilization (%)' beneath. Zone labels 'Low' and 'Optimal' light on their fills, 'Caution' dark on amber, along the arc tangent; they read somewhat small. All text readable.
-      Data: semi-circular annular band, matte red #AE3030 (0-30), amber #DDCC77 (30-70), brand green #009E73 (70-100) with page-colored dividers; dark ink triangular needle pointing at about 50° into the green zone just past the 70 boundary; dark hub with a light ring. Arc is truly circular and ticks, needle and zone boundaries share one scale.
+      Chrome: title 'gauge-basic · python · bokeh · anyplot.ai' in dark ink, centered top; tick labels 0/25/50/75/100 in INK_SOFT with tick marks just outside the band; bold '72' centered below the hub with 'CPU Utilization (%)' beneath. Zone labels 'Low' and 'Optimal' light on their fills, 'Caution' dark on amber, set along the arc tangent at 34pt. All text readable.
+      Data: semi-circular annular band, matte red #AE3030 (0-30), amber #DDCC77 (30-70), brand green #009E73 (70-100) with page-colored dividers; dark ink triangular needle pointing at about 50 deg into the green zone just past the 70 boundary; dark hub with a light ring.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -49,23 +44,23 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title, value and metric label readable in both themes; zone labels
-          at 26pt and tick labels at 31pt sit below bokeh's 34pt reference and the
-          zone labels read small (defect line)
+        passed: true
+        comment: All text readable in both themes; zone and tick labels at bokeh's
+          34pt reference, title 50pt, value 80pt bold
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Tick marks sit outside the band, no text collisions
+        comment: Tick marks and labels sit outside the band; zone labels inside their
+          arcs; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -77,8 +72,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red and green zones also carry direct labels; amber zone has dark
-          text
+        comment: Red and green zones carry direct text labels, so hue is not the only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -107,21 +102,21 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond baseline: zone labels set along the arc tangent with text
           color matched to each fill'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Page-colored zone dividers and a page-colored ring around the hub
           separate the elements cleanly
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Needle and value label as the Notes prescribe; no hierarchy chosen
           beyond them
     spec_compliance:
@@ -139,15 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 present: labeled ends 0/100, needle, zones changing at 30
-          and 70 red/amber/green, prominent value centered below'
+        comment: 'C1-C5 present: labeled ends 0/100 with even ticks, needle, zones
+          changing at 30 and 70 red/amber/green, prominent value centered below, single
+          dial'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Equal px per unit on both axes: needle at 72 sits at about 50° on
-          screen, matching the 70 zone boundary at 54° and the ticks'
+        comment: 'Equal px per unit on both axes: needle at 72 sits at about 50 deg,
+          just past the 70 boundary at 54 deg'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,14 +166,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: CPU utilization 72 % with 30/70 thresholds, a real monitoring scenario
+        comment: CPU utilization 72 % with 30/70 thresholds, a real neutral monitoring
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: 0-100 % range, value 72 in the 70-100 green zone, zone
-          ranges 0-30/30-70/70-100 in the code'
+          bounds 0/30/70/100 in the code and render'
     code_quality:
       score: 10
       max: 10
@@ -220,20 +217,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: ColumnDataSource-driven annular_wedge with per-row fill_color columns,
           Label annotations, add_tools
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: HoverTool reading zone name and range columns from the ColumnDataSource
           in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T09:55:19Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-04T00:20:08Z'
 impl_tags:
   dependencies:
   - selenium
@@ -241,8 +238,12 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
+  - custom-geometry
   patterns:
+  - data-generation
+  - iteration-over-groups
   - columndatasource
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready
