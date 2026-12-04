@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 80/100 | Updated: 2026-06-25
@@ -9,7 +9,9 @@ import math
 import os
 import re
 import sys
-from collections import defaultdict
+
+import numpy as np
+import pandas as pd
 
 
 # Drop the script directory from sys.path so the `pygal` package resolves, not this file
@@ -26,88 +28,123 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — positions 1–3
-COLOR_A = "#009E73"  # brand green
-COLOR_B = "#C475FD"  # lavender
-COLOR_C = "#4467A3"  # blue
+# Imprint palette: all eight positions, one per circle in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Symmetric three-circle Venn: equilateral triangle of centers (apex up)
+# Constants: layout of a symmetric three-circle Venn on the 2400 x 2400 canvas
+SIZE = 2400
+MARGIN = 20  # pygal margin around the plot area
+TITLE_BAND = 120  # two-line title above the plot area
+X_HALF = 2.0  # x runs from -X_HALF to X_HALF
+PX_PER_UNIT = (SIZE - 2 * MARGIN) / (2 * X_HALF)
+Y_HALF = (SIZE - TITLE_BAND - MARGIN) / PX_PER_UNIT / 2  # equal px per unit on both axes
 RADIUS = 1.0
-OFFSET = RADIUS / math.sqrt(3)
-ax, ay = -OFFSET * math.sin(math.radians(60)), -OFFSET * math.cos(math.radians(60))
-bx, by = OFFSET * math.sin(math.radians(60)), -OFFSET * math.cos(math.radians(60))
-cx, cy = 0.0, OFFSET
+SPREAD = 1.1  # distance between circle centers in radii
+ITEM_PX = 40  # item text size
+FOCAL_PX = 46  # items in all three circles, bold
+NAME_PX = 56  # category names
+LINE_GAP = 1.45  # line height in text sizes
+EM_WIDTH = 0.6  # average character width of the serif face, in text sizes
 
-circles = [
-    {
-        "name": "TREND REPORT",
-        "color": COLOR_A,
-        "center": (ax, ay),
-        "label_xy": (ax - 0.90, ay - 1.05),
-        "anchor": "start",
-    },
-    {
-        "name": "WARDROBE STAPLE",
-        "color": COLOR_B,
-        "center": (bx, by),
-        "label_xy": (bx + 0.90, by - 1.05),
-        "anchor": "end",
-    },
-    {"name": "GUILTY CLOSET", "color": COLOR_C, "center": (cx, cy), "label_xy": (cx, cy + 1.12), "anchor": "middle"},
-]
+# Columns: each circle is a boolean column named after the category it shows
+ITEM = "Item"  # role: item
+CIRCLE_A = "Trend Report"  # role: circle_a
+CIRCLE_B = "Wardrobe Staple"  # role: circle_b
+CIRCLE_C = "Guilty Closet"  # role: circle_c
 
-# Fashion micro-trends distributed across the seven interior zones
-items_raw = [
-    ("Shackets", "A"),
-    ("Digital Fashion", "A"),
-    ("Micro Bags", "A"),
-    ("White Sneakers", "B"),
-    ("Trench Coats", "B"),
-    ("Good Denim", "B"),
-    ("Fast Fashion", "C"),
-    ("Matching Sets", "C"),
-    ("Oversized Blazers", "AB"),
-    ("Straight-Leg Jeans", "AB"),
-    ("Cottagecore", "AC"),
-    ("Tie-Dye", "AC"),
-    ("Minimalist Sneakers", "BC"),
-    ("Linen Separates", "BC"),
-    ("Quiet Luxury", "ABC"),
-    ("Ballet Flats", "ABC"),
-]
-
-# ABC zone items that receive bold emphasis (most editorially interesting intersection)
-ABC_ITEMS = {"Quiet Luxury", "Ballet Flats"}
-
-# Centroids of each Venn region in chart-data units
-zone_centers = {
-    "A": (ax - 0.52, ay + 0.05),
-    "B": (bx + 0.52, by + 0.05),
-    "C": (cx, cy + 0.48),
-    "AB": (0.0, by - 0.30),
-    "AC": (-0.43, 0.18),
-    "BC": (0.43, 0.18),
-    "ABC": (0.0, -0.05),
+# Data: replace this block with your own table, for example df = pd.read_csv("items.csv")
+membership = {
+    "Shackets": "A",
+    "Digital Fashion": "A",
+    "Micro Bags": "A",
+    "White Sneakers": "B",
+    "Trench Coats": "B",
+    "Good Denim": "B",
+    "Fast Fashion": "C",
+    "Matching Sets": "C",
+    "Oversized Blazers": "AB",
+    "Straight-Leg Jeans": "AB",
+    "Cottagecore": "AC",
+    "Tie-Dye": "AC",
+    "Minimalist Sneakers": "BC",
+    "Linen Separates": "BC",
+    "Quiet Luxury": "ABC",
+    "Ballet Flats": "ABC",
 }
+df = pd.DataFrame(
+    {
+        ITEM: list(membership),
+        CIRCLE_A: ["A" in zone for zone in membership.values()],
+        CIRCLE_B: ["B" in zone for zone in membership.values()],
+        CIRCLE_C: ["C" in zone for zone in membership.values()],
+    }
+)
 
-LINE_HEIGHT = 0.13
-zone_to_items = defaultdict(list)
-for label, zone in items_raw:
-    zone_to_items[zone].append(label)
+# Plot: circle geometry, equilateral triangle of centers with the apex up
+circle_names = [CIRCLE_A, CIRCLE_B, CIRCLE_C]
+reach = SPREAD * RADIUS / math.sqrt(3)
+centers = np.array(
+    [
+        (-reach * math.sin(math.radians(60)), -reach * math.cos(math.radians(60))),
+        (reach * math.sin(math.radians(60)), -reach * math.cos(math.radians(60))),
+        (0.0, reach),
+    ]
+)
+
+
+def circle_outline(center, n=120):
+    angles = 2 * np.pi * np.arange(n + 1) / n
+    return list(zip(center[0] + RADIUS * np.cos(angles), center[1] + RADIUS * np.sin(angles), strict=True))
+
+
+# One row per item: the zone is the pattern of its three booleans
+flags = df[circle_names].to_numpy(dtype=bool)
+zones = {}
+for row, flag in enumerate(map(tuple, flags)):
+    zones.setdefault(flag, []).append(row)
+
+# Label placement: for each zone find the spot where the whole stack of text boxes
+# stays inside the zone and as far from every outline as possible
+gx, gy = np.meshgrid(np.arange(-X_HALF + 0.2, X_HALF - 0.2, 0.01), np.arange(-Y_HALF + 0.3, Y_HALF - 0.3, 0.01))
+
+
+def clearance(px, py, flag):
+    """Signed distance to the nearest outline: positive inside the zone, negative outside it."""
+    signed = [
+        (RADIUS - np.hypot(px - c[0], py - c[1])) * (1 if inside else -1)
+        for c, inside in zip(centers, flag, strict=True)
+    ]
+    return np.min(signed, axis=0)
+
 
 item_points = []
-for zone, labels in zone_to_items.items():
-    zx, zy = zone_centers[zone]
-    n = len(labels)
-    start_y = zy + (n - 1) * LINE_HEIGHT / 2
-    for i, label in enumerate(labels):
-        item_points.append({"value": (zx, start_y - i * LINE_HEIGHT), "label": label})
+for flag, rows in zones.items():
+    focal = all(flag)
+    px_size = FOCAL_PX if focal else ITEM_PX
+    line = LINE_GAP * px_size / PX_PER_UNIT
+    n = len(rows)
+    score = np.full(gx.shape, np.inf)
+    for k, row in enumerate(rows):
+        half_w = EM_WIDTH * (1.15 if focal else 1.0) * px_size * len(df[ITEM].iloc[row]) / 2 / PX_PER_UNIT
+        for dy in (-line * 0.4, line * 0.4):
+            for dx in (-half_w, 0.0, half_w):
+                score = np.minimum(score, clearance(gx + dx, gy + dy + ((n - 1) / 2 - k) * line, flag))
+    best = np.unravel_index(np.argmax(score), score.shape)
+    zx, zy = gx[best], gy[best]
+    for k, row in enumerate(rows):
+        cy_item = zy + ((n - 1) / 2 - k) * line
+        # pygal draws a label at its point offset by (+size, +1.33 size) px, so shift the point back;
+        # the 0.35 term moves the text baseline to the visual center
+        point = (zx - ITEM_PX / PX_PER_UNIT, cy_item + (1.33 * ITEM_PX - 0.35 * px_size) / PX_PER_UNIT)
+        item_points.append({"value": point, "label": df[ITEM].iloc[row], "focal": focal})
 
-
-def circle_outline(center, r, n=120):
-    cx0, cy0 = center
-    return [(cx0 + r * math.cos(2 * math.pi * i / n), cy0 + r * math.sin(2 * math.pi * i / n)) for i in range(n + 1)]
-
+# Category names sit outside each circle on its outer side, away from the diagram's center
+name_points = []
+for i in range(len(circle_names)):
+    above = centers[i][1] > 0
+    cx_ = centers[i][0] * 1.25
+    cy_ = centers[i][1] + (RADIUS + 0.17) * (1 if above else -1)
+    name_points.append((cx_ - ITEM_PX / PX_PER_UNIT, cy_ + (1.33 * ITEM_PX - 0.35 * NAME_PX) / PX_PER_UNIT))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -115,7 +152,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(COLOR_A, COLOR_B, COLOR_C, INK, INK, INK, INK),
+    colors=tuple(IMPRINT_PALETTE[:3]) + (INK,) * 4,
     opacity="1",
     opacity_hover="1",
     stroke_width=5,
@@ -125,8 +162,8 @@ custom_style = Style(
     label_font_size=22,
     major_label_font_size=22,
     legend_font_size=22,
-    value_font_size=52,
-    value_label_font_size=52,
+    value_font_size=ITEM_PX,
+    value_label_font_size=ITEM_PX,
     title_font_family="serif",
     label_font_family="serif",
     major_label_font_family="serif",
@@ -136,10 +173,9 @@ custom_style = Style(
     transition="0",
 )
 
-# Canvas: 2400×2400 (square) — canonical pygal square size; tighter range fills more canvas
 chart = pygal.XY(
-    width=2400,
-    height=2400,
+    width=SIZE,
+    height=SIZE,
     style=custom_style,
     title="Fashion Micro-Trends 2026 · venn-labeled-items · python · pygal · anyplot.ai",
     show_legend=False,
@@ -149,9 +185,9 @@ chart = pygal.XY(
     show_y_guides=False,
     show_minor_x_labels=False,
     show_minor_y_labels=False,
-    xrange=(-2.0, 2.0),
-    range=(-2.0, 2.0),
-    margin=20,
+    xrange=(-X_HALF, X_HALF),
+    range=(-Y_HALF, Y_HALF),
+    margin=MARGIN,
     spacing=0,
     show_dots=True,
     dots_size=0,
@@ -160,21 +196,21 @@ chart = pygal.XY(
     pretty_print=True,
 )
 
-# Three circle outlines (one series per circle) — fills added via SVG post-processing
-for c in circles:
-    chart.add("", circle_outline(c["center"], RADIUS), stroke=True, fill=False, show_dots=False)
+# Three circle outlines (one series per circle); fills are added to the SVG below
+for center in centers:
+    chart.add("", circle_outline(center), stroke=True, fill=False, show_dots=False)
 
-# Item names — text-only placement at zone centroids
-chart.add("Items", item_points, stroke=False, show_dots=True)
+# Item names as text-only labels at the placed points
+chart.add("Items", [{"value": p["value"], "label": p["label"]} for p in item_points], stroke=False, show_dots=True)
 
-# Category names — restyled by post-processor below
-for c in circles:
-    chart.add("", [{"value": c["label_xy"], "label": c["name"]}], stroke=False, show_dots=True)
+# Category names, restyled below
+for name, point in zip(circle_names, name_points, strict=True):
+    chart.add("", [{"value": point, "label": name.upper()}], stroke=False, show_dots=True)
 
 svg = chart.render().decode("utf-8")
 
 
-# Post-process: pygal cannot natively fill a closed polyline, so we patch the SVG directly.
+# pygal cannot fill a closed polyline, so the circle fills go into the SVG
 def fill_circle_path(svg_text, serie_idx, color, opacity):
     pattern = re.compile(
         r'(<g class="series serie-' + str(serie_idx) + r' color-\d+">\s*<path[^>]*?)class="line reactive nofill"'
@@ -186,21 +222,19 @@ def fill_circle_path(svg_text, serie_idx, color, opacity):
     )
 
 
-for idx, c in enumerate(circles):
-    svg = fill_circle_path(svg, idx, c["color"], 0.18)
+for idx in range(3):
+    svg = fill_circle_path(svg, idx, IMPRINT_PALETTE[idx], 0.18)
 
 
-def restyle_label(svg_text, label_text, color, anchor, font_size):
-    """Apply bold italic colored style to a category name label element."""
+def restyle_label(svg_text, label_text, color, font_size):
+    """Bold italic colored style for a category name; the text is centered on its point."""
     pattern = re.compile(
         r"<text(\s+x=\"[^\"]*\"\s+y=\"[^\"]*\")\s+class=\"label\">" + re.escape(label_text) + r"</text>"
     )
     repl = (
         r'<text\1 class="label" style="font-size:'
         + str(font_size)
-        + ";font-style:italic;font-weight:bold;text-anchor:"
-        + anchor
-        + ";fill:"
+        + "px;font-style:italic;font-weight:bold;fill:"
         + color
         + '">'
         + label_text
@@ -209,41 +243,32 @@ def restyle_label(svg_text, label_text, color, anchor, font_size):
     return pattern.sub(repl, svg_text, count=1)
 
 
-for c in circles:
-    svg = restyle_label(svg, c["name"], c["color"], c["anchor"], 56)
+for idx, name in enumerate(circle_names):
+    svg = restyle_label(svg, name.upper(), IMPRINT_PALETTE[idx], NAME_PX)
 
-# Pygal auto-assigns white text for dark series colors — rewrite so labels use INK instead
+# Labels are centered on their point; pygal paints text on dark series colors white, so use INK instead
+svg = re.sub(r"(\.text-overlay text\.label \{)", r"\1 text-anchor: middle;", svg)
 svg = re.sub(r"(\.text-overlay \.color-\d+ text \{\s*fill:\s*)[^;}\s]+", r"\1" + INK, svg)
-# Bump item label size from pygal's hardcoded 36px to the target 52px
-svg = re.sub(r"(\.text-overlay text\.label \{[^}]*font-size:\s*)\d+px", r"\g<1>52px", svg)
 
-
-def emphasize_abc(svg_text, item_label):
-    """Bold ABC triple-intersection items to visually distinguish the most interesting zone."""
-    return re.sub(
-        r"(<text)(\s+x=\"[^\"]*\"\s+y=\"[^\"]*\"\s+class=\"label\">)(" + re.escape(item_label) + r"</text>)",
-        r'\1 style="font-weight:bold;font-size:60px"\2\3',
-        svg_text,
+# Items in all three circles get bold emphasis
+for item in (p["label"] for p in item_points if p["focal"]):
+    svg = re.sub(
+        r"(<text)(\s+x=\"[^\"]*\"\s+y=\"[^\"]*\"\s+class=\"label\">" + re.escape(item) + r"</text>)",
+        r'\1 style="font-weight:bold;font-size:' + str(FOCAL_PX) + r'px"\2',
+        svg,
     )
 
-
-for item in ABC_ITEMS:
-    svg = emphasize_abc(svg, item)
-
-# Editorial subtitle injected at a fixed canvas position, theme-aware
+# Editorial subtitle at a fixed canvas position
 subtitle = (
-    '<g class="anyplot-subtitle"><text x="1200" y="2360" '
-    'style="font-family:serif;font-style:italic;font-size:38px;fill:' + INK_SOFT + ';text-anchor:middle">'
+    f'<g class="anyplot-subtitle"><text x="{SIZE // 2}" y="{SIZE - 40}" '
+    f'style="font-family:serif;font-style:italic;font-size:38px;fill:{INK_SOFT};text-anchor:middle">'
     "Sixteen micro-trends, three wardrobe moods, and the truth in the overlap"
     "</text></g>"
 )
 svg = svg.replace("</svg>", subtitle + "</svg>")
 
-# Save — interactive SVG embedded in HTML, plus rasterized PNG via cairosvg
-with open(f"plot-{THEME}.svg", "w") as f:
-    f.write(svg)
-
+# Save: interactive HTML with the SVG inline, plus the PNG
 with open(f"plot-{THEME}.html", "w") as f:
     f.write("<!doctype html><html><body style='margin:0;background:" + PAGE_BG + "'>" + svg + "</body></html>")
 
-cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=2400, output_height=2400)
+cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=SIZE, output_height=SIZE)
