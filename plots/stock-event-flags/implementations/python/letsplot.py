@@ -1,7 +1,7 @@
 """anyplot.ai
 stock-event-flags: Stock Chart with Event Flags
 Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 81/100 | Updated: 2026-12-04
+Quality: pending | Updated: 2026-12-04
 """
 
 import os
