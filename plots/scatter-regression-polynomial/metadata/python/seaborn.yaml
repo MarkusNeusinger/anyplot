@@ -12,34 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - sns.regplot(order=2, ci=95) draws the scatter, the degree-2 fit and a bootstrapped
     95% confidence band in one idiomatic call
-  - R² and the fitted equation sit in a theme-adaptive elevated box in the top-right
+  - R² and the fitted equation sit in a theme-adaptive elevated panel in the top-right
     corner, clear of points and curve
-  - 'Theme tokens threaded through sns.set_theme rc and explicit kwargs: both renders
-    theme-correct with identical Imprint data colors'
+  - Theme tokens threaded through sns.set_theme rc and explicit kwargs; both renders
+    theme-correct with identical Imprint data colors
   - Fit coefficients recover the generating quadratic (-0.39/9.39/65.20 vs -0.4/9.6/65),
     R² 0.963
   - Clean top-to-bottom script with a single seed and no functions
   weaknesses:
-  - 'Suggestion: move the ''Peak efficiency'' label off the points and the curve (or
-    drop the unrequested callout); it currently sits over the data at x≈15-17.'
-  - 'Suggestion: add an x-axis grid at the same 0.15 alpha; the style guide asks for
-    both axes on scatter plots.'
+  - 'DQ-02 (both): the Energy Efficiency Score rises with Building Age for the first
+    ~12 years (65 → 122) before declining, which real buildings do not show → a scenario
+    whose rise-then-fall is plausible (e.g. crop yield vs fertilizer rate, fuel economy
+    vs speed), or relabel the x variable. Likely cause: the scenario labels on the
+    quadratic data.'
+  - 'Suggestion: the ''Peak efficiency'' label sits on points near x≈15-16; place
+    it in the empty space above the arch, or drop the callout.'
+  - 'Suggestion: add an x-axis grid at the same 0.15 alpha; the style guide lists
+    both axes for scatter plots.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'scatter-regression-polynomial · python · seaborn · anyplot.ai' dark and centred; axis labels 'Building Age (years)' / 'Energy Efficiency Score' and tick labels in soft dark ink; y-only subtle grid; top-left legend (Building Data, Polynomial Fit (degree 2), 95% Confidence Band) and top-right equation box 'y = -0.39x² + 9.39x + 65.20 / R² = 0.963' on elevated off-white panels. A hollow dark ring marks the vertex at x≈12, with a diagonal leader to the label 'Peak efficiency' at x≈15-18, y≈114, which sits on top of several points and crosses the curve.
-      Data: 90 translucent #009E73 points tracing a rise-peak-decline arch; smooth solid #C475FD curve with a narrow lavender CI band.
+      Chrome: title 'scatter-regression-polynomial · python · seaborn · anyplot.ai' dark and centred; axis labels 'Building Age (years)' / 'Energy Efficiency Score' and tick labels in soft dark ink; subtle y-only grid; L-shaped spines. Top-left legend (Building Data, Polynomial Fit (degree 2), 95% Confidence Band) and top-right rounded box 'y = -0.39x² + 9.39x + 65.20 / R² = 0.963' on elevated off-white panels. Hollow dark ring at the vertex (x≈12, y≈121.6) with a thin leader to the label 'Peak efficiency' at x≈15-17, y≈114, which touches a couple of points.
+      Data: 90 translucent #009E73 points tracing a rise-peak-decline arch from ~65 to ~126 and down to ~56; smooth solid #C475FD curve with a narrow lavender CI band, wider at the ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis labels, ticks, legend text, equation and the 'Peak efficiency' label (drawn over points and the curve) all render in light tones and read clearly; panels use the dark elevated fill with a light border; no dark-on-dark text. Vertex ring in light ink.
-      Data: point green and curve purple identical to the light render; band visible as a muted purple halo.
+      Chrome: title, axis labels, ticks, legend text, equation and the 'Peak efficiency' label all in light tones and clearly readable; panels use the dark elevated fill with a light border; grid subtle; vertex ring in light ink; no dark-on-dark text.
+      Data: point green and curve purple identical to the light render; the band reads as a muted purple halo.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,50 +56,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, axis 10, ticks/legend 8, equation 9) match
-          the seaborn prompt; all text readable in both themes
+        comment: Explicit sizes (title 12, axis 10, ticks/legend 8, equation 9, callout
+          8) per the seaborn prompt; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Legend and equation box clear of data; the unrequested peak callout's
-          label sits on points and the curve, which 8a treats as polish of the callout,
-          not a VQ-02 defect
+          label touching points is polish of that callout (8a), not a VQ-02 defect
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 90 points at s=75, alpha 0.6 with page-colored edges stay distinguishable;
-          legend glyphs visible in both themes
+        comment: 90 points at s=75, alpha 0.6 with page-colored edges; legend glyphs
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green points vs purple curve are CVD-safe and high-contrast
+        comment: 'Green points vs purple curve: CVD-safe and high contrast'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing cut off
+        comment: 3200x1800, drawing fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Building Age (years) / Energy Efficiency Score
+        comment: '''Building Age (years)'' with unit, ''Energy Efficiency Score'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 points, Imprint #C475FD curve; #FAF8F1 / #1A1A17 backgrounds;
-          data colors identical across themes'
+        comment: 'Points #009E73, curve #C475FD (Imprint 1 and 2), backgrounds #FAF8F1
+          / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -102,21 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Elevated rounded panels for legend and equation mirror each other
-          at the top corners; medium-weight title; hollow ink ring marks the vertex
+        comment: Elevated rounded equation panel with right-aligned R² mirrors the
+          legend panel in the opposite corner; clear title/label/tick hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Spine and grid rules met, nothing beyond
+        comment: Page-colored marker edges separate overlapping points; corner panels
+          placed in the empty space above the arch's flanks
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: The peak callout is an annotation the spec does not request and earns
-          no credit; data displayed without a further chosen hierarchy
+        comment: The fitted parabola's vertex is computed and ringed as the focal
+          point ('Peak efficiency')
     spec_compliance:
       score: 15
       max: 15
@@ -126,28 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter + degree-2 polynomial fit + CI band
+        comment: Scatter with degree-2 polynomial regression curve
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R² and equation shown, solid contrasting curve, optional CI band,
-          alpha 0.6, title mentions spec; C1-C4 all met
+        comment: R² shown, equation annotated, solid contrasting curve, semi-transparent
+          CI band, alpha 0.6 points; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values, axes fit the data
+        comment: Points at their values, axes fitted to the data, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names points, fit and band
+        comment: Title in the mandated format (the spec id names the polynomial regression);
+          legend entries describe points, fit and band
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -155,22 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full rise-peak-decline curvature with scatter on both sides of the
-          curve
+        comment: Clear curvature with a peak, scatter on both sides, CI band narrowing
+          mid-range
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Building age vs energy efficiency score: neutral, plausible'
+        passed: false
+        comment: Neutral building scenario, but an efficiency score that rises for
+          the first 12 years of a building's age is not plausible (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ages 0-25 years; fit -0.39x² + 9.39x + 65.20 recovers the generating
-          -0.4x² + 9.6x + 65 (checked in code and on the box); R² 0.963 computed from
-          the fit
+        comment: 'Checked: fit coefficients -0.39/9.39/65.20 recover the generating
+          -0.4/9.6/65, R² 0.963 computed from the data; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -180,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level imports, data, plot, save; no functions
+        comment: Top to bottom, no functions; column names typed inline is an adaptability-record
+          line, not a CQ-01 deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.polyfit only for the coefficients regplot does not expose; no
-          hand-rolled fit for the drawn curve
+        comment: np.polyfit only for the equation/R² that regplot does not expose;
+          no hand-rolled band
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,23 +222,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.regplot(data=df, x=, y=, order=2, ci=95) draws scatter, fit and
-          band in one high-level call
+        comment: sns.regplot(data=df, order=2, ci=95) with scatter_kws/line_kws; sns.set_theme
+          rc for theming
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: regplot's order= polynomial fit with bootstrapped CI band is a seaborn-specific
-          capability
+        comment: regplot's built-in polynomial fit with a bootstrapped 95% band in
+          one call
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   last_kept:
-    pr: 16954
-    code: no_defect_improvement
-    note: '#16954 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+    pr: 18181
+    code: no_visible_improvement
+    note: '#18181 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
