@@ -2,59 +2,55 @@ library: seaborn
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:10:33Z'
-updated: '2026-06-24T23:00:21Z'
+updated: '2026-12-04T19:43:54Z'
 generated_by: claude-sonnet
-workflow_run: 28134329399
+workflow_run: 47410138637
 issue: 5251
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - sns.scatterplot with hue/palette/hue_norm and a bivariate sns.kdeplot layered
-    underneath — idiomatic seaborn
-  - Both axes span the same range, so the dashed y = x reference follows the plot
-    diagonal
-  - r = 0.90 annotation on an elevated badge clear of the points
-  - Fully theme-adaptive chrome via sns.set_theme rc tokens
+  - sns.scatterplot reads the tidy df with hue=TIME_INDEX, palette=imprint_seq and
+    hue_norm, a seaborn-native continuous hue on the column constants
+  - Both axes share one range fitted to the data (−5.8…7.7), so the dashed y = x reference
+    runs corner to corner along the plot diagonal, lighter than the points
+  - 'Time-index ramp built from the theme''s SEQ_MARKS stops: green→blue→plum on the
+    light page, olive→green→lavender on the dark page, with a colorbar labelled ''Time
+    Index'''
+  - r = 0.90 computed with df.corr on the lagged pair and set in a bold badge on the
+    elevated surface, clear of the points in the empty upper-left corner
+  - Theme-adaptive chrome threaded through sns.set_theme rc tokens; every text element
+    readable in both renders
+  - A bivariate sns.kdeplot with four ink contour levels behind the scatter outlines
+    the dense diagonal core against the sparse tails
   weaknesses:
-  - 'VQ-07 (both): the time-index ramp is a two-stop #009E73→#4467A3 gradient identical
-    in both themes instead of imprint_seq with the theme''s SEQ_MARKS stops → SEQ_MARKS
-    (light: #009E73→#024582→#351E45; dark: #6F7E20→#009E73→#CDD9FF). Likely cause:
-    LinearSegmentedColormap.from_list with two fixed colours.'
-  - 'VQ-03 (dark): the late #4467A3 points at s=8, alpha 0.35 fade into the #1A1A17
-    page, so the upper half of the time range is hard to see → points that stand out
-    from the page (theme ramp with bright high end, alpha about 0.45+). Likely cause:
-    the fixed blue ramp end with alpha=0.35.'
-  - 'VQ-05 (both): both axes run to about −7…9 while the data spans −5.3…7.3, leaving
-    empty bands of about 15 % on every side → limits fitted to the data range with
-    a small margin. Likely cause: no set_xlim/set_ylim after sns.kdeplot widened the
-    autoscale.'
-  - 'SC-02 (code): the lag is a variable but the column names and axis labels hard-code
-    ''y(t+1)'' and ''Time Index'' logic assumes lag 1 in the labels, so lag=7 would
-    mislabel the y axis → build the label from the lag (f''y(t+{lag})''). Likely cause:
-    literal ''y(t+1)'' strings on lines 41 and 125.'
-  - 'Suggestion: slightly larger markers would give the outlying points more presence
-    in the light render.'
+  - 'SC-02 (code): the lag is a constant (LAG = 1) but the lagged column title is
+    the literal "y(t+1)", so setting LAG = 7 as the spec''s Notes allow would still
+    label the y axis y(t+1) → build the title from the lag, e.g. VALUE_LAGGED = f"y(t+{LAG})"
+    after LAG is defined. Likely cause: VALUE_LAGGED = "y(t+1)" on line 49 is typed
+    before LAG exists on line 53.'
+  - 'Suggestion: lfilter-style vectorised AR(1) generation would replace the Python
+    loop on lines 60–61.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title, axis titles y(t) / y(t+1), ticks −6…8 on both axes, colorbar 'Time Index' — dark ink, readable. Subtle grid, spines removed.
-      Data: 1,499 small points (s=8, alpha 0.35) coloured #009E73 → #4467A3 by time index along a diagonal band; three grey KDE contour levels; dashed grey y = x line; 'r = 0.90' badge top left. The axes extend to about −7…9, leaving empty bands around the data.
+      Background: warm off-white #FAF8F1 on figure and axes.
+      Chrome: title 'scatter-lag · python · seaborn · anyplot.ai' (12 pt, ~43 % of width), axis titles y(t) / y(t+1) in dark ink, ticks −4…6 in INK_SOFT on both axes, subtle grid, top/right spines removed, colorbar 'Time Index' 0–1400 on the right — all readable.
+      Data: ~1,499 small translucent points (s=9, alpha 0.5) along a tight diagonal band, coloured by time index on the light SEQ_MARKS ramp #009E73 → #024582 → #351E45; four grey KDE contour levels behind; dashed grey y = x line from corner to corner; bold 'r = 0.90' badge top left clear of the points. Axes fitted to the data (−5.8…7.7) with the same range on x and y.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light ink title, labels, ticks and colorbar text, all readable.
-      Data: the same green→blue ramp as the light render (no theme stops); the late blue points at alpha 0.35 sink into the dark page and the cloud reads dim.
+      Chrome: title, axis titles and tick labels in light ink, colorbar text and outline in light INK_SOFT; no dark-on-dark text. Grid subtle but visible.
+      Data: same points, contours, diagonal and r badge; the continuous ramp uses the dark SEQ_MARKS stops #6F7E20 → #009E73 → #CDD9FF, so late points are bright lavender and stand out, early olive points recede as the style guide intends. Brand green visible in the middle of the ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,46 +58,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt; readable in both themes.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, colorbar label 9 pt;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; r badge clear of the points.
+        comment: No text collisions; r badge sits in the empty upper-left corner
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Light render fine; in the dark render the late (blue) points at
-          s=8, alpha 0.35 fade into the #1A1A17 page (defect line).'
+        comment: 1,499 points at s=9, alpha 0.5 suit the density; the dense core stays
+          readable and late points stand out in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green→blue ramp, no red-green signal.
+        comment: Sequential ramp with lightness change, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Axes padded to about −7…9 while the data spans −5.3…7.3, leaving
-          empty bands on all sides (defect line).
+        comment: Axes fitted to the data with a 4 % margin; plot and colorbar fill
+          the 3200×1800 canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: y(t) / y(t+1) state the lag order.
+        comment: y(t) / y(t+1) state the lag order
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Two-stop #009E73→#4467A3 ramp, identical in both themes, instead
-          of the theme''s imprint_seq SEQ_MARKS stops (defect line).'
+        comment: 'imprint_seq built from the theme''s SEQ_MARKS stops; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -111,23 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear layer hierarchy beyond the baseline: soft ink KDE contours
-          behind, dashed reference, coloured points on top, bold r badge on an elevated
-          surface.'
+        comment: 'Layer hierarchy beyond the baseline: soft ink contours behind, dashed
+          reference, coloured points on top, bold r on an elevated badge'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Thin colorbar outline and translucent contour lines keep the frame
-          quiet; equal axis spans keep the diagonal on the plot diagonal.
+        comment: Thin 0.5 pt colorbar outline and slim aspect=28 colorbar keep the
+          frame quiet beyond the spine/grid rules
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: KDE contours chosen by the implementation outline the dense diagonal
-          core against the sparse tails, guiding the eye to the autocorrelation band.
+        comment: Self-chosen KDE contours outline the dense diagonal core against
+          the sparse tails, guiding the eye to the autocorrelation band
     spec_compliance:
       score: 14
       max: 15
@@ -137,28 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Lag plot: y(t) vs y(t+1).'
+        comment: Lag plot y(t) vs y(t+1), points unconnected
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: true
-        comment: 'y = x line, time colouring with labelled colorbar and r annotation
-          present; but the lag is not configurable end to end: axis labels and column
-          names hard-code ''y(t+1)'' (defect line).'
+        comment: 'y = x line, time colouring with labelled colorbar, r annotation
+          present; C1–C4 met in the render, but the lag is not configurable end to
+          end: the lagged title is a literal y(t+1) (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values, no jitter; both axes span the same fitted
-          range.
+        comment: Marks at their values, no jitter; shared fitted range on both axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; colorbar labelled 'Time Index'.
+        comment: Mandated title; colorbar labelled 'Time Index'
     data_quality:
       score: 15
       max: 15
@@ -168,20 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense diagonal band, sparse tails and a few far points show the lag-plot
-          diagnosis.
+        comment: 'Tight diagonal band, dense core, sparse tails and a few far points:
+          the autocorrelation diagnosis is visible'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic AR(1) is one of the spec's own example datasets; neutral.
+        comment: Synthetic AR(1) is one of the spec's own example datasets; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: annotated r = 0.90 matches phi = 0.9, computed by np.corrcoef.'
+        comment: 'Checked: r = 0.90 is computed by df.corr and matches phi = 0.9 (lag-1
+          autocorrelation of an AR(1)); values span about ±6 as an AR(1) with unit
+          noise and variance 1/(1−0.81) ≈ 5.3 should'
     code_quality:
       score: 10
       max: 10
@@ -191,31 +188,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → data → plot → save, no functions.
+        comment: Imports → tokens → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no dead code.
+        comment: Appropriate complexity, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, current API.
+        comment: plot-{THEME}.png, current API
     library_mastery:
       score: 6
       max: 10
@@ -225,24 +222,18 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.scatterplot with hue/palette/hue_norm on a tidy frame, sns.set_theme
-          rc, sns.despine.
+        comment: sns.scatterplot with hue/palette/hue_norm on the tidy df via column
+          constants, sns.set_theme rc, sns.despine
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Bivariate sns.kdeplot contour levels layered under the scatter, beyond
-          what the spec asks.
+        passed: true
+        comment: Bivariate sns.kdeplot contour levels layered under the scatter
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16348
-    code: criterion_below
-    note: '#16348 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: IMPRINT_PALETTE (line 24) is defined and never
-      used (defect line).. Do not score lower than the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T19:40:24Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -253,7 +244,9 @@ impl_tags:
   - data-generation
   - explicit-figure
   dataprep:
+  - time-series
   - kde
   styling:
   - custom-colormap
   - alpha-blending
+  - grid-styling
