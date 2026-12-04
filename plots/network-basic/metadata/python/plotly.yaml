@@ -2,63 +2,59 @@ library: plotly
 language: python
 specification_id: network-basic
 created: '2025-12-23T15:14:32Z'
-updated: '2026-07-24T04:38:37Z'
+updated: '2026-12-04T07:06:41Z'
 generated_by: claude-sonnet
-workflow_run: 30065377539
+workflow_run: 47285593403
 issue: 989
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/plotly/plot-dark.html
-quality_score: 76
+quality_score: 86
 review:
   strengths:
-  - Layer-seeded spring layout keeps each architectural layer in its own region with
-    core-utils as the central hub
-  - Rich plotly hovertemplate with customdata (package, layer, degree, neighbour list)
-    for the HTML view
-  - Deterministic layout with no RNG; translucent nodes let every edge be followed
-    through the nodes it passes
+  - 'Idiomatic plotly network recipe: one None-separated go.Scatter edge trace plus
+    one go.Scatter per package layer, so the legend and the HTML legend toggles come
+    from the traces themselves'
+  - Opaque Imprint fills with a page-colored outline keep the four layer colors identical
+    in both themes, and edges end at the node rims so no edge runs through a label
+  - Layer-seeded spring layout separates Core, Services, UI Components and Tooling
+    into their own regions with core-utils as the central hub and the cross-layer
+    edges reading as long bridges
+  - Rich hovertemplate with customdata (full package name, layer, degree, neighbour
+    list) for the HTML view
+  - Node size by degree is named in the legend title, and the title carries the full
+    mandated format
   weaknesses:
-  - 'VQ-02, SC-02 (both): edges drawn center to center show through the translucent
-    nodes and cross the label text of http, core, events, gql and build → labels clear
-    of edges (C4). Likely cause: plotly''s default 0.7 opacity for an array marker.size,
-    with labels at node centers where every edge meets.'
-  - 'VQ-07 (both): the translucent fills blend with each background, so Core renders
-    pale green on the light page and deep green on the dark one (likewise the other
-    layers) → identical Imprint colors in both themes. Likely cause: the default 0.7
-    bubble opacity on the node traces.'
-  - 'VQ-01 (light): white node labels on the pale translucent lavender and ochre fills
-    (auth, cache, rate, tests, lint) read faint → full-strength fills behind white
-    text. Likely cause: the same default 0.7 marker opacity.'
-  - 'SC-01 (both): a halo ring around the core node and the ''core-utils most depended-upon
-    package'' callout box are a highlighted node and a callout the basic variant excludes
-    → remove both. Likely cause: halo_trace and the layout annotation.'
-  - 'SC-04 (both): the title ''network-basic · plotly · anyplot.ai'' lacks the language
-    segment, and node size by degree has no key or caption → ''network-basic · python
-    · plotly · anyplot.ai'' and a line naming the size encoding. Likely cause: the
-    title string and a legend that lists only the groups.'
-  - 'VQ-05 (both): the node cloud spans about 55% of the canvas width and leaves the
-    bottom ~17% of the canvas empty → let the graph fill more of the square. Likely
-    cause: fixed PLOT_W_PX, PLOT_H_PX = 340, 410 with margin b=90.'
-  - 'Suggestion: modeling an edge weight as line width is an option the Data allows.'
+  - 'VQ-01 (both): white in-node labels on the lavender Services fill #C475FD (hooks,
+    auth, gql, rate, http, cache) sit at about 2.8:1 contrast and read weaker than
+    the labels on the green and blue nodes → a label color that follows the fill (dark
+    ink on the lavender nodes) or a halo behind the text. Likely cause: textfont color
+    fixed to #FFFFFF for every node trace.'
+  - 'Suggestion: the on-marker mnemonics ''bndl'', ''rel'' and ''gql'' are cryptic
+    in the static PNG; a less truncated short form (e.g. ''bundler'', ''release'',
+    ''graphql'') would carry the package name without the hover.'
+  - 'Suggestion: the long comments that narrate earlier iterations (''was 30'', ''matching
+    how the original short-first-name design'') could be trimmed to say only why the
+    code is the way it is.'
+  - 'Suggestion: edge width by an edge weight is an option the Data allows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Dark-ink title "network-basic · plotly · anyplot.ai" at top; bordered "Package Layers" legend at upper right and a bordered callout "core-utils / most depended-upon package (7 deps)" lower right, both on a cream fill. All chrome text readable.
-      Data: 20 degree-sized nodes in translucent Imprint hues (Core green, Services lavender, UI blue, Tooling ochre) at plotly's default 0.7 bubble opacity, so they read pale; white in-node labels. Thin gray edges run center to center through the translucent nodes and across label text (http, core, events, gql, build). The core node carries a pale green halo ring. Bottom ~17% of the canvas empty.
-      Legibility verdict: PASS (white labels on pale lavender and ochre read faint)
+      Background: Warm off-white, consistent with #FAF8F1; no axes, ticks or grid.
+      Chrome: Dark-ink title "network-basic · python · plotly · anyplot.ai" centered at top; bordered legend in the lower-right corner on a cream fill titled "Package layer (node size = connections)" with entries Core, Services, UI Components, Tooling. All chrome text readable.
+      Data: 20 opaque nodes sized by degree in Imprint hues — Core #009E73 (core hub largest, center), Services lavender (left), UI Components blue (bottom), Tooling ochre (upper right) — each with a short white mnemonic label inside. 27 thin light-gray edges end at the node rims; no edge crosses a label; no node overlaps another. Lower-left quadrant mostly empty, legend fills the lower-right corner.
+      Legibility verdict: PASS (white labels on the lavender nodes are the weakest, about 2.8:1, but readable)
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, legend and callout in light ink on dark elevated fills; no dark-on-dark text.
-      Data: Same positions and sizes, but the translucent fills blend with the dark page and read darker (deep green, muted purple, dark navy, brown) than in the light render; halo reads as a dark green ring. Edges again cross label text.
+      Chrome: Title and legend title in light ink, legend entries in soft light ink on the #242420 elevated fill with a light border; no dark-on-dark text.
+      Data: Node positions, sizes and fills identical to the light render (opaque, so the Imprint colors do not shift); edges are a light translucent gray that stays subtle but visible; the page-colored node outlines now read as dark rings. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,33 +62,35 @@ review:
         score: 7
         max: 8
         passed: false
-        comment: White labels on the pale translucent lavender and ochre fills read
-          faint in the light render (defect line)
+        comment: Explicit sizes, all chrome readable in both themes; white labels
+          on the lavender Services nodes read weaker (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Edges cross the label text of several nodes (defect line)
+        passed: true
+        comment: No label touches an edge, a node or another label; edges end at node
+          rims
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes prominent, edges thin but visible, legend swatches visible
-          in both themes
+        comment: 20 sparse nodes prominent, edges thin but visible, legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus text labels; no red-green signal
+        comment: Four Imprint hues plus in-node labels; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Bottom ~17% of the canvas and gutter space left empty (defect line)
+        passed: true
+        comment: Square canvas used edge to edge by the graph, legend in the free
+          lower-right corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,65 +100,68 @@ review:
           text
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Translucent fills blend with each background, so the categorical
-          colors differ between themes (defect line)
+        passed: true
+        comment: 'Core #009E73 first, then Imprint order; opaque fills identical in
+          both themes; correct page colors'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline; halo and callout earn nothing on a -basic spec
+        passed: false
+        comment: Opaque fills with page-colored rims and centered white mnemonics
+          give a clean, consistent node typography beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Baseline; edges running through labels and translucent nodes look
-          busy
+        passed: false
+        comment: Edges stop at the node rims and the legend sits in the one empty
+          corner; generous, even spacing between nodes
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Layer-seeded spring layout gives each layer its own region; halo/callout
-          focal point is excluded by the variant and earns nothing
+        passed: false
+        comment: Layer-seeded layout gives each architectural layer its own region,
+          so the cross-layer bridges through core read at a glance
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Node-link diagram, but a highlighted hub halo and a callout box,
-          both excluded by the basic variant (defect line)
+        passed: true
+        comment: Node-link diagram with only the allowed size by degree and color
+          by group; no halo, callout or reference layer
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 and C3 met; C4 missed: labels not clear of edges (defect line)'
+        passed: true
+        comment: Spring layout (C1), thin light edges (C3), readable labels clear
+          of edges and nodes (C4), allowed encodings named in the legend (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 20 nodes and 27 edges drawn; layout-positioned type
+        comment: All 20 nodes and 27 edges drawn; layout-positioned type, declutter
+          pass exempt
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment and size by degree has no key (defect
-          line)
+        passed: true
+        comment: Mandated title with language; legend names the layers and the size
+          encoding
     data_quality:
       score: 15
       max: 15
@@ -170,19 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hub, leaves, clusters and bridges all shown
+        comment: Hub, single-connection leaves, layer clusters and cross-layer bridges
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral monorepo dependency graph
+        comment: Plausible, neutral monorepo package dependency graph
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes / 27 edges, inside the spec range
+        comment: 20 nodes / 27 edges, inside the spec's 10-50 range; checked node
+          and edge counts and core degree 7 against the code
     code_quality:
       score: 10
       max: 10
@@ -198,66 +201,56 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, no RNG
+        comment: Deterministic layout, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, sys, numpy, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written spring layout is fine: networkx is not available'
+        comment: 'Hand-written Fruchterman-Reingold is fine: networkx is not available'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html
+        comment: plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: 'Standard plotly network recipe: None-separated edge trace plus one
-          go.Scatter per group'
+        passed: false
+        comment: 'Standard plotly network idiom: None-separated edge trace and one
+          go.Scatter per group with legendgroup'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: hovertemplate with customdata listing layer, degree and neighbours;
-          halo trace and annotation callout earn nothing on a -basic spec
+        passed: false
+        comment: hovertemplate with customdata listing full name, layer, degree and
+          neighbours
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 16541
-    code: regression
-    note: '#16541 was kept because the review found it worse than the live version
-      here: Edges that pass an unrelated node are now hidden behind its opaque fill
-      instead of showing through: auth→gql reads as auth–cache plus a doubled cache–gql
-      line, http→charts reads as a nonexistent http–. Keep these as the live version
-      has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T07:02:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
-  - force-directed-layout
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
