@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-12-04
@@ -6,7 +6,6 @@ Quality: 77/100 | Updated: 2026-12-04
 
 import os
 
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -107,7 +106,6 @@ centers -= centers.mean(axis=0)
 
 # Region label anchors: the point of each region closest to its centroid
 reach = np.abs(centers).max() + radii.max()
-span = reach * 1.2
 grid = np.linspace(-reach, reach, 700)
 gx, gy = np.meshgrid(grid, grid)
 inside_circle = [(gx - c[0]) ** 2 + (gy - c[1]) ** 2 <= r**2 for c, r in zip(centers, radii, strict=True)]
@@ -122,17 +120,40 @@ for key in regions:
         anchors[key] = (px[best], py[best])
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
+fig.subplots_adjust(left=0.03, right=0.97, bottom=0.08, top=0.93)
 ax.set_facecolor(PAGE_BG)
 
+# Axes limits: the circles plus room for the set labels above and below them
+label_room = radii.max() * 0.45
+x_lo, x_hi = (centers[:, 0] - radii).min(), (centers[:, 0] + radii).max()
+y_lo, y_hi = (centers[:, 1] - radii).min() - label_room, (centers[:, 1] + radii).max() + label_room
+half = max(x_hi - x_lo, y_hi - y_lo) / 2 * 1.03
+ax.set_xlim((x_lo + x_hi) / 2 - half, (x_lo + x_hi) / 2 + half)
+ax.set_ylim((y_lo + y_hi) / 2 - half, (y_lo + y_hi) / 2 + half)
+ax.set_aspect("equal")
+ax.axis("off")
+
+# seaborn draws the circles: one scatter marker per set, its area (s, in points squared) following the set size
+ax.apply_aspect()
+points_per_unit = ax.get_window_extent().width * 72 / fig.dpi / (2 * half)
+circles = pd.DataFrame({"x": centers[:, 0], "y": centers[:, 1], "set": names, "diameter": 2 * radii * points_per_unit})
+sns.scatterplot(
+    data=circles,
+    x="x",
+    y="y",
+    hue="set",
+    palette=IMPRINT_PALETTE[:n_sets],
+    s=circles["diameter"] ** 2,
+    alpha=0.4,
+    linewidth=0,
+    legend=False,
+    ax=ax,
+)
 for i, (center, radius) in enumerate(zip(centers, radii, strict=True)):
-    ax.add_patch(
-        mpatches.Circle(
-            center, radius, facecolor=IMPRINT_PALETTE[i], edgecolor=IMPRINT_PALETTE[i], alpha=0.4, linewidth=1.8
-        )
-    )
+    ax.add_patch(plt.Circle(center, radius, fill=False, edgecolor=IMPRINT_PALETTE[i], linewidth=1.8))
     # Set label outside its circle, pushed away from the middle of the diagram
     above = center[1] >= 0
-    pos = center + np.array([0.0, (radius + radii.max() * 0.08) * (1 if above else -1)])
+    pos = center + np.array([0.0, (radius + radii.max() * 0.04) * (1 if above else -1)])
     ax.text(
         pos[0],
         pos[1],
@@ -159,14 +180,10 @@ for key, (x, y) in anchors.items():
     )
 
 # Style
-ax.set_xlim(-span, span)
-ax.set_ylim(-span, span)
-ax.set_aspect("equal")
-ax.axis("off")
 ax.set_title("venn-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="bold", color=INK)
 fig.text(
     0.5,
-    0.04,
+    0.03,
     f"{total} organizations in total; circle areas follow the set sizes",
     ha="center",
     va="bottom",
