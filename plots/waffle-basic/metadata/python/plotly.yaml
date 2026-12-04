@@ -2,21 +2,23 @@ library: plotly
 language: python
 specification_id: waffle-basic
 created: '2025-12-24T09:50:53Z'
-updated: '2026-07-26T10:33:41Z'
+updated: '2026-12-04T21:22:21Z'
 generated_by: claude-sonnet
-workflow_run: 30198132759
+workflow_run: 47426818081
 issue: 998
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Single go.Heatmap trace with native xgap/ygap tiling and a scaleanchor-locked
     square grid, instead of 100 separate shapes
+  - Largest-remainder rounding turns any shares into whole squares that fill the 10x10
+    grid exactly
   - Colorbar tickvals/ticktext form a categorical key that names each category with
     its percentage
   - 'Imprint palette with #009E73 first, identical in both themes; chrome threaded
@@ -24,30 +26,26 @@ review:
   - Per-cell hovertemplate with customdata reports each square's category and share
     in the HTML export
   weaknesses:
-  - 'VQ-05 (both): the grid and the legend side by side form a wide composition on
-    the 2400x2400 square canvas, and the scaleanchor-locked grid shrinks to the width
-    left by margin r=220, leaving empty bands of about 500 px above and below the
-    grid (the grid spans about 55 % of the height) → use the canvas height, for example
-    the 3200x1800 landscape canvas for this side-by-side layout. Likely cause: write_image(width=600,
-    height=600) with margin l=60, r=220.'
   - 'Suggestion: list the legend in the grid''s reading order (Operations at the top,
     as in the grid) by reversing the colorbar, so the key and the blocks run the same
     direction.'
+  - 'Suggestion: move the colorbar closer to the grid (about 250 px of empty page
+    sits between them) so the key reads as part of the chart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1, not pure white.
-      Chrome: title "waffle-basic · python · plotly · anyplot.ai" centered at the top in dark ink; no axes (hidden by design); a legend panel on the right (elevated #FFFDF6 box) with an outlined colorbar of five swatches and dark-grey labels "Other — 6%" to "Operations — 35%" from top to bottom. All text readable.
-      Data: 10x10 grid of equal squares with even gaps, filled row by row from the top: green #009E73 Operations (35), lavender #C475FD Marketing (25), blue #4467A3 R&D (22), ochre #BD8233 HR (12), red #AE3030 Other (6). The grid is fairly small, with empty bands of about 500 px above and below.
+      Background: warm off-white #FAF8F1 on a 3200x1800 landscape canvas, not pure white.
+      Chrome: title "waffle-basic · python · plotly · anyplot.ai" centered at the top in dark ink; axes hidden by design; legend on the right in an elevated #FFFDF6 panel with an outlined colorbar of five swatches and dark-grey labels "Other — 6%", "HR — 12%", "R&D — 22%", "Marketing — 25%", "Operations — 35%" from top to bottom. All text readable.
+      Data: 10x10 grid of equal squares with even gaps, filling about 85 % of the canvas height, filled row by row from the top: green #009E73 Operations (35), lavender #C475FD Marketing (25), blue #4467A3 R&D (22), ochre #BD8233 HR (12), red #AE3030 Other (6).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17, not pure black.
+      Background: warm near-black #1A1A17, not pure black.
       Chrome: title in light ink; legend panel in elevated #242420 with a light-grey outline and light-grey labels; no dark-on-dark text.
       Data: identical square colors, counts and layout to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,9 +53,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title at 16 and legend text at 13 explicitly set, at or above the
-          plotly prompt's sizes, readable in both themes (INK title, INK_SOFT legend
-          text)
+        comment: Title at 16 and legend text at 13 set explicitly, at the plotly prompt's
+          sizes; INK title and INK_SOFT labels readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,30 +66,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 100 large squares with even 6 px gaps, all clearly visible on both
-          backgrounds; colorbar swatches match the squares
+        comment: 100 large squares with even gaps, clearly visible on both backgrounds;
+          colorbar swatches match the squares
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five distinct Imprint hues, no red-green-only distinction; legend
-          text names every color
+        comment: Five distinct Imprint hues; no red-green-only distinction, and the
+          legend names every color
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Grid plus legend form a wide composition on the square canvas; the
-          scaleanchor-locked grid shrinks under the r=220 margin, leaving empty bands
-          of about 500 px above and below (defect line)
+        comment: Landscape 3200x1800 canvas; the grid spans about 85 % of the height
+          with the legend beside it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (waffle positions are layout, axes hidden as the spec
-          asks); legend entries are reader text with percentages
+        comment: N/A for axes (waffle positions are layout, axes hidden); legend entries
+          are reader text with percentages
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -116,14 +112,14 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Gap width tuned so the squares read as tiles, and the legend sits
-          in an elevated panel with an outlined swatch column, aligned to the grid's
-          vertical center
+        comment: Legend set in an elevated panel (ELEVATED_BG) with an outlined swatch
+          column, vertically centered on the grid; gap width tuned so the squares
+          read as tiles
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed in its given order; no hierarchy chosen beyond the
           spec
     spec_compliance:
@@ -141,9 +137,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 10x10 equal squares, no axes; C2 whole-percent values fill the
-          grid exactly; C3 contiguous row-wise blocks; C4 distinct colors and legend
-          with percentages; C5 single grid
+        comment: C1 10x10 equal squares, no axes; C2 whole squares fill the grid exactly;
+          C3 contiguous row-wise blocks; C4 distinct colors and a legend with percentages;
+          C5 single grid
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -172,14 +168,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Budget allocation across departments, a neutral and plausible scenario
+        comment: 'Budget allocation across departments: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Shares sum to 100; counted the squares in the render (35, 25, 22,
-          12, 6) and they match the legend
+          12, 6) and they match the legend; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -201,19 +197,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects all used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized np.repeat + reshape grid; no fake UI
+        comment: Largest-remainder rounding via np.floor/argsort and a vectorized
+          np.repeat + reshape grid; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png at 600x600 scale 4 and write_html plot-{THEME}.html
+        comment: write_image plot-{THEME}.png and write_html plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -229,23 +226,22 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Per-cell hovertemplate with customdata in the HTML export; colorbar
-          tickvals/ticktext turned into a categorical key
+        passed: false
+        comment: Colorbar tickvals/ticktext turned into a categorical key; per-cell
+          hovertemplate with customdata in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 16737
-    code: no_visible_improvement
-    note: '#16737 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T21:19:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - hover-tooltips
+  - html-export
   patterns:
   - matrix-construction
-  dataprep: []
-  styling: []
+  dataprep:
+  - normalization
+  styling:
+  - minimal-chrome
