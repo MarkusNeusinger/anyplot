@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 82
 review:
   strengths:
   - 'Area-true bubble sizing via scale_size_area(max_size=13) with breaks 15/25/35/45:
@@ -20,40 +20,39 @@ review:
   - shape=21 with a thin INK_SOFT outline and alpha 0.55 keeps every bubble distinguishable
     in the dense 140 M cluster while each mark stays at its (x, y) values
   - 'Size legend reference bubbles drawn like the data marks (override_aes fill #009E73,
-    INK_SOFT outline, alpha 0.55), visible on both backgrounds and labelled in thousands
-    of attendance'
-  - 'Correct Imprint usage (#009E73 then #C475FD) with theme tokens threaded through
-    backgrounds, text, grid and legend panels; both renders fully legible'
-  - 'lets-plot interactivity: layer_tooltips with per-field currency/percent/thousands
-    formats and a ggtb() toolbar added only to the HTML export so the PNG stays clean'
-  - 'Flat, reproducible script: np.random.seed(42), no functions or classes, every
-    import used'
+    INK_SOFT outline, alpha 0.55), visible on both backgrounds'
+  - 'lets-plot interactivity: layer_tooltips with per-field formats and a ggtb() toolbar
+    added only to the HTML export'
+  - 'Correct Imprint usage (#009E73 then #C475FD) with theme tokens throughout; both
+    renders fully legible'
   weaknesses:
   - 'VQ-03 (both): the Conference legend keys are drawn opaque (alpha 1) while the
-    bubbles they explain are alpha 0.55, so in the dark render the key reads bright
+    bubbles they explain are alpha 0.55, so in the dark render the keys read bright
     green / violet against deep teal / plum marks → alpha 0.55 on the fill legend''s
-    keys, like the size legend. Likely cause: guide_legend(nrow=1, override_aes={"size":
-    7}) for fill without "alpha".'
-  - 'DE-02 (both): each legend key sits on its own rectangle a shade off the surrounding
-    legend panel, clearest in the dark render, so the two bottom legends read as a
-    row of small boxes instead of one clean strip → give the keys the legend background.
-    Likely cause: legend_key left at the theme_minimal default instead of element_rect(fill=ELEVATED_BG,
-    color=ELEVATED_BG).'
+    keys. Likely cause: guide_legend(nrow=1, override_aes={"size": 7}) for fill without
+    "alpha".'
+  - 'DE-02 (both): each legend key sits on its own rectangle a shade off the legend
+    panel, clearest in the dark render, so the bottom legends read as a row of small
+    boxes → give the keys the legend background. Likely cause: legend_key left at
+    the theme_minimal default instead of element_rect(fill=ELEVATED_BG, color=ELEVATED_BG).'
+  - 'DQ-03 (both): np.clip(..., 15, 78) floors six teams at exactly 15.0 % win rate,
+    so the lower-left shows a flat, artificial row of bubbles along y = 15 → generate
+    win rates whose noise stays above the floor so no value is pinned at the clip
+    bound. Likely cause: np.clip lower bound 15 with intercept 18 and normal(0, 9)
+    noise.'
   - 'Suggestion: name the column strings once as constants instead of repeating ''payroll'',
     ''win_pct'', ''attendance'' below the Data block.'
-  - 'Suggestion: derive the size-legend breaks from the attendance range instead of
-    the literals 15, 25, 35, 45.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across plot and panel; no panel border; faint warm-grey major grid.
-      Chrome: title 'bubble-basic · python · letsplot · anyplot.ai' in dark ink top left with headroom; axis titles 'Team Payroll (Million USD)' and 'Win Rate (%)' in dark ink; tick labels 90-190 and 20-60 in soft dark grey at the lets-plot reference size (10). Two legends in a cream elevated strip below: 'Avg. Attendance (K)' with four green reference bubbles 15/25/35/45 and 'Conference' with Eastern/Western keys; each key sits on its own slightly darker rectangle. All text readable.
-      Data: ~70 bubbles, #009E73 (Eastern) and #C475FD (Western), shape 21 with thin grey outline, alpha 0.55, rising from bottom-left to top-right; overlaps around 140 M / 40 % stay traceable. Conference legend keys are opaque, a little stronger than the translucent marks.
+      Chrome: title 'bubble-basic · python · letsplot · anyplot.ai' in dark ink top left; axis titles 'Team Payroll (Million USD)' and 'Win Rate (%)' in dark ink; tick labels 90-190 and 20-60 in soft dark grey. Two legends on a cream elevated strip below: 'Avg. Attendance (K)' with four green translucent reference bubbles 15/25/35/45 and 'Conference' with opaque Eastern/Western keys; each key sits on its own slightly darker rectangle. All text readable.
+      Data: ~70 bubbles, #009E73 (Eastern) and #C475FD (Western), shape 21 with thin grey outline, alpha 0.55, rising from bottom-left to top-right; overlaps around 140 M / 40 % stay traceable. Six bubbles sit in a flat row at exactly 15 % in the lower left (clip floor).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend strip on the lifted #242420 surface.
-      Chrome: title, axis titles in off-white ink, ticks and legend labels in soft light grey; no dark-on-dark text anywhere. Each legend key sits on its own darker rectangle, so the legends read as a row of boxes.
-      Data: same hues and alpha as light; composited over the dark page the bubbles read deep teal and plum with light-grey outlines. Brand green clearly visible. The opaque Conference keys read noticeably brighter than the marks they explain.
+      Background: warm near-black #1A1A17; legend strip on the lifted #242420 surface; each legend key on its own darker rectangle.
+      Chrome: title and axis titles in off-white ink, ticks and legend labels in soft light grey; no dark-on-dark text anywhere.
+      Data: same hues and alpha as light (categorical colors identical); composited over the dark page the bubbles read deep teal and plum with light-grey outlines; the opaque Conference keys read brighter than the translucent marks they explain. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,15 +65,15 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (title 18, axis titles 13, ticks and legend
-          10 = the lets-plot reference); all text readable at full size in both themes.
+          10); all text readable at full size in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the two bottom legends are clear of each other
-          and of the axis title. Bubble overlap in the 140 M cluster is permitted
-          by the spec and handled by alpha 0.55 plus a thin INK_SOFT outline.
+        comment: No text collisions; legends clear of each other and of the axis title.
+          Bubble overlap in the 140 M cluster is permitted (C2) and handled by alpha
+          0.55 plus a thin outline.
       - id: VQ-03
         name: Element Visibility
         score: 5
@@ -96,8 +95,7 @@ review:
         max: 4
         passed: true
         comment: Canonical 3200x1800 (gate passed); panel fills the canvas, legends
-          sit in a strip below, nothing clipped or overflowing; axis titles and tick
-          labels balanced.
+          in a strip below, nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,9 +108,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (canonical Imprint order);
-          #FAF8F1 / #1A1A17 backgrounds; data hues identical across themes, only chrome
-          flips.'
+        comment: 'First series #009E73, second #C475FD; #FAF8F1 / #1A1A17 backgrounds;
+          data hues identical across themes.'
     design_excellence:
       score: 7
       max: 20
@@ -122,23 +119,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'The complete style-guide baseline: Imprint, theme tokens throughout,
-          explicit font sizes; nothing decided beyond it.'
+        comment: 'The style-guide baseline: Imprint, theme tokens, explicit font sizes;
+          nothing decided beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 1
         max: 6
         passed: false
-        comment: Baseline spine and grid rules met, but each legend key sits on its
-          own off-shade rectangle, so the bottom legends read as a row of boxes (defect
-          line).
+        comment: Each legend key sits on its own off-shade rectangle, so the bottom
+          legends read as a row of boxes (defect line).
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed clearly; no hierarchy or focal point chosen beyond
-          the Notes (the basic variant excludes callouts anyway).
+        passed: true
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes (callouts
+          excluded by the basic variant).
     spec_compliance:
       score: 15
       max: 15
@@ -148,34 +144,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A true bubble chart: x, y, area-scaled size, plus the optional categorical
-          colour the Notes allow; no colour scale, trend line, highlight or annotation
-          layer.'
+        comment: 'True bubble chart: x, y, area-scaled size plus the optional categorical
+          colour the Notes allow; no colour scale, trend line, highlight or annotation.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: area scaling
-          (scale_size_area), alpha 0.55, size legend drawn like the marks, visible
-          min / non-dominant max, translucency plus outline in overlaps.'
+        comment: 'All Notes and C1/C3/C4/C5 met: area scaling, alpha 0.55, size legend
+          drawn like the marks, visible min / non-dominant max, translucency plus
+          outline.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=payroll, y=win rate, size=attendance; axes cover the full data
-          range; no jitter or nudge, every bubble at its values.
+        comment: x=payroll, y=win rate, size=attendance; axes cover the data; no jitter
+          or nudge.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title exactly ''bubble-basic · python · letsplot · anyplot.ai'';
-          legend titles and entries readable text (Conference: Eastern/Western; Avg.
-          Attendance (K): 15/25/35/45).'
+        comment: Title exactly 'bubble-basic · python · letsplot · anyplot.ai'; legend
+          titles and entries are readable text.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -184,7 +178,7 @@ review:
         max: 6
         passed: true
         comment: Shows position, a real size spread (12K-45K), the optional category,
-          plus sparse and dense regions.
+          sparse and dense regions.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -194,11 +188,12 @@ review:
           sports analytics.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Payroll 90-190 M USD, win rate 15-67 %, attendance 12-45 K are domain-sensible;
-          size values inside the spec's 10-100 band. No Check values in the spec.
+        passed: false
+        comment: Payroll 90-190 M, attendance 12-45 K sensible, but six teams are
+          pinned at exactly 15.0 % by the clip floor (defect line). No Check values
+          in the spec.
     code_quality:
       score: 10
       max: 10
@@ -208,8 +203,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens, data loop, one plot expression, two saves;
-          no functions or classes.'
+        comment: 'Flat script: tokens, constants, data loop, one plot expression,
+          two saves; no functions or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -233,8 +228,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4 over ggsize(800, 450)) and plot-{THEME}.html;
-          current lets-plot API.
+        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html; current lets-plot
+          API.
     library_mastery:
       score: 7
       max: 10
@@ -244,26 +239,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above the default: idiomatic grammar composition with scale_size_area
-          for area-true sizing, guides()/guide_legend(override_aes=...) to restyle
-          legend keys, theme_minimal plus a theme() override block.'
+        comment: 'Above the default: scale_size_area for area-true sizing, guides()/guide_legend(override_aes=...)
+          to restyle legend keys, theme_minimal plus theme() overrides.'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'Above the default: layer_tooltips with per-field currency/percent/thousands
-          formats and a ggtb() pan/zoom toolbar attached only to the HTML export,
-          both lets-plot-specific.'
+        comment: 'Above the default: layer_tooltips with per-field formats and a ggtb()
+          pan/zoom toolbar attached only to the HTML export.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-09-30T12:25:58Z'
   last_kept:
-    pr: 17183
-    code: no_defect_improvement
-    note: '#17183 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+    pr: 17893
+    code: readiness_regression
+    note: '#17893 was kept because the agent chat''s validator refused its source
+      for security:banned-attribute, which it does not refuse the live version for.'
 impl_tags:
   dependencies: []
   techniques:

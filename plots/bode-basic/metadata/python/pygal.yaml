@@ -2,113 +2,102 @@ library: pygal
 language: python
 specification_id: bode-basic
 created: '2026-03-21T20:48:39Z'
-updated: '2026-06-17T20:34:27Z'
+updated: '2026-12-04T12:55:02Z'
 generated_by: claude-sonnet
-workflow_run: 27716440212
+workflow_run: 47336806389
 issue: 4411
-language_version: 3.13.14
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/pygal/plot-dark.html
-quality_score: 69
+quality_score: 84
 review:
   strengths:
-  - Stacked magnitude/phase panels on log10 frequency with decade ticks
-  - Gain and phase margins computed from the data and marked from curve to reference
-    line
-  - Theme tokens threaded through pygal Style and PIL boxes; Imprint colors identical
+  - Magnitude and phase panels share identical plot boxes via one panel_kwargs dict,
+    so every frequency lines up vertically across both panels
+  - Gain and phase margins computed from the data and drawn as pygal XY series from
+    curve to reference line, annotated with value and frequency
+  - Axis ranges and decade/half-decade ticks derived from the data on 20 dB and 45°
+    steps, so the curves stay inside the panels
+  - Per-series pygal tooltip formatters and fancy tooltips in the HTML export
+  - Theme tokens threaded through pygal Style and the PIL boxes; Imprint colors identical
     across themes
-  - Per-series pygal tooltip formatters in the HTML export
   weaknesses:
-  - 'VQ-02 (both): y tick labels every 10 dB and every 20° stack into touching columns,
-    the GM annotation box covers the magnitude curve and the 0 dB line between about
-    13 and 30 Hz, and the magnitude curve runs over the ''500'' tick label → 20 dB
-    / 45° tick steps and boxes placed off the data. Likely cause: range-default y
-    labels and the annotation box at x=1900, y=130.'
-  - 'VQ-01 (both): the Peak, H(s) and Status annotation lines at 26 px and the margin
-    lines at 32 px read small beside 44–56 px chrome → about 48 px (+22 px). Likely
-    cause: font_reg=26, font_bold=32.'
-  - 'SC-03 (both): the magnitude range is fixed at -100 dB while the curve falls to
-    about -118 dB, so the curve leaves the panel past ~500 Hz → derive the range from
-    the data (about -120 dB, −20 dB). Likely cause: range=(-100.0, 20.0).'
-  - 'SC-01 (both): -3 dB and -90° reference lines and the Peak / H(s) / Status callouts
-    are additions a -basic Bode plot does not ask for → remove them. Likely cause:
-    the bw_3db and ref_neg90 series and the extra draw.text lines.'
-  - 'SC-02 (both): the two panels'' frequency axes are offset (1 Hz at about x=1135
-    vs 1078 px) so frequencies do not line up (C1), pygal''s x=0 axis line draws a
-    vertical line at 1 Hz (C5), and the 0 dB line is hidden under the GM box (C3)
-    → identical plot-area left edges, no vertical zero line, box off the reference.
-    Likely cause: different y-label widths and the wrapped y_title shifting pygal''s
-    plot box.'
-  - 'VQ-05 (both): half-decade x tick labels (0.5, 5, 50, 500) render larger than
-    the decade labels → one tick size. Likely cause: label_font_size=56 vs major_label_font_size=44.'
-  - 'Suggestion: the repeated XY kwargs of the two panels could share one dict.'
+  - 'Suggestion: the margin boxes sit far from the margin segments they describe (the
+    gain-margin box at about 0.15-2 Hz, its segment at 11 Hz); placing each box next
+    to its segment would tie them together, especially in the dark render where the
+    box text is ink rather than blue.'
+  - 'Suggestion: the margin values appear twice (legend entry and box); the legend
+    entries could stay short (''Gain margin'').'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title on top in dark ink; 'Magnitude (dB)' and 'Phase (°)' y titles, 'Frequency (Hz)' x title; y ticks every 10 dB (-100…20) and every 20° (-280…0) stacked tightly; half-decade x labels larger than the decade labels; legends below each panel with four entries each.
-      Data: green magnitude and phase curves, red dashed 0 dB and -180° lines, grey dotted -3 dB and -90° lines, blue dotted GM/PM segments; annotation boxes upper right with Peak, Gain Margin, H(s), Phase Margin and Status lines; the GM box covers the curve and the 0 dB line; the magnitude curve exits below the -100 dB floor past ~500 Hz.
-      Legibility verdict: PASS (small annotation lines read small)
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: title 'bode-basic · python · pygal · anyplot.ai' centered on top in dark ink; y titles 'Gain (dB)' and 'Phase (°)', x title 'Frequency (Hz)' under the lower panel; y ticks on 20 dB (-120…20) and 45° (-270…0) steps; one x tick size for 0.1, 0.5, 1, 5, 10, 50, 100, 500, 1000 in both panels; subtle dotted grid; legends below each panel (Magnitude / 0 dB / Gain margin: 12.2 dB and Phase / -180° / Phase margin: 26.0°).
+      Data: #009E73 magnitude curve with a ~8 dB resonance near 5 Hz rolling off to -118 dB; #009E73 phase curve from 0° to about -270°; #C475FD dashed 0 dB and -180° reference lines across the full range; #4467A3 dashed margin segments with end dots at 11.1 Hz (gain) and 6.7 Hz (phase); rounded boxes 'Gain margin: 12.2 dB @ 11.1 Hz' (lower left of the top panel) and 'Phase margin: 26.0° @ 6.7 Hz' (upper right of the bottom panel) in blue bold text, clear of the data.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light ink for title, ticks and legends; annotation boxes on #242420; no dark-on-dark text.
-      Data: same Imprint colors as the light render.
+      Chrome: title, axis titles, ticks and legends in light ink; boxes on #242420 with light ink text; no dark-on-dark text.
+      Data: same Imprint colors as the light render (green curves, purple references, blue margins); frequencies line up across the panels as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Peak / H(s) / Status annotation lines at 26 px and margin lines at
-          32 px read small against 44–56 px chrome
+        comment: Title 66 px, axis titles, 44 px ticks, legends and 44 px bold margin
+          labels all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 1
+        score: 6
         max: 6
-        passed: false
-        comment: Y tick labels every 10 dB / 20° stack into touching columns; the
-          GM annotation box covers the magnitude curve and 0 dB line around 13–30
-          Hz; the curve runs over the '500' tick label
+        passed: true
+        comment: Y ticks on 20 dB / 45° steps sit apart; the margin boxes sit in empty
+          regions clear of curves and reference lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curves, references and margin dots visible
+        comment: Curves at width 5, dashed references and margin segments with end
+          dots visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue plus line style
+        comment: Curves, references and margins differ by hue and line style; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Half-decade tick labels larger than the decade labels
+        comment: Two panels fill the 3200x1800 canvas; one tick size for decades and
+          half-decades; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: Gain (dB), Phase (°), Frequency (Hz) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors, correct backgrounds
+        comment: 'Imprint positions 1-3 in canonical order, #009E73 first; #FAF8F1
+          / #1A1A17 backgrounds; identical data colors across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -116,50 +105,56 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Style-guide baseline typography and palette, nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine/grid rules met, nothing beyond
+        passed: true
+        comment: Shared panel kwargs give both panels identical plot boxes so the
+          frequency axes line up exactly, and the margin boxes are placed in the empty
+          corners of each panel
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Extra callouts are unasked additions and earn no credit
+        comment: Data displayed with the margins the Notes ask for; no hierarchy chosen
+          beyond them
     spec_compliance:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Unasked -3 dB and -90° reference lines and Peak / H(s) / Status callouts
-          on a -basic spec
+        comment: Standard dual-panel Bode plot of one system; no reference lines or
+          callouts beyond the Notes
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: 'C1: panels'' frequency axes offset (1 Hz at different x) and a vertical
-          zero line at 1 Hz; C3: 0 dB line hidden under the GM box'
+        comment: C1 stacked panels on a shared log axis with decade ticks; C2 continuous
+          curves; C3 0 dB and -180° lines full width; C4 GM and PM marked curve-to-reference
+          and annotated; C5 no extras
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Magnitude range fixed at -100 dB while the curve reaches about -118
-          dB; curve leaves the panel past ~500 Hz
+        passed: true
+        comment: Ranges derived from the data (-120…20 dB, -270…0°); log10 frequency;
+          curves stay inside the panels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title and legend correct
+        comment: Title in the mandated format; legend entries name the series in reader
+          text
     data_quality:
       score: 15
       max: 15
@@ -169,19 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All Bode features
+        comment: Resonance peak, phase crossing -180°, finite gain and phase margins
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral control-loop example
+        comment: Neutral third-order control loop (5 Hz resonant pair, ζ 0.2, 50 Hz
+          pole)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: GM 12.2 dB, PM 26.0° computed
+        comment: 'Checked: GM 12.2 dB at 11.1 Hz and PM 26.0° at 6.7 Hz computed from
+          the transfer function; resonance about +8 dB; phase tends to -270° as a
+          third-order system should; 500 log-spaced points over 0.1-1000 Hz'
     code_quality:
       score: 10
       max: 10
@@ -191,31 +190,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear
+        comment: Imports → Data → Plot → Save top to bottom; only a one-line pretty()
+          formatter helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic analytic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No dead code
+        comment: Shared panel kwargs, data-derived ranges and ticks; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct outputs
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal 3.1 API
     library_mastery:
       score: 5
       max: 10
@@ -225,32 +225,29 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: pygal.XY + Style, PIL composition
+        comment: pygal.XY panels with a custom Style, idiomatic baseline
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltip formatters, fancy tooltips, minor x labels
+        comment: Per-series tooltip formatters, fancy tooltips and x_labels_major
+          with minor x labels for the decade/half-decade scale
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 15946
-    code: criterion_below
-    note: '#15946 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: IMPRINT_PALETTE (line 31) defined and never used.
-      Do not score lower than the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T12:51:07Z'
 impl_tags:
   dependencies:
-  - cairosvg
   - pillow
   techniques:
   - subplots
   - annotations
-  - html-export
   - manual-ticks
+  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep: []
-  styling: []
+  styling:
+  - publication-ready
