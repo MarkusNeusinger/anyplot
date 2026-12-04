@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-22
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -27,8 +27,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Exporter"  # role: edges
-TARGET = "Importer"  # role: nodes
+SOURCE = "Exporter"  # role: source
+TARGET = "Importer"  # role: target
 WEIGHT = "Trade volume (B USD)"  # role: weight
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
@@ -107,7 +107,7 @@ def edge_width(w):
 
 def edge_alpha(w):
     """Heavier edges are more opaque, so thin ones stay visible but quiet."""
-    return 0.35 + (w - w_min) / ((w_max - w_min) or 1.0) * 0.45
+    return 0.55 + (w - w_min) / ((w_max - w_min) or 1.0) * 0.35
 
 
 edge_source = ColumnDataSource(
@@ -127,7 +127,7 @@ node_source = ColumnDataSource(
         "size": node_sizes,
         "name": countries,
         "lift": node_sizes / 2 + 8,
-        "degree": [f"{int(wd):,}" for wd in weighted_degree],
+        "degree": [f"{wd:,.0f}" for wd in weighted_degree],
     }
 )
 
@@ -188,7 +188,7 @@ p.add_layout(
         y="y",
         text="name",
         source=node_source,
-        text_font_size="26pt",
+        text_font_size="32pt",
         text_font_style="bold",
         text_align="center",
         text_baseline="bottom",
@@ -259,6 +259,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
