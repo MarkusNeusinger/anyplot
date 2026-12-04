@@ -153,7 +153,8 @@ axislegend(ax;
     position        = :rb,
     backgroundcolor = ELEVATED_BG,
     framecolor      = INK_SOFT,
-    fontsize        = 10,
+    labelcolor      = INK,
+    labelsize       = 12,
 )
 
 # Save
