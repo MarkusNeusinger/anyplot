@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -46,8 +46,8 @@ def ramp_color(stops, t):
 
 
 # Columns: set these to your table's column names
-PARENT = "Parent"  # role: edges
-CHILD = "Child"  # role: extra
+PARENT = "Parent"  # role: parent
+CHILD = "Child"  # role: node
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("reports_to.csv")
 # Software company org chart, 24 people over 4 management levels (parent -> child)
@@ -69,10 +69,14 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 # Depth of each node below the root (the one node that is never a child), in order of appearance
-root = next(p for p in df[PARENT].unique() if p not in set(df[CHILD]))
-depth = {root: 0}
-for parent, child in zip(df[PARENT], df[CHILD], strict=True):
-    depth[child] = depth[parent] + 1
+roots = [p for p in df[PARENT].unique() if p not in set(df[CHILD])]
+parent_of = dict(zip(df[CHILD], df[PARENT], strict=True))
+depth = {}
+for node in [*roots, *df[CHILD]]:
+    steps, up = 0, node
+    while up in parent_of:
+        up, steps = parent_of[up], steps + 1
+    depth[node] = steps
 nodes = pd.DataFrame({"label": list(depth), "level": list(depth.values())})
 n_levels = nodes["level"].max() + 1
 
@@ -82,7 +86,7 @@ Y_STEP = 2.0
 nodes["y"] = -nodes["level"] * Y_STEP
 children = df.groupby(PARENT, sort=False)[CHILD].apply(list).to_dict()
 # Leaves take consecutive slots in depth-first order; parents sit over the mean of their children
-order, stack = [], [root]
+order, stack = [], list(reversed(roots))
 while stack:
     node = stack.pop()
     order.append(node)
