@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 76/100 | Created: 2026-05-28
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -22,163 +22,154 @@ from PIL import Image
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
+# Imprint palette
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — theoretical bias-variance tradeoff curves
-np.random.seed(42)
-n = 80
-complexity = np.linspace(0.5, 10.0, n)
+# Columns: set these to your table's column names
+COMPLEXITY = "Model Complexity"  # role: model_complexity
+BIAS_SQ = "Bias²"  # role: bias_squared
+VARIANCE = "Variance"  # role: variance
+IRREDUCIBLE = "Irreducible Error"  # role: irreducible_error
+TOTAL = "Total Error"  # role: total_error
+CURVE = "Curve"  # role: extra
+ERROR = "Prediction Error"  # role: extra
 
+# Data: replace this block with your own table, for example df = pd.read_csv("curves.csv")
+complexity = np.linspace(0.5, 10.0, 80)
 bias_sq = 1.1 / (0.4 + complexity * 0.28)
 variance = 0.032 * complexity**1.9
-irr_error = np.full(n, 0.12)
-total_error = bias_sq + variance + irr_error
-
-opt_idx = int(np.argmin(total_error))
-opt_complexity = float(complexity[opt_idx])
-y_max = float(total_error.max()) * 1.12
-
-# Long-form data for lines
-curve_names = ["Bias²", "Variance", "Total Error", "Irreducible Error"]
-curve_vals = [bias_sq, variance, total_error, irr_error]
-rows = []
-for name, vals in zip(curve_names, curve_vals, strict=True):
-    for c, v in zip(complexity, vals, strict=True):
-        rows.append({"complexity": float(c), "error": float(v), "curve": name})
-df = pd.DataFrame(rows)
-
-color_domain = curve_names
-color_range = IMPRINT_PALETTE[:4]
-dash_domain = curve_names
-dash_range = [[1, 0], [1, 0], [6, 3], [4, 4]]
-
-# Shaded regions — two separate dataframes, each with a fixed color, to avoid
-# merging their color channel with the lines layer's color encoding.
-shade_under_df = pd.DataFrame([{"complexity": 0.5, "complexity_end": opt_complexity, "error": 0.0, "error_end": y_max}])
-shade_over_df = pd.DataFrame([{"complexity": opt_complexity, "complexity_end": 10.0, "error": 0.0, "error_end": y_max}])
-
-# Direct curve labels
-label_df = pd.DataFrame(
-    [
-        {"complexity": 1.2, "error": 1.72, "label": "Bias²", "curve": "Bias²"},
-        {"complexity": 8.5, "error": 2.06, "label": "Variance", "curve": "Variance"},
-        {"complexity": 5.0, "error": 1.62, "label": "Total Error", "curve": "Total Error"},
-        {"complexity": 4.0, "error": 0.16, "label": "Irreducible Error", "curve": "Irreducible Error"},
-    ]
+irreducible = np.full(complexity.shape, 0.12)
+df = pd.DataFrame(
+    {
+        COMPLEXITY: complexity,
+        BIAS_SQ: bias_sq,
+        VARIANCE: variance,
+        IRREDUCIBLE: irreducible,
+        TOTAL: bias_sq + variance + irreducible,
+    }
 )
 
-# Optimal complexity rule
-opt_df = pd.DataFrame({"complexity": [opt_complexity]})
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+curves = [BIAS_SQ, VARIANCE, TOTAL, IRREDUCIBLE]
+curve_colors = dict(zip(curves, IMPRINT_PALETTE, strict=False))
+curve_dashes = dict(zip(curves, [[1, 0], [2, 3], [8, 3], [2, 3, 8, 3]], strict=True))
 
-# Optimal label
-opt_label_df = pd.DataFrame(
-    [{"complexity": opt_complexity + 0.22, "error": float(total_error[opt_idx]) * 0.60, "text": "Optimal"}]
-)
+long_df = df.melt(id_vars=COMPLEXITY, value_vars=curves, var_name=CURVE, value_name=ERROR)
 
-# Zone labels
+x_min, x_max = df[COMPLEXITY].min(), df[COMPLEXITY].max()
+y_top = df[TOTAL].max() * 1.12
+opt_x = df.loc[df[TOTAL].idxmin(), COMPLEXITY]
+x_scale = alt.Scale(domain=[x_min, x_max], nice=False)
+y_scale = alt.Scale(domain=[0.0, y_top], nice=False)
+
+# Curve labels: anchored at a share of the curve's length, set above or below it by a share of the axis
+label_spec = {BIAS_SQ: (0.68, 1), VARIANCE: (0.82, -1), TOTAL: (0.03, 1), IRREDUCIBLE: (0.43, 1)}
+label_rows = []
+for curve, (share, side) in label_spec.items():
+    row = df.iloc[int(share * (len(df) - 1))]
+    label_rows.append({"x": row[COMPLEXITY], "y": row[curve] + side * 0.05 * y_top, "text": curve})
+label_df = pd.DataFrame(label_rows)
+
 zone_df = pd.DataFrame(
     [
-        {"complexity": (0.5 + opt_complexity) / 2, "error": y_max * 0.89, "text": "← Underfitting"},
-        {"complexity": (opt_complexity + 10.0) / 2, "error": y_max * 0.89, "text": "Overfitting →"},
+        {"x0": x_min, "x1": opt_x, "text": "← Underfitting", "color": IMPRINT_PALETTE[0]},
+        {"x0": opt_x, "x1": x_max, "text": "Overfitting →", "color": IMPRINT_PALETTE[4]},
     ]
 )
+zone_df["mid"] = (zone_df["x0"] + zone_df["x1"]) / 2
+zone_df["y0"] = 0.0
+zone_df["y1"] = y_top
+zone_df["label_y"] = y_top * 0.93
 
-# Formula annotation
-formula_df = pd.DataFrame(
-    [{"complexity": 5.25, "error": y_max * 0.78, "text": "Total Error = Bias² + Variance + Irreducible Error"}]
-)
-
-title = "curve-bias-variance-tradeoff · python · altair · anyplot.ai"
-x_scale = alt.Scale(domain=[0.5, 10.0])
-y_scale = alt.Scale(domain=[0.0, y_max])
-
-# Layer 1: Shaded zones — fixed fill colors to avoid merging with lines scale
-shade_under_layer = (
-    alt.Chart(shade_under_df)
-    .mark_rect(fill=IMPRINT_PALETTE[0], opacity=0.07, stroke=None)
+shade_layers = [
+    alt.Chart(zone_df[zone_df["text"] == text])
+    .mark_rect(fill=fill, opacity=0.07)
     .encode(
-        x=alt.X("complexity:Q", scale=x_scale),
-        x2="complexity_end:Q",
-        y=alt.Y("error:Q", scale=y_scale),
-        y2="error_end:Q",
+        x=alt.X("x0:Q", scale=x_scale, title=COMPLEXITY),
+        x2="x1:Q",
+        y=alt.Y("y0:Q", scale=y_scale, title=ERROR),
+        y2="y1:Q",
     )
-)
-shade_over_layer = (
-    alt.Chart(shade_over_df)
-    .mark_rect(fill=IMPRINT_PALETTE[4], opacity=0.07, stroke=None)
-    .encode(
-        x=alt.X("complexity:Q", scale=x_scale),
-        x2="complexity_end:Q",
-        y=alt.Y("error:Q", scale=y_scale),
-        y2="error_end:Q",
-    )
-)
+    for text, fill in zip(zone_df["text"], zone_df["color"], strict=True)
+]
 
-# Layer 2: Curves
 lines_layer = (
-    alt.Chart(df)
-    .mark_line(strokeWidth=2.8)
+    alt.Chart(long_df)
+    .mark_line(strokeWidth=3)
     .encode(
-        x=alt.X("complexity:Q", title="Model Complexity", scale=x_scale),
-        y=alt.Y("error:Q", title="Prediction Error", scale=y_scale),
-        color=alt.Color("curve:N", scale=alt.Scale(domain=color_domain, range=color_range), legend=None),
-        strokeDash=alt.StrokeDash("curve:N", scale=alt.Scale(domain=dash_domain, range=dash_range), legend=None),
+        x=alt.X(COMPLEXITY.translate(ESCAPE), type="quantitative", title=COMPLEXITY, scale=x_scale),
+        y=alt.Y(ERROR.translate(ESCAPE), type="quantitative", title=ERROR, scale=y_scale),
+        color=alt.Color(
+            CURVE.translate(ESCAPE),
+            type="nominal",
+            legend=None,
+            scale=alt.Scale(domain=curves, range=[curve_colors[c] for c in curves]),
+        ),
+        strokeDash=alt.StrokeDash(
+            CURVE.translate(ESCAPE),
+            type="nominal",
+            legend=None,
+            scale=alt.Scale(domain=curves, range=[curve_dashes[c] for c in curves]),
+        ),
     )
 )
 
-# Layer 3: Optimal complexity vertical rule
 opt_rule_layer = (
-    alt.Chart(opt_df).mark_rule(strokeDash=[5, 4], strokeWidth=1.5, color=INK_SOFT).encode(x="complexity:Q")
+    alt.Chart(pd.DataFrame({"x": [opt_x]}))
+    .mark_rule(strokeDash=[5, 4], strokeWidth=1.5, color=INK_SOFT)
+    .encode(x=alt.X("x:Q", scale=x_scale))
 )
 
-# Layer 4: Curve labels
 label_layer = (
     alt.Chart(label_df)
-    .mark_text(fontSize=11, align="left", fontWeight="normal")
+    .mark_text(fontSize=13, align="left", fontWeight="bold")
     .encode(
-        x="complexity:Q",
-        y="error:Q",
-        text="label:N",
-        color=alt.Color("curve:N", scale=alt.Scale(domain=color_domain, range=color_range), legend=None),
+        x=alt.X("x:Q", scale=x_scale),
+        y=alt.Y("y:Q", scale=y_scale),
+        text="text:N",
+        color=alt.Color("text:N", legend=None, scale=alt.Scale(domain=curves, range=[curve_colors[c] for c in curves])),
     )
 )
 
-# Layer 5: Zone labels
-zone_layer = (
+zone_label_layer = (
     alt.Chart(zone_df)
-    .mark_text(fontSize=10, color=INK_MUTED, fontStyle="italic")
-    .encode(x="complexity:Q", y="error:Q", text="text:N")
+    .mark_text(fontSize=12, color=INK_MUTED, fontStyle="italic")
+    .encode(x=alt.X("mid:Q", scale=x_scale), y=alt.Y("label_y:Q", scale=y_scale), text="text:N")
 )
 
-# Layer 6: Optimal label
+opt_label_df = pd.DataFrame({"x": [opt_x], "y": [y_top * 0.55], "text": ["Optimal"]})
 opt_label_layer = (
     alt.Chart(opt_label_df)
-    .mark_text(fontSize=10, align="left", color=INK_SOFT)
-    .encode(x="complexity:Q", y="error:Q", text="text:N")
+    .mark_text(fontSize=12, align="left", dx=6, color=INK_SOFT)
+    .encode(x=alt.X("x:Q", scale=x_scale), y=alt.Y("y:Q", scale=y_scale), text="text:N")
 )
 
-# Layer 7: Formula
+formula_df = pd.DataFrame(
+    {"x": [(x_min + x_max) / 2], "y": [y_top * 0.8], "text": [f"{TOTAL} = {BIAS_SQ} + {VARIANCE} + {IRREDUCIBLE}"]}
+)
 formula_layer = (
-    alt.Chart(formula_df).mark_text(fontSize=11, color=INK_SOFT).encode(x="complexity:Q", y="error:Q", text="text:N")
+    alt.Chart(formula_df)
+    .mark_text(fontSize=13, color=INK_SOFT)
+    .encode(x=alt.X("x:Q", scale=x_scale), y=alt.Y("y:Q", scale=y_scale), text="text:N")
 )
 
 chart = (
-    alt.layer(
-        shade_under_layer,
-        shade_over_layer,
-        lines_layer,
-        opt_rule_layer,
-        label_layer,
-        zone_layer,
-        opt_label_layer,
-        formula_layer,
+    alt.layer(*shade_layers, lines_layer, opt_rule_layer, label_layer, zone_label_layer, opt_label_layer, formula_layer)
+    .properties(
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
+        title=alt.TitleParams(
+            text="curve-bias-variance-tradeoff · python · altair · anyplot.ai", fontSize=16, color=INK
+        ),
     )
-    .properties(width=620, height=320, background=PAGE_BG, title=alt.TitleParams(text=title, fontSize=16, color=INK))
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         domainColor=INK_SOFT,
@@ -186,37 +177,23 @@ chart = (
         gridColor=INK,
         gridOpacity=0.12,
         labelColor=INK_SOFT,
-        labelFontSize=10,
+        labelFontSize=11,
         titleColor=INK,
-        titleFontSize=12,
+        titleFontSize=13,
     )
     .configure_axisX(grid=False)
-    .configure_legend(
-        fillColor=ELEVATED_BG,
-        strokeColor=INK_SOFT,
-        labelColor=INK_SOFT,
-        titleColor=INK,
-        labelFontSize=10,
-        titleFontSize=10,
-    )
 )
 
-# Save PNG
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# Pad to exact target dimensions (3200 × 1800)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        "Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
-# Save HTML
 chart.save(f"plot-{THEME}.html")
