@@ -1,41 +1,46 @@
 """ anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
-Library: altair 6.2.1 | Python 3.13.13
-Quality: 76/100 | Created: 2026-06-15
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
-import sys
 
-
-# Remove script directory from sys.path to avoid importing local altair.py
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-if _script_dir in sys.path:
-    sys.path.remove(_script_dir)
-sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != _script_dir]
-
-import altair as alt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from PIL import Image  # noqa: E402
+import altair as alt
+import numpy as np
+import pandas as pd
+from PIL import Image
 
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Null tile: greyed element with no measured value
 TILE_NULL = "#C0BFB8" if THEME == "light" else "#3A3A37"
-# Text on colored tiles: near-white readable against both Imprint green and blue
-TEXT_ON_TILE = "#F0EFE8"
+# Tile text on a colored tile: the page's dark or light ink, whichever contrasts more
+INK_DARK_FIXED, INK_LIGHT_FIXED = "#1A1A17", "#F0EFE8"
 
-# Imprint sequential colormap for continuous data (single-polarity IE values)
-CMAP_LOW = "#009E73"  # Imprint position 1 — low ionization energy
-CMAP_HIGH = "#4467A3"  # Imprint position 3 — high ionization energy
+# Imprint sequential ramp for fields (colored cells fill the plot), per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# --- Element data: (symbol, atomic_number, group, display_period, ie_ev) ---
+# Canvas: landscape 3200 x 1800 = 800 x 450 at scale_factor 4
+CANVAS_W, CANVAS_H = 800, 450
+TW, TH = 3200, 1800
+
+# Column constants
+SYMBOL = "symbol"  # role: symbol
+ATOMIC_NUMBER = "atomic_number"  # role: atomic_number
+GROUP = "group"  # role: group
+ROW = "display_period"  # role: period
+IONIZATION = "1st Ionization Energy (eV)"  # role: value
+
+# Data
 # display_period 1-7 = main table; 8.5 = lanthanide row; 9.5 = actinide row
 # None for ie_ev = element has no well-measured first IE (superheavy elements)
 elements_data = [
@@ -173,137 +178,158 @@ elements_data = [
     ("**", None, 3, 7, None),
 ]
 
-# Build DataFrame
-df = pd.DataFrame(elements_data, columns=["symbol", "atomic_number", "group", "display_period", "value"])
+df = pd.DataFrame(elements_data, columns=[SYMBOL, ATOMIC_NUMBER, GROUP, ROW, IONIZATION])
 
-# Tile boundary columns (0.47 half-width leaves a small gap between tiles)
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+SYMBOL_F, NUMBER_F, GROUP_F, ROW_F, VALUE_F = (
+    c.translate(ESCAPE) for c in (SYMBOL, ATOMIC_NUMBER, GROUP, ROW, IONIZATION)
+)
+
+# Tile geometry from the table position (0.47 half-width leaves a small gap between tiles)
 HALF = 0.47
-df["x1"] = df["group"] - HALF
-df["x2"] = df["group"] + HALF
-df["y1"] = df["display_period"] - HALF
-df["y2"] = df["display_period"] + HALF
-df["x_center"] = df["group"].astype(float)
-df["y_center"] = df["display_period"].astype(float)
-# Atomic number left-aligned within tile
-df["x_atomnum"] = df["group"] - HALF + 0.06
+df["x1"] = df[GROUP] - HALF
+df["x2"] = df[GROUP] + HALF
+df["y1"] = df[ROW] - HALF
+df["y2"] = df[ROW] + HALF
+df["x_number"] = df[GROUP] - HALF + 0.07
 
-# Display labels
-df["atomic_label"] = df["atomic_number"].apply(lambda v: str(int(v)) if pd.notna(v) else "")
-df["value_label"] = df["value"].apply(lambda v: f"{v:.2f}" if pd.notna(v) else "")
+# Tile labels
+df["number_label"] = df[ATOMIC_NUMBER].map(lambda v: str(int(v)) if pd.notna(v) else "")
+df["value_label"] = df[IONIZATION].map(lambda v: f"{v:.2f}" if pd.notna(v) else "")
+df["tooltip_value"] = df[IONIZATION].map(lambda v: f"{v:.3f} eV" if pd.notna(v) else "no measured value")
 
-# Text color: white-ish on colored tiles, soft ink on null/placeholder tiles
-df["text_color"] = np.where(df["value"].notna(), TEXT_ON_TILE, INK_SOFT)
+# Ramp: one domain value per stop, placed by its position in the data's range
+lo, hi = df[IONIZATION].min(), df[IONIZATION].max()
+positions = [p for p, _ in SEQ_FIELDS]
+domain = [lo + p * (hi - lo) for p in positions]
 
-# Tooltip labels
-df["tooltip_symbol"] = df["symbol"]
-df["tooltip_ie"] = df["value"].apply(lambda v: f"{v:.3f} eV" if pd.notna(v) else "—")
+# Tile text switches with the tile's luminance: dark ink on light fills, light ink on dark fills
+t = ((df[IONIZATION] - lo) / (hi - lo)).fillna(0).to_numpy()
+channels = np.array([[int(c[k : k + 2], 16) for k in (1, 3, 5)] for _, c in SEQ_FIELDS], dtype=float) / 255
+fill = np.stack([np.interp(t, positions, channels[:, k]) for k in range(3)], axis=1)
+linear = np.where(fill <= 0.04045, fill / 12.92, ((fill + 0.055) / 1.055) ** 2.4)
+luminance = linear @ np.array([0.2126, 0.7152, 0.0722])
+df["text_color"] = np.where(luminance > 0.19, INK_DARK_FIXED, INK_LIGHT_FIXED)
+df.loc[df[IONIZATION].isna(), "text_color"] = INK_SOFT
 
-df_null = df[df["value"].isna()].copy()
-df_valid = df[df["value"].notna()].copy()
+df_null = df[df[IONIZATION].isna()]
+df_valid = df[df[IONIZATION].notna()]
 
 # Title with length-scaled font
 title_str = "Ionization Energy · heatmap-periodic-table · python · altair · anyplot.ai"
 n = len(title_str)
-title_fontsize = round(16 * 67 / n) if n > 67 else 16  # = 14
+title_fontsize = round(16 * 67 / n) if n > 67 else 16
 
-# Shared axis scales — y reversed so period 1 is at the top
-x_scale = alt.Scale(domain=[0.5, 18.5])
-y_scale = alt.Scale(domain=[10.05, 0.5])  # reversed: large period → bottom
+# Shared scales: y reversed so period 1 is at the top; the x padding makes the tiles square
+X_PAD = 0.55
+x_scale = alt.Scale(domain=[df[GROUP].min() - X_PAD, df[GROUP].max() + X_PAD], nice=False)
+y_scale = alt.Scale(domain=[df[ROW].max() + 0.52, df[ROW].min() - 0.52], nice=False)
+
+x_enc = {"scale": x_scale, "axis": None}
+y_enc = {"scale": y_scale, "axis": None}
 
 # Null / placeholder tiles (grey)
 null_rects = (
     alt.Chart(df_null)
-    .mark_rect(stroke=PAGE_BG, strokeWidth=1.5)
+    .mark_rect()
     .encode(
-        x=alt.X("x1:Q", scale=x_scale, axis=None),
-        x2="x2:Q",
-        y=alt.Y("y1:Q", scale=y_scale, axis=None),
-        y2="y2:Q",
+        x=alt.X("x1", type="quantitative", **x_enc),
+        x2="x2",
+        y=alt.Y("y1", type="quantitative", **y_enc),
+        y2="y2",
         color=alt.value(TILE_NULL),
-        tooltip=[alt.Tooltip("symbol:N", title="Symbol"), alt.Tooltip("tooltip_ie:N", title="IE")],
+        tooltip=[alt.Tooltip(SYMBOL_F, title="Symbol"), alt.Tooltip("tooltip_value", title=IONIZATION)],
     )
 )
 
-# Valid tiles colored by first ionization energy (Imprint sequential)
+# Valid tiles colored by first ionization energy (Imprint sequential ramp for fields)
 valid_rects = (
     alt.Chart(df_valid)
-    .mark_rect(stroke=PAGE_BG, strokeWidth=1.5)
+    .mark_rect()
     .encode(
-        x=alt.X("x1:Q", scale=x_scale, axis=None),
-        x2="x2:Q",
-        y=alt.Y("y1:Q", scale=y_scale, axis=None),
-        y2="y2:Q",
+        x=alt.X("x1", type="quantitative", **x_enc),
+        x2="x2",
+        y=alt.Y("y1", type="quantitative", **y_enc),
+        y2="y2",
         color=alt.Color(
-            "value:Q",
-            scale=alt.Scale(range=[CMAP_LOW, CMAP_HIGH], nice=False),
+            VALUE_F,
+            type="quantitative",
+            title=IONIZATION,
+            scale=alt.Scale(domain=domain, range=[c for _, c in SEQ_FIELDS], interpolate="rgb", clamp=True),
             legend=alt.Legend(
-                title="1st Ionization Energy (eV)",
-                orient="bottom",
+                orient="none",
+                legendX=235,
+                legendY=40,
                 direction="horizontal",
-                gradientLength=220,
-                gradientThickness=14,
-                titleFontSize=10,
-                labelFontSize=9,
+                gradientLength=250,
+                gradientThickness=16,
+                titleFontSize=13,
+                labelFontSize=12,
                 titleColor=INK,
                 labelColor=INK_SOFT,
-                offset=8,
+                titleLimit=400,
+                values=[float(v) for v in np.arange(np.ceil(lo / 5) * 5, hi, 5)],
+                format=".0f",
+                offset=0,
             ),
         ),
         tooltip=[
-            alt.Tooltip("symbol:N", title="Symbol"),
-            alt.Tooltip("atomic_number:Q", title="Atomic #", format="d"),
-            alt.Tooltip("tooltip_ie:N", title="IE"),
+            alt.Tooltip(SYMBOL_F, title="Symbol"),
+            alt.Tooltip(NUMBER_F, type="quantitative", title="Atomic number", format="d"),
+            alt.Tooltip("tooltip_value", title=IONIZATION),
         ],
     )
 )
 
-# Atomic number — small text, top-left of each tile
-atomic_text = (
+# Atomic number: small text, top-left corner of each tile
+number_text = (
     alt.Chart(df)
-    .mark_text(align="left", baseline="top", fontSize=6, dy=-11)
+    .mark_text(align="left", baseline="top", fontSize=8, dy=3)
     .encode(
-        x=alt.X("x_atomnum:Q", scale=x_scale, axis=None),
-        y=alt.Y("y_center:Q", scale=y_scale, axis=None),
-        text="atomic_label:N",
+        x=alt.X("x_number", type="quantitative", **x_enc),
+        y=alt.Y("y1", type="quantitative", **y_enc),
+        text="number_label:N",
         color=alt.Color("text_color:N", scale=None, legend=None),
     )
 )
 
-# Element symbol — bold, centered in tile
+# Element symbol: bold, centered in the tile
 symbol_text = (
     alt.Chart(df)
-    .mark_text(align="center", baseline="middle", fontSize=8, fontWeight="bold", dy=-2)
+    .mark_text(align="center", baseline="middle", fontSize=15, fontWeight="bold", dy=0)
     .encode(
-        x=alt.X("x_center:Q", scale=x_scale, axis=None),
-        y=alt.Y("y_center:Q", scale=y_scale, axis=None),
-        text="symbol:N",
+        x=alt.X(GROUP_F, type="quantitative", **x_enc),
+        y=alt.Y(ROW_F, type="quantitative", **y_enc),
+        text=alt.Text(SYMBOL_F, type="nominal"),
         color=alt.Color("text_color:N", scale=None, legend=None),
     )
 )
 
-# IE value — small text at bottom of colored tiles
+# Property value: small text at the bottom of colored tiles
 value_text = (
     alt.Chart(df_valid)
-    .mark_text(align="center", baseline="bottom", fontSize=5.5, dy=12)
+    .mark_text(align="center", baseline="bottom", fontSize=8)
     .encode(
-        x=alt.X("x_center:Q", scale=x_scale, axis=None),
-        y=alt.Y("y_center:Q", scale=y_scale, axis=None),
+        x=alt.X(GROUP_F, type="quantitative", **x_enc),
+        y=alt.Y("y2", type="quantitative", **y_enc),
         text="value_label:N",
-        color=alt.value(TEXT_ON_TILE),
+        color=alt.Color("text_color:N", scale=None, legend=None),
     )
 )
 
-# Compose all layers
+# Compose all layers; autosize fit makes width/height the whole chart
 chart = (
-    alt.layer(null_rects, valid_rects, atomic_text, symbol_text, value_text)
+    alt.layer(null_rects, valid_rects, number_text, symbol_text, value_text)
     .properties(
-        width=620,
-        height=295,
+        width=CANVAS_W,
+        height=CANVAS_H,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
         title=alt.Title(title_str, fontSize=title_fontsize, color=INK, offset=8),
     )
-    .configure_view(continuousWidth=620, continuousHeight=295, fill=PAGE_BG, stroke="transparent")
+    .configure_view(fill=PAGE_BG, stroke="transparent")
     .configure_legend(fillColor="transparent", strokeColor="transparent")
 )
 
@@ -311,16 +337,11 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Pad PNG to exact 3200×1800 target (vl-convert may land slightly short)
-TW, TH = 3200, 1800
+# Fit-to-canvas safety net: never crop, only rescale and pad
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
