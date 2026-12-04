@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -29,9 +29,16 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]
 
+# Imprint sequential ramp, marks stops, for the ordered Degree levels
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
 # Columns: set these to your table's column names
 ELEMENT = "Gene"  # role: element
-SETS = "Experiments"  # role: sets
+SETS = "Experiments"  # role: set_
 
 SET_SEP = "; "  # separates the sets of one element in its cell
 
@@ -115,14 +122,29 @@ COL_W = 31
 MAIN_W = COL_W * n_cols
 SET_W = 120
 TITLE_EXTENT = 16  # the rotated count-axis title sits outside the axis extent and shifts the top panel right
-AXIS_EXTENT = 78  # the same left extent for the count axis and the set names keeps both panels aligned
+AXIS_EXTENT = 30  # the same left extent for the count axis and the set names keeps both panels aligned
 
 x_col = alt.X(f"{INTERSECTION}:O", axis=None, scale=alt.Scale(paddingInner=0.3, paddingOuter=0.15))
 row_scale = alt.Scale(domain=[-0.5, n_sets - 0.5], reverse=True, nice=False)
+
+
+def ramp_at(t):
+    """Hex color of the SEQ_MARKS ramp at position t in 0..1, blended in sRGB."""
+    for (p0, c0), (p1, c1) in zip(SEQ_MARKS, SEQ_MARKS[1:], strict=False):
+        if t <= p1:
+            f = (t - p0) / (p1 - p0)
+            return "#" + "".join(
+                f"{round(int(c0[i : i + 2], 16) * (1 - f) + int(c1[i : i + 2], 16) * f):02X}" for i in (1, 3, 5)
+            )
+    return SEQ_MARKS[-1][1]
+
+
+degrees = sorted(combo_counts[DEGREE].unique().tolist())
+degree_range = [ramp_at(i / max(len(degrees) - 1, 1)) for i in range(len(degrees))]
 degree_color = alt.Color(
     f"{DEGREE}:O",
     title=DEGREE,
-    scale=alt.Scale(domain=sorted(combo_counts[DEGREE].unique().tolist()), range=IMPRINT_PALETTE),
+    scale=alt.Scale(domain=degrees, range=degree_range),
     legend=alt.Legend(orient="right", symbolSize=140, labelFontSize=11, titleFontSize=12, offset=4),
 )
 axis_style = {
