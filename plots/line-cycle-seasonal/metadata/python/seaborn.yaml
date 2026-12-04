@@ -2,11 +2,11 @@ library: seaborn
 language: python
 specification_id: line-cycle-seasonal
 created: '2026-06-15T03:35:10Z'
-updated: '2026-06-15T03:53:23Z'
+updated: '2026-12-04T16:36:34Z'
 generated_by: claude-sonnet
-workflow_run: 27522260667
+workflow_run: 47376760079
 issue: 8658
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/seaborn/plot-dark.png
@@ -15,31 +15,31 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - Idiomatic sns.lineplot(units='month_idx', estimator=None) draws each month's yearly
-    values as its own chronological line, with no line joining groups
-  - Group-width mean bars in the theme's INK stand clearly apart from the thin green
+  - Idiomatic sns.lineplot(units=..., estimator=None) draws each month's yearly values
+    as its own chronological line from a long-form frame, with no line joining groups
+  - Group-width mean bars in the theme INK stand clearly apart from the thin green
     subseries in both themes
-  - 'Complete theme adaptation: all chrome takes the INK/INK_SOFT tokens; both renders
-    pass legibility'
+  - 'Complete theme adaptation: every chrome element takes the INK / INK_SOFT tokens;
+    both renders pass legibility'
   - Plausible, neutral climate data (12 months x 24 years) showing both the seasonal
     cycle and a within-month warming trend
   weaknesses:
-  - 'Suggestion: the 6.5 pt warming callout squeezed under the title is not something
-    the spec asks for; dropping it would leave the mean lines as the single focal
-    point.'
+  - 'Suggestion: the 6.5 pt italic warming callout under the title is an annotation
+    the spec does not ask for; dropping it would leave the mean bars as the single
+    focal point.'
   - 'Suggestion: the vertical dividers render about as dark as the horizontal grid
     in the light theme; a slightly lighter divider would let the gaps carry the grouping.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'line-cycle-seasonal · python · seaborn · anyplot.ai' in dark ink; axis titles 'Month' and 'Avg Temperature (°C)'; month tick labels centred under each group, y ticks 5–25 in INK_SOFT; framed legend top-left; a small italic 6.5 pt callout '+0.8°C (2000→2023)' sits just under the title above the July group. All readable.
-      Data: 12 groups of thin #009E73 yearly lines, thick near-black mean bar per group, muted vertical dividers, y-only subtle grid.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'line-cycle-seasonal · python · seaborn · anyplot.ai' at 12 pt in dark ink, centred; axis titles 'Month' and 'Avg Temperature (°C)' at 10 pt; month tick labels Jan–Dec centred under each group (no tick marks) and y ticks 5–25 at 8 pt in INK_SOFT; framed legend top-left ('Yearly values', 'Monthly mean') on the elevated surface; a small italic 6.5 pt callout '+0.8°C (2000→2023)' sits above the July group just under the title. All text readable.
+      Data: 12 month groups left to right in calendar order, each with a thin #009E73 line (lw 1.5, alpha 0.75) connecting its 24 yearly values in chronological order; a thick near-black mean bar spans each group; muted vertical dividers sit in the gaps between groups; subtle y-only grid. No line joins neighbouring groups.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title and axis titles near-white, ticks/legend/callout light grey — no dark-on-dark text.
-      Data: green subseries identical to the light render; mean bars near-white and prominent.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles near-white, tick labels, legend text and the callout light grey; legend frame on #242420; no dark-on-dark text anywhere.
+      Data: the green subseries are the same #009E73 as in the light render; the mean bars flip to near-white (theme INK) and stand out clearly; dividers and grid stay subtle.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,50 +51,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Readable in both themes; warming callout at 6.5 pt (tertiary, out
-          of scope), all other text at style-guide sizes; INK/INK_SOFT tokens threaded
-          through every text element
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks and legend
+          8); readable in both themes. The 6.5 pt callout is an unrequested annotation,
+          its sizing is out of scope
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits over the low winter values; callout
-          clears the July subseries
+        comment: No text collisions; legend sits above the low winter subseries; callout
+          clears the July line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 288 points as 12 thin lines (lw 1.5, alpha 0.75) plus lw 2.0 mean
-          bars — visible in both themes; legend glyphs match the marks
+        comment: 288 points as 12 thin lines plus lw 2 mean bars, visible in both
+          themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green subseries vs neutral ink mean lines: distinguished by color
-          and weight, CVD-safe'
+        comment: Green subseries vs neutral ink mean bars, told apart by hue, lightness
+          and weight; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the 12 groups fill the axes width;
-          balanced margins
+        comment: Canvas gate passed (3200x1800); the 12 groups fill the axes; balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Month'' and ''Avg temperature (°C)'' with unit; mandated title'
+        comment: '''Month'' and ''Avg Temperature (°C)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; mean lines in the theme''s INK; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'First series #009E73; mean bars in the theme INK; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -104,22 +104,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, elevated legend
-          frame — nothing beyond it'
+        comment: The complete style-guide baseline (Imprint, theme tokens, explicit
+          sizes, elevated legend frame), nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Raised for x tick marks removed with month labels centred on each
-          group, axes limits trimmed to the groups with a small margin, and dividers
-          drawn muted below the data
+          group, x limits trimmed to the groups with a small margin, dividers drawn
+          muted below the data
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Mean lines are prescribed by the Notes; the warming callout is an
+        comment: Mean bars are prescribed by the Notes; the warming callout is an
           unrequested annotation and earns no credit
     spec_compliance:
       score: 15
@@ -130,29 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cycle plot (seasonal subseries) in one shared panel
+        comment: Cycle plot (seasonal subseries) in one shared panel
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: calendar order, chronological
-          connected subseries, group-width mean lines, shared y, dividers + gaps,
-          consistent mean style (C1–C5)'
+        comment: Calendar order, chronological connected subseries, group-width mean
+          lines, shared y, gaps and dividers, consistent mean style (C1–C5) all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month groups on x, years spread within each group, temperatures at
-          their values; no line joins groups (units=month)
+        comment: Month groups on x, years spread evenly within each group, temperatures
+          at their values; units= keeps groups unjoined
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Yearly values' / 'Monthly mean' keys both
-          line styles
+        comment: Mandated title; legend keys both line styles
     data_quality:
       score: 15
       max: 15
@@ -162,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows seasonal mean differences and within-month trend across 12
-          groups x 24 years
+        comment: Shows seasonal mean differences and a within-month warming slope
+          across 12 groups x 24 years
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,8 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 1–26 °C seasonal range and ~0.035 °C/yr trend are plausible; 288
-          points within the 30–300 range; spec has no Check values
+        comment: 1–26 °C annual range and ~0.035 °C/yr trend plausible; 288 points
+          within 30–300; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -186,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions or classes
+        comment: Flat top-to-bottom script in the adaptable zones (constants, data
+          block, plot reading only df), no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,13 +203,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: 'Appropriate complexity: vectorised x positions via rank/map, one
+          ax.hlines call for all means; no fake UI'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400; current seaborn 0.13 API
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches; current seaborn
+          0.13 API
     library_mastery:
       score: 6
       max: 10
@@ -220,35 +221,33 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Raised for sns.lineplot(units=..., estimator=None) drawing the raw
-          repeated-measures subseries from a long-form frame, plus sns.set_theme rc
-          and sns.despine
+        comment: Raised for sns.lineplot(data=df, units=SEASON, estimator=None) drawing
+          the raw subseries from a long-form frame with column constants, plus sns.set_theme
+          rc and sns.despine
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Raised for the seaborn-specific units= parameter that keeps each
-          month's line separate; mean lines, dividers and legend are matplotlib
+        comment: Raised for seaborn's units= parameter, which draws each month's repeated
+          measures as its own unaggregated line; mean bars, dividers and legend are
+          matplotlib
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 15762
-    code: no_defect_improvement
-    note: '#15762 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T16:33:48Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - manual-ticks
   - annotations
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
   - grid-styling
