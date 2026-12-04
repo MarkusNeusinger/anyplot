@@ -1,7 +1,7 @@
 """ anyplot.ai
 parliament-basic: Parliament Seat Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
@@ -88,7 +88,7 @@ parties = table.index.tolist()
 seats[PARTY] = pd.Categorical(np.repeat(parties, counts), categories=parties, ordered=True)
 
 legend_labels = [f"{p} ({n})" for p, n in zip(parties, counts, strict=True)]
-colors = {p: IMPRINT_PALETTE[i] for i, p in enumerate(parties)}
+colors = {p: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, p in enumerate(parties)}
 
 plot = (
     ggplot(seats, aes(x="x", y="y", color=PARTY))
@@ -103,7 +103,9 @@ plot = (
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="bottom",
         legend_direction="horizontal",
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_box_margin=8,
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_margin=0.03,
