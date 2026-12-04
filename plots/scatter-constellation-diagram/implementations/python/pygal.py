@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -81,7 +81,7 @@ tier_names = ["Low EVM", "Mid EVM", "High EVM"]
 tier_dots = [5, 7, 9]
 
 # Symmetric axes centred on the origin, decision boundaries midway between neighbouring ideal levels
-lim = int(np.ceil(np.nanmax(df[[IN_PHASE, QUADRATURE]].abs().to_numpy(dtype=float)))) + 1
+lim = int(np.ceil(np.nanmax(df[[IN_PHASE, QUADRATURE]].abs().to_numpy(dtype=float))))
 tick_step = max(1, round(lim / 5))
 ticks = [{"value": v, "label": "0" if v == 0 else f"{v:+d}"} for v in range(-lim, lim + 1, tick_step)]
 lv = np.sort(ideal[IDEAL_I].unique())
@@ -196,6 +196,24 @@ def replace_circle_with_cross(m):
 
 
 svg_content = re.sub(r'<circle[^>]*r="15"[^>]*/>', replace_circle_with_cross, svg_content)
+
+
+# The legend swatch of the ideal series becomes the same cross, at full opacity
+def legend_cross(m):
+    x, y, size = float(m.group(1)), float(m.group(2)), float(m.group(3))
+    cx, cy, arm = x + size / 2, y + size / 2, size / 2
+    return (
+        f'<g><line x1="{cx - arm}" y1="{cy}" x2="{cx + arm}" y2="{cy}" stroke="{INK}" stroke-width="5"/>'
+        f'<line x1="{cx}" y1="{cy - arm}" x2="{cx}" y2="{cy + arm}" stroke="{INK}" stroke-width="5"/></g>'
+    )
+
+
+ideal_class = 2 * len(boundaries) + len(tier_names)
+svg_content = re.sub(
+    rf'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="[\d.]+" class="color-{ideal_class} reactive" />',
+    legend_cross,
+    svg_content,
+)
 # pygal's own .dot rule pins the dot fill opaque; make the received symbols semi-transparent
 svg_content = svg_content.replace(".dot{stroke-width:1px;fill-opacity:1;", ".dot{stroke-width:1px;fill-opacity:0.5;")
 
