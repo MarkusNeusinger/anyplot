@@ -2,55 +2,51 @@ library: seaborn
 language: python
 specification_id: qq-basic
 created: '2025-12-23T18:12:43Z'
-updated: '2026-07-24T07:14:20Z'
+updated: '2026-12-04T18:23:24Z'
 generated_by: claude-sonnet
-workflow_run: 30073267766
+workflow_run: 47396103721
 issue: 977
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Optional pointwise 95% envelope built with sns.lineplot(estimator='mean', errorbar=('pi',
+  - Optional pointwise 95% envelope computed by sns.lineplot(estimator='mean', errorbar=('pi',
     95)) over 300 simulated normal samples, drawn fainter than the points as the Notes
-    ask
-  - Reference line is clearly visible and distinct from the points in both themes,
-    running the full point pattern
-  - 'Imprint compliant: #009E73 points, neutral ink token for the reference and band,
-    theme-correct chrome in both renders'
+    allow
+  - Reference line (mean of simulated normal order statistics, effectively y = x on
+    the standardized axes) is clearly visible, dashed in the neutral ink token, and
+    runs along the whole point pattern in both themes
+  - 'Y axis now says what the values are: ''Sample Quantiles (standardized delivery
+    time)'' names both the standardization and the domain'
   - Page-colored marker outlines keep 200 overlapping points distinguishable in the
-    dense middle
-  - Mixture sample produces a clear S-shaped departure, the characteristic the plot
-    exists to reveal
+    dense middle of both renders
+  - Delivery-time mixture with a late batch produces a clear S-shaped departure, the
+    characteristic the plot exists to reveal
+  - Data block ends in one tidy df with a SAMPLE column constant, so the file adapts
+    to a user's own table
   weaknesses:
-  - 'VQ-06 (both): the y axis reads ''Sample Quantiles'' while the values are standardized
-    z-scores (about -2 to 2.7, not the sample''s raw ~50 scale) → ''Sample Quantiles
-    (standardized)''. Likely cause: ax.set_ylabel(''Sample Quantiles'') above sample_q
-    = (sample - mean) / std.'
-  - 'DQ-02 (both): the sample is a generic two-component normal mixture with no name
-    or domain → a named measurement, e.g. ''Fill weight (g)'' or ''Reaction time (ms)''.
-    Likely cause: the unnamed mixture in the data block.'
-  - 'Suggestion: lines 46–50 write out the Abramowitz & Stegun normal-quantile approximation;
+  - 'Suggestion: lines 58–62 write out the Abramowitz & Stegun normal-quantile approximation;
     scipy.stats.norm.ppf(p) gives the exact quantiles in one line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'qq-basic · python · seaborn · anyplot.ai' in dark ink, axis titles 'Theoretical Quantiles' / 'Sample Quantiles', grey tick labels -3..3 and -3..4, framed cream legend upper left; all readable.
-      Data: ~200 #009E73 points with light outlines in an S-shape across a dashed dark-grey reference line and a pale grey 95% envelope widening at the tails; upper tail rises above the band past x≈1.2, lower tail sits above the line.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'qq-basic · python · seaborn · anyplot.ai' in dark ink centered at top; x title 'Theoretical Quantiles', y title 'Sample Quantiles (standardized delivery time)'; grey tick labels -3..3 (x) and -4..4 (y); subtle grid; cream framed legend upper left ('Normal reference (95% envelope)', 'Sample quantiles'); top/right spines removed. All text readable.
+      Data: 200 #009E73 points (alpha 0.75, light outline) forming an S-shape around a dashed dark-grey reference line inside a pale grey 95% envelope that widens toward both tails; the upper tail rises above the band past x≈1.2, the lower tail sits above the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in near-white, ticks in light grey, legend box dark elevated with light text; no dark-on-dark text.
-      Data: identical #009E73 points (outline now dark), reference line light grey dashed, envelope a translucent lighter grey; same pattern.
+      Chrome: title and axis titles in near-white, tick labels light grey, grid faint, legend box dark elevated with light text and a light frame; no dark-on-dark text anywhere.
+      Data: the same #009E73 points (outline now dark page color), reference line light grey dashed, envelope a translucent lighter grey; categorical color identical to the light render, same pattern.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,35 +62,35 @@ review:
         max: 6
         passed: true
         comment: No text collisions; legend sits in the empty upper-left corner clear
-          of the points
+          of points and band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 200 points at s=90, alpha 0.75 with a page-colored outline keep the
-          dense middle readable; legend glyphs match the marks in both themes
+        comment: 200 points at s=90, alpha 0.75 with page-colored outline; legend
+          glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green points against a neutral grey band and dashed line, no hue-only
+        comment: Green points against a neutral grey band and dashed line; no hue-only
           distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, the axes fill the canvas with balanced margins, nothing
-          cut off
+        comment: 3200x1800, axes fill the canvas with balanced margins, nothing cut
+          off; long y title fits the axis
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: '''Sample Quantiles'' labels values that are standardized (z-scores)
-          without saying so (defect line)'
+        comment: '''Theoretical Quantiles'' and ''Sample Quantiles (standardized delivery
+          time)'' state what the values are'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -111,23 +107,21 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: The style-guide baseline; the envelope in the neutral ink token keeps
-          green for the data, nothing typographic beyond the baseline
+        comment: The style-guide baseline; nothing typographic beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Page-colored marker outlines separate the overlapping points in the
-          dense middle in both themes, a choice beyond the spine and grid baseline
+          dense middle in both themes, beyond the spine and grid baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The faint 95% envelope (allowed by the Notes) makes the right-tail
-          departure read as beyond chance; points leaving the band become the focal
-          point
+        comment: Chose the optional faint 95% envelope, so the right-tail departure
+          reads as beyond chance and points leaving the band become the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -143,24 +137,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Reference line (mean of simulated normal order statistics, effectively
-          y = x on standardized axes), axis labels, one point per observation (C1-C4
-          met)
+        comment: Reference line (effectively y = x on standardized axes), required
+          axis labels, one point per observation; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X theoretical, Y standardized sample quantiles; both tails inside
-          the plot; round ticks
+        comment: X theoretical, Y standardized sample quantiles at their computed
+          values; both tails inside the plot; round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact title format; legend names points and reference/envelope
+        comment: Exact title format; legend names the points and the reference/envelope
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,23 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Mixture sample gives a visible S-shape and a lighter left tail, the
-          departures the plot type exists to show
+        comment: Mixture gives a visible S-shape with a lighter left tail and heavy
+          right tail
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: A generic mixture with the column 'Sample value' and no domain (defect
-          line)
+        comment: Delivery times (mean 50 min) with a late batch near 75 min; neutral,
+          plausible, named on the y axis
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: n = 200, extreme theoretical quantile at about +/-2.81
-          = Phi^-1(0.9975), read off the x axis; standardized sample spans about -2.0
-          to 2.7'
+        comment: 'Checked: n = 200, extreme theoretical quantile about +/-2.81 = Phi^-1(0.9975)
+          read off the x axis; standardized sample spans about -2.0 to 2.7'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> theme -> data -> plot -> save, no functions
+        comment: Imports -> theme -> data -> plot -> save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; the 4-line A&S quantile approximation is a suggestion
+        comment: Appropriate; the four-line A&S quantile approximation is a suggestion
           (scipy.stats.norm.ppf)
       - id: CQ-05
         name: Output & API
@@ -229,8 +221,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Envelope computed by sns.lineplot aggregating 300 replicates (estimator='mean')
-          instead of hand-computed percentiles; data=envelope_df with column names
+        comment: Envelope computed by sns.lineplot aggregating 300 replicates from
+          a long-form DataFrame (estimator='mean') instead of hand-computed percentiles
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -240,21 +232,17 @@ review:
           statistical feature, used for the optional envelope
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16550
-    code: no_visible_improvement
-    note: '#16550 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T18:19:48Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - normalization
+  - simulation
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
