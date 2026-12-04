@@ -39,7 +39,7 @@ IMAGINARY = "Imaginary (Im)"
 ITERATIONS = "Escape iterations"
 
 # Data: replace this block with your own grid, one row per pixel; ITERATIONS is NaN where c never escapes
-x_min, x_max = -2.85, 1.9  # window wide enough that both axes share one scale on the landscape canvas
+x_min, x_max = -2.9, 1.45  # window width matched to the view ratio so both axes share one scale on the landscape canvas
 y_min, y_max = -1.25, 1.25
 max_iter = 100
 step = 0.005
