@@ -2,51 +2,41 @@ library: pygal
 language: python
 specification_id: qrcode-basic
 created: '2026-01-07T16:30:49Z'
-updated: '2026-06-24T17:32:23Z'
+updated: '2026-12-04T18:32:36Z'
 generated_by: claude-sonnet
-workflow_run: 28115907430
+workflow_run: 47397718697
 issue: 3184
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 83
 review:
   strengths:
   - Real QR encoding via qrcode (EC M, fit=True) mapped module by module into a pygal
     StackedBar with per-datum color dicts
+  - 'Gapless square modules: the three finder patterns read as intact nested squares'
+  - Dark theme keeps dark modules on a light tile with the 4-module quiet zone, so
+    the code scans on both pages
   - pygal inline CSS (crispEdges, zero stroke) for sharp module edges
-  - Theme chrome correct in both renders; caption names content, EC level and matrix
-    size
+  - Caption names content, EC level and matrix size
   weaknesses:
-  - 'SC-01, SC-02 (both): a decorative 2-cell brand-green #009E73 frame encloses the
-    quiet zone, an addition the basic variant excludes, and the quiet zone is no longer
-    free of frames (C2, C5) → remove the frame. Likely cause: the FRAME_ACCENT rows
-    and columns (outer_frame = 2).'
-  - 'SC-02 (both): modules are wider than tall (about 47x40 px at display scale),
-    not square (C3) → square modules (equal width and height). Likely cause: margin=80
-    on the sides gives the plot area more width than height for the same cell count.'
-  - 'SC-02 (dark): the code is drawn inverted, light #F0EFE8 modules on a #1A1A17
-    ground and quiet zone, while the spec asks black on white in both themes (C3)
-    → dark modules on a light tile behind the code in the dark theme. Likely cause:
-    MODULE_DARK = INK and MODULE_LIGHT = PAGE_BG flip with THEME.'
-  - 'SC-02 (both): horizontally adjacent modules are separated by thin page-colored
-    gaps, so the finder rings and cores read as separate blocks instead of intact
-    nested squares (C1, C3) → 0 px between columns. Likely cause: the StackedBar bar
-    width leaves an inter-column gap; the CELL oversize only closes the vertical seams.'
+  - 'Suggestion: chart._series_margin and chart._serie_margin are private pygal attributes;
+    a pygal upgrade could silently bring the column gaps back, so check them after
+    a version bump.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title at top and caption 'https://anyplot.ai · EC: M · 25×25' at the bottom; no axes, ticks, grid or legend. All readable.
-      Data: 25x25 QR code in near-black modules with a 4-module quiet zone, enclosed by a 2-cell brand-green #009E73 frame drawn as segmented bars. Modules are wider than tall (about 47x40 px). Vertical gaps separate horizontally adjacent modules.
+      Chrome: bold dark title at top, bold caption 'https://anyplot.ai · EC: M · 25×25' below the code; no axes, ticks, grid or legend. All readable.
+      Data: 25x25 QR code of square near-black #1A1A17 modules with no gaps between them, three intact finder patterns (top-left, top-right, bottom-left), one alignment pattern lower right; the 4-module quiet zone is the off-white page itself. No first categorical series (single-ink code).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title and caption in light text, readable; no dark-on-dark.
-      Data: the code inverted, light modules on the near-black ground; the green frame identical to the light render.
+      Chrome: title and caption in light #F0EFE8 text, readable; no dark-on-dark.
+      Data: identical code on an off-white #FAF8F1 tile that forms the 4-module quiet zone, dark modules on light as in the light render; module colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,32 +48,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (66 px) and the bold content caption are set explicitly and
-          read clearly in both themes
+        comment: Title (66 px, weight 600) and the bold caption are set explicitly
+          and read clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text touches the code or another text
+        comment: No text touches the code, the tile or another text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Modules are large (~56 px) and high-contrast in both themes
+        comment: Modules about 55 px square, near-black on off-white, crisp in both
+          renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink on page, maximum luminance contrast, no hue signal
+        comment: Maximum luminance contrast, no hue signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; framed code fills it well; nothing cut off
+        comment: Square 2400x2400 canvas; code plus quiet-zone tile fills the plot
+          area; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,8 +88,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17; brand green #009E73 identical in
-          both renders; chrome theme-correct'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; code stays dark-on-light in both
+          themes as the spec asks; chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -114,44 +106,43 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: The crispEdges CSS is offset by the segmented decorative frame; baseline
+        comment: Baseline; the light tile in dark mode is what the spec asks for
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: The green frame is an addition the basic variant excludes and earns
-          nothing
+        comment: Code displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: A green 2-cell frame around the quiet zone is a decorative addition
-          the basic variant excludes (defect line)
+        passed: true
+        comment: A single plain QR code, no additions
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Quiet zone bounded by a frame (C2), modules wider than tall (C3),
-          dark render inverted (C3), column gaps split finder rings (C1) (defect lines)
+        passed: true
+        comment: C1 three intact finder patterns; C2 4-module blank quiet zone; C3
+          square, gapless, sharp, dark-on-light modules in both themes; C4 real qrcode
+          encoding; C5 nothing added; EC level M
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Full 25x25 matrix mapped row by row with quiet zone
+        comment: Full 25x25 matrix mapped row by row, top row at the top
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend needed (N/A)
+        comment: Title in the mandated format; legend N/A
     data_quality:
       score: 15
       max: 15
@@ -161,8 +152,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Finder, timing patterns, format bits and data modules of a real version-2
-          code all shown
+        comment: Finder, timing, alignment pattern, format bits and data modules of
+          a real version-2 code
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +165,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 25x25 (version 2) is the correct size for an 18-char URL
-          at EC M, computed by qrcode with fit=True'
+        comment: 'Checked: 25x25 (version 2) is the size qrcode computes with fit=True
+          for an 18-char URL at EC M; one alignment pattern as version 2 has; no Check
+          values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -203,13 +195,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Straightforward row construction; no dead code
+        comment: Short row construction, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
       score: 5
       max: 10
@@ -226,24 +218,18 @@ review:
         score: 2
         max: 5
         passed: true
-        comment: Inline CSS injection for crispEdges / zero stroke; the frame earns
-          nothing
+        comment: pygal inline CSS injection (css=[..., 'inline:...']) for crispEdges
+          and zero stroke, beyond the library prompt
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 16336
-    code: criterion_below
-    note: '#16336 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: IMPRINT_PALETTE (line 31) is defined and never
-      used (defect line). Do not score lower than the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T18:29:15Z'
 impl_tags:
   dependencies:
   - qrcode
   techniques:
-  - html-export
+  - custom-css
   patterns:
-  - matrix-construction
   - iteration-over-groups
   dataprep: []
   styling:

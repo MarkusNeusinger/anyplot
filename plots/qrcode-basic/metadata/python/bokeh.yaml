@@ -2,50 +2,49 @@ library: bokeh
 language: python
 specification_id: qrcode-basic
 created: '2026-01-07T16:29:36Z'
-updated: '2026-06-24T17:28:46Z'
+updated: '2026-12-04T18:30:48Z'
 generated_by: claude-sonnet
-workflow_run: 28115549408
+workflow_run: 47397310226
 issue: 3184
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/python/bokeh/plot-dark.html
-quality_score: 78
+quality_score: 82
 review:
   strengths:
-  - Uses the qrcode library for a real, scannable version-2 encoding at error correction
-    M
-  - Keeps a light tile behind the code in the dark theme so the code stays scannable,
-    with the title on the theme band in light ink
-  - Flat top-to-bottom script with all imports used
+  - Encodes https://anyplot.ai with the qrcode library at error correction M (version
+    2, 25x25), so the module pattern is a real, scannable encoding
+  - Every dark module is drawn in one near-black on a light tile, black on white,
+    with no structural highlighting, as the basic variant asks
+  - A 4-module quiet zone, computed from the standard, stays blank on all sides; in
+    the dark theme the light tile carries it
+  - Module size is derived as whole pixels (module_px = 2000 // total) with frame_width/frame_height,
+    so every module is square and lands on the pixel grid
+  - Draws all dark modules with one vectorised p.rect call on numpy arrays from np.nonzero
   weaknesses:
-  - 'SC-01 (both): finder patterns drawn in #009E73, timing modules in #4467A3 and
-    the alignment pattern in #C475FD highlight the code''s structure, which the basic
-    variant excludes (C5: no decorative colors or highlighted patterns) → draw every
-    dark module in the same near-black. Likely cause: the region classification and
-    region_color_map feeding fill_color.'
-  - 'SC-01, SC-02 (both): two footer Labels (''Encoded: https://anyplot.ai'' and the
-    version line) sit about 4 modules below the code, inside the quiet zone, which
-    must be blank (C2) → remove both labels. Likely cause: the two p.add_layout(Label(...))
-    calls and the y_range extended to -2.5.'
-  - 'SC-02 (both): the structural modules are green, blue and lavender instead of
-    black on white (C3), and adjacent modules show hairline seams → one near-black
-    fill with a matching outline. Likely cause: fill_color=''color'' with line_color=None.'
-  - 'Suggestion: the sys.path self-import guard at the top is not needed when the
-    file runs under the harness; dropping it would shorten the file.'
+  - 'CQ-04 (code): the IMPRINT_PALETTE list (line 23) is defined and never used; it
+    has no effect on either render → delete it. Likely cause: leftover palette block
+    from the generator template.'
+  - 'Suggestion: faint hairline seams are still visible between some adjacent modules;
+    drawing the modules as one bokeh image or quad glyph, or with line_width matched
+    to the pixel grid, could remove them.'
+  - 'Suggestion: in the light render the code sits slightly below the vertical centre,
+    with a wide gap under the title; balancing min_border_top and min_border_bottom
+    would center it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and tile.
-      Chrome: title 'qrcode-basic · python · bokeh · anyplot.ai' in dark ink at the top; two dark-grey footer lines below the code ('Encoded: https://anyplot.ai' in monospace and 'Version 2 (25×25 modules) · Error Correction M (15%)'). All readable.
-      Data: a 25x25 QR code; finder patterns in #009E73 green, timing modules in blue #4467A3, the alignment pattern in lavender #C475FD, data modules near-black; faint seams between modules.
+      Background: warm off-white #FAF8F1 across the page; the code tile is the same color, so the quiet zone merges with the page.
+      Chrome: centered title 'qrcode-basic · python · bokeh · anyplot.ai' in dark ink (#1A1A17) near the top, about half the width, readable. No axes, ticks, grid or legend (permitted by the spec).
+      Data: a 25x25 version-2 QR code, every dark module near-black #1A1A17 on the off-white tile; three intact finder patterns top-left, top-right and bottom-left, timing rows/columns, one alignment pattern lower right; a blank quiet zone around all sides. Very faint hairline seams between some adjacent modules.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: #1A1A17 outer band with a cream #FAF8F1 tile holding the code and footer.
-      Chrome: title in light #F0EFE8 on the dark band, readable; footer text dark grey on the cream tile, readable.
-      Data: identical module colors to the light render.
+      Background: warm near-black #1A1A17 page; a light #FAF8F1 square tile holds the code plus its blank 4-module quiet zone (a light tile behind the code is permitted by the spec).
+      Chrome: the title in light ink (#F0EFE8) on the dark band, clearly readable; no dark-on-dark text.
+      Data: identical module pattern and near-black module color to the light render; only the page and title color flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,47 +56,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt readable both themes; footer labels 26pt/20pt dark grey
-          on cream tile, readable
+        comment: Title at 50pt readable in both themes (dark ink on light, light ink
+          on dark)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text near the code; nothing collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Modules clearly visible
+        comment: Large, crisp modules clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High-contrast modules; region colors are not a sole signal for anything
-          required
+        comment: Maximum contrast near-black on off-white; no color signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, code centered with ample margins
+        comment: 2400x2400 square canvas; code with quiet zone fills it well; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; title correct
+        comment: N/A axes (spec permits none); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors and correct backgrounds in both themes
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; black-on-white modules as the spec
+          requires; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -105,52 +105,51 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Baseline typography; the region coloring is an excluded addition
-          and earns nothing
+        comment: Style-guide baseline typography; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Baseline; thin seams between modules
+        comment: Module size chosen as whole pixels via frame_width/frame_height so
+          every module is square and crisp, beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The color-coded anatomy is an addition the basic variant excludes
-          (C5), so it earns no credit
+        comment: Data displayed; no hierarchy chosen (none expected on a basic QR
+          code)
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Finder, timing and alignment patterns highlighted in green, blue
-          and lavender, plus an annotation footer — additions a -basic variant excludes
-          (C5)
+        passed: true
+        comment: A single plain QR code, no additions
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: footer text sits inside the quiet zone; C3 missed: structural
-          modules are colored, not black on white'
+        passed: true
+        comment: C1 finders in three corners, C2 blank quiet zone, C3 black on white
+          square modules, C4 real qrcode encoding, C5 no additions; error correction
+          M
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Matrix mapping correct, orientation correct
+        comment: Matrix rows mapped top-down, finder orientation correct
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title correct; legend N/A
+        comment: Title format correct; legend N/A
     data_quality:
       score: 15
       max: 15
@@ -160,21 +159,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All QR structures present
+        comment: Finder, timing, alignment patterns, data modules and quiet zone all
+          present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Encodes https://anyplot.ai
+        comment: Encodes a real URL, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Version 2, 25x25 at level M correct for the URL
+        comment: 'Checked: 18-char URL at level M gives version 2 (25x25), matching
+          the render; 4-module quiet zone per standard'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -182,13 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; top to bottom
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic encoding
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -197,16 +198,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity for what it draws
+        passed: false
+        comment: Unused IMPRINT_PALETTE constant (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves HTML and PNG with theme suffix
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium, Bokeh
+          3 API
     library_mastery:
       score: 4
       max: 10
@@ -216,34 +218,25 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: ColumnDataSource, rect, Label via add_layout — standard usage
+        comment: Standard figure + vectorised rect glyph; default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: HoverTool tooltips show only the region classes of the excluded highlighting,
-          so no credit
+        comment: frame_width/frame_height are used for sizing, but nothing beyond
+          what the library prompt mandates is a distinctive bokeh feature
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 16334
-    code: readiness_regression
-    note: '#16334 was kept because the agent chat''s validator refused its source
-      for security:banned-name, which it does not refuse the live version for.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-04T18:27:23Z'
 impl_tags:
   dependencies:
-  - qrcode
   - selenium
   techniques:
-  - hover-tooltips
   - html-export
-  - annotations
   patterns:
-  - columndatasource
   - matrix-construction
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
