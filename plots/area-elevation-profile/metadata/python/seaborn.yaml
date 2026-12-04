@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: area-elevation-profile
 created: '2026-03-15T21:51:44Z'
-updated: '2026-12-04T11:55:50Z'
+updated: '2026-12-04T12:05:13Z'
 generated_by: claude-sonnet
-workflow_run: 47327757623
+workflow_run: 47329738597
 issue: 4578
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,58 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-elev
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 77
+quality_score: 82
 review:
   strengths:
   - Terrain silhouette filled down to the plot bottom with the Imprint sequential
-    ramp, using the theme's own field stops in each render
-  - 'Theme-adaptive chrome throughout: every text, spine and label box readable in
-    both renders'
-  - Profile drawn with sns.lineplot straight from the DataFrame, with a sns.kdeplot
-    + sns.rugplot marginal strip of the elevation distribution
-  - Start, end and five landmarks labeled with name and elevation; vertical exaggeration
-    noted on the plot
-  - Margins sized so the y-axis title and every label stay inside the canvas
+    ramp, using each theme's own field stops
+  - 'Profile drawn with sns.lineplot straight from the DataFrame in the first Imprint
+    color #009E73'
+  - Start and end labels sit beside their own end points; landmark labels go above
+    peaks and below valleys, each over its own marker line
+  - Vertical exaggeration computed from the drawn axes, so the ~60× note matches the
+    render
+  - sns.kdeplot + sns.rugplot marginal strip of the elevation distribution with the
+    landmarks as rugs
   weaknesses:
-  - 'SC-02 (both): the Trailhead label box sits at 7-18 km over North Peak''s marker
-    line and the End Station label at about 100-115 km over Summit''s line, so neither
-    reads as its own end point (C3, C4) → place each end label next to its own end
-    point, clear of the neighbouring landmark''s line. Likely cause: the fixed ±28
-    pt x and -50 pt y offset for the end labels.'
-  - 'VQ-02 (both): the River Crossing label box runs into the rising profile line
-    at about 81-83 km → keep the box clear of the line (smaller x extent or a higher
-    y offset). Likely cause: y_offset=35 pt with a center-aligned two-line label next
-    to a steep slope.'
-  - 'VQ-03 (both): the landmark vertical marker lines (0.5 lw, dotted, alpha 0.5)
-    are barely visible against the gradient fill → about 1.0 lw at alpha 0.8 (+0.5
-    lw). Likely cause: ax.vlines linewidth=0.5, alpha=0.5.'
-  - 'SC-04 (both): the landmark markers are colored by slope steepness (purple/lavender
-    at Trailhead, green elsewhere) with no legend, color bar or note → explain the
-    encoding, or color all markers alike. Likely cause: imprint_seq_marks(lm[''slope'']
-    / slope_max) without a key.'
-  - 'VQ-07 (both): the single profile line is drawn in #4467A3, the third Imprint
-    position, instead of the first series color #009E73 → #009E73 (or an ink tone
-    that separates it from the fill). Likely cause: color=IMPRINT_PALETTE[2] in sns.lineplot.'
-  - 'DQ-02 (both): the landmarks are named North Peak, Lake Valley, Ridge Pass, River
-    Crossing, Summit, Trailhead and End Station, which read as generic placeholders
-    → give them specific place-like names. Likely cause: the landmark name list.'
-  - 'Suggestion: an imshow gradient clipped to the fill polygon would avoid the visible
+  - 'VQ-02 (both): Hochkogel''s dotted marker line at 105 km runs through the italic
+    ''Vertical exaggeration ~60×'' note at the bottom right → keep the note clear
+    of every landmark line (for example place it at the bottom left, where no line
+    falls between 0 and 8 km). Likely cause: ax.text at (0.98, 0.02) in axes coordinates
+    with ha=''right''.'
+  - 'Suggestion: an imshow gradient clipped to the fill polygon would remove the faint
     seams of the 40 stacked fill_between bands.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "area-elevation-profile · python · seaborn · anyplot.ai" in dark ink at the top, "Distance (km)" and "Elevation (m)" axis titles, 0-120 km ticks every 20, 1000-1800 m ticks every 200, subtle y grid, left and bottom spines only. All readable; the y-axis title sits fully inside the canvas.
-      Data: 480-sample profile line in #4467A3 over a gradient fill from mint (#66E2B2) at the bottom through #009E73 to deep navy/purple at the 1702 m summit, filled to the plot bottom. Seven circular markers (Trailhead, North Peak, Lake Valley, Ridge Pass, River Crossing, Summit, End Station) colored by slope, Trailhead dark purple, the rest green/teal, each with a faint dotted vertical line and a rounded label box with name and elevation. The Trailhead box sits right of the start over North Peak's line; the End Station box sits under Summit. Italic muted "Vertical exaggeration ~10×" bottom right. Narrow KDE + rug strip of elevations at the right edge in blue.
+      Chrome: title "area-elevation-profile · python · seaborn · anyplot.ai" in dark ink, "Distance (km)" / "Elevation (m)" axis titles, 0-120 km ticks every 20, 800-1800 m ticks every 200, subtle y grid, left and bottom spines only. All readable.
+      Data: 480-sample profile line in #009E73 over a gradient fill from mint at the bottom through #009E73 to navy/purple at the 1702 m Hochkogel summit, filled to the plot bottom (about 760 m). Seven alike markers (off-white fill, ink outline): Brennerau 1328 m at the start, Falkenhorn 1491, Seebach 1052, Wolfsjoch 1300, Ahrbrücke 936, Hochkogel 1702, Mühlau 1438 at the end; each with a dotted vertical line and a rounded label box, above on peaks, below in valleys, end labels beside their own end points. Italic muted "Vertical exaggeration ~60×" bottom right, crossed by Hochkogel's dotted line. Narrow blue KDE + rug strip of elevations at the right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and ticks in light ink tokens, all readable; label boxes dark elevated fill with light text and light outline; no dark-on-dark text.
-      Data: same profile line color #4467A3 and same layout; the fill uses the dark field stops (olive #404C02 at the bottom through #009E73 to pale lavender #CDD9FF at the summit) and the markers the dark marks stops (olive/green, Trailhead lavender), as the continuous ramp should flip per theme. KDE strip in the same blue.
+      Chrome: title, axis titles and ticks in light ink tokens, label boxes dark elevated fill with light text; no dark-on-dark text.
+      Data: same #009E73 profile line, same markers and layout; the fill uses the dark field stops (olive at the bottom through #009E73 to pale lavender at the summit), as a continuous ramp should flip per theme. KDE strip in the same blue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -72,34 +56,35 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, landmark labels 8 pt
-          bold, all theme tokens; every text readable in both renders
+          bold, all from theme tokens; every text readable in both renders
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: The River Crossing label box runs into the rising profile line at
-          about 81-83 km (defect line)
+        passed: false
+        comment: Hochkogel's dotted marker line at 105 km runs through the 'Vertical
+          exaggeration ~60×' note (defect line); landmark boxes otherwise clear of
+          the profile line and of each other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Landmark marker lines at 0.5 lw, dotted, alpha 0.5 are barely visible
-          inside the fill (defect line)
+        comment: Profile line 2 lw, landmark markers s=90 with ink outline, marker
+          lines 1.0 lw at alpha 0.8 visible against the fill in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential Imprint ramp, no red-green signal, good contrast
+        comment: Sequential Imprint ramp, no red-green signal, label boxes keep contrast
+          on every part of the fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, profile fills the canvas, margins clear of every edge,
-          nothing clipped
+        comment: 3200x1800, profile spans the canvas, margins clear, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,12 +93,11 @@ review:
         comment: Distance (km), Elevation (m) with units
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Fill uses imprint_seq with per-theme field stops and markers the
-          marks stops; backgrounds correct; but the single profile line is #4467A3
-          instead of #009E73 (defect line)'
+        passed: true
+        comment: 'Profile line #009E73; fill imprint_seq with the theme''s field stops
+          (mint→navy light, olive→lavender dark); backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -130,17 +114,16 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: Spine and grid rules met; the 40-band fill shows visible banding
-          seams, label placement uneven
+        comment: Spine and grid rules met; the 40 stacked fill bands leave faint horizontal
+          seams; no refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed with the Notes' landmarks; no focal hierarchy chosen
-          beyond them
+        comment: Landmarks shown as the Notes ask; no hierarchy chosen beyond them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,31 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled elevation profile along a transect
+        comment: Filled terrain profile along a transect
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Fill, end labels, landmark lines and labels, exaggeration note present;
-          C3/C4: the Trailhead label sits on North Peak''s marker line and the End
-          Station label under Summit''s, so attribution is ambiguous (defect line)'
+        passed: true
+        comment: Fill to the plot bottom (C1), units and exaggeration note (C2), start/end
+          labels beside their own end points (C3), five landmarks with marker lines
+          meeting the profile and labels above peaks/below valleys (C4); C5 not used
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their distance/elevation, fill reaches the plot bottom,
-          x 0-120 km, readable 200 m ticks
+        comment: Marks at their distance/elevation, x 0-120 km, 200 m y ticks, fill
+          reaches the plot bottom
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; landmark markers are colored by slope with no key
-          or note (defect line)
+        passed: true
+        comment: Title in the mandated format; single series, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,21 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Climbs, descents, valleys, summit, 7 labeled points
+        comment: Climbs, descents, two valleys, summit, start/end and five landmarks
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible 120 km trail, but generic landmark names (defect line)
+        comment: Plausible 120 km Alpine trail with place-like names (Brennerau, Falkenhorn,
+          Wolfsjoch, Ahrbrücke, Hochkogel, Mühlau)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 480 samples every 250 m, 930-1710 m elevations; landmark elevations
-          read from the sampled profile (checked 1491, 1052, 1300, 936, 1702 against
-          the axis)
+        comment: 480 samples every 250 m, 930-1710 m; checked landmark labels 1491/1052/1300/936/1702
+          against the axis, and the exaggeration ~60× against the drawn axes (120
+          km over ~6.7 in vs ~1200 m over ~3.7 in ≈ 55, rounded to 60)
     code_quality:
       score: 10
       max: 10
@@ -204,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports, data, plot, save; no functions
+        comment: Imports → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,7 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; exaggeration computed from the drawn axes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,8 +221,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: sns.set_theme, sns.lineplot on the DataFrame, sns.despine; the fill
-          is plain matplotlib
+        comment: sns.set_theme, sns.lineplot on the DataFrame, sns.despine; fill is
+          plain matplotlib
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -250,7 +233,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T11:51:02Z'
+  rendered_at: '2026-12-04T12:01:34Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -263,7 +246,6 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - kde
-  - gradient-computation
   styling:
-  - theme-adaptive
   - publication-ready
+  - theme-adaptive
