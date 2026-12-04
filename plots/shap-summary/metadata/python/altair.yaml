@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: shap-summary
 created: '2025-12-31T05:53:37Z'
-updated: '2026-12-04T09:40:23Z'
+updated: '2026-12-04T09:47:22Z'
 generated_by: claude-sonnet
-workflow_run: 47307478202
+workflow_run: 47308873799
 issue: 2923
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,41 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Rows sorted by mean |SHAP| computed from the data, most important at the top,
-    with each feature label centred on its dot cluster
-  - Seeded numpy jitter fed to Altair's native yOffset channel keeps every dot inside
-    its own row and identical across both themes
-  - Blue-to-red Imprint poles with domainMid 0.5 and a framed 'Feature Value' color
-    bar marking 0.0 and 1.0, theme-correct chrome in both renders
-  - Dashed INK_SOFT zero rule drawn under the dots, visible in both themes
+  - Rows sorted by mean |SHAP| computed from the data, most important feature at the
+    top, each label centred on its dot cluster
+  - Seeded jitter fed to Altair's native yOffset channel keeps every dot inside its
+    own row and identical across both themes
+  - Imprint diverging marks ramp (blue low, grey midpoint, red high) with domainMid
+    0.5 and interpolate='rgb'; mid-scale dots stay visible on both pages
+  - Dashed INK_SOFT zero rule layered under the dots, visible in both themes
   - Native tooltips with feature, SHAP value and feature value in the HTML output
   - autosize fit at 800x450 lands exactly on 3200x1800 and uses the canvas fully
   weaknesses:
-  - 'VQ-07 (both): the diverging ramp''s midpoint is the page color (#FAF8F1 light,
-    #1A1A17 dark), the fields midpoint, so mid-scale dots fade to near-white on the
-    light page and near-black on the dark page and stay visible only through their
-    outline → the marks midpoint grey #6B6A63 (light) / #686762 (dark). Likely cause:
-    IMPRINT_DIV = [''#4467A3'', PAGE_BG, ''#AE3030''].'
   - 'Suggestion: a slightly tighter band padding would give the top features'' spread
     more vertical room.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800, chart fills the canvas (autosize fit).
-      Chrome: title 'shap-summary · python · altair · anyplot.ai' in dark ink; x title 'SHAP Value (Impact on Model Output)'; ten feature names left (Account Age (months) top ... Support Tickets bottom), each centred on its row; ticks -0.8..0.8; subtle vertical grid; framed 'Feature Value' color bar 0.0/0.5/1.0 on the right. All text readable.
-      Data: 300 jittered dots per row at one size, blue #4467A3 (low) through near-white to red #AE3030 (high) with thin INK_SOFT outline; dashed zero rule. Rows narrow from +/-0.8 at the top to a tight clump at the bottom. Mid-scale dots are near-white and read through their outline.
+      Chrome: title 'shap-summary · python · altair · anyplot.ai' in dark ink; x title 'SHAP Value (Impact on Model Output)'; ten feature names on the left (Account Age (months) top ... Support Tickets bottom), centred on their rows; ticks -0.8..0.8; subtle vertical grid; framed 'Feature Value' color bar 0.0/0.5/1.0 on the right. All text readable.
+      Data: 300 jittered dots per row, blue #4467A3 (low) through mid grey #6B6A63 to red #AE3030 (high), thin INK_SOFT outline, opacity 0.75; dashed zero rule. Rows narrow from about ±0.8 at the top to a tight clump at the bottom. Mid-scale dots are grey and clearly visible against the page.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis title in light ink, ticks and feature names light grey, legend on elevated #242420 with light text; no dark-on-dark text.
-      Data: same blue and red poles and identical dot layout to the light render; the ramp midpoint flips to the page color, so mid-scale dots are near-black and visible only as outlined rings; light dashed zero rule.
+      Data: same blue and red poles and identical dot layout to the light render; the midpoint is the dark marks grey #686762, so mid-scale dots read as grey dots, not as dark holes; light dashed zero rule.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,7 +56,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dense-row dot overlap is permitted by C5
+        comment: No text collisions; dense-row dot overlap is permitted by the spec's
+          Expected bullet
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,23 +76,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Chart fits 800x450 with autosize fit; jitter sits inside each band
-          so every feature label is centred on its cluster; nothing clipped
+        comment: autosize fit at 800x450 fills 3200x1800; labels centred on their
+          clusters; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive x title 'SHAP Value (Impact on Model Output)', readable
+        comment: Descriptive x title 'SHAP Value (Impact on Model Output)'; readable
           feature names with units
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Diverging ramp uses the fields midpoint (page color) on marks instead
-          of the marks midpoint grey #6B6A63 / #686762 (defect line); backgrounds
-          and chrome theme-correct'
+        passed: true
+        comment: 'Imprint diverging marks ramp: blue #4467A3 (low), grey midpoint
+          #6B6A63 light / #686762 dark, red #AE3030 (high); backgrounds and chrome
+          theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -105,7 +101,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: 'Style-guide baseline: theme tokens, explicit sizes, framed legend;
           nothing beyond'
       - id: DE-02
@@ -113,7 +109,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Subtle grid, removed y ticks meet the baseline; no further refinement
+        comment: Subtle grid, no y ticks, no view stroke meet the baseline; no further
+          refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,22 +127,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct SHAP beeswarm with no unasked encodings
+        comment: Correct SHAP beeswarm summary, no unasked encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: C1 sorted rows, C2 one dot per sample with in-row jitter, C3 blue-to-red
-          with a color bar 0.0-1.0 and mid dots visible through their outline, C4
-          dashed zero rule; all Notes met
+          with color bar 0.0-1.0 and grey mid dots visible in both themes, C4 dashed
+          zero rule; all Notes met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: SHAP on x, features on y, color by feature value; vertical jitter
-          is layout only (Notes); x axis covers -0.8..0.8
+          is layout only (Notes); axis -0.8..0.8 covers all data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,8 +171,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plausible SHAP magnitudes (about +/-0.8) and normalised feature values;
-          no Check values in the spec
+        comment: Plausible SHAP magnitudes (about ±0.8), normalised feature values
+          0-1; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -185,14 +182,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions; six adaptable zones
+        comment: Linear script top to bottom, no functions; six adaptable zones
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) drives data and jitter; light and dark renders
-          share the dot layout
+        comment: np.random.seed(42) drives data and jitter; both renders share the
+          dot layout
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -220,34 +217,36 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Raised: native yOffset channel with a [0,1] quantitative scale spreads
-          dots inside the band without a manual offset; layered rule + circle; escaped
-          fields with type=/title='
+          dots inside each band; layered rule + circle; escaped fields with type=/title='
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised: domainMid on the color scale and native tooltips in the
-          HTML output'
+        comment: 'Raised: native tooltips (feature, SHAP value, feature value) in
+          the HTML output'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T09:36:44Z'
+  rendered_at: '2026-12-04T09:44:20Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - colorbar
-  - html-export
+  - layer-composition
   - hover-tooltips
+  - html-export
+  - custom-colormap
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
+  dataprep:
   - groupby-aggregation
-  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
+  - minimal-chrome
