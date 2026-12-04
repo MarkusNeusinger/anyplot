@@ -2,54 +2,50 @@ library: seaborn
 language: python
 specification_id: bar-horizontal
 created: '2025-12-25T08:35:54Z'
-updated: '2026-08-05T17:13:55Z'
+updated: '2026-12-04T12:28:22Z'
 generated_by: claude-sonnet
-workflow_run: 31027697118
+workflow_run: 47333704084
 issue: 1946
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Bars sorted by value from a zero baseline, with value labels via ax.bar_label
     at each bar end, clear of each other
-  - 'Full brand green #009E73 on the top bar is identical in both themes; chrome and
-    the muted rest bars flip with theme tokens'
+  - One Imprint accent (#009E73) on the focal bar, identical in both themes; chrome
+    and the muted rest bars flip with theme tokens
   - Bold, ink-colored tick label on the top country gives a non-color cue for the
     focal bar
   - 'Idiomatic seaborn 0.13: hue=''Country'' with a palette dict and legend=False,
     order=, sns.despine'
+  - Named column constants and a single replaceable data block keep the plot code
+    driven only by df
   weaknesses:
-  - 'VQ-07 (both): China and the United States are drawn in sns.light_palette tints
-    of #009E73 (about #5BAD95 and #A3CFC2), hexes outside the Imprint palette → #009E73
-    as the one accent on the highlighted bar(s) and the muted token on the rest, as
-    the spec''s Notes allow. Likely cause: sns.light_palette(BRAND, n_colors=TOP_N
-    + 1, reverse=True).'
-  - 'Suggestion: the comment ''Rank ascending so the largest bar lands at the top''
-    contradicts the render, where the largest bar sits at the bottom; fix the comment
-    or the order.'
   - 'Suggestion: the values match UN estimates for about 2022 (India 1417M, China
     1412M); the UN''s 2024 estimates are about 1451M and 1419M, so either update the
     numbers or the year in the title.'
+  - 'Suggestion: IMPRINT_PALETTE lists all eight colors but only position 1 is used;
+    a single BRAND constant would say the same.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title 'Most Populous Countries (2024) · bar-horizontal · python · seaborn · anyplot.ai' across ~78% of the width; axis titles 'Country' and 'Population (millions)' in dark ink; soft-dark tick labels; subtle vertical grid; top/right spines removed. All readable.
-      Data: ten horizontal bars sorted ascending, Mexico (128M) at the top to India (1417M) at the bottom. India in full #009E73 with a bold tick label, China a medium green tint, United States a pale green tint, the other seven in muted grey #6B6A63. '{value}M' labels at every bar end in dark ink.
+      Data: ten horizontal bars sorted ascending, Mexico (128M) at the top to India (1417M) at the bottom. India in #009E73 with a bold ink tick label; the other nine (China included) in muted grey #6B6A63. '{value}M' labels at every bar end in dark ink, none colliding.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and tick labels in light ink, clearly readable; grid subtle but visible; no dark-on-dark text.
-      Data: same layout (India at the bottom); India's #009E73 and the two green tints are identical to the light render; the rest bars flip to the dark muted token #A8A79F; value labels in light ink.
+      Data: same layout; India's #009E73 identical to the light render; the rest bars flip to the dark muted token #A8A79F; value labels in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,7 +54,7 @@ review:
         max: 8
         passed: true
         comment: Title 10 pt bold, axis titles 10 pt, ticks 8 pt, value labels 9 pt,
-          all explicit and readable in both themes
+          all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,19 +67,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ten thick bars with even gaps, well sized for the category count
+        comment: Ten thick bars with even gaps, well sized for the category count;
+          value labels fit beside each bar
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Emphasis by lightness plus a bold tick label; no red-green signal
+        comment: Accent green against a neutral grey plus a bold tick label; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, gate passed, chart fills the canvas with nothing
+        comment: 3200x1800 canvas, gate passed; the chart fills the canvas with nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -93,12 +91,11 @@ review:
         comment: '''Population (millions)'' with unit, ''Country'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds correct and #009E73 on the top bar in both themes, but
-          China and the US use sns.light_palette tints of brand green, hexes outside
-          Imprint (defect line)'
+        passed: true
+        comment: 'Backgrounds #FAF8F1/#1A1A17; #009E73 on the one highlighted bar,
+          the INK_MUTED token on the rest, identical accent in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -108,23 +105,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold, ink-colored tick label on the top country adds a typographic
-          focal cue beyond the baseline
+        comment: A bold, ink-colored tick label on the focal country adds a typographic
+          cue beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored bar edges, value-axis-only grid, 12% x headroom so end
-          labels never crowd the frame
+        comment: Page-colored bar edges, value-axis-only grid and 12% x headroom so
+          the end labels never crowd the frame
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Focal point on India (full brand green + bold label) with a stepped
-          emphasis on the top three; the Notes already allow highlighting, so only
-          the graduation goes beyond
+        comment: The implementation picks India as the focal bar (brand green plus
+          bold tick label) against muted rest bars, a hierarchy the Notes only allow
     spec_compliance:
       score: 15
       max: 15
@@ -140,8 +136,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Consistent bar heights, sorted by value, single color with highlighted
-          bars, value labels at bar ends; C1-C5 met
+        comment: Consistent bar heights, sorted by value, accent-highlighted bar,
+          value labels at bar ends; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -165,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ranking with a dominant pair and a long tail, sorting and value labels
-          all shown
+        comment: A ranking with a dominant pair and a long tail, sorted, with value
+          labels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -213,7 +209,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with facecolor, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png with facecolor, current API
     library_mastery:
       score: 5
       max: 10
@@ -230,17 +226,13 @@ review:
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: No seaborn-distinctive feature beyond what the library prompt shows;
-          the light_palette tints are the VQ-07 defect, not a credit
+        passed: false
+        comment: No seaborn-distinctive feature beyond what the library prompt shows
+          (default)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16907
-    code: no_visible_improvement
-    note: '#16907 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-04T12:25:14Z'
 impl_tags:
   dependencies: []
   techniques:
