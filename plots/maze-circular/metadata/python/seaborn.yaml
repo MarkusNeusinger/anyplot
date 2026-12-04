@@ -2,65 +2,47 @@ library: seaborn
 language: python
 specification_id: maze-circular
 created: '2026-01-16T07:17:55Z'
-updated: '2026-05-20T08:20:57Z'
+updated: '2026-12-04T18:01:37Z'
 generated_by: claude-sonnet
-workflow_run: 26148071508
+workflow_run: 47392078588
 issue: 3804
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 86
 review:
   strengths:
-  - Kruskal spanning tree with union by rank and a BFS route from the entry
-  - Full theme-adaptive chrome with strong wall contrast in both themes
-  - Entry gap clearly marked with a green dot and START callout
+  - 'Walls are the generated spanning tree drawn as tidy data: sns.lineplot with units=WALL
+    and estimator=None renders every arc and spoke polyline'
+  - Randomized Kruskal over every arc and spoke guarantees exactly one route from
+    the entry opening to the center
+  - Theme-adaptive ink walls with a heavier outer frame give strong, print-friendly
+    contrast in both themes
+  - Entry and goal use Imprint positions 1 and 2 with ink outlines, readable on both
+    backgrounds
+  - Flat, compact script (155 lines) with no helpers
   weaknesses:
-  - 'VQ-05 (both): canvas is 2228x2336, off the 2400x2400 square target (-172 x -64
-    px). Likely cause: plt.savefig(..., bbox_inches=''tight''), which the seaborn
-    prompt forbids.'
-  - 'SC-02 (both): the center disc is drawn as a closed ring, so no corridor reaches
-    the goal and the maze as drawn has no route from entry to center (C3) → leave
-    the ring open where the spanning tree opens it. Likely cause: mpatches.Circle(...,
-    edgecolor=INK) around the center.'
-  - 'SC-03 (both): drawn walls do not match the generated passages — ring-to-ring
-    walls are drawn as radial segments and sector walls as arcs, a second wall runs
-    inside the frame, and the path crosses walls → draw ''radial'' (ring r to r+1)
-    entries as arcs at the ring boundary and ''circular'' (sector) entries as radial
-    segments, with the frame at the outermost ring. Likely cause: the two drawing
-    loops test the swapped wall kind, and FRAME_R = OUTER_R + 0.04.'
-  - 'SC-01 (both): a cyan ''Solution Path'' line traces the answer, turning the puzzle
-    into a solved one; the Notes never ask for it → remove the path layer and its
-    legend entry. Likely cause: the sns.lineplot(path_df) call.'
-  - 'VQ-03 (both): the ''Goal (Center)'' legend glyph has a white line and edge (a
-    white bar across the swatch in dark) unlike the plain red star → marker-only red
-    star. Likely cause: plt.Line2D(..., color=''w'') without linestyle=''none''.'
-  - 'VQ-07 (both): the marks after brand green take Imprint positions 5 (#AE3030)
-    and 6 (#2ABCCD); the goal carries no bad/loss meaning → canonical next position
-    #C475FD for the goal. Likely cause: GOAL_COLOR constant.'
-  - 'CQ-01 (code): four helper functions (cell_id, find, union, cell_center) break
-    the flat-script structure → inline the index arithmetic. Likely cause: helper-based
-    maze code.'
-  - 'Suggestion: a seaborn-native touch would give the library more presence than
-    lineplot/scatterplot wrappers.'
+  - 'Suggestion: placing START so the maze can grow would use the empty bands above
+    and below the outer ring.'
+  - 'Suggestion: a small GOAL tag beside the center star would mirror the START tag.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1; canvas 2228x2336 (not square).
-      Chrome: Title in dark ink, readable; legend top right with Solution Path, Entry Point, Goal (Center); green START callout right of the maze.
-      Data: Near-black concentric walls with a heavier outer frame open on the right; green entry dot; red star inside a fully closed center ring; a second wall runs just inside the frame on the left and bottom; a long radial wall from the center to the outer rings in the upper right; a cyan solution line zig-zags and crosses several walls.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title 'maze-circular · python · seaborn · anyplot.ai' in dark ink at the top; no axes, ticks, grid or legend; bold START tag right of the entry dot. All readable.
+      Data: near-black concentric arcs and radial spokes of equal width form 7 rings x 12 sectors; a heavier outer frame is open on the right between 0 and 30 degrees; green #009E73 entry dot with ink outline sits outside the opening; purple #C475FD star at the center inside an open disc. Walls match the generated tree; corridors traceable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17.
-      Chrome: Title and legend text in light ink, readable; START callout readable.
-      Data: Walls flip to off-white with strong contrast; entry, goal and path colors identical to the light render. Goal legend glyph shows a white bar through the swatch.
+      Background: warm near-black #1A1A17.
+      Chrome: title and START tag in off-white ink, clearly readable; no dark-on-dark text.
+      Data: walls flip to off-white with strong contrast; entry green and goal purple identical to the light render, outlines now light ink. Same maze layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,33 +50,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12pt, legend and START label 8pt per the style guide; readable
-          in both themes
+        comment: Title 12 pt and START 9 pt bold, both readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend and START callout sit clear of the maze
+        comment: START label and both markers sit clear of the walls; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Goal legend glyph carries a white line (defect line)
+        passed: true
+        comment: Walls at 2.0 lw and the 3.4 lw frame read clearly; entry dot and
+          goal star prominent with ink outlines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Entry and goal differ by shape and position, not only red vs green;
-          strong wall contrast
+        comment: Entry and goal differ by shape and position, walls in strong ink
+          contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas is 2228x2336, off both canonical sizes (defect line)
+        passed: true
+        comment: 2400x2400 square; maze centered with room for the START label
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,61 +85,66 @@ review:
         comment: N/A for axes (construction, no data axes); title correct
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Goal and path jump to Imprint positions 5 and 6 (defect line)
+        passed: true
+        comment: 'Entry #009E73, goal #C475FD (Imprint positions 1 and 2); walls in
+          theme ink; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, compact type; nothing beyond'
+        comment: Round caps join arcs and spokes into clean continuous corners; markers
+          outlined in the wall ink tie them to the line work
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Elevated center disc with a wall outline and round line caps
+        comment: Bold, spaced START tag set beside the opening instead of a boxed
+          callout; no axes chrome at all, balanced whitespace
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The solution overlay is an unrequested addition and earns no credit
+        comment: Entry and goal are marked as the Notes ask; no hierarchy beyond that
     spec_compliance:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Solution path overlay on a puzzle (defect line)
+        passed: true
+        comment: Circular maze, no solution overlay or other addition
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3/C2 violated: the center disc is a closed ring, sealing the goal
-          off (defect line)'
+        passed: true
+        comment: 'C1-C4 met: concentric arcs, radial spokes, ring openings, entry
+          opening marked, goal at the center, consistent walls with heavier frame'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Drawn walls do not match the generated passages (defect line)
+        passed: true
+        comment: Arcs drawn at ring boundaries and spokes between sectors, exactly
+          the walls the spanning tree keeps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels readable
+        comment: Title format correct; no legend needed, entry labelled START, goal
+          star at the center
     data_quality:
       score: 15
       max: 15
@@ -167,7 +154,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7 rings x 12 sectors with dead ends and long corridors
+        comment: 7 rings x 12 sectors, dead ends and long curved corridors
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,17 +166,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 7 rings, in the spec's recommended 5-10; seeded
+        comment: 7 rings, the spec's example, seeded; randomized Kruskal over all
+          walls gives one route (checked in code)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Helper functions (defect line)
+        passed: true
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +195,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Union-find with rank and BFS are compact; no duplication
+        comment: Compact Kruskal with region relabelling; walls as one tidy DataFrame
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,36 +203,37 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png without bbox_inches
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: sns.set_theme rc, sns.lineplot/scatterplot on DataFrames; the maze
-          itself is matplotlib patches
+        comment: Tidy long DataFrame of wall vertices drawn by sns.lineplot with units=,
+          estimator=None, sort=False; markers via hue/style/size dict mappings
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing seaborn-distinctive beyond what the library prompt mandates
+        comment: seaborn's units= semantic draws all wall polylines in one call per
+          wall kind
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-daeae5c713
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T17:57:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
-  - patches
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - edge-highlighting
