@@ -2,111 +2,96 @@ library: seaborn
 language: python
 specification_id: dendrogram-basic
 created: '2025-12-23T10:01:46Z'
-updated: '2026-06-18T04:26:15Z'
+updated: '2026-12-04T14:10:49Z'
 generated_by: claude-sonnet
-workflow_run: 27735717126
+workflow_run: 47350094275
 issue: 986
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 67
+quality_score: 86
 review:
   strengths:
-  - Ward clustering of the iris samples shows the species structure clearly
-  - Theme tokens threaded through title, labels, ticks and legend frame in both renders
+  - Single vertical dendrogram whose crossbars sit at their Ward merge distances on
+    a ticked 'Ward linkage distance' axis
+  - Tidy long-form link table drawn with sns.lineplot(units=..., estimator=None, sort=False),
+    one polyline per merge
+  - 'Cluster-colored branches in Imprint order (#009E73, #C475FD) with the joining
+    links muted to INK_SOFT, theme-correct in both renders'
+  - Leaf labels placed under scipy's leaf positions in tree order, no branches crossing
   weaknesses:
-  - 'VQ-02 (both): the Species legend sits on top of six Setosa leaf labels (Setosa-9,
-    -6, -10, -1, -7, -2), which cannot be read; the ''Feature Value'' label touches
-    the row tree''s top link and the column tree''s top link touches the title → no
-    text under other elements. Likely cause: legend bbox_to_anchor=(1.02, 1.0) on
-    the heatmap axes and clustermap''s default colorbar slot.'
-  - 'VQ-05 (both): colorbar and its label crammed into the top-left corner, title
-    squeezed against the column tree, ~170 px empty band at the bottom → a layout
-    that gives the tree the canvas. Likely cause: clustermap dendrogram_ratio/cbar_pos
-    defaults with suptitle y=0.99.'
-  - 'VQ-01 (dark): Virginica leaf labels in #4467A3 on #1A1A17 (about 3:1) read dim
-    beside the other labels → INK_SOFT labels. Likely cause: tick labels recolored
-    with species_colors.'
-  - 'VQ-06 (both): colorbar label ''Feature Value'' gives no unit → ''Measurement
-    (cm)''. Likely cause: cbar_kws label.'
-  - 'VQ-07 (both): heatmap uses a two-stop #009E73→#4467A3 ramp identical in both
-    themes, not imprint_seq with the theme''s stops. Likely cause: LinearSegmentedColormap.from_list
-    with two colors.'
-  - 'SC-01 (both): clustermap attaches a heatmap, a second (column) tree and a row-color
-    strip, which the basic variant excludes (C4) → a single dendrogram. Likely cause:
-    sns.clustermap.'
-  - 'SC-02 (both): no height axis, so merge distances cannot be read off (C2) → a
-    ticked axis labeled with the linkage distance. Likely cause: clustermap hides
-    the dendrogram axes.'
-  - 'Suggestion: the colorbar on the right would match common conventions.'
+  - 'Suggestion: a slightly thinner link width (about 1.6 pt) would keep the crowded
+    low crossbars near the leaves (Setosa-7/-2/-5, Virginica-6/-9/-2) visually apart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: 2400x2400 seaborn clustermap; title at top touches the column dendrogram's top link; colorbar with 'Feature Value' crammed into the top-left corner, its label touching the row tree; heatmap x labels 'Sepal Length' etc. rotated, 'Iris Features' and 'Iris Samples (by Species)' axis titles; Species legend at upper right covering six Setosa leaf labels.
-      Data: row dendrogram (30 samples) on the left with no height axis, column dendrogram on top, a row-color strip and a 30x4 heatmap in a two-stop green-to-blue ramp; leaf labels colored by species.
-      Legibility verdict: FAIL - Setosa-9/6/10/1/7/2 labels hidden behind the legend.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title 'dendrogram-basic · python · seaborn · anyplot.ai' in dark ink at top; y-axis 'Ward linkage distance' with ticks 0-14; x-axis 'Iris sample (species-number)' with 30 leaf labels rotated 90 degrees; top/right spines removed, no grid. All text dark on light and readable.
+      Data: vertical dendrogram of 30 iris samples; Setosa cluster branches in #009E73, Versicolor/Virginica cluster in #C475FD, the top joining link (about 14.1) in INK_SOFT grey. Low merges crowd near the baseline as the spec permits.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light ink title and labels; legend on #242420 still covers the Setosa labels; Virginica labels in #4467A3 read dim.
-      Data: same species and heatmap colors as light.
-      Legibility verdict: FAIL - hidden Setosa labels; low-contrast Virginica labels.
+      Chrome: title and axis titles in light ink, tick labels in light grey; no dark-on-dark text anywhere.
+      Data: same #009E73 and #C475FD cluster colors as the light render; joining link flips to the light INK_SOFT grey and stays visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'Virginica leaf labels in #4467A3 bold read dim on the #1A1A17 background
-          (defect line)'
+        passed: true
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt; all readable on both
+          backgrounds
       - id: VQ-02
         name: No Overlap
-        score: 1
+        score: 6
         max: 6
-        passed: false
-        comment: Species legend covers six Setosa leaf labels; 'Feature Value' touches
-          the row-tree link; column-tree link touches the title (defect line)
+        passed: true
+        comment: No text collisions; rotated leaf labels clear of each other; crowded
+          low merges are permitted (C5)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Links, cells and color strip visible
+        comment: 2.2 pt links visible in both themes; above-cut links in INK_SOFT
+          stay visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues CVD-safe
+        comment: Green vs purple clusters plus neutral ink; CVD-safe, not red-green
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Colorbar crammed into the top-left corner, title squeezed against
-          the column tree, empty band at the bottom (defect line)
+        passed: true
+        comment: Landscape 3200x1800, tree fills the plot area with tight_layout,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Colorbar label 'Feature Value' carries no unit (defect line)
+        passed: true
+        comment: '''Ward linkage distance'' names the linkage measure (C2); ''Iris
+          sample (species-number)'' explains the labels'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Heatmap uses a two-stop green-to-blue ramp, identical in both themes,
-          not imprint_seq with the theme's stops (defect line)
+        passed: true
+        comment: 'Cluster branches #009E73 then #C475FD (Imprint order), joining links
+          INK_SOFT; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -114,49 +99,53 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; colored labels belong to excluded additions
+        comment: Complete style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Nothing beyond the baseline
+        comment: Leaf ticks placed exactly under the leaves, x-limits trimmed to the
+          leaf span, no grid deliberately for a tree
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Species strip and colored labels are excluded additions; no credit
+        comment: Joining links above the cut muted to INK_SOFT so the two colored
+          clusters read as the focus
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: clustermap attaches a heatmap, a second (column) tree and a row-color
-          strip, all excluded by C4 (defect line)
+        passed: true
+        comment: Single vertical dendrogram; cluster-colored branches are allowed
+          by the Notes; no cut line
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: No height axis, so merge distances cannot be read (C2 missed) (defect
-          line)
+        passed: true
+        comment: 'C1 crossbars at merge distances, C2 ticked height axis, C3 one labeled
+          leaf per item in tree order, C4 single tree: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Tree heights proportional; leaves mapped correctly
+        comment: scipy layout coordinates plotted unchanged; y from 0, every merge
+          on the axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend matches species
+        comment: Mandated title format; no legend needed (cluster colors are allowed,
+          not a keyed variable)
     data_quality:
       score: 15
       max: 15
@@ -166,19 +155,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full tree with species structure
+        comment: Full tree with a clear species split and lopsided late merges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris, neutral and real
+        comment: Iris measurements, real and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Real iris measurements
+        comment: Ward distances 0-14 plausible for 30 iris samples in cm; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -188,13 +178,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Imports, constants, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded
+        comment: 'Deterministic: sample(random_state=42)'
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,51 +196,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: scipy computes linkage and layout; seaborn draws; no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, square canvas
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: 'Default: sns.clustermap draws the trees; its heatmap and row_colors
-          are excluded additions and earn no credit'
+        comment: 'Tidy long-form frame fed to sns.lineplot with units=, estimator=None,
+          sort=False and a hue palette dict: seaborn''s long-form pattern for many
+          polylines'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: 'Default: row_colors and dendrogram_ratio serve excluded additions'
+        comment: units= with estimator=None draws each merge as its own unaggregated
+          polyline, a seaborn-specific mechanism
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16013
-    code: criterion_below
-    note: '#16013 was kept because it scored below the live version''s re-score on
-      these criteria: LM-01 0 < 3: The file draws the data: scipy''s dendrogram draws
-      every link; seaborn only themes, loads data and despines (defect line); LM-02
-      0 < 1: The file draws the data, so no Library Mastery points. Do not score lower
-      than the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T14:06:51Z'
 impl_tags:
-  dependencies: []
-  techniques:
-  - colorbar
-  - custom-legend
+  dependencies:
+  - scipy
+  techniques: []
   patterns:
   - dataset-loading
-  - groupby-aggregation
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - hierarchical-clustering
-  styling:
-  - custom-colormap
+  styling: []
