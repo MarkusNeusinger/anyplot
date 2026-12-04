@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
@@ -81,7 +81,7 @@ nodes = pd.DataFrame({"label": list(depth), "level": list(depth.values())})
 n_levels = nodes["level"].max() + 1
 
 # Tree layout: one row per level, nodes of a level spread evenly and centered
-SPACING = 1.6
+SPACING = 1.8
 Y_STEP = 2.0
 nodes["y"] = -nodes["level"] * Y_STEP
 children = df.groupby(PARENT, sort=False)[CHILD].apply(list).to_dict()
@@ -116,11 +116,11 @@ p = figure(
     title="network-hierarchical · python · bokeh · anyplot.ai",
     tools="",
     toolbar_location=None,
-    min_border_left=60,
-    min_border_right=60,
+    min_border_left=40,
+    min_border_right=40,
     min_border_bottom=60,
     min_border_top=110,
-    x_range=(nodes["x"].min() - 1.4, nodes["x"].max() + 1.4),
+    x_range=(nodes["x"].min() - 0.9, nodes["x"].max() + 0.9),
     y_range=(nodes["y"].min() - 1.4, nodes["y"].max() + 1.6),
 )
 p.background_fill_color = PAGE_BG
@@ -183,7 +183,7 @@ p.add_layout(
         y="y",
         text="label",
         source=ColumnDataSource(nodes),
-        text_font_size="22pt",
+        text_font_size="28pt",
         text_color=INK,
         text_align="center",
         y_offset=42,
