@@ -1,42 +1,45 @@
-""" anyplot.ai
+"""anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 74/100 | Updated: 2026-06-08
 """
 
-import importlib
 import os
 import re
-import sys
 from collections import defaultdict
 
 import cairosvg
+import pandas as pd
+import pygal
+from pygal.style import Style
 
-
-# Import pygal package (avoid name collision with this filename)
-_saved = sys.path.pop(0)
-_pygal = importlib.import_module("pygal")
-_Style = importlib.import_module("pygal.style").Style
-sys.path.insert(0, _saved)
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-INK_DARK = "#1A1A17"  # for bright bars
-INK_LIGHT = "#F0EFE8"  # for dark bars (improves contrast on matte-red rows)
+INK_DARK = "#1A1A17"  # label ink on bright bars
+INK_LIGHT = "#F0EFE8"  # label ink on dark bars
 
-# Warm flame-graph gradient built from Imprint anchors: amber → ochre → matte red.
-# Flame graphs carry a strong domain convention for warm yellow/orange/red coloring
-# (Brendan Gregg), so the Semantic Exception in default-style-guide.md applies —
-# we derive the gradient from Imprint members rather than substituting a foreign cmap.
+# Imprint palette, canonical order (the flame graph below uses the warm semantic ramp)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Warm flame-graph gradient from Imprint anchors: amber -> ochre -> matte red.
+# Flame graphs carry a strong warm convention (Brendan Gregg), so the style guide's
+# semantic exception applies; the ramp is derived from Imprint members.
 IMPRINT_AMBER = (0xDD, 0xCC, 0x77)
 IMPRINT_OCHRE = (0xBD, 0x82, 0x33)
 IMPRINT_RED = (0xAE, 0x30, 0x30)
+IMPRINT_OCHRE_HEX = IMPRINT_PALETTE[3]
 
-# Data — simulated CPU profile of a web service request handler (Brendan-Gregg
-# style stack-trace + sample-count format). 42 unique stacks across 6 depth levels.
+# Columns: set these to your table's column names
+FUNCTION = "Function"  # role: function
+STACK = "Call stack"  # role: stack
+VALUE = "Samples"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
+# Simulated CPU profile of a web service request handler (stack-trace + sample-count format)
 stacks = [
     ("main", 1000),
     ("main;process_request", 780),
@@ -81,12 +84,13 @@ stacks = [
     ("main;log_metrics;flush_socket", 15),
     ("main;idle_wait", 60),
 ]
+df = pd.DataFrame(stacks, columns=[STACK, VALUE])
+df[FUNCTION] = df[STACK].str.rsplit(";").str[-1]
 
-total_samples = 1000
-
-# Build call-stack tree
+# Plot: reads only df and the constants above
+total_samples = df[VALUE].max()  # the root frame carries every sample
 tree = {}
-for stack_path, samples in stacks:
+for stack_path, samples in zip(df[STACK], df[VALUE], strict=True):
     node = tree
     for part in stack_path.split(";"):
         if part not in node:
@@ -165,7 +169,7 @@ for d in range(num_levels):
     depth_label_inks.append(INK_DARK if perceived_lum >= 130 else INK_LIGHT)
 
 # Style
-custom_style = _Style(
+custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
@@ -175,26 +179,28 @@ custom_style = _Style(
     guide_stroke_dasharray="0,0",
     major_guide_stroke_color=PAGE_BG,
     major_guide_stroke_dasharray="0,0",
-    colors=("#BD8233",),
+    colors=(IMPRINT_OCHRE_HEX,),
+    opacity="1",
+    opacity_hover="1",
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=36,
+    label_font_size=44,
+    major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=30,
-    value_label_font_size=30,
+    value_font_size=36,
+    value_label_font_size=36,
     tooltip_font_size=28,
     font_family="DejaVu Sans Mono, Menlo, Consolas, monospace",
     stroke_width=1.5,
 )
 
 # Chart — flame graph as a HorizontalStackedBar, one row per stack depth
-chart = _pygal.HorizontalStackedBar(
+chart = pygal.HorizontalStackedBar(
     width=3200,
     height=1800,
     style=custom_style,
     title="flamegraph-basic · python · pygal · anyplot.ai",
-    x_title="Samples",
-    y_title="Call Stack Depth",
+    x_title=VALUE,
+    y_title="Call stack depth",
     show_legend=False,
     show_y_guides=False,
     show_x_guides=False,
@@ -217,9 +223,9 @@ chart._series_margin = 0.0
 chart.x_labels = [f"Depth {d}" for d in range(num_levels)]
 
 # In-bar label gating: render label only if it fits inside its bar
-# (value_font_size=30 source-px in a monospace font ≈ 18 px-per-char at this canvas)
+# (value_font_size=36 source-px in a monospace font)
 chart_usable_width_px = 3200 - 220 - 60
-px_per_char = 18
+px_per_char = 24  # monospace glyph ≈ 0.6 em at 36 px, plus slack for the bar edge stroke
 
 # Add one series per stack-column position; each value carries its own bar color + label
 for col in range(max_segs):
@@ -277,7 +283,7 @@ def _recolor_label(match):
     if not y_match:
         return match.group(0)
     depth = _y_to_depth(float(y_match.group(1)))
-    return f'<text{attrs} style="fill:{depth_label_inks[depth]}">{body}'
+    return f'<text{attrs} style="fill:{depth_label_inks[depth]};text-anchor:middle">{body}'
 
 
 label_pattern = re.compile(r'<text\b([^>]*\bclass="label"[^>]*)>([^<]*)')
