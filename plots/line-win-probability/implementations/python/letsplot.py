@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-win-probability: Win Probability Chart
-Library: letsplot 4.10.1 | Python 3.13.14
-Quality: 83/100 | Updated: 2026-06-21
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -23,71 +23,86 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — first series always #009E73
+# Imprint palette — first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Team fills — semantic: home team (Eagles) → Imprint green, away (Cowboys) → Imprint blue
-HOME_COLOR = IMPRINT_PALETTE[0]  # #009E73 — Eagles/home
-AWAY_COLOR = IMPRINT_PALETTE[2]  # #4467A3 — Cowboys/away
+HOME_COLOR = IMPRINT_PALETTE[0]
+AWAY_COLOR = IMPRINT_PALETTE[2]
 
-# --- Data: simulated NFL game, Eagles vs Cowboys ---
+# Constants
+EVEN_ODDS = 0.5  # the win-probability level where neither team leads
+QUARTERS = ["Q1", "Q2", "Q3", "Q4", "End"]  # period markers along the game
+
+# Columns: set these to your table's column names
+PLAY = "Play"  # role: game_time
+WIN_PROB = "Eagles win probability"  # role: win_probability
+EVENT = "Scoring event"  # role: event
+
+# Data: replace this block with your own table, for example df = pd.read_csv("game.csv")
+# Simulated NFL game, Eagles vs Cowboys: one row per play
 np.random.seed(42)
 total_plays = 120
-play_number = np.arange(total_plays)
-
 win_prob = np.zeros(total_plays)
 win_prob[0] = 0.50
 
-# Scoring events: (play_index, probability_shift, label)
+# Scoring events: (play_index, probability_shift, label); field goals swing the line but are not annotated
 events = [
-    (8, 0.12, "Eagles FG 3-0"),
+    (8, 0.12, None),
     (22, -0.15, "Cowboys TD 3-7"),
     (35, 0.18, "Eagles TD 10-7"),
-    (52, 0.08, "Eagles FG 13-7"),
+    (52, 0.08, None),
     (68, -0.22, "Cowboys TD 13-14"),
     (78, 0.15, "Eagles TD 20-14"),
-    (92, -0.10, "Cowboys FG 20-17"),
+    (92, -0.10, None),
     (105, 0.20, "Eagles TD 27-17"),
 ]
-
-event_plays = {e[0]: e[1] for e in events}
+event_shift = {play: shift for play, shift, _ in events}
+event_label = {play: label for play, _, label in events}
 
 for i in range(1, total_plays):
     drift = 0.002 if i > 90 else 0.0
     noise = np.random.normal(0, 0.02)
-    shift = event_plays.get(i, 0.0)
-    win_prob[i] = np.clip(win_prob[i - 1] + shift + noise + drift, 0.02, 0.98)
+    win_prob[i] = np.clip(win_prob[i - 1] + event_shift.get(i, 0.0) + noise + drift, 0.02, 0.98)
 
 # Converge to Eagles win at the end
 win_prob[-5:] = np.linspace(win_prob[-6], 0.95, 5)
 win_prob[-1] = 0.97
 
 df = pd.DataFrame(
+    {PLAY: np.arange(total_plays), WIN_PROB: win_prob, EVENT: [event_label.get(i) for i in range(total_plays)]}
+)
+
+# Plot
+# Fill bounds: add the exact crossing of the 50% line between plays so each fill ends where the line crosses
+x_obs = df[PLAY].to_numpy(dtype=float)
+y_obs = df[WIN_PROB].to_numpy()
+d0, d1 = y_obs[:-1] - EVEN_ODDS, y_obs[1:] - EVEN_ODDS
+crossing = d0 * d1 < 0
+x_cross = x_obs[:-1][crossing] + d0[crossing] / (d0[crossing] - d1[crossing])
+x_fill = np.sort(np.concatenate([x_obs, x_cross]))
+y_fill = np.interp(x_fill, x_obs, y_obs)
+fills = pd.DataFrame(
     {
-        "play": play_number,
-        "win_prob": win_prob,
-        "baseline": 0.5,
-        "above_50": np.maximum(win_prob, 0.5),
-        "below_50": np.minimum(win_prob, 0.5),
+        PLAY: x_fill,
+        "baseline": EVEN_ODDS,
+        "above": np.maximum(y_fill, EVEN_ODDS),
+        "below": np.minimum(y_fill, EVEN_ODDS),
     }
 )
 
-# Key events — alternating label offsets to avoid overlap
-key_event_indices = [1, 2, 4, 5, 7]
-nudge_directions = [-0.08, 0.07, -0.08, 0.07, -0.08]
-key_events = pd.DataFrame(
-    {
-        "play": [events[i][0] for i in key_event_indices],
-        "win_prob": [win_prob[events[i][0]] for i in key_event_indices],
-        "label": [events[i][2] for i in key_event_indices],
-        "label_y": [win_prob[events[i][0]] + nudge_directions[j] for j, i in enumerate(key_event_indices)],
-    }
-)
+# Annotated events: hollow marker on the line, label alternating below / above it
+is_event = df[EVENT].notna()
+label_side = np.where(is_event.cumsum() % 2 == 1, -0.08, 0.07)
+# Rows without an event carry NaN, which the point and label layers skip
+key_events = df.assign(marker_y=df[WIN_PROB].where(is_event), label_y=(df[WIN_PROB] + label_side).where(is_event))
 
-# --- Theme-adaptive chrome ---
+# Quarter markers: the game split into four equal periods
+quarter_x = np.linspace(0, len(df), len(QUARTERS))
+
 anyplot_theme = theme(  # noqa: F405
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-    panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
+    panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
     panel_grid_major_y=element_line(color=INK_MUTED, size=0.2),  # noqa: F405
     panel_grid_major_x=element_blank(),  # noqa: F405
     panel_grid_minor=element_blank(),  # noqa: F405
@@ -100,50 +115,52 @@ anyplot_theme = theme(  # noqa: F405
     plot_margin=[40, 60, 20, 20],
 )
 
-# --- Build plot ---
 plot = (
-    ggplot(df, aes(x="play"))  # noqa: F405
-    # Area fills — Imprint palette, theme-constant data colors
+    ggplot(df, aes(x=PLAY))  # noqa: F405
+    # Area fills — team colors, exact switch at each crossing
     + geom_ribbon(  # noqa: F405
-        aes(ymin="baseline", ymax="above_50"),  # noqa: F405
+        aes(x=PLAY, ymin="baseline", ymax="above"),  # noqa: F405
+        data=fills,
         fill=HOME_COLOR,
         alpha=0.28,
     )
     + geom_ribbon(  # noqa: F405
-        aes(ymin="below_50", ymax="baseline"),  # noqa: F405
+        aes(x=PLAY, ymin="below", ymax="baseline"),  # noqa: F405
+        data=fills,
         fill=AWAY_COLOR,
         alpha=0.28,
     )
     # Win probability line — theme-adaptive ink
     + geom_line(  # noqa: F405
-        aes(y="win_prob"),  # noqa: F405
+        aes(y=WIN_PROB),  # noqa: F405
         color=INK,
         size=1.0,
         tooltips=layer_tooltips()  # noqa: F405
-        .line("Play @play")
-        .format("win_prob", ".0%")
-        .line("Win prob: @win_prob"),
+        .line(f"Play @{{{PLAY}}}")
+        .line(f"Win prob: @{{{WIN_PROB}}}"),
     )
-    # 50% reference line
-    + geom_hline(yintercept=0.5, color=INK_SOFT, size=0.7, linetype="dashed")  # noqa: F405
-    # Quarter dividers
-    + geom_vline(xintercept=30, color=INK_MUTED, size=0.5, linetype="dotted")  # noqa: F405
-    + geom_vline(xintercept=60, color=INK_MUTED, size=0.5, linetype="dotted")  # noqa: F405
-    + geom_vline(xintercept=90, color=INK_MUTED, size=0.5, linetype="dotted")  # noqa: F405
-    # Key event markers
+    # 50% reference line and quarter dividers
+    + geom_hline(yintercept=EVEN_ODDS, color=INK_SOFT, size=0.7, linetype="dashed")  # noqa: F405
+    + geom_vline(  # noqa: F405
+        data=pd.DataFrame({PLAY: quarter_x[1:-1]}),
+        mapping=aes(xintercept=PLAY),  # noqa: F405
+        color=INK_MUTED,
+        size=0.5,
+        linetype="dotted",
+    )
+    # Annotated scoring events
     + geom_point(  # noqa: F405
         data=key_events,
-        mapping=aes(x="play", y="win_prob"),  # noqa: F405
+        mapping=aes(x=PLAY, y="marker_y"),  # noqa: F405
         size=3.0,
         color=INK,
         fill=PAGE_BG,
         shape=21,
         stroke=1.5,
     )
-    # Key event labels with elevated background
     + geom_label(  # noqa: F405
         data=key_events,
-        mapping=aes(x="play", y="label_y", label="label"),  # noqa: F405
+        mapping=aes(x=PLAY, y="label_y", label=EVENT),  # noqa: F405
         size=4,
         color=INK,
         fill=ELEVATED_BG,
@@ -152,14 +169,9 @@ plot = (
         label_r=0.15,
         label_size=0.3,
     )
-    # Scales
-    + scale_y_continuous(  # noqa: F405
-        breaks=[0.0, 0.25, 0.5, 0.75, 1.0], labels=["0%", "25%", "50%", "75%", "100%"]
-    )
+    + scale_y_continuous(breaks=[0.0, 0.25, 0.5, 0.75, 1.0], format=".0%")  # noqa: F405
     + coord_cartesian(ylim=[0.0, 1.05])  # noqa: F405
-    + scale_x_continuous(  # noqa: F405
-        breaks=[0, 30, 60, 90, 120], labels=["Q1", "Q2", "Q3", "Q4", "End"]
-    )
+    + scale_x_continuous(breaks=quarter_x.tolist(), labels=QUARTERS)  # noqa: F405
     + labs(  # noqa: F405
         x="Game Progress",
         y="Eagles Win Probability",
@@ -172,6 +184,6 @@ plot = (
     + anyplot_theme
 )
 
-# --- Save PNG + HTML ---
+# Save PNG + HTML
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
 ggsave(plot, f"plot-{THEME}.html", path=".")
