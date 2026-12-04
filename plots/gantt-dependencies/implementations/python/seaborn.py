@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -229,6 +229,7 @@ for group in groups:
     in_group = df[GROUP] == group
     row_span[y_positions[group]] = (start_num[in_group].min(), end_num[in_group].max())
 
+drop_columns = []  # vertical drop columns already used, so every link keeps its own
 for i in range(len(df)):
     succ_y = task_to_y[df[TASK].iloc[i]]
     succ_x = start_num.iloc[i]
@@ -242,10 +243,13 @@ for i in range(len(df)):
         between = [row_span[y] for y in range(pred_y + step, succ_y, step) if y in row_span]
         drop_x = succ_x - 0.4
         for candidate in np.arange(succ_x - 0.4, leave_x, -0.5):
-            if all(not (lo - 0.3 <= candidate <= hi + 0.3) for lo, hi in between):
+            clear_of_bars = all(not (lo - 0.3 <= candidate <= hi + 0.3) for lo, hi in between)
+            own_column = all(abs(candidate - used) >= 1.0 for used in drop_columns)
+            if clear_of_bars and own_column:
                 drop_x = candidate
                 break
         drop_x = max(drop_x, leave_x)
+        drop_columns.append(drop_x)
         route = [
             (pred_x, pred_y),
             (leave_x, pred_y),
