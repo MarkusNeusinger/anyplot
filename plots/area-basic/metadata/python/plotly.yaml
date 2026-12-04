@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: area-basic
 created: '2025-12-23T00:46:42Z'
-updated: '2026-12-04T11:34:05Z'
+updated: '2026-12-04T11:41:31Z'
 generated_by: claude-sonnet
-workflow_run: 47325478349
+workflow_run: 47326576757
 issue: 711
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,38 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-basic/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - 'Native plotly fillgradient gives the required semi-transparent area a vertical
-    fade under a solid #009E73 edge, and the gridlines stay visible through it in
-    both themes'
-  - Straight line segments join the 90 daily values in order and the value axis is
-    pinned at zero with yaxis rangemode='tozero', so the fill height stays proportional
-    to the value
+  - 'Native plotly fillgradient (go.Scatter fillgradient, vertical) gives the required
+    semi-transparent area a fade from the #009E73 edge toward the baseline, and the
+    gridlines stay visible through it in both themes'
+  - Straight line segments join the 90 daily values in x order and yaxis rangemode='tozero'
+    pins the value axis at zero, so the fill height stays proportional to the value
   - 'Theme tokens reach every chrome element: title, axis titles, ticks, grid and
-    legend frame are readable on both #FAF8F1 and #1A1A17'
-  - Column constants with role comments and one tidy DataFrame feed the single go.Scatter
-    trace; hover template, unified hover and spike lines make the HTML view a clean
-    read-out of the values
+    legend frame read cleanly on both #FAF8F1 and #1A1A17'
+  - 'Library-native interactivity in the HTML view: a hovertemplate formatted for
+    date and visitor count, unified x hover and dotted spike lines'
+  - 'The basic variant is kept clean: one filled series, no range selector or other
+    control, no reference lines or callouts'
   weaknesses:
-  - 'SC-01 (both): range selector buttons 1W / 1M / All are drawn above the plot of
-    a -basic chart, a control the spec neither requires nor offers, and they do nothing
-    in the static PNG → remove them (and the rangeslider switched on for the HTML).
-    Likely cause: xaxis rangeselector buttons dict and fig.update_layout(xaxis_rangeslider_visible=True).'
+  - 'Suggestion: the top margin (t=80) leaves an empty band between the title and
+    the plot now that nothing else sits there; t=60 would tighten it, as the plotly
+    prompt recommends for a one-line title.'
   - 'Suggestion: the legend box for the single series could be dropped, since the
     y-axis title already names the quantity.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title 'Daily Website Visitors · area-basic · python · plotly · anyplot.ai' centred at about 55 % of the width; range selector buttons 1W / 1M / All above the plot at the left; framed 'Daily Visitors' legend at the top left; y-axis title 'Visitors (daily count)' with ticks 0–8,000, x-axis title 'Date (Q1 2024)' with ticks Jan / Feb / Mar 2024; all text dark ink and readable; gridlines subtle grey.
-      Data: one #009E73 line with straight segments over 90 daily values (about 3,700 to 8,950, weekly oscillation and upward drift), vertical green gradient fill down to the zero baseline; gridlines visible through the fill. No trend line, no callouts.
+      Chrome: title 'Daily Website Visitors · area-basic · python · plotly · anyplot.ai' centred at about 55 % of the width, an empty band below it; framed 'Daily Visitors' legend at the top left of the plot; y-axis title 'Visitors (daily count)' with ticks 0–8,000, x-axis title 'Date (Q1 2024)' with ticks Jan / Feb / Mar 2024; all text dark ink and readable; gridlines subtle grey. No range selector buttons or other controls.
+      Data: one #009E73 line with straight segments over 90 daily values (about 3,700 to 8,950, weekly oscillation and upward drift), a vertical green gradient fill down to the zero baseline; gridlines visible through the fill. No trend line, no callouts.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; buttons and legend frame dark-themed with light text; no dark-on-dark text; gridlines subtle light grey.
-      Data: the same #009E73 line, identical to the light render; the gradient fill is a darker green that fades toward the background at the baseline, the edge line stays distinct and gridlines show through.
+      Chrome: title, axis titles and ticks in light ink; legend frame dark-elevated with light text; no dark-on-dark text; gridlines subtle light grey.
+      Data: the same #009E73 line, identical to the light render; the gradient fill is a darker green fading toward the background at the baseline, the edge line stays distinct and gridlines show through.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -82,7 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas, nothing cut off, balanced axis labels
+        comment: 3200x1800 canvas, plot fills it, nothing cut off, balanced axis labels;
+          slightly generous top margin is a suggestion
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -119,27 +119,27 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the weekly cycle and upward drift read from the data
-          alone, no hierarchy chosen beyond the Notes
+        comment: Data displayed; weekly cycle and drift read from the data alone,
+          no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Correct filled area chart; range selector buttons are an unasked
-          control on a -basic chart (defect line)
+        comment: Filled area chart, single series, no unasked encodings, layers or
+          controls
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Semi-transparent fill, gridlines, axis labels with units, gradient
-          fill; C1-C4 checked: straight edge, zero baseline, gridlines through fill,
-          single series'
+        comment: 'Semi-transparent gradient fill, gridlines, axis labels with units;
+          C1-C4 checked: straight edge, zero baseline, gridlines through fill, single
+          series'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -152,8 +152,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with descriptive prefix; legend label
-          'Daily Visitors' is reader text
+        comment: Mandated title with descriptive prefix; legend label 'Daily Visitors'
+          is reader text
     data_quality:
       score: 15
       max: 15
@@ -177,7 +177,7 @@ review:
         max: 4
         passed: true
         comment: About 3,700-9,000 daily visitors, plausible for a mid-sized site;
-          90 points inside 20-500
+          90 points inside 20-500; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -228,24 +228,22 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: fillgradient for the required area and a hovertemplate written for
-          the shown values; range selector and range slider earn nothing on a -basic
-          spec
+        comment: Native fillgradient for the area, plus hovertemplate, unified x hover
+          and spike lines in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T11:30:32Z'
+  rendered_at: '2026-12-04T11:38:22Z'
 impl_tags:
   dependencies: []
   techniques:
+  - gradient-fill
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - time-series
   styling:
   - alpha-blending
-  - gradient-fill
-  - grid-styling
+  - publication-ready
