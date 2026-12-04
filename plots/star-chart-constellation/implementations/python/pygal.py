@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-01
@@ -7,6 +7,7 @@ Quality: 80/100 | Updated: 2026-12-01
 import math
 import os
 import sys
+from itertools import pairwise
 
 
 # Remove this file's directory from sys.path so `import pygal` resolves to the
@@ -31,12 +32,23 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "#CFCDC4" if THEME == "light" else "#3A3934"  # subtle solid graticule
 
-# Imprint sequential cmap (single-polarity): brand green -> blue.
-# Magnitude is continuous, so tiers sample this ramp; brightest tier == #009E73.
-SEQ_LO = "#009E73"
-SEQ_HI = "#4467A3"
-seq_lo = tuple(int(SEQ_LO[i : i + 2], 16) for i in (1, 3, 5))
-seq_hi = tuple(int(SEQ_HI[i : i + 2], 16) for i in (1, 3, 5))
+# Imprint sequential ramp (marks stops, light theme): magnitude is continuous, so the
+# four tiers sample it; brightest tier == #009E73. On the dark sky the stars are pale
+# instead (white to pale grey), with magnitude carried by size and brightness.
+SEQ_MARKS = [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+STAR_PALE = ["#F0EFE8", "#DAD8CC", "#BEBCB0", "#A09E94"]  # dark theme, bright to faint
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
 OCHRE = "#BD8233"  # Imprint position 4 — ecliptic = the Sun's warm path
 
 # Azimuthal-equidistant projection from the North Celestial Pole. This gives the
@@ -51,13 +63,13 @@ def project(ra_h, dec_deg):
     """RA (hours) + Dec (degrees) -> planar (x, y) on the equidistant disk."""
     r = 90.0 - dec_deg
     az = math.radians(ra_h * 15.0)
-    return r * math.sin(az), r * math.cos(az)
+    return -r * math.sin(az), r * math.cos(az)  # RA increases counter-clockwise, as seen from inside the sky
 
 
 def project_polar(r, ra_h):
     """Radius + RA -> planar (x, y) (for graticule/label placement)."""
     az = math.radians(ra_h * 15.0)
-    return r * math.sin(az), r * math.cos(az)
+    return -r * math.sin(az), r * math.cos(az)
 
 
 # Magnitude tiers: (legend label, mag_lo, mag_hi, dot radius). Brighter = larger.
@@ -69,10 +81,9 @@ tiers = [
     ("★ Mag 2–3", 2.0, 3.0, 13),
     ("★ Mag 3–5.5 (faintest)", 3.0, 6.5, 7),
 ]
-tier_colors = []
-for j in range(len(tiers)):
-    r, g, b = (round(seq_lo[k] + (seq_hi[k] - seq_lo[k]) * (j / (len(tiers) - 1))) for k in range(3))
-    tier_colors.append(f"#{r:02X}{g:02X}{b:02X}")
+tier_colors = [
+    STAR_PALE[j] if THEME == "dark" else ramp_color(SEQ_MARKS, j / (len(tiers) - 1)) for j in range(len(tiers))
+]
 
 # Columns: set these to your table's column names
 STAR = "Star"  # role: star_id
@@ -268,7 +279,8 @@ bg_r = R_MAX * np.sqrt(np.random.uniform(0.0, 1.0, n_bg))
 bg_az = np.random.uniform(0.0, 2 * math.pi, n_bg)
 bg_mag = np.random.uniform(3.5, 5.5, n_bg)
 rows += [
-    (f"HD {10000 + i}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None) for i in range(n_bg)
+    (f"Field star {i + 1}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None)
+    for i in range(n_bg)
 ]
 df = pd.DataFrame(rows, columns=[STAR, RA, DEC, MAG, CONST])
 
@@ -288,15 +300,68 @@ for i in unique_rows:
             tier_data[tname].append({"value": xy[i], "label": tooltip})
             break
 
-# Anchor each constellation label on its brightest star (pushed slightly radially
-# outward). Anchoring on the brightest star instead of the centroid keeps labels
-# next to a recognizable anchor and stops large pole-region constellations from
-# piling their labels at the chart centre.
+# Label placement (labels move, stars never do). Everything a label must stay clear of:
+# every star plus points sampled along the stick-figure segments (data units).
+obstacles = list(xy)
+for cname, members in df[in_constellation].groupby(CONST, sort=False):
+    path = [xy[i] for i in members.index]
+    for (x0, y0), (x1, y1) in pairwise(path):
+        obstacles += [(x0 + (x1 - x0) * f / 6, y0 + (y1 - y0) * f / 6) for f in range(1, 6)]
+obstacles = np.array(obstacles)
+PX_PER_UNIT = 7.3  # svg px per data unit on the 2400 px canvas, used to size label boxes
+
+
+def box_hits(cx, cy, w, h, pad=5.0):
+    """Number of obstacle points inside the label box (centre cx, cy; width w, height h)."""
+    inside = (np.abs(obstacles[:, 0] - cx) < w / 2 + pad) & (np.abs(obstacles[:, 1] - cy) < h / 2 + pad)
+    return int(inside.sum())
+
+
+def box_overlap(a, b):
+    return abs(a[0] - b[0]) < (a[2] + b[2]) / 2 and abs(a[1] - b[1]) < (a[3] + b[3]) / 2
+
+
+# Declination labels sit beside the meridian with the fewest obstacles under them.
+DEC_LABELS = (60, 30, 0, -30)
+dec_w, dec_h = 38 * 0.6 * 3 / PX_PER_UNIT, 38 / PX_PER_UNIT
+dec_ra = min(
+    np.arange(0.0, 24.0, 0.5),
+    key=lambda ra: sum(
+        box_hits(project_polar(90.0 - d, ra)[0] + 3 + dec_w / 2, project_polar(90.0 - d, ra)[1], dec_w, dec_h)
+        for d in DEC_LABELS
+    ),
+)
+placed = []
+for d in DEC_LABELS:
+    lx, ly = project_polar(90.0 - d, dec_ra)
+    placed.append((lx + 3 + dec_w / 2, ly, dec_w, dec_h))
+# RA hour labels around the rim stay put; keep names off them too.
+for ra_h in range(0, 24, 2):
+    lx, ly = project_polar(R_MAX + 6.0, ra_h)
+    placed.append((lx, ly, 38 * 0.6 * 3 / PX_PER_UNIT, dec_h))
+
+# Each constellation name starts at the mean projected position of its stars and takes the
+# nearest free spot among candidates around it that is clear of marks, lines and other labels.
 centroids = {}
 for cname, members in df[in_constellation].groupby(CONST, sort=False):
-    bx, by = xy[members[MAG].idxmin()]
-    norm = math.hypot(bx, by) or 1.0
-    centroids[cname] = (bx + bx / norm * 6.0, by + by / norm * 6.0)
+    pts = np.array([xy[i] for i in members.index[~members.duplicated(subset=[STAR])]])
+    cx, cy = pts.mean(axis=0)
+    w, h = 42 * 0.56 * len(cname) / PX_PER_UNIT, 42 / PX_PER_UNIT
+    candidates = [
+        (cx + r * math.cos(a), cy + r * math.sin(a))
+        for r in (0, 6, 12, 18, 24, 30, 36)
+        for a in np.arange(0, 6.28, math.pi / 6)
+    ]
+
+    def cost(c, w=w, h=h):
+        hit = box_hits(c[0], c[1], w, h)
+        clash = sum(box_overlap((c[0], c[1], w, h), b) for b in placed)
+        rim = max(0.0, math.hypot(c[0], c[1]) + h / 2 - R_MAX)
+        return hit * 10 + clash * 100 + rim * 20 + math.hypot(c[0] - cx, c[1] - cy)
+
+    best = min(candidates, key=cost)
+    centroids[cname] = best
+    placed.append((best[0], best[1], w, h))
 
 # Coordinate graticule (solid, subtle): Dec parallels as concentric circles and
 # RA meridians as radial spokes — drawn ourselves so the native dashed guides
@@ -431,37 +496,36 @@ def add_text(group, x, y, text, size, fill, italic=False, anchor="middle"):
 
 
 if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
-    px1, py1 = bright_stars_data[0]
-    px2, py2 = bright_stars_data[1]
-    sx1, sy1 = ref_circles[0]
-    sx2, sy2 = ref_circles[1]
-    # Linear mapping: svg_x = a * px + b, svg_y = c * py + d
-    a = (sx1 - sx2) / (px1 - px2)
-    b = sx1 - a * px1
-    c = (sy1 - sy2) / (py1 - py2)
-    d = sy1 - c * py1
+    # pygal may reorder points, so match the circles to the stars by rank along each axis.
+    px, py = (sorted(v) for v in zip(*bright_stars_data, strict=True))
+    sxs = sorted(cx for cx, _ in ref_circles)
+    sys_ = sorted((cy for _, cy in ref_circles), reverse=True)  # svg y runs downward
+    a, b = np.polyfit(px, sxs, 1)
+    c, d = np.polyfit(py, sys_, 1)
 
     def to_svg(px, py):
         return a * px + b, c * py + d
 
     # Constellation name labels.
-    name_group = ET.SubElement(tree, "g")
+    # circle coordinates live inside pygal's translated plot group, so the labels join its offset
+    plot_offset = tree.find(".//svg:g[@class='plot']", ns).get("transform")
+    name_group = ET.SubElement(tree, "g", transform=plot_offset)
     name_group.set("class", "constellation-labels")
     for cname, (cx, cy) in centroids.items():
         sx, sy = to_svg(cx, cy)
-        add_text(name_group, sx, sy, cname, 42, INK_SOFT, italic=True)
+        add_text(name_group, sx, sy + 14, cname, 42, INK_SOFT, italic=True)
 
     # Coordinate labels: RA hours around the rim, Dec degrees along a meridian.
-    coord_group = ET.SubElement(tree, "g")
+    coord_group = ET.SubElement(tree, "g", transform=plot_offset)
     coord_group.set("class", "coordinate-labels")
     for ra_h in range(0, 24, 2):
         lx, ly = project_polar(R_MAX + 6.0, ra_h)
         sx, sy = to_svg(lx, ly)
         add_text(coord_group, sx, sy + 12, f"{ra_h}h", 38, INK_MUTED)
-    for dec in (60, 30, 0, -30):
-        lx, ly = project_polar(90.0 - dec, 10.5)
+    for dec in DEC_LABELS:
+        lx, ly = project_polar(90.0 - dec, dec_ra)
         sx, sy = to_svg(lx, ly)
-        add_text(coord_group, sx + 6, sy, f"{dec:+d}°", 38, INK_MUTED, anchor="start")
+        add_text(coord_group, sx + 3 * PX_PER_UNIT, sy + 12, f"{dec:+d}°", 38, INK_MUTED, anchor="start")
 
 svg_str = ET.tostring(tree, encoding="unicode")
 
