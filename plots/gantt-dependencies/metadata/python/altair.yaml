@@ -2,143 +2,131 @@ library: altair
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:08:15Z'
-updated: '2026-06-02T13:50:29Z'
+updated: '2026-12-04T00:04:37Z'
 generated_by: claude-sonnet
-workflow_run: 26823010306
+workflow_run: 47231919852
 issue: 3830
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/altair/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
+  - Elbow connectors built from ordered 4-point paths (detail + order on mark_line)
+    start at the predecessor's end and land with the arrowhead tip on the successor's
+    left edge
   - alt.ExprRef label expressions give the group header rows a bold, larger label
-    so the hierarchy reads from the axis alone
-  - Group aggregate bars use the theme-adaptive INK token and a thinner bar size,
-    setting phase spans apart from task bars in both themes
-  - detail encoding on mark_line draws each dependency as its own segment on the shared
-    sorted row scale, idiomatic layering
-  - Amber semantic anchor reserved for dependencies with a matching amber key glyph;
-    Imprint positions 1-5 for phases
+    in the same sans family, so the hierarchy reads from the axis alone
+  - Thin theme-adaptive INK aggregate bars set the phase spans apart from the Imprint-colored
+    task bars in both themes
+  - Fit autosize fills the 3200x1800 canvas with balanced text sizes and a 4-week
+    tick interval that keeps the dates apart
+  - Typed tooltips on task and group bars in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the size-300 triangle arrowheads are centered on each successor''s
-    start date, so they cover the first days of every successor bar and almost hide
-    the 2-day Production Deploy bar; the x tick labels ("Feb 04Feb 18", "Apr 28May
-    12") nearly touch → arrowhead tip ending at the bar''s left edge with a smaller
-    size (about 120-150), and fewer x ticks (e.g. every 4 weeks). Likely cause: mark_point(size=300)
-    at x=successor start, and the default tick count at labelFontSize=16.'
-  - 'SC-02 (both): dependency lines run diagonally from the predecessor''s end to
-    the successor''s start and cut through group header bars and task bars (API Integration
-    → Integration Testing crosses the Testing header and the Unit Testing bar; Frontend
-    Development → Unit Testing crosses the Testing header) instead of running through
-    the row gaps (C3) → elbow connectors: a short horizontal stub from the predecessor
-    end, a vertical run in the gap, then into the successor''s left edge. Likely cause:
-    two-point mark_line per link.'
-  - 'VQ-01 (light): the dependency key text in #DDCC77 italic on #FAF8F1 (contrast
-    about 1.5:1) reads faint → INK_SOFT text beside an amber line sample. Likely cause:
-    mark_text(color=DEP_COLOR).'
-  - 'DE-01 (both): the group header labels and the dependency key text fall back to
-    a serif typeface while all other text is sans, an unplanned mix of type families
-    → one sans family for every label. Likely cause: the ''▸''/''▶'' characters trigger
-    a font fallback for the whole label.'
-  - 'Suggestion: a strokeDash-encoded native legend for the dependency type would
-    replace the hand-built text key and extend naturally to SS/FF/SF links.'
+  - 'SC-02 (both): the vertical legs of several connectors run at the successor''s
+    start date straight through bars on the rows in between (Database Design → Backend
+    Development cuts the UI/UX Design bar; UI/UX Design → Frontend Development cuts
+    the Development header and Backend Development bar; API Integration → Integration
+    Testing cuts the Testing header and Unit Testing bar), against C3 ''around task
+    bars where possible'' → route those legs through the row gaps: drop from the predecessor''s
+    end stub to the gap below its row (yOffset of half a band), run horizontally in
+    the gap to just left of the successor''s start, then drop into its left edge.
+    Likely cause: x_turn set to the midpoint between predecessor end and successor
+    start (half a day), so the vertical leg sits on the successor''s start column.'
+  - 'Suggestion: the leading spaces of the task labels add no visible indentation
+    on the right-aligned y axis; a labelAlign or labelOffset expression could indent
+    the task rows.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title bold dark ink, centered; row labels in INK_SOFT sans; five group headers bold and larger but in a serif face; x ticks "Jan 07" ... "May 12" closely packed; bold axis title "Project Timeline (2024)" at 18 px; dashed subtle vertical grid; amber serif-italic key "── ── ▶ Finish-to-start dependency" with an amber triangle; framed phase legend at bottom. All text readable; amber key text faint.
-      Data: phase-colored task bars (#009E73 first, then lavender, blue, ochre, matte red), near-black group span bars, amber dashed dependency lines with large amber triangle arrowheads covering successor bar starts; Production Deploy bar nearly hidden.
+      Chrome: bold dark title 'gantt-dependencies · python · altair · anyplot.ai' centered; task row labels in INK_SOFT sans; five group headers (Requirements, Design, Development, Testing, Deployment) bold and slightly larger in the same sans family; x ticks every 4 weeks (Jan 14 ... May 05) well spaced; bold axis title 'Project Timeline (2024)'; dashed subtle vertical grid; key 'Finish-to-start dependency' in INK_SOFT beside a dashed amber line sample with arrowhead in the empty top-right corner; framed phase legend at the bottom. All text readable.
+      Data: task bars colored by phase in Imprint order (#009E73 first, then #C475FD, #4467A3, #BD8233, #AE3030); thinner near-black aggregate bars on each group header row; thin amber dashed elbow connectors from each predecessor's end with small amber triangles whose tips meet the successor's left edge. Some vertical legs cross intermediate bars (UI/UX Design, Backend Development, Unit Testing, Testing and Development headers).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: all text in light ink and readable, no dark-on-dark; group span bars flip to light ink; legend on elevated dark fill.
-      Data: phase colors identical to the light render; amber lines and arrowheads identical and visible.
+      Chrome: title and axis title in light ink, row labels and ticks in light INK_SOFT, no dark-on-dark; grid subtle; legend on the elevated dark fill with a light frame.
+      Data: phase colors identical to the light render; group aggregate bars flip to light ink; amber connectors and arrowheads identical and clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Text set explicitly and readable in both themes; the amber italic
-          dependency key text is faint on the light page (defect line).
+        comment: All text set explicitly (title 16, labels 10/11, axis title 12) and
+          readable in both themes; key text in INK_SOFT
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Size-300 arrowheads centered on each successor start cover the first
-          days of the bars and nearly hide the 2-day Production Deploy bar; x tick
-          labels nearly touch (defect line).
+        comment: No text collisions; arrowhead tips end at the successor's left edge;
+          x ticks every 4 weeks are well spaced
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, group bars, dependency lines and the amber key glyph visible
-          in both themes; key glyph matches the arrowheads.
+        comment: Bars, thinner INK group bars, dashed amber connectors and small arrowheads
+          all visible in both themes; the 2-day Production Deploy bar stays visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint phases CVD-safe; dependency encoded by dash + arrowhead,
-          not by color alone.
+        comment: Phases are also told apart by row position and header; no red-green
+          as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the 3200x1800 canvas with legend below; nothing clipped.
+        comment: Fit autosize fills 3200x1800; nothing cut off; title and labels balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Project Timeline (2024)'' names the time axis; task names label
-          the rows.'
+        comment: '''Project Timeline (2024)'' and readable task names'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Requirements #009E73 first, Imprint positions 1-5 in order; amber
-          semantic anchor for dependencies; INK-token group bars; correct backgrounds
-          in both themes.'
+        comment: 'Imprint positions 1-5 for phases starting #009E73, amber anchor
+          for the caution role of dependencies, correct backgrounds in both themes'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Bold larger group-header labels via ExprRef, but the headers and
-          the dependency key fall back to a serif typeface while all other text is
-          sans (defect line).
+        comment: Bold, larger group-header labels via ExprRef plus thin INK aggregate
+          bars form a typographic hierarchy beyond the baseline, in one sans family
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Y ticks/domain removed with padded labels, group bars thinner than
-          task bars in neutral ink so headers read as structure.
+        comment: Dependency key placed in the empty top-right corner on the first
+          row; 4-week tick interval chosen for this span; short elbow stubs
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the hierarchy the spec asks for; no focal point
-          chosen beyond the Notes.
+        comment: Schedule displayed; no focal point chosen beyond the Notes
     spec_compliance:
       score: 14
       max: 15
@@ -148,28 +136,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Gantt chart with dependency arrows and group rows.
+        comment: Gantt chart with dependency arrows and group rows
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: true
-        comment: 'C3 missed: dependency lines run diagonally from predecessor end
-          to successor start through group bars and task bars instead of through row
-          gaps (defect line). C1, C2, C4 met.'
+        comment: 'Elbow FS arrows from end to start, group headers above children,
+          key; C3 partly missed: several vertical legs cut through task and header
+          bars (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars sit at their dates; shared time axis covers all tasks.
+        comment: Bars at their dates on a shared temporal axis; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; phase legend correct; amber key explains the single
-          dependency style.
+        comment: Correct title; phase legend and dependency key
     data_quality:
       score: 15
       max: 15
@@ -179,22 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Groups with aggregate spans, 12 FS dependencies, parallel branches
-          (Database/UI) and a merge-free chain; single dependency type is allowed
-          by the spec.
+        comment: 5 groups with aggregate spans, 12 FS links, a parallel branch (Database/UI
+          from Architecture); single dependency type is allowed
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible software project with named phases and tasks.
+        comment: Plausible, neutral software project
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked every FS link in the data: each successor starts the day
-          after its predecessor ends; durations 3-35 days plausible.'
+        comment: 'Checked all 12 links in the data: every FS successor starts the
+          day after its predecessor ends; durations 3-35 days. No Check values in
+          the Notes'
     code_quality:
       score: 10
       max: 10
@@ -204,31 +191,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports, Data, Plot, Save; no functions.
+        comment: Flat Imports, Data, Plot, Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current Altair API.
+        comment: plot-{THEME}.png and .html, Altair 6 API, fit autosize
     library_mastery:
       score: 6
       max: 10
@@ -239,34 +226,29 @@ review:
         max: 5
         passed: true
         comment: Layered charts on a shared sorted nominal y, x/x2 temporal bars,
-          detail encoding for line segments.
+          detail + order encodings to draw ordered multi-point connector paths
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: alt.ExprRef label expressions for conditional font weight/size; typed
-          tooltips in the HTML.
+        comment: alt.ExprRef Vega expressions for per-label font size and weight;
+          typed tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 15319
-    code: regression
-    note: '#15319 was kept because the review found it worse than the live version
-      here: Dependency key''s arrow glyph now renders as an orange/blue color emoji
-      that no longer matches the amber arrowheads it explains (dependency key below
-      the x-axis, both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T00:00:28Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - hover-tooltips
+  - custom-legend
   - html-export
+  - hover-tooltips
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep:
-  - time-series
+  dataprep: []
   styling:
-  - alpha-blending
+  - publication-ready

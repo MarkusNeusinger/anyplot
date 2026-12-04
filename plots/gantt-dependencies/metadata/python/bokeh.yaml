@@ -33,22 +33,23 @@ review:
     in the HTML output
   weaknesses:
   - 'Suggestion: the arrowheads are 3.5-day-wide triangles in data units whose base
-    reaches back past the connector elbow, so each head reads as a wedge over the
-    vertical segment; Bokeh''s Arrow annotation with a NormalHead would give screen-sized
+    reaches back past the connector elbow, so each head reads as a heavy wedge over
+    the vertical segment; Bokeh''s Arrow annotation with a NormalHead would give screen-sized
     heads.'
   - 'Suggestion: two code comments are stale (''12-day left padding (reduced from
-    14)'' while the code uses 18 days) and the group_renderers dict is filled but
-    never read; dropping both would keep the file honest.'
+    14)'' while the code uses 18 days, a title-length comment that no longer matches)
+    and the group_renderers dict is filled but never read; dropping them would keep
+    the file honest.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 with faint alternating row bands; no pure white.
-      Chrome: bold INK title 'gantt-dependencies · python · bokeh · anyplot.ai' top-left; x-axis datetime ticks (Jan 01 2026, Jan 15, Feb 01, Feb 15, Mar 01) in INK_SOFT at 34pt; italic x-axis title 'Date (2026)'; right-aligned row labels left of the bars, bold INK group headers (Requirements, Design, Development, Testing) and 32pt INK_SOFT task names, close in size to the ticks; legend panel top-right with 40 px keys and six entries. All text readable, dark on light.
-      Data: 12 task bars on their own rows colored by phase - Requirements #009E73, Design #C475FD, Development #4467A3, Testing #BD8233 - with tinted aggregate bars on the group header rows; critical-path tasks outlined in near-black; elbow connectors with triangular arrowheads from each predecessor's end to its successor's start, gray for the slack branch (UI/UX Design -> Frontend Core -> API Integration), black and thicker for the critical path.
+      Chrome: bold INK title 'gantt-dependencies · python · bokeh · anyplot.ai' top-left; datetime ticks (Jan 01 2026, Jan 15, Feb 01, Feb 15, Mar 01) in INK_SOFT; italic x-axis title 'Date (2026)'; right-aligned row labels, bold INK group headers (Requirements, Design, Development, Testing) over INK_SOFT task names; framed legend top-right with six entries. All text dark on light and readable.
+      Data: 12 task bars, one per row, colored by phase - Requirements #009E73, Design #C475FD, Development #4467A3, Testing #BD8233 - with tinted aggregate bars on the group header rows; critical-path bars outlined in near-black; elbow connectors with triangular heads from each predecessor's end to its successor's start, gray for the slack branch (UI/UX Design -> Frontend Core -> API Integration), black and thicker for the critical path.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with subtle lighter row bands; no pure black.
-      Chrome: title, axis title and group headers in light INK; ticks, task names and legend labels in light-gray INK_SOFT; legend on an elevated #242420 panel. No dark-on-dark text anywhere.
+      Chrome: title, axis title and group headers in light INK; ticks, task names and legend labels in light-gray INK_SOFT; legend on the elevated #242420 panel. No dark-on-dark text anywhere.
       Data: phase colors identical to the light render; critical outlines and arrows flip to near-white, slack arrows to light gray, all clearly visible; aggregate bars read as dark tints of the phase colors.
       Legibility verdict: PASS
   criteria_checklist:
@@ -62,49 +63,51 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (50pt title, 42pt axis title, 34pt ticks,
-          32-34pt row labels, 32pt legend); readable in both themes.
+          34pt bold group headers, 32pt task labels, 32pt legend); every label readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; connectors reach their bars through
-          the row gaps; the legend sits in empty space.
+        comment: No text collides with text or data; connectors run through the row
+          gaps; the legend sits in the empty upper-right area.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars and arrows clearly visible in both themes; 40 px legend keys,
-          the Dependency and Critical Path line samples can be told apart.
+        comment: 12 bars and 13 connectors clearly visible in both themes; 40 px legend
+          keys; the Dependency and Critical Path line samples can be told apart.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Imprint phase colors are CVD-safe; the critical path is carried by
-          outline weight and line weight, not hue alone.
+          outline and line weight, not hue.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); chart, row labels and legend use
-          the canvas with nothing cut off.
+        comment: Canvas gate passed (3200x1800); bars, row labels and legend use the
+          canvas with nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in the mandated format; x-axis titled 'Date (2026)', matching
-          the calendar-date ticks.
+        comment: Title in the mandated format; x-axis titled 'Date (2026)' over calendar-date
+          ticks; rows named directly.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Requirements = #009E73, then Imprint positions 2-4 in order; backgrounds
-          #FAF8F1 / #1A1A17; chrome flips correctly in both renders.'
+        comment: 'Requirements = #009E73, then Imprint positions 2-4 in canonical
+          order; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly; phase colors
+          identical in both renders.'
     design_excellence:
       score: 12
       max: 20
@@ -123,17 +126,16 @@ review:
         max: 6
         passed: false
         comment: 'Above default: y-axis replaced by right-aligned in-plot row labels,
-          row banding instead of a y-grid, an elevated legend panel in the empty upper-right
-          area; held below 4 by the crude data-unit arrowhead wedges that overlap
-          the connector elbows.'
+          row banding instead of a y-grid, elevated legend panel in empty space; held
+          at 3 by the heavy data-unit arrowhead wedges.'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: 'Above default: the implementation computes the critical path itself
-          and makes it the focal point with heavy outlines and stronger arrows, separating
-          it from the slack branch (UI/UX Design -> Frontend Core).'
+        comment: 'Above default: the critical path is computed from the dependency
+          graph and made the focal layer (heavy bar outlines, stronger arrows) against
+          the slack branch UI/UX Design -> Frontend Core.'
     spec_compliance:
       score: 15
       max: 15
@@ -149,23 +151,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: FS arrows from predecessor end to successor start, group header rows
-          with aggregate bars above their tasks, indentation plus color coding, legend
-          for the line styles drawn; only FS links, so C5 does not apply.
+        comment: C1 bars at their dates per row; C2 FS arrows from predecessor end
+          to successor start; C3 arrows through row gaps, traceable in both themes;
+          C4 group header rows with aggregate bars above indented, color-coded tasks;
+          C5 not applicable (only FS links drawn).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars sit exactly at their dates on the shared datetime axis; no FS
-          successor starts before its predecessor ends; no displaced marks.
+        comment: Bars sit exactly at their dates on the shared datetime axis; no displaced
+          marks; no FS successor starts before its predecessor ends.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries are the phase names
-          plus Dependency / Critical Path.
+        comment: Title 'gantt-dependencies · python · bokeh · anyplot.ai'; legend
+          names the four phases plus Dependency and Critical Path line styles.
     data_quality:
       score: 15
       max: 15
@@ -183,16 +186,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Plausible software project: Requirements -> Design -> Development
-          -> Testing with realistic task names.'
+        comment: Plausible software project Requirements -> Design -> Development
+          -> Testing with realistic task names.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '12 tasks (spec range 10-50), 1-11 day tasks over Jan-Mar 2026; checked
-          every FS pair in the data: each successor starts after its predecessor''s
-          end.'
+        comment: '12 tasks (spec 10-50), 2-11 day tasks over Jan-Mar 2026; checked
+          every FS pair in the data and on the axis: each successor starts after its
+          predecessor''s end. The spec has no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -221,8 +224,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity fits a Gantt with critical-path analysis (networkx is
-          not available, so the pass is written out); real HoverTool, no fake UI.
+        comment: Complexity fits a Gantt with a critical-path pass; real HoverTool,
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -240,7 +243,7 @@ review:
         max: 5
         passed: false
         comment: 'Above default: ColumnDataSource throughout, hbar for task and aggregate
-          bars, multi_line + patches for connectors, LabelSet for row labels, BoxAnnotation
+          bars, multi_line + patches for connectors, LabelSet row labels, BoxAnnotation
           underlays, explicit Legend/LegendItem.'
       - id: LM-02
         name: Distinctive Features
@@ -251,8 +254,13 @@ review:
           dependencies, critical status) in the interactive HTML.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
   rendered_at: '2026-11-30T17:55:30Z'
+  last_kept:
+    pr: 17626
+    code: no_visible_improvement
+    note: '#17626 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies:
   - selenium
