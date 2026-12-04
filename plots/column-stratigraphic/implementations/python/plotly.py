@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -42,19 +42,19 @@ FORMATION = "Formation"  # role: formation
 AGE = "Age"  # role: age
 DEPTH = "Depth (m)"  # role: extra
 
-# Data: synthetic sedimentary section based on Western Interior Seaway formations
+# Data: synthetic sedimentary section based on Western Interior Seaway formations, youngest at the top (superposition)
 df = pd.DataFrame(
     [
-        (0, 15, "Sandstone", "Dakota Fm", "Late Cretaceous"),
-        (15, 30, "Shale", "Graneros Sh", "Late Cretaceous"),
-        (30, 50, "Limestone", "Greenhorn Ls", "Late Cretaceous"),
-        (50, 62, "Shale", "Carlile Sh", "Late Cretaceous"),
-        (62, 78, "Siltstone", "Niobrara Fm", "Late Cretaceous"),
-        (78, 100, "Limestone", "Fort Hays Ls", "Late Cretaceous"),
-        (100, 125, "Sandstone", "Fox Hills Ss", "Maastrichtian"),
-        (125, 148, "Conglomerate", "Lance Fm", "Maastrichtian"),
-        (148, 170, "Shale", "Fort Union Fm", "Paleocene"),
-        (170, 195, "Sandstone", "Wasatch Fm", "Eocene"),
+        (0, 25, "Sandstone", "Wasatch Fm", "Eocene"),
+        (25, 47, "Shale", "Fort Union Fm", "Paleocene"),
+        (47, 70, "Conglomerate", "Lance Fm", "Maastrichtian"),
+        (70, 95, "Sandstone", "Fox Hills Ss", "Maastrichtian"),
+        (95, 117, "Limestone", "Fort Hays Ls", "Late Cretaceous"),
+        (117, 133, "Siltstone", "Niobrara Fm", "Late Cretaceous"),
+        (133, 145, "Shale", "Carlile Sh", "Late Cretaceous"),
+        (145, 165, "Limestone", "Greenhorn Ls", "Late Cretaceous"),
+        (165, 180, "Shale", "Graneros Sh", "Late Cretaceous"),
+        (180, 195, "Sandstone", "Dakota Fm", "Late Cretaceous"),
     ],
     columns=[TOP, BOTTOM, LITHOLOGY, FORMATION, AGE],
 )
