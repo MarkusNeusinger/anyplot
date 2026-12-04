@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: pending | Updated: 2026-06-02
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
