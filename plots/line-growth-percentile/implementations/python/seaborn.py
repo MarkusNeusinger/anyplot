@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 84/100 | Updated: 2026-06-20
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from scipy.interpolate import PchipInterpolator
 
 
 # Theme tokens
@@ -18,6 +19,11 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+
+# Imprint palette: blue for the boys convention and red for the patient are semantic exceptions
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_BLUE = IMPRINT_PALETTE[2]  # clinical boys convention
+IMPRINT_RED = IMPRINT_PALETTE[4]  # growth faltering alert
 
 # Seaborn theme — theme-adaptive chrome
 sns.set_theme(
@@ -38,85 +44,80 @@ sns.set_theme(
     },
 )
 
-# Data — WHO weight-for-age reference for boys, 0–36 months (realistic values)
-np.random.seed(42)
+# Columns: set these to your table's column names
+AGE = "Age (months)"  # role: age_months
+WEIGHT = "Weight (kg)"  # role: measurement
+PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]  # role: percentile_
+PATIENT_AGE = "Patient age (months)"  # role: patient_age
+PATIENT_WEIGHT = "Patient weight (kg)"  # role: patient_value
+PERCENTILE = "Percentile"  # role: extra
 
-age_months = np.arange(0, 37, 1)
+# Data: replace this block with your own table, for example df = pd.read_csv("growth.csv")
+# WHO weight-for-age reference for boys, 0–36 months, smoothed through the published median anchors
+who_ages = np.array([0, 1, 2, 3, 4, 5, 6, 9, 12, 15, 18, 24, 30, 36])
+who_p50 = np.array([3.3, 4.5, 5.6, 6.4, 7.0, 7.5, 7.9, 9.2, 9.6, 10.3, 11.0, 12.2, 13.3, 14.3])
+ages = np.arange(0, 37, 1)
+median = PchipInterpolator(who_ages, who_p50)(ages)
+spread = 0.4 + 0.028 * ages
+z_scores = [-1.8808, -1.2816, -0.6745, 0.0, 0.6745, 1.2816, 1.8808]
+df = pd.DataFrame({AGE: ages})
+for label, z in zip(PERCENTILES, z_scores, strict=True):
+    df[label] = median + z * spread
+# Individual patient — boy drifting from the median toward P10 (growth faltering narrative)
+visits = {0: 3.5, 1: 4.4, 2: 5.4, 4: 6.8, 6: 7.6, 9: 8.8, 12: 9.1, 15: 9.7, 18: 10.2, 24: 11.2, 30: 12.0, 36: 12.5}
+df[PATIENT_WEIGHT] = df[AGE].map(visits)
+df[PATIENT_AGE] = df[AGE].where(df[PATIENT_WEIGHT].notna())
 
-who_ref_ages = np.array([0, 1, 2, 3, 4, 5, 6, 9, 12, 15, 18, 24, 30, 36])
-who_ref_p50 = np.array([3.3, 4.5, 5.6, 6.4, 7.0, 7.5, 7.9, 9.2, 9.6, 10.3, 11.0, 12.2, 13.3, 14.3])
-median_weight = np.interp(age_months, who_ref_ages, who_ref_p50)
-sd = 0.4 + 0.028 * age_months
+# Plot: reads only df and the constants above
+curves = df.set_index(AGE)[PERCENTILES]
+ref = df.melt(id_vars=AGE, value_vars=PERCENTILES, var_name=PERCENTILE, value_name=WEIGHT)
+pts = df[[PATIENT_AGE, PATIENT_WEIGHT]].dropna()
+levels = PERCENTILES
+median_level = levels[len(levels) // 2]
+line_sizes = {
+    lv: 2.5 if lv == median_level else (1.0 if abs(i - len(levels) // 2) == 1 else 0.8) for i, lv in enumerate(levels)
+}
 
-percentile_z = {"P3": -1.8808, "P10": -1.2816, "P25": -0.6745, "P50": 0.0, "P75": 0.6745, "P90": 1.2816, "P97": 1.8808}
-percentiles = {label: median_weight + z * sd for label, z in percentile_z.items()}
+# Band fills: graduated alpha, darker at the extremes, stronger on the dark page
+n_bands = len(levels) - 1
+center = (n_bands - 1) / 2
+lo_alpha, hi_alpha = (0.14, 0.30) if THEME == "light" else (0.20, 0.45)
+band_alphas = [
+    lo_alpha + (hi_alpha - lo_alpha) * (abs(i - center) - 0.5) / max(center - 0.5, 1) for i in range(n_bands)
+]
 
-# Long-format DataFrame — seaborn-idiomatic for lineplot with hue/size
-records = []
-for label, values in percentiles.items():
-    for i, age in enumerate(age_months):
-        records.append({"Age (months)": age, "Weight (kg)": values[i], "Percentile": label})
-percentile_df = pd.DataFrame(records)
-
-# Individual patient — boy drifting below P25 (growth faltering narrative)
-patient_ages = np.array([0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36])
-patient_weights = np.array([3.5, 4.4, 5.4, 6.8, 7.6, 8.8, 9.1, 9.7, 10.2, 11.2, 12.0, 12.5])
-patient_df = pd.DataFrame({"Age (months)": patient_ages, "Weight (kg)": patient_weights})
-
-# Imprint blue (#4467A3) — clinical boys convention (semantic color exception)
-IMPRINT_BLUE = "#4467A3"
-IMPRINT_RED = "#AE3030"  # semantic: growth faltering / clinical alert
-
-# Percentile line sizes: P50 emphasized via thickness
-percentile_color_map = dict.fromkeys(percentile_z, IMPRINT_BLUE)
-line_sizes = {"P3": 0.8, "P10": 0.8, "P25": 1.0, "P50": 2.5, "P75": 1.0, "P90": 0.8, "P97": 0.8}
-
-# Band fills — graduated alpha, theme-adjusted for visibility on dark background
-band_alphas = [0.30, 0.22, 0.14, 0.14, 0.22, 0.30] if THEME == "light" else [0.45, 0.32, 0.20, 0.20, 0.32, 0.45]
-
-# Plot — 3200 × 1800 px canvas (figsize=(8, 4.5) × dpi=400)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Percentile bands (graduated fill between adjacent curves)
-band_labels = list(percentiles.keys())
-for i in range(len(band_labels) - 1):
-    ax.fill_between(
-        age_months,
-        percentiles[band_labels[i]],
-        percentiles[band_labels[i + 1]],
-        color=IMPRINT_BLUE,
-        alpha=band_alphas[i],
-    )
+for i in range(n_bands):
+    ax.fill_between(curves.index, curves[levels[i]], curves[levels[i + 1]], color=IMPRINT_BLUE, alpha=band_alphas[i])
 
-# Percentile lines — seaborn lineplot with hue and size encoding
+# Percentile lines: seaborn lineplot with hue and size encoding
 sns.lineplot(
-    data=percentile_df,
-    x="Age (months)",
-    y="Weight (kg)",
-    hue="Percentile",
-    hue_order=list(percentile_z.keys()),
-    palette=percentile_color_map,
-    size="Percentile",
+    data=ref,
+    x=AGE,
+    y=WEIGHT,
+    hue=PERCENTILE,
+    hue_order=levels,
+    palette=dict.fromkeys(levels, IMPRINT_BLUE),
+    size=PERCENTILE,
     sizes=line_sizes,
     alpha=0.60,
     legend=False,
     ax=ax,
 )
-# Re-draw P50 at full opacity for clinical emphasis
-p50_data = percentile_df[percentile_df["Percentile"] == "P50"]
+# Re-draw the median at full opacity for clinical emphasis
 sns.lineplot(
-    data=p50_data, x="Age (months)", y="Weight (kg)", color=IMPRINT_BLUE, linewidth=2.5, alpha=1.0, legend=False, ax=ax
+    data=ref[ref[PERCENTILE] == median_level], x=AGE, y=WEIGHT, color=IMPRINT_BLUE, linewidth=2.5, legend=False, ax=ax
 )
 
-# Patient trajectory — Imprint matte red (semantic: growth faltering alert)
-sns.lineplot(
-    data=patient_df, x="Age (months)", y="Weight (kg)", color=IMPRINT_RED, linewidth=2.5, zorder=5, legend=False, ax=ax
-)
+# Patient trajectory
+sns.lineplot(data=pts, x=PATIENT_AGE, y=PATIENT_WEIGHT, color=IMPRINT_RED, linewidth=2.5, zorder=5, legend=False, ax=ax)
 sns.scatterplot(
-    data=patient_df,
-    x="Age (months)",
-    y="Weight (kg)",
+    data=pts,
+    x=PATIENT_AGE,
+    y=PATIENT_WEIGHT,
     color=IMPRINT_RED,
     s=80,
     zorder=6,
@@ -126,30 +127,32 @@ sns.scatterplot(
     ax=ax,
 )
 
-# Percentile labels on right margin
-for label, values in percentiles.items():
-    is_p50 = label == "P50"
+# Percentile labels on the right margin, each beside the end of its curve
+age_max = df[AGE].max()
+for level in levels:
+    is_median = level == median_level
     ax.text(
-        36.8,
-        values[-1],
-        label,
+        age_max + 0.8,
+        curves[level].iloc[-1],
+        level,
         fontsize=8,
-        fontweight="bold" if is_p50 else "normal",
-        color=IMPRINT_BLUE if is_p50 else INK_SOFT,
+        fontweight="bold" if is_median else "normal",
+        color=IMPRINT_BLUE if is_median else INK_SOFT,
         va="center",
     )
 
 # Axes and title
 title = "line-growth-percentile · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", pad=10, color=INK)
-ax.set_xlabel("Age (months)", fontsize=10, color=INK)
-ax.set_ylabel("Weight (kg)", fontsize=10, color=INK)
+ax.set_xlabel(AGE, fontsize=10, color=INK)
+ax.set_ylabel(WEIGHT, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-ax.set_xlim(-0.5, 40.0)
-ax.set_xticks(np.arange(0, 37, 3))
+ax.set_xlim(df[AGE].min() - 0.5, age_max + 4)
+ax.set_xticks(np.arange(df[AGE].min(), age_max + 1, 3))
 ax.xaxis.grid(False)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
-ax.set_ylim(0, None)
+w_min, w_max = df[[*PERCENTILES, PATIENT_WEIGHT]].min().min(), df[[*PERCENTILES, PATIENT_WEIGHT]].max().max()
+ax.set_ylim(w_min - 0.05 * (w_max - w_min), w_max + 0.05 * (w_max - w_min))
 
 # Seaborn despine — idiomatic
 sns.despine(ax=ax, top=True, right=True)
