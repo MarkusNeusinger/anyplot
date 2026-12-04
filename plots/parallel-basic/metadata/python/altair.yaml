@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Plain parallel coordinates with min-max normalization, transparency and category
-    color: every characteristic bullet of the spec is met in both themes'
+    color: every ''A good version shows'' bullet is met in both themes'
   - Long-format melt plus a detail channel per observation is the idiomatic Vega-Lite
     parallel-coordinates pattern
   - Legend-bound selection_point dims the other species in the HTML, and tooltips
@@ -28,9 +28,9 @@ review:
     blue bundle on the dark background, where #4467A3 at 0.4 opacity reads dimmest.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas
-      Chrome: bold dark title 'parallel-basic · python · altair · anyplot.ai' with a gray insight subtitle; y-axis 'Normalized Value' with larger ticks 0.0-1.0; six angled dimension labels (Sepal Length (cm) … Sepal Aspect Ratio); Species legend on a rounded light card at the top right. All readable, nothing clipped
-      Data: about 150 polylines, Setosa #009E73 (first series), Versicolor #C475FD, Virginica #4467A3 at 0.4 opacity; Setosa drops to the bottom on the petal axes, Versicolor and Virginica mix on the sepal axes
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas
+      Chrome: bold near-black title with a gray insight subtitle; y-axis 'Normalized Value' with ticks 0.0-1.0; six dimension labels angled -20°; Species legend on a rounded elevated card at the top right. All text readable, nothing clipped
+      Data: 150 polylines at 0.40 opacity, Setosa #009E73 (first series), Versicolor #C475FD, Virginica #4467A3; Setosa drops to the floor on the petal axes, Versicolor and Virginica interleave on the sepal axes
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -48,74 +48,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 24, labels 13-17) at or above the library reference;
-          all text readable in both themes
+        comment: Explicit sizes (title 24, ticks 13-14, titles 17) at or above the
+          library reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Angled -20° dimension labels clear each other; no text collides with
-          data
+        comment: Angled dimension labels clear each other; no text on data; line overlap
+          is permitted by C5
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: About 150 lines at 0.4 opacity; bundles read darker than single lines;
-          legend line swatches visible in both themes
+        comment: 150 lines at 0.40 opacity, bundles darker than strays; legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue differ in hue and lightness; no red-green
-          signal
+        comment: Green, lavender, blue differ in hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; view, title, angled labels and legend fill the
-          padded canvas evenly
+        comment: Canvas filled evenly after padding the 580x300 view to 3200x1800
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Dimension names carry units; y-axis titled 'Normalized Value'
+        comment: Dimension names carry units; y-axis 'Normalized Value'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-3 in canonical order, first series #009E73;
-          #FAF8F1 / #1A1A17 backgrounds; identical data colors across themes'
+          #FAF8F1/#1A1A17 backgrounds; identical data colors across themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Clear hierarchy: bold title, muted INK_SOFT subtitle, legend on
-          an elevated rounded card with a hairline border'
+        passed: false
+        comment: 'The style-guide baseline: title, muted subtitle, elevated legend
+          card; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Legend card with cornerRadius 4 and 0.5 stroke, view stroke removed,
+        passed: false
+        comment: Legend card with cornerRadius 4 and 0.5 hairline, view stroke removed,
           label padding tuned for the angled labels
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Insight subtitle names the Setosa petal separation; axis order puts
-          the petal traits side by side so the Setosa drop reads at once
+        passed: false
+        comment: Insight subtitle names the Setosa petal separation the reader should
+          look for
     spec_compliance:
       score: 15
       max: 15
@@ -131,22 +129,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 all met: evenly spaced named axes, min-max normalization,
-          transparency, category color with legend'
+        comment: 'C1-C4 met: evenly spaced named axes, min-max normalization, transparency,
+          category color with legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each polyline crosses every axis at its normalized value, straight
-          segments, 0-1 domain
+        comment: Each polyline crosses every axis at its normalized value with straight
+          segments; 0-1 domain
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend titled 'Species' with the three species
-          names
+        comment: Mandated title; legend 'Species' with the three species names
     data_quality:
       score: 15
       max: 15
@@ -156,8 +153,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six dimensions, 150 observations, a clean cluster (Setosa), two overlapping
-          ones and a stray outlier
+        comment: 'Six dimensions, 150 observations: a separated cluster, two overlapping
+          ones and strays'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -169,8 +166,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Species means match the real Iris (petal length 1.5 / 4.3 / 5.5 cm);
-          the spec has no Check values
+        comment: 'Checked: species means for petal length 1.5/4.3/5.5 cm and sepal
+          length 5.0/5.9/6.6 cm match real Iris; spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -180,7 +177,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-level script: imports, data, plot, save; no functions'
+        comment: 'Top-level script after the sys.path self-shadowing guard: imports,
+          data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,7 +196,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Normalization loop and melt are proportionate; the sys.path guard
+          is not deducted; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -213,23 +212,23 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Long-format melt with a detail channel per observation, the idiomatic
-          Vega-Lite parallel-coordinates pattern
+        passed: false
+        comment: Long-format melt with a detail channel per observation, the Vega-Lite
+          parallel-coordinates idiom
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Legend-bound selection_point with conditional opacity, tooltips carrying
-          the original units
+          original units
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
   last_kept:
-    pr: 16560
+    pr: 18104
     code: no_visible_improvement
-    note: '#16560 was kept because the review saw no visible improvement over the
+    note: '#18104 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies:

@@ -2,56 +2,45 @@ library: seaborn
 language: python
 specification_id: parallel-basic
 created: '2025-12-23T18:12:41Z'
-updated: '2026-07-24T10:53:18Z'
+updated: '2026-12-04T18:05:59Z'
 generated_by: claude-sonnet
-workflow_run: 30086660810
+workflow_run: 47392829053
 issue: 820
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 84
 review:
   strengths:
-  - sns.lineplot with units='run' and estimator=None draws one line per run
-  - Each axis name carries its original range, so normalized axes stay interpretable
+  - sns.lineplot with units='run' and estimator=None draws one unaggregated line per
+    run
+  - Learning Rate and Weight Decay are min-max scaled on their log10, so lines spread
+    along every axis while each axis label keeps its original range
+  - Predictor axes ordered by absolute correlation with Val. Accuracy, outcome last
   - Canonical Imprint order and theme-correct chrome in both renders; exact 3200x1800
     canvas
   weaknesses:
-  - 'SC-01 (both): Adam is highlighted (alpha 0.65, 2 px against 0.16, 1 px) and a
-    boxed callout ''Adam configs cluster toward higher accuracy'' is added; the basic
-    variant excludes highlighted lines and callouts → one alpha and width for all
-    groups, no callout. Likely cause: alpha_map/linewidth_map (lines 138-141) and
-    ax.annotate (lines 213-234).'
-  - 'VQ-03 (dark): RMSprop and SGD lines at alpha 0.16 nearly vanish on #1A1A17, so
-    two of three groups are hard to see → about 0.35-0.4 (+0.2). Likely cause: alpha_map
-    on line 139.'
-  - 'VQ-03 (both): grey ''Min''/''Max'' texts left of the y axis repeat exactly what
-    the 0.0/1.0 ticks state → remove. Likely cause: the ax.text loop on lines 208-211.'
-  - 'SC-02 (both): Learning Rate and Weight Decay are log-normal, and linear min-max
-    scaling piles most lines into the bottom ~10 % of those two axes, so C2''s ''lines
-    spread along every axis'' is missed there → spread them over the axis, e.g. min-max
-    on log10 of these two columns. Likely cause: the linear scaling loop on lines
-    123-126.'
-  - 'Suggestion: build the DataFrame from the per-optimizer arrays directly instead
-    of appending row dicts (lines 92-111).'
+  - 'Suggestion: pass hue=OPTIMIZER with a palette dict to a single sns.lineplot call
+    (units=''run'', estimator=None) and let seaborn build the legend instead of the
+    per-group loop and Line2D handles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1).
-      Chrome: mandated title in dark ink; y label 'Normalized Value' with 0.0-1.0 ticks plus extra grey 'Min'/'Max' texts left of them; axes Batch Size (16 – 256), Learning Rate (5.7e-04 – 8.9e-02), Dropout (0.03 – 0.58), Weight Decay (1.8e-05 – 5.5e-03), Val. Accuracy (70% – 98%); legend 'Optimizer' right of the plot; a boxed callout 'Adam configs cluster toward higher accuracy' with a leader to the Val. Accuracy axis. All text readable.
-      Data: Adam #009E73 drawn thick and opaque (alpha 0.65, 2 px), RMSprop #C475FD and SGD #4467A3 faint (alpha 0.16, 1 px).
+      Background: warm off-white #FAF8F1.
+      Chrome: mandated title 'parallel-basic · python · seaborn · anyplot.ai' in dark ink; y label 'Normalized Value' with 0.0-1.0 ticks; five evenly spaced vertical axes named Batch Size (16 – 256), Learning Rate (5.7e-04 – 8.9e-02), Dropout (0.03 – 0.58), Weight Decay (1.8e-05 – 5.5e-03), Val. Accuracy (%) (70 – 98); legend 'Optimizer' right of the plot. All text readable.
+      Data: 90 polylines at alpha 0.4, 1.3 px: Adam #009E73 (first series), RMSprop #C475FD, SGD #4467A3; Adam bundles low on the hyperparameter axes and high on accuracy, SGD high on batch size and learning rate.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17).
-      Chrome: title, labels, ticks, legend and callout in light ink, readable; no dark-on-dark text.
-      Data: same hues as light; the faint SGD and RMSprop lines nearly vanish on the dark surface while Adam dominates.
+      Background: warm near-black #1A1A17.
+      Chrome: title, labels, ticks, range labels and legend in light ink, all readable; no dark-on-dark text; grid subtle.
+      Data: identical hues to the light render; all three groups visible, SGD blue the dimmest but clearly traceable; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,47 +48,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 12, label 10, ticks 8, legend 8/9); readable
-          in both themes
+        comment: Sizes set explicitly (title 12, y label 10, ticks and range labels
+          8, legend 8/9); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; legend sits outside the axes; line overlap is
+          expected (C5)
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: RMSprop/SGD lines at alpha 0.16 nearly vanish in the dark render;
-          'Min'/'Max' texts repeat the 0.0/1.0 ticks (defect lines)
+        passed: true
+        comment: '90 lines at alpha 0.4, 1.3 px: all three groups visible in both
+          themes, bundles read darker; legend line samples match'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hues differ in hue and lightness
+        comment: Green, violet and blue differ in hue and lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, drawing fills the canvas
+        comment: 3200x1800, drawing fills the canvas with legend at the right; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes named with original ranges
+        comment: Each axis named with its original range; y axis 'Normalized Value'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, theme-correct chrome
+        comment: 'Adam #009E73, RMSprop #C475FD, SGD #4467A3 in canonical Imprint
+          order; #FAF8F1 / #1A1A17 backgrounds; identical hues in both renders'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,50 +100,52 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: The style-guide baseline
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Original ranges typeset under each axis name, subtle vertical axis
-          rules
+        comment: Original min-max range typeset under each axis name, keeping normalized
+          axes interpretable; subtle vertical axis rules
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Data separates the optimizers at the outcome axis; the Adam highlight
-          and callout are variant creep and earn nothing
+        passed: false
+        comment: Data displayed; axis ordering follows the Notes; no hierarchy chosen
+          beyond them
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Highlighted Adam lines and a callout, both excluded by the basic
-          variant (defect line)
+        passed: true
+        comment: Plain parallel coordinates polylines, color by category with legend;
+          no excluded additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C2 partly missed on Learning Rate and Weight Decay (defect line)
+        passed: true
+        comment: 'C1-C4 met: evenly spaced named axes, one polyline per run, min-max
+          scaling (log10 for Learning Rate and Weight Decay) spreads lines on every
+          axis, alpha 0.4, axes ordered by correlation with the outcome'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values at their normalized positions
+        comment: Each run crosses every axis at its scaled value with straight segments
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title, correct legend
+        comment: Mandated title; legend 'Optimizer' with the three groups
     data_quality:
       score: 15
       max: 15
@@ -160,19 +155,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters, overlap and outliers shown
+        comment: Clusters by optimizer, overlap and single stray lines all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic hyperparameter search
+        comment: Realistic hyperparameter search (learning rate, batch size, dropout,
+          weight decay, validation accuracy)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: range labels match the data code (batch 16-256)'
+        comment: 'Checked: range labels match the generator (batch 16-256, dropout
+          0.03-0.58, accuracy 70-98 %, LR 5.7e-04-8.9e-02 within the clip bounds)'
     code_quality:
       score: 10
       max: 10
@@ -182,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Imports -> constants -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,19 +191,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used (Line2D for legend handles)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 5
       max: 10
@@ -216,38 +213,32 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: sns.lineplot per optimizer in a loop instead of hue=
+        comment: sns.lineplot per group in a loop with a hand-built Line2D legend
+          rather than one hue= call; default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: units='run' with estimator=None for unaggregated per-observation
-          lines
+        comment: units='run' with estimator=None draws unaggregated per-observation
+          lines, a seaborn-specific idiom
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16556
-    code: regression
-    note: '#16556 was kept because the review found it worse than the live version
-      here: Batch Size range label now misstates the data maximum: ''16 – 260'' instead
-      of the correct ''16 – 256'' (Batch Size axis label, both renders). Keep these
-      as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T18:02:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - custom-legend
   - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
-  - wide-to-long
   - iteration-over-groups
-  - explicit-figure
+  - wide-to-long
   dataprep:
   - normalization
+  - log-transform
   - correlation-matrix
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready

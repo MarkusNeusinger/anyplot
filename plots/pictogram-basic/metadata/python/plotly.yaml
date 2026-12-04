@@ -2,56 +2,47 @@ library: plotly
 language: python
 specification_id: pictogram-basic
 created: '2026-03-10T22:42:01Z'
-updated: '2026-06-03T14:11:49Z'
+updated: '2026-12-04T18:15:27Z'
 generated_by: claude-sonnet
-workflow_run: 26889018076
+workflow_run: 47394471368
 issue: 4674
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/plotly/plot-dark.html
-quality_score: 75
+quality_score: 84
 review:
   strengths:
-  - go.Scatter square markers carry every icon, a native trace-based route
-  - Rich hover tooltips through customdata + hovertemplate in the HTML output
-  - Theme-adaptive chrome; both renders readable with correct backgrounds
-  - Correct icon counts per 5k unit for all five fruits
+  - Each row is one go.Scatter trace of None-separated rectangles with fill='toself',
+    so the last icon is cut to its exact fraction (Oranges 4.4, Bananas 3.6, Grapes
+    2.4 icons) and row length compares like bar length
+  - One icon shape, size, spacing and color (#009E73) for every row, left-aligned,
+    with category labels on the left — the basic variant exactly
+  - 'Legend entry is a #009E73 square marker, the same icon the rows use, stating
+    ''1 icon = 5k tonnes'''
+  - hoveron='fills' gives a per-row tooltip (fruit and tonnage) in the HTML output
+  - Theme tokens threaded through title, ticks, value labels, legend and hover label;
+    both renders readable on the correct backgrounds
   weaknesses:
-  - 'SC-01 (both): unasked layers on a -basic spec — tinted row bands, a bold and
-    enlarged leader row, the insight subtitle ''Apples lead with 35k tonnes…'', the
-    ''All Categories / Top 3 Only'' dropdown and dotted baseline connectors → remove
-    them all, leaving the icon rows only. Likely cause: row-band shapes, is_leader
-    branch, subtitle annotation, updatemenus.'
-  - 'SC-02 (both): each row uses a different Imprint color (green, lavender, blue,
-    ochre, red), against C4''s one color for every row → draw every row in #009E73.
-    Likely cause: zip over IMPRINT_PALETTE for marker color.'
-  - 'SC-02, SC-03 (both): partial icons are full-size squares at reduced opacity,
-    so Oranges (4.4) and Bananas (3.6) rows are as long as 5 and 4 whole icons, against
-    C3 → cut or fill the last icon to the fraction of its width. Likely cause: opacity=max(0.3,
-    fraction) on a full-size marker.'
-  - 'SC-02 (both): Apples icons are 38 px while all other rows use 34 px, against
-    C1''s identical icons of one size → one marker size for every row. Likely cause:
-    icon_size = 38 if is_leader else 34.'
-  - 'SC-04 (both): the unit legend shows a small grey ''▪'' text character, not the
-    colored square the rows use (C2) → draw the legend with the rows'' icon. Likely
-    cause: Unicode glyph in the legend annotation.'
-  - 'Suggestion: once the subtitle and dropdown are removed, the empty band between
-    the title and the first row can close up.'
+  - 'Suggestion: align the legend box''s left edge with the icon column (it starts
+    about 60 px left of the first icon) so the legend reads as part of the grid.'
+  - 'Suggestion: the value-label x position recomputes the partial-icon width inline;
+    storing each row''s end x while building the polygons would make the label code
+    read more simply.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: centred title in dark ink; bold 'Apples' plus Oranges, Bananas, Grapes, Mangoes on the left; insight subtitle 'Apples lead with 35k tonnes — nearly double the next catego' cut by an 'All Categories' dropdown at the top right; bottom legend '▪ = 5k tonnes | Faded ▪ = partial unit' in muted ink. All other text readable.
-      Data: square markers per row in a different Imprint color (green, lavender, blue, ochre, red) on tinted row bands; Apples 7 larger squares with a bold 35k; partial icons are full-size faded squares; value labels after each row.
-      Legibility verdict: PASS (subtitle partly hidden by the dropdown)
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: centred title 'Fruit Production · pictogram-basic · python · plotly · anyplot.ai' in dark ink; category labels Apples, Oranges, Bananas, Grapes, Mangoes on the left in INK_SOFT; value labels 35k/22k/18k/12k/10k after each row; bottom-left boxed legend with a green square and '1 icon = 5k tonnes'. No axis, ticks or gridlines. All text readable.
+      Data: five left-aligned rows of identical #009E73 squares on a shared pitch: Apples 7 whole, Oranges 4 + a 40 % wide sliver, Bananas 3 + 60 %, Grapes 2 + 40 %, Mangoes 2 whole. One color for every row.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, legend and dropdown in light ink; same subtitle/dropdown collision. No dark-on-dark text.
-      Data: identical colors and layout to the light render; faded partial squares darker on the dark surface but distinguishable.
-      Legibility verdict: PASS (subtitle partly hidden by the dropdown)
+      Chrome: title in light ink, category and value labels in light grey, legend box on #242420 with a light border and light text. No dark-on-dark text.
+      Data: identical #009E73 squares and layout to the light render; brand green reads well on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,47 +53,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, ticks, value labels and bottom legend at explicit sizes, readable
-          in both themes
+        comment: Explicit sizes (ticks/values 20, legend 18, title 16); readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The only collision is the insight subtitle under the dropdown, two
-          elements the basic scope excludes (counted under SC-01)
+        comment: No collisions; value labels sit clear after each row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Square markers 34-38 px clearly visible in both themes
+        comment: Large square icons and a visible legend glyph in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; color is not the sole signal
+        comment: Single color, value carried by count; good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800; chart uses the canvas adequately
+        comment: Rows fill the canvas width; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title prefix and category labels; unit in the bottom
-          legend
+        comment: Descriptive title prefix; unit in the legend and value labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-5 in order, #009E73 first; correct backgrounds;
-          colors identical across themes'
+        comment: '#009E73 for all rows; correct backgrounds; identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -112,54 +100,48 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; the bands, leader emphasis and connectors are
-          excluded additions and earn nothing
+        comment: Clean style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Chrome removed as the spec permits; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The leader highlight and insight subtitle are excluded additions
-          on a -basic spec and earn no credit
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 8
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: 'Pictogram, but with unasked layers: tinted row bands, leader-row
-          emphasis, insight subtitle callout, Top-3 dropdown, dotted baseline connectors
-          (defect line)'
+        comment: Pictogram rows only; no excluded layers
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Misses C1 (Apples icons larger), C3 (partials are full-size faded
-          squares) and C4 (a color per row, bands, highlight, callout) (defect lines)
+        passed: true
+        comment: C1 identical left-aligned icons, C2 legend with the rows' icon, C3
+          width-cut partial icon, C4 one color and no bands/callouts all met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Full-width faded partial icons make Oranges 4.4 and Bananas 3.6 rows
-          as long as 5 and 4 icons (defect line)
+        comment: Icon counts times 5k give each value; partial widths proportional
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend glyph is a small grey '▪' character,
-          not the rows' icon (defect line)
+        comment: Title format correct; legend states the unit with the rows' icon
     data_quality:
       score: 15
       max: 15
@@ -169,20 +151,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full icons, fractional remainders and an exact multiple across five
-          categories
+        comment: Whole icons, three fractional remainders and exact multiples
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fruit production in thousand tonnes, neutral and plausible
+        comment: Fruit production in thousand tonnes, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 10-35k with a 5k unit; icon counts 7/4+/3+/2+/2 checked
+        comment: 'Checked 35/22/18/12/10 at 5k per icon: 7, 4.4, 3.6, 2.4, 2 icons
+          in the render'
     code_quality:
       score: 10
       max: 10
@@ -204,57 +186,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os and plotly.graph_objects both used
+        comment: math, os, pandas, plotly all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: go.Scatter square markers carry the icons — idiomatic graph-objects
-          use
+        comment: One trace per row of None-separated polygons with fill='toself' —
+          plotly's idiom for many shapes in one trace, enabling exact partial icons
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: customdata + hovertemplate tooltips; the dropdown is an excluded
-          addition and earns nothing
+        comment: hoveron='fills' per-row hover tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 15470
-    code: criterion_below
-    note: '#15470 was kept because it scored below the live version''s re-score on
-      these criteria: LM-01 0 < 3: The file draws the data: every icon is a layout
-      shape (lines 62-79), the only trace is an invisible hover scatter (defect line);
-      LM-02 0 < 1: The file draws the data, so no Library Mastery points. Do not score
-      lower than the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T18:12:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - patches
   - hover-tooltips
   - html-export
+  - custom-legend
+  - manual-ticks
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

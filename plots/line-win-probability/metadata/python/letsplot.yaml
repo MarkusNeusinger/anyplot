@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: line-win-probability
 created: '2026-03-20T12:32:06Z'
-updated: '2026-12-04T17:59:59Z'
+updated: '2026-12-04T18:11:10Z'
 generated_by: claude-sonnet
-workflow_run: 47390062993
+workflow_run: 47393242004
 issue: 4418
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,41 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Semantic Imprint mapping: home Eagles in brand green #009E73, away Cowboys in
     Imprint blue #4467A3, identical in both themes'
   - Theme tokens threaded through every chrome element, including the elevated label-box
     fill, so both renders read cleanly
-  - layer_tooltips() gives play-by-play win-probability hover in the HTML output
   - 'Fills switch exactly at the 50% crossing: interpolated crossing rows feed both
     geom_ribbon layers'
+  - layer_tooltips() gives play-by-play win-probability hover in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the ''Eagles TD 27-17'' label box (about 43-46%) straddles the
-    steep rise at play 105, so the line passes behind the box and its swing is hidden
-    there → place the label clear of the line (e.g. to the right of its marker with
-    hjust=0, or on the side away from the swing). Likely cause: the fixed label_side
-    offsets -0.08/+0.07 centring every label on its event play.'
   - 'Suggestion: format the tooltip value as a percentage (layer_tooltips().format(...,''.0%''))
     so the hover matches the axis.'
-  - 'Suggestion: a slightly heavier win-probability line (size 1.2-1.4) would lift
-    the primary series above the fills.'
+  - 'Suggestion: the ''Eagles TD 27-17'' label now sits about 12 plays left of its
+    marker; a thin leader segment to the marker would tie it to its swing as tightly
+    as the other labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'line-win-probability · python · letsplot · anyplot.ai' (~48% width), subtitle 'Eagles 27 – Cowboys 17 · Eagles recover from Q3 deficit for convincing finish'; y title 'Eagles Win Probability' with 0%-100% ticks, x title 'Game Progress' with Q1/Q2/Q3/Q4/End ticks; all dark ink and readable. L-shaped axis frame, subtle y grid, dotted quarter dividers.
-      Data: near-black line over 120 plays; green #009E73 fill above the 50% reference, blue #4467A3 below, switching cleanly at each crossing; five hollow event markers on the line with boxed labels (Cowboys TD 3-7, Eagles TD 10-7, Cowboys TD 13-14, Eagles TD 20-14, Eagles TD 27-17). The 27-17 label box sits across the final steep rise.
+      Chrome: title 'line-win-probability · python · letsplot · anyplot.ai' (~48% width), subtitle 'Eagles 27 – Cowboys 17 · Eagles recover from Q3 deficit for convincing finish' in soft ink; y title 'Eagles Win Probability' with 0%-100% ticks, x title 'Game Progress' with Q1/Q2/Q3/Q4/End ticks; all dark ink and readable. L-shaped axis frame, subtle y grid, dotted quarter dividers.
+      Data: near-black line over 120 plays; green #009E73 fill above the dashed 50% reference, blue #4467A3 below, switching at each crossing; five hollow event markers on the line with boxed labels. The 'Eagles TD 27-17' label sits at about 66% above-left of its marker in Q4, clear of the steep final rise; no label touches the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, subtitle, axis titles and ticks in light ink, all readable; no dark-on-dark text; light L-shaped axis lines. Label boxes on #242420 with light text.
-      Data: line flips to light ink; green and blue fills identical to the light render; dashed light 50% line; markers and labels in the same places.
+      Data: line flips to light ink; green and blue fills are the same Imprint colors as the light render; dashed light 50% line; markers and labels in the same places.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,28 +50,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, subtitle 10, axis titles 12, ticks 10, event labels size
-          4, all set explicitly and readable in both themes
+        comment: 'Title 16, subtitle 10, axis titles 12, ticks 10, event labels size
+          4: all set explicitly and readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Eagles TD 27-17' label box sits across the steep rise at play
-          105, the line passing behind it (defect line)
+        passed: true
+        comment: No text collides with text or data; every event label box sits clear
+          of the line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120-play line at size 1.0 clear; hollow event markers prominent;
+        comment: 120-play line at size 1.0 is clear; hollow event markers prominent;
           ribbons at alpha 0.28 readable on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green vs Imprint blue fills, CVD-safe; no red-green signal
+        comment: Imprint green vs Imprint blue fills are CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -98,23 +94,23 @@ review:
         comment: 'Home #009E73, away #4467A3; backgrounds #FAF8F1 / #1A1A17; data
           colors identical in both renders'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline plus elevated label boxes; nothing beyond that
-          raises it
+        comment: 'Beyond the baseline: elevated rounded label boxes on ELEVATED_BG
+          and a two-level title/subtitle hierarchy in INK/INK_SOFT'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: L-shaped frame (baseline) plus alternating above/below label placement
-          and subtle dotted quarter dividers chosen for this chart
+        comment: 'Beyond the baseline: x grid removed in favour of dotted quarter
+          dividers, labels alternated below/above the line'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -138,9 +134,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: 0-100% axis, 50% reference, fills switching
-          exactly at each interpolated crossing, events annotated, quarter markers,
-          final score in the subtitle'
+        comment: 'All Notes and C1-C5 met: 0-100% axis, dashed 50% reference, fills
+          switching at interpolated crossings, five TDs annotated at their markers,
+          quarter markers, final score in the subtitle'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,7 +150,7 @@ review:
         max: 3
         passed: true
         comment: 'Title in the mandated format; no legend needed: subtitle and event
-          labels name the teams'
+          labels name the teams (N/A)'
     data_quality:
       score: 15
       max: 15
@@ -171,16 +167,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'NFL Eagles vs Cowboys game, the spec''s own example: comprehensible,
-          neutral sports scenario'
+        comment: 'NFL Eagles vs Cowboys game, the spec''s own example: neutral sports
+          scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: label score progression 3-7, 10-7, 13-14, 20-14, 27-17
-          is consistent with the subtitle''s 27-17; probabilities within 0.02-0.98,
-          ending at 97%'
+          (with unlabelled FGs at plays 8, 52, 92) is consistent with the subtitle''s
+          27-17; probabilities within 0.02-0.98, ending at 97%'
     code_quality:
       score: 10
       max: 10
@@ -228,27 +224,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Grammar-of-graphics layering with per-layer data=, geom_ribbon pair,
-          scale format=''.0%'', data-driven geom_vline, theme_minimal + theme override:
-          idiomatic above the default'
+        comment: Grammar-of-graphics layering with per-layer data=, a geom_ribbon
+          pair, scale format='.0%', data-driven geom_vline, theme_minimal + theme
+          override
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() hover lines in the HTML and geom_label with label_r/label_padding/label_size
-          are lets-plot-specific
+        passed: false
+        comment: layer_tooltips() hover lines in the HTML output are lets-plot-specific;
+          geom_label styling is standard
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-04T17:56:36Z'
+  rendered_at: '2026-12-04T18:08:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
-  - html-export
   - manual-ticks
   patterns:
   - data-generation
@@ -256,5 +250,3 @@ impl_tags:
   - interpolation
   styling:
   - alpha-blending
-  - minimal-chrome
-  - grid-styling
