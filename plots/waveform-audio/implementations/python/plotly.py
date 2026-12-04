@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waveform-audio: Audio Waveform Plot
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 80/100 | Updated: 2026-06-03
@@ -14,23 +14,32 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
 # Theme-adaptive chrome (Imprint palette)
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette — first series is always #009E73
-BRAND = "#009E73"
-ANYPLOT_AMBER = "#DDCC77"  # warning / decay semantic role
+# Imprint palette: first series is always #009E73
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
 
-# Data
+# Constants
+BLOCK_CYCLES = 2  # each min/max block spans at least this many cycles of the lowest tone
+LOWEST_TONE_HZ = 220  # lowest tone expected in the signal
+
+# Columns: set these to your table's column names
+TIME = "Time (seconds)"  # role: time
+AMPLITUDE = "Amplitude"  # role: amplitude
+PHASE = "Phase"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("audio.csv")
 np.random.seed(42)
 sample_rate = 22050
 duration = 1.5
@@ -48,10 +57,12 @@ signal = (
 
 # Amplitude envelope: attack-sustain-decay shape
 envelope = np.ones_like(time)
-attack_end = int(0.05 * num_samples)
+attack_end = int(0.1 * num_samples)
 decay_start = int(0.7 * num_samples)
 envelope[:attack_end] = np.linspace(0, 1, attack_end)
 envelope[decay_start:] = np.linspace(1, 0.15, num_samples - decay_start)
+phase = np.where(np.arange(num_samples) < attack_end, "Attack", "Sustain")
+phase = np.where(np.arange(num_samples) >= decay_start, "Decay", phase)
 
 # Slight tremolo and noise for realism
 tremolo = 1.0 + 0.08 * np.sin(2 * np.pi * 5.5 * time)
@@ -59,24 +70,22 @@ amplitude = signal * envelope * tremolo
 amplitude += np.random.normal(0, 0.02, num_samples)
 amplitude = np.clip(amplitude, -1.0, 1.0)
 
-# Downsample with larger blocks for cleaner sustain region visibility
-block_size = 40
-num_blocks = num_samples // block_size
-time_blocks = np.array([(time[i * block_size] + time[(i + 1) * block_size - 1]) / 2 for i in range(num_blocks)])
-amp_max = np.array([amplitude[i * block_size : (i + 1) * block_size].max() for i in range(num_blocks)])
-amp_min = np.array([amplitude[i * block_size : (i + 1) * block_size].min() for i in range(num_blocks)])
-
-# Data-derived inner envelope: 70th percentile of absolute amplitude per block
-# Captures the RMS-like energy content rather than an arbitrary fixed scaling factor
-amp_p70 = np.array(
-    [np.percentile(np.abs(amplitude[i * block_size : (i + 1) * block_size]), 70) for i in range(num_blocks)]
-)
-
-# Phase boundaries
-attack_time = duration * 0.05
-decay_time = duration * 0.7
+df = pd.DataFrame({TIME: time, AMPLITUDE: amplitude, PHASE: phase})
 
 # Plot
+# Min/max envelope over blocks that span whole cycles, so the outline follows the true peaks
+rate = 1 / df[TIME].diff().median()
+block_size = int(np.ceil(BLOCK_CYCLES * rate / LOWEST_TONE_HZ))
+num_blocks = len(df) // block_size
+used = num_blocks * block_size
+amp_blocks = df[AMPLITUDE].to_numpy()[:used].reshape(num_blocks, block_size)
+time_blocks = df[TIME].to_numpy()[:used].reshape(num_blocks, block_size).mean(axis=1)
+amp_max = amp_blocks.max(axis=1)
+amp_min = amp_blocks.min(axis=1)
+
+# Inner envelope: 70th percentile of absolute amplitude per block (RMS-like energy)
+amp_p70 = np.percentile(np.abs(amp_blocks), 70, axis=1)
+
 fig = go.Figure()
 
 # Outer waveform envelope (Imprint brand green fill)
@@ -86,85 +95,53 @@ fig.add_trace(
         y=np.concatenate([amp_max, amp_min[::-1]]),
         fill="toself",
         fillcolor="rgba(0,158,115,0.18)",
-        line={"color": "rgba(0,158,115,0.5)", "width": 0.5, "shape": "spline"},
+        line={"color": "rgba(0,158,115,0.5)", "width": 0.5},
         name="Waveform",
         hovertemplate="Time: %{x:.3f}s<br>Amplitude: %{y:.3f}<extra></extra>",
     )
 )
 
-# Inner envelope: data-derived 70th-percentile energy bounds for visual depth
+# Inner envelope for visual depth
 fig.add_trace(
     go.Scatter(
         x=np.concatenate([time_blocks, time_blocks[::-1]]),
         y=np.concatenate([amp_p70, -amp_p70[::-1]]),
         fill="toself",
         fillcolor="rgba(0,158,115,0.32)",
-        line={"width": 0, "shape": "spline"},
+        line={"width": 0},
         showlegend=False,
         hoverinfo="skip",
     )
 )
 
 # Peak envelope lines for crisp edge definition
-fig.add_trace(
-    go.Scatter(
-        x=time_blocks,
-        y=amp_max,
-        mode="lines",
-        line={"color": BRAND, "width": 1.2, "shape": "spline"},
-        showlegend=False,
-        hoverinfo="skip",
+for edge in (amp_max, amp_min):
+    fig.add_trace(
+        go.Scatter(
+            x=time_blocks, y=edge, mode="lines", line={"color": BRAND, "width": 1.2}, showlegend=False, hoverinfo="skip"
+        )
     )
-)
-fig.add_trace(
-    go.Scatter(
-        x=time_blocks,
-        y=amp_min,
-        mode="lines",
-        line={"color": BRAND, "width": 1.2, "shape": "spline"},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
 
 # Zero reference line
 fig.add_hline(y=0, line_dash="solid", line_color=GRID, line_width=1)
 
-# Phase region shading (subtle — semantic color cues, not data)
-fig.add_vrect(x0=0, x1=attack_time, fillcolor="rgba(0,158,115,0.06)", line_width=0)
-fig.add_vrect(x0=decay_time, x1=duration, fillcolor="rgba(221,204,119,0.08)", line_width=0)
+# Phase regions: subtle bands, boundary lines and labels, positioned from the phase column
+phase_colors = {"Attack": BRAND, "Sustain": INK_MUTED, "Decay": INK_SOFT}
+phase_fills = {"Attack": "rgba(0,158,115,0.06)", "Sustain": "rgba(0,0,0,0)", "Decay": "rgba(221,204,119,0.08)"}
+amp_limit = max(1.0, df[AMPLITUDE].abs().max()) * 1.12
+for i, (name, rows) in enumerate(df.groupby(PHASE, sort=False)):
+    start, end = rows[TIME].min(), rows[TIME].max()
+    fig.add_vrect(x0=start, x1=end, fillcolor=phase_fills.get(name, "rgba(0,0,0,0)"), line_width=0)
+    if i > 0:
+        fig.add_vline(x=start, line_dash="dot", line_color=INK_MUTED, line_width=0.8)
+    fig.add_annotation(
+        x=(start + end) / 2,
+        y=amp_limit * 0.93,
+        text=str(name).upper(),
+        showarrow=False,
+        font={"size": 11, "color": phase_colors.get(name, INK_SOFT), "family": "Arial Black, sans-serif"},
+    )
 
-# Phase boundary markers
-for t_boundary in [attack_time, decay_time]:
-    fig.add_vline(x=t_boundary, line_dash="dot", line_color=INK_MUTED, line_width=0.8)
-
-# Phase annotations — semantic color coding: green=start, muted=stable, amber=fade
-fig.add_annotation(
-    x=attack_time / 2,
-    y=1.04,
-    text="ATTACK",
-    showarrow=False,
-    font={"size": 11, "color": BRAND, "family": "Arial Black, sans-serif"},
-    yref="y",
-)
-fig.add_annotation(
-    x=(attack_time + decay_time) / 2,
-    y=1.04,
-    text="SUSTAIN",
-    showarrow=False,
-    font={"size": 11, "color": INK_MUTED, "family": "Arial Black, sans-serif"},
-    yref="y",
-)
-fig.add_annotation(
-    x=(decay_time + duration) / 2,
-    y=1.04,
-    text="DECAY",
-    showarrow=False,
-    font={"size": 11, "color": ANYPLOT_AMBER, "family": "Arial Black, sans-serif"},
-    yref="y",
-)
-
-# Layout with canonical canvas, theme-adaptive chrome, and correct font sizes
 fig.update_layout(
     autosize=False,
     paper_bgcolor=PAGE_BG,
@@ -179,7 +156,7 @@ fig.update_layout(
         "yanchor": "top",
     },
     xaxis={
-        "title": {"text": "Time (seconds)", "font": {"size": 12, "color": INK}},
+        "title": {"text": TIME, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": False,
@@ -190,9 +167,9 @@ fig.update_layout(
         "ticklen": 5,
     },
     yaxis={
-        "title": {"text": "Amplitude", "font": {"size": 12, "color": INK}},
+        "title": {"text": AMPLITUDE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [-1.12, 1.12],
+        "range": [-amp_limit, amp_limit],
         "showgrid": True,
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -205,9 +182,9 @@ fig.update_layout(
         "dtick": 0.5,
     },
     showlegend=False,
-    margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    margin={"l": 80, "r": 40, "t": 45, "b": 60},
 )
 
-# Save — canonical plotly landscape: width=800, height=450, scale=4 → 3200×1800 px
+# Save: landscape 800 x 450 at scale 4 gives 3200 x 1800 px
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
