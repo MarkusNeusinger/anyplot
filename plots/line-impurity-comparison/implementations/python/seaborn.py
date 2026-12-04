@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-impurity-comparison: Gini Impurity vs Entropy Comparison
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -89,13 +89,14 @@ ax.plot(
     zorder=5,
 )
 ax.annotate(
-    f"Max impurity\nat p = {peak_p:.1f}",
+    f"Max impurity at p = {peak_p:.1f}",
     xy=(peak_p, wide.loc[peak_p, criteria[1]]),
-    xytext=(peak_p - 0.3, wide[criteria[1]].max() - 0.04),
+    xytext=(peak_p, wide[criteria[1]].max() + 0.14),
+    ha="center",
     fontsize=9,
     color=INK,
     va="center",
-    arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 1.2},
+    arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 1.2, "shrinkB": 6},
     bbox={"boxstyle": "round,pad=0.4", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.92, "lw": 0.8},
 )
 
@@ -106,7 +107,7 @@ ax.set_ylabel(IMPURITY, fontsize=10, labelpad=8)
 ax.set_title("line-impurity-comparison · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=14)
 ax.tick_params(axis="both", labelsize=8)
 ax.set_xlim(df[PROB].min(), df[PROB].max())
-ax.set_ylim(-0.02, 1.1)
+ax.set_ylim(-0.02, 1.25)
 sns.despine(ax=ax, top=True, right=True)
 
 # Legend below the arches, clear of both curves
