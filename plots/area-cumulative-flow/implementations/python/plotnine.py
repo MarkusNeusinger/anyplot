@@ -92,7 +92,7 @@ bands_long = bands.reset_index().melt(id_vars=DATE, var_name=STAGE, value_name=C
 bands_long[STAGE] = pd.Categorical(bands_long[STAGE], categories=stages, ordered=True)
 
 # Imprint positions run from the bottom band up: the last stage gets the brand green
-stage_colors = dict(zip(reversed(stages), IMPRINT_PALETTE))
+stage_colors = dict(zip(reversed(stages), IMPRINT_PALETTE, strict=False))
 y_top = float(table.to_numpy().max()) * 1.06
 
 title = "area-cumulative-flow · python · plotnine · anyplot.ai"
