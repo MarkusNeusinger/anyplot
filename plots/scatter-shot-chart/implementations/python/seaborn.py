@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 82/100 | Created: 2026-06-21
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -27,7 +27,7 @@ COLOR_MISSED = "#AE3030"
 
 COURT_COLOR = INK_SOFT
 
-# NBA half-court geometry (feet, origin at basket center, y-positive toward half-court)
+# Constants: NBA half-court geometry (feet, origin at basket center, y-positive toward half-court)
 COURT_LEFT = -25.0
 COURT_RIGHT = 25.0
 COURT_BOTTOM = -5.25
@@ -40,7 +40,15 @@ THREE_RADIUS = 23.75
 THREE_CORNER_X = 22.0
 THREE_CORNER_Y = np.sqrt(THREE_RADIUS**2 - THREE_CORNER_X**2)
 
-# Data — synthetic shot chart for a versatile NBA wing player
+# Columns: set these to your table's column names
+X_FT = "Court x (ft)"  # role: x
+Y_FT = "Court y (ft)"  # role: y
+MADE = "Shot made"  # role: made
+SHOT_TYPE = "Shot type"  # role: shot_type
+OUTCOME = "Shot Outcome"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("shots.csv")
+# Synthetic shot chart for a versatile NBA wing player
 np.random.seed(42)
 
 # At-rim attempts (0–3.5 ft): high make rate
@@ -78,20 +86,12 @@ made_corner = np.random.random(n_corner) < 0.40
 x_all = np.concatenate([x_rim, x_mid, x_arc3, x_corner])
 y_all = np.concatenate([y_rim, y_mid, y_arc3, y_corner])
 made_all = np.concatenate([made_rim, made_mid, made_arc3, made_corner])
+type_all = np.array(["2-pointer"] * (n_rim + n_mid) + ["3-pointer"] * (n_arc3 + n_corner))
 
-df = pd.DataFrame(
-    {
-        "x": x_all,
-        "y": y_all,
-        "Outcome": pd.Categorical(np.where(made_all, "Made", "Missed"), categories=["Made", "Missed"]),
-    }
-)
+df = pd.DataFrame({X_FT: x_all, Y_FT: y_all, MADE: made_all, SHOT_TYPE: type_all})
 
-n_made = int(made_all.sum())
-n_total = len(made_all)
-fg_pct = n_made / n_total
-
-# Plot — square canvas (2400 × 2400 px) matches the near-square half-court footprint
+# Plot: reads only df and the constants above
+# Square canvas (2400 × 2400 px) matches the near-square half-court footprint
 sns.set_theme(
     style="ticks",
     rc={
@@ -181,15 +181,15 @@ ax.plot([-3, 3], [-1.25, -1.25], color=COURT_COLOR, linewidth=lw * 1.5, zorder=3
 ax.add_patch(mpatches.Circle((0, 0), radius=0.75, linewidth=lw, edgecolor=COURT_COLOR, facecolor="none", zorder=3))
 
 # KDE density fill — highlights made-shot hot zones (seaborn's signature statistical layer)
-made_df = df[df["Outcome"] == "Made"]
+made_df = df[df[MADE]]
 sns.kdeplot(
-    data=made_df, x="x", y="y", fill=True, levels=5, color=COLOR_MADE, alpha=0.09, bw_adjust=0.8, ax=ax, zorder=1
+    data=made_df, x=X_FT, y=Y_FT, fill=True, levels=5, color=COLOR_MADE, alpha=0.09, bw_adjust=0.8, ax=ax, zorder=1
 )
 # KDE contour lines over the fill
 sns.kdeplot(
     data=made_df,
-    x="x",
-    y="y",
+    x=X_FT,
+    y=Y_FT,
     fill=False,
     levels=5,
     color=COLOR_MADE,
@@ -201,14 +201,16 @@ sns.kdeplot(
 )
 
 # Shot markers with dual encoding: hue (color) + style (shape) for CVD accessibility
+shots = df.copy()
+shots[OUTCOME] = pd.Categorical(df[MADE].map({True: "Made", False: "Missed"}), categories=["Made", "Missed"])
 palette = {"Made": COLOR_MADE, "Missed": COLOR_MISSED}
 markers = {"Made": "o", "Missed": "X"}
 sns.scatterplot(
-    data=df,
-    x="x",
-    y="y",
-    hue="Outcome",
-    style="Outcome",
+    data=shots,
+    x=X_FT,
+    y=Y_FT,
+    hue=OUTCOME,
+    style=OUTCOME,
     markers=markers,
     palette=palette,
     s=40,
@@ -233,7 +235,7 @@ for spine in ax.spines.values():
 # Legend
 legend = ax.legend(
     fontsize=9,
-    title="Shot Outcome",
+    title=OUTCOME,
     title_fontsize=9,
     loc="upper right",
     markerscale=1.6,
@@ -246,7 +248,8 @@ for text in legend.get_texts():
     text.set_color(INK_SOFT)
 
 # Shooting stats — placed in the empty half-court area above the three-point arc
-stats_text = f"{n_made}/{n_total} FGM\n{fg_pct:.1%} FG%"
+n_made = int(df[MADE].sum())
+stats_text = f"{n_made}/{len(df)} FGM\n{n_made / len(df):.1%} FG%"
 ax.text(
     COURT_RIGHT - 2,
     COURT_TOP - 7,
