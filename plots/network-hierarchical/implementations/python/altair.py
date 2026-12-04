@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-22
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -22,9 +22,9 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-NODE_ID = "Node ID"  # role: nodes
-LABEL = "Label"  # role: extra
-PARENT = "Parent ID"  # role: edges
+NODE_ID = "Node ID"  # role: node
+LABEL = "Label"  # role: label
+PARENT = "Parent ID"  # role: parent
 LEVEL = "Level"  # role: level
 TIER = "Role"  # role: extra
 
@@ -65,17 +65,20 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
 # Tree layout: leaves get one slot each, a parent sits above the middle of its subtree
 children = {node: df.loc[df[PARENT] == node, NODE_ID].tolist() for node in df[NODE_ID]}
-by_level = df.sort_values(LEVEL, kind="stable")
+order = df.loc[~df[PARENT].isin(df[NODE_ID]), NODE_ID].tolist()
+roots = list(order)
+for node in order:
+    order.extend(children[node])
 slots = {}
-for node in by_level[NODE_ID][::-1]:
+for node in order[::-1]:
     slots[node] = max(1, sum(slots[c] for c in children[node]))
 
 start = {}
 cursor = 0
-for node in df.loc[df[PARENT].isna(), NODE_ID]:
+for node in roots:
     start[node] = cursor
     cursor += slots[node]
-for node in by_level[NODE_ID]:
+for node in order:
     cursor = start[node]
     for child in children[node]:
         start[child] = cursor
@@ -84,14 +87,19 @@ for node in by_level[NODE_ID]:
 nodes = df.copy()
 nodes["pos_x"] = nodes[NODE_ID].map(lambda n: start[n] + slots[n] / 2)
 nodes["pos_y"] = -nodes[LEVEL]
-position = nodes.set_index(NODE_ID)[["pos_x", "pos_y"]]
+x_of = dict(zip(nodes[NODE_ID], nodes["pos_x"], strict=True))
+y_of = dict(zip(nodes[NODE_ID], nodes["pos_y"], strict=True))
 
-# Edges: two points per parent-child pair, grouped by the child id
-links = df.dropna(subset=[PARENT])
+# Edges: elbow connectors, four points per parent-child pair (down, across, down), grouped by the child id
+links = df[df[PARENT].isin(df[NODE_ID])]
+parent_x, parent_y = links[PARENT].map(x_of), links[PARENT].map(y_of)
+child_x, child_y = links[NODE_ID].map(x_of), links[NODE_ID].map(y_of)
+bus_y = (parent_y + child_y) / 2
+corners = [(parent_x, parent_y), (parent_x, bus_y), (child_x, bus_y), (child_x, child_y)]
 edges = pd.concat(
     [
-        position.loc[links[PARENT].astype(int)].reset_index(drop=True).assign(edge=links[NODE_ID].to_numpy()),
-        position.loc[links[NODE_ID]].reset_index(drop=True).assign(edge=links[NODE_ID].to_numpy()),
+        pd.DataFrame({"pos_x": x.to_numpy(), "pos_y": y.to_numpy(), "edge": links[NODE_ID].to_numpy(), "step": step})
+        for step, (x, y) in enumerate(corners)
     ]
 )
 
@@ -99,7 +107,9 @@ x_enc = alt.X("pos_x:Q", axis=None, scale=alt.Scale(domain=[-0.5, cursor + 0.5],
 y_enc = alt.Y("pos_y:Q", axis=None, scale=alt.Scale(domain=[-df[LEVEL].max() - 0.45, 0.55], nice=False))
 
 edge_layer = (
-    alt.Chart(edges).mark_line(strokeWidth=1.2, opacity=0.5, color=INK_SOFT).encode(x=x_enc, y=y_enc, detail="edge:N")
+    alt.Chart(edges)
+    .mark_line(strokeWidth=1.2, opacity=0.5, color=INK_SOFT)
+    .encode(x=x_enc, y=y_enc, detail="edge:N", order="step:Q")
 )
 
 node_layer = (
@@ -122,15 +132,17 @@ node_layer = (
 
 label_layer = (
     alt.Chart(nodes)
-    .mark_text(dy=-17, fontSize=9.5, fontWeight="bold", color=INK)
+    .mark_text(align="left", dx=6, dy=20, fontSize=10, fontWeight="bold", color=INK)
     .encode(x=x_enc, y=y_enc, text=alt.Text(LABEL.translate(ESCAPE), type="nominal"))
 )
 
 chart = (
     alt.layer(edge_layer, node_layer, label_layer)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "network-hierarchical · python · altair · anyplot.ai",
@@ -153,9 +165,9 @@ chart.save(f"plot-{THEME}.html")
 # Pad (never crop) to the canonical landscape canvas
 TARGET_W, TARGET_H = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > TARGET_W or img.height > TARGET_H:
-    raise SystemExit(f"altair produced {img.width}x{img.height}, exceeds {TARGET_W}x{TARGET_H}; shrink width/height")
 if img.size != (TARGET_W, TARGET_H):
+    scale = min(1.0, TARGET_W / img.width, TARGET_H / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
     canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
     canvas.paste(img, ((TARGET_W - img.width) // 2, (TARGET_H - img.height) // 2))
     canvas.save(f"plot-{THEME}.png")
