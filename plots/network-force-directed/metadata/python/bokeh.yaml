@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 80
 review:
   strengths:
   - Seeded Fruchterman-Reingold layout gives a clearly irregular three-community structure
@@ -27,30 +27,34 @@ review:
     and the 50 pt title → about 32 pt (+8 pt). Likely cause: text_font_size=''24pt''
     on the hub labels.'
   - 'VQ-02 (both): the ''Top Hub'' label sits on a Sales node above the top hub, and
-    an Engineering ''Hub'' label overlaps a node → each label clear of every node
-    (at least ~10 px). Likely cause: the fixed y offset of 0.045 above each hub.'
-  - 'VQ-03 (both): the legend keys are dots of about 8 px, far smaller than the 20-40
+    an Engineering ''Hub'' label sits on a node → each label clear of every node (at
+    least ~10 px). Likely cause: the fixed y offset of 0.045 above each hub.'
+  - 'VQ-03 (both): the legend keys are dots of about 8 px, far smaller than the 20-36
     px nodes they explain → keys about the size of a mid-degree node (+15 to +25 px).
-    Likely cause: the legend draws the scatter glyph without a fixed size; glyph_height/glyph_width
-    alone do not scale a field-sized marker.'
+    Likely cause: the legend draws the field-sized scatter glyph; glyph_height/glyph_width
+    alone do not scale it.'
   - 'SC-02 (both): node size scales with degree but no legend or caption says so (spec
-    bullet C4) → a size key or caption naming degree. Likely cause: only the team
-    colour has a legend entry.'
-  - 'SC-04 (both): the amber dashed edges and the amber ring are drawn in a style
-    a reader must tell apart but have no key or label → a legend entry for cross-team
-    edges and the top hub. Likely cause: the bridge segment and ring glyphs have no
-    legend_label.'
+    C4) → a size key or caption naming degree. Likely cause: only the team colour
+    has a legend entry.'
+  - 'SC-02 (both): the hub labels sit on neighbouring nodes (''Top Hub'' on a Sales
+    node about 80 px above the ringed hub, an Engineering ''Hub'' on the node above
+    its hub), so they read as labels of the wrong nodes (spec C5) → place each label
+    next to its own hub, clear of others. Likely cause: the fixed y offset of 0.045
+    above each hub.'
+  - 'SC-04 (both): the amber dashed edges and the amber ring must be told apart but
+    have no key or label → legend entries for cross-team links and the top hub. Likely
+    cause: the bridge segment and ring glyphs have no legend_label.'
   - 'Suggestion: bokeh''s GraphRenderer with a StaticLayoutProvider would carry nodes
     and edges in one renderer with node/edge hover policies.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title bold dark ink centred top; legend top-left 'Teams' with Engineering/Marketing/Sales on an elevated panel; three small bold hub labels ('Top Hub' over the Sales hub, 'Hub' x2 in Engineering) at 24pt. All readable, labels small.
-      Data: three clusters - Sales (#4467A3) top-centre, Marketing (#C475FD) lower-left, Engineering (#009E73) right; thin grey within-team edges, amber dashed bridges; amber ring around the top Sales hub; node size by degree. 'Top Hub' text sits on a Sales node.
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: bold dark title centred top; legend top-left on an elevated panel, 'Teams' with Engineering/Marketing/Sales and tiny ~8 px dot keys; small bold hub labels at 24pt: 'Top Hub' about 50 px above the ringed Sales hub, on top of another Sales node; 'Hub' twice in the Engineering cluster, one sitting on a node. Readable but small.
+      Data: Sales #4467A3 top-centre, Marketing #C475FD lower-left, Engineering #009E73 right; faint grey intra-team edges, amber dashed bridges, amber ring on the top hub; node size by degree with no caption.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; a faint plot outline frame is visible.
+      Background: warm near-black #1A1A17 with a faint thin frame line around the plot area.
       Chrome: title, legend and hub labels in light ink; no dark-on-dark text.
       Data: node colours identical to light; amber bridges and ring visible; brand green clear.
       Legibility verdict: PASS
@@ -71,15 +75,15 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: '''Top Hub'' label sits on a Sales node; Engineering ''Hub'' label
-          overlaps a node (defect line)'
+        comment: '''Top Hub'' label sits on a Sales node; an Engineering ''Hub'' label
+          sits on a node (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Nodes and edges well visible; legend keys are tiny dots far smaller
-          than the nodes (defect line)
+        comment: Nodes and edges visible; legend keys are ~8 px dots far smaller than
+          the nodes (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -106,7 +110,7 @@ review:
         comment: 'Engineering #009E73, Marketing #C475FD, Sales #4467A3; amber anchor
           for bridges; correct backgrounds'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -115,23 +119,23 @@ review:
         max: 8
         passed: true
         comment: 'Deliberate edge hierarchy: faint within-team edges against amber
-          dashed bridges; page-coloured node outlines'
+          dashed bridges; page-coloured node outlines; elevated legend'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Elevated semi-transparent legend, no grid; held back by the label
-          collisions
+        comment: Spine/grid baseline met; label placement collides with nodes, nothing
+          beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
         comment: 'Chosen focal point: amber ring + ''Top Hub'' on the best-connected
-          node, bridges lead the eye between teams'
+          node; bridges lead the eye between teams'
     spec_compliance:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -142,11 +146,12 @@ review:
         comment: Force-directed (Fruchterman-Reingold) network
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: true
-        comment: 'C4 missed: node size encodes degree with no legend or caption saying
-          so (defect line)'
+        comment: 'C4 missed: node size encodes degree with no legend or caption; C5
+          partly: hub labels sit on neighbouring nodes instead of their hubs (defect
+          lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,8 +163,8 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Title correct, team legend correct; amber dashed bridge edges and
-          the ring have no key (defect line)
+        comment: Title and team legend correct; amber dashed bridge edges and the
+          ring have no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -236,15 +241,14 @@ review:
         comment: HoverTool with per-node team/id/degree tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
   last_kept:
-    pr: 16493
-    code: regression
-    note: '#16493 was kept because the review found it worse than the live version
-      here: Two more ''Hub'' labels added in the Engineering cluster; the left one
-      now runs into a neighbouring node, so it is unclear which node it labels (Engineering
-      cluster, left ''Hub'' label, both renders). Keep these as the live version has
-      them.'
+    pr: 17692
+    code: criterion_below
+    note: '#17692 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Legend built in a one-element loop over [(team_items,
+      ''Teams'', ''top_right'')] (defect line); hand-written layout is fine since
+      networkx is not available. Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - selenium

@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: network-force-directed
 created: '2025-12-23T15:14:01Z'
-updated: '2026-12-02T10:46:42Z'
+updated: '2026-12-04T07:49:54Z'
 generated_by: claude-sonnet
-workflow_run: 46863560326
+workflow_run: 47290403022
 issue: 990
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,43 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Fruchterman-Reingold layout with cooling schedule and fixed seed: the three team
-    communities separate cleanly and connected nodes sit close together'
+  - 'Fruchterman-Reingold layout with a cooling schedule and fixed seed: the three
+    team communities separate cleanly and connected nodes sit close together'
   - Imprint palette in canonical order by team, identical in both renders; theme tokens
     threaded through title, legend, hub labels, leader lines and caption
   - Edges as None-broken go.Scatter traces, the plotly network idiom, one width for
     all edges, thin and faint under the nodes
   - Hub labels in boxes tied to their hubs by leader lines, placed where they cover
-    no node; a caption explains the degree-based node size
+    no node, no edge and no other label; a caption explains the degree-based node
+    size
   - Per-node hover text (node, team, connections) for the HTML view
   weaknesses:
-  - 'VQ-02 (both): the opaque Sales hub and Engineering hub label boxes sit over dotted
-    cross-team edges and hide segments of them (the Sales box over two bridges below
-    the Sales cluster, the Engineering box over the two bridges to Marketing) → label
-    spots that cover no edge as well as no node. Likely cause: the candidate search
-    at lines 178-189 tests only node positions, not edge segments.'
-  - 'Suggestion: the O(n²) Python double loop of the layout could be vectorised with
+  - 'DQ-02 (both): the 50 people of the friendship network are bare integers 0-49
+    (''Node 17'' in the hover text), so the scenario reads as generic → give the nodes
+    person names (e.g. first names) as the source/target values. Likely cause: edge_pairs
+    built from integer indices.'
+  - 'Suggestion: the Sales hub leader line crosses a neighbouring Sales node on its
+    way to the box; a box spot whose leader avoids other nodes would read cleaner.'
+  - 'Suggestion: the O(n^2) Python double loop of the layout could be vectorised with
     numpy broadcasting.'
-  - 'Suggestion: the legend titled ''Teams'' also lists ''Cross-team link''; a neutral
-    or no legend title would fit both kinds of entry.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas, no axes or grid.
-      Chrome: centered dark title "network-force-directed · python · plotly · anyplot.ai"; legend box bottom-right on #FFFDF6 titled "Teams" with Cross-team link (dotted grey), Engineering, Marketing, Sales; three boxed hub labels (Sales hub, Marketing hub, Engineering hub) in dark Arial tied to their hubs by thin dark leader lines; muted caption under the plot "Node size = number of connections (degree); dotted lines link teams". All readable.
-      Data: 50 nodes in three clusters — Sales (#4467A3) top-left, Marketing (#C475FD) bottom-left, Engineering (#009E73) right — filling the plot area; node size grows with degree; faint thin grey intra-team edges and dotted grey cross-team links of the same width. No label box covers a node; the Sales and Engineering boxes sit over segments of dotted bridges.
+      Chrome: centered dark title 'network-force-directed · python · plotly · anyplot.ai'; legend box bottom-right on #FFFDF6 titled 'Teams' (Cross-team link, Engineering, Marketing, Sales); three boxed hub labels in dark Arial with thin dark leader lines (Sales hub left of the Sales cluster, Engineering hub in the empty space between the clusters, Marketing hub below-right of its hub); muted caption 'Node size = number of connections (degree); dotted lines link teams'. All readable.
+      Data: 50 nodes in three clusters - Sales #4467A3 top-left, Marketing #C475FD bottom-left, Engineering #009E73 right (first series is #009E73); node size grows with degree; faint thin grey intra-team edges and dotted grey cross-team links. No label box covers a node or an edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, legend box on #242420 with light-grey text and light border, hub labels light text on dark boxes with light leader lines, caption in light grey. No dark-on-dark text.
-      Data: same layout; team colours identical to the light render; intra-team edges faint dark grey, cross-team links dotted mid grey, node outlines in the page colour. Brand green clearly visible.
+      Chrome: light title, legend on #242420 with light text and border, hub labels light text on dark boxes with light leader lines, caption light grey. No dark-on-dark text.
+      Data: same layout; team colours identical to the light render; intra-team edges faint dark grey, bridges dotted mid grey, node outlines in the page colour. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,15 +57,14 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 16, hub labels and caption 12, legend
-          12/10 px at scale 4); all text readable in both themes
+          12/10 at scale 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: No text collides with text and no label box covers a node; the Sales
-          and Engineering hub boxes sit over dotted cross-team edges and hide segments
-          of them (defect line)
+        passed: true
+        comment: No text collides with text; the hub label boxes cover no node, no
+          edge and no other box
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,21 +77,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue well separated in hue and lightness; cross-team
+        comment: Green, lavender and blue separated in hue and lightness; cross-team
           links also differ by dash
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the square plot area; legend in the empty bottom-right
-          corner; caption under the plot; nothing clipped
+        comment: 2400x2400; network fills the square plot area, legend in the empty
+          bottom-right corner, caption under the plot, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a force layout has no axes; the axes are correctly hidden'
+        comment: 'N/A: a force layout has no axes; axes correctly hidden'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -102,7 +101,7 @@ review:
           identical in both renders; #FAF8F1 / #1A1A17 backgrounds; theme-correct
           chrome'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -110,23 +109,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Boxed hub labels on elevated-surface fills tied to their hubs by
-          thin leader lines, and a muted caption below the plot: a typographic hierarchy
-          decided beyond the baseline'
+        comment: 'Boxed hub labels on elevated-surface fills with thin leader lines
+          and a muted caption below the plot: a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Label boxes placed by a search for a spot that covers no node, legend
-          moved into the empty corner: placement chosen for this chart'
+        comment: Label boxes placed by a search that avoids nodes, edge segments,
+          the legend and each other; legend moved into the empty corner
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Dotted cross-team links draw the eye to the bridges between the three
-          communities, a focal point the Notes do not prescribe
+        comment: Dotted cross-team links and hub callouts draw the eye to the bridges
+          between the three communities and their central people
     spec_compliance:
       score: 15
       max: 15
@@ -136,32 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Force-directed network from a Fruchterman-Reingold layout
+        comment: Force-directed node-link graph with a Fruchterman-Reingold layout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 (no axes/grid, seeded layout), C3 (irregular structure), C4 (degree
-          size explained by the caption, team colour by the legend), C5 (hub labels
-          only), C6 (one edge width, thinner and lighter than the nodes) all met;
-          degree sizing and hub labels per Notes
+        comment: Degree-scaled nodes, group colours with legend, hub labels, thin
+          faint edges, fixed seed; all C bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Layout-positioned type: positions come from the force layout; all
-          nodes visible inside the axis range'
+        comment: Layout-positioned type; every node and edge drawn
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend keys team colour and the dotted
-          link style; caption keys node size
+        comment: Mandated title; legend names the teams and the cross-team link; caption
+          explains node size
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -169,21 +164,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Communities, hubs, bridges and peripheral degree-1/2 nodes all present
+        comment: Communities, hubs, peripheral nodes and bridges all shown
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Corporate collaboration network of Engineering, Marketing and Sales
-          staff, 50 people as in the spec example
+        passed: false
+        comment: Plausible corporate collaboration network, but the 50 people are
+          bare integers ('Node 17') (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 50 nodes (18/17/15), intra-team p=0.3, 8 bridges; node
-          sizes follow the computed degrees. No check values in the spec'
+        comment: 50 nodes, ~3-12 connections each; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -193,13 +187,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions; only sort-key and max-key lambdas
+        comment: Imports, data, layout, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) fixes data and layout
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,14 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written Fruchterman-Reingold is fine: networkx is not available
-          and no installed call computes a force layout'
+        comment: 'Hand-rolled Fruchterman-Reingold is fine: networkx is not installed
+          and no available call computes a force layout'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png (600x600 at scale 4 = 2400x2400) and plot-{THEME}.html
+        comment: plot-{THEME}.png (600x600 at scale 4) and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -228,19 +222,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Edges as None-broken go.Scatter line traces (the documented plotly
-          network idiom), one trace per team for legend grouping, data-referenced
-          annotations (axref/ayref) as leader-line labels
+        comment: Edges as None-broken go.Scatter line traces (the plotly network idiom),
+          one node trace per team for legend grouping, data-referenced annotations
+          (axref/ayref) as leader-line labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-node hover text (node, team, connections) for the HTML view
+        comment: Per-node hover text (node, team, connections) in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-02T10:43:08Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T07:46:56Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,7 +245,8 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - force-layout
   styling:
   - alpha-blending
   - edge-highlighting
