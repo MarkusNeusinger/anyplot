@@ -102,15 +102,17 @@ for order in ENGINE_ORDERS:
             hovertemplate=f"<b>EO {order}x</b><br>Speed: %{{x:.0f}} RPM<br>Freq: %{{y:.1f}} Hz<extra></extra>",
         )
     )
-    label_idx = np.where(visible)[0][int(visible.sum() * 0.9) - 1]
+    # The steepest order labels left of its line, between two crossings, so its chip clears every curve and marker
+    steepest = order == max(ENGINE_ORDERS)
+    label_idx = np.where(visible)[0][int(visible.sum() * (0.78 if steepest else 0.9)) - 1]
     fig.add_annotation(
         x=speed[label_idx],
         y=eo_y[label_idx],
         text=f"<b>{order}x</b>",
         showarrow=False,
-        xanchor="left",
+        xanchor="right" if steepest else "left",
         yanchor="bottom",
-        xshift=8,
+        xshift=-8 if steepest else 8,
         yshift=4,
         font={"size": 11, "color": INK_SOFT},
         bgcolor=ELEVATED_BG,
