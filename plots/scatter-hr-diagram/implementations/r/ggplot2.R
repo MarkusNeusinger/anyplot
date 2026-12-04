@@ -32,21 +32,13 @@ SPECTRAL_COLORS <- c(
     "M" = "#AE3030"   # matte red — M stars are red
 )
 
-# Assign spectral type based on effective temperature (Harvard classification)
-spectral_class <- function(temp) {
-    ifelse(temp >= 30000, "O",
-    ifelse(temp >= 10000, "B",
-    ifelse(temp >= 7500,  "A",
-    ifelse(temp >= 6000,  "F",
-    ifelse(temp >= 5200,  "G",
-    ifelse(temp >= 3700,  "K", "M"))))))
-}
-
 # --- Data -------------------------------------------------------------------
-# Main sequence: luminosity ~ T^4 (Stefan-Boltzmann), log-linear with scatter
+# Main sequence: log L rises about 4x per dex of T below the Sun and about 6.5x
+# above it (mass-luminosity relation), so O stars reach ~1e5 L_sun
 n_ms    <- 280
 ms_temp <- 10^runif(n_ms, log10(3100), log10(38000))
-ms_lum  <- 10^(4.0 * (log10(ms_temp) - log10(5778)) + rnorm(n_ms, sd = 0.25))
+ms_dlog <- log10(ms_temp) - log10(5778)
+ms_lum  <- 10^(ifelse(ms_dlog > 0, 6.5, 4.0) * ms_dlog + rnorm(n_ms, sd = 0.25))
 
 # Red giants: evolved stars — cool, moderately luminous
 n_rg    <- 70
@@ -74,8 +66,13 @@ df <- data.frame(
     luminosity    = all_lum,
     region        = factor(all_reg, levels = c("Main Sequence", "Red Giants",
                                                "Supergiants", "White Dwarfs")),
-    spectral_type = factor(spectral_class(all_temp),
-                           levels = c("O", "B", "A", "F", "G", "K", "M"))
+    spectral_type = factor(
+        cut(all_temp,
+            breaks = c(-Inf, 3700, 5200, 6000, 7500, 10000, 30000, Inf),
+            labels = c("M", "K", "G", "F", "A", "B", "O"),
+            right  = FALSE),
+        levels = c("O", "B", "A", "F", "G", "K", "M")
+    )
 )
 
 # Sun: reference star — 5,778 K, 1.0 L_sun, G2V spectral type
@@ -122,8 +119,8 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
         color       = INK_SOFT,
         size        = 2.5,
         fontface    = "italic",
-        hjust       = c(1.1, -0.15, -0.15),
-        vjust       = -0.4,
+        hjust       = c(1.1, 1.2, -0.15),
+        vjust       = c(-0.4, 1.8, -0.4),
         inherit.aes = FALSE
     ) +
     # Stellar region annotations guide the viewer through populations
