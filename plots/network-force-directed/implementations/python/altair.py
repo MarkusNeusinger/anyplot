@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-02
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -31,10 +31,10 @@ BRIDGE_STROKE = "#DDCC77"  # amber accent for cross-community bridge nodes
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
-SOURCE_TEAM = "Source team"  # role: nodes
-TARGET_TEAM = "Target team"  # role: extra
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_TEAM = "Source team"  # role: source_group
+TARGET_TEAM = "Target team"  # role: target_group
 NODE = "Node"  # role: extra
 TEAM = "Team"  # role: extra
 CONNECTIONS = "Connections"  # role: extra
