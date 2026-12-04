@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: waveform-audio
 created: '2026-03-07T14:58:40Z'
-updated: '2026-12-04T21:28:18Z'
+updated: '2026-12-04T21:36:03Z'
 generated_by: claude-sonnet
-workflow_run: 47427583142
+workflow_run: 47429098160
 issue: 4563
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,44 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Min/max envelope over blocks of two cycles of the 220 Hz tone (201 samples),
     computed with reshape(...).max/min(axis=1): the outline follows the true peaks
     through attack, sustain tremolo and decay with no moire bands or dropped peaks'
-  - Linear envelope lines instead of splines, so the outline never swings past the
-    block extremes
+  - Linear envelope lines, so the outline never swings past the block extremes
   - Semi-transparent brand-green fill (#009E73 at 0.18 and 0.32) with a crisp 1.2
-    px peak outline, drawn as a single fill='toself' polygon, the idiomatic plotly
-    way to draw a mirrored band
-  - 'Theme tokens threaded through every chrome element: both renders readable on
-    #FAF8F1 / #1A1A17 with identical data colors, and the zero line stays visible
-    through the fill in both themes'
-  - Axis range derived from the data (max(1, |amplitude|) * 1.12) with ticks at 0.5
-    steps across -1 to +1, so headroom against full scale reads directly
+    px peak outline, drawn as fill='toself' polygons, the idiomatic plotly way to
+    draw a mirrored band
+  - Legend keys both shading tiers on the elevated legend surface, placed in the empty
+    lower-right corner
+  - 'Theme tokens threaded through every chrome element: both renders readable with
+    identical data colors, and the zero line stays visible through the fill in both
+    themes'
   - hovertemplate formatted for time (s) and amplitude gives a precise read-out in
     the HTML view
   weaknesses:
-  - 'SC-04 (both): the waveform is drawn in two shading tiers (an outer light band
-    for the min/max envelope and a darker inner band for the 70th percentile of |amplitude|)
-    and nothing tells the reader what the darker inner band means → key the two tiers
-    (a legend entry each, or a direct label such as ''peak'' / ''70th pct. level'').
-    Likely cause: showlegend=False on the layout and on the inner-envelope trace.'
+  - 'Suggestion: the ''Peak envelope'' legend swatch (0.18 alpha green) reads faint
+    on the dark #242420 legend box; adding the outline color to the swatch would make
+    it pop.'
   - 'Suggestion: the ATTACK / SUSTAIN / DECAY bands and labels are an annotation layer
     the spec does not request; a version without them keeps the focus on the waveform
     alone.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'waveform-audio · python · plotly · anyplot.ai' top-left in dark ink at 16 px, close to the top edge; axis titles 'Time (seconds)' and 'Amplitude' in dark ink, tick labels (0-1.4 s, -1 to 1) in soft ink, y grid at 0.5 steps, x grid off, outside ticks. Phase labels ATTACK (green, inside its band, clear of the dotted line at 0.15 s), SUSTAIN (muted grey), DECAY (soft ink) all readable. No overlap, nothing clipped.
-      Data: #009E73 min/max envelope mirrored around zero: light outer fill, darker inner 70th-percentile band, crisp green outline that follows the peaks (~±0.8 in sustain with a slow tremolo, ramp up over 0-0.15 s, decay to ~±0.17 at 1.5 s); no moire bands. Zero line visible through the fill. Faint green band over attack, faint warm band over decay, dotted dividers at 0.15 and 1.05 s.
+      Chrome: title 'waveform-audio · python · plotly · anyplot.ai' top-left in dark ink; axis titles 'Time (seconds)' and 'Amplitude' in dark ink, tick labels (0-1.4 s, -1 to 1) in soft ink, y grid at 0.5 steps, x grid off. Phase labels ATTACK (green), SUSTAIN (muted grey), DECAY (soft ink) readable. Legend box (#FFFDF6, soft-ink border) lower right with 'Peak envelope (min / max)' and 'Typical level (70th pct.)', clear of the waveform. Nothing clipped or overlapping.
+      Data: #009E73 min/max envelope mirrored around zero: light outer fill, darker inner 70th-percentile band, crisp green outline following the peaks (~±0.8 in sustain, ramp over 0-0.15 s, decay to ~±0.17 at 1.5 s); no moire bands. Zero line visible through the fill. Faint green band over attack, faint warm band over decay, dotted dividers at 0.15 and 1.05 s.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles in light cream, tick labels light grey; ATTACK green, SUSTAIN and DECAY light grey, all readable; no dark-on-dark anywhere. Dotted dividers light grey, grid subtle.
-      Data: same #009E73 outline and translucent green fill tiers as the light render (identical data colors, fill reads darker on the dark page); zero line visible through the fill.
+      Chrome: title and axis titles in light cream, tick labels light grey; ATTACK green, SUSTAIN/DECAY light grey; legend on #242420 with light-grey border and text; no dark-on-dark anywhere.
+      Data: same #009E73 outline and translucent green tiers as the light render (identical data colors); zero line visible through the fill. The outer-tier legend swatch is faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,34 +59,35 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 16, axis titles 12, ticks 10, phase labels
-          11 px); all text readable in both themes, DECAY now in soft ink.
+          11, legend 10); all text readable in both themes, no dark-on-dark.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the ATTACK label sits inside its 0.15 s band
-          clear of the dotted divider.
+        comment: No text collisions; the legend sits in the empty lower-right corner
+          of the decay stretch, clear of the waveform.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dense waveform as a filled envelope with a 1.2 px outline, clearly
-          visible in both themes.
+        comment: Dense waveform as a filled min/max envelope with a 1.2 px outline,
+          clearly visible in both themes; legend swatches match the two fill tiers.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series, no red-green signal; good contrast on both surfaces.
+        comment: Single green hue in tonal tiers, no red-green signal; good contrast
+          on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title near the top edge (t=45), plot area fills the canvas, balanced
-          margins, nothing cut off.
+        comment: 3200x1800, plot area fills the canvas, balanced margins, nothing
+          cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +101,7 @@ review:
         max: 2
         passed: true
         comment: 'Waveform #009E73 identical in both renders; backgrounds #FAF8F1
-          / #1A1A17; chrome theme-correct.'
+          / #1A1A17; legend frame on the elevated tokens #FFFDF6 / #242420.'
     design_excellence:
       score: 10
       max: 20
@@ -113,24 +111,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond the baseline: tonal layering of one hue (outer envelope,
-          inner energy band, crisp outline) and a left-aligned title.'
+        comment: 'Beyond the baseline: tonal layering of one hue (outer peak envelope,
+          inner 70th-percentile band, crisp outline) and a left-aligned title.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: y grid only, at 0.5 steps chosen for the ±1 scale, x grid off, outside
-          ticks; tight top margin.
+        comment: y grid only at 0.5 steps chosen for the ±1 scale, x grid off, outside
+          ticks, legend tucked into the empty decay corner.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the phase bands are an unrequested annotation layer
-          and earn no credit.
+        comment: Data displayed; the ATTACK/SUSTAIN/DECAY bands are an annotation
+          layer the spec does not request and earn no credit.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,8 +142,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent fill, zero line, time in s, ±1 amplitude axis, synthetic
-          tone, min/max envelope over two-cycle blocks (C1-C5 all met).
+        comment: Semi-transparent fill, zero line visible through the fill, time in
+          s, ±1 amplitude axis, synthetic tone, min/max envelope over two-cycle blocks
+          (C1-C5 met).
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,11 +154,11 @@ review:
           range derived from the data, readable ticks.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title in the mandated format; the two shading tiers have no key (defect
-          line).
+        passed: true
+        comment: Mandated title; legend keys both shading tiers ('Peak envelope (min
+          / max)', 'Typical level (70th pct.)').
     data_quality:
       score: 15
       max: 15
@@ -176,16 +175,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral audio scenario: an A3 (220 Hz) tone with harmonics at 22050
-          Hz.'
+        comment: 'Neutral audio scenario: a 220 Hz tone with harmonics sampled at
+          22050 Hz.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: 22050 Hz x 1.5 s = 33075 samples (inside 5000-50000), peaks
-          ~±0.82 inside full scale, block size ceil(2*22050/220)=201 = two cycles.
-          No Check values in the Notes.'
+          about ±0.82 inside full scale, block size ceil(2*22050/220)=201 samples
+          = two cycles. No Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -230,30 +229,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: go.Scatter fill='toself' polygon and line traces; correct, standard
+        comment: go.Scatter fill='toself' polygons and line traces; correct, standard
           plotly usage.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hovertemplate written for the time and amplitude values shown.
+        comment: hovertemplate written for the time and amplitude values shown in
+          the HTML view.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T21:24:27Z'
+  rendered_at: '2026-12-04T21:32:54Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - binning
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready

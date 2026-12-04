@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: waterfall-basic
 created: '2026-05-06T00:56:34Z'
-updated: '2026-12-04T21:24:31Z'
+updated: '2026-12-04T21:32:15Z'
 generated_by: claude-sonnet
-workflow_run: 47427191423
+workflow_run: 47428510215
 issue: 777
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,40 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 84
 review:
   strengths:
+  - 'Seaborn draws the bars: sns.barplot takes the per-step bar heights with hue=Step
+    and a per-bar palette list (the seaborn 0.13 idiom for per-category colors), and
+    the patches it makes are lifted to their running-total bases'
   - 'Exact waterfall geometry: np.cumsum running totals, each change floats from the
-    previous total, end total meets the last connector at $117,000'
+    previous total, and the end total meets the last connector at $117,000'
   - Running total on every change bar with its signed delta beside it, in a clear
-    9 pt / 7 pt two-tier hierarchy
+    9 pt ink / 7 pt soft-ink two-tier hierarchy; the totals carry their own value
   - 'Theme-adaptive chrome via sns.set_theme rc overrides; every label readable on
     #FAF8F1 and #1A1A17'
   - 'Imprint semantic mapping: #009E73 increases, #AE3030 decreases, #4467A3 totals,
     keyed in a frameless legend'
   - Adaptable data block with STEP / AMOUNT column constants and a tidy df
   weaknesses:
-  - 'LM-01 (code): every bar is drawn by matplotlib''s ax.bar (lines 74–87, one call
-    per step); seaborn draws only the two-point dashed connectors through sns.lineplot,
-    so the main content is matplotlib''s → hand the bars to seaborn, e.g. sns.barplot(data=...,
-    x=STEP, y=<bar height>, hue=<role>, palette=..., bottom=<bar base>) with the heights
-    and bases as df columns, or note that seaborn has no floating-bar call. Likely
-    cause: a matplotlib bar loop with seaborn used for theme and connectors only.'
   - 'Suggestion: format signed deltas as +$150,000 / −$25,000 rather than $+150,000
     / $-25,000.'
   - 'Suggestion: draw the connectors with one ax.hlines call over the arrays instead
     of a sns.lineplot per pair.'
+  - 'Suggestion: label the zero tick $0 rather than $0K.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Quarterly Financial Breakdown · waterfall-basic · python · seaborn · anyplot.ai' in dark ink (~68 % of width), y label 'Amount ($)', $0K–$300K ticks, rotated step names, faint y grid, frameless legend upper right (Increase / Decrease / Total). All readable.
-      Data: blue #4467A3 Starting Balance ($100,000) from zero; green #009E73 Sales floating $100K→$250K; red #AE3030 Returns, COGS, Operating Costs, Taxes stepping down to $117K; blue Net Profit $117,000 from zero; grey dashed connectors meet each next bar. Each change bar carries its signed delta (9 pt) with 'Total: $…' (7 pt, softer ink) above it.
+      Chrome: title 'Quarterly Financial Breakdown · waterfall-basic · python · seaborn · anyplot.ai' in dark ink (~68 % of width), y label 'Amount ($)', $0K–$300K ticks in soft ink, step names rotated 20°, faint y grid, top/right spines removed, frameless legend upper right (Increase / Decrease / Total). All readable.
+      Data: blue #4467A3 Starting Balance ($100,000) from zero; green #009E73 Sales floating $100K→$250K; red #AE3030 Returns, COGS, Operating Costs, Taxes stepping down to $117K; blue Net Profit $117,000 from zero; grey dashed connectors join each bar end to the next bar. Each change bar carries its signed delta (9 pt) with 'Total: $…' (7 pt, softer ink) above it; no label touches a connector.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis label, ticks, legend text and labels in light ink; running totals in light grey; grid faint but visible; no dark-on-dark text.
-      Data: bar colors identical to the light render; same layout, labels and connectors.
+      Chrome: title, axis label, ticks, legend text and value labels in light ink; running totals in light grey; grid faint but visible; no dark-on-dark text.
+      Data: bar colors identical to the light render (#009E73 / #AE3030 / #4467A3); same geometry, labels and connectors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,15 +55,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 10, labels 9/7, ticks 8); every label
-          readable in both themes
+        comment: All sizes set explicitly (title 10 shrunk for the long prefixed title,
+          axis label 10, value labels 9/7, ticks and legend 8); everything readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Delta and running-total labels, connectors, legend and tick labels
-          all clear of each other
+          clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,14 +77,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green/red/blue trio is CVD-distinguishable; the sign is also carried
+        comment: Green/red/blue trio CVD-distinguishable; the sign is also carried
           by the +/- labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the canvas; headroom to $300K holds the two-tier labels
+        comment: 3200x1800; chart fills the canvas, headroom holds the two-tier labels
           and the legend
       - id: VQ-06
         name: Axis Labels & Title
@@ -108,21 +107,21 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Two-tier label typography: delta at 9 pt in INK, running total at
           7 pt in INK_SOFT, a hierarchy the style guide does not prescribe'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Bars edged in the page color so the grid breaks around them, x tick
           marks removed under rotated step names, connectors softened with alpha
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -216,37 +215,36 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: bars are matplotlib ax.bar, seaborn only
-          draws the connectors (defect line)'
+        passed: true
+        comment: 'Default: sns.barplot with hue + palette list draws the bars, sns.lineplot
+          the connectors; no idiom beyond the baseline'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
-        passed: false
-        comment: 0 by the drawing route
+        passed: true
+        comment: 'Default: nothing beyond what the library prompt mandates'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T21:20:49Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-04T21:29:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
-  - minimal-chrome
   - publication-ready
+  - grid-styling
