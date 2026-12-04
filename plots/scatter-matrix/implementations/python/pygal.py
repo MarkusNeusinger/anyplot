@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-09
@@ -21,11 +21,8 @@ RULE = "rgba(26,26,23,0.18)" if THEME == "light" else "rgba(240,239,232,0.18)"
 BRAND = "#009E73"  # Imprint palette position 1, the single series
 
 # Columns: set these to your table's column names
-# The spec's `variables` role is a list of columns: one constant carries the role, the others are extra
-SEPAL_LENGTH = "Sepal length (cm)"  # role: variables
-SEPAL_WIDTH = "Sepal width (cm)"  # role: extra
-PETAL_LENGTH = "Petal length (cm)"  # role: extra
-PETAL_WIDTH = "Petal width (cm)"  # role: extra
+VARIABLES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: variable_
+SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH = VARIABLES
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 # Iris-like flower measurements driven by one shared size factor; petals are log-normal, so never negative
@@ -41,7 +38,6 @@ df = pd.DataFrame(
 ).round(1)
 
 # Plot: one pygal XY chart; each variable is scaled into a unit cell of a square grid
-VARIABLES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
 n = len(VARIABLES)
 gap = 0.1  # space between cells, in cell widths
 lo, hi, ticks = {}, {}, {}
@@ -95,7 +91,7 @@ y_ticks = [
     for tick in ticks[column]
 ]
 column_names = [{"value": (left[j] + 0.5, -0.27), "label": column} for j, column in enumerate(VARIABLES)]
-row_names = [{"value": (-0.25, bottom[i] + 0.47), "label": column} for i, column in enumerate(VARIABLES)]
+row_names = [{"value": (-0.34, bottom[i] + 0.47), "label": column} for i, column in enumerate(VARIABLES)]
 name_room = max(len(column) for column in VARIABLES) * 0.06  # cell widths a row name takes at this font size
 
 custom_style = Style(
@@ -124,7 +120,7 @@ chart = pygal.XY(
     height=2400,
     style=custom_style,
     title="scatter-matrix · python · pygal · anyplot.ai",
-    xrange=(-0.3 - name_room, n + (n - 1) * gap + 0.02),
+    xrange=(-0.4 - name_room, n + (n - 1) * gap + 0.02),
     range=(-0.36, n + (n - 1) * gap + 0.02),
     show_legend=False,
     show_x_labels=False,
