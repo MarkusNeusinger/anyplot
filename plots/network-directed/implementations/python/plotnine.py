@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-03
@@ -44,7 +44,7 @@ SOURCE_TIER = "Source tier"  # role: nodes
 TARGET_TIER = "Target tier"  # role: extra
 NODE = "node"  # role: extra
 TIER = "Build tier"  # role: extra
-X, Y, EDGE = "x", "y", "edge"  # role: extra
+X, Y, EDGE, SIDE = "x", "y", "edge", "side"  # role: extra
 
 # Data: Python package import graph for a web service, one row per import.
 # Arrows point from the importing module to the module it depends on.
@@ -107,22 +107,34 @@ for row in df.itertuples(index=False):
     node_tier.setdefault(row[1], row[3])
 
 # Layered layout: one row per tier, modules spread evenly across the row.
-tier_rows = {tier: [n for n, t in node_tier.items() if t == tier] for tier in TIER_ORDER}
+seen_tiers = list(dict.fromkeys(node_tier.values()))
+present_tiers = [t for t in TIER_ORDER if t in seen_tiers] + [t for t in seen_tiers if t not in TIER_ORDER]
+tier_rows = {tier: [n for n, t in node_tier.items() if t == tier] for tier in present_tiers}
 positions = {}
-for row, tier in enumerate(TIER_ORDER):
+for row, tier in enumerate(present_tiers):
     members = tier_rows[tier]
     count = len(members)
-    xs = np.linspace(0.03, 0.97, count) if count > 1 else np.array([0.5])
-    y = 0.06 + row * (0.88 / (len(TIER_ORDER) - 1))
+    xs = np.linspace(0.10, 0.80, count) if count > 1 else np.array([0.5])
+    y = 0.06 + row * (0.88 / max(len(present_tiers) - 1, 1))
     for module_id, x in zip(members, xs, strict=True):
         positions[module_id] = (float(x), float(y))
+
+# Labels sit to the right of their node, and to the left when every neighbour lies to the right.
+label_side = {}
+for node, (nx, _) in positions.items():
+    others = [positions[t][0] for s, t in zip(df[SOURCE], df[TARGET], strict=True) if s == node]
+    others += [positions[s][0] for s, t in zip(df[SOURCE], df[TARGET], strict=True) if t == node]
+    right = sum(o > nx + 1e-9 for o in others)
+    left = sum(o < nx - 1e-9 for o in others)
+    label_side[node] = -1 if left == 0 and right > 0 else 1
 
 node_df = pd.DataFrame(
     {
         X: [positions[n][0] for n in node_tier],
         Y: [positions[n][1] for n in node_tier],
         NODE: list(node_tier),
-        TIER: pd.Categorical(list(node_tier.values()), categories=TIER_ORDER, ordered=True),
+        SIDE: [label_side[n] for n in node_tier],
+        TIER: pd.Categorical(list(node_tier.values()), categories=present_tiers, ordered=True),
     }
 )
 
@@ -160,7 +172,7 @@ for edge_id, (src, tgt) in enumerate(zip(df[SOURCE], df[TARGET], strict=True)):
         edge_rows.append({EDGE: edge_id, X: x, Y: y})
 edge_df = pd.DataFrame(edge_rows)
 
-tier_colors = dict(zip(TIER_ORDER, IMPRINT_PALETTE, strict=False))
+tier_colors = dict(zip(present_tiers, IMPRINT_PALETTE, strict=False))
 
 # Plot
 plot = (
@@ -175,16 +187,27 @@ plot = (
     )
     + geom_point(data=node_df, mapping=aes(x=X, y=Y, color=TIER), size=8, alpha=0.95, stroke=0.6)
     + geom_text(
-        data=node_df,
+        data=node_df[node_df[SIDE] > 0],
         mapping=aes(x=X, y=Y, label=NODE),
         color=INK,
-        size=4.2,
+        size=8,
         fontweight="bold",
-        nudge_y=0.046,
-        va="bottom",
+        nudge_x=0.022,
+        ha="left",
+        va="center",
+    )
+    + geom_text(
+        data=node_df[node_df[SIDE] < 0],
+        mapping=aes(x=X, y=Y, label=NODE),
+        color=INK,
+        size=8,
+        fontweight="bold",
+        nudge_x=-0.022,
+        ha="right",
+        va="center",
     )
     + scale_color_manual(values=tier_colors, name=TIER)
-    + coord_cartesian(xlim=(-0.03, 1.03), ylim=(-0.03, 1.0))
+    + coord_cartesian(xlim=(-0.03, 1.03), ylim=(0.0, 1.0))
     + labs(title="network-directed · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(8, 4.5),
@@ -204,6 +227,8 @@ plot = (
         legend_title=element_text(color=INK, size=9),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_box_spacing=0.01,
+        legend_position="bottom",
+        legend_direction="horizontal",
         plot_margin=0.01,
     )
 )
