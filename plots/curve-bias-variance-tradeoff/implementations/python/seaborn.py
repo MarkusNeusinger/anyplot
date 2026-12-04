@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: pending | Updated: 2026-05-28
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
