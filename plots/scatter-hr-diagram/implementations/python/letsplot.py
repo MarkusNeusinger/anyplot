@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-04
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
