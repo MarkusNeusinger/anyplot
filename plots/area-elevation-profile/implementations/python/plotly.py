@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: plotly 6.8.0 | Python 3.13.13
 Quality: 85/100 | Updated: 2026-06-10
@@ -13,6 +13,7 @@ _sd = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _sd]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -28,18 +29,57 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 # Imprint categorical palette
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
-np.random.seed(42)
-distance = np.linspace(0, 120, 300)
-keypoints_dist = [0, 10, 18, 28, 35, 45, 58, 68, 82, 92, 100, 110, 120]
-keypoints_elev = [1034, 1200, 2265, 1800, 2681, 1900, 2076, 1400, 1100, 1600, 2061, 1500, 1274]
-elevation = np.interp(distance, keypoints_dist, keypoints_elev)
-elevation += np.random.normal(0, 12, len(distance))
+# Constants
+SLOPE_SMOOTHING_KM = 2.8  # window over which the local steepness is averaged
+GENTLE_BELOW = 15  # m/km
+STEEP_FROM = 35  # m/km
+CANVAS_W, CANVAS_H = 800, 450  # plotly layout units; the PNG is scaled x4
+MARGIN = {"l": 80, "r": 40, "t": 80, "b": 70}
 
-# Slope categories
-slope = np.gradient(elevation, distance)
-abs_slope = np.abs(slope)
-slope_labels = ["gentle" if s < 15 else "moderate" if s < 35 else "steep" for s in abs_slope]
+# Columns: set these to your table's column names
+DISTANCE = "Distance (km)"  # role: distance
+ELEVATION = "Elevation (m)"  # role: elevation
+LANDMARK = "Landmark"  # role: landmark_name
+START_NAME = "Start"  # role: start_name
+END_NAME = "End"  # role: end_name
+
+# Data: replace this block with your own table, for example df = pd.read_csv("transect.csv")
+np.random.seed(42)
+keypoints_dist = [0, 10, 18, 28, 35, 45, 58, 68, 82, 92, 100, 110, 120]
+keypoints_elev = [1034, 1200, 2265, 1800, 2681, 1900, 2076, 1700, 2343, 2100, 2061, 1500, 1274]
+landmark_at = {
+    0: "Grindelwald",
+    18: "Bachalpsee",
+    35: "Faulhorn",
+    58: "Schynige Platte",
+    82: "Männlichen",
+    100: "Kleine Scheidegg",
+    120: "Wengen",
+}
+distance = np.unique(np.concatenate([np.linspace(0, 120, 300), list(landmark_at)]))
+elevation = np.interp(distance, keypoints_dist, keypoints_elev)
+at_landmark = np.isin(distance, list(landmark_at))
+elevation = elevation + np.where(at_landmark, 0, np.random.normal(0, 12, len(distance)))
+df = pd.DataFrame(
+    {
+        DISTANCE: distance,
+        ELEVATION: elevation,
+        LANDMARK: [landmark_at.get(d) for d in distance],
+        START_NAME: landmark_at[0],
+        END_NAME: landmark_at[120],
+    }
+)
+
+# Plot
+x = df[DISTANCE].to_numpy()
+y = df[ELEVATION].to_numpy()
+landmarks = df[df[LANDMARK].notna()]
+
+# Slope categories from the steepness averaged over a few km, so noise on the samples does not flip them
+step_km = np.nanmedian(np.diff(x))
+window = max(1, round(SLOPE_SMOOTHING_KM / step_km))
+abs_slope = pd.Series(np.abs(np.gradient(y, x))).rolling(window, center=True, min_periods=1).mean().to_numpy()
+slope_labels = np.where(abs_slope < GENTLE_BELOW, "gentle", np.where(abs_slope < STEEP_FROM, "moderate", "steep"))
 
 # Slope palette — Imprint semantic: green=easy, ochre=moderate, red=steep/difficult
 slope_palette = {
@@ -48,21 +88,15 @@ slope_palette = {
     "steep": IMPRINT_PALETTE[4],  # #AE3030 matte red
 }
 
-landmarks = [
-    {"name": "Grindelwald", "distance": 0.0, "elevation": 1034},
-    {"name": "Bachalpsee", "distance": 18.0, "elevation": 2265},
-    {"name": "Faulhorn", "distance": 35.0, "elevation": 2681},
-    {"name": "Schynige Platte", "distance": 58.0, "elevation": 2076},
-    {"name": "Männlichen", "distance": 82.0, "elevation": 1100},
-    {"name": "Kleine Scheidegg", "distance": 100.0, "elevation": 2061},
-    {"name": "Wengen", "distance": 120.0, "elevation": 1274},
-]
+# Axis ranges from the data
+x_pad = (np.nanmax(x) - np.nanmin(x)) * 0.02
+x_range = [np.nanmin(x) - x_pad, np.nanmax(x) + 2 * x_pad]
+y_range = [0, np.nanmax(y) * 1.19]
 
-# Vertical exaggeration (inner plot area ~680 × 300 at this layout)
-plot_h_px, plot_w_px = 300, 680
-x_range_m = 127 * 1000
-y_range_m = 3200
-vert_exag_display = round((x_range_m / plot_w_px) / (y_range_m / plot_h_px))
+# Vertical exaggeration: horizontal metres per pixel over vertical metres per pixel of the inner plot area
+plot_w_px = CANVAS_W - MARGIN["l"] - MARGIN["r"]
+plot_h_px = CANVAS_H - MARGIN["t"] - MARGIN["b"]
+vert_exag = round(((x_range[1] - x_range[0]) * 1000 / plot_w_px) / ((y_range[1] - y_range[0]) / plot_h_px))
 
 # Theme-adaptive fill opacities for terrain silhouette
 fill_bot = 0.08 if THEME == "light" else 0.15
@@ -70,14 +104,13 @@ fill_top = 0.48 if THEME == "light" else 0.62
 arrow_color = "rgba(68, 103, 163, 0.40)" if THEME == "light" else "rgba(68, 103, 163, 0.65)"
 ref_line_color = "rgba(68, 103, 163, 0.22)" if THEME == "light" else "rgba(68, 103, 163, 0.45)"
 
-# Plot
 fig = go.Figure()
 
 # Terrain fill with vertical gradient — Imprint blue #4467A3 = rgb(68, 103, 163)
 fig.add_trace(
     go.Scatter(
-        x=distance,
-        y=elevation,
+        x=x,
+        y=y,
         fill="tozeroy",
         fillgradient={
             "type": "vertical",
@@ -89,22 +122,22 @@ fig.add_trace(
         },
         line={"color": IMPRINT_PALETTE[2], "width": 2},
         mode="lines",
-        name="Elevation",
+        name=ELEVATION,
         hovertemplate="Distance: %{x:.1f} km<br>Elevation: %{y:.0f} m<extra></extra>",
     )
 )
 
 # Slope-colored line overlay — group consecutive same-category segments
 i = 0
-while i < len(distance) - 1:
+while i < len(x) - 1:
     label = slope_labels[i]
     j = i + 1
-    while j < len(distance) - 1 and slope_labels[j] == label:
+    while j < len(x) - 1 and slope_labels[j] == label:
         j += 1
     fig.add_trace(
         go.Scatter(
-            x=distance[i : j + 1],
-            y=elevation[i : j + 1],
+            x=x[i : j + 1],
+            y=y[i : j + 1],
             mode="lines",
             line={"color": slope_palette[label], "width": 3},
             showlegend=False,
@@ -116,80 +149,69 @@ while i < len(distance) - 1:
 # Landmark circle markers
 fig.add_trace(
     go.Scatter(
-        x=[lm["distance"] for lm in landmarks],
-        y=[lm["elevation"] for lm in landmarks],
+        x=landmarks[DISTANCE],
+        y=landmarks[ELEVATION],
         mode="markers",
         marker={"size": 12, "color": IMPRINT_PALETTE[2], "line": {"color": PAGE_BG, "width": 2}, "symbol": "circle"},
         showlegend=False,
         hovertemplate="%{text}<br>Distance: %{x:.1f} km<br>Elevation: %{y:.0f} m<extra></extra>",
-        text=[lm["name"] for lm in landmarks],
+        text=landmarks[LANDMARK],
     )
 )
 
 # Annotations and vertical reference lines
-offsets_y = [50, 50, 50, 50, -50, 50, 50]
-arrow_ay = [-40, -40, -40, -40, 40, -40, -40]
-anchors_y = ["bottom", "bottom", "bottom", "bottom", "top", "bottom", "bottom"]
-anchors_x = ["left", "center", "center", "center", "center", "center", "right"]
 annotations = []
-
-for idx, lm in enumerate(landmarks):
+last = len(landmarks) - 1
+for idx, (_, lm) in enumerate(landmarks.iterrows()):
+    name = lm[START_NAME] if idx == 0 else lm[END_NAME] if idx == last else lm[LANDMARK]
     fig.add_shape(
         type="line",
-        x0=lm["distance"],
-        x1=lm["distance"],
+        x0=lm[DISTANCE],
+        x1=lm[DISTANCE],
         y0=0,
-        y1=lm["elevation"],
+        y1=lm[ELEVATION],
         line={"color": ref_line_color, "width": 1, "dash": "dot"},
     )
     annotations.append(
         {
-            "x": lm["distance"],
-            "y": lm["elevation"] + offsets_y[idx],
-            "text": f"<b>{lm['name']}</b><br>{lm['elevation']:,} m",
+            "x": lm[DISTANCE],
+            "y": lm[ELEVATION] + 50,
+            "text": f"<b>{name}</b><br>{lm[ELEVATION]:,.0f} m",
             "showarrow": True,
             "arrowhead": 0,
             "arrowwidth": 1,
             "arrowcolor": arrow_color,
             "ax": 0,
-            "ay": arrow_ay[idx],
+            "ay": -40,
             "font": {"size": 11, "color": INK},
             "align": "center",
-            "xanchor": anchors_x[idx],
-            "yanchor": anchors_y[idx],
+            "xanchor": "left" if idx == 0 else "right" if idx == last else "center",
+            "yanchor": "bottom",
         }
     )
 
-# Vertical exaggeration note
+# Slope key and vertical-exaggeration note, centred in the widest gap between two landmark lines
+gaps = landmarks[DISTANCE].diff().to_numpy()
+if np.isnan(gaps).all():
+    key_x = np.nanmean(x)
+else:
+    widest = int(np.nanargmax(gaps))
+    key_x = landmarks[DISTANCE].iloc[widest - 1 : widest + 1].mean()
+key_lines = [
+    f'<span style="color:{slope_palette[name]}">█</span> {name.capitalize()}'
+    for name in ("gentle", "moderate", "steep")
+]
 annotations.append(
     {
-        "x": 1.0,
-        "y": 0.0,
-        "xref": "paper",
+        "x": key_x,
+        "y": 0.02,
+        "xref": "x",
         "yref": "paper",
-        "text": f"Vertical exaggeration: ~{vert_exag_display}x",
-        "showarrow": False,
-        "font": {"size": 10, "color": INK_MUTED},
-        "xanchor": "right",
-        "yanchor": "bottom",
-    }
-)
-
-# Slope legend
-annotations.append(
-    {
-        "x": 0.0,
-        "y": 0.0,
-        "xref": "paper",
-        "yref": "paper",
-        "text": (
-            f'<span style="color:{slope_palette["gentle"]}">█</span> Gentle  '
-            f'<span style="color:{slope_palette["moderate"]}">█</span> Moderate  '
-            f'<span style="color:{slope_palette["steep"]}">█</span> Steep'
-        ),
+        "text": "<br>".join(key_lines) + f"<br>Vertical exaggeration: ~{vert_exag}x",
         "showarrow": False,
         "font": {"size": 10, "color": INK_SOFT},
-        "xanchor": "left",
+        "align": "left",
+        "xanchor": "center",
         "yanchor": "bottom",
     }
 )
@@ -203,18 +225,18 @@ fig.update_layout(
     autosize=False,
     title={"text": title, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Distance (km)", "font": {"size": 12, "color": INK}},
+        "title": {"text": DISTANCE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [-2, 125],
+        "range": x_range,
         "showgrid": False,
         "zeroline": False,
         "linecolor": INK_SOFT,
         "ticks": "",
     },
     yaxis={
-        "title": {"text": "Elevation (m)", "font": {"size": 12, "color": INK}},
+        "title": {"text": ELEVATION, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [0, 3200],
+        "range": y_range,
         "gridcolor": GRID,
         "gridwidth": 1,
         "zeroline": False,
@@ -226,10 +248,10 @@ fig.update_layout(
     font={"color": INK},
     showlegend=False,
     annotations=annotations,
-    margin={"l": 80, "r": 40, "t": 80, "b": 70},
+    margin=MARGIN,
     template="plotly_white",
 )
 
 # Save (3200 × 1800 landscape canvas)
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
+fig.write_image(f"plot-{THEME}.png", width=CANVAS_W, height=CANVAS_H, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
