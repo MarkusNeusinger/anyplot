@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -34,15 +34,15 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Spectral type colors: astrophysical convention mapped to the closest Imprint palette members.
 # O-type (first categorical series) uses #4467A3 (Imprint blue) — O/B-type stars are blue-hot;
 # using brand green #009E73 as first-series default would violate the strong spectral convention.
-# A-type uses #F0EFE8 (Imprint near-white anchor); marker edge coloring provides contrast on light bg.
-# F-type uses #99B314 (Imprint lime) as closest warm Imprint member to white-yellow F stars.
+# Spectral types stay inside the Imprint categorical pool: lavender stands in for blue-white A, lime for F,
+# ochre for yellow-orange G, plum for K, red for M.
 SPECTRAL_COLORS = {
     "O": "#4467A3",  # Imprint blue — hottest stars; first-series #009E73 exception: spectral convention
     "B": "#2ABCCD",  # Imprint cyan — hot blue stars
-    "A": "#F0EFE8",  # Imprint near-white anchor — blue-white A-type; edges provide contrast
-    "F": "#99B314",  # Imprint lime — warm-white F-type, closest warm Imprint member
-    "G": "#DDCC77",  # Imprint amber — solar yellow, exact astrophysical convention match
-    "K": "#BD8233",  # Imprint ochre — orange-brown K-type
+    "A": "#C475FD",  # Imprint lavender — blue-white A-type
+    "F": "#99B314",  # Imprint lime — warm-white F-type
+    "G": "#BD8233",  # Imprint ochre — yellow-orange G-type
+    "K": "#954477",  # Imprint plum — orange-red K-type
     "M": "#AE3030",  # Imprint matte red — cool red M-type, exact convention match
 }
 
@@ -56,8 +56,8 @@ SPECTRAL_BOUNDS = [30000, 10000, 7500, 6000, 5200, 3700]
 SPECTRAL_TICKS = {"O": 35000, "B": 17000, "A": 8500, "F": 6500, "G": 5500, "K": 4200, "M": 2800}
 TEMPERATURE_TICKS = [40000, 20000, 10000, 5000, 3000, 2000]  # K, labelled on the bottom axis
 MARKER_SHAPES = ["o", "D", "s", "v"]  # one per region, in the order the regions first appear
-# Label anchor (K, L☉) per region in the same order, in sparsely occupied zones to avoid the KDE contours
-REGION_LABEL_POSITIONS = [(28000, 400), (3600, 600), (5500, 2e4), (22000, 3e-4)]
+# Label anchor (K, L☉) per region in the same order, in empty space beside each population
+REGION_LABEL_POSITIONS = [(14000, 0.4), (2400, 300), (12000, 1e6), (17000, 2.5e-5)]
 
 # Columns: set these to your table's column names
 TEMPERATURE = "Surface Temperature (K)"  # role: temperature
@@ -138,7 +138,7 @@ sns.set_theme(
 # Plot — figsize=(8, 4.5) at dpi=400 → exactly 3200×1800 px
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
-fig.subplots_adjust(top=0.82)  # breathing room for secondary spectral-class axis + title
+fig.subplots_adjust(top=0.82, right=0.80)  # room for the secondary axis, the title and the legends at the right
 
 hue_order = [s for s in SPECTRAL_ORDER if s in set(df[SPECTRAL_TYPE])]
 palette = [SPECTRAL_COLORS.get(s, IMPRINT_PALETTE[i]) for i, s in enumerate(hue_order)]
@@ -180,7 +180,14 @@ sns.kdeplot(
 
 # Sun reference — hexagon marker differentiates this impl from other library implementations
 ax.scatter(
-    SUN_TEMPERATURE, SUN_LUMINOSITY, s=280, color="#DDCC77", edgecolors=INK_SOFT, linewidth=1.5, zorder=10, marker="h"
+    SUN_TEMPERATURE,
+    SUN_LUMINOSITY,
+    s=280,
+    color=IMPRINT_PALETTE[0],
+    edgecolors=INK_SOFT,
+    linewidth=1.5,
+    zorder=10,
+    marker="h",
 )
 ax.annotate(
     "Sun",
@@ -201,8 +208,10 @@ text_style = {
     "path_effects": [pe.withStroke(linewidth=2, foreground=PAGE_BG)],
 }
 for name, (label_x, label_y) in zip(region_names, REGION_LABEL_POSITIONS, strict=False):
-    # The main sequence label follows the diagonal band, placed in its sparse upper-left (O/B star) zone
-    ax.text(label_x, label_y, name, ha="center", rotation=-42 if name == main_sequence else 0, **text_style)
+    # The main sequence label follows the diagonal band, placed in the empty strip below it
+    ax.text(
+        label_x, label_y, name, ha="center", rotation=-17 if name == main_sequence else 0, va="center", **text_style
+    )
 
 # Style — log scale, reversed x-axis per astrophysical convention
 ax.set_xscale("log")
@@ -213,7 +222,7 @@ ax.set_xlim(45000, 1800)
 ax.set_xticks(TEMPERATURE_TICKS)
 ax.xaxis.set_major_formatter(ScalarFormatter())
 ax.xaxis.set_minor_locator(NullLocator())
-ax.set_ylim(1e-5, 1e6)
+ax.set_ylim(1e-5, 3e6)
 
 title = "scatter-hr-diagram · python · seaborn · anyplot.ai"
 ax.set_xlabel(TEMPERATURE, fontsize=10, color=INK)
@@ -252,7 +261,8 @@ leg1 = ax.legend(
     title=SPECTRAL_TYPE,
     fontsize=8,
     title_fontsize=9,
-    loc="lower left",
+    loc="upper left",
+    bbox_to_anchor=(1.02, 1.0),
     framealpha=0.85,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
@@ -266,13 +276,18 @@ leg2 = ax.legend(
     title=REGION,
     fontsize=8,
     title_fontsize=9,
-    loc="upper right",
+    loc="upper left",
+    bbox_to_anchor=(1.02, 0.45),
     framealpha=0.85,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
     labelcolor=INK_SOFT,
 )
 leg2.get_title().set_color(INK)
+for handle in leg2.legend_handles:  # seaborn's style handles default to a dark grey that vanishes on the dark page
+    handle.set_markerfacecolor(INK_SOFT)
+    handle.set_markeredgecolor(INK_SOFT)
+    handle.set_alpha(1)
 ax.add_artist(leg1)
 
 # Save — bbox_inches must stay default (None) to preserve exact 3200×1800 px
