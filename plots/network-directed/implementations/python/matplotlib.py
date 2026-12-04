@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -8,6 +8,7 @@ import os
 
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
@@ -21,6 +22,14 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: all eight positions, one per group in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+
+def label_ink(fill):
+    """Return the darker or lighter ink, whichever contrasts more with the node fill."""
+    lin = [(v / 255) ** 2.2 for v in (int(fill[i : i + 2], 16) for i in (1, 3, 5))]
+    lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    return "#1A1A17" if (lum + 0.05) / 0.06 > 1.05 / (lum + 0.05) else "#FAF8F1"
+
 
 # Columns: set these to your table's column names
 SOURCE = "Source"  # role: source
@@ -81,7 +90,8 @@ group_of = {
 names = list(group_of)
 groups = list(dict.fromkeys(group_of.values()))
 group_colors = {group: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, group in enumerate(groups)}
-LAYER_GAP, ROW_GAP = 1.9, 1.5
+LAYER_GAP, ROW_GAP = 2.0, 1.3
+BEND_CANDIDATES = [0.08, -0.08, 0.16, -0.16, 0.25, -0.25, 0.35, -0.35, 0.45, -0.45, 0.6, -0.6, 0.8, -0.8, 1.0, -1.0]
 BOX_W, BOX_H = 1.5, 0.75
 
 # Layered layout: a node sits one column left of its nearest-to-the-sinks dependency, so arrows run left to right
@@ -128,10 +138,44 @@ for name in names:
     )
     ax.add_patch(circle)
     circles[name] = circle
-    ax.text(*positions[name], name, ha="center", va="center", fontsize=8, fontweight="bold", color=INK, zorder=11)
+    ax.text(
+        *positions[name],
+        name,
+        ha="center",
+        va="center",
+        fontsize=8,
+        fontweight="bold",
+        color=label_ink(group_colors[group_of[name]]),
+        zorder=11,
+    )
 
-# Edges: one arrow style throughout, clipped to the node borders
+
+# Edges: one arrow style throughout, clipped to the node borders.
+# Each edge takes the gentlest bend whose curve stays clear of every box it does not join.
+def boxes_hit(source, target, rad):
+    (x1, y1), (x2, y2) = positions[source], positions[target]
+    cx, cy = (x1 + x2) / 2 + rad * (y2 - y1), (y1 + y2) / 2 - rad * (x2 - x1)
+    hits = 0
+    for name, (bx, by) in positions.items():
+        if name in (source, target):
+            continue
+        for t in np.linspace(0, 1, 60):
+            px = (1 - t) ** 2 * x1 + 2 * t * (1 - t) * cx + t**2 * x2
+            py = (1 - t) ** 2 * y1 + 2 * t * (1 - t) * cy + t**2 * y2
+            if abs(px - bx) < BOX_W / 2 + 0.1 and abs(py - by) < BOX_H / 2 + 0.1:
+                hits += 1
+                break
+    # A bend that leaves the plot area is as bad as one that crosses a box
+    t = np.linspace(0, 1, 60)
+    curve_y = (1 - t) ** 2 * y1 + 2 * t * (1 - t) * cy + t**2 * y2
+    y_values = [y for _, y in positions.values()]
+    if curve_y.max() > max(y_values) + BOX_H / 2 + 0.9 or curve_y.min() < min(y_values) - BOX_H / 2 - 0.9:
+        hits += 10
+    return hits
+
+
 for source, target in zip(df[SOURCE], df[TARGET], strict=True):
+    rad = min(BEND_CANDIDATES, key=lambda r: boxes_hit(source, target, r))
     arrow = FancyArrowPatch(
         positions[source],
         positions[target],
@@ -140,7 +184,7 @@ for source, target in zip(df[SOURCE], df[TARGET], strict=True):
         color=INK_SOFT,
         linewidth=1.0,
         alpha=0.75,
-        connectionstyle="arc3,rad=0.12",
+        connectionstyle=f"arc3,rad={rad}",
         patchA=circles[source],
         patchB=circles[target],
         shrinkA=0,
@@ -170,7 +214,7 @@ leg.get_title().set_color(INK)
 ax.set_title("network-directed · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ys = [y for _, y in positions.values()]
 ax.set_xlim(-BOX_W, (n_layers - 1) * LAYER_GAP + BOX_W)
-ax.set_ylim(min(ys) - BOX_H - 1.0, max(ys) + BOX_H)
+ax.set_ylim(min(ys) - BOX_H - 1.3, max(ys) + BOX_H + 0.5)
 ax.set_aspect("equal")
 ax.axis("off")
 
