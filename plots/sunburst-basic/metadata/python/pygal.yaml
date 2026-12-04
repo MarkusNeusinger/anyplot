@@ -12,57 +12,58 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/pygal/plot-dark.html
-quality_score: 69
+quality_score: 66
 review:
   strengths:
   - Multi-series Pie dual mode gives a genuine two-level sunburst with proportional
     angles and children inside their parent spans
   - Children are tints of their department hue, and a stroke line separates the two
     rings
-  - Major team segments carry labels, with team names as tooltips in the HTML
+  - Major team segments are given labels, with team names as native tooltips in the
+    HTML
   - Neutral, realistic budget data with department totals derived from team values
   weaknesses:
-  - 'VQ-01 (dark): ''Backend Engineering'' and ''Frontend Engineering'' are drawn
-    in black mostly on the #1A1A17 page outside the disk (contrast about 1.2:1) and
-    cannot be read → light text or labels kept on their wedges. Likely cause: pygal
-    prints these labels at a radius past the disk with its fixed black label fill;
-    the injected CSS halo does not apply.'
-  - 'VQ-02 (both): the team labels ''IT Support'', ''Finance'' and ''Sales'' straddle
-    the line between the inner and outer ring, and ''Backend Engineering'' crosses
-    the outer edge of the disk → each label clear of ring boundaries (0 px overlap).
-    Likely cause: pygal''s outer-arc label radius with label_font_size=56 on a thin
-    outer ring.'
-  - 'VQ-05 (both): ''Frontend Engineering'' runs to within about 20 px of the right
-    canvas edge → at least the 380 px side margin the disk keeps. Likely cause: the
-    label placed outside the disk at label_font_size=56.'
-  - 'VQ-07 (both): fills are drawn translucent, so Technology reads as a washed mint
-    (light) and a dark teal (dark) instead of #009E73 and the categorical colors differ
-    between the renders → opaque fills, identical in both themes. Likely cause: Style
-    without opacity=''1''.'
+  - 'VQ-01 (dark): ''Backend Engineering'' and ''Frontend Engineering'' are black
+    text mostly on the #1A1A17 page outside the disk (contrast about 1.2:1), and the
+    black department labels sit on dimmed translucent fills → light text, or every
+    label kept on an opaque wedge with a contrasting colour. Likely cause: pygal''s
+    fixed black label fill beyond the disk; the injected CSS halo does not apply.'
+  - 'VQ-02 (both): ''IT Support'', ''Finance'' and ''Sales'' straddle the line between
+    the inner and outer ring, ''Marketing'' straddles the Marketing/Technology boundary,
+    and ''Backend Engineering'' crosses the outer edge of the disk → each label clear
+    of ring and wedge boundaries (0 px overlap). Likely cause: pygal''s outer-arc
+    label radius with label_font_size=56 on a thin outer ring.'
+  - 'VQ-05 (both): margin=380 shrinks the disk to about 65 % of the canvas width with
+    wide empty bands above and below, while ''Frontend Engineering'' runs to within
+    about 20 px of the right edge → a larger disk with every label inside it. Likely
+    cause: margin=380 and labels placed outside the disk.'
+  - 'VQ-07 (both): fills are translucent, so Technology reads as a washed mint (light)
+    and a dark teal (dark) instead of #009E73 and the categorical colours differ between
+    the renders → opaque fills, identical in both themes. Likely cause: Style without
+    opacity=''1''.'
   - 'SC-02 (both): ''Backend Engineering'' and ''Frontend Engineering'' sit outside
-    their own segments, against the Notes'' labels on major segments within their
-    segment (C4) → labels inside their arcs. Likely cause: pygal''s outer label radius
-    beyond the thin ring.'
+    their own segments and ''Marketing'' leaves its wedge, against labels within their
+    own segment (C4) → labels inside their arcs. Likely cause: pygal''s label radius
+    beyond the thin outer ring.'
   - 'CQ-04 (code): lines 107-118 inject a CSS halo into the SVG with svg.replace,
-    and neither render shows the halo → delete the injection or use a mechanism that
-    renders. Likely cause: pygal''s own stylesheet or cairosvg ignores the injected
-    rule.'
+    and neither render shows the halo → delete the injection. Likely cause: the injected
+    rule does not take effect in the cairosvg rasterisation.'
   - 'Suggestion: a slightly wider outer ring would give the team labels more room.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title in dark ink at the top, readable. Department labels and team labels (Backend Engineering, Frontend Engineering, IT Support, Finance, Sales) in black; Backend and Frontend Engineering sit mostly outside the disk on the page, Frontend reaching close to the right edge.
-      Data: 4 translucent inner wedges (washed green, lilac, blue, ochre) with a thin outer team ring in lighter tints, separated from the inner ring by a stroke line.
-      Legibility verdict: PASS
+      Chrome: title in dark ink, readable. No axes.
+      Data: two-level sunburst drawn translucent (washed green, lilac, blue, ochre) with a thin outer team ring in lighter tints, disk shrunk to about two thirds of the canvas. Department labels and team labels (Backend Engineering, Frontend Engineering, IT Support, Finance, Sales) in black; 'IT Support', 'Finance' and 'Sales' straddle the ring boundary, 'Marketing' straddles the Marketing/Technology boundary, Backend and Frontend Engineering sit largely outside the disk, Frontend reaching about 20 px from the right edge.
+      Legibility verdict: PASS (crowded but readable)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, readable. 'Backend Engineering' and 'Frontend Engineering' are black text on the near-black page and cannot be read; on-wedge labels are black on dimmed fills.
-      Data: translucent fills look darker than in the light render (Technology a dark teal), so the colors differ between themes.
+      Chrome: title in light ink, readable. 'Backend Engineering' and 'Frontend Engineering' are black text on the near-black page and cannot be read; the black department labels sit on dimmed fills with low contrast.
+      Data: translucent fills look darker than in the light render (Technology a dark teal), so the colours differ between themes.
       Legibility verdict: FAIL (two team labels dark-on-dark)
   criteria_checklist:
     visual_quality:
-      score: 18
+      score: 15
       max: 30
       items:
       - id: VQ-01
@@ -71,16 +72,16 @@ review:
         max: 8
         passed: false
         comment: 'Dark render: ''Backend Engineering'' and ''Frontend Engineering''
-          are black text mostly on the #1A1A17 page outside the disk and cannot be
-          read (defect line)'
+          are black text on the #1A1A17 page and cannot be read; on-wedge black labels
+          sit on dimmed fills (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Team labels 'IT Support', 'Finance' and 'Sales' straddle the ring
-          boundary line, and 'Backend Engineering' crosses the outer ring edge (defect
-          line)
+        comment: '''IT Support'', ''Finance'' and ''Sales'' straddle the ring boundary,
+          ''Marketing'' straddles the Marketing/Technology boundary, ''Backend Engineering''
+          crosses the disk edge (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -95,25 +96,24 @@ review:
         comment: Imprint hues and tints; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: '''Frontend Engineering'' runs to within about 20 px of the right
-          canvas edge (defect line)'
+        comment: Disk shrunk by margin=380 leaves wide empty bands, while 'Frontend
+          Engineering' runs to about 20 px from the right edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes (N/A); title correct
+        comment: 'N/A: no axes; title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Translucent fills: Technology reads as a washed mint in light and
-          a dark teal in dark, so the categorical colors differ between themes and
-          the first series is not seen as #009E73 (defect line)'
+        comment: 'Translucent fills: Technology reads washed mint in light and dark
+          teal in dark, so categorical colours differ between themes (defect line)'
     design_excellence:
       score: 8
       max: 20
@@ -137,7 +137,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -148,12 +148,11 @@ review:
         comment: Two-level sunburst
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: Rings separated by a stroke line and major team segments labelled,
-          but 'Backend Engineering' and 'Frontend Engineering' sit outside their segments
-          (C4) (defect line)
+        comment: '''Backend Engineering'' and ''Frontend Engineering'' sit outside
+          their segments and ''Marketing'' leaves its wedge (C4) (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -215,8 +214,8 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: 'The CSS halo injected with svg.replace (lines 107-118) has no visible
-          effect: labels remain plain black on the dark page (defect line)'
+        comment: CSS halo injected into the SVG with svg.replace (lines 107-118) has
+          no visible effect (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,7 +223,7 @@ review:
         passed: true
         comment: plot-{THEME}.png via cairosvg and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -232,27 +231,26 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: Style and Pie API'
+        comment: 'Default: Style and Pie API; SVG string patched and rasterised by
+          hand'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Multi-series Pie dual mode as a nested ring with per-datapoint label/tooltip
-          dicts
+        comment: Multi-series Pie dual mode as a two-level sunburst with per-datapoint
+          label/tooltip dicts
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   last_kept:
-    pr: 16722
+    pr: 18220
     code: regression
-    note: '#16722 was kept because the review found it worse than the live version
-      here: Major team segments (Backend Engineering, Frontend Engineering, Sales,
-      Finance, IT Support) lost their labels; team names are only in HTML tooltips
-      (outer ring, both renders); The first team arc of each department has the parent''s
-      exact color, so the ring separation the predecessor showed with a stroke line
-      is gone over about half the circle (outer ring of Technology, Busin. Keep these
-      as the live version has them.'
+    note: '#18220 was kept because the review found it worse than the live version
+      here: Team-level labels dropped entirely: the major team segments (Sales, Finance,
+      IT Support, and Backend/Frontend Engineering) that the predecessor labelled
+      are now unlabelled in the PNG (outer ring, both. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - cairosvg

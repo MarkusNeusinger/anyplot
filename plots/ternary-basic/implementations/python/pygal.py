@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-basic: Basic Ternary Plot
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 78/100 | Updated: 2026-08-04
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import math
@@ -9,80 +9,82 @@ import os
 import re
 
 import cairosvg
+import pandas as pd
 import pygal
 from pygal.style import Style
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+# Imprint palette: position 1 is the single series' color
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]
 
-H = math.sqrt(3) / 2
+# Constants
+H = math.sqrt(3) / 2  # height of the unit equilateral triangle
+GRID_LEVELS = [0.2, 0.4, 0.6, 0.8]  # grid and tick steps, share of the total
 
-# (copper, tin, zinc) proportions, % — two groups so the plot can show a visual
-# hierarchy: established named alloy families vs. exploratory interior points
-# that survey the rest of the compositional space (a common ternary-diagram
-# practice, distinct from a real commercial alloy).
-named_compositions = [
-    (88, 12, 0),  # traditional bronze
-    (94, 6, 0),  # statuary bronze
-    (78, 22, 0),  # bell bronze (bell metal)
-    (90, 5, 5),  # gunmetal
-    (85, 5, 10),  # admiralty gunmetal
-    (70, 0, 30),  # cartridge brass
-]
-exploratory_compositions = [
-    (60, 5, 35),
-    (65, 25, 10),
-    (55, 35, 10),
-    (50, 10, 40),
-    (33, 34, 33),
-    (30, 35, 35),
-    (24, 38, 38),
-    (40, 40, 20),
-    (20, 65, 15),
-    (28, 22, 50),
-]
+# Columns: set these to your table's column names
+COPPER = "Copper (%)"  # role: component_a
+TIN = "Tin (%)"  # role: component_b
+ZINC = "Zinc (%)"  # role: component_c
 
-# Barycentric (copper, tin, zinc) -> cartesian (x, y) on the unit equilateral triangle.
-named_points = [(0.5 * (2 * s[1] + s[0]) / 100, H * s[0] / 100) for s in named_compositions]
-exploratory_points = [(0.5 * (2 * s[1] + s[0]) / 100, H * s[0] / 100) for s in exploratory_compositions]
+# Data: replace this block with your own table, for example df = pd.read_csv("alloys.csv")
+df = pd.DataFrame(
+    {
+        COPPER: [88, 94, 78, 90, 85, 70, 60, 65, 55, 50, 33, 30, 24, 40, 20, 28],
+        TIN: [12, 6, 22, 5, 5, 0, 5, 25, 35, 10, 34, 35, 38, 40, 65, 22],
+        ZINC: [0, 0, 0, 5, 10, 30, 35, 10, 10, 40, 33, 35, 38, 20, 15, 50],
+    }
+)
+
+# Plot: reads only df and the constants above
+total = df[[COPPER, TIN, ZINC]].sum(axis=1)
+points = list(zip(0.5 * (2 * df[TIN] + df[COPPER]) / total, H * df[COPPER] / total, strict=True))
 
 vertex_copper = (0.5, H)
 vertex_tin = (1.0, 0.0)
 vertex_zinc = (0.0, 0.0)
 
-# Each entry is its own line segment — pygal's XY chart has no gap marker for a
-# single series (a bare (None, None) point is silently dropped, not treated as a
-# break, which would wrongly connect consecutive segments into one zig-zag path).
+# Grid lines: each set runs parallel to the side opposite its component's vertex.
+# Each entry is its own segment; pygal's XY chart has no gap marker inside one series.
 grid_segments = []
-for pct in [0.2, 0.4, 0.6, 0.8]:
-    grid_segments.append([(0.5 * (2 * (1 - pct) + pct), H * pct), (0.5 * pct, H * pct)])
-    grid_segments.append([(0.5 * (2 * pct + (1 - pct)), H * (1 - pct)), (pct, 0.0)])
-    grid_segments.append([(0.5 * (1 - pct), H * (1 - pct)), (0.5 * (2 * (1 - pct)), 0.0)])
+for p in GRID_LEVELS:
+    grid_segments.append([(0.5 * p, H * p), (1 - 0.5 * p, H * p)])  # copper = p
+    grid_segments.append([(p, 0.0), (0.5 * (1 + p), H * (1 - p))])  # tin = p
+    grid_segments.append([(1 - p, 0.0), (0.5 * (1 - p), H * (1 - p))])  # zinc = p
 
-tick_len = 0.03
+# Edge scales, one component per edge in cyclic order. Each tick continues its grid line
+# past the edge: copper on the left edge, tin on the right edge, zinc on the base.
+tick_len = 0.035
 tick_segments = []
-for pct in [0.2, 0.4, 0.6, 0.8]:
-    x_left, y_left = 0.5 * pct, H * pct
-    tick_segments.append([(x_left, y_left), (x_left - tick_len, y_left)])
+tick_labels = []  # (text, tip of the tick, text-anchor, extra pixels down)
+for p in GRID_LEVELS:
+    label = f"{round(p * 100)}"
+    x0, y0 = 0.5 * p, H * p
+    tick_segments.append([(x0, y0), (x0 - tick_len, y0)])
+    tick_labels.append((label, (x0 - tick_len - 0.012, y0), "end", 15))
 
-    x_right, y_right = 0.5 * (2 - pct), H * pct
-    tick_segments.append([(x_right, y_right), (x_right + tick_len, y_right)])
+    x0, y0 = 0.5 * (1 + p), H * (1 - p)
+    tip = (x0 + 0.5 * tick_len, y0 + H * tick_len)
+    tick_segments.append([(x0, y0), tip])
+    tick_labels.append((label, (tip[0] + 0.012, tip[1]), "start", 15))
 
-    x_base = pct
-    tick_segments.append([(x_base, 0.0), (x_base, -tick_len)])
+    x0 = 1 - p
+    tip = (x0 + 0.5 * tick_len, -H * tick_len)
+    tick_segments.append([(x0, 0.0), tip])
+    tick_labels.append((label, (tip[0], tip[1] - 0.02), "middle", 30))
 
 title = "Bronze Alloy Composition · ternary-basic · python · pygal · anyplot.ai"
-title_font_size = max(44, round(66 * min(1.0, 67 / len(title))))
+title_font_size = 50
 
-# One chart.add() call per series (boundary, each grid segment, the two data
-# groups, each tick segment) — Style.colors is indexed by that same series order.
-series_colors = [INK] + [INK_MUTED] * len(grid_segments) + [BRAND, BRAND] + [INK] * len(tick_segments)
+# One chart.add() call per series (boundary, grid segments, the points, tick segments);
+# Style.colors is indexed by that same series order.
+series_colors = [INK] + [INK_MUTED] * len(grid_segments) + [BRAND] + [INK] * len(tick_segments)
 
 custom_style = Style(
     background=PAGE_BG,
@@ -92,7 +94,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=tuple(series_colors),
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -100,66 +102,61 @@ custom_style = Style(
     opacity=0.85,
 )
 
+x_range = (-0.1, 1.1)
+y_range = (-0.13, H + 0.1)
+
 chart = pygal.XY(
     width=2400,
     height=2400,
     style=custom_style,
-    show_legend=True,
-    legend_at_bottom=True,
+    show_legend=False,
     show_x_guides=False,
     show_y_guides=False,
     show_x_labels=False,
     show_y_labels=False,
-    x_title="",
-    y_title="",
     title=title,
     stroke=False,
     include_x_axis=False,
-    xrange=(-0.15, 1.15),
-    yrange=(-0.20, 1.05),
+    xrange=x_range,
+    range=y_range,
     explicit_size=True,
-    margin_top=290,
-    margin_right=50,
-    margin_bottom=120,
-    margin_left=50,
+    margin_top=60,
+    margin_right=40,
+    margin_bottom=40,
+    margin_left=40,
 )
 
 chart.add(
     None, [vertex_zinc, vertex_tin, vertex_copper, vertex_zinc], stroke=True, show_dots=False, stroke_style={"width": 4}
 )
-
 for segment in grid_segments:
     chart.add(None, segment, stroke=True, show_dots=False, stroke_style={"width": 1.5, "dasharray": "8,5"})
-
-# Larger dots for named alloy families, smaller for exploratory survey points —
-# a size-based hierarchy (same brand color, so palette compliance is untouched
-# and both groups stay theme-invariant) that makes the two-category story in
-# the data visible in the image itself.
-chart.add("Named Alloys", named_points, stroke=False, dots_size=27)
-chart.add("Survey Points", exploratory_points, stroke=False, dots_size=14)
-
+chart.add("Alloys", points, stroke=False, dots_size=24)
 for segment in tick_segments:
     chart.add(None, segment, stroke=True, show_dots=False, stroke_style={"width": 2.5})
 
+
+def boundary_pixels(svg):
+    """Pixel corners (zinc, tin, copper) of the boundary triangle pygal drew, and the overlay offset."""
+    dx, dy = (
+        float(v) for v in re.search(r'translate\(([\d.\-]+), ?([\d.\-]+)\)"\s*class="plot overlay"', svg).groups()
+    )
+    segment = svg[svg.index('<g class="series serie-0') : svg.index('<g class="series serie-1')]
+    path_d = re.search(r'<path d="([^"]+)"', segment).group(1)
+    corners = [tuple(float(v) for v in m) for m in re.findall(r"(-?\d+\.\d+) (-?\d+\.\d+)", path_d)[:3]]
+    return corners, dx, dy
+
+
+# pygal scales x and y independently. Measure the pixels per unit of a first render,
+# then widen the x range so that one unit is as long on x as on y: equal triangle sides.
 svg_content = chart.render().decode("utf-8")
+(zinc_px, tin_px, copper_px), _, _ = boundary_pixels(svg_content)
+plot_width = (tin_px[0] - zinc_px[0]) * (x_range[1] - x_range[0])
+x_span = plot_width / ((zinc_px[1] - copper_px[1]) / H)
+chart.xrange = (0.5 - x_span / 2, 0.5 + x_span / 2)
 
-# Derive the exact data-space -> pixel-space affine transform from the boundary
-# triangle pygal already rendered (serie-0), instead of hand-calibrating offsets.
-# The series live inside a translated <g> ("plot overlay"); its offset must be
-# folded in since the labels below are inserted as untransformed top-level SVG.
-overlay_dx, overlay_dy = (
-    float(v) for v in re.search(r'translate\(([\d.\-]+), ?([\d.\-]+)\)"\s*class="plot overlay"', svg_content).groups()
-)
-
-boundary_segment = svg_content[
-    svg_content.index('<g class="series serie-0') : svg_content.index('<g class="series serie-1')
-]
-path_d = re.search(r'<path d="([^"]+)"', boundary_segment).group(1)
-zinc_px, tin_px, copper_px, _ = re.findall(r"(-?\d+\.\d+) (-?\d+\.\d+)", path_d)
-zinc_px = tuple(float(v) for v in zinc_px)
-tin_px = tuple(float(v) for v in tin_px)
-copper_px = tuple(float(v) for v in copper_px)
-
+svg_content = chart.render().decode("utf-8")
+(zinc_px, tin_px, copper_px), overlay_dx, overlay_dy = boundary_pixels(svg_content)
 origin_x, origin_y = zinc_px[0] + overlay_dx, zinc_px[1] + overlay_dy
 scale_x = tin_px[0] - zinc_px[0]
 scale_y = (zinc_px[1] - copper_px[1]) / H
@@ -170,42 +167,26 @@ def to_px(x, y):
 
 
 vertex_labels = [
-    ("COPPER (%)", (0.5, H + 0.07), "middle"),
-    ("TIN (%)", (1.0 + 0.05, -0.05), "start"),
-    ("ZINC (%)", (0.0 - 0.05, -0.05), "end"),
+    (COPPER.upper(), (0.5, H + 0.05), "middle", 0),
+    (TIN.upper(), (1.0, -0.075), "middle", 15),
+    (ZINC.upper(), (0.0, -0.075), "middle", 15),
 ]
 
-vertex_labels_svg = ""
-for name, (x, y), anchor in vertex_labels:
+labels_svg = ""
+for name, (x, y), anchor, dy in vertex_labels:
     px, py = to_px(x, y)
-    vertex_labels_svg += (
-        f'  <text x="{px:.1f}" y="{py:.1f}" text-anchor="{anchor}" font-size="52" '
+    labels_svg += (
+        f'  <text x="{px:.1f}" y="{py + dy:.1f}" text-anchor="{anchor}" font-size="56" '
         f'font-weight="bold" fill="{INK}" font-family="sans-serif">{name}</text>\n'
     )
-
-pct_labels_svg = ""
-for pct in [20, 40, 60, 80]:
-    frac = pct / 100.0
-
-    px, py = to_px(0.5 * frac - 0.055, H * frac)
-    pct_labels_svg += (
-        f'  <text x="{px:.1f}" y="{py:.1f}" text-anchor="end" font-size="42" '
-        f'fill="{INK_MUTED}" font-family="sans-serif">{pct}</text>\n'
+for text, (x, y), anchor, dy in tick_labels:
+    px, py = to_px(x, y)
+    labels_svg += (
+        f'  <text x="{px:.1f}" y="{py + dy:.1f}" text-anchor="{anchor}" font-size="42" '
+        f'fill="{INK_MUTED}" font-family="sans-serif">{text}</text>\n'
     )
 
-    px, py = to_px(0.5 * (2 - frac) + 0.045, H * frac)
-    pct_labels_svg += (
-        f'  <text x="{px:.1f}" y="{py:.1f}" text-anchor="start" font-size="42" '
-        f'fill="{INK_MUTED}" font-family="sans-serif">{pct}</text>\n'
-    )
-
-    px, py = to_px(frac, -0.05)
-    pct_labels_svg += (
-        f'  <text x="{px:.1f}" y="{py:.1f}" text-anchor="middle" font-size="42" '
-        f'fill="{INK_MUTED}" font-family="sans-serif">{pct}</text>\n'
-    )
-
-svg_content = svg_content.replace("</svg>", vertex_labels_svg + pct_labels_svg + "</svg>")
+svg_content = svg_content.replace("</svg>", labels_svg + "</svg>")
 
 with open(f"plot-{THEME}.html", "w") as f:
     f.write(svg_content)
