@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: network-basic
 created: '2025-12-23T15:35:51Z'
-updated: '2026-12-02T11:34:52Z'
+updated: '2026-12-04T06:58:07Z'
 generated_by: claude-sonnet
-workflow_run: 46871406832
+workflow_run: 47284464483
 issue: 989
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,55 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/altair/plot-dark.html
-quality_score: 81
+quality_score: 87
 review:
   strengths:
   - Layered Altair chart (mark_line edges, mark_circle nodes, mark_text labels) built
     from tidy DataFrames with typed, escaped encodings
   - All edges drawn by one mark_line from a long table using the detail and order
     channels, with no Python loop over edges
-  - 'autosize fit makes the chart fill the 3200x1800 canvas exactly: title near the
-    top, the network spread across the width'
-  - Imprint palette in canonical order for the four communities, identical in both
-    themes, with page-colored node outlines that separate nodes from edges
-  - Spring layout gives four clearly separated communities linked by bridge edges;
-    node size by degree as the Notes allow
-  - Tooltips with name, community and connection count in the HTML output
+  - Label placement tests candidate spots against edges, node markers and placed labels,
+    so every name sits clear in both renders
+  - Spring layout rotated to its principal axis fills the wide canvas; four circles
+    separate cleanly and the seven bridges are easy to follow
+  - 'Both encodings keyed: a ''Circle'' color legend and a ''Connections'' size legend
+    with integer values and gray glyphs visible in both themes'
+  - Imprint palette in canonical order, identical across themes, with page-colored
+    node outlines separating nodes from edges
+  - Tooltips with name, circle and connection count in the HTML output
   weaknesses:
-  - 'VQ-02, SC-02 (both): edges cross node labels: the Olivia-Mia edge runs through
-    the ''h'' of ''Noah'', the Jack-Paul edge clips the ''L'' of ''Leo'' and grazes
-    ''Mia''; the legend title ''Communities'' touches both sides of its frame → labels
-    clear of every edge (C4) and a legend frame with room around its title. Likely
-    cause: the label pass repels labels from labels and node markers only, not from
-    edge segments; legend padding left at its default.'
-  - 'SC-02 (both): the Ivy-Leo bridge edge passes straight through Jack''s node, so
-    it reads as Leo-Jack plus Jack-Ivy and the connection cannot be followed (C3)
-    → a layout where no edge crosses a node it does not end at. Likely cause: the
-    spring layout''s seed and iteration count leave Jack on the Ivy-Leo line.'
-  - 'SC-04 (both): node size encodes degree but has no legend or caption, so the reader
-    cannot tell what larger nodes mean (C5: each used encoding named) → a size legend
-    titled ''Connections'' or a caption. Likely cause: alt.Size(..., legend=None).'
-  - 'DQ-02 (both): the communities are labelled ''Group A''-''Group D'', abstract
-    beside the real first names → named circles such as ''Book club'', ''Climbing
-    gym'', ''Choir'', ''Office''. Likely cause: the COMMUNITY list built from f"Group
-    {''ABCD''[i // 5]}".'
-  - 'Suggestion: a slightly larger legend (labels and title) would balance the 16
-    pt node labels.'
+  - 'Suggestion: line 145 computes label_px_offset, which nothing reads; deleting
+    it would tidy the label block.'
+  - 'Suggestion: the ''Ivy'' label sits below-right of its node with a visible gap;
+    a placement candidate closer to the marker would tie it tighter to Ivy.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no view frame.
-      Chrome: bold dark title 'network-basic · python · altair · anyplot.ai' near the top, about 40 % of the width; 'Communities' legend top-right on an elevated light box with dark text (the title touches the frame sides). All text readable.
-      Data: 20 nodes in four communities, Group A #009E73 green, B #C475FD lavender, C #4467A3 blue, D #BD8233 ochre, sized by degree with page-colored outlines; 31 muted grey edges; bold dark name labels below the nodes. The Olivia-Mia edge runs through 'Noah', the Jack-Paul edge clips 'Leo'; the Ivy-Leo edge passes through Jack's node.
+      Chrome: bold dark title 'network-basic · python · altair · anyplot.ai' at the top, about 40 % of the width; 'Circle' and 'Connections' legends top-right on elevated light boxes with dark titles and soft labels, padded inside their frames. All text readable.
+      Data: 20 nodes in four circles - Book club #009E73, Climbing gym #C475FD, Choir #4467A3, Office #BD8233 - sized by degree (2-4) with page-colored outlines; 31 thin muted grey edges; bold dark name labels placed beside each node, clear of edges, nodes and other labels. Layout spreads across the wide canvas; bridges link neighbouring circles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, node labels and legend text in light ink, legend on a dark elevated box; no dark-on-dark text anywhere.
-      Data: node colors identical to the light render; edges lighter grey and still visible; same layout and the same label/edge crossings.
+      Chrome: title, node labels and legend text in light ink; legends on dark elevated boxes with light frames; no dark-on-dark text.
+      Data: node colors identical to the light render; edges a lighter grey, still subtle and visible; size-legend circles light grey and visible; same layout and label positions.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,22 +55,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, node labels 16 pt bold, legend 10 pt, all set explicitly
+        comment: Title 16 pt, node labels 16 pt bold, legend 11 pt, all set explicitly
           and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Edges run through the 'Noah' label and clip the 'Leo' and 'Mia' labels;
-          the legend title 'Communities' touches its frame (defect line)
+        passed: true
+        comment: No text collides with text, nodes or edges; every label sits clear
+          in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 nodes at 150-450 px with a page-colored outline, edges 1.5 px
-          at 0.45 opacity; legend swatches match the nodes in both themes
+        comment: 20 nodes at 150-450 px with page-colored outlines, edges 1.5 px at
+          0.45 opacity; legend swatches and gray size circles visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -96,40 +83,40 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; title near the top, network
-          spans the width, legend top-right
+        comment: autosize fit fills the 3200x1800 canvas; layout rotated to the wide
+          axis, legends top-right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a network has no axes (axis=None as the spec asks)'
+        comment: 'N/A: a network has no axes; title is the mandated one'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, Group A #009E73; #FAF8F1 / #1A1A17 backgrounds,
-          theme-correct chrome'
+        comment: 'Imprint in canonical order, Book club #009E73; #FAF8F1 / #1A1A17
+          backgrounds, theme-correct chrome'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
-          sizes; nothing decided beyond it'
+        comment: 'Beyond baseline: bold 16 pt node names set as the primary text layer
+          over softer 11 pt legend text, elevated legend boxes with padded titles'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: page-colored node outlines separate nodes from
-          edges, a label placement pass that keeps names clear of every node marker,
-          no view frame'
+        comment: 'Beyond baseline: page-colored node outlines detach nodes from edges,
+          label placement scored against edges, nodes and other labels, layout rotated
+          along its principal axis to fill the wide canvas, no view frame'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,7 +125,7 @@ review:
         comment: Data displayed; degree sizing and group color are what the Notes
           allow, no hierarchy chosen beyond them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,27 +136,28 @@ review:
         comment: Node-link diagram with a spring layout, nodes and links only
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 and C4 partly missed: the Ivy-Leo edge runs through Jack''s node,
-          and edges cross three labels (defect lines)'
+        passed: true
+        comment: Spring layout (C1), thin light edges each followable with no edge
+          running through a foreign node (C3), labels clear (C4), size and color both
+          keyed (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: 'Layout-positioned type: positions are layout output; all 20 nodes
-          and 31 edges visible'
+          and 31 edges shown'
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; node size encodes degree with no legend or caption
-          (defect line)
+        passed: true
+        comment: Title correct; 'Circle' legend for color and 'Connections' legend
+          for degree size
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four dense communities, bridge edges, degree 2-5 variation, a peripheral
-          node (David)
+        comment: Four dense circles, seven bridge edges, degree 2-4 variation, hubs
+          (Carol, Ivy, Noah) and a peripheral node (David)
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Friendship network with real first names, but the communities are
-          labelled Group A-D (defect line)
+        passed: true
+        comment: Friendship network with first names and named circles (Book club,
+          Climbing gym, Choir, Office); neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 20 nodes and 31 edges in the spec''s 10-50 range; degree
-          from np.bincount matches the edge list (Carol 5, David 2)'
+        comment: 'Checked: 20 nodes and 31 edges, inside the spec''s 10-50 range;
+          degree from np.bincount matches the edge list (Carol 4, David 2)'
     code_quality:
       score: 10
       max: 10
@@ -202,13 +190,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Top to bottom; one short helper box_hits above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.seed(13)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -227,7 +215,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html, Altair 6 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -237,19 +225,20 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered chart from tidy DataFrames, typed encodings with escaped
-          fields, shared x/y encodings, autosize fit instead of view sizing
+        comment: Layered chart from tidy DataFrames, typed escaped encodings, shared
+          x/y encodings, autosize fit, legend values and symbol colors set through
+          alt.Legend
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Edges drawn from one long table with detail + order channels on a
-          single mark_line; tooltips in the HTML
+        comment: All edges from one long table via detail + order channels on a single
+          mark_line; tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T11:30:30Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T06:54:20Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -258,7 +247,6 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - normalization
   styling:
