@@ -2,56 +2,49 @@ library: plotly
 language: python
 specification_id: area-cumulative-flow
 created: '2026-05-07T20:55:24Z'
-updated: '2026-08-18T02:58:50Z'
+updated: '2026-12-04T11:51:10Z'
 generated_by: claude-sonnet
-workflow_run: 32093177824
+workflow_run: 47328045151
 issue: 5239
-language_version: 3.13.15
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - 'Correct CFD stacking via stackgroup: Backlog on top, Done at the bottom from
-    a zero baseline, bands tiling without gaps, and the legend in the same top-to-bottom
-    order through traceorder=''reversed''.'
+  - 'Correct CFD stacking via go.Scatter stackgroup: Backlog on top, Done at the bottom
+    from a zero baseline, bands tiling without gaps, legend in the same top-to-bottom
+    order through traceorder=''reversed'''
   - 'Bottleneck story built into the data: the Testing band widens during a modelled
-    QA-capacity dip (Feb to mid-March) and drains in the late-March catch-up.'
+    QA-capacity dip (Feb to mid-March) and drains in the late-March catch-up'
   - Theme tokens threaded through title, axis titles, ticks, grid and legend box;
-    both renders fully legible.
-  - 'Imprint palette in canonical order with Done = #009E73, identical in both themes.'
-  - hovermode='x unified' with a per-stage hovertemplate makes the HTML view report
-    WIP per stage per date.
-  - Bi-weekly tick marks keep the 90-day axis readable.
+    both renders fully legible
+  - 'Imprint palette in canonical order with Done = #009E73, identical in both themes'
+  - hovermode='x unified' with a per-stage hovertemplate reports WIP per stage per
+    date in the HTML view
+  - Long tidy table with DATE/STAGE/COUNT constants pivoted for plotting; axis titles
+    taken from the column constants
   weaknesses:
-  - 'VQ-05 (both): the top margin of 80 px leaves an empty strip of about 12 % of
-    the canvas height between the one-line title and the plot area → a margin only
-    as tall as the title needs, about t=60 (-20 px). Likely cause: margin t=80 in
-    update_layout.'
-  - 'CQ-04 (code): every trace sets line={''width'': 1.5, ''color'': ...} while mode=''none''
-    draws no stroke, and LINE_COLORS duplicates FILL_COLORS only to feed it → delete
-    the line dict and LINE_COLORS. Likely cause: a boundary-stroke idea dropped without
-    removing its config (lines 30, 101).'
-  - 'Suggestion: a slightly heavier band boundary stroke (mode=''lines'' with a thin
-    page-colored line) would separate adjacent bands where they are very thin.'
+  - 'Suggestion: a thin page-colored boundary stroke between bands would separate
+    adjacent stages where one is very thin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'area-cumulative-flow · python · plotly · anyplot.ai' top-left in dark ink; axis titles 'Date' and 'Cumulative Items' dark; bi-weekly date ticks Jan 15 - Apr 08 and count ticks 0-140 in soft gray; subtle horizontal grid; legend box (cream fill, thin border) upper-left listing Backlog, Analysis, Development, Testing, Done. An empty strip sits between title and plot top.
-      Data: five stacked filled bands, Done #009E73 green at the bottom from zero, then Testing lavender, Development blue, Analysis ochre, Backlog red on top; Imprint hues at 0.8 alpha, slightly lighter on the cream page; the Testing band widens Feb-mid-March and narrows as Done climbs in late March; total reaches ~146.
+      Chrome: title 'area-cumulative-flow · python · plotly · anyplot.ai' top-left in dark ink; axis titles 'Date' and 'Cumulative Items' in dark ink; bi-weekly date ticks Jan 15 - Apr 08 and count ticks 0-140 in soft gray; subtle horizontal grid; cream elevated legend box with thin border upper-left listing Backlog, Analysis, Development, Testing, Done. All readable.
+      Data: five stacked filled bands in full Imprint hues: Done #009E73 at the bottom from zero, then Testing #C475FD, Development #4467A3, Analysis #BD8233, Backlog #AE3030 on top; the Testing band widens Feb to mid-March and narrows as Done climbs in late March; total reaches ~146.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and ticks in light ink, fully readable; legend box on the dark elevated surface with light text; faint visible grid. No dark-on-dark text.
-      Data: same five Imprint hues at 0.8 alpha, which blend darker into the near-black page; identical shapes and order.
+      Chrome: title, axis titles and ticks in light ink, fully readable; legend box on the dark elevated surface with light text and light border; faint visible grid. No dark-on-dark text.
+      Data: identical five Imprint hues (Done #009E73), identical shapes and stack order.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,20 +52,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 12, ticks/legend 10); all text
-          readable in both themes
+        comment: Explicit sizes (title 16, axis titles 12, ticks and legend 10); every
+          text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits in the empty area above the rising stack; no text collisions
+        comment: Legend sits in the empty upper-left wedge above the rising stack;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled bands, 90 daily points, every band visible; legend swatches
+        comment: Five filled bands over 90 daily points, all visible; legend swatches
           match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -83,26 +77,26 @@ review:
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas gate passed (3200x1800); top margin t=80 leaves an empty strip
-          of about 12 % of the height between title and plot (defect line)
+        passed: true
+        comment: 3200x1800 canvas; pinned margins, plot area fills the canvas under
+          the title band
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Cumulative Items'' and ''Date'' are reader text'
+        comment: '''Date'' and ''Cumulative Items'' are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Done = #009E73, canonical Imprint order, #FAF8F1 /
-          #1A1A17 backgrounds'
+        comment: 'Done = #009E73 first, canonical Imprint order, #FAF8F1 / #1A1A17
+          backgrounds, identical data colors in both themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -121,11 +115,12 @@ review:
           in the empty upper-left wedge of the stack
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: 'Data built around a QA-capacity dip: the Testing band visibly widens
-          Feb-Mar and drains in late March, a focal point the implementation chose'
+          Feb to mid-March and drains in the late-March catch-up, a focal point the
+          implementation chose'
     spec_compliance:
       score: 15
       max: 15
@@ -141,22 +136,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Backlog on top, Done at bottom from zero; monotonic non-crossing
-          boundaries; bands tile without gaps; one color per stage in a legend; dated
-          x-axis at 14-day intervals
+        comment: Backlog on top, Done at the bottom from zero (C1); monotonic non-crossing
+          boundaries (C2); bands tile without gaps (C3); one color per stage named
+          in the legend (C4); dates at 14-day intervals
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Band thickness = WIP, top boundaries at cumulative counts, y from
-          0
+        comment: Band thickness = WIP, top boundaries at the cumulative counts, y
+          axis from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries match stages and the stack order (traceorder
+        comment: Mandated title; legend entries match the stages in stack order (traceorder
           reversed)
     data_quality:
       score: 15
@@ -167,24 +162,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Widening and narrowing bands, flat stretches and steps all present
-          across 5 stages, 90 days
+        comment: Widening and narrowing bands, flat stretches and steps across 5 stages
+          and 90 days
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Software-team Kanban board with Backlog/Analysis/Development/Testing/Done:
+        comment: 'Software-team Kanban board (Backlog/Analysis/Development/Testing/Done):
           plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-146 cumulative items over 90 days (~1.5 arrivals/day) is sensible
-          for one team; no Check values in the spec
+        comment: 0-146 cumulative items over 90 days (~1.5 arrivals/day) read off
+          the axis; sensible for one team; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -207,17 +202,17 @@ review:
         comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Inert line dict on mode='none' traces plus a duplicate LINE_COLORS
-          list (defect line)
+        passed: true
+        comment: No dead config or hand-rolled computation; WIP from one vectorised
+          shift/diff
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png at 800x450 scale 4 plus write_html
+        comment: write_image plot-{THEME}.png 800x450 scale 4 plus write_html plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -227,22 +222,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: go.Scatter stackgroup lets plotly stack the WIP bands natively
+        comment: go.Scatter stackgroup lets plotly stack the WIP bands natively; legend
+          traceorder='reversed' matches the stack
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hovermode='x unified' with per-stage hovertemplate (formatted date,
+        comment: hovermode='x unified' with a per-stage hovertemplate (formatted date,
           WIP) in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 17038
-    code: no_visible_improvement
-    note: '#17038 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-04T11:48:19Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,10 +243,10 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - long-to-wide
   - iteration-over-groups
   dataprep:
   - cumulative-sum
   - time-series
   styling:
-  - alpha-blending
   - grid-styling
