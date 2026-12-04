@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: heatmap-mandelbrot
 created: '2026-03-03T13:42:57Z'
-updated: '2026-12-04T15:28:42Z'
+updated: '2026-12-04T15:35:03Z'
 generated_by: claude-sonnet
-workflow_run: 47363759483
+workflow_run: 47365459907
 issue: 4431
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,50 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - imprint_seq fields stops for each theme (pale mint → brand green → deep blue →
-    dark violet on light, dark olive → brand green → pale blue on dark) built with
-    LinearSegmentedColormap.from_list, so the low-escape exterior recedes into the
-    page and the boundary fringe stands out in both renders
-  - Interior handled as NaN and colored with cmap.set_bad, with a per-theme solid
-    color (warm grey on light, black on dark) that stays clearly apart from both the
-    exterior and the dark fringe
-  - PowerNorm(gamma=0.4) on the color scale spreads the low escape counts, so the
-    bulbs, filaments and the antenna toward −2 read in detail
+  - imprint_seq fields stops of each theme built with LinearSegmentedColormap.from_list,
+    so the low-escape exterior recedes into the page and the boundary fringe stands
+    out in both renders
+  - Interior masked as NaN and colored with cmap.set_bad in a per-theme solid color
+    (warm grey on light, black on dark) that stays apart from both the exterior and
+    the fringe
+  - PowerNorm(gamma=0.4) spreads the low escape counts, so the bulbs, filaments and
+    the antenna toward -2 read in detail
   - imshow with extent, origin='lower' and aspect='equal' keeps Re(c) and Im(c) on
-    the same scale; the 3.5 × 2.5 window on the landscape canvas fills the height
-    with the color bar right beside it
-  - Smooth (normalized) iteration count computed in a vectorized masked loop over
-    a 1200 × 860 grid; the full set with cardioid, period-2 bulb, smaller bulbs and
-    filaments is resolved without blockiness
-  - All chrome threaded through theme tokens; title, axis titles and color-bar text
-    read cleanly in both themes
+    the same scale and fills the landscape canvas height
+  - Normalized iteration count evaluated with a bailout radius of 256, so the exterior
+    is one continuous gradient without stepped bands
+  - Color bar carries explicit round ticks (5, 10, 25, 50, 100, 150) across its power-scaled
+    range, so values can be read off the low end too
   weaknesses:
-  - 'SC-03 (both): the color bar''s labelled ticks start at 25, so its lower ~45 %
-    (escape counts 0–25, where nearly every exterior pixel falls) carries no value
-    to read off → labelled round ticks through the low end too (e.g. 2, 5, 10). Likely
-    cause: the default linear locator on a PowerNorm(gamma=0.4) color bar; set cbar.set_ticks([...])
-    explicitly.'
-  - 'DQ-01 (both): a seam arc crosses the exterior along |c| = 2 (through Re(c) =
-    −2.0 on the real axis), a stepped band between the first escape counts that the
-    spec''s smooth-coloring bullet rules out → one continuous exterior gradient with
-    no arc. Likely cause: the normalized count i + 1 − log2(log2|z|) is evaluated
-    at the bailout radius 2; a large bailout (|z| > 256) makes it continuous.'
   - 'Suggestion: the contour hairlines at alpha 0.15 are barely perceptible in either
     render; they could be dropped or given a level the reader can name.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page, landscape 3200x1800 canvas.
-      Chrome: title "heatmap-mandelbrot · python · matplotlib · anyplot.ai" centered at top in dark ink (~56 % of the width); axis titles Re(c) and Im(c) in dark ink; tick labels −2.5…1.0 and −1.0…1.0 in soft dark ink; color bar "Escape Iterations" with ticks 25–175 on the right. No spines. All readable.
-      Data: the full Mandelbrot set on equal axes, Re −2.5…1.0, Im −1.25…1.25. Exterior in the light imprint_seq fields ramp: pale mint far from the set, brand green #009E73 closer in, deep blue / dark violet in the thin boundary fringe and filaments. Interior (cardioid, period-2 bulb, smaller bulbs, specks on the antenna) a uniform warm grey, clearly apart from the green exterior and the dark fringe. A faint seam arc crosses the exterior along |c| = 2; faint contour hairlines surround the set.
+      Chrome: title "heatmap-mandelbrot · python · matplotlib · anyplot.ai" centered at top in dark ink; axis titles Re(c) and Im(c) in dark ink; tick labels -2.5..1.0 and -1.0..1.0 in soft dark ink; color bar "Escape Iterations" with ticks 5, 10, 25, 50, 100, 150. No spines. All readable.
+      Data: the full Mandelbrot set on equal axes. Exterior in the light imprint_seq fields ramp: pale mint far out, brand green #009E73 closer in, deep blue / dark violet in the thin boundary fringe and filaments, one continuous gradient with no seam arc. Interior (cardioid, period-2 bulb, smaller bulbs, specks on the antenna) a uniform warm grey. Faint contour hairlines around the set.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page.
-      Chrome: title, axis titles in light ink, tick labels and color-bar text in soft light grey; all clearly readable, no dark-on-dark text.
-      Data: same geometry; exterior in the dark imprint_seq fields ramp (dark olive far out → brand green → pale blue/cyan in the boundary fringe), interior pure black, clearly apart from the green exterior. The continuous ramp correctly takes its dark stops; no categorical colors are used. The same seam arc along |c| = 2 is visible as an olive/green boundary.
+      Chrome: title and axis titles in light ink, tick labels and color-bar text in soft light grey; no dark-on-dark text.
+      Data: same geometry; exterior in the dark imprint_seq fields ramp (dark olive far out -> brand green -> pale blue/cyan in the fringe), continuous without a seam; interior pure black, clearly apart from the exterior. No categorical colors used; the continuous ramp takes its dark stops.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,48 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and color-bar ticks 8 pt, color-bar
-          label 10 pt, all set explicitly; readable in both themes.
+        comment: Title 12 pt, axis titles 10 pt, tick and color-bar tick labels 8
+          pt, color-bar label 10 pt, all set explicitly from theme tokens; readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; color bar sits clear of the axes.
+        comment: No text collides with text or data; the color bar sits clear of the
+          axes.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1200x860 grid with bilinear interpolation resolves bulbs and filaments;
-          interior and fringe clearly visible in both renders.
+        comment: 1200x860 grid with bilinear interpolation resolves bulbs, filaments
+          and antenna; interior and boundary fringe clearly visible in both renders.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp changes in lightness as well as hue; interior separated from
-          the exterior by lightness in both themes.
+        comment: The ramp changes in lightness as well as hue; the interior is separated
+          from the exterior by lightness in both themes; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Landscape canvas fits the 3.5 x 2.5 window: the set fills the height,
-          color bar adjacent, margins hold only title and labels.'
+        comment: The 3.5 x 2.5 window fills the height of the landscape canvas, color
+          bar adjacent, margins hold only the title and labels; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Re(c) and Im(c) name the real and imaginary parts (dimensionless,
-          no unit needed); color bar labelled Escape Iterations.
+        comment: Re(c) and Im(c) name the real and imaginary parts (dimensionless);
+          color bar labelled Escape Iterations.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops of each theme, page #FAF8F1 / #1A1A17,
+        comment: 'imprint_seq fields stops of each theme, pages #FAF8F1 / #1A1A17,
           theme-correct chrome in both renders.'
     design_excellence:
       score: 11
@@ -119,17 +108,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: interior color chosen per theme so it stays apart
-          from both the exterior and the dark fringe; PowerNorm tunes the ramp to
-          the boundary.'
+        comment: 'Above baseline: interior color chosen per theme (warm grey on light,
+          black on dark) so it stays apart from both the exterior and the dark or
+          bright fringe.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Above baseline: color bar sized and padded to the axes height, no
-          spines on an image field, margins fitted with subplots_adjust; faint contour
-          hairlines add little.'
+          spines on the image field, margins fitted with subplots_adjust.'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -138,7 +126,7 @@ review:
         comment: PowerNorm(gamma=0.4) puts the color variation on the boundary fringe,
           drawing the eye to the filaments and bulbs.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,34 +140,34 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: smooth normalized count,
-          perceptually ordered Imprint ramp, full set with cardioid and period-2 bulb,
-          axes labelled, solid interior color, equal aspect, fine grid.'
+        comment: 'Notes and good-version bullets checked: normalized count, Imprint
+          ramp, full set (C1), solid interior (C2), equal aspect with Re/Im labels
+          (C4), fine grid (C5).'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Axes map Re/Im over the spec's default window; the color bar's labelled
-          ticks start at 25, leaving its low end (0-25) unreadable (defect line).
+        passed: true
+        comment: Axes map Re/Im over the spec's default window; color bar labelled
+          at 5, 10, 25, 50, 100, 150, spanning its range.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; single field, color bar labelled; no
-          legend needed.
+        comment: Title in the mandated format; single field with a labelled color
+          bar; no legend needed.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Shows cardioid, period-2 bulb, smaller bulbs, filaments and antenna;
-          a seam arc at |c| = 2 breaks the smooth exterior (defect line).
+        passed: true
+        comment: Cardioid, period-2 bulb, smaller bulbs, filaments and antenna; one
+          continuous exterior gradient with no stepped band.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -193,7 +181,7 @@ review:
         passed: true
         comment: 'Checked in the render: antenna tip at Re = -2.0, period-2 bulb spanning
           -1.25 to -0.75, cardioid cusp at Re = 0.25, symmetric about Im = 0; window
-          -2.5..1.0 x -1.25..1.25 as the spec''s defaults.'
+          as the spec''s defaults. No Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -221,15 +209,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized masked iteration; no hand-rolled algorithm an available
-          call replaces.
+        comment: Vectorized masked iteration; nothing an available call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at figsize (8, 4.5) dpi 400, no bbox_inches='tight',
-          current API.
+        comment: Saves plot-{THEME}.png at figsize (8, 4.5) dpi 400, current API.
     library_mastery:
       score: 7
       max: 10
@@ -239,8 +225,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic Axes API: imshow with extent/origin/aspect, a Normalize
-          subclass, cmap.set_bad for NaN masking, fig.colorbar(ax=...).'
+        comment: 'Idiomatic Axes API: imshow with extent/origin/aspect, cmap.set_bad
+          for NaN masking, fig.colorbar(ax=...).'
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -251,18 +237,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-04T15:23:40Z'
+  rendered_at: '2026-12-04T15:32:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - manual-ticks
   - layer-composition
   patterns:
+  - data-generation
   - matrix-construction
   - explicit-figure
   dataprep:
   - normalization
   styling:
+  - publication-ready
   - custom-colormap
-  - minimal-chrome
-  - alpha-blending
