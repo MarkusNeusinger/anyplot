@@ -2,50 +2,56 @@ library: matplotlib
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:18:37Z'
-updated: '2026-06-20T07:47:33Z'
+updated: '2026-12-04T16:21:30Z'
 generated_by: claude-sonnet
-workflow_run: 27864147094
+workflow_run: 47373344670
 issue: 4559
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Overview + zoom two-panel layout shows the full phase-folded curve and the transit
     detail on one canvas
-  - Smooth quadratic limb-darkened model evaluated on a dense 2000-point grid follows
-    the dip from ingress to egress
-  - Differential alpha/size puts the in-transit points in focus
-  - FancyArrowPatch '<->' depth marker and patheffects halo on the ΔF label read cleanly
-    in both themes
+  - Differential size/alpha puts the in-transit points in focus while the dense baseline
+    stays readable
+  - FancyArrowPatch '<->' depth marker with a patheffects halo on the ΔF label, and
+    t1/t4 labels pinned via get_xaxis_transform
   - All chrome threaded through theme tokens; data colors identical across themes
+  - Zoom panel has labeled y ticks (%.3f) and data-driven limits, so every point and
+    error bar is visible
   weaknesses:
-  - 'SC-03 (both): the Transit Detail panel''s lower y-limit (min_model − 0.002) cuts
-    the error bars of the lowest in-transit points at the bottom edge, and the panel
-    hides its y tick labels although its scale differs from the main panel → set the
-    lower limit from the data (flux − flux_err minimum with a margin) and show y tick
-    labels. Likely cause: ax_zoom.set_ylim(min_model - 0.002, 1.006) and tick_params(axis=''y'',
-    labelleft=False).'
-  - 'VQ-02 (both): the main-panel legend frame sits on the top of the data band near
-    phase 0.85–0.95 and hides upper error-bar tips → place it where no data lies.
-    Likely cause: ax.legend(loc=''upper right'').'
-  - 'Suggestion: drop the near-invisible axvspan (alpha 0.04) around the transit —
-    the t1/t4 contact lines already mark it.'
+  - 'VQ-02 (both): the bold "ΔF = 1.0%" label in the Transit Detail panel lies across
+    the error bar of an in-transit point near phase 0.47, flux 0.994 → keep the label
+    clear of the data band (place it left of t1, at the baseline side of the arrow,
+    or shorten it). Likely cause: ax_zoom.text at x = TRANSIT_CENTER − 1.5·half_duration,
+    y = baseline − depth/2.'
+  - 'SC-02 (both): the model curve drops vertically from 1.000 to about 0.994 at t1
+    and jumps back at t4, so there is no gradual ingress/egress as C4 asks ("following
+    the dip from ingress through its bottom to egress"); in the zoom panel the curve''s
+    ends hang in the air at 0.9935 → a model whose flux goes continuously from 1.000
+    at first contact to the limb-darkened bottom (e.g. include the planet-radius overlap
+    so ingress/egress take finite phase). Likely cause: transit_model sets limb =
+    1 − u1·mu − u2·mu² with mu = 1 at z = 1, giving 1 − 0.6·depth at the edge.'
+  - 'Suggestion: the ''Transit Detail'' panel title shares the suptitle''s row and
+    nearly touches it; a smaller pad would separate the two title levels.'
+  - 'Suggestion: fix the main x axis to 0.00–1.00 so the full phase range is labeled
+    at its ends.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: mandated title at 12 pt dark ink; axis titles Orbital Phase / Relative Flux at 10 pt; 8 pt INK_SOFT ticks; 'Transit Detail' panel title; legend upper right in elevated frame. All readable.
-      Data: 500 #009E73 points with error bars, in-transit emphasized; smooth #4467A3 limb-darkened model curve with dip to 0.990 between t1 and t4; zoom panel with '<->' arrow and 'ΔF = 1.0%'; lowest error bars in the zoom run into the bottom edge; zoom y ticks unlabeled.
+      Chrome: mandated title 12 pt dark ink; 'Transit Detail' panel title; axis titles Orbital Phase / Relative Flux 10 pt; 8 pt INK_SOFT ticks; legend lower left in elevated frame over empty space. All readable.
+      Data: 500 #009E73 points with light error bars, in-transit points larger/opaque; #4467A3 model with dip to 0.990 between t1 and t4 with vertical edges; zoom panel with labeled y ticks 0.988–1.004, '<->' arrow and bold 'ΔF = 1.0%' crossing one error bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: light ink title and labels, #B8B7B0 ticks, #242420 legend frame; no dark-on-dark text.
-      Data: same green points and blue model curve as light; only chrome flipped.
+      Data: identical green points and blue model; only chrome flipped; ΔF label blue on dark with dark halo, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,21 +63,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 12/10/8 pt explicitly set; all text readable in both themes
+        comment: 12/10/8 pt set explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Main-panel legend frame hides upper error-bar tips near phase 0.85–0.95
-          (defect line)
+        passed: false
+        comment: The bold ΔF = 1.0% label in the zoom panel sits over an in-transit
+          error bar near phase 0.47 (defect line); legend is now clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Small markers with alpha for 500 points; error bars light but visible
-          per C3; legend glyphs match
+        comment: '500 points: small, translucent baseline markers; in-transit points
+          larger and opaque; error bars light; legend glyphs match'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,45 +89,44 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, two panels fill the canvas, nothing cut off
+        comment: Two panels fill the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Orbital Phase / Relative Flux (dimensionless) descriptive
+        comment: Orbital Phase / Relative Flux, dimensionless quantities
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 photometry, Imprint #4467A3 model, correct surfaces in both
-          themes'
+        comment: '#009E73 photometry, Imprint #4467A3 model; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Overview+zoom composition with a secondary panel title and a haloed
-          depth label, a hierarchy beyond the baseline
+        passed: false
+        comment: Overview + zoom composition with a secondary panel title and mathtext
+          contact labels t1/t4, a hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Tick marks removed (length=0), y-only grid, matched spine styling
-          across both panels
+        passed: false
+        comment: Tick marks removed, y-only grid, haloed depth label, contact lines
+          with labels pinned to the axes top, legend placed in empty lower-left
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Differential alpha/size puts the dip in focus; zoom panel quantifies
-          depth with ΔF and contact markers
+        passed: false
+        comment: Differential size/alpha puts the in-transit points in focus; the
+          zoom panel quantifies the depth with ΔF arrow
     spec_compliance:
       score: 14
       max: 15
@@ -131,27 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Phase-folded light curve, scatter with error bars and model overlay
+        comment: 'Phase-folded light curve: scatter with error bars plus model overlay'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Error bars, smooth model overlay (dense 2000-point grid), phase folding
-          and clean style all present; C1–C4 met
+        passed: false
+        comment: Error bars, phase folding, relative flux, model overlay present;
+          but the model has vertical walls at t1/t4 instead of a smooth ingress/egress
+          (C4, defect line)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Zoom panel lower limit cuts the lowest error bars and its y ticks
-          are unlabeled (defect line)
+        comment: All data inside both panels; zoom panel now has labeled y ticks and
+          limits from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries Transit model / Photometry
+        comment: Mandated title; legend Transit model / Photometry
     data_quality:
       score: 15
       max: 15
@@ -161,21 +167,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Baseline, ingress, limb-darkened bottom, egress, noise and per-point
-          errors all shown
+        comment: Baseline, dip, limb-darkened bottom, noise and per-point errors shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated exoplanet transit with plausible TESS-like precision
+        comment: Simulated exoplanet transit with TESS-like precision
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: baseline 1.000, dip bottom 0.990 on the axis (~1% depth,
-          matching ΔF = 1.0% computed from the model), errors 0.0008–0.002'
+        comment: 'Checked: baseline 1.000 and dip bottom 0.990 on the axis (1% depth,
+          ΔF = 1.0% computed from the model), errors 0.0008–0.002'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Top to bottom; transit_model is a short math helper in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,13 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; no hand-rolled replacement of an available call
+        comment: Shared point_style dict; no hand-rolled replacement of an available
+          call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 7
       max: 10
@@ -218,37 +224,33 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Axes methods throughout, ax.errorbar for points+errors, subplots
-          gridspec_kw, fill_between, axvline/axhline
+        passed: false
+        comment: errorbar, fill_between, gridspec_kw subplots, blended get_xaxis_transform
+          for contact labels
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: FancyArrowPatch '<->', patheffects.withStroke halo, FormatStrFormatter
+        passed: false
+        comment: patheffects halo, FancyArrowPatch '<->', mathtext labels, ticker
+          formatters/MaxNLocator
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 16097
-    code: regression
-    note: '#16097 was kept because the review found it worse than the live version
-      here: Transit model curve is no longer smooth: drawn as a polyline through the
-      sampled in-transit model values instead of a dense 2000-point grid, so it shows
-      kinks (C4 ''smooth model curve'') (Transit Detail. Keep these as the live version
-      has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T16:18:09Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - annotations
+  - subplots
+  - layer-composition
   - patches
   patterns:
   - data-generation
   - explicit-figure
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
   - edge-highlighting
   - grid-styling
