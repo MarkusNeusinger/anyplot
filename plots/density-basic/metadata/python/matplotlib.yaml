@@ -2,51 +2,49 @@ library: matplotlib
 language: python
 specification_id: density-basic
 created: '2025-12-23T10:01:07Z'
-updated: '2026-05-30T03:29:24Z'
+updated: '2026-12-04T14:16:41Z'
 generated_by: claude-sonnet
-workflow_run: 26672802520
+workflow_run: 47351265798
 issue: 912
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - scipy gaussian_kde with Silverman bandwidth keeps both modes and the skew visible
+  - scipy gaussian_kde with Silverman bandwidth keeps both modes and the right skew
+    visible without noise
   - Gradient fill of the density area via imshow clipped to a PathPatch, a matplotlib-specific
-    technique
-  - EventCollection rug in a band below the curve
-  - Theme tokens on all text; both renders readable
+    technique, translucent enough for gridlines to show
+  - EventCollection rug in a dedicated band below the zero line, with density ticks
+    starting at 0
+  - Theme tokens on all text; both renders fully readable
   - Realistic cache-hit vs database-query response-time scenario
   weaknesses:
-  - 'SC-03 (both): the density axis is labelled down to ''-0.002'', a negative density
-    value under the rug band → no tick labels below 0 on the density axis. Likely
-    cause: the FuncFormatter that should blank negative ticks is not applied to the
-    rendered axis; ax.set_ylim(bottom=-0.0020) exposes the tick.'
-  - 'SC-01 (code): the source annotates both peaks with ''Cache hit ~45 ms'' / ''DB
-    query ~140 ms'' callouts with arrows, which the basic variant excludes → remove
-    the two ax.annotate calls and the argrelextrema peak search. Likely cause: the
-    annotation block at the end of the script.'
+  - 'VQ-07 (both): the fill gradient uses the earlier two-stop ramp #009E73 → #4467A3,
+    identical in both themes → imprint_seq built from the theme''s stops in the library
+    prompt (SEQ_MARKS/SEQ_FIELDS). Likely cause: LinearSegmentedColormap.from_list(''imprint_gradient'',
+    [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]]).'
   - 'Suggestion: give the curve a little headroom so the main peak does not touch
     the top of the axes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'density-basic · python · matplotlib · anyplot.ai' in dark ink, x-axis 'Response Time (ms)', y-axis 'Density' with ticks from -0.002 to 0.014; top/right spines removed; subtle horizontal grid. All readable.
-      Data: #009E73 KDE curve (2.5 px) over a vertical gradient fill (green at the base to blue-grey at the peak) clipped to the curve; bimodal peaks near 45 ms and 137 ms; green rug ticks in the band between 0 and -0.002; the peak touches the top of the axes.
+      Chrome: title 'density-basic · python · matplotlib · anyplot.ai' in dark ink, x-axis 'Response Time (ms)', y-axis 'Density' with ticks 0.000 to 0.014 (none below zero); top/right spines removed; subtle horizontal grid. All readable.
+      Data: #009E73 KDE curve (2.5 px) over a vertical gradient fill (green at the base to blue-grey at the peak) clipped to the curve; bimodal peaks near 45 ms and 137 ms with a long right tail to ~248 ms; green rug ticks in a band below the zero line; gridlines visible through the fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; no dark-on-dark text.
-      Data: same curve and rug; gradient fill runs dark teal to dark navy; only chrome and fill tone flip.
+      Chrome: title, axis titles and tick labels in light ink; spines in soft light ink; no dark-on-dark text.
+      Data: the same #009E73 curve and rug as the light render; the gradient fill reads dark teal to dark navy over the dark page; curve outline distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -54,21 +52,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, all explicitly sized;
-          readable in both themes (INK / INK_SOFT tokens)
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, explicitly set; readable
+          in both themes via INK / INK_SOFT
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rug sits in its own band below the zero line
+        comment: No text collisions; rug in its own band below the zero line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px curve prominent; translucent fill; ~500 rug ticks at alpha
-          0.55 read as density of observations
+        comment: 2.5 px curve prominent; rug ticks at alpha 0.55 show where observations
+          cluster
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,7 +78,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, plot fills it with balanced margins; no overflow
+        comment: 3200x1800 canvas, plot fills it with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -89,29 +88,30 @@ review:
         comment: '''Response Time (ms)'' with unit and ''Density'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: '#009E73 first series; backgrounds #FAF8F1 / #1A1A17; data colors
-          identical in both renders'
+        passed: false
+        comment: 'Background, chrome and #009E73 curve correct in both themes; the
+          fill gradient is the earlier two-stop ramp #009E73→#4467A3, identical in
+          both themes, not imprint_seq with the theme''s stops (defect line)'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: vertical gradient fill clipped to the curve via PathPatch
-          is a deliberate aesthetic decision'
+        passed: false
+        comment: 'Above default: vertical gradient fill clipped to the curve is a
+          deliberate aesthetic decision'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; the negative '-0.002' tick and the rug
-          band below it are left unrefined
+        comment: 'Above default: rug band set below the zero line with density ticks
+          limited to 0 and above, so the band reads as its own strip'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -120,29 +120,27 @@ review:
         comment: Bimodal story is in the data itself; no hierarchy chosen beyond the
           Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct KDE plot, but the source draws two peak callouts (Cache hit
-          / DB query) the basic variant excludes (defect line)
+        passed: true
+        comment: Single KDE curve with fill and rug; no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth curve, fill, rug, Silverman bandwidth present
+        comment: Smooth curve, translucent fill, rug, Silverman bandwidth; C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Density axis labelled down to -0.002, a negative density value (defect
-          line)
+        passed: true
+        comment: Density axis labelled from 0.000; curve at its computed values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,7 +156,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two modes, skew/long right tail, rug shows individual observations
+        comment: Two modes, right skew and tail, rug of individual observations
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -170,7 +168,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values 5-220 ms plausible; densities consistent with unit area
+        comment: Values about 5-220 ms plausible; densities around 0.015 peak consistent
+          with unit area over ~200 ms; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -180,8 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> tokens -> Data -> Plot -> Save; Data block ends in
-          df
+        comment: Flat Imports -> tokens -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,13 +197,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy gaussian_kde and argrelextrema used; no hand-rolled algorithm
+        comment: scipy gaussian_kde; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, current API
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
       score: 7
       max: 10
@@ -214,38 +212,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Above default: Axes API, ticker formatters, EventCollection'
+        passed: false
+        comment: 'Above default: Axes API with EventCollection rug, MaxNLocator/FormatStrFormatter
+          tick control'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Above default: gradient fill of the required area via imshow clipped
-          to a PathPatch, plus EventCollection rug'
+          to a PathPatch'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 15008
-    code: criterion_below
-    note: '#15008 was kept because it scored below the live version''s re-score on
-      these criteria: DE-01 4 < 5: Style-guide baseline: clean typography and tokens,
-      nothing beyond; LM-02 2 < 3: Above default: EventCollection for the rug, a matplotlib-specific
-      collection rather than a scatter workaround. Do not score lower than the live
-      version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T14:13:41Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
-  - patches
+  - rug-plot
+  - gradient-fill
+  - clip-path
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - kde
   styling:
   - alpha-blending
-  - custom-colormap
-  - gradient-fill
+  - minimal-chrome
