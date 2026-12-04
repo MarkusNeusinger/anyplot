@@ -1,7 +1,7 @@
 """ anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-04
+Quality: 92/100 | Updated: 2026-12-04
 """
 
 import os
@@ -38,6 +38,7 @@ TRANSIT_CENTER = 0.5  # orbital phase of mid-transit
 TRANSIT_HALF_DURATION = 0.04  # half of the first-to-last contact duration, in phase
 TRANSIT_DEPTH = 0.01  # fractional flux drop at mid-transit
 LIMB_U1, LIMB_U2 = 0.3, 0.1  # quadratic limb-darkening coefficients
+INGRESS_FRACTION = 0.25  # share of the half-duration spent in ingress / egress
 
 
 def transit_model(t):
@@ -45,7 +46,9 @@ def transit_model(t):
     z = np.clip(np.abs(t - TRANSIT_CENTER) / TRANSIT_HALF_DURATION, 0.0, 1.0)
     mu = 1.0 - np.sqrt(1.0 - z**2)
     limb = 1.0 - LIMB_U1 * mu - LIMB_U2 * mu**2
-    return np.where(z < 1.0, 1.0 - TRANSIT_DEPTH * limb, 1.0)
+    ramp = np.clip((1.0 - z) / INGRESS_FRACTION, 0.0, 1.0)  # planet disc entering / leaving the stellar disc
+    ramp = ramp**2 * (3.0 - 2.0 * ramp)
+    return 1.0 - TRANSIT_DEPTH * limb * ramp
 
 
 TIME = "Orbital Phase"  # role: time
@@ -146,7 +149,7 @@ leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
 
 # === Zoom panel: transit detail ===
-near_mask = np.abs(t_all - TRANSIT_CENTER) < TRANSIT_HALF_DURATION * 2.0
+near_mask = np.abs(t_all - TRANSIT_CENTER) < TRANSIT_HALF_DURATION * 3.0
 ax_zoom.errorbar(
     t_all[in_transit], f_all[in_transit], yerr=e_all[in_transit], markersize=3.5, alpha=0.9, zorder=4, **point_style
 )
@@ -173,7 +176,7 @@ ax_zoom.fill_between(
 ax_zoom.axhline(y=baseline, color=INK_MUTED, linewidth=0.8, linestyle="--", alpha=0.5)
 
 # Transit depth annotation with double-headed arrow
-arrow_x = TRANSIT_CENTER - TRANSIT_HALF_DURATION * 1.6
+arrow_x = TRANSIT_CENTER - TRANSIT_HALF_DURATION * 1.4
 ax_zoom.add_patch(
     FancyArrowPatch(
         (arrow_x, baseline),
@@ -186,13 +189,13 @@ ax_zoom.add_patch(
     )
 )
 df_text = ax_zoom.text(
-    TRANSIT_CENTER - TRANSIT_HALF_DURATION * 1.5,
+    arrow_x - TRANSIT_HALF_DURATION * 0.2,
     baseline - depth / 2,
-    f"$\\Delta F = {depth * 100:.1f}\\%$",
+    f"$\\Delta F =$\n${depth * 100:.1f}\\%$",
     fontsize=10,
     color=MODEL_COLOR,
     va="center",
-    ha="left",
+    ha="right",
     fontweight="bold",
     zorder=6,
 )
@@ -211,7 +214,7 @@ for t_val, label in [(t1, "$t_1$"), (t4, "$t_4$")]:
         va="bottom",
     )
 
-zoom_margin = TRANSIT_HALF_DURATION * 2.0
+zoom_margin = TRANSIT_HALF_DURATION * 3.0
 ax_zoom.set_xlim(TRANSIT_CENTER - zoom_margin, TRANSIT_CENTER + zoom_margin)
 ax_zoom.margins(y=0.05)
 ax_zoom.yaxis.set_major_locator(MaxNLocator(nbins=7))
