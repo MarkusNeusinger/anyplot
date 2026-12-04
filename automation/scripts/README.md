@@ -153,6 +153,12 @@ record's `why`:
 `decide` turns the keeps `no_visible_improvement`, `no_defect_improvement`,
 `below_tolerance` and `criterion_below` into a merge with code `adapt_identity`
 when the route counts.
+Where the renders differ beyond the bound, the form path carries the same
+conversion instead (`adapt_form_problem`): with no carrier, two valid records
+that say the predecessor fails and the new source passes still carry, when the
+data scenario and the encodings are unchanged and the line bound holds. The
+tolerance and the criterion floor then apply as to any merge, and the merge
+carries the code `adapt_form`, which a repair round may follow like `merge`.
 With `--review-skipped` and no score, it merges on the route before the score
 checks. A merge whose predecessor passes and whose new source fails becomes keep
 with `adapt_regression`, and so does one whose predecessor passes the static

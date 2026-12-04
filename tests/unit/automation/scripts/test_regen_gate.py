@@ -3712,7 +3712,8 @@ class TestAdaptDecision:
         assert (merged.verdict, merged.code) == (MERGE, "adapt_identity")
         assert merged.adapt is not None and merged.adapt.review == "ran"
         floor = decide(_adapt_inp(adapt=_adapt(review_skipped=True), new_checklist={**NEW_CHECKLIST, "VQ-01": 7}))
-        assert (floor.verdict, floor.code) == (KEEP, "no_visible_improvement")
+        # Without the route the form path carries the conversion to the criterion floor, which keeps the drop.
+        assert (floor.verdict, floor.code) == (KEEP, "criterion_below")
         assert floor.adapt is not None and floor.adapt.why == "technical_below"
 
     def test_no_visible_improvement_becomes_adapt_identity(self):
@@ -3802,7 +3803,100 @@ class TestAdaptDecision:
         for inp in (_inp(), _inp(score=80), _inp(regen=_regen(improvements=[])), _code_inp(), _inp(score=None)):
             result = decide(inp)
             assert result.adapt is not None and result.adapt.why == "no_record"
-            assert result.code not in ("adapt_identity", "adapt_regression")
+            assert result.code not in ("adapt_identity", "adapt_form", "adapt_regression")
+
+
+# Renders that differ beyond the identity bound in both themes: the adapt route is off.
+_DIFFERENT = _pair(light=_identity(0.02), dark=_identity(0.3), status="different")
+
+
+def _form_inp(score: int | None = 85, regen: Any = _FILE, **overrides: Any) -> GateInput:
+    """A conversion (fail to pass) whose renders differ, with no improvement the review counted."""
+    adapt = overrides.pop("adapt", None) or _adapt(pair=_DIFFERENT)
+    return _adapt_inp(score, regen, adapt=adapt, **overrides)
+
+
+class TestFormPath:
+    """Better code counts as an improvement: the form path carries a conversion the renders don't prove."""
+
+    def test_no_visible_improvement_becomes_adapt_form(self):
+        result = decide(_form_inp())
+        assert result.adapt is not None and (result.adapt.why, result.adapt.counted) == ("identity_both", False)
+        assert (result.verdict, result.code) == (MERGE, "adapt_form")
+        assert result.reason.startswith(
+            "form path: the predecessor fails the adaptability check (static fail, smoke skipped) "
+            "and the new source passes it (static pass, smoke pass); 100 → 110 lines"
+        )
+
+    def test_no_defect_improvement_becomes_adapt_form(self):
+        suggestion = [{"ref": "P1", "rule": "DE-02", "what": "fonts aligned", "where_visible": "both renders"}]
+        result = decide(_form_inp(regen=_regen(improvements=suggestion)))
+        assert (result.verdict, result.code) == (MERGE, "adapt_form")
+
+    def test_the_identity_route_keeps_its_code(self):
+        result = decide(_adapt_inp())
+        assert (result.verdict, result.code) == (MERGE, "adapt_identity")
+
+    def test_a_carrier_merge_keeps_its_code(self):
+        result = decide(_form_inp(regen=_regen()))
+        assert (result.verdict, result.code) == (MERGE, "merge")
+
+    @pytest.mark.parametrize(
+        "regen",
+        [_regen(improvements=[], scenario_changed=True), _regen(improvements=[], encodings_added=["size by revenue"])],
+    )
+    def test_a_changed_story_keeps(self, regen):
+        """The renders are left to the review, so they must tell the same story."""
+        result = decide(_form_inp(regen=regen))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "(form path: not counted — the data scenario changed or encodings were added)" in result.reason
+
+    def test_a_file_grown_over_the_line_bound_keeps(self):
+        grown = "".join(f"value_{i} = {i}\n" for i in range(126))
+        result = decide(_form_inp(new_source=grown))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "(form path: not counted — 100 → 126 lines, over the bound" in result.reason
+
+    @pytest.mark.parametrize(
+        ("new", "prev"), [("pass", "pass"), ("fail", "fail"), ("unknown", "fail"), ("pass", "unknown")]
+    )
+    def test_only_fail_to_pass_counts(self, new, prev):
+        result = decide(_form_inp(adapt=_adapt(new=new, prev=prev, pair=_DIFFERENT)))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "form path" not in result.reason
+
+    def test_no_adapt_records_no_path(self):
+        result = decide(_form_inp(adapt=AdaptInput()))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+
+    def test_the_tolerance_applies(self):
+        result = decide(_form_inp(score=83))
+        assert (result.verdict, result.code) == (KEEP, "below_tolerance")
+
+    def test_the_criterion_floor_applies(self):
+        """Unlike the identity route, whose floor is the technical items, a design drop keeps here."""
+        checklist = {**NEW_CHECKLIST, "DE-01": CRITERIA["DE-01"] - 1}
+        result = decide(_form_inp(new_checklist=checklist))
+        assert (result.verdict, result.code) == (KEEP, "criterion_below")
+
+    def test_a_regression_keeps_first(self):
+        regen = _regen(improvements=[], regressions=[{"what": "legend lost", "where_visible": "both renders"}])
+        assert decide(_form_inp(regen=regen)).code == "regression"
+
+    def test_the_merge_is_a_repair_code(self):
+        assert "adapt_form" in REASON_CODES and "adapt_form" in gate_module.REPAIR_CODES
+        assert gate_module.follow_up_trigger(MERGE, "adapt_form", 1, None) == "repair"
+
+    def test_the_summary_shows_the_adapt_line(self):
+        summary = render_summary(decide(_form_inp()), "94", 85)
+        assert "**Adapt route:** not counted (identity_both)" in summary
+        assert "**Reason:** form path:" in summary
+
+    def test_the_record_carries_the_code(self):
+        result = decide(_form_inp())
+        record = build_record(result, spec_id=ADAPT_SPEC, library=ADAPT_LIB, score=85, prev_stored=94)
+        assert record["code"] == "adapt_form" and record["verdict"] == MERGE
+        assert validate_record(record) == []
 
 
 class TestAdaptOverruled:
@@ -3827,7 +3921,8 @@ class TestAdaptOverruled:
 
     def test_the_decision_records_an_overruled_route(self):
         result = decide(_adapt_inp(adapt=_adapt(route_held=True), new_checklist={**NEW_CHECKLIST, "VQ-01": 7}))
-        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        # The form path takes the overruled conversion on to the criterion floor, which keeps the drop.
+        assert (result.verdict, result.code) == (KEEP, "criterion_below")
         assert result.adapt is not None and result.adapt.overruled
         record = build_record(result, spec_id=ADAPT_SPEC, library=ADAPT_LIB, score=85, prev_stored=94)
         assert (record["adapt"]["why"], record["adapt"]["route_pre_review"]) == ("technical_below", True)
