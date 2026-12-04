@@ -1,11 +1,15 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 81/100 | Updated: 2026-06-16
 """
 
+import math
 import os
 import sys
+import time
+from itertools import pairwise
+from pathlib import Path
 
 
 # Prevent self-import: this file is named bokeh.py, which shadows the installed
@@ -13,15 +17,11 @@ import sys
 _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _this_dir]
 
-import time
-from pathlib import Path
-
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label, Legend, LegendItem, LinearColorMapper
+from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem
 from bokeh.plotting import figure
-from scipy.ndimage import gaussian_filter
-from scipy.stats import gaussian_kde
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -34,127 +34,116 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — Bedding/Joints/Faults are abstract geological
-# categories, so canonical order: green, lavender, blue.
+# Imprint palette: one position per feature type, in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-colors_map = {"Bedding": IMPRINT_PALETTE[0], "Joints": IMPRINT_PALETTE[1], "Faults": IMPRINT_PALETTE[2]}
 
-# Data - Synthetic structural geology measurements (strike, dip, feature_type)
-np.random.seed(42)
+# Imprint sequential ramp for fields (filled density bands), as (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Bedding planes: consistent NE strike with moderate dip
-bedding_strike = np.random.normal(45, 12, 40) % 360
-bedding_dip = np.random.normal(35, 8, 40).clip(5, 85)
 
-# Joint set: roughly E-W strike, steep dip
-joints_strike = np.random.normal(270, 15, 35) % 360
-joints_dip = np.random.normal(75, 10, 35).clip(5, 89)
-
-# Fault set: NW strike, moderate-steep dip
-faults_strike = np.random.normal(315, 10, 25) % 360
-faults_dip = np.random.normal(60, 12, 25).clip(5, 89)
-
-all_strikes = np.concatenate([bedding_strike, joints_strike, faults_strike])
-all_dips = np.concatenate([bedding_dip, joints_dip, faults_dip])
-all_types = ["Bedding"] * 40 + ["Joints"] * 35 + ["Faults"] * 25
-
-# Equal-area projection: convert pole (plunge, trend) to x, y
-R_net = 1.0
-
-pole_trends = (all_strikes + 90 + 180) % 360
-pole_plunges = 90.0 - all_dips
-pole_trends_rad = np.radians(pole_trends)
-pole_plunges_rad = np.radians(pole_plunges)
-
-pole_r = R_net * np.sqrt(2) * np.sin((np.pi / 2 - pole_plunges_rad) / 2)
-pole_x = pole_r * np.sin(pole_trends_rad)
-pole_y = pole_r * np.cos(pole_trends_rad)
-
-# Great circles for each plane
-gc_xs = []
-gc_ys = []
-gc_types = []
-
-for i in range(len(all_strikes)):
-    strike_rad = np.radians(all_strikes[i])
-    dip_rad = np.radians(all_dips[i])
-    dd_rad = strike_rad + np.pi / 2
-
-    sx = np.sin(strike_rad)
-    sy = np.cos(strike_rad)
-
-    dx = np.sin(dd_rad) * np.cos(dip_rad)
-    dy = np.cos(dd_rad) * np.cos(dip_rad)
-    dz = -np.sin(dip_rad)
-
-    alpha = np.linspace(0, np.pi, 90)
-    vx = np.cos(alpha) * sx + np.sin(alpha) * dx
-    vy = np.cos(alpha) * sy + np.sin(alpha) * dy
-    vz = np.sin(alpha) * dz
-
-    horiz = np.sqrt(vx**2 + vy**2)
-    plunge = np.arctan2(-vz, horiz)
-    trend = np.arctan2(vx, vy)
-
-    r = R_net * np.sqrt(2) * np.sin((np.pi / 2 - plunge) / 2)
-    gx = r * np.sin(trend)
-    gy = r * np.cos(trend)
-
-    # Clip great circle points near the primitive circle to reduce edge clutter
-    gc_dist = np.sqrt(gx**2 + gy**2)
-    keep = gc_dist <= 0.94 * R_net
-    gc_xs.append(gx[keep].tolist())
-    gc_ys.append(gy[keep].tolist())
-    gc_types.append(all_types[i])
-
-# Density grid for pole data using KDE
-grid_n = 300
-gx_lin = np.linspace(-R_net, R_net, grid_n)
-gy_lin = np.linspace(-R_net, R_net, grid_n)
-gx_grid, gy_grid = np.meshgrid(gx_lin, gy_lin)
-
-dist_grid = np.sqrt(gx_grid**2 + gy_grid**2)
-mask = dist_grid <= R_net
-
-pole_xy = np.vstack([pole_x, pole_y])
-kde = gaussian_kde(pole_xy, bw_method=0.2)
-density = kde(np.vstack([gx_grid.ravel(), gy_grid.ravel()])).reshape(grid_n, grid_n)
-density = gaussian_filter(density, sigma=3)
-
-# Normalize density inside the primitive circle
-density_masked = density.copy()
-density_masked[~mask] = np.nan
-d_min = np.nanmin(density_masked[mask])
-d_max = np.nanmax(density_masked[mask])
-d_norm = (density_masked - d_min) / (d_max - d_min)
-
-# Continuous data → Imprint sequential cmap (imprint_seq: brand green → blue).
-SEQ_LO = (0x00, 0x9E, 0x73)  # #009E73 brand green
-SEQ_HI = (0x44, 0x67, 0xA3)  # #4467A3 blue
-imprint_seq256 = [
-    "#{:02X}{:02X}{:02X}".format(
-        int(round(SEQ_LO[0] + (SEQ_HI[0] - SEQ_LO[0]) * t / 255.0)),
-        int(round(SEQ_LO[1] + (SEQ_HI[1] - SEQ_LO[1]) * t / 255.0)),
-        int(round(SEQ_LO[2] + (SEQ_HI[2] - SEQ_LO[2]) * t / 255.0)),
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
     )
-    for t in range(256)
-]
 
-# Build uint32 RGBA density overlay from imprint_seq (vectorized)
-img = np.zeros((grid_n, grid_n), dtype=np.uint32)
-view = img.view(dtype=np.uint8).reshape((grid_n, grid_n, 4))
-visible = mask & (d_norm > 0.06)
-v = np.clip(np.where(visible, d_norm, 0.0), 0.0, 1.0)
-view[visible, 0] = (SEQ_LO[0] + (SEQ_HI[0] - SEQ_LO[0]) * v[visible]).astype(np.uint8)
-view[visible, 1] = (SEQ_LO[1] + (SEQ_HI[1] - SEQ_LO[1]) * v[visible]).astype(np.uint8)
-view[visible, 2] = (SEQ_LO[2] + (SEQ_HI[2] - SEQ_LO[2]) * v[visible]).astype(np.uint8)
-view[visible, 3] = (45 + 195 * v[visible]).astype(np.uint8)  # alpha rises with density
 
-# Plot - Square format for circular stereonet (2400 x 2400)
+# Constants
+KAMB_SIGMA = 3  # Kamb counting: the circle holds sigma^2 / (N + sigma^2) of the net area
+CONTOUR_STEP = 2  # density contour interval, in standard deviations above a uniform spread
+
+# Columns: set these to your table's column names
+STRIKE = "Strike (°)"  # role: strike
+DIP = "Dip (°)"  # role: dip
+DIP_DIRECTION = "Dip direction (°)"  # role: dip_direction
+FEATURE_TYPE = "Feature type"  # role: feature_type
+
+# Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
+rng = np.random.default_rng(42)
+strike = np.concatenate(
+    [rng.normal(45, 12, 40) % 360, rng.normal(270, 15, 35) % 360, rng.normal(315, 10, 25) % 360]
+)  # bedding, joints, faults
+dip = np.concatenate(
+    [rng.normal(35, 8, 40).clip(5, 85), rng.normal(75, 10, 35).clip(5, 89), rng.normal(60, 12, 25).clip(5, 89)]
+)
+df = pd.DataFrame(
+    {
+        STRIKE: strike,
+        DIP: dip,
+        DIP_DIRECTION: (strike + 90) % 360,
+        FEATURE_TYPE: ["Bedding"] * 40 + ["Joints"] * 35 + ["Faults"] * 25,
+    }
+)
+
+# Plot: reads only df and the constants above
+R_NET = 1.0
+types = list(df[FEATURE_TYPE].unique())
+type_color = {t: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, t in enumerate(types)}
+
+
+def project(trend_rad, off_vertical_rad):
+    """Equal-area (Schmidt) position of a lower-hemisphere direction, from its trend and angle off the vertical."""
+    r = R_NET * np.sqrt(2) * np.sin(off_vertical_rad / 2)
+    return r * np.sin(trend_rad), r * np.cos(trend_rad)
+
+
+# Poles: the normal to each plane trends opposite its dip direction and sits dip degrees off the vertical
+strike_rad = np.radians(df[STRIKE].to_numpy())
+dip_rad = np.radians(df[DIP].to_numpy())
+pole_trend = np.radians(df[DIP_DIRECTION].to_numpy() + 180)
+pole_x, pole_y = project(pole_trend, dip_rad)
+
+# Great circles: a half turn from one end of the strike line through the dip direction, rim to rim
+arc_xs, arc_ys = [], []
+alpha = np.linspace(0, np.pi, 120)
+for s, d in zip(strike_rad, dip_rad, strict=True):
+    dd = s + np.pi / 2
+    vx = np.cos(alpha) * np.sin(s) + np.sin(alpha) * np.sin(dd) * np.cos(d)
+    vy = np.cos(alpha) * np.cos(s) + np.sin(alpha) * np.cos(dd) * np.cos(d)
+    vz = -np.sin(alpha) * np.sin(d)
+    gx, gy = project(np.arctan2(vx, vy), np.pi / 2 - np.arctan2(-vz, np.hypot(vx, vy)))
+    arc_xs.append(gx)
+    arc_ys.append(gy)
+
+# Kamb density: count the poles inside a counting cap around every grid point, as standard deviations
+# above the count expected from a uniform spread; the cap works on axes, so it wraps across the rim
+n_poles = len(df)
+cap_share = KAMB_SIGMA**2 / (n_poles + KAMB_SIGMA**2)
+expected = n_poles * cap_share
+spread = math.sqrt(n_poles * cap_share * (1 - cap_share))
+grid_n = 260
+axis = np.linspace(-R_NET, R_NET, grid_n)
+gx_grid, gy_grid = np.meshgrid(axis, axis)
+grid_r = np.hypot(gx_grid, gy_grid)
+inside = grid_r <= R_NET
+grid_off = 2 * np.arcsin(np.minimum(grid_r, R_NET) / (R_NET * np.sqrt(2)))
+grid_dir = np.stack(
+    [
+        np.sin(grid_off) * np.sin(np.arctan2(gx_grid, gy_grid)),
+        np.sin(grid_off) * np.cos(np.arctan2(gx_grid, gy_grid)),
+        np.cos(grid_off),
+    ],
+    axis=-1,
+)
+pole_dir = np.stack(
+    [np.sin(dip_rad) * np.sin(pole_trend), np.sin(dip_rad) * np.cos(pole_trend), np.cos(dip_rad)], axis=-1
+)
+counts = (np.abs(grid_dir @ pole_dir.T) >= 1 - cap_share).sum(axis=-1)
+kamb = np.where(inside, (counts - expected) / spread, np.nan)
+levels = np.arange(CONTOUR_STEP, np.nanmax(kamb) + CONTOUR_STEP, CONTOUR_STEP)
+bands = [ramp_color(SEQ_FIELDS, k / max(len(levels) - 2, 1)) for k in range(len(levels) - 1)]
+
 p = figure(
     width=2400,
     height=2400,
-    title="stereonet-equal-area · bokeh · anyplot.ai",
+    title="stereonet-equal-area · python · bokeh · anyplot.ai",
     x_range=(-1.36, 1.36),
     y_range=(-1.40, 1.42),
     tools="pan,wheel_zoom,reset,save",
@@ -163,17 +152,12 @@ p = figure(
     min_border=20,
 )
 
-# Density heatmap as Bokeh image_rgba (distinctive Bokeh raster overlay)
-p.image_rgba(image=[img], x=-R_net, y=-R_net, dw=2 * R_net, dh=2 * R_net, level="image")
-
-# Density colorbar (imprint_seq) — inset into the empty bottom-left corner so it
-# sits with the circular plot rather than floating off to the side.
-color_mapper = LinearColorMapper(palette=imprint_seq256, low=0.0, high=1.0)
-color_bar = ColorBar(
-    color_mapper=color_mapper,
-    location="bottom_left",
-    orientation="vertical",
-    title="Pole density",
+# Kamb density contours: filled bands plus contour lines, computed by bokeh
+density = p.contour(
+    gx_grid, gy_grid, kamb, levels, fill_color=bands, fill_alpha=0.9, line_color=INK_SOFT, line_alpha=0.7, line_width=2
+)
+color_bar = density.construct_color_bar(
+    title="Kamb density (σ above uniform)",
     title_text_font_size="26pt",
     title_text_font_style="italic",
     title_text_color=INK_SOFT,
@@ -184,6 +168,7 @@ color_bar = ColorBar(
     height=620,
     padding=18,
     margin=18,
+    location="bottom_left",
     background_fill_color=ELEVATED_BG,
     background_fill_alpha=0.85,
     border_line_color=INK_SOFT,
@@ -193,60 +178,50 @@ color_bar = ColorBar(
 )
 p.add_layout(color_bar)
 
-# Equal-area net grid lines (small circles at 10° dip intervals) — subtle
+# Equal-area net grid: small circles at 10° dip intervals, subtle
+theta = np.linspace(0, 2 * np.pi, 180)
 for dip_angle in range(10, 90, 10):
-    dip_rad = np.radians(dip_angle)
-    grid_r = R_net * np.sqrt(2) * np.sin(dip_rad / 2)
-    theta = np.linspace(0, 2 * np.pi, 180)
-    gx = grid_r * np.cos(theta)
-    gy = grid_r * np.sin(theta)
-    p.line(gx, gy, line_color=INK, line_width=1.5, line_alpha=0.14)
+    grid_circle_r = R_NET * np.sqrt(2) * np.sin(np.radians(dip_angle) / 2)
+    p.line(
+        grid_circle_r * np.cos(theta), grid_circle_r * np.sin(theta), line_color=INK, line_width=1.5, line_alpha=0.14
+    )
 
-# Great circle grid lines at every 30° azimuth — subtle
+# Net great circles every 30° of azimuth, subtle
 for az_deg in range(0, 180, 30):
-    az_rad = np.radians(az_deg)
-    alpha = np.linspace(0, np.pi, 90)
-    vx = np.cos(alpha) * np.sin(az_rad)
-    vy = np.cos(alpha) * np.cos(az_rad)
+    az = np.radians(az_deg)
+    vx = np.cos(alpha) * np.sin(az)
+    vy = np.cos(alpha) * np.cos(az)
     vz = -np.sin(alpha)
-    horiz = np.sqrt(vx**2 + vy**2)
-    plunge = np.arctan2(-vz, horiz)
-    trend = np.arctan2(vx, vy)
-    r = R_net * np.sqrt(2) * np.sin((np.pi / 2 - plunge) / 2)
-    grid_gx = r * np.sin(trend)
-    grid_gy = r * np.cos(trend)
-    p.line(grid_gx, grid_gy, line_color=INK, line_width=1.5, line_alpha=0.14)
+    nx, ny = project(np.arctan2(vx, vy), np.pi / 2 - np.arctan2(-vz, np.hypot(vx, vy)))
+    p.line(nx, ny, line_color=INK, line_width=1.5, line_alpha=0.14)
 
-# Primitive circle (outer boundary)
+# Primitive circle
 theta_circle = np.linspace(0, 2 * np.pi, 360)
-circle_x = R_net * np.cos(theta_circle)
-circle_y = R_net * np.sin(theta_circle)
-p.line(circle_x, circle_y, line_color=INK, line_width=4)
+p.line(R_NET * np.cos(theta_circle), R_NET * np.sin(theta_circle), line_color=INK, line_width=4)
 
-# Tick marks every 10 degrees around perimeter
+# Tick marks every 10 degrees around the perimeter
 for deg in range(0, 360, 10):
     rad = np.radians(deg)
     tick_len = 0.06 if deg % 30 == 0 else 0.04
-    x_inner = (1.0 - tick_len) * R_net * np.sin(rad)
-    y_inner = (1.0 - tick_len) * R_net * np.cos(rad)
-    x_outer = 1.04 * R_net * np.sin(rad)
-    y_outer = 1.04 * R_net * np.cos(rad)
     lw = 4 if deg % 90 == 0 else (3 if deg % 30 == 0 else 2)
-    p.line([x_inner, x_outer], [y_inner, y_outer], line_color=INK, line_width=lw)
+    p.line(
+        [(1.0 - tick_len) * R_NET * np.sin(rad), 1.04 * R_NET * np.sin(rad)],
+        [(1.0 - tick_len) * R_NET * np.cos(rad), 1.04 * R_NET * np.cos(rad)],
+        line_color=INK,
+        line_width=lw,
+    )
 
-# Degree labels every 30 degrees (skip cardinals — labelled separately)
+# Degree labels every 30 degrees (cardinals are labelled separately)
 for deg in range(0, 360, 30):
     if deg % 90 == 0:
         continue
     rad = np.radians(deg)
-    lx = 1.13 * R_net * np.sin(rad)
-    ly = 1.13 * R_net * np.cos(rad)
     p.add_layout(
         Label(
-            x=lx,
-            y=ly,
+            x=1.13 * R_NET * np.sin(rad),
+            y=1.13 * R_NET * np.cos(rad),
             text=f"{deg}°",
-            text_font_size="22pt",
+            text_font_size="24pt",
             text_align="center",
             text_baseline="middle",
             text_color=INK_SOFT,
@@ -256,15 +231,12 @@ for deg in range(0, 360, 30):
 # Cardinal direction labels
 for deg, label in [(0, "N"), (90, "E"), (180, "S"), (270, "W")]:
     rad = np.radians(deg)
-    lx = 1.19 * R_net * np.sin(rad)
-    ly = 1.19 * R_net * np.cos(rad)
-    fs = "40pt" if label == "N" else "32pt"
     p.add_layout(
         Label(
-            x=lx,
-            y=ly,
+            x=1.19 * R_NET * np.sin(rad),
+            y=1.19 * R_NET * np.cos(rad),
             text=label,
-            text_font_size=fs,
+            text_font_size="40pt" if label == "N" else "32pt",
             text_font_style="bold",
             text_align="center",
             text_baseline="middle",
@@ -272,58 +244,55 @@ for deg, label in [(0, "N"), (90, "E"), (180, "S"), (270, "W")]:
         )
     )
 
-# Great circles by feature type
-renderers_gc = {}
-for ftype in ["Bedding", "Joints", "Faults"]:
-    idxs = [j for j, t in enumerate(gc_types) if t == ftype]
-    fxs = [gc_xs[j] for j in idxs]
-    fys = [gc_ys[j] for j in idxs]
-    r = p.multi_line(fxs, fys, line_color=colors_map[ftype], line_width=1.6, line_alpha=0.22)
-    renderers_gc[ftype] = r
-
-# Poles by feature type with HoverTool
-renderers_pole = {}
-for ftype in ["Bedding", "Joints", "Faults"]:
-    idxs = [j for j, t in enumerate(all_types) if t == ftype]
-    px = pole_x[idxs]
-    py = pole_y[idxs]
-    strikes = all_strikes[idxs]
-    dips = all_dips[idxs]
-    source = ColumnDataSource(
-        data={"x": px, "y": py, "strike": np.round(strikes, 1), "dip": np.round(dips, 1), "type": [ftype] * len(idxs)}
+# Great circles and poles by feature type
+arc_renderers, pole_renderers = {}, {}
+for ftype in types:
+    idx = np.flatnonzero((df[FEATURE_TYPE] == ftype).to_numpy(dtype=bool, na_value=False))
+    arc_renderers[ftype] = p.multi_line(
+        [arc_xs[j] for j in idx], [arc_ys[j] for j in idx], line_color=type_color[ftype], line_width=2.4, line_alpha=0.4
     )
-    r = p.scatter(
-        "x", "y", source=source, size=24, color=colors_map[ftype], line_color=PAGE_BG, line_width=2.5, alpha=0.95
+    source = ColumnDataSource(df.iloc[idx].assign(pole_x=pole_x[idx], pole_y=pole_y[idx]))
+    pole_renderers[ftype] = p.scatter(
+        "pole_x",
+        "pole_y",
+        source=source,
+        size=24,
+        color=type_color[ftype],
+        line_color=PAGE_BG,
+        line_width=2.5,
+        alpha=0.95,
     )
-    renderers_pole[ftype] = r
 
-# HoverTool for pole data (Bokeh distinctive feature)
-hover = HoverTool(
-    renderers=list(renderers_pole.values()),
-    tooltips=[("Type", "@type"), ("Strike", "@strike°"), ("Dip", "@dip°")],
-    point_policy="snap_to_data",
+p.add_tools(
+    HoverTool(
+        renderers=list(pole_renderers.values()),
+        tooltips=[
+            (FEATURE_TYPE, f"@{{{FEATURE_TYPE}}}"),
+            (STRIKE, f"@{{{STRIKE}}}{{0.0}}"),
+            (DIP, f"@{{{DIP}}}{{0.0}}"),
+        ],
+        point_policy="snap_to_data",
+    )
 )
-p.add_tools(hover)
 
-# Interactive legend (click to hide/show — Bokeh distinctive feature)
-legend_items = []
-for ftype in ["Bedding", "Joints", "Faults"]:
-    legend_items.append(LegendItem(label=ftype, renderers=[renderers_gc[ftype], renderers_pole[ftype]]))
-
-legend = Legend(items=legend_items, location="top_right")
-legend.label_text_font_size = "26pt"
-legend.label_text_color = INK_SOFT
-legend.glyph_height = 40
-legend.glyph_width = 40
-legend.spacing = 16
-legend.background_fill_color = ELEVATED_BG
-legend.background_fill_alpha = 0.92
-legend.border_line_color = INK_SOFT
-legend.border_line_alpha = 0.6
-legend.border_line_width = 2
-legend.padding = 24
-legend.margin = 20
-legend.click_policy = "hide"
+# Interactive legend: click to hide a feature type's arcs and poles together
+legend = Legend(
+    items=[LegendItem(label=str(t), renderers=[arc_renderers[t], pole_renderers[t]]) for t in types],
+    location="top_right",
+    label_text_font_size="26pt",
+    label_text_color=INK_SOFT,
+    glyph_height=40,
+    glyph_width=40,
+    spacing=16,
+    background_fill_color=ELEVATED_BG,
+    background_fill_alpha=0.92,
+    border_line_color=INK_SOFT,
+    border_line_alpha=0.6,
+    border_line_width=2,
+    padding=24,
+    margin=20,
+    click_policy="hide",
+)
 p.add_layout(legend)
 
 # Style
@@ -338,7 +307,6 @@ p.outline_line_color = None
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 
-# Subtitle annotation
 p.add_layout(
     Label(
         x=0,
@@ -351,7 +319,7 @@ p.add_layout(
     )
 )
 
-# Save — interactive HTML + headless-Chrome screenshot (export_png is unreliable here)
+# Save: interactive HTML plus a headless-Chrome screenshot
 output_file(f"plot-{THEME}.html")
 save(p)
 
@@ -369,14 +337,14 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-time.sleep(2)  # let bokeh's JS render the canvas
-
-# Headless Chrome's viewport is smaller than the requested window (window chrome),
-# which shrinks the screenshot below the figure's height. Compensate so the inner
-# viewport is exactly W x H, then re-render.
-inner_w = driver.execute_script("return window.innerWidth")
-inner_h = driver.execute_script("return window.innerHeight")
-driver.set_window_size(W + (W - inner_w), H + (H - inner_h))
-time.sleep(2)
+# Pin the viewport exactly: headless Chrome reserves a phantom title bar otherwise
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
+time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
