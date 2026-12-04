@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: pending | Updated: 2026-06-03
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
