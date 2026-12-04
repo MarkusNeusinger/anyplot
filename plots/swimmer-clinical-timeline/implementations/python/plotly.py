@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: pending | Created: 2026-06-08
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
