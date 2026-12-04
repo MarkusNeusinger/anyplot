@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-12
@@ -27,40 +27,43 @@ MAX_RADIUS = 0.85  # farthest a node sits from the center
 AXIS_START_ANGLE = 30  # degrees of the first axis; the others follow at equal spacing
 
 # Columns: set these to your table's column names
-MODULE = "Module"  # role: nodes
-MODULE_TYPE = "Module type"  # role: axis_attribute
-IMPORTANCE = "Importance (share of dependents)"  # role: extra
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_GROUP = "Source module type"  # role: source_group
+TARGET_GROUP = "Target module type"  # role: target_group
+MODULE = "Module"  # role: extra
+MODULE_TYPE = "Module type"  # role: extra
+DEGREE = "Degree (number of links)"  # role: extra
 
-# Data: replace this block with your own tables, for example df = pd.read_csv("edges.csv")
-nodes = pd.DataFrame(
-    {
-        MODULE: ["Main", "Database", "Config", "Logger", "Cache"]
-        + ["HTTP", "FileIO", "String", "DateTime"]
-        + ["REST API", "WebUI", "CLI"],
-        MODULE_TYPE: ["Core"] * 5 + ["Utility"] * 4 + ["Interface"] * 3,
-        IMPORTANCE: [1.0, 0.80, 0.60, 0.40, 0.20] + [1.0, 0.75, 0.50, 0.25] + [1.0, 0.66, 0.33],
-    }
-)
+# Data: replace this block with your own table, for example df = pd.read_csv("edges.csv")
 df = pd.DataFrame(
     {
         SOURCE: ["Main", "Main", "Config", "Config", "Logger", "Logger", "Cache", "Database"]
-        + ["Main", "Main", "Config", "Database", "Logger"]
-        + ["HTTP", "HTTP", "String", "FileIO", "DateTime"],
-        TARGET: ["String", "FileIO", "FileIO", "String", "DateTime", "FileIO", "DateTime", "String"]
-        + ["REST API", "CLI", "REST API", "REST API", "WebUI"]
-        + ["REST API", "WebUI", "CLI", "CLI", "WebUI"],
+        + ["Main", "Main", "Main", "Config", "Config", "Logger", "Database"]
+        + ["FileIO", "HTTP"],
+        TARGET: ["String", "FileIO", "FileIO", "String", "FileIO", "DateTime", "DateTime", "String"]
+        + ["REST API", "WebUI", "CLI", "REST API", "WebUI", "REST API", "REST API"]
+        + ["REST API", "WebUI"],
+        SOURCE_GROUP: ["Core"] * 15 + ["Utility"] * 2,
+        TARGET_GROUP: ["Utility"] * 8 + ["Interface"] * 9,
     }
 )
 
-# Plot: reads only the tables and the constants above
+# Plot: reads only df and the constants above
+# One row per node, in order of first appearance, with the axis group it sits on
+nodes = pd.concat(
+    [
+        df[[SOURCE, SOURCE_GROUP]].set_axis([MODULE, MODULE_TYPE], axis=1),
+        df[[TARGET, TARGET_GROUP]].set_axis([MODULE, MODULE_TYPE], axis=1),
+    ]
+).drop_duplicates(MODULE, ignore_index=True)
 groups = list(nodes[MODULE_TYPE].unique())
 angle = {g: np.radians(AXIS_START_ANGLE + 360 / len(groups) * i) for i, g in enumerate(groups)}
 color_scale = alt.Scale(domain=groups, range=IMPRINT_PALETTE)
 
-# Node positions: direction from the axis group, distance from the importance
-radius = MIN_RADIUS + (MAX_RADIUS - MIN_RADIUS) * nodes[IMPORTANCE] / nodes[IMPORTANCE].max()
+# Node positions: direction from the axis group, distance from the degree counted in the edge table
+nodes[DEGREE] = nodes[MODULE].map(pd.concat([df[SOURCE], df[TARGET]]).value_counts()).fillna(0).astype(int)
+radius = MIN_RADIUS + (MAX_RADIUS - MIN_RADIUS) * nodes[DEGREE] / nodes[DEGREE].max()
 theta = nodes[MODULE_TYPE].map(angle)
 nodes["x"] = radius * np.cos(theta)
 nodes["y"] = radius * np.sin(theta)
@@ -116,7 +119,7 @@ node_layer = (
         tooltip=[
             alt.Tooltip(f"{MODULE}:N", title=MODULE),
             alt.Tooltip("group:N", title=MODULE_TYPE),
-            alt.Tooltip(f"{IMPORTANCE}:Q", title=IMPORTANCE),
+            alt.Tooltip(f"{DEGREE}:Q", title=DEGREE),
         ],
     )
 )
@@ -146,12 +149,14 @@ axis_label_layer = (
 chart = (
     alt.layer(edge_layer, axis_layer, node_layer, *label_layers, axis_label_layer)
     .properties(
-        width=460,
-        height=460,
+        width=600,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
             text="hive-basic · python · altair · anyplot.ai",
-            subtitle=f"Distance from the center = {IMPORTANCE.lower()}",
+            subtitle=f"Distance from the center = {DEGREE.lower()}",
             fontSize=16,
             subtitleFontSize=11,
             anchor="middle",
