@@ -1,7 +1,7 @@
 """anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Quality: pending | Updated: 2026-12-04
 """
 
 import os
