@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: pending | Updated: 2026-11-09
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
