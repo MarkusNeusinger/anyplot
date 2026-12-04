@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -28,10 +28,10 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette (all eight positions, canonical order)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 # Semantic roles for the load tiers: base = brand green, intermediate = Imprint blue,
-# peak = the amber caution anchor (scarce high-demand hours)
+# peak = Imprint ochre (scarce high-demand hours)
 COLOR_BASE = IMPRINT_PALETTE[0]
 COLOR_INTER = IMPRINT_PALETTE[2]
-COLOR_PEAK = "#DDCC77"
+COLOR_PEAK = IMPRINT_PALETTE[3]
 
 # Constants: generation capacity tiers (MW) that define the three load regions
 PEAK_CAPACITY = 1200
@@ -138,7 +138,7 @@ for capacity, line_color, text_color, name, label_x in tiers:
             x=label_x,
             y=capacity + 14,
             text=f"{name}: {capacity:,} MW",
-            text_font_size="22pt",
+            text_font_size="30pt",
             text_color=text_color,
             text_font_style="bold",
         )
@@ -172,7 +172,7 @@ p.add_layout(
         x=n_hours / 2,
         y=y_top * 0.77,
         text=f"Load Factor: {load_factor:.1f}%",
-        text_font_size="22pt",
+        text_font_size="30pt",
         text_color=INK_MUTED,
         text_font_style="italic",
         text_align="center",
@@ -183,10 +183,10 @@ p.add_layout(
 legend = Legend(
     items=[("Peak Load", [r_peak]), ("Intermediate Load", [r_inter]), ("Base Load", [r_base])], location="top_right"
 )
-legend.label_text_font_size = "28pt"
+legend.label_text_font_size = "34pt"
 legend.label_text_color = INK_SOFT
-legend.glyph_height = 32
-legend.glyph_width = 32
+legend.glyph_height = 40
+legend.glyph_width = 40
 legend.spacing = 14
 legend.padding = 18
 legend.background_fill_color = ELEVATED_BG
