@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: scatter-embedding
 created: '2026-05-07T10:23:24Z'
-updated: '2026-12-04T19:32:33Z'
+updated: '2026-12-04T19:41:24Z'
 generated_by: claude-sonnet
-workflow_run: 47408174962
+workflow_run: 47409567700
 issue: 5236
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,13 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-e
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - Cluster labels sit at each cluster's centroid (groupby mean), on their own cluster
-    and matching the legend, as C5 asks
-  - 'Text hierarchy is balanced: 13 px bold title, subtitle naming t-SNE (perplexity=30),
-    12 px axis titles and cluster labels, 11 px legend entries'
+  - Cluster labels sit at each cluster's centroid (groupby mean), each on its own
+    cluster and matching the legend, as C5 asks; the translucent label box lets the
+    points underneath show through
+  - 'Text hierarchy is balanced: 13 px bold title, a subtitle naming t-SNE (perplexity=30)
+    and the sample count, 12 px axis titles and cluster labels, 11 px legend entries'
   - Theme tokens threaded through background, text, grid, legend, label boxes and
     hoverlabel; categorical colors identical across themes
   - Tidy df with column constants and a groupby(sort=False) trace loop, the graph-objects
@@ -26,28 +27,23 @@ review:
   - Custom hovertemplate with %{fullData.name} and a themed hoverlabel give clean
     per-point inspection in the HTML output
   weaknesses:
-  - 'VQ-02 (both): each cluster label''s elevated box (opacity 0.85) covers roughly
-    the central third of its own cluster and hides those points → let the points show
-    through the label, for example a much lower bgcolor opacity or no box with a page-colored
-    text outline. Likely cause: add_annotation bgcolor=ELEVATED_BG with opacity=0.85
-    at 12 px bold.'
   - 'Suggestion: generate the example with less extreme separation so the embedding
     shows within-cluster density variation and neighboring groups.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: bold dark title 'Single-Cell RNA-Seq Clustering · scatter-embedding · python · plotly · anyplot.ai' (~62 % of width) with subtitle 't-SNE (perplexity=30) | 1,500 synthetic transcriptomes across 6 cell types'; axis titles t-SNE Dimension 1/2, tick labels hidden, subtle grid, no axis lines; framed 'Cell Type' legend at right. All text readable.
-      Data: six compact, well-separated clusters — NK Cells #009E73 (first trace), T Cells purple, Monocytes blue, B Cells ochre, Dendritic Cells matte red, Erythrocytes cyan; size-9 markers at 0.65 opacity with thin page-colored outlines; bold labels in light boxes at each centroid, the boxes covering the middle of each cluster.
+      Data: six compact, well-separated clusters — NK Cells #009E73 (first trace), T Cells purple, Monocytes blue, B Cells ochre, Dendritic Cells matte red, Erythrocytes cyan; size-9 markers at 0.65 opacity with thin page-colored outlines; bold dark centroid labels on a faint translucent box, the cluster points showing through behind each label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, legend text and label text flip to light ink; legend and label boxes on the #242420 elevated surface; no dark-on-dark text.
-      Data: cluster colors identical to the light render; outlines now page-dark; same centroid labels.
+      Chrome: title, subtitle, axis titles, legend text and centroid labels flip to light ink; legend on the #242420 elevated surface; no dark-on-dark text.
+      Data: cluster colors identical to the light render; outlines page-dark; light centroid labels read clearly over the saturated clusters, points visible behind them.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,14 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (13/12/11 px); readable in both themes
+        comment: All sizes set explicitly (13/12/11 px); readable in both themes,
+          centroid labels in ink on their clusters with a translucent box
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Centroid label boxes at 0.85 opacity hide the central points of each
-          cluster (defect line)
+        passed: true
+        comment: Centroid labels sit on their own clusters (C5) with a 35 % translucent
+          box; the points underneath stay visible; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -228,10 +225,10 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T19:29:09Z'
+  rendered_at: '2026-12-04T19:38:28Z'
 impl_tags:
   dependencies:
-  - scikit-learn
+  - sklearn
   techniques:
   - annotations
   - hover-tooltips
@@ -240,8 +237,8 @@ impl_tags:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - dimensionality-reduction
   - groupby-aggregation
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
