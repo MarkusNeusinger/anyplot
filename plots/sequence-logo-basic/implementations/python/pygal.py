@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-04
@@ -31,7 +31,13 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 # Standard DNA colors (semantic exception): A green, C blue, G ochre, T red
 DNA_COLORS = {"A": "#009E73", "C": "#4467A3", "G": "#BD8233", "T": "#AE3030"}
-MIN_LETTER_BITS = 0.17  # a stack segment shorter than this is too small to carry its letter
+MIN_LETTER_BITS = 0.05  # a stack segment shorter than this is too small to carry its letter
+Y_TICKS = 4  # number of evenly spaced y intervals
+GLYPH_HEIGHT_SHARE = 0.86  # share of a segment's height its letter fills
+GLYPH_WIDTH_SHARE = 0.72  # share of a bar's width its letter fills
+CAP_HEIGHT_EM = 0.72  # cap height of the sans-serif letter face, in em
+MIN_SCALE = 0.05  # a letter squeezed below this share of its size stays off
+ADVANCE_EM = 0.68  # advance width of a bold capital, in em
 
 # Columns: set these to your table's column names
 POSITION = "Position"  # role: position
@@ -88,7 +94,39 @@ for pos, row in table.iterrows():
         )
 
 # Y-axis upper bound with headroom above the tallest stack
-y_max = round(info_content.max() + 0.1, 1)
+raw_step = max(info_content.max(), 1e-6) / Y_TICKS
+y_step = round(raw_step, -int(np.floor(np.log10(raw_step))))
+y_max = y_step * np.ceil(info_content.max() / y_step)
+y_ticks = [round(float(i * y_step), 10) for i in range(int(round(y_max / y_step)) + 1)]
+GLYPH_PX = 48  # font size the letters are drawn at before they are stretched
+
+
+def stretch_glyphs(root):
+    """Stretch every letter pygal prints to fill its bar segment: height from the segment, width from the bar."""
+
+    def groups(css_class):
+        return [g for g in root.iter("g") if g.get("class") == css_class]
+
+    plot = groups("plot")[0]
+    overlay = groups("plot text-overlay")[0]
+    bars_by_serie = {g.get("class"): g for g in plot.findall("g")}
+    for texts_g in overlay.findall("g"):
+        rects = list(bars_by_serie[texts_g.get("class")].iter("rect"))
+        for rect, text in zip(rects, texts_g.findall("text"), strict=True):
+            if not text.text:
+                continue
+            x, y, w, h = (float(rect.get(k)) for k in ("x", "y", "width", "height"))
+            scale_y = GLYPH_HEIGHT_SHARE * h / (CAP_HEIGHT_EM * GLYPH_PX)
+            scale_x = GLYPH_WIDTH_SHARE * w / (ADVANCE_EM * GLYPH_PX)
+            if scale_y < MIN_SCALE:
+                continue
+            baseline = y + h / 2 + CAP_HEIGHT_EM * GLYPH_PX * scale_y / 2
+            text.set("x", "0")
+            text.set("y", "0")
+            text.set("transform", f"translate({x + w / 2:.2f},{baseline:.2f}) scale({scale_x:.3f},{scale_y:.3f})")
+            text.set("style", "font-family:sans-serif;font-weight:bold;font-size:%dpx" % GLYPH_PX)
+    return root
+
 
 # The first series (frequency ranks) take their color per bar; the legend keys follow
 series_colors = tuple(letter_colors[letter] for letter in letters) * 2
@@ -108,12 +146,12 @@ custom_style = Style(
     label_font_size=48,
     major_label_font_size=48,
     legend_font_size=48,
-    value_font_size=48,
+    value_font_size=GLYPH_PX,
     title_font_family="sans-serif",
     label_font_family="sans-serif",
     major_label_font_family="sans-serif",
     legend_font_family="sans-serif",
-    value_font_family="monospace",
+    value_font_family="sans-serif",
     tooltip_font_size=36,
     tooltip_font_family="monospace",
 )
@@ -128,7 +166,6 @@ chart = pygal.StackedBar(
     y_title="Information content (bits)",
     show_x_guides=False,
     show_y_guides=True,
-    show_minor_y_labels=False,
     margin=80,
     margin_bottom=120,
     margin_top=100,
@@ -140,7 +177,7 @@ chart = pygal.StackedBar(
     print_zeroes=False,
     print_values_position="center",
     rounded_bars=4,
-    y_labels_major_count=5,
+    y_labels=y_ticks,
     truncate_legend=-1,
     tooltip_border_radius=10,
     tooltip_fancy_mode=True,
@@ -150,6 +187,7 @@ chart = pygal.StackedBar(
     js=[],
 )
 
+chart.add_xml_filter(stretch_glyphs)
 chart.x_labels = [str(pos) for pos in table.index]
 
 # Rank series carry the data; their titles are None so they stay out of the legend
