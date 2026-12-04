@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-08-05
@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from scipy import stats
 
@@ -38,17 +39,20 @@ sns.set_theme(
     },
 )
 
-# Data - Weekly study hours vs exam score, with realistic positive correlation.
-# (Domain switched from temperature/energy per cross-library diversity audit —
-# altair already covers that pairing; this keeps the same regression shape.)
+# Columns: set these to your table's column names
+STUDY_HOURS = "Study Hours per Week"  # role: x
+EXAM_SCORE = "Exam Score (%)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
 n_points = 100
 study_hours = np.random.uniform(2, 20, n_points)
 exam_score = 38 + 2.9 * study_hours + np.random.normal(0, 8, n_points)
-exam_score = np.clip(exam_score, 30, 100)
+df = pd.DataFrame({STUDY_HOURS: study_hours, EXAM_SCORE: np.clip(exam_score, 30, 100)})
 
+# Plot: reads only df and the constants above
 # Regression statistics for the annotation (sns.regplot draws the fit + CI band itself)
-slope, intercept, r_value, p_value, std_err = stats.linregress(study_hours, exam_score)
+slope, intercept, r_value, p_value, std_err = stats.linregress(df[STUDY_HOURS], df[EXAM_SCORE])
 r_squared = r_value**2
 
 # Create figure and axis — canonical landscape canvas (see prompts/library/seaborn.md "Canvas")
@@ -56,8 +60,9 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
 # Idiomatic seaborn regression plot: scatter + linear fit + 95% CI band in one call
 sns.regplot(
-    x=study_hours,
-    y=exam_score,
+    data=df,
+    x=STUDY_HOURS,
+    y=EXAM_SCORE,
     ax=ax,
     ci=95,
     scatter_kws={"s": 60, "alpha": 0.6, "color": BRAND, "edgecolor": "white", "linewidths": 0.5},
@@ -69,8 +74,8 @@ ax.collections[-1].set_facecolor(BRAND)
 ax.collections[-1].set_alpha(0.15)
 
 # Marginal rug plot — seaborn-native touch that shows each variable's density along its axis
-sns.rugplot(x=study_hours, ax=ax, color=INK_SOFT, alpha=0.3, height=0.03)
-sns.rugplot(y=exam_score, ax=ax, color=INK_SOFT, alpha=0.2, height=0.02)
+sns.rugplot(data=df, x=STUDY_HOURS, ax=ax, color=INK_SOFT, alpha=0.3, height=0.03)
+sns.rugplot(data=df, y=EXAM_SCORE, ax=ax, color=INK_SOFT, alpha=0.2, height=0.02)
 
 # Regression equation + R² annotation
 equation_text = f"y = {slope:.2f}x + {intercept:.1f}\nR² = {r_squared:.3f}"
@@ -85,8 +90,8 @@ ax.annotate(
 )
 
 # Labels and title
-ax.set_xlabel("Study Hours per Week", fontsize=10, color=INK)
-ax.set_ylabel("Exam Score (%)", fontsize=10, color=INK)
+ax.set_xlabel(STUDY_HOURS, fontsize=10, color=INK)
+ax.set_ylabel(EXAM_SCORE, fontsize=10, color=INK)
 ax.set_title(
     "scatter-regression-linear · python · seaborn · anyplot.ai", fontsize=12, color=INK, fontweight="bold", pad=12
 )
@@ -100,8 +105,9 @@ ax.set_axisbelow(True)
 sns.despine(ax=ax)
 
 # Axis limits with padding
-ax.set_xlim(0, 22)
-ax.set_ylim(25, 105)
+score_span = df[EXAM_SCORE].max() - df[EXAM_SCORE].min()
+ax.set_xlim(0, df[STUDY_HOURS].max() * 1.11312)
+ax.set_ylim(df[EXAM_SCORE].min() - 0.21548 * score_span, df[EXAM_SCORE].max() + 0.08104 * score_span)
 
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
