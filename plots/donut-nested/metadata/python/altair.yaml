@@ -2,62 +2,47 @@ library: altair
 language: python
 specification_id: donut-nested
 created: '2025-12-25T20:04:20Z'
-updated: '2026-08-18T07:19:02Z'
+updated: '2026-12-04T14:37:59Z'
 generated_by: claude-sonnet
-workflow_run: 32108112900
+workflow_run: 47354843992
 issue: 2015
-language_version: 3.13.15
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/altair/plot-dark.html
-quality_score: 78
+quality_score: 86
 review:
   strengths:
   - Inner and outer rings share stacked theta and an explicit order channel, so every
     child spans exactly its parent's arc (C1, C2)
-  - Per-segment label ink from the fill's luminance keeps every inline label readable
-    in both themes
-  - Even page-colored gaps between segments and rings with rounded corners
+  - Children step through distinct lightness levels of their parent's Imprint hue,
+    so every neighbour is distinguishable (C3)
+  - Wedge-fit test with two-line wrapping puts a label on every outer segment without
+    collisions (C4)
+  - Label ink chosen per fill keeps every inline label readable in both themes
   - Native Vega-Lite tooltips with formatted revenue in the HTML output
-  - Pads the PNG to the 2400x2400 canvas without cropping
   weaknesses:
-  - 'SC-04 (both): the title reads ''donut-nested · altair · anyplot.ai'' without
-    the language segment → ''donut-nested · python · altair · anyplot.ai''. Likely
-    cause: the alt.Title string.'
-  - 'VQ-03, SC-04 (both): the legend swatches are hollow outlines on the legend fill,
-    not the filled segment colors they name (dark squares in the dark render) → filled
-    swatches at full opacity. Likely cause: mark_point(opacity=0) without filled=True
-    and symbolOpacity=1.'
-  - 'SC-02, VQ-03 (both): EMEA''s Software Licenses, Hardware and Support Services
-    render the same lavender (about #D6A6FF), so neighbors differ only by the gap
-    → distinct lightness steps for every child (C3). Likely cause: the 0.82 lightness
-    cap reached from the parent''s L of about 0.73 with 0.12 steps.'
-  - 'SC-02 (both): large outer segments Asia Cloud Services ($380M) and Americas Software
-    Licenses ($280M) carry no inline label and are named only in the legend → labels
-    on the larger segments (C4). Likely cause: _label_fits rejects horizontal text
-    in wedges near 3 and 9 o''clock.'
-  - 'VQ-02 (both): the legend label ''Asia: Training'' runs into the legend frame''s
-    right border with no gap → at least 4 px of padding. Likely cause: configure_legend
-    without padding.'
-  - 'Suggestion: compute the label ink once in a shared helper instead of two identical
-    luminance loops.'
+  - 'Suggestion: the Americas children (#00E0A0, #19FFC4) are much brighter than the
+    parent; a narrower lightness range would keep the family calmer.'
+  - 'Suggestion: a value line under each outer label ($420M) would let the reader
+    compare segments without hovering.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'donut-nested · altair · anyplot.ai' (no language segment); no axes; a centered boxed legend at the bottom with four hollow outlined square swatches (Americas: Software Licenses, EMEA: Support Services, Asia: Cloud Services, Asia: Training). All text readable; 'Asia: Training' touches the frame's right border.
-      Data: inner ring Americas #009E73, EMEA #C475FD, Asia #4467A3 with bold labels; outer ring children as lightness steps of the parent hue, aligned with parent boundaries, inline labels on 7 of 11 segments; EMEA's three lighter children share one lavender.
+      Chrome: bold dark title 'donut-nested · python · altair · anyplot.ai' centered at top; no axes, no grid, no legend (every segment is labeled inline). All text readable.
+      Data: inner ring Americas #009E73, EMEA #C475FD, Asia #4467A3 with bold labels (light ink on green/blue, dark ink on lavender); outer ring of 11 children in lightness steps of their parent hue (greens to bright mint, deep violet to pale lilac, navy to pale blue), aligned with parent boundaries, all labeled, two-word names wrapped onto two lines. Even page-colored gaps between segments and rings; rounded corners.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title; legend with dark fill and light labels; its hollow swatches show the dark legend fill inside a colored outline. No dark-on-dark text.
-      Data: segment colors identical to the light render; labels keep per-fill ink and read clearly.
+      Chrome: light title; no dark-on-dark text anywhere.
+      Data: segment colors identical to the light render; gaps take the dark page color; per-fill label ink unchanged and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,47 +50,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 16, parent labels 13 bold, child labels
-          10); every label readable in both themes with per-fill label ink
+        comment: Explicit sizes (title 16, parent labels 14 bold, child labels 11);
+          label ink follows each fill (dark on light fills, light on dark fills);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''Asia: Training'' runs into the legend frame''s right border'
+        passed: true
+        comment: No label collisions; two-word names wrap onto two lines inside their
+          wedges
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Legend swatches are hollow outlines, not the filled segment colors;
-          EMEA's three lighter children render the same lavender
+        passed: true
+        comment: All 11 child segments in distinct lightness steps; even page-colored
+          gaps; no legend needed since every segment is labeled
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Per-fill dark/light label ink keeps contrast; parents separated by
-          hue and lightness, no red-green sole signal
+        comment: Parents separated by hue and lightness; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Donut and legend centered with balanced margins; nothing cut off
+        comment: Donut centered and filling the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes on a donut; the tooltips carry the units (USD M)'
+        comment: 'N/A: no axes on a donut; tooltips carry the unit (Revenue (USD M))'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Parents in canonical Imprint order (#009E73, #C475FD, #4467A3);
-          children are lightness steps of their parent hue as the Notes ask; backgrounds
+          children are lightness steps of the parent hue as the Notes ask; backgrounds
           #FAF8F1 / #1A1A17; data colors identical in both themes'
     design_excellence:
       score: 10
@@ -116,16 +102,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Rounded arc corners and bold parent labels against regular child
-          labels give a clear two-level type hierarchy; per-fill label ink - one step
-          beyond the baseline
+        comment: 'Rounded arc corners, bold parent labels against regular child labels,
+          per-fill label ink and two-line wrapping of child names: one step beyond
+          the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored stroke plus padAngle gives even segment and ring separation
-          all the way around (C5)
+        comment: Page-colored stroke plus padAngle gives even segment and ring separation;
+          labels centred in their wedges
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,7 +119,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,26 +130,25 @@ review:
         comment: 'Correct nested donut: two concentric rings around an empty center'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed for EMEA (identical children tints) and C4 partly missed:
-          Asia Cloud Services ($380M) and Americas Software Licenses ($280M) named
-          only in the legend'
+        passed: true
+        comment: 'C1-C5 met: children aligned with parent arcs, one color family per
+          parent with distinct steps, every segment labeled, even ring spacing'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angles proportional to value; children aligned with their parent's
-          boundaries (C1, C2)
+        comment: Angles proportional to revenue; shared stacked theta keeps children
+          inside their parent's arc
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title omits the language segment (donut-nested · altair · anyplot.ai);
-          hollow legend swatches do not match the filled segments
+        passed: true
+        comment: Title 'donut-nested · python · altair · anyplot.ai'; all segments
+          directly labeled, so no legend is needed
     data_quality:
       score: 15
       max: 15
@@ -173,8 +158,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two levels, 3 parents with 3-4 children each, unequal shares, legend
-          for unlabeled slices
+        comment: Two levels, 3 parents with 3-4 children each, unequal shares; the
+          legend fallback exists in code for slices too small to label (none in this
+          data)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,8 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values $140M-$420M per product line are sensible; no Check values
-          in the Notes
+        comment: Values $140M-$420M per product line, region totals $850M-$940M; no
+          Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -197,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; label_fits and ink_for are short helpers above
-          first use
+        comment: Reads top to bottom; hex_to_rgb, ink_for, label_fits and wrapped
+          are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,13 +202,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the label-fit logic
+        comment: Appropriate complexity; shared ink helper, single color loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png/.html and pads to 2400x2400 without cropping
+        comment: Saves plot-{THEME}.png/.html, autosize fit with the mandated canvas
+          block
     library_mastery:
       score: 6
       max: 10
@@ -232,38 +219,34 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered mark_arc + mark_text sharing stacked theta, an explicit order
-          channel, scale=None identity colors and resolve_scale - idiomatic Vega-Lite
-          polar layering
+        comment: Layered mark_arc + mark_text sharing stacked theta, explicit order
+          channel, scale=None identity colors, escaped column constants with typed
+          encodings
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native tooltips in the HTML output with formatted values; layered
-          polar text via radius/theta
+        comment: Native Vega-Lite tooltips with formatted values; polar text via radius/theta
+          with lineBreak wrapping
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 17068
-    code: criterion_below
-    note: '#17068 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-05 0 < 1: Saves plot-{THEME}.png/.html, but the mandatory
-      fit-to-canvas PIL block from the library prompt is missing (defect line). Do
-      not score lower than the live version on them.'
+  rendered_at: '2026-12-04T14:34:31Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - polar-coordinates
   - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - groupby-aggregation
-  - iteration-over-groups
   dataprep:
-  - cumulative-sum
+  - hierarchical-aggregation
   styling:
-  - publication-ready
+  - custom-colormap
   - edge-highlighting

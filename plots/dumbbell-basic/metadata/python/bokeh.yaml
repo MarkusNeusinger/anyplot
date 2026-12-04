@@ -2,50 +2,47 @@ library: bokeh
 language: python
 specification_id: dumbbell-basic
 created: '2025-12-23T13:02:56Z'
-updated: '2026-06-30T23:11:27Z'
+updated: '2026-12-04T14:43:07Z'
 generated_by: claude-sonnet
-workflow_run: 28480554709
+workflow_run: 47355616775
 issue: 945
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/bokeh/plot-dark.html
-quality_score: 80
+quality_score: 87
 review:
   strengths:
   - Dots sit exactly at their values with segments spanning the exact gap, sorted
-    ascending by difference
-  - Full theme-adaptive chrome in both renders; data colors identical across themes
-  - Multi-field HoverTool and a source-driven LabelSet are idiomatic bokeh
-  - Page-colored dot outlines keep dots crisp where they meet the segment ends
+    ascending by difference so the largest improvement tops the chart
+  - One ColumnDataSource(df) feeds segment, scatter and LabelSet by column name, with
+    role constants that make the data block swappable
+  - Multi-field HoverTool on the dot renderers shows department, both scores and the
+    change in the HTML
+  - Full theme-adaptive chrome in both renders, data colors identical across themes,
+    legend keys sized to match the dots
   weaknesses:
-  - 'SC-01 (both): connecting segments are colored by the sign of the derived difference
-    (green improvement, red #AE3030 regression), a color channel the -basic spec neither
-    requires nor offers → one neutral segment color for every row. Likely cause: the
-    seg_color list passed as line_color.'
-  - 'VQ-03, SC-04 (both): the two legend keys render as specks of about 4 px beside
-    34pt labels, far smaller than the 28 px dots they explain → keys about as tall
-    as the labels (~40 px, about +36 px). Likely cause: p.legend.glyph_height / glyph_width
-    left at bokeh''s 20 px default and the scatter size not carried into the legend.'
-  - 'Suggestion: matching the 36pt y-axis title to the 42pt x-axis title would balance
-    the two axes.'
+  - 'Suggestion: a legend title naming the phase (e.g. ''Survey'') would tie the two
+    keys to the scenario.'
+  - 'Suggestion: a slightly lighter segment alpha in the dark render would let the
+    dots dominate a little more.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no pure white.
-      Chrome: centered title 'dumbbell-basic · python · bokeh · anyplot.ai' in dark ink; italic axis titles 'Satisfaction Score' and 'Department' x at 42pt, y at 36pt; INK_SOFT tick labels (50-90; eight department names); subtle vertical grid; x spine only. Legend bottom-left in an elevated box, in the empty band left of 55 on the Finance row, clear of all dots and labels.
-      Data: 8 rows sorted by difference, R&D (+23) on top to Finance (-6) at the bottom; green #009E73 Before dots, lavender #C475FD After dots, 6 px segments at 0.55 alpha in green, the Finance segment red; plain delta labels above each segment midpoint. Legend keys are tiny specks.
+      Chrome: centered title 'dumbbell-basic · python · bokeh · anyplot.ai' in dark ink; italic axis titles 'Satisfaction Score' and 'Department' both at 42pt; soft-ink tick labels (50-90; eight department names); subtle vertical grid; x spine only. Legend bottom-left in an elevated box with a soft border, in the empty band left of the Finance dots.
+      Data: 8 rows sorted by difference, R&D (+23) on top to Finance (-6) at the bottom; green #009E73 Before dots and lavender #C475FD After dots with page-colored halos; thin neutral grey segments; plain signed difference labels above each segment midpoint. Legend keys are visible dots matching the marks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, tick labels in #B8B7B0, legend box #242420 with light text; no dark-on-dark text.
-      Data: dot colors identical to the light render; green segments read darker but stay visible; red Finance segment visible; delta labels readable. Legend keys again specks.
+      Chrome: title and axis titles in light ink, tick labels #B8B7B0, legend box #242420 with light text; no dark-on-dark text.
+      Data: dot colors identical to the light render; neutral segments in light soft ink at half alpha stay visible; difference labels readable; legend keys visible dots.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,107 +50,109 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (50pt title, 42pt/36pt y axis titles, 34pt
-          ticks, 26pt delta labels) and readable in both themes
+        comment: All text explicitly sized (50pt title, 42pt both axis titles, 34pt
+          ticks and legend, 26pt difference labels) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or data; the legend box sits in empty
-          plot space clear of the Finance dots
+          space left of the Finance dots
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Dots (size 28) and segments are well sized for 8 rows, but the legend
-          keys are tiny specks of about 4 px beside 34pt labels (defect line)
+        passed: true
+        comment: 28 px dots with page-colored outline suit 8 rows; segments visible;
+          legend keys at 60 px glyph area render as dots matching the marks in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender dots differ in hue and lightness; position carries
-          the values
+        comment: Green vs lavender differ in hue and lightness; position carries the
+          values
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing cut off
+        comment: 3200x1800, balanced margins, axis titles balanced at 42pt, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Satisfaction Score'' and ''Department'' are readable reader text'
+        comment: '''Satisfaction Score'' and ''Department'' are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Before #009E73, After #C475FD, regression segment #AE3030 (Imprint);
-          backgrounds #FAF8F1 / #1A1A17; data colors identical in both renders'
+        comment: 'Before #009E73, After #C475FD (Imprint 1 and 2); neutral INK_SOFT
+          segment; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'The style-guide baseline: theme tokens, explicit sizes, Imprint
-          palette; nothing beyond it'
+        comment: 'Beyond baseline: elevated legend surface with soft border, centered
+          normal-weight title, soft-ink tick labels against ink axis titles for a
+          clear text hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Dots get a page-colored halo (line_color=PAGE_BG) that separates
-          them from the segment ends; y spine and ticks removed, vertical-only grid
-          at 0.10 alpha
+        comment: Page-colored halo on the dots separates them from the segment ends;
+          difference labels placed above each segment midpoint, clear of the dots
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Sort by difference is what the Notes ask; the red regression segment
-          is an excluded addition and earns no credit
+        comment: Plain signed difference labels on each row make the size and direction
+          of each change readable at a glance, with the one negative row (Finance)
+          standing out by its sign
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct horizontal dumbbell, but segments are colored by the sign
-          of the derived delta, a color channel a -basic spec does not ask for (defect
-          line)
+        passed: true
+        comment: Horizontal dumbbell, two dots and one neutral line per row; difference
+          labels are the plain labels C5 allows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Horizontal, distinct start/end colors, sorted by difference, thin
-          subtle connecting line (C1-C4 met)
+          subtle neutral connecting line (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dots at their values, segments span exactly the gap; x axis from
-          the data with readable ticks
+        comment: Dots at their values, segments span exactly the gap; x range derived
+          from the data with readable ticks; no zero needed (C6)
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; legend names both phases but its keys are specks
-          too small to match the dots (defect line)
+        passed: true
+        comment: Title in the mandated format; legend names both phases with keys
+          matching the dots
     data_quality:
       score: 15
       max: 15
@@ -169,15 +168,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction by department before/after policy changes,
+        comment: Employee satisfaction by department before/after policy changes;
           neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 55-88 on a 0-100 satisfaction scale; 8 categories within 5-20;
-          spec has no Check values
+        comment: 'Scores 55-88 on a satisfaction scale; 8 categories within 5-20;
+          the spec has no Check values; labels equal After minus Before (checked:
+          R&D +23, Finance -6)'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Top to bottom, no functions or classes; one tidy df with role constants
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,13 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, real HoverTool, no fake UI
+        comment: One ColumnDataSource for all glyphs; dots built in one comprehension;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png and plot-{THEME}.html with Bokeh 3 API
+        comment: Writes plot-{THEME}.png and plot-{THEME}.html with the Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -221,33 +222,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource-fed segment/scatter glyphs, categorical y_range,
-          LabelSet driven by a source
+        comment: A single ColumnDataSource(df) feeds segment, scatter and LabelSet
+          by column name (names with spaces work as is); categorical y FactorRange
+          from the sorted df
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Multi-field HoverTool on the dot renderers in the HTML; LabelSet
-          annotations from a ColumnDataSource
+        comment: Multi-field HoverTool with @{column name} fields on the dot renderers;
+          source-driven LabelSet annotations
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 16483
-    code: no_visible_improvement
-    note: '#16483 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-04T14:39:57Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
-  - html-export
   - annotations
+  - html-export
+  - layer-composition
   patterns:
   - columndatasource
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
+  - grid-styling
+  - alpha-blending

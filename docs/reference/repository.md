@@ -476,7 +476,7 @@ gs://anyplot-images/
 
 **Interactive libraries** (`.html`): plotly, bokeh, altair, highcharts, pygal, letsplot
 
-**Image Processing**: Images are optimized with pngquant. Branding is included in the plot title itself (e.g., `scatter-basic · matplotlib · anyplot.ai`).
+**Image Processing**: Images are optimized with pngquant. Every published PNG and WebP then gets an XMP packet with the rights statement (creator, credit, copyright notice, license page), the same values the bot pages carry as JSON-LD (`IMAGE_*` in `core/constants.py`). Branding is included in the plot title itself (e.g., `scatter-basic · matplotlib · anyplot.ai`).
 
 ---
 
