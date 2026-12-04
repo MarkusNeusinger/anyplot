@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: plotly 6.8.0 | Python 3.13.14
 Quality: 82/100 | Updated: 2026-06-25
@@ -7,6 +7,7 @@ Quality: 82/100 | Updated: 2026-06-25
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -22,39 +23,46 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 midpoint = "#FAF8F1" if THEME == "light" else "#1A1A17"
 imprint_div = [[0.0, "#AE3030"], [0.5, midpoint], [1.0, "#4467A3"]]
 
-# Data — regional surface pressure anomaly (hPa deviation from 1013 hPa)
-lon = np.linspace(-6, 6, 90)  # longitude offset (°E)
-lat = np.linspace(-4, 4, 70)  # latitude offset (°N)
-LON, LAT = np.meshgrid(lon, lat)
+# Constants
+LEVEL_STEP = 2  # hPa between isolines
 
-anticyclone = 14.0 * np.exp(-((LON + 2.5) ** 2 / 4.0 + LAT**2 / 2.5))
-cyclone = -12.0 * np.exp(-((LON - 2.5) ** 2 / 3.5 + LAT**2 / 2.0))
-pressure_anomaly = anticyclone + cyclone
+# Columns: set these to your table's column names
+LON = "Longitude Offset (°E)"  # role: x
+LAT = "Latitude Offset (°N)"  # role: y
+PRESSURE = "Pressure Anomaly (hPa)"  # role: z
 
-# Title fontsize scaled by character count
-title = "contour-basic · python · plotly · anyplot.ai"
-title_fontsize = round(16 * (67 / len(title) if len(title) > 67 else 1.0))
+# Data: replace this block with your own table, for example df = pd.read_csv("field.csv")
+lon_grid, lat_grid = np.meshgrid(np.linspace(-6, 6, 90), np.linspace(-4, 4, 70))
+anticyclone = 14.0 * np.exp(-((lon_grid + 2.5) ** 2 / 4.0 + lat_grid**2 / 2.5))
+cyclone = -12.0 * np.exp(-((lon_grid - 2.5) ** 2 / 3.5 + lat_grid**2 / 2.0))
+df = pd.DataFrame({LON: lon_grid.ravel(), LAT: lat_grid.ravel(), PRESSURE: (anticyclone + cyclone).ravel()})
 
 # Plot
+field = df.pivot_table(index=LAT, columns=LON, values=PRESSURE)
+title = "contour-basic · python · plotly · anyplot.ai"
+title_fontsize = round(16 * (67 / len(title) if len(title) > 67 else 1.0))
+level_start = np.floor(np.nanmin(field.to_numpy()) / LEVEL_STEP) * LEVEL_STEP
+level_end = np.ceil(np.nanmax(field.to_numpy()) / LEVEL_STEP) * LEVEL_STEP
+
 fig = go.Figure()
 
 fig.add_trace(
     go.Contour(
-        x=lon,
-        y=lat,
-        z=pressure_anomaly,
+        x=field.columns,
+        y=field.index,
+        z=field.to_numpy(),
         colorscale=imprint_div,
         zmid=0,
         contours={
             "showlabels": True,
             "labelfont": {"size": 10, "color": INK},
             "coloring": "fill",
-            "start": -14,
-            "end": 14,
-            "size": 2,
+            "start": level_start,
+            "end": level_end,
+            "size": LEVEL_STEP,
         },
         colorbar={
-            "title": {"text": "Pressure Anomaly (hPa)", "font": {"size": 12, "color": INK}, "side": "right"},
+            "title": {"text": PRESSURE, "font": {"size": 12, "color": INK}, "side": "right"},
             "tickfont": {"size": 10, "color": INK_SOFT},
             "thickness": 18,
             "len": 0.85,
@@ -72,20 +80,20 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     title={"text": title, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Longitude Offset (°E)", "font": {"size": 12, "color": INK}},
+        "title": {"text": LON, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
         "zerolinecolor": GRID,
     },
     yaxis={
-        "title": {"text": "Latitude Offset (°N)", "font": {"size": 12, "color": INK}},
+        "title": {"text": LAT, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
         "zerolinecolor": GRID,
     },
-    margin={"l": 80, "r": 100, "t": 80, "b": 60},
+    margin={"l": 80, "r": 100, "t": 60, "b": 60},
     font={"color": INK},
 )
 
