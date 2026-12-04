@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: pending | Updated: 2026-06-03
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
