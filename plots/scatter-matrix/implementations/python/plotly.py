@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -24,7 +24,7 @@ GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-VARIABLES = ["Temperature (°C)", "Humidity (%)", "Pressure (hPa)", "Wind Speed (m/s)"]  # role: variables
+VARIABLES = ["Temperature (°C)", "Humidity (%)", "Pressure (hPa)", "Wind Speed (m/s)"]  # role: variable_
 TEMPERATURE, HUMIDITY, PRESSURE, WIND_SPEED = VARIABLES
 REGION = "Region"  # role: group
 
