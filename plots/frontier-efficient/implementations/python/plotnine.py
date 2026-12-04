@@ -1,7 +1,7 @@
 """ anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-03
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
@@ -134,7 +134,11 @@ if not curve.empty:
             color=INK,
         ),
     ]
-sharpe_breaks = np.round(np.linspace(cloud[SHARPE].min(), cloud[SHARPE].max(), 4), 2)
+sharpe_step = 0.04
+sharpe_breaks = None  # automatic breaks when the table has no random portfolios
+if cloud[SHARPE].notna().any():
+    sharpe_low, sharpe_high = cloud[SHARPE].min(), cloud[SHARPE].max()
+    sharpe_breaks = np.arange(np.ceil(sharpe_low / sharpe_step) * sharpe_step, sharpe_high, sharpe_step).round(2)
 
 plot = (
     ggplot()
