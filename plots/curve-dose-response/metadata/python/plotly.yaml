@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: curve-dose-response
 created: '2026-03-18T22:31:28Z'
-updated: '2026-12-04T13:58:16Z'
+updated: '2026-12-04T14:06:19Z'
 generated_by: claude-sonnet
-workflow_run: 47347509790
+workflow_run: 47349191937
 issue: 4556
 language_version: 3.14.10
 library_version: 7.1.0
@@ -17,16 +17,12 @@ review:
   strengths:
   - Real 4PL fit per compound with scipy curve_fit; EC50 crosshairs meet each curve
     at the midpoint of its fitted plateaus
-  - 95 % CI band computed from the full parameter covariance (delta method), with
-    its own legend entry
+  - 95 % CI band computed from the full parameter covariance (delta method), translucent
+    in both themes, with its own legend entry
   - 'Native plotly idioms: error_y SEM arrays, fill=''tonexty'' band, hovertemplate
-    with %{error_y.array}, updatemenus compound filter in the HTML'
+    reading %{error_y.array}, updatemenus compound filter in the HTML'
   - Theme tokens threaded through all chrome; Imprint colors identical in both renders
   weaknesses:
-  - 'VQ-03 (both): the SEM error bars (about ±1–2 %) stay hidden under the 10-px markers
-    with their 2-px page-colored rim at most of the 16 points, so only a few caps
-    show → markers of about 7 px so the bars reach past them (−3 px). Likely cause:
-    marker size=10 on the data traces.'
   - 'Suggestion: dashed asymptotes for Salbutamol''s plateaus too would let both compounds''
     efficacy be read off.'
   - 'Suggestion: the ''All compounds'' dropdown shows as a dead control in the static
@@ -34,18 +30,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: bold centered title 'curve-dose-response · python · plotly · anyplot.ai' in dark ink; axis titles 'Concentration (M)' and 'Response (%)'; log x axis with decade labels 1n … 100µ only; y ticks 0–100 with subtle horizontal grid. Legend top-left in an elevated bordered box: 'Isoproterenol 95% CI', 'Isoproterenol (EC50 = 9.85e-08 M)', 'Salbutamol (EC50 = 5.43e-07 M)'. 'All compounds' dropdown at top right below the title. All text readable.
-      Data: Isoproterenol #009E73, Salbutamol #C475FD; 8 points per compound with page-rimmed markers and SEM bars (mostly hidden under the markers); 4PL curves width 3; a faint green CI halo around the Isoproterenol curve; gray dashed top (~99 %) and bottom (~5 %) asymptotes at Isoproterenol's fitted plateaus with muted labels; dashed EC50 crosshairs at ~52 % (green horizontal under the lavender one), bold EC50 labels at the foot of each vertical line.
+      Chrome: bold centered title 'curve-dose-response · python · plotly · anyplot.ai' in dark ink; axis titles 'Concentration (M)' and 'Response (%)'; log x axis with decade labels 1n … 100µ; y ticks 0–100 with a subtle horizontal grid. Legend top-left in an elevated bordered box: 'Isoproterenol 95% CI', 'Isoproterenol (EC50 = 9.85e-08 M)', 'Salbutamol (EC50 = 5.43e-07 M)'. 'All compounds' dropdown at top right under the title. All text readable.
+      Data: Isoproterenol #009E73, Salbutamol #C475FD; 8 points per compound as 7-px page-rimmed markers with SEM bars whose caps reach past the markers at most points; 4PL curves width 3; faint green CI band around the Isoproterenol curve; gray dashed top (~99 %) and bottom (~5 %) asymptotes at Isoproterenol's fitted plateaus with muted labels; dashed EC50 crosshairs at ~52 % (the green horizontal under the lavender one), bold EC50 labels at the foot of each vertical line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in light ink, ticks and legend text in #B8B7B0, legend and dropdown on #242420 with light borders, asymptote labels in light muted gray; no dark-on-dark text.
-      Data: green and lavender identical to the light render; CI band at a slightly higher alpha, same crosshairs, asymptotes and labels.
+      Data: green and lavender identical to the light render; CI band at slightly higher alpha, same markers, error bars, crosshairs, asymptotes and labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,36 +49,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks/legend/annotations 10 set explicitly;
-          dtick=1 leaves decade labels only; readable in both themes
+        comment: Title 16, axis titles 12, ticks/legend/annotations 10 px set explicitly
+          at scale 4 (style-guide sizes); dtick=1 leaves decade labels only; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; EC50 labels at the foot of their lines flank
-          outward, asymptote labels clear of the legend and the dropdown
+        comment: No text collisions; EC50 labels flank their lines outward below 0,
+          asymptote labels clear of legend, dropdown and curves
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Curves width 3 and outlined markers are clear, but the SEM bars hide
-          under the 10-px markers at most points (defect line)
+        comment: Curves at width 3; 7-px page-rimmed markers leave the SEM bars and
+          caps visible at most of the 16 points in both themes; CI band and legend
+          swatch visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lavender differ in hue and lightness; marker outlines in
-          the page color
+        comment: Green and lavender differ in hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas; legend in the headroom above 100
-          %, nothing clipped
+        comment: 3200x1800; plot area fills the canvas, legend in the headroom above
+          100 %, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,10 +91,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 then #C475FD; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct
-          in both renders'
+        comment: '#009E73 then #C475FD in both renders; #FAF8F1 / #1A1A17 backgrounds;
+          chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -105,24 +102,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: EC50 values typeset in the legend entries and at
-          the foot of each crosshair, muted gray asymptotes subordinate to the colored
-          series, page-colored marker rims'
+        comment: 'Beyond baseline: EC50 values typeset in the legend entries and bold
+          at the foot of each crosshair, muted gray asymptotes subordinate to the
+          colored series, page-colored marker rims'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: x grid off for a log axis read by its crosshairs,
+        comment: 'Beyond baseline: x grid off on a log axis read through its crosshairs,
           EC50 labels anchored outward on either side of their lines, asymptote labels
           placed off the curves'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: The potency shift is readable at a glance from the two labelled EC50
-          feet half a decade apart; no further hierarchy
+        passed: true
+        comment: The two labelled EC50 feet half a decade apart make the potency shift
+          the focal comparison; no further hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -138,16 +135,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Log x (C1), points with SEM bars (C2), EC50 crosshairs meeting each
-          curve at its half-max (C3), dashed top/bottom asymptotes at Isoproterenol's
-          fitted plateaus (C4), 95 % CI band from the full covariance (C5), legend,
-          2 compounds
+        comment: C1 log x + legend, C2 points with SEM bars, C3 EC50 crosshairs meeting
+          each curve at its half-max, C4 dashed top/bottom asymptotes at Isoproterenol's
+          fitted plateaus, C5 translucent 95 % CI band; 2 compounds
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values; decade ticks 1n–100µ; axes fitted to the
+        comment: Points at their values; decade ticks 1n-100µ; axes fitted to the
           data
       - id: SC-04
         name: Title & Legend
@@ -165,22 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curves differ in EC50, Hill slope and plateaus
+        comment: Curves differ in EC50, Hill slope and both plateaus; band, crosshairs
+          and asymptotes all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Isoproterenol vs salbutamol, beta-agonist potency comparison
+        comment: Isoproterenol vs salbutamol, a beta-agonist potency comparison
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 1e-9 to 1e-4 M; fitted EC50 9.85e-8 and 5.43e-7 M near
-          the simulated 1e-7 / 5e-7; both crosshairs meet their curves at ~52 %, the
-          midpoint of the fitted plateaus (code: half_response from popt). No Check
-          values in the spec'
+        comment: 'Checked: 1e-9 to 1e-4 M as in the spec example; fitted EC50 9.85e-8
+          and 5.43e-7 M near the simulated 1e-7 / 5e-7; both crosshairs meet their
+          curves at ~52 %, the midpoint of the fitted plateaus (half_response from
+          popt). No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -215,7 +212,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html via write_image/write_html
     library_mastery:
       score: 7
       max: 10
@@ -225,19 +222,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatter with native error_y arrays, fill='tonexty' band, groupby
-          loop over df, log axis with dtick
+        comment: go.Scatter traces with native error_y arrays, fill='tonexty' band,
+          groupby loop over df, log axis with dtick
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: updatemenus compound filter built from the trace owners, hovertemplate
-          reading %{error_y.array}
+        comment: updatemenus compound filter built from the trace owners and a hovertemplate
+          reading %{error_y.array} in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T13:54:06Z'
+  rendered_at: '2026-12-04T14:03:09Z'
 impl_tags:
   dependencies:
   - scipy
@@ -253,5 +250,4 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling

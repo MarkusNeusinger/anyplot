@@ -2,47 +2,49 @@ library: seaborn
 language: python
 specification_id: curve-power-duration
 created: '2026-06-13T21:55:29Z'
-updated: '2026-06-13T22:10:00Z'
+updated: '2026-12-04T14:06:41Z'
 generated_by: claude-sonnet
-workflow_run: 27479983399
+workflow_run: 47349320703
 issue: 8647
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
-  - 'All five ''A good version shows'' properties met: log duration axis with 1 s
-    ... 5 h labels, monotone MMP, dashed CP model approaching CP, four labelled reference
-    durations, labelled CP asymptote'
+  - 'Both series drawn through sns.lineplot from one tidy DataFrame with column constants
+    (lines 88 and 91): seaborn reads data=df for the MMP curve and the CP model alike,
+    and the NaN-masked model column starts the fit line at 1 min'
+  - Sprint region now decays continuously from ~1100 W at 1 s through ~940 W at 5
+    s and ~740 W at 30 s before the anaerobic fall, a physiologically realistic mean-maximal
+    profile
+  - 'All five ''A good version shows'' properties met: log duration axis labelled
+    1 s ... 5 h, monotone MMP via np.minimum.accumulate, dashed lavender CP model
+    levelling toward CP, four labelled reference durations at their log positions,
+    labelled CP asymptote'
+  - CP and W' in the legend and CP label are recovered from the model column with
+    np.polyfit on 1/t, so the labels follow the data rather than hard-coded constants
   - Theme tokens threaded through sns.set_theme rc and explicit colours; both renders
     theme-correct with identical Imprint series colours
-  - Smooth 250-point CP model line from 30 s to 5 h, clearly secondary yet distinguishable
-    where it coincides with the MMP curve
   weaknesses:
-  - 'DQ-03 (both): the mean-maximal curve holds ~1100 W almost flat from 1 s to ~20
-    s and only then drops; a real MMP curve already falls well below its 1 s peak
-    by 10-20 s (about 750-900 W at 20 s) → a continuous decay from the 1 s peak through
-    the sprint range (roughly -200 to -350 W at 20 s). Likely cause: np.minimum(cp
-    + W''/t, peak_cap) clips the whole sub-20 s range to the 1100 W cap.'
-  - 'Suggestion: draw the CP model through sns.lineplot from a tidy DataFrame like
-    the empirical curve instead of ax.plot.'
-  - 'Suggestion: annotate the power read off the curve at each reference duration
+  - 'Suggestion: annotate the power read off the MMP curve at each reference duration
     (the Notes allow it).'
+  - 'Suggestion: the legend frame in the upper right sits across the 20 min reference
+    line; a position clear of the vertical markers would keep every marker uninterrupted.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "curve-power-duration · python · seaborn · anyplot.ai" in dark ink, about 55% of the width; "Duration" / "Power (W)" axis titles and tick labels 1 s ... 5 h and 400-1200 W readable. Reference labels "5 s sprint", "1 min", "5 min", "20 min" in a row just above the 1200 W gridline; "CP = 280 W" in muted ink above the dotted CP line at the right end. Legend lower left on an elevated box.
-      Data: empirical MMP curve solid #009E73, ~1100 W plateau to ~20 s, steep fall, tail ~270 W at 5 h; smooth CP model dashed #C475FD from 30 s (~980 W) levelling at 280 W; grey dashed vertical reference lines.
+      Chrome: title "curve-power-duration · python · seaborn · anyplot.ai" in dark ink near the top, about 55% of the width; reference labels "5 s sprint", "1 min", "5 min", "20 min" in a row just above the plot area under the title; "Duration" / "Power (W)" axis titles, x ticks 1 s, 5 s, 30 s, 1 min, 5 min, 20 min, 1 h, 5 h and y ticks 400-1000 all readable in dark ink tokens; "CP = 280 W" in muted ink above the dotted CP line at the right end; legend upper right on an elevated box.
+      Data: empirical MMP curve solid #009E73 decaying continuously from ~1100 W at 1 s through ~940 W at 5 s and ~740 W at 30 s, steep fall to ~590 W at 1 min, then a long flat tail to ~275 W at 5 h; CP model dashed #C475FD from 1 min (~630 W) closely tracking the MMP and levelling at 280 W; grey dashed vertical reference lines at 5 s, 1 min, 5 min, 20 min; subtle y-only grid.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: all text in light ink tokens, legend on #242420; no dark-on-dark text.
-      Data: same #009E73 and #C475FD as the light render.
+      Chrome: title, axis titles, ticks, reference labels and CP label all in light ink tokens; legend on #242420 with light text and a light frame; no dark-on-dark text.
+      Data: same #009E73 and #C475FD as the light render; reference lines and grid adapted to the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,22 +56,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and reference labels 8 pt,
-          all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend and reference labels
+          8 pt, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; reference labels, CP label and legend clear of
-          the curves
+        comment: No text collisions; reference labels sit in their own row above the
+          plot area, CP label and legend clear of the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Primary 2.5 lw solid green, model 1.8 lw dashed lavender, both distinguishable
-          where they coincide
+        comment: MMP 2.5 lw solid green, model 1.8 lw dashed lavender, distinguishable
+          where they coincide; legend line samples match
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,7 +83,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing cut off
+        comment: 3200x1800, axes reach the sides, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #C475FD second; #FAF8F1 / #1A1A17 backgrounds; theme
-          chrome correct in both'
+        comment: '#009E73 first, #C475FD second; #FAF8F1 / #1A1A17 backgrounds; chrome
+          theme-correct in both'
     design_excellence:
       score: 9
       max: 20
@@ -104,16 +106,16 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean typography and hierarchy, nothing decided
-          beyond it'
+        comment: Style-guide baseline typography and hierarchy, nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Above default: reference labels in one row above the 1200 W gridline,
-          CP label set at the right end of its asymptote, y-only grid and legend placed
-          in the empty lower-left corner'
+        comment: 'Above baseline: reference labels in their own row above the plot
+          area via the x-axis transform, CP label anchored at the right end of its
+          asymptote, y-only grid'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,24 +140,24 @@ review:
         max: 4
         passed: true
         comment: Log x with human-readable ticks (C1), monotone MMP (C2), dashed CP
-          model (C3), 5 s/1 min/5 min/20 min markers with labels (C4), labelled CP
-          asymptote (C5)
+          model levelling at CP (C3), 5 s/1 min/5 min/20 min markers with labels (C4),
+          labelled CP asymptote (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Durations 1 s to 5 h on log x, power on y, marks at their values;
-          y range fitted to the data
+          axes fitted to the data, round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend names both series, CP/W' in the model
-          entry
+        comment: Exact mandated title; legend names both series with CP/W' in the
+          model entry; CP line directly labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sprint region, steep anaerobic fall, long CP tail and model departure
-          at the extremes all shown
+        comment: Sprint decay, steep anaerobic fall, long CP tail and model departure
+          at the shortest durations all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,12 +175,12 @@ review:
         comment: Well-trained cyclist, CP 280 W, W' 21 kJ, peak ~1100 W
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: CP 280 W and W'' 21 kJ fall out of the model (legend matches),
-          1 s peak ~1105 W, tail ~270 W. But the MMP holds ~1100 W flat to ~20 s (defect
-          line)'
+        passed: true
+        comment: 'Checked: CP 280 W and W'' 21 kJ fall out of np.polyfit on the model
+          column (legend, line 79); 1 s peak ~1100 W, ~940 W at 5 s, ~590 W at 1 min,
+          tail ~275 W at 5 h read off the axes'
     code_quality:
       score: 10
       max: 10
@@ -206,7 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: np.minimum.accumulate for monotonicity, np.polyfit for CP/W'; appropriate
+          complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,17 +217,17 @@ review:
         passed: true
         comment: plot-{THEME}.png, bbox_inches default
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Empirical curve via sns.lineplot with bare arrays (line 76); the
-          CP model overlay bypasses seaborn with ax.plot (line 81); default idiomatic
-          level
+        comment: Both series through sns.lineplot(data=df, x=..., y=...) from one
+          tidy DataFrame with column constants, seaborn dropping the NaN-masked model
+          rows
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,22 +237,18 @@ review:
           prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 15677
-    code: no_visible_improvement
-    note: '#15677 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T14:03:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - regression
   styling:
-  - alpha-blending
   - grid-styling

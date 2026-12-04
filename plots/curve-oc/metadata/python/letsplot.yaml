@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 80
 review:
   strengths:
   - 'All five characteristic properties shown: four plans in a legend, smooth binomial
@@ -23,27 +23,32 @@ review:
   - layer_tooltips() with .format() and .line() chains for the HTML view
   weaknesses:
   - 'VQ-02 (both): oversized annotations collide — ''α = 0.264'' sits on the curves
-    and the marker halo, the β glyph touches the green curve, ''Acceptable'' is crossed
-    by the AQL line and curves, and ''Rejectable'' is partly hidden under the legend
-    box → annotation text at about 5–6 mm (−3 to −4 mm) so every label sits clear.
-    Likely cause: geom_text size=8–10, above the library guide''s 3–5 mm.'
+    and the marker halo, the β glyph touches the green curve, ''Acceptable Quality''
+    is crossed by the AQL line and curves, ''Rejectable Quality'' is partly hidden
+    under the legend box, and the bold AQL/LTPD names are centred on their dotted
+    lines → annotation text at about 4–5 mm (−4 to −5 mm), placed in empty space beside
+    its line or point. Likely cause: geom_text size=8–10 with centred hjust, above
+    the library guide''s 3–5 mm.'
   - 'VQ-05 (both): axis titles at 20 pt render larger than the 16 pt title and the
-    subtitle runs almost to the right canvas edge → axis titles below the title (about
-    14 pt, −6 pt) and subtitle about 13 pt (−3 pt). Likely cause: axis_title size=20,
-    plot_subtitle size=16.'
+    subtitle runs almost to the right canvas edge → axis titles about 14 pt (−6 pt),
+    subtitle about 13 pt (−3 pt). Likely cause: axis_title size=20, plot_subtitle
+    size=16.'
+  - 'LM-01 (both): no left or bottom axis line is visible because the panel background
+    stroke paints over them, against the library prompt → panel_background=element_rect(fill=PAGE_BG,
+    size=0). Likely cause: panel_background color=PAGE_BG.'
   - 'Suggestion: swap one c=1 plan for a different acceptance number so the effect
     of c reads more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title at 16 pt with axis titles at 20 pt rendering larger than it; italic subtitle ending 'LTPD=0.10' runs almost to the right canvas edge; legend 'Sampling Plan' top right. All text readable.
-      Data: four OC curves in canonical Imprint order over green/ochre/red quality zones; dotted AQL/LTPD lines with large bold labels; dashed risk levels; red halo points. 'α = 0.264' sits on the curves and marker halo, the β glyph touches the green curve, 'Acceptable' is crossed by the AQL line and curves, 'Rejectable' is partly hidden under the legend box.
+      Chrome: bold 16 pt title smaller than the 20 pt axis titles; italic subtitle ending 'LTPD=0.10' runs almost to the right canvas edge; no left or bottom axis lines; legend 'Sampling Plan' top right. All text readable.
+      Data: four OC curves in canonical Imprint order over green/ochre/red quality zones; dotted AQL/LTPD lines with large bold names that the lines run through; dashed risk levels; red halo points. 'α = 0.264' sits on the curves and halo, the β glyph touches the green curve, 'Acceptable Quality' is crossed by the AQL line and curves, 'Rejectable Quality' is partly hidden under the legend box.
       Legibility verdict: PASS (collisions noted)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: all text light on dark, no dark-on-dark failures.
-      Data: curve colors identical to light; same annotation collisions as the light render.
+      Data: curve colors identical to the light render; same annotation collisions.
       Legibility verdict: PASS (collisions noted)
   criteria_checklist:
     visual_quality:
@@ -55,72 +60,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set and readable in both themes.
+        comment: All sizes set and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Oversized annotations collide: ''α = 0.264'' sits on the curves
-          and marker halo, the β glyph touches the green curve, ''Acceptable'' is
-          crossed by the AQL line and curves, ''Rejectable'' is partly hidden under
-          the legend box (defect line).'
+        comment: '''α = 0.264'' sits on the curves and marker halo, β glyph touches
+          the green curve, ''Acceptable'' crossed by the AQL line and curves, ''Rejectable''
+          partly under the legend, AQL/LTPD names crossed by their dotted lines (defect
+          line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curves and risk markers clearly visible; legend samples visible.
+        comment: Curves, risk points and legend samples visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors, CVD-safe; red only for risk markers.
+        comment: Imprint colors, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: Axis titles at 20 pt render larger than the 16 pt title and the subtitle
-          runs almost to the right canvas edge (defect line).
+        comment: Axis titles at 20 pt render larger than the 16 pt title; subtitle
+          runs almost to the right canvas edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels.
+        comment: Descriptive axis labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct backgrounds,
-          both themes correct.'
+        comment: 'First series #009E73, canonical order, correct backgrounds'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Semantic quality-zone shading in Imprint colors at theme-tuned alpha,
-          italic zone labels and subtitle.
+        comment: Semantic zone shading, but oversized annotations invert the hierarchy
+          against the title
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Halo-ringed risk points, legend inside the plot, y-only grid; the
-          colliding annotations keep it from more.
+        comment: Halo-ringed risk points, but colliding labels and missing axis lines
+          leave no refinement beyond baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Zones and dashed risk levels guide the reading of alpha and beta.
+        comment: Zones and dashed risk levels guide the reading of alpha and beta
     spec_compliance:
       score: 15
       max: 15
@@ -130,30 +134,25 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct OC curves: binomial CDF acceptance probability against fraction
-          defective.'
+        comment: Correct OC curves from binom.cdf
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5 met: four plans in a legend, smooth lines from
-          binom.cdf, x axis 0–0.20, AQL/LTPD dotted vlines with bold name labels,
-          alpha and beta as labeled red points on the n=50, c=1 curve.'
+        comment: All Notes and C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X fraction defective 0–0.20, Y probability 0–1; marks at their computed
-          values, no displacement; readable ticks every 0.02 / 0.2.
+        comment: Marks at computed values; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'curve-oc · python · letsplot · anyplot.ai'; legend 'Sampling
-          Plan' with plan labels n=…, c=….
+        comment: Correct title; legend 'Sampling Plan' with plan labels
     data_quality:
       score: 15
       max: 15
@@ -163,23 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Plans differ in n and c, showing steeper discrimination with larger
-          n; shoulder, fall and zero tail all visible.
+        comment: Plans differ in n and c; shoulder, fall and tail visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Incoming inspection plans n=50–150, c=1–3 with AQL 2 % and LTPD 10
-          % are standard, neutral values.
+        comment: Standard, neutral inspection plans
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: alpha = 1 − P(a)(0.02; n=50, c=1) = 0.264 and beta = P(a)(0.10)
-          = 0.034, both computed from binom.cdf and matching the labels and point
-          heights.'
+        comment: 'Checked: alpha 0.264 and beta 0.034 computed from binom.cdf and
+          matching labels'
     code_quality:
       score: 10
       max: 10
@@ -189,58 +185,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes.
+        comment: Linear script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the row-by-row loop is short.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current API.
+        comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: false
-        comment: Layering, scale_fill_identity, geom_vline/hline, ggsize/ggsave scale.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: layer_tooltips() with .format('.3f') and .line() chains for the HTML
-          view.
+        comment: Layering, scale_fill_identity, geom_vline/hline; panel_background
+          color=PAGE_BG paints over the axis lines against the library prompt (defect
+          line)
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with .format and .line chains
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 16143
-    code: criterion_below
-    note: '#16143 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 2 < 3: layer_tooltips() with custom .line() rows for the
-      HTML view; no value formatting.. Do not score lower than the live version on
-      them.'
+    pr: 17940
+    code: readiness_regression
+    note: '#17940 was kept because the agent chat''s validator refused its source
+      for security:banned-attribute, which it does not refuse the live version for.'
 impl_tags:
   dependencies:
   - scipy
