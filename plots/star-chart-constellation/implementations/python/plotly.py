@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -41,12 +41,9 @@ else:
 # Imprint palette (all eight positions); the first one is the brand green
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Continuous Imprint ramp for marks (colored points on the page), per theme
-SEQ_MARKS = (
-    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
-    if THEME == "light"
-    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
-)
+# Star fill: dark ink on the light atlas page, pale yellow on the dark sky; size alone carries magnitude
+STAR_COL = "#1A1A17" if THEME == "light" else "#FFF1C2"
+FIELD_STAR_COL = "rgba(26,26,23,0.55)" if THEME == "light" else "rgba(255,241,194,0.60)"
 # Amber semantic anchor for the ecliptic reference line (constant across themes).
 ECLIPTIC_COL = "rgba(221,204,119,0.60)"
 
@@ -113,7 +110,7 @@ RA = "Right ascension (h)"  # role: ra
 DEC = "Declination (°)"  # role: dec
 MAGNITUDE = "Apparent magnitude"  # role: magnitude
 CONSTELLATION = "Constellation"  # role: constellation
-LINKS = "Linked stars"  # role: edges
+LINKS = "Linked stars"  # role: links
 
 # Data: replace this block with your own star table (one row per star; stars of
 # no constellation have an empty constellation; LINKS lists the stars a star is joined to)
@@ -193,7 +190,6 @@ stars = {
     "Arcturus": (14.26, 19.18, -0.05, "Boo"),
     "Izar": (14.75, 27.07, 2.37, "Boo"),
     "Muphrid": (13.91, 18.40, 2.68, "Boo"),
-    "Eta Boo": (13.85, 18.40, 2.68, "Boo"),
     # Auriga
     "Capella": (5.28, 46.00, 0.08, "Aur"),
     "Menkalinan": (5.99, 44.95, 1.90, "Aur"),
@@ -362,6 +358,7 @@ edges = [
 # Dimmer background field: faint stars that belong to no constellation
 bg_ra = np.random.uniform(0, 24, 220)
 bg_dec = np.random.uniform(-58, 87, 220)
+bg_mag = np.random.uniform(4.0, 5.0, 220)  # synthetic faint stars near the naked-eye limit
 
 links = {name: [] for name in stars}
 for first, second in edges:
@@ -372,7 +369,7 @@ df = pd.DataFrame(
         STAR: list(stars) + [f"Field star {i + 1}" for i in range(len(bg_ra))],
         RA: [v[0] for v in stars.values()] + list(bg_ra),
         DEC: [v[1] for v in stars.values()] + list(bg_dec),
-        MAGNITUDE: [v[2] for v in stars.values()] + [np.nan] * len(bg_ra),
+        MAGNITUDE: [v[2] for v in stars.values()] + list(bg_mag),
         CONSTELLATION: [v[3] for v in stars.values()] + [None] * len(bg_ra),
         LINKS: list(links.values()) + [[] for _ in bg_ra],
     }
@@ -387,10 +384,16 @@ star_x, star_y = project(named[RA], named[DEC])
 bg_x, bg_y = project(field[RA], field[DEC])
 position = dict(zip(star_names, zip(star_x, star_y, strict=True), strict=True))
 
-# Magnitude -> marker size (brighter / lower magnitude = larger)
-max_size, min_size = 15.0, 2.5
-mag_min, mag_max = mag.min(), mag.max()
-sizes = max_size - (mag - mag_min) / (mag_max - mag_min) * (max_size - min_size)
+# Magnitude -> marker size (brighter / lower magnitude = larger), one rule for every star
+max_size, min_size = 15.0, 2.0
+mag_min, mag_max = df[MAGNITUDE].min(), df[MAGNITUDE].max()
+
+
+def mag_size(m):
+    return max_size - (np.asarray(m, dtype=float) - mag_min) / (mag_max - mag_min) * (max_size - min_size)
+
+
+sizes = mag_size(mag)
 
 fig = go.Figure()
 
@@ -409,7 +412,8 @@ fig.add_trace(
         fillcolor=MW_COL,
         line={"width": 0},
         hoverinfo="skip",
-        showlegend=False,
+        name="Milky Way",
+        showlegend=True,
     )
 )
 
@@ -479,7 +483,7 @@ fig.add_trace(
         line={"color": ECLIPTIC_COL, "width": 1.4, "dash": "dash"},
         name="Ecliptic",
         hoverinfo="skip",
-        showlegend=False,
+        showlegend=True,
     )
 )
 
@@ -499,39 +503,23 @@ fig.add_trace(
 
 # Background stars (WebGL for the dense field)
 fig.add_trace(
-    go.Scattergl(
-        x=bg_x, y=bg_y, mode="markers", marker={"size": 1.6, "color": BG_STAR_COL}, hoverinfo="skip", showlegend=False
+    go.Scatter(
+        x=bg_x,
+        y=bg_y,
+        mode="markers",
+        marker={"size": mag_size(field[MAGNITUDE]), "color": FIELD_STAR_COL, "line": {"width": 0}},
+        hoverinfo="skip",
+        showlegend=False,
     )
 )
 
 # Named stars - size + Imprint-sequential colour both encode magnitude
 fig.add_trace(
-    go.Scattergl(
+    go.Scatter(
         x=star_x,
         y=star_y,
         mode="markers",
-        marker={
-            "size": sizes,
-            "color": mag,
-            "colorscale": SEQ_MARKS,
-            "cmin": mag_min,
-            "cmax": mag_max,
-            "opacity": 0.95,
-            "line": {"width": 0},
-            "colorbar": {
-                "title": {"text": MAGNITUDE, "font": {"size": 11, "color": INK}, "side": "top"},
-                "orientation": "h",
-                "x": 0.5,
-                "xanchor": "center",
-                "y": -0.06,
-                "yanchor": "top",
-                "len": 0.46,
-                "thickness": 14,
-                "tickfont": {"size": 9, "color": INK_SOFT},
-                "tickvals": np.arange(np.ceil(mag_min), np.floor(mag_max) + 1).tolist(),
-                "outlinewidth": 0,
-            },
-        },
+        marker={"size": sizes, "color": STAR_COL, "opacity": 0.95, "line": {"width": 0}},
         text=[
             f"{name}<br>Mag {m:.2f}<br>{CONSTELLATION_NAMES.get(abbr, abbr)}"
             for name, m, abbr in zip(star_names, mag, named[CONSTELLATION], strict=True)
@@ -541,6 +529,19 @@ fig.add_trace(
     )
 )
 
+# Size key: legend entries whose marker size follows the same magnitude rule
+for key_mag in range(0, 5):
+    fig.add_trace(
+        go.Scatter(
+            x=[None],
+            y=[None],
+            mode="markers",
+            marker={"size": float(mag_size(key_mag)), "color": STAR_COL},
+            name=f"mag {key_mag}",
+            showlegend=True,
+        )
+    )
+
 # Annotations: constellation labels, grid labels, brightest-star labels
 ann = []
 
@@ -549,14 +550,14 @@ groups = {abbr: np.flatnonzero(named[CONSTELLATION] == abbr) for abbr in named[C
 centroids = {}
 for abbr, members in groups.items():
     centroids[abbr] = (float(star_x[members].mean()), float(star_y[members].mean()))
-    if len(members) < 2:
-        continue  # skip single-star constellations to avoid clutter
     cx, cy = centroids[abbr]
     rad = np.hypot(cx, cy) or 1.0
+    # Push the name radially outward past the group's outermost star so it sits clear of its figure
+    reach = max(((star_x[members] - cx) * cx + (star_y[members] - cy) * cy).max() / rad, 0.0)
     ann.append(
         {
-            "x": cx + cx / rad * 9.0,
-            "y": cy + cy / rad * 9.0,
+            "x": cx + cx / rad * (reach + 11.0),
+            "y": cy + cy / rad * (reach + 11.0),
             "text": CONSTELLATION_NAMES.get(abbr, abbr),
             "showarrow": False,
             "font": {"size": 10, "color": INK_SOFT, "family": "Arial"},
@@ -567,16 +568,13 @@ for abbr, members in groups.items():
 # constellation-name centroid so the two labels never collide.
 for i, name in enumerate(star_names):
     if mag[i] < LABEL_MAG:
-        cx, cy = centroids[named[CONSTELLATION][i]]
-        dx, dy = star_x[i] - cx, star_y[i] - cy
-        d = np.hypot(dx, dy)
-        if d < 1.0:  # star sits on the centroid -> push radially outward instead
-            dx, dy = star_x[i], star_y[i]
-            d = np.hypot(dx, dy) or 1.0
+        # star names go radially inward, constellation names outward, so they never meet
+        dx, dy = -star_x[i], -star_y[i]
+        d = np.hypot(dx, dy) or 1.0
         ann.append(
             {
-                "x": float(star_x[i] + dx / d * 9.0),
-                "y": float(star_y[i] + dy / d * 9.0),
+                "x": float(star_x[i] + dx / d * 10.0),
+                "y": float(star_y[i] + dy / d * 10.0),
                 "text": name,
                 "showarrow": False,
                 "font": {"size": 9, "color": INK, "family": "Arial"},
@@ -634,6 +632,19 @@ fig.update_layout(
     yaxis=dict(axis_off),
     margin={"l": 40, "r": 40, "t": 70, "b": 90},
     annotations=ann,
+    showlegend=True,
+    legend={
+        "orientation": "h",
+        "x": 0.5,
+        "xanchor": "center",
+        "y": -0.01,
+        "yanchor": "top",
+        "bgcolor": ELEVATED_BG,
+        "bordercolor": INK_SOFT,
+        "borderwidth": 1,
+        "font": {"size": 11, "color": INK_SOFT},
+        "title": {"text": MAGNITUDE + ":", "font": {"size": 11, "color": INK}, "side": "left"},
+    },
 )
 
 # Save - square 2400 x 2400 (600 x 600 @ scale 4)
