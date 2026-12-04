@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -28,11 +28,12 @@ LINE_RANGE = (1.2, 9.0)  # edge width in points for the lightest and the heavies
 NODE_RANGE = (130, 800)  # node area in points squared for the lowest and the highest weighted degree
 
 # Columns: set these to your table's column names
-SOURCE = "Institute A"  # role: edges
-TARGET = "Institute B"  # role: extra
+SOURCE = "Institute A"  # role: source
+TARGET = "Institute B"  # role: target
 PAPERS = "Co-authored papers"  # role: weight
-INSTITUTE = "Institute"  # role: nodes
-FOCUS = "Research focus"  # role: extra
+SOURCE_FOCUS = "Focus A"  # role: source_group
+TARGET_FOCUS = "Focus B"  # role: target_group
+FOCUS = "Research focus"  # legend title
 
 # Data: replace this block with your own edge list and node table, for example df = pd.read_csv("links.csv")
 focus_of = {
@@ -51,7 +52,6 @@ focus_of = {
     "Cyrus Lab": "Computing",
     "Ethos AI": "Computing",
 }
-nodes = pd.DataFrame({INSTITUTE: list(focus_of), FOCUS: list(focus_of.values())})
 links = [
     ("Corvane", "Dessau", 410),
     ("Corvane", "Fenwick", 380),
@@ -83,9 +83,17 @@ links = [
     ("Kestrel", "Mirel AI", 20),
 ]
 df = pd.DataFrame(links, columns=[SOURCE, TARGET, PAPERS])
+df[SOURCE_FOCUS] = df[SOURCE].map(focus_of)
+df[TARGET_FOCUS] = df[TARGET].map(focus_of)
 
-# Plot: reads only df, nodes and the constants above
-names = list(nodes[INSTITUTE])
+# Plot: reads only df and the constants above
+ends = pd.concat(
+    [
+        df[[SOURCE, SOURCE_FOCUS]].set_axis(["node", "focus"], axis=1),
+        df[[TARGET, TARGET_FOCUS]].set_axis(["node", "focus"], axis=1),
+    ]
+).drop_duplicates("node")
+names = list(ends["node"])
 index = {name: i for i, name in enumerate(names)}
 src = df[SOURCE].map(index).to_numpy()
 tgt = df[TARGET].map(index).to_numpy()
@@ -98,7 +106,7 @@ degree = np.bincount(src, weights=papers, minlength=len(names)) + np.bincount(tg
 sizes = NODE_RANGE[0] + degree / degree.max() * (NODE_RANGE[1] - NODE_RANGE[0])
 
 # Force-directed layout (Fruchterman-Reingold): heavier links pull harder
-rng = np.random.default_rng(5)
+rng = np.random.default_rng(3)
 pos = rng.random((len(names), 2))
 k = 1 / np.sqrt(len(names))
 step = 0.1
@@ -118,8 +126,8 @@ for _ in range(400):
 unit = (pos - pos.min(axis=0)) / (pos.max(axis=0) - pos.min(axis=0))
 pos = np.array([0.27, 0.10]) + unit * np.array([0.69, 0.76])  # left column stays free for the legends
 
-groups = list(dict.fromkeys(nodes[FOCUS]))
-colors = [IMPRINT_PALETTE[groups.index(g)] for g in nodes[FOCUS]]
+groups = list(dict.fromkeys(ends["focus"]))
+colors = [IMPRINT_PALETTE[groups.index(g) % len(IMPRINT_PALETTE)] for g in ends["focus"]]
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -159,7 +167,7 @@ focus_handles = [
         marker="o",
         linestyle="",
         markersize=8,
-        markerfacecolor=IMPRINT_PALETTE[i],
+        markerfacecolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
         markeredgecolor=PAGE_BG,
         label=g,
     )
@@ -216,7 +224,7 @@ ax.annotate(
 # Style
 ax.set_title(
     "Research collaboration · network-weighted · python · matplotlib · anyplot.ai",
-    fontsize=10,
+    fontsize=11,
     fontweight="medium",
     color=INK,
 )
