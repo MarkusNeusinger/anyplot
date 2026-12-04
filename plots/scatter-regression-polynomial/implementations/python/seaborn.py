@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 85/100 | Updated: 2026-08-11
@@ -24,18 +24,22 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1 — first series
 ACCENT = "#C475FD"  # Imprint palette position 2 — polynomial curve
 
-# Data: Environmental energy efficiency scenario
+# Columns: set these to your table's column names
+AGE = "Building Age (years)"  # role: x
+SCORE = "Energy Efficiency Score"  # role: y
+
+# Data: Environmental energy efficiency scenario. Replace this block with your own
+# table, for example df = pd.read_csv("buildings.csv")
 np.random.seed(42)
 n_points = 90
-# Building age (years) vs energy efficiency score
-x = np.linspace(0, 25, n_points)
 # Quadratic relationship: efficiency peaks at ~12 years, then declines
-# y = -0.4x² + 9.6x + 65 + noise (peaks around 80-85 at x≈12, declines to ~45 at x=25)
+x = np.linspace(0, 25, n_points)
 y = -0.4 * x**2 + 9.6 * x + 65 + np.random.randn(n_points) * 4
+df = pd.DataFrame({AGE: x, SCORE: y})
 
-# Prepare data for seaborn
-df = pd.DataFrame({"Building Age (years)": x, "Energy Efficiency Score": y})
-
+# Plot
+complete = df[[AGE, SCORE]].dropna()  # a missing value stays missing: skipped in the fit
+x, y = complete[AGE].to_numpy(), complete[SCORE].to_numpy()
 # Coefficients + R² for the annotation (seaborn's regplot fits internally for
 # the drawn curve/band, but doesn't expose the fitted params — recompute here)
 coeffs = np.polyfit(x, y, 2)
@@ -75,8 +79,8 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 # a single statistically-aware call, rather than hand-rolling numpy fill_between.
 sns.regplot(
     data=df,
-    x="Building Age (years)",
-    y="Energy Efficiency Score",
+    x=AGE,
+    y=SCORE,
     order=2,
     ci=95,
     ax=ax,
@@ -109,7 +113,8 @@ ax.plot([x_peak], [y_peak], marker="o", markersize=7, markerfacecolor="none", ma
 ax.annotate(
     "Peak efficiency",
     xy=(x_peak, y_peak),
-    xytext=(x_peak + 2.5, y_peak - 8),
+    xytext=(50, -25),
+    textcoords="offset points",
     fontsize=8,
     color=INK_SOFT,
     arrowprops={"arrowstyle": "-", "color": INK_SOFT, "linewidth": 0.8},
@@ -131,8 +136,8 @@ ax.annotate(
 )
 
 # Labels and title
-ax.set_xlabel("Building Age (years)", fontsize=10, color=INK)
-ax.set_ylabel("Energy Efficiency Score", fontsize=10, color=INK)
+ax.set_xlabel(AGE, fontsize=10, color=INK)
+ax.set_ylabel(SCORE, fontsize=10, color=INK)
 ax.set_title(
     "scatter-regression-polynomial · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK
 )
