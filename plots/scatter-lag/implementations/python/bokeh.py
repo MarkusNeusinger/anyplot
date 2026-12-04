@@ -1,9 +1,10 @@
 """ anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 83/100 | Updated: 2026-06-24
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-04
 """
 
+import math
 import os
 import sys
 
@@ -14,11 +15,13 @@ _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _this_dir]
 
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
 from bokeh.transform import linear_cmap
 from selenium import webdriver
@@ -31,12 +34,34 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential colormap for time index (single-polarity: green → blue)
-_seq = np.round(np.linspace([0x00, 0x9E, 0x73], [0x44, 0x67, 0xA3], 256)).astype(int)
-IMPRINT_SEQ256 = ["#{:02X}{:02X}{:02X}".format(*row) for row in _seq]
-del _seq
+# Imprint sequential ramp for marks (continuous time index), per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Data — AR(1) process with strong positive autocorrelation (phi=0.85)
+
+# Constants
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Columns: set these to your table's column names
+VALUE = "Temperature anomaly (°C)"  # role: value
+LAG = "Lag order"  # role: lag
+HOUR = "Hour"  # role: extra
+
+# Data: replace this block with your own series, for example df = pd.read_csv("series.csv")
+# Hourly temperature anomaly from a strongly autocorrelated AR(1) process (phi = 0.85)
 np.random.seed(42)
 n_obs = 500
 phi = 0.85
@@ -45,24 +70,24 @@ series = np.zeros(n_obs)
 series[0] = noise[0]
 for i in range(1, n_obs):
     series[i] = phi * series[i - 1] + noise[i]
+df = pd.DataFrame({HOUR: np.arange(n_obs), VALUE: series, LAG: 1})
 
-lag = 1
-y_t = series[:-lag]
-y_t_lag = series[lag:]
-time_index = np.arange(len(y_t))
-correlation = np.corrcoef(y_t, y_t_lag)[0, 1]
-
-source = ColumnDataSource(data={"y_t": y_t, "y_t_lag": y_t_lag, "time_index": time_index})
-
-# Plot
-title = "scatter-lag · python · bokeh · anyplot.ai"
+# Plot: reads only df and the constants above
+lag = int(df[LAG].iloc[0])  # lag order k: plots y(t) against y(t + k)
+X_COL = VALUE
+Y_COL = f"{VALUE} at hour t + {lag}"
+pairs = pd.DataFrame(
+    {X_COL: df[VALUE].to_numpy()[:-lag], Y_COL: df[VALUE].to_numpy()[lag:], HOUR: df[HOUR].to_numpy()[:-lag]}
+)
+correlation = pairs[X_COL].corr(pairs[Y_COL])
+source = ColumnDataSource(pairs)
 
 p = figure(
     width=3200,
     height=1800,
-    title=title,
-    x_axis_label="AR(1) Series y(t)",
-    y_axis_label="AR(1) Series y(t + 1)",
+    title="scatter-lag · python · bokeh · anyplot.ai",
+    x_axis_label=f"{VALUE} at hour t",
+    y_axis_label=Y_COL,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -70,24 +95,24 @@ p = figure(
     min_border_right=200,
 )
 
-cmap = linear_cmap("time_index", palette=IMPRINT_SEQ256, low=time_index.min(), high=time_index.max())
+ramp = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
+cmap = linear_cmap(HOUR, palette=ramp, low=pairs[HOUR].min(), high=pairs[HOUR].max())
 
 p.scatter(
-    x="y_t", y="y_t_lag", source=source, size=25, fill_color=cmap, line_color=PAGE_BG, line_width=0.8, fill_alpha=0.75
+    x=X_COL, y=Y_COL, source=source, size=25, fill_color=cmap, line_color=PAGE_BG, line_width=0.8, fill_alpha=0.75
 )
 
-# Diagonal reference line (y = x)
-axis_min = min(y_t.min(), y_t_lag.min()) - 0.5
-axis_max = max(y_t.max(), y_t_lag.max()) + 0.5
+# Diagonal reference line (y = x), spanning the shared value range of both axes
+axis_min = min(pairs[X_COL].min(), pairs[Y_COL].min()) - 0.5
+axis_max = max(pairs[X_COL].max(), pairs[Y_COL].max()) + 0.5
 p.line(
     [axis_min, axis_max], [axis_min, axis_max], line_color=INK_SOFT, line_dash="dashed", line_width=3, line_alpha=0.5
 )
 
-# Color bar for temporal progression
-color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=time_index.min(), high=time_index.max())
+# Color bar shares the mapper of the points
 color_bar = ColorBar(
-    color_mapper=color_mapper,
-    title="Time Step",
+    color_mapper=cmap["transform"],
+    title=HOUR,
     title_text_font_size="28pt",
     title_text_color=INK,
     title_standoff=20,
@@ -100,20 +125,20 @@ color_bar = ColorBar(
 )
 p.add_layout(color_bar, "right")
 
-# Correlation annotation
-corr_label = Label(
-    x=axis_min + 0.3,
-    y=axis_max - 0.7,
-    text=f"r = {correlation:.3f}",
-    text_font_size="32pt",
-    text_color=INK,
-    text_font_style="bold",
+# Correlation annotation, placed in the empty upper-left corner
+p.add_layout(
+    Label(
+        x=axis_min + 0.3,
+        y=axis_max - 0.7,
+        text=f"r = {correlation:.3f}",
+        text_font_size="32pt",
+        text_color=INK,
+        text_font_style="bold",
+    )
 )
-p.add_layout(corr_label)
 
-# HoverTool — distinctive Bokeh interactive feature (active in HTML export)
-hover = HoverTool(tooltips=[("y(t)", "@y_t{0.000}"), ("y(t + 1)", "@y_t_lag{0.000}"), ("Time step", "@time_index")])
-p.add_tools(hover)
+# HoverTool: active in the HTML export
+p.add_tools(HoverTool(tooltips=[(VALUE, f"@{{{VALUE}}}{{0.00}}"), (HOUR, f"@{{{HOUR}}}")]))
 
 # Style — canonical font sizes for 3200×1800 (see prompts/library/bokeh.md)
 p.title.text_font_size = "50pt"
@@ -167,8 +192,7 @@ driver.set_window_size(W, WIN_H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 time.sleep(3)
 driver.execute_script(
-    "document.body.style.backgroundColor = arguments[0];document.documentElement.style.backgroundColor = arguments[0];",
-    PAGE_BG,
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(1)
 driver.save_screenshot(f"plot-{THEME}.png")

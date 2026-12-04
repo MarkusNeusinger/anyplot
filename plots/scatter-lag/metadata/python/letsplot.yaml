@@ -2,54 +2,46 @@ library: letsplot
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:09:58Z'
-updated: '2026-06-24T23:19:19Z'
+updated: '2026-12-04T19:49:25Z'
 generated_by: claude-sonnet
-workflow_run: 28134940275
+workflow_run: 47410917090
 issue: 5251
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/letsplot/plot-dark.html
-quality_score: 79
+quality_score: 87
 review:
   strengths:
+  - Day colouring follows imprint_seq marks stops per theme via the library prompt's
+    ramp_color + scale_color_gradientn, with a colour bar titled Day
+  - Both axes share one data-derived padded range, so the lighter dashed y = x reference
+    runs along the panel's diagonal
+  - Axis titles name variable, unit and lag order ('Temperature at day t + 1 (°C)');
+    LAG is a single configurable constant
   - letsplot-native layer_tooltips() with formatted named lines gives a useful hover
     read-out in the HTML export
   - Theme tokens wired through every chrome element; both renders read cleanly
-  - AR(1) daily temperature (phi = 0.85) gives a clear diagonal band and r = 0.83,
-    placed clear of the points
-  - Axis titles y(t)/y(t + 1) state the lag order
   weaknesses:
-  - 'VQ-07 (both): the Day colouring uses a two-stop #009E73 → #4467A3 gradient, the
-    same in both themes, instead of the theme''s imprint_seq marks stops → scale_color_gradientn
-    over ramp_color(SEQ_MARKS, k/255) for 256 steps. Likely cause: scale_color_gradient(low=SEQ_LOW,
-    high=SEQ_HIGH).'
-  - 'DE-02 (both): all four panel spines are drawn as a full box where nothing requires
-    them → left and bottom axis lines only. Likely cause: panel_background=element_rect(fill=PAGE_BG)
-    keeps its border; set size=0 and use axis_line.'
-  - 'VQ-06 (both): the axis titles read ''y(t)'' and ''y(t + 1)'' with no variable
-    name or unit, although the data is temperature in °C → e.g. ''Temperature at day
-    t (°C)''. Likely cause: labs(x=''y(t)'', y=f''y(t + {lag})'').'
-  - 'SC-02 (both): the y = x reference line is drawn heavier than the points (INK_SOFT
-    dashed at size 0.8 against points at alpha 0.45) → draw it lighter than the points,
-    e.g. INK_MUTED with alpha ~0.6. Likely cause: geom_line color=INK_SOFT, size=0.8.'
+  - 'Suggestion: the 8 pt italic caption could rise to the 10 pt tick size so the
+    line key reads as easily as the axes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; legend on #FFFDF6.
-      Chrome: bold dark mandated title top-left; axis titles 'y(t)' and 'y(t + 1)'; INK_SOFT tick labels; full four-sided panel frame in dark ink; subtle grid; muted italic caption bottom-right clear of the axis title. All text readable.
-      Data: ~400 translucent points coloured by Day on a two-stop #009E73 → #4467A3 gradient; dashed dark y = x diagonal; purple OLS line with faint CI band; 'r = 0.83' lower-right; Day colour bar.
+      Background: warm off-white #FAF8F1; colour bar legend on #FFFDF6.
+      Chrome: bold dark mandated title top-left; axis titles 'Temperature at day t (°C)' and 'Temperature at day t + 1 (°C)'; INK_SOFT tick labels 12–30 on both axes; only left and bottom axis lines; subtle grid; muted italic caption bottom-right clear of the x-axis title. All text readable.
+      Data: ~400 translucent points coloured by Day on the light imprint_seq marks ramp (#009E73 → #024582 → #351E45); light grey dashed y = x diagonal lighter than the points; purple OLS line with faint CI band; monospace 'r = 0.83' lower-right clear of the points; Day colour bar 0–300+.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; legend on #242420.
-      Chrome: light title, axis titles and ticks; four-sided frame in gray; subtle grid; no dark-on-dark text.
-      Data: identical green → blue gradient (same stops as light), light dashed diagonal, purple OLS line, r annotation in light ink.
+      Chrome: light title, axis titles and tick labels; left/bottom axis lines in light grey; subtle grid; no dark-on-dark text.
+      Data: Day colouring on the dark imprint_seq marks stops (#6F7E20 → #009E73 → #CDD9FF), as a continuous ramp should; same purple fit and grey dashed diagonal; r annotation in light ink. Points remain distinguishable against the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,73 +50,75 @@ review:
         max: 8
         passed: true
         comment: All sizes explicit (title 16, axis titles 12, ticks 10, legend 10,
-          caption 8); readable in both themes
+          r label size 5, caption 8); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Caption sits clear of the x-axis title; no collisions
+        comment: No text collisions; r = 0.83 and the caption sit clear of points
+          and axis title; point overlap in the dense centre handled with alpha 0.45
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 400 points at size 2.5, alpha 0.45 keep the dense centre readable;
-          colour bar visible in both themes
+        comment: 399 points at size 2.5, alpha 0.45 keep the dense centre readable;
+          colour bar and both lines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-ordered sequential ramp, purple fit and neutral diagonal
-          are CVD-safe
+        comment: Lightness-ordered imprint_seq ramp, neutral dashed diagonal and purple
+          fit are CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panel fills the landscape canvas, colour bar close, nothing cut off
+        comment: Panel fills the landscape canvas; colour bar close; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles y(t)/y(t + 1) state the lag but carry no variable name
-          or unit (defect line)
+        passed: true
+        comment: '''Temperature at day t (°C)'' / ''Temperature at day t + 1 (°C)''
+          name the variable, unit and lag'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Two-stop legacy green→blue gradient, the same in both themes, instead
-          of the theme's imprint_seq marks stops (defect line)
+        passed: true
+        comment: 'Day colouring uses imprint_seq marks stops per theme via ramp_color
+          + scale_color_gradientn; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 6
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline; nothing beyond it
+        comment: Monospace r readout and a muted italic caption keying both lines
+          add a typographic layer beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 3
         max: 6
         passed: false
-        comment: All four panel spines drawn as a full frame where nothing requires
-          them (defect line)
+        comment: Panel border removed and both axes given one shared padded range
+          so the diagonal sits symmetric; only left/bottom axis lines
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed with the Notes' layers; no hierarchy chosen beyond
-          them
+        comment: The OLS fit against the lighter y = x diagonal shows the slope below
+          1 (mean reversion) at a glance
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,18 +129,18 @@ review:
         comment: Correct lag scatter y(t) vs y(t + k)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Diagonal, time colouring and r present; C2's diagonal drawn heavier
-          than the points (defect line)
+        passed: true
+        comment: Configurable LAG, lighter dashed y = x diagonal, time-index colouring
+          and r annotation all present; all A-good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = y(t), y = y(t+1); axes span the same 10–32 range; no displaced
-          marks
+        comment: x = y(t), y = y(t+1); both axes share limits computed from the data;
+          no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -163,20 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong autocorrelation band, temporal colouring, reference comparison
+        comment: Strong autocorrelation band, temporal colouring and reference comparison
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated daily temperature AR(1), neutral
+        comment: Simulated daily temperature AR(1), neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 12–30 °C around a 20 °C mean; r = 0.83 consistent with phi
-          = 0.85 (checked against code); no Check values in the spec
+        comment: Values 12–30 °C around a 20 °C mean; r = 0.83 computed from df and
+          consistent with phi = 0.85 (checked in code); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,7 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports → data → plot → save
+        comment: Flat imports → constants → data → plot → save; ramp_color is the
+          helper the library prompt gives
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,19 +194,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (math, pairwise in ramp_color)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity
+        comment: Appropriate complexity; correlation via pandas corr
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via ggsave
+        comment: plot-{THEME}.png and .html via ggsave, scale=4
     library_mastery:
       score: 6
       max: 10
@@ -220,8 +216,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Grammar layering with inherit_aes=False, data= per layer, geom_smooth(method='lm')
-          computing the fit natively
+        comment: Grammar layering with per-layer data= and inherit_aes=False, geom_smooth(method='lm')
+          computes the fit natively
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -230,19 +226,14 @@ review:
         comment: layer_tooltips() with formatted named lines in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  last_kept:
-    pr: 16360
-    code: regression
-    note: '#16360 was kept because the review found it worse than the live version
-      here: The lengthened caption slid left under the x-axis title and now nearly
-      touches the descender of ''y(t)''; it sat clear of it before (caption and x-axis
-      title, bottom centre, both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T19:45:58Z'
 impl_tags:
   dependencies: []
   techniques:
+  - colorbar
   - annotations
-  - layer-composition
+  - regression-line
   - hover-tooltips
   - html-export
   patterns:
@@ -252,4 +243,4 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
-  - custom-colormap
+  - minimal-chrome
