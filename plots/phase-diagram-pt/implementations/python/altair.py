@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -35,8 +35,8 @@ POINT_SHAPES = ["diamond", "square", "triangle-up", "circle"]  # one distinct ma
 TEMPERATURE = "Temperature (K)"  # role: temperature
 PRESSURE = "Pressure (Pa)"  # role: pressure
 PHASE_BOUNDARY = "Phase boundary"  # role: phase_boundary
-TRIPLE_POINT = "Triple point"  # role: triple_point
-CRITICAL_POINT = "Critical point"  # role: critical_point
+TRIPLE_POINT = "Triple point"  # flag column: True on the triple point row
+CRITICAL_POINT = "Critical point"  # flag column: True on the critical point row
 
 # Data: replace this block with your own table, for example df = pd.read_csv("water.csv")
 # Rows with a Phase boundary are curve points; rows flagged in the point columns are the two special points.
@@ -81,7 +81,8 @@ T_F, P_F = TEMPERATURE.translate(ESCAPE), PRESSURE.translate(ESCAPE)
 B_F = PHASE_BOUNDARY.translate(ESCAPE)
 
 boundaries = df[df[PHASE_BOUNDARY].notna()]
-flagged_triple, flagged_critical = df[df[TRIPLE_POINT].eq(True)], df[df[CRITICAL_POINT].eq(True)]
+flagged_triple = df[df[TRIPLE_POINT].eq(True)] if TRIPLE_POINT in df else df.iloc[0:0]
+flagged_critical = df[df[CRITICAL_POINT].eq(True)] if CRITICAL_POINT in df else df.iloc[0:0]
 # Fall back to the curves' extremes when a table carries no flagged row
 triple = flagged_triple.iloc[0] if len(flagged_triple) else boundaries.loc[boundaries[PRESSURE].idxmin()]
 critical = flagged_critical.iloc[0] if len(flagged_critical) else boundaries.loc[boundaries[TEMPERATURE].idxmax()]
