@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: phase-diagram-pt
 created: '2026-03-14T14:51:24Z'
-updated: '2026-11-30T22:45:58Z'
+updated: '2026-12-04T09:15:30Z'
 generated_by: claude-sonnet
-workflow_run: 46529318234
+workflow_run: 47303940074
 issue: 4666
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - 'Physically grounded water data: Clausius-Clapeyron sublimation and vaporization
-    curves through the exact triple point (273.16 K, 611.73 Pa) and critical point
+    curves through the exact triple point (273.16 K, 611.73 Pa) to the critical point
     (647.1 K, 22.064 MPa), melting curve with water''s negative slope'
   - 'Logarithmic pressure only: log10(Pa) on a linear y axis with y_labels value/label
     dicts at the decades, so the temperature axis stays linear'
@@ -27,56 +27,63 @@ review:
   - Per-point tooltip labels and fancy tooltip mode give real hover readouts in the
     HTML output
   weaknesses:
+  - 'VQ-01 (dark): the SOLID region label in #4467A3 at opacity 0.8 reads dim on the
+    #1A1A17 background, about 2.6:1 contrast → full opacity for the region labels
+    (about 3.1:1, +0.2 opacity). Likely cause: opacity:0.8 in the region label style.'
   - 'Suggestion: pygal draws its zero guide as a solid line at 1.0 Pa (log10 = 0)
-    while the sublimation curve continues below it; disabling that baseline (or starting
-    the y range at a decade) would keep it from reading as the x axis.'
-  - 'Suggestion: give the legend swatches a small gap to their text; the 22 px boxes
-    sit flush against the labels.'
+    while the sublimation curve continues below it; starting the y range at a decade
+    would keep it from reading as the x axis.'
+  - 'Suggestion: the constant-enthalpy vaporization curve ends near 19 MPa, just under
+    the 22.06 MPa critical point (hidden under the dot); taking the critical point
+    from the curve''s end, or letting the curve reach it, would match the spec''s
+    Data wording more closely.'
+  - 'Suggestion: give the legend swatches a small gap to their text; the boxes sit
+    flush against the labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'phase-diagram-pt · python · pygal · anyplot.ai' in dark ink, about half the width; axis titles 'Temperature (K)' and 'Pressure (Pa)'; y ticks 1.0 Pa ... 100.0 MPa every two decades; x ticks 200-700 K evenly spaced on a linear axis; dashed muted grid; two-row legend at the bottom. All readable.
-      Data: sublimation curve green #009E73 from 200 K up to the red #AE3030 triple point dot; vaporization curve lavender #C475FD from the triple point to the ochre #BD8233 critical point dot at about 647 K; melting curve blue #4467A3 rising nearly vertically and leaning to lower temperature at the top. Callouts 'Triple Point 273.16 K · 611.7 Pa' and 'Critical Point 647.1 K · 22.1 MPa' with leader lines from the dots. Region labels SOLID (blue), LIQUID (lavender), GAS (green) inside their areas; SUPERCRITICAL FLUID (ochre) at about 700 K / 50-100 MPa, beyond the critical point.
+      Chrome: title 'phase-diagram-pt · python · pygal · anyplot.ai' in dark ink, about half the width; axis titles 'Temperature (K)' and 'Pressure (Pa)'; y ticks 1.0 Pa, 100.0 Pa, 10.0 kPa, 1.0 MPa, 100.0 MPa every two decades; x ticks 200-700 K on a linear axis; dashed muted grid; solid zero guide at 1.0 Pa; two-row legend at the bottom. All readable.
+      Data: sublimation curve green #009E73 from 200 K up to the red #AE3030 triple point dot; vaporization curve lavender #C475FD from the triple point to the ochre #BD8233 critical point dot at 647 K; melting curve blue #4467A3 rising nearly vertically, leaning to lower temperature at the top. Callouts 'Triple Point 273.16 K · 611.7 Pa' and 'Critical Point 647.1 K · 22.1 MPa' with leader lines from the dots. Region labels SOLID (blue), LIQUID (lavender), GAS (green) in their areas; SUPERCRITICAL FLUID (ochre) at about 720 K / 50-100 MPa.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink; callout sublabels in light muted grey; no dark-on-dark text.
-      Data: the same Imprint colors as the light render for all five series and region labels; brand green clearly visible; blue SOLID label and melting curve slightly dimmer but readable.
+      Chrome: title, axis titles, ticks, legend and callout names in light ink; callout coordinates in light muted grey; no dark-on-dark text.
+      Data: the same Imprint colors as the light render for all five series and region labels; brand green clearly visible. The blue SOLID label (opacity 0.8) and melting curve are dimmer but readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 66, ticks 48, legend 44, callouts
-          36, region labels 52); every element readable in both themes
+        comment: 'All sizes set explicitly (title 66, ticks 48, legend 44, callouts
+          36, regions 52) and readable in both themes; the SOLID region label in #4467A3
+          at opacity 0.8 reads dim on the dark background (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or curves; callouts sit in open space
-          beside their dots
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boundary curves 8 px wide, landmark dots at dots_size 18; legend
-          swatches match the marks in both themes
+        comment: Boundary curves clearly visible, landmark dots large; legend swatches
+          match the series in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors distinct under CVD; boundaries also identified by
-          position and the direct region labels
+        comment: Imprint colors CVD-distinct; boundaries also identified by position
+          and direct region labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -107,16 +114,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Two-tier callout typography (bold name over muted coordinates) and
-          letter-spaced region labels tinted by their boundary go a step beyond the
-          baseline
+        comment: Two-tier callouts (bold name over muted coordinates) and letter-spaced
+          region labels tinted by their bounding curve go beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Background frame removed via CSS, leader lines start exactly at the
-          rendered dots, callouts placed in open space
+        comment: Background frame removed via CSS; leader lines start exactly at the
+          rendered dots; callouts placed in open space
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,29 +139,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-T phase diagram as an XY chart
+        comment: P-T phase diagram drawn as a pygal XY chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: three boundaries, landmarks
-          marked and annotated, regions labeled, log pressure axis, SUPERCRITICAL
-          FLUID at T>Tc, P>Pc'
+        comment: 'All Notes and C1-C5 met: three boundaries meeting at the triple
+          point, landmarks marked and annotated, regions labeled in their areas, log
+          pressure axis with decade ticks, vaporization curve ends at the critical
+          point, SUPERCRITICAL FLUID beyond it, melting curve leaning to lower T'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Linear temperature axis, log10 pressure on a linear y axis with decade
-          labels; marks at their data values
+        comment: Linear temperature x, log10 pressure on y with decade labels; marks
+          at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries are reader text and
-          match the series
+        comment: Mandated title format; legend entries are reader text matching the
+          series
     data_quality:
       score: 15
       max: 15
@@ -166,21 +173,22 @@ review:
         max: 6
         passed: true
         comment: All three boundaries, both landmarks, all phase regions and the supercritical
-          region shown
+          region
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real water phase diagram, neutral scientific content
+        comment: Real water phase diagram, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: triple point at 273.16 K / 611.7 Pa and critical point
-          at 647.1 K / 22.1 MPa on the axes and computed from the constants; Clausius-Clapeyron
-          curves meet them; melting slope about -7.5e-8 K/Pa as for water'
+        comment: 'Checked: triple point 273.16 K / 611.7 Pa and critical point 647.1
+          K / 22.1 MPa on the axes and in the constants; sublimation curve ~0.16 Pa
+          at 200 K as for ice; melting slope -7.5e-8 K/Pa leans to lower T as for
+          water'
     code_quality:
       score: 10
       max: 10
@@ -190,8 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; fmt_p, svg_text and the other helpers are short
-          and above first use
+        comment: Top-to-bottom script; fmt_p, fmt_log, svg_text are short helpers
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,8 +217,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; landmark pixel positions read from pygal's
-          own SVG instead of hard-coded (pygal has no annotation API)
+        comment: Landmark pixel positions read from pygal's own SVG; pygal has no
+          annotation API
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,19 +235,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY with per-point label dicts, per-series stroke_style and
-          formatter, y_labels given as value/label dicts for the log axis, xrange
+        comment: pygal.XY with per-point value/label dicts, per-series stroke_style
+          and formatter, y_labels value/label dicts for the log axis, xrange
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Per-point tooltip labels with fancy tooltip mode give real hover
+        comment: Per-point tooltip labels with tooltip_fancy_mode give real hover
           readouts in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-11-30T22:42:47Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-04T09:11:59Z'
 impl_tags:
   dependencies:
   - cairosvg
@@ -253,4 +261,4 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome

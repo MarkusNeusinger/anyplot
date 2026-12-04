@@ -2,126 +2,123 @@ library: plotnine
 language: python
 specification_id: phase-diagram-pt
 created: '2026-03-14T14:51:07Z'
-updated: '2026-06-08T08:32:20Z'
+updated: '2026-12-04T09:16:04Z'
 generated_by: claude-sonnet
-workflow_run: 27124733107
+workflow_run: 47303588183
 issue: 4666
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 87
 review:
   strengths:
-  - Accurate water phase diagram from Clausius-Clapeyron with real constants and water's
-    negative melting slope
-  - 'Coordinated Imprint color system: region tints match their boundary curves, amber
-    anchor for the triple and critical points'
-  - Labelled log10 pressure axis (10 Pa … 1 GPa) with unit-aware tick labels
-  - Full theme-adaptive chrome in both renders
+  - Real water data from Clausius-Clapeyron with water's negative melting slope; triple
+    and critical points taken from the vaporization curve's ends
+  - Phase regions as one geom_polygon layer with fill mapped to a region column and
+    scale_fill_manual, following the boundary curves
+  - Readable bold region labels and coordinate annotations in theme ink, legible in
+    both themes
+  - Log pressure axis snapped to whole decades with compact SI tick labels
   weaknesses:
-  - 'VQ-01 (both): region labels (annotate size=3.5) and the triple-point, critical-point
-    and SUPERCRITICAL annotations (size=2.8) render at about 3 pt, far below the 8
-    pt tick labels, and are barely readable → region labels about 11 pt, annotations
-    about 9 pt (+6 to +8 pt). Likely cause: annotate size treated as mm while plotnine
-    renders it in points.'
-  - 'Suggestion: map fill to a region column in one geom_ribbon with scale_fill_manual
-    instead of four hand-colored ribbon layers.'
-  - 'Suggestion: extend the solid-region tint to the left edge of the panel; it currently
-    stops at about 233 K where the sublimation curve leaves the 10 Pa limit.'
+  - 'Suggestion: the library prompt''s mm note for geom_text does not match plotnine
+    0.15 output, where size renders in points; the chosen size=10/9 is right for this
+    render.'
+  - 'Suggestion: draw the solid–liquid curve up to the panel top so the straight solid/liquid
+    tint edge above 100 MPa is backed by data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: mandated title, 'Temperature (K)' / 'Pressure' axis titles, log ticks 10 Pa…1 GPa, legend 'Phase Boundary' (Liquid–Gas, Solid–Gas, Solid–Liquid) at right; all chrome readable.
-      Data: Solid–Gas #009E73, Liquid–Gas #C475FD, Solid–Liquid #4467A3; matching region tints; amber triple and critical markers. Region labels SOLID, LIQUID, GAS, SUPERCRITICAL and the 'Triple Point' / 'Critical Point' coordinate annotations are tiny (about 3 pt) and barely readable. The solid tint starts at ~233 K, leaving a blank strip at the left.
-      Legibility verdict: FAIL (region labels and point annotations too small)
+      Chrome: title 'phase-diagram-pt · python · plotnine · anyplot.ai', axis titles 'Temperature (K)' and 'Pressure (Pa)', log y ticks 1 … 1 G with SI prefixes, x ticks 400/600/800, legend 'Phase Boundary' at right; left and bottom axis lines only; all text dark and readable.
+      Data: Solid–Gas #009E73, Liquid–Gas #C475FD, Solid–Liquid #4467A3 curves; tinted region polygons (solid blue, liquid lavender, gas green, supercritical ochre); amber triple and critical markers with ink outline; bold SOLID/LIQUID/SUPERCRITICAL/GAS labels and coordinate annotations in ink-soft; dashed line at the critical temperature.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis text and legend; no dark-on-dark chrome.
-      Data: colors identical to light; marker outlines flip light. The same tiny region labels and annotations, even harder to read on the dark tints.
-      Legibility verdict: FAIL (region labels and point annotations too small)
+      Chrome: title, axis titles, ticks and legend in light ink; legend on the elevated dark surface; no dark-on-dark text.
+      Data: curve and region hues identical to the light render, tints darker on the dark page; marker outlines flip to light; region labels and annotations light and readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 3
+        score: 8
         max: 8
-        passed: false
-        comment: Region labels (annotate size=3.5) and the triple/critical/SUPERCRITICAL
-          annotations (size=2.8) render at roughly 3 pt, far below the 8 pt tick reference,
-          and are hard to read in both themes (defect line)
+        passed: true
+        comment: All text explicitly sized; region labels (geom_text size=10, bold)
+          and point annotations (size 9) read clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; critical-point annotation sits below the curve without
-          touching it
+        comment: 'No collisions: critical-point annotation sits above-left of its
+          marker clear of the dashed line; triple-point annotation below-right'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Boundary curves size 1.5, amber point markers with ink outline (light)
-          / light outline (dark) clearly visible; legend line samples match
+          / light outline (dark); legend line samples match the curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors are CVD-safe; regions are also identified by text
-          labels, curves by legend
+        comment: Imprint hues CVD-safe; regions also identified by text labels, curves
+          by legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot uses the canvas with a balanced
-          right legend, nothing cut off
+        comment: Canvas gate passed (3200x1800); panel fills the canvas, legend balanced
+          at right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Temperature (K)'' and ''Pressure'' with units in the tick labels
-          (Pa…GPa); mandated title'
+        comment: '''Temperature (K)'' and ''Pressure (Pa)'' with units; mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First curve Solid–Gas #009E73, then #C475FD, #4467A3; region tints
-          from the same positions, amber anchor for special points; backgrounds #FAF8F1
-          / #1A1A17, chrome flips'
+        comment: 'First boundary Solid–Gas #009E73, then #C475FD, #4467A3; region
+          tints from Imprint positions; backgrounds #FAF8F1 / #1A1A17, chrome flips'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Coordinated region tints matching their boundaries, but the tiny
-          region labels flatten the hierarchy: style-guide baseline only'
+        comment: Region tints follow the boundary curves as polygons and are coordinated
+          with the curve hues; bold region labels against regular coordinate annotations
+          give a clear typographic hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Spine and grid rules met; hard-coded label positions, nothing beyond
+        comment: Axes snapped to whole pressure decades with expand=(0,0) so the shading
+          meets the panel edges; frameless legend on the elevated surface
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Amber triple/critical markers act as focal points
+        comment: Shaded phase regions plus amber triple/critical markers make the
+          two special points the focal points
     spec_compliance:
       score: 15
       max: 15
@@ -131,22 +128,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-T phase diagram with log pressure axis
+        comment: P-T phase diagram with log pressure axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Three boundaries, triple and critical points marked and annotated,
-          regions labeled, supercritical region beyond the critical point, log axis,
-          water's negative melting slope
+        comment: Three boundaries meet at the triple point (C1), triple and critical
+          points marked and annotated (C2), liquid-gas ends at the critical point
+          with the supercritical region beyond (C3), regions labeled in place (C4),
+          water's negative melting slope (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: T on x, P on y (log10); liquid-gas curve ends exactly at the critical
-          point; marks at their data values
+        comment: T on x, P on log10 y with labelled decade ticks; triple and critical
+          points taken from the curve data; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -163,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects shown: three curves meeting at the triple point, critical
-          endpoint, four regions'
+        comment: 'All aspects: three curves, triple point, critical endpoint, four
+          regions including supercritical'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,9 +174,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: triple point 273.16 K / 612 Pa and critical point 647.1
-          K / 22.1 MPa; L_vap 40700 J/mol puts the curve end at ~19 MPa visually near
-          the marker'
+        comment: 'Checked: triple point 273.16 K / 612 Pa (spec 611.73 Pa); vaporization
+          curve end computed to 22.15 MPa at 647.1 K, labelled 22.1 MPa (spec 22.064
+          MPa)'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions
+        comment: Top-to-bottom script; two short helpers (si_label, corners) above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,40 +205,36 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Repetitive but straightforward ribbon data frames; no fake UI
+        comment: Region polygons built from the curve frames; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800, current API
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic ggplot layers and scales; four separate ribbons with hard-coded
-          fills instead of a mapped fill aesthetic
+        comment: 'Grammar-of-graphics layering: one geom_polygon with fill mapped
+          to a region column + scale_fill_manual, geom_text from a label frame, column
+          names as axis titles'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Labelled log10 pressure scale with custom breaks, ribbon composition
+        passed: false
+        comment: scale_y_log10 with decade breaks and an SI label function; guide=None
+          to suppress the redundant fill legend
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  last_kept:
-    pr: 15551
-    code: criterion_below
-    note: '#15551 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Convoluted curve selection by index generator and
-      a redundant curves = df alias (defect line). Do not score lower than the live
-      version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-04T09:12:29Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -248,6 +243,8 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
+  - publication-ready
