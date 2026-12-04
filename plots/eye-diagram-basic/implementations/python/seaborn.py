@@ -1,7 +1,7 @@
 """ anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -96,14 +96,15 @@ t_min, t_max = df[TIME].min(), df[TIME].max()
 ui_span = round(t_max - t_min)  # window length in unit intervals
 v_lo, v_hi = df[VOLTAGE].quantile(0.01), df[VOLTAGE].quantile(0.99)
 v_mid = (v_lo + v_hi) / 2
-time_step = np.diff(np.sort(df[TIME].unique())).min()
+time_step = np.diff(np.sort(df[TIME].dropna().unique())).min()
 ui = (t_max - t_min + time_step) / ui_span  # one unit interval on the time axis
 eye_center_t = t_min + ui / 2
 dist_to_center = (df[TIME] - eye_center_t).abs()
 center_mask = dist_to_center <= max(0.15 * ui, dist_to_center.min())
 center_v = df.loc[center_mask, VOLTAGE]
-eye_floor = float(np.percentile(center_v[center_v < v_mid], 99))
-eye_ceiling = float(np.percentile(center_v[center_v >= v_mid], 1))
+v_below, v_above = center_v[center_v < v_mid], center_v[center_v >= v_mid]
+eye_floor = float(np.percentile(v_below, 99)) if len(v_below) else float(v_lo)
+eye_ceiling = float(np.percentile(v_above, 1)) if len(v_above) else float(v_hi)
 eye_height_v = max(eye_ceiling - eye_floor, 0.01)
 
 # Eye width: the transition-free horizontal zone around the centre at mid-voltage
@@ -192,6 +193,7 @@ sns.despine(ax=ax, top=True, right=True)
 cbar_ax = fig.axes[-1]
 cbar_ax.tick_params(colors=INK_SOFT, labelsize=8)
 cbar_ax.yaxis.label.set_color(INK)
+cbar_ax.yaxis.label.set_fontsize(10)
 for spine in cbar_ax.spines.values():
     spine.set_color(INK_SOFT)
 

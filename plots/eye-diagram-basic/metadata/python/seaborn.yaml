@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:35:29Z'
-updated: '2026-12-04T14:55:39Z'
+updated: '2026-12-04T15:04:28Z'
 generated_by: claude-sonnet
-workflow_run: 47357606014
+workflow_run: 47359341582
 issue: 4561
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,39 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Bivariate sns.histplot with thresh=1 and cbar_kws draws the density eye natively;
     empty bins stay transparent so the eye opening shows the page in both themes
-  - 'imprint_seq fields stops per theme: the 0 V and 1 V level centres stand out deep
-    blue (light) / pale blue (dark) against rare mint / olive excursions'
+  - imprint_seq fields stops per theme make the 0 V and 1 V level centres stand out
+    (deep blue light / pale blue dark) against rare mint / olive excursions
   - 200 time bins over 400 sample columns keep the density free of aliasing stripes
   - Band-limited NRZ simulation with 5 % noise and 0.03 UI jitter gives smooth crossing
     edges and two open eyes; eye height and width are measured from the data
   weaknesses:
-  - 'VQ-05 (both): the colour bar label ''Trace Density'' at about 12 pt is visibly
-    larger than the 10 pt ''Time (UI)'' and ''Voltage (V)'' axis titles → 10 pt (about
-    −2 pt). Likely cause: cbar_kws label left at the seaborn theme''s default label
-    size; set cbar_ax.yaxis.label.set_fontsize(10).'
   - 'Suggestion: the eye-measurement block re-derives ui_span, ui and the time step
     from df in several steps; a shorter derivation from the generation constants would
     read faster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'eye-diagram-basic · python · seaborn · anyplot.ai' in dark ink; 'Time (UI)' and 'Voltage (V)' axis titles; ticks 0.0-2.0 UI in half-UI steps and -0.2-1.2 V in INK_SOFT; colour bar 'Trace Density' 0-40 (label visibly larger than the axis titles); top and right spines removed. All text readable.
-      Data: bivariate density histogram in the imprint_seq light fields ramp: rare cells pale mint, common paths brand green, the 0 V and 1 V level centres deep blue to violet. Two open eyes between crossings at 0, 1 and 2 UI, smooth band-limited edges. Eye height arrow 'H: 0.77 V' and eye width arrow 'W: 0.82 UI' in dark ink in the first eye. No reference lines, no stripes.
+      Chrome: title 'eye-diagram-basic · python · seaborn · anyplot.ai' in dark ink; 'Time (UI)' and 'Voltage (V)' axis titles; ticks 0.0-2.0 UI in half-UI steps and -0.2-1.2 V in INK_SOFT; colour bar 'Trace Density' 0-40 with its label at the same size as the axis titles; top and right spines removed. All text readable.
+      Data: bivariate density histogram in the imprint_seq light fields ramp: rare cells pale mint, common paths brand green, the 0 V and 1 V level centres deep blue to violet. Two open eyes between crossings at 0, 1 and 2 UI, smooth band-limited edges. Eye height arrow 'H: 0.77 V' and eye width arrow 'W: 0.82 UI' in dark ink in the first eye. No reference lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, colour bar text and annotations in light ink; no dark-on-dark text.
-      Data: the same density in the imprint_seq dark fields ramp: rare cells dark olive receding into the page, common paths brand green, level centres pale blue. Same eye shape, same annotation positions in light ink.
+      Data: the same density in the imprint_seq dark fields ramp (continuous ramp, own dark stops): rare cells dark olive, common paths brand green, level centres pale blue. Same eye shape, same annotation positions in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,7 +56,7 @@ review:
         max: 6
         passed: true
         comment: No text collisions; H and W labels sit clear of their arrows and
-          of the density cells
+          the density cells
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -76,11 +72,11 @@ review:
         comment: Lightness-ordered sequential ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Colour bar label 'Trace Density' at the default ~12 pt is larger
-          than the 10 pt axis titles (defect line)
+        passed: true
+        comment: Drawing fills the canvas; colour bar label now 10 pt, balanced with
+          the axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,7 +88,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops of each theme (light mint→green→blue→violet,
+        comment: 'imprint_seq fields stops per theme (light mint→green→blue→violet,
           dark olive→green→pale blue); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
@@ -115,8 +111,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the eye annotations are the optional feature the
-          Notes allow, no hierarchy chosen beyond them
+        comment: Data displayed; eye height/width annotations are the optional feature
+          the Notes allow, no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -133,9 +129,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 shown: overlaid folded traces with crossings at 0/1/2 UI,
-          density colouring with dense levels standing out, levels at 0 and 1 V, smooth
-          band-limited edges, no excluded layers'
+        comment: 'C1-C5 shown: folded traces with crossings at 0/1/2 UI, density colouring
+          with dense levels, levels at 0 and 1 V, smooth band-limited edges, no excluded
+          layers'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -148,7 +144,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; colour bar labelled; no legend needed
+        comment: Mandated title; colour bar labelled; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -173,7 +169,7 @@ review:
         passed: true
         comment: 'Checked in code: noise sigma 0.05 (5 % of 1 V), jitter sigma 0.03
           UI, levels 0 and 1 V; read off the render: levels at 0 and 1 V, eye height
-          0.77 V plausible for that noise'
+          0.77 V plausible'
     code_quality:
       score: 10
       max: 10
@@ -207,7 +203,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, tight_layout without bbox_inches, current API
+        comment: plot-{THEME}.png, current API
     library_mastery:
       score: 6
       max: 10
@@ -216,7 +212,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Bivariate sns.histplot with stat='count', thresh=1 and cbar_kws draws
           the density heatmap and its colour bar in one call; sns.set_theme rc and
           sns.despine
@@ -225,12 +221,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Bivariate histplot with built-in cbar is seaborn-native density binning
-          beyond a plain scatter of traces
+        comment: Seaborn's bivariate histplot with built-in cbar and thresh for transparent
+          empty bins
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T14:52:20Z'
+  rendered_at: '2026-12-04T15:01:53Z'
 impl_tags:
   dependencies:
   - scipy
@@ -238,12 +234,10 @@ impl_tags:
   - colorbar
   - annotations
   - manual-ticks
-  - custom-colormap
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - binning
-  - signal-processing
   styling:
-  - publication-ready
+  - custom-colormap
