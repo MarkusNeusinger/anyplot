@@ -2,44 +2,41 @@ library: seaborn
 language: python
 specification_id: histogram-kde
 created: '2025-12-24T21:45:08Z'
-updated: '2026-08-05T03:46:14Z'
+updated: '2026-12-04T15:56:51Z'
 generated_by: claude-sonnet
-workflow_run: 30972491413
+workflow_run: 47369561570
 issue: 1823
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Spec techniques all present: alpha 0.5 bars, stat=''density'' so bars and KDE
     share one scale, contrasting #009E73 / #C475FD layers'
-  - sns.rugplot surfaces the individual observations under the bars, and sns.despine(offset=6,
-    trim=True) gives offset, trimmed spines
+  - sns.kdeplot(cut=0) ends the curve at the data range, so no density is drawn past
+    the outermost bars or above 100 %
+  - sns.despine(offset=6, trim=True) gives offset, trimmed spines; bar edges in the
+    page colour separate the bins cleanly
   - Theme tokens threaded through set_theme rc, tick_params, spines and legend; both
-    renders fully readable with identical data colors
+    renders fully readable with identical data colours
   weaknesses:
-  - 'SC-02 (both): the KDE curve trails from about 11 to about 113 on the x axis while
-    the bars span 24-100 and scores are bounded at 0-100, so the right tail runs about
-    13 points past the outermost bar into impossible scores (C5) -> end the curve
-    near the data range (cut=0 or clip=(0, 100)). Likely cause: sns.kdeplot with the
-    default cut=3.'
   - 'Suggestion: a slightly lower KDE bandwidth (bw_adjust around 0.8) would let the
     curve show the low-score shoulder near 45 more distinctly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'histogram-kde · python · seaborn · anyplot.ai' (11 pt, dark ink), axis titles 'Test Score (%)' and 'Density' in dark ink, gray tick labels, subtle y grid, offset trimmed left/bottom spines, legend top right on a cream box. All readable.
-      Data: 26 green #009E73 bars at alpha 0.5 with page-colored edges, lavender #C475FD KDE line peaking ~0.032 at 72 with a shoulder near 90, green rug along the baseline; KDE runs from ~11 to ~113 past the 24-100 bars.
+      Chrome: title 'histogram-kde · python · seaborn · anyplot.ai' (11 pt, dark ink), axis titles 'Test Score (%)' and 'Density', gray tick labels (x 20-100, y 0.000-0.040), subtle y grid, offset trimmed left/bottom spines, framed legend top right on a cream box. All readable.
+      Data: 26 green #009E73 bars at alpha 0.5 with page-coloured edges, lavender #C475FD KDE (3 px) peaking ~0.032 at 72 with a shoulder near 90, green rug along the baseline; the KDE starts at 24 and ends at 100, the data range.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks light gray, grid subtle, legend on a dark elevated box with light border. No dark-on-dark text.
-      Data: same #009E73 bars (darker-looking at alpha 0.5 over the dark page), same #C475FD KDE and green rug; data colors identical to light.
+      Chrome: title and axis titles in light ink, ticks light gray, grid subtle, legend on a dark elevated box with light border. No dark-on-dark text.
+      Data: same #009E73 bars (darker-looking at alpha 0.5 over the dark page), same #C475FD KDE and green rug; data colours identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,34 +55,34 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the legend sits in the empty
-          top-right corner
+        comment: No text collides with text or data; legend sits in the empty top-right
+          corner
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, 3 px KDE line and alpha 0.3 rug all clearly visible for ~420
-          observations in both themes; legend glyphs match the marks
+        comment: Alpha 0.5 bars, 3 px KDE line and legend glyphs clearly visible in
+          both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green bars against lavender line, strong contrast, CVD-safe
+        comment: 'Green bars against lavender line: strong contrast, CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the canvas with balanced margins; nothing cut off;
-          no canvas-gate failure
+        comment: Drawing fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Test Score (%)'' with unit, ''Density'' for the y axis'
+        comment: '''Test Score (%)'' with unit, ''Density'' on y'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -102,24 +99,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: bar edges in the page color separate the bins cleanly,
-          and the rug in the bar hue ties layers together'
+        comment: 'Above baseline: bar edges in the page color separate the bins cleanly
+          in both themes; medium-weight title over INK_SOFT ticks sets a clear type
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: sns.despine(offset=6, trim=True) gives offset, trimmed spines; y-only
-          grid chosen for reading densities
+        comment: sns.despine(offset=6, trim=True) gives offset, trimmed spines beyond
+          the plain L-frame; y-only grid chosen for reading densities
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the trimodal shape is visible but no hierarchy chosen
-          beyond the spec
+        comment: Data displayed; the multi-peaked shape is visible but no hierarchy
+          chosen beyond the spec
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,11 +128,11 @@ review:
         comment: Histogram with KDE overlay, correct type
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'alpha 0.5, density scale, 26 bins, contrasting KDE color all present;
-          C5 missed: the KDE tails trail well past the outermost bars (defect line)'
+        passed: true
+        comment: 'alpha 0.5, density scale, 26 bins, contrasting KDE colour all present;
+          C1-C5 met: the KDE ends at the data range (24-100)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -171,7 +169,8 @@ review:
         max: 4
         passed: true
         comment: Scores clipped to 0-100 with plausible group means and spreads; density
-          peak ~0.04 consistent with the bin widths
+          peak ~0.04 consistent with 26 bins over ~76 points; no Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -199,14 +198,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; explicit legend handles are needed because
-          histplot does not register a legend handle
+        comment: Appropriate complexity; density and KDE computed by seaborn, no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800, current API
+        comment: Saves plot-{THEME}.png at 3200x1800 with current seaborn 0.13 API
     library_mastery:
       score: 6
       max: 10
@@ -216,34 +215,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.histplot(stat='density'), sns.kdeplot and sns.rugplot as high-level
-          calls on the score array
+        comment: sns.histplot(stat='density'), sns.kdeplot(cut=0) and sns.rugplot
+          as high-level calls reading data=df with the column constant
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: sns.rugplot under the histogram and sns.despine(offset, trim) are
-          seaborn-specific touches
+        comment: sns.despine(offset, trim) and sns.rugplot are seaborn-specific touches
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16820
-    code: no_visible_improvement
-    note: '#16820 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-04T15:54:21Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - custom-legend
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - kde
   - binning
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - publication-ready
