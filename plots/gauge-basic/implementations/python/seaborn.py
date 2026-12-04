@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -35,24 +35,27 @@ ZONE_NORMAL = IMPRINT_PALETTE[0]  # Imprint green — healthy CPU load
 ZONE_MODERATE = "#DDCC77"  # Imprint amber — elevated load, caution
 ZONE_HIGH = "#AE3030"  # Imprint red — high CPU, intervention needed
 
+# Constants
+ZONE_LABELS = ["Normal", "Moderate", "High"]  # good -> bad, matching the three semantic anchors
+
 # Columns: set these to your table's column names
 VALUE = "Value"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
-THRESHOLDS = "Zone upper bound"  # role: thresholds
-ZONES = "Zone"  # role: extra
+THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 METRIC = "Metric"  # role: extra
+ZONES = "Zone"  # name of the zone column built below the Data block
 
 # Data: replace this block with your own table, for example df = pd.read_csv("gauge.csv")
-# One row per color zone; the last upper bound is the maximum, the others are the thresholds.
+# One row: the value, the scale ends, one column per zone boundary and the metric name.
 df = pd.DataFrame(
     {
-        ZONES: ["Normal", "Moderate", "High"],
-        THRESHOLDS: [40, 80, 100],
-        VALUE: [83] * 3,
-        MIN_VALUE: [0] * 3,
-        MAX_VALUE: [100] * 3,
-        METRIC: ["CPU Utilization"] * 3,
+        VALUE: [83],
+        MIN_VALUE: [0],
+        MAX_VALUE: [100],
+        THRESHOLDS[0]: [40],
+        THRESHOLDS[1]: [80],
+        METRIC: ["CPU Utilization"],
     }
 )
 
@@ -61,8 +64,8 @@ value = df[VALUE].iloc[0]
 min_value = df[MIN_VALUE].iloc[0]
 max_value = df[MAX_VALUE].iloc[0]
 metric = df[METRIC].iloc[0]
-zone_names = list(df[ZONES])
-thresholds = list(df[THRESHOLDS])[:-1]
+thresholds = [df[col].iloc[0] for col in THRESHOLDS]
+zone_names = ZONE_LABELS[: len(thresholds) + 1]
 
 # Gauge geometry (unit-square axis coordinates)
 center = (0.5, 0.42)
