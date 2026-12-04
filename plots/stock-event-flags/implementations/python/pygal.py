@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stock-event-flags: Stock Chart with Event Flags
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -109,6 +109,7 @@ chart = pygal.DateTimeLine(
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=5,
+    legend_box_size=36,
     dots_size=3,
     truncate_label=-1,
     truncate_legend=-1,
