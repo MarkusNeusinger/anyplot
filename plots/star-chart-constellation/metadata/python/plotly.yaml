@@ -12,65 +12,58 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 79
 review:
   strengths:
   - Azimuthal-equidistant projection centred on the North Celestial Pole with a circular
-    sky boundary, RA increasing clockwise as seen from inside the sphere, so constellations
-    are not mirrored.
-  - Theme's imprint_seq marks stops applied per theme, with a horizontal colorbar
-    whose round ticks -1..4 span the real magnitude range -1.46..4.22.
-  - 'Clear layering: faint grid and Milky Way band, emphasised equator, dashed amber
-    ecliptic, thin semi-transparent stick figures, magnitude-scaled stars on top.'
-  - Declination labels placed in an empty gap at 9h, RA labels outside the rim, brightest
-    stars named in INK as focal points.
+    boundary and a labelled RA/Dec grid in the same projection.
+  - imprint_seq marks stops applied per theme, with a horizontal colorbar whose round
+    ticks -1..4 span the real magnitude range.
+  - 'Clear layering: faint grid and Milky Way band, emphasised equator, dashed ecliptic,
+    thin semi-transparent stick figures, stars on top.'
   - 'Idiomatic plotly: fill=''toself'' Milky Way ribbon, None-separated multi-segment
-    line traces, scaleanchor for equal aspect, Scattergl with per-star hover text.'
-  - Real catalogue coordinates and magnitudes for 26 constellations; data block adaptable
-    through column constants and a DataFrame.
+    traces, scaleanchor, Scattergl with per-star hover text.'
+  - Real catalogue coordinates and magnitudes for 26 constellations.
   weaknesses:
-  - 'VQ-02 (both): ''Arcturus'' overlaps the ''Boötes'' label, and several constellation
-    names (Taurus, Auriga, Canis Major, Canis Minor, Centaurus, Scorpius, Lyra) are
-    printed over their own stars and stick lines → names clear of stars and other
-    labels. Likely cause: the fixed 9-unit radial offset from the centroid and the
-    fixed 9-unit star-label offset, which take no account of nearby stars or labels.'
-  - 'SC-02 (dark): the stars are drawn in green, olive and teal (Sirius olive #6F7E20,
-    faint stars pale blue), not white or pale yellow as the spec''s dark-theme bullet
-    asks, and the faintest stars read as the lightest dots → white or pale-yellow
-    star fill in the dark theme, with size alone carrying magnitude. Likely cause:
-    marker color mapped to magnitude with a colorscale.'
-  - 'SC-02 (both): Piscis Austrinus (Fomalhaut) and Corona Borealis (Alphecca) are
-    drawn but carry no constellation name, against the spec''s ''each constellation''s
-    name near the centroid'' → label every constellation in the data. Likely cause:
-    `if len(members) < 2: continue` skips single-star constellations.'
+  - 'VQ-02 (both): ''Arcturus'' overlaps the ''Boötes'' label, ''Andromeda'' runs
+    over the Aries stars, and Taurus, Auriga, Canis Major, Canis Minor, Centaurus,
+    Scorpius, Lyra, Libra, Virgo and Crux names are printed over their own stars and
+    lines → every name clear of star dots and other labels, with the stars left at
+    their positions. Likely cause: the fixed 9-unit radial offsets for constellation
+    and star names.'
+  - 'SC-02 (dark): stars drawn in olive, green and pale blue (Sirius olive #6F7E20)
+    instead of white or pale yellow on the dark sky as the spec asks → pale-yellow
+    star fill with size alone carrying magnitude. Likely cause: marker colour mapped
+    to magnitude with a colorscale.'
+  - 'SC-02 (both): Piscis Austrinus (Fomalhaut) and Corona Borealis (Alphecca) carry
+    no constellation name → label every constellation in the data. Likely cause: `if
+    len(members) < 2: continue`.'
   - 'SC-04 (both): the dashed amber ecliptic and the grey Milky Way band have no legend
-    entry or direct label, so a reader cannot tell what they are → a short direct
-    label (''Ecliptic'', ''Milky Way'') or legend entries. Likely cause: both traces
-    use showlegend=False and no annotation names them.'
-  - 'DQ-02 (both): 220 ''Field star N'' points are placed at uniform random RA/Dec
-    with no magnitude, so the background sky is invented on an otherwise real map
-    → real faint stars (or synthetic ones with magnitudes 4-5 drawn by the size rule).
-    Likely cause: np.random.uniform for bg_ra/bg_dec.'
-  - 'DQ-03 (both): Muphrid and ''Eta Boo'' are the same star (Eta Boötis) listed twice
-    at 13.91h/13.85h, +18.40°, mag 2.68, drawing a duplicate dot in Boötes → keep
-    one entry. Likely cause: the star dictionary.'
-  - 'Suggestion: a printed-atlas style in the light theme (dark ink stars on the light
-    ground) would read even more like a star atlas.'
+    entry or direct label → key both. Likely cause: showlegend=False on both traces.'
+  - 'DQ-02 (both): the 220 ''Field star N'' points have no magnitude in the data and
+    are drawn as identical 1.6 px specks → give them magnitudes near the naked-eye
+    limit and size them by the same rule. Likely cause: MAGNITUDE filled with NaN
+    for field stars.'
+  - 'DQ-03 (both): Muphrid and ''Eta Boo'' are the same star listed twice (13.91h/13.85h,
+    +18.40°, mag 2.68), drawing a duplicate dot in Boötes → keep one entry. Likely
+    cause: the star dictionary.'
+  - 'CQ-04 (code): IMPRINT_PALETTE (line 42) and ELEVATED_BG (lines 18, 30) are defined
+    but never used → delete them. Likely cause: leftover palette and chrome tokens.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page, no separate sky disc (printed-atlas style).
-      Chrome: title 'star-chart-constellation · python · plotly · anyplot.ai' dark, centred at the top; RA labels 0h-22h around the rim, Dec labels +60°, +30°, 0°, -30°, -60° in a clear gap at about 9h, 'NCP' at the centre; constellation names in dark grey, brightest star names in near-black; horizontal colorbar 'Apparent magnitude' with ticks -1..4 below the disc. All text readable.
-      Data: about 104 named stars sized and colored by magnitude (brand green #009E73 for the brightest such as Sirius, through deep blue to dark violet for the faintest), 220 tiny grey field stars, grey semi-transparent stick figures, faint grey Milky Way band, dashed amber ecliptic, emphasised equator ring and a thin RA/Dec grid.
-      Legibility verdict: PASS (some constellation names sit on their stars; 'Arcturus' overlaps 'Boötes').
+      Background: warm off-white #FAF8F1 page, no separate sky disc.
+      Chrome: title 'star-chart-constellation · python · plotly · anyplot.ai' dark and centred; RA labels 0h-22h around the rim, Dec labels +60° to -60° in a gap at about 9h, 'NCP' at the centre; constellation names dark grey, brightest star names near-black; horizontal colorbar 'Apparent magnitude' with ticks -1..4 below the disc. All text readable.
+      Data: about 104 named stars sized and coloured by magnitude on the imprint_seq marks ramp (brand green #009E73 for the brightest through deep blue to violet), about 220 tiny grey field-star specks, grey semi-transparent stick figures, faint grey Milky Way band, dashed amber ecliptic, emphasised equator and a thin RA/Dec grid.
+      Legibility verdict: PASS (several labels overlap stars; 'Arcturus' overlaps 'Boötes').
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, RA/Dec labels, constellation and star names, colorbar title and ticks all in light inks; no dark-on-dark text. Grid, equator and boundary are subtle light strokes.
-      Data: same geometry; the stars use the dark marks stops of imprint_seq (Sirius olive, bright stars brand green, faint stars pale blue), as a continuous ramp should flip. Milky Way a faint lighter band, ecliptic amber dashed.
+      Chrome: title, RA/Dec labels, constellation and star names, colorbar title and ticks in light inks; no dark-on-dark text.
+      Data: same geometry; stars on the dark marks stops of imprint_seq (Sirius olive, bright stars green, faint stars pale blue); Milky Way a faint lighter band, ecliptic amber dashed.
       Legibility verdict: PASS (same label overlaps as light).
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -78,76 +71,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, colorbar title 11, Dec labels
-          11, constellation names 10, RA/star labels 9); everything reads clearly
-          in both themes, no dark-on-dark.
+        comment: All sizes set explicitly; readable in both themes, no dark-on-dark.
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Dec labels now sit in a clear gap, but 'Arcturus' overlaps 'Boötes'
-          and several constellation names sit on their own stars and lines (defect
-          line).
+        comment: '''Arcturus'' overlaps ''Boötes'', ''Andromeda'' runs over ''Aries''
+          stars, and many constellation names sit on their own stars (defect line).'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Magnitude-scaled named stars 2.5-15 px, tiny field stars, thin lines;
-          density well handled.
+        comment: Magnitude-scaled stars 2.5-15 px, tiny field stars as the spec permits,
+          thin lines.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Size and lightness both carry magnitude; no hue-only signal.
+        comment: Size and lightness both carry magnitude.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, sky disc fills the canvas, colorbar close below,
-          nothing clipped.
+        comment: Square canvas, disc and colorbar fill it, nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: RA in h, Dec in degrees, colorbar titled 'Apparent magnitude'.
+        comment: RA in h, Dec in degrees, colorbar titled.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks stops per theme (light green->deep blue->violet,
-          dark olive->green->pale blue); backgrounds #FAF8F1/#1A1A17; chrome theme-correct.'
+        comment: imprint_seq marks stops per theme; backgrounds and chrome theme-correct.
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Typographic hierarchy beyond baseline: star names in INK, constellation
-          names INK_SOFT, grid labels INK_MUTED; emphasised equator ring.'
+        passed: true
+        comment: Three-level type hierarchy (INK star names, INK_SOFT constellation
+          names, INK_MUTED grid labels), emphasised equator.
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Grid density chosen for the chart (2h spokes, 30-degree rings), Dec
-          labels placed in an empty gap at 9h, RA labels just outside the rim, layered
-          alpha (grid < lines < stars).
+        passed: true
+        comment: Grid density chosen for the chart, Dec labels in an empty gap, RA
+          labels outside the rim, layered alpha.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Chose to name only the brightest stars (mag < 0.2) as focal points
-          and emphasise the equator as a reference.
+        passed: true
+        comment: Only the brightest stars named as focal points; equator emphasised.
     spec_compliance:
       score: 12
       max: 15
@@ -157,30 +143,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Azimuthal-equidistant star chart centred on the NCP with stick figures,
-          circular boundary; not mirrored (RA increases clockwise seen from inside).
+        comment: Azimuthal-equidistant chart on the NCP with circular boundary; not
+          mirrored.
       - id: SC-02
         name: Required Features
         score: 2
         max: 4
         passed: false
-        comment: C2 missed in dark theme (stars green/olive/teal, not white or pale
-          yellow); C3 missed for Piscis Austrinus and Corona Borealis (no name). Projection,
-          size-by-magnitude, grid, ecliptic, Milky Way present.
+        comment: C2 missed in the dark theme (green/olive/blue stars, not white or
+          pale yellow); C3 missed for Piscis Austrinus and Corona Borealis (no name)
+          (defect lines).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stars at true projected RA/Dec; colorbar spans the data (-1.46..4.22)
-          with round ticks -1..4.
+        comment: Stars at projected RA/Dec; colorbar spans the data with round ticks.
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Title correct; the dashed amber ecliptic and the grey Milky Way band
-          have no key or label (defect line).
+        comment: Title correct; ecliptic and Milky Way have no key or label (defect
+          line).
     data_quality:
       score: 13
       max: 15
@@ -190,25 +175,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 26 constellations, magnitudes -1.46..4.22, single-star and unlinked
-          stars, ecliptic and Milky Way.
+        comment: 26 constellations, magnitudes -1.46..4.22, ecliptic and Milky Way.
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
         passed: false
-        comment: Real catalogue stars, but 220 'Field star N' points at uniform random
-          RA/Dec with no magnitude (defect line).
+        comment: 220 'Field star N' points with no magnitude (defect line).
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
         passed: false
-        comment: 'Checked: Sirius -1.46 at 6.75h/-16.7, Vega 0.03, Rigel 0.13, Betelgeuse
-          0.42 correct; Muphrid and ''Eta Boo'' are the same star listed twice (defect
-          line).'
+        comment: 'Checked Sirius, Vega, Capella, Arcturus: correct; Muphrid and ''Eta
+          Boo'' are the same star listed twice (defect line).'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -216,7 +198,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; two short pure math helpers (project, gal_to_eq).
+        comment: Top to bottom; short math helpers.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,42 +210,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly all used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Vectorised projection, single-trace line segments with None separators;
-          palette token block exempt.
+        passed: false
+        comment: Unused IMPRINT_PALETTE and ELEVATED_BG constants (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html.
+        comment: plot-{THEME}.png and .html.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: go.Scatter with fill='toself' for the Milky Way, None-separated multi-segment
-          traces, scaleanchor for equal aspect, horizontal colorbar configuration.
+        passed: true
+        comment: fill='toself' ribbon, None-separated traces, scaleanchor, horizontal
+          colorbar configuration.
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Scattergl WebGL traces and per-star hover text (name, magnitude,
-          constellation) in the HTML.
+        passed: true
+        comment: Scattergl WebGL traces and per-star hover text in the HTML.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
   rendered_at: '2026-12-01T13:34:57Z'
+  last_kept:
+    pr: 17782
+    code: regression
+    note: '#17782 was kept because the review found it worse than the live version
+      here: The ''Rigel'' label, clear above its star before, now has its last letter
+      covered by an Orion star dot (Orion near 5h, both renders); The ''Vega'' and
+      ''Sirius'' labels, clear of their dots before, now sit on their own star dots
+      (''Vega'' starts under the dot, ''Sirius'' ends on it and nears ''Gemini'')
+      (Lyra near 18.6h and Canis Major near 6. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:
