@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 network-basic: Basic Network Graph
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: pending | Updated: 2026-07-24
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
