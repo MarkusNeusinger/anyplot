@@ -1,7 +1,7 @@
 """ anyplot.ai
 venn-basic: Venn Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
@@ -94,6 +94,7 @@ inside = [(gx - cx) ** 2 + (gy - cy) ** 2 < r**2 for (cx, cy), r in zip(centers,
 membership = sum(m.astype(int) << i for i, m in enumerate(inside))
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
+fig.subplots_adjust(left=0.03, right=0.97, bottom=0.03, top=0.91)
 ax.set_facecolor(PAGE_BG)
 ax.set_aspect("equal")
 ax.axis("off")
@@ -128,8 +129,18 @@ for name, (cx, cy), r in zip(names, centers, radii, strict=True):
         color=INK,
     )
 
+# Frame the circles and their set labels together: measure the drawn text, then center the union
+# on a square window with an even margin (the equal aspect would otherwise leave slack on one side)
 ax.set_xlim(x_min, x_max)
 ax.set_ylim(y_min, y_max)
+renderer = fig.canvas.get_renderer()
+boxes = [t.get_window_extent(renderer).transformed(ax.transData.inverted()) for t in ax.texts]
+lo = np.min([[b.x0, b.y0] for b in boxes] + [(centers - np.array(radii)[:, None]).min(axis=0)], axis=0)
+hi = np.max([[b.x1, b.y1] for b in boxes] + [(centers + np.array(radii)[:, None]).max(axis=0)], axis=0)
+mid = (lo + hi) / 2
+half = (hi - lo).max() / 2 * 1.08
+ax.set_xlim(mid[0] - half, mid[0] + half)
+ax.set_ylim(mid[1] - half, mid[1] + half)
 ax.set_title("venn-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

@@ -12,40 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - 'Area-proportional layout: radii from sqrt(size/pi) and centre distances solved
-    so each pairwise lens area matches its intersection size'
-  - Exclusive region counts derived by inclusion-exclusion from the inclusive table
-    and verified correct (143/88/63/52/27/22/18)
+    by bisection so each pairwise lens area matches its intersection size'
+  - Exclusive region counts derived by inclusion-exclusion from the inclusive boolean-flag
+    table (143/88/63/52/27/22/18, verified)
   - Native pygal value labels (print_labels with per-point label dicts) placed at
     each region's deepest interior point
-  - Two-pass sizing sets equal data units on both axes, so circles render round on
-    the square canvas
-  - 'Flawless theme adaptation: identical Imprint fills in both renders, ink flips
-    cleanly, all text readable'
+  - Two-pass render sets equal data units on both axes, so circles stay round on the
+    square canvas
+  - 'Clean theme adaptation: identical Imprint fills in both renders, ink flips cleanly,
+    all text readable'
   weaknesses:
-  - 'CQ-01 (code): four helper functions (lens_area lines 77-86, center_distance 89-98,
-    circle_points 160-163, build 166-209) break the Imports -> Data -> Plot -> Save
-    flow → inline them as top-level statements (the lens/bisection math and one chart
-    construction with the measured ranges). Likely cause: the geometry and the two-pass
-    render were factored into functions.'
+  - 'CQ-01 (code): lines 166-209 `def build(xr, yr)` holds the whole chart construction
+    and is called twice → move its body to the top level as a two-pass loop (or one
+    construction with the measured ranges). Likely cause: the two-pass render was
+    wrapped in a builder function.'
   - 'Suggestion: the 10-line bisection in center_distance could be one scipy.optimize.brentq
     call on lens_area(d) - overlap.'
-  - 'Suggestion: the two-pass render that regex-parses the probe SVG for the plot
-    rect could be replaced by fixing margins so the plot area is known up front.'
+  - 'Suggestion: the two-pass render that regex-parses the first SVG for the plot
+    rect could be replaced by fixed margins so the plot area is known up front.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas
-      Chrome: title 'venn-basic · python · pygal · anyplot.ai' centred at top in dark ink; set labels 'Weekly Digest (240)', 'Product Updates (180)' above and 'Community Forum (130)' below their circles; all dark text, clearly readable
-      Data: three translucent circles - Weekly Digest #009E73 (largest), Product Updates #C475FD, Community Forum #4467A3 (smallest) - with full-colour outlines; seven regions labelled 143, 88, 63, 52, 27, 22, 18; overlaps read as blends
+      Chrome: title 'venn-basic · python · pygal · anyplot.ai' centred at top in dark ink; set labels 'Weekly Digest (240)' and 'Product Updates (180)' above and 'Community Forum (130)' below their circles; all readable
+      Data: three translucent circles, Weekly Digest #009E73 (largest), Product Updates #C475FD, Community Forum #4467A3 (smallest), with full-colour outlines; seven regions labelled 143, 88, 63, 52, 27, 22, 18; overlaps read as blends
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, set labels and region counts in light ink #F0EFE8; no dark-on-dark text
-      Data: same three Imprint colours, same geometry and counts as the light render; blends darker against the dark page but every outline and count stays visible
+      Data: same three Imprint colours, geometry and counts as the light render; blends darker on the dark page but every outline and count stays visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,49 +56,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, set labels and region counts ~56-60 px on the 2400 px
-          canvas; all readable in both themes
+        comment: Title 66 px, set labels and region counts 56-60 px on the 2400 px
+          canvas; all text readable in both themes, dark ink on light fills and light
+          ink on dark fills
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; set labels sit clear of each other and of the
-          circles
+          circles, counts sit inside their regions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Translucent fills (opacity 0.45) with full-colour outlines; every
-          region visible
+        comment: Translucent fills (opacity 0.45) with full-colour outlines; all seven
+          regions visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue are CVD-distinguishable; dark ink on light fills,
-          light ink on dark fills
+        comment: Green, purple and blue are CVD-distinguishable; region text contrasts
+          with every blend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, diagram centred with balanced margins; title
-          ~67% width
+        comment: 2400x2400 square canvas, diagram centred and filling it with balanced
+          margins; title ~67% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes (N/A); set labels are reader text with inclusive totals
+        comment: N/A for axes; set labels are reader text with their inclusive totals
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73, #C475FD, #4467A3 in order; #FAF8F1 / #1A1A17 backgrounds;
-          chrome flips correctly'
+        comment: 'Imprint #009E73, #C475FD, #4467A3 in canonical order; #FAF8F1 /
+          #1A1A17 backgrounds; identical fills in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -109,16 +109,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy chosen beyond baseline: set names carry their
-          inclusive totals outside the circles, exclusive counts inside, one consistent
-          ink'
+        comment: 'Typographic hierarchy chosen beyond the baseline: set names with
+          their inclusive totals outside the circles, exclusive counts inside, one
+          consistent ink'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Each count is placed at the computed deepest point of its region,
-          so labels sit centred in even the small lens regions
+          so labels sit centred even in the small lens regions
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,22 +140,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: 7 regions, exclusive counts inside, area-proportional
-          circles, translucent distinct colours with outlines, basic variant only'
+        comment: 'C1-C5 met: seven regions, exclusive counts inside their regions,
+          area-proportional circles, distinct translucent colours with outlines, basic
+          variant only'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Radii from sqrt(size/pi); centre distances solved so lens areas match
-          pairwise sizes; equal units on both axes keep circles round
+          the pairwise sizes; equal units on both axes keep circles round
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'venn-basic · python · pygal · anyplot.ai' correct; no legend
-          needed (sets named directly)
+        comment: Title 'venn-basic · python · pygal · anyplot.ai' correct; sets named
+          directly, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -165,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Exclusive, all three pairwise and the triple region shown with clearly
-          different sizes
+        comment: Three exclusive, three pairwise and the triple region shown with
+          clearly different sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,19 +181,19 @@ review:
         max: 4
         passed: true
         comment: 'Checked inclusion-exclusion: 240-70-45+18=143, 180-70-40+18=88,
-          130-45-40+18=63, 70-18=52, 45-18=27, 40-18=22, 18 - all match the render
+          130-45-40+18=63, 70-18=52, 45-18=27, 40-18=22, 18; all match the render
           and are computed in code'
     code_quality:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 0
         max: 3
         passed: false
-        comment: Four helper functions (lens_area, center_distance, circle_points,
-          build) (defect line)
+        comment: Lines 166-209 `def build(xr, yr)` holds the whole chart construction
+          (style use, every series, labels) and is called twice (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,7 +228,7 @@ review:
         max: 5
         passed: false
         comment: Native print_labels with per-point {'value','label'} dicts on dot-less
-          series instead of SVG injection; per-series fill/stroke overrides
+          series; per-series fill/stroke overrides on pygal.XY
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -236,8 +237,13 @@ review:
         comment: 'pygal''s css option with an inline: rule to centre value labels'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   rendered_at: '2026-11-21T02:15:02Z'
+  last_kept:
+    pr: 17818
+    code: no_visible_improvement
+    note: '#17818 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
