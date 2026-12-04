@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
@@ -41,11 +41,11 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your edge list's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
 WEIGHT = "Weight"  # role: weight
-SOURCE_DEPT = "Source department"  # role: extra
-TARGET_DEPT = "Target department"  # role: extra
+SOURCE_DEPT = "Source department"  # role: source_group
+TARGET_DEPT = "Target department"  # role: target_group
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("collaborations.csv")
 rng = np.random.default_rng(42)
