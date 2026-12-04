@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
 Library: letsplot 4.10.1 | Python 3.13.14
 Quality: 83/100 | Updated: 2026-06-21
@@ -21,6 +21,7 @@ from lets_plot import (
     geom_point,
     geom_segment,
     geom_smooth,
+    geom_text,
     ggplot,
     ggsize,
     labs,
@@ -40,114 +41,134 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
+MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — semantic: green = gain/up-regulated, red = loss/down-regulated
-UP_COLOR = "#009E73"  # Imprint position 1: brand green (growth/gain)
-DOWN_COLOR = "#AE3030"  # Imprint position 5: matte red (loss/error)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+UP_COLOR = IMPRINT_PALETTE[0]  # brand green (growth/gain)
+DOWN_COLOR = IMPRINT_PALETTE[4]  # matte red (loss/error)
 ANYPLOT_AMBER = "#DDCC77"  # caution anchor — LOESS bias indicator
 
-# Data
+# Constants
+FC_THRESHOLD = 1.0  # log2 fold change of 2-fold, the spec's dashed lines
+N_LABELLED = 4  # strongest genes named per direction
+
+# Columns: set these to your table's column names
+MEAN_EXPR = "Mean Expression (A)"  # role: mean_expression
+LOG_FC = "Log₂ Fold Change (M)"  # role: log_fold_change
+SIGNIFICANT = "Significant"  # role: significant
+GENE = "Gene"  # role: gene_name
+LABEL_X = "label_x"  # role: extra
+LABEL_Y = "label_y"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("de_results.csv")
 np.random.seed(42)
 n_genes = 15000
-
 mean_expression = np.random.uniform(0.5, 15, n_genes)
 
-# Expression-dependent variance creates funnel shape (wider spread at low expression)
+# Expression-dependent variance creates the funnel shape (wider spread at low expression)
 log_fold_change = np.random.normal(0, 0.3, n_genes)
-low_expr_bias = 0.4 * np.exp(-0.3 * mean_expression)
-log_fold_change += np.random.normal(0, low_expr_bias)
+log_fold_change += np.random.normal(0, 0.4 * np.exp(-0.3 * mean_expression))
 
-# Differentially expressed genes — only among moderately expressed genes
+# Differentially expressed genes, only among moderately expressed genes; their fold changes
+# thin out with distance from the threshold, as in real DE results
 n_up, n_down = 420, 380
-up_idx = np.random.choice(np.where(mean_expression > 2)[0], n_up, replace=False)
-down_idx = np.random.choice(np.setdiff1d(np.where(mean_expression > 2)[0], up_idx), n_down, replace=False)
-log_fold_change[up_idx] = np.random.uniform(1.2, 5.5, n_up)
-log_fold_change[down_idx] = np.random.uniform(-5.5, -1.2, n_down)
+eligible = np.where(mean_expression > 2)[0]
+up_idx = np.random.choice(eligible, n_up, replace=False)
+down_idx = np.random.choice(np.setdiff1d(eligible, up_idx), n_down, replace=False)
+log_fold_change[up_idx] = 1.2 + np.random.exponential(0.6, n_up)
+log_fold_change[down_idx] = -1.2 - np.random.exponential(0.6, n_down)
 
-p_values = np.ones(n_genes)
-p_values[up_idx] = np.random.uniform(1e-20, 0.01, n_up)
-p_values[down_idx] = np.random.uniform(1e-20, 0.01, n_down)
+significant = np.zeros(n_genes, dtype=bool)
+significant[up_idx] = True
+significant[down_idx] = True
 
-significant = p_values < 0.05
-status = np.where(~significant, "Not significant", np.where(log_fold_change > 0, "Up-regulated", "Down-regulated"))
-
-df = pd.DataFrame(
-    {
-        "A": mean_expression,
-        "M": log_fold_change,
-        "status": pd.Categorical(status, categories=["Down-regulated", "Not significant", "Up-regulated"]),
-    }
-)
-df_nonsig = df[df["status"] == "Not significant"]
-df_sig = df[df["status"] != "Not significant"]
-
-# Top gene labels — real cancer biology gene names
+gene_name = np.full(n_genes, "", dtype=object)
 real_names_up = ["FOXM1", "CDK1", "MYC", "EGFR"]
 real_names_down = ["CDKN1A", "RB1", "BRCA2", "TP53"]
-top_up = up_idx[np.argsort(log_fold_change[up_idx])[-4:]]
-top_down = down_idx[np.argsort(log_fold_change[down_idx])[:4]]
-top_idx = np.concatenate([top_up, top_down])
+gene_name[up_idx[np.argsort(log_fold_change[up_idx])[-4:]]] = real_names_up
+gene_name[down_idx[np.argsort(log_fold_change[down_idx])[:4]]] = real_names_down
 
-nudges = [(-1.2, 0.6), (0.8, 0.9), (-1.0, 1.4), (1.2, 0.5), (0.9, -0.6), (-1.1, -0.9), (-0.6, -1.4), (1.0, -0.5)]
-df_labels = pd.DataFrame(
+df = pd.DataFrame(
+    {MEAN_EXPR: mean_expression.round(3), LOG_FC: log_fold_change.round(3), SIGNIFICANT: significant, GENE: gene_name}
+)
+
+# Plot: reads only df and the constants above
+UP, DOWN, REST = "Up-regulated", "Down-regulated", "Not significant"
+REGULATION = "Regulation"
+is_sig = df[SIGNIFICANT].fillna(False).astype(bool)
+df[REGULATION] = np.where(~is_sig, REST, np.where(df[LOG_FC] > 0, UP, DOWN))
+df_rest = df[~is_sig]
+df_sig = df[is_sig]
+
+# Named genes: label placed off the point, joined by a leader; the mark itself stays at its data value
+df_labels = df[df[GENE] != ""].copy()
+direction = np.sign(df_labels[LOG_FC])
+span_x = df[MEAN_EXPR].max() - df[MEAN_EXPR].min()
+span_y = df[LOG_FC].max() - df[LOG_FC].min()
+step = pd.Series(np.arange(len(df_labels)) % N_LABELLED, index=df_labels.index)
+df_labels[LABEL_X] = df_labels[MEAN_EXPR] + span_x * 0.05 * np.where(step % 2 == 0, -1, 1)
+df_labels[LABEL_Y] = df_labels[LOG_FC] + direction * span_y * (0.05 + 0.025 * step)
+
+# Direct labels for the reference lines and the LOESS curve, in the margin right of the data
+x_max = df[MEAN_EXPR].max()
+x_label = x_max + span_x * 0.015
+df_notes = pd.DataFrame(
     {
-        "A": mean_expression[top_idx],
-        "M": log_fold_change[top_idx],
-        "gene": real_names_up + real_names_down,
-        "label_x": mean_expression[top_idx] + [n[0] for n in nudges],
-        "label_y": log_fold_change[top_idx] + [n[1] for n in nudges],
-        "regulation": ["Up-regulated"] * 4 + ["Down-regulated"] * 4,
+        "x": [x_label] * 4,
+        "y": [FC_THRESHOLD + 0.45, -FC_THRESHOLD - 0.45, 0.45, -0.45],
+        "text": ["M = +1 (2-fold)", "M = −1 (2-fold)", "LOESS fit", "M = 0 (no change)"],
     }
 )
 
-# Plot — ggplot(df) as base for idiomatic single-data approach
 plot = (
-    ggplot(df, aes(x="A", y="M"))
+    ggplot(df, aes(x=MEAN_EXPR, y=LOG_FC))
     + geom_hline(yintercept=0, color=INK, size=0.8)
-    + geom_hline(yintercept=1, color=INK_SOFT, size=0.5, linetype="dashed")
-    + geom_hline(yintercept=-1, color=INK_SOFT, size=0.5, linetype="dashed")
-    + geom_point(data=df_nonsig, color=INK_MUTED, size=1.0, alpha=0.20)
+    + geom_hline(yintercept=FC_THRESHOLD, color=INK_SOFT, size=0.5, linetype="dashed")
+    + geom_hline(yintercept=-FC_THRESHOLD, color=INK_SOFT, size=0.5, linetype="dashed")
+    + geom_point(aes(color=REGULATION), data=df_rest, size=1.0, alpha=0.20)
     + geom_point(
-        aes(color="status"),
+        aes(color=REGULATION),
         data=df_sig,
         size=2.5,
         alpha=0.70,
         tooltips=layer_tooltips()
-        .line("@status")
-        .line("Mean expr: @A")
-        .line("Log₂FC: @M")
-        .format("A", ".1f")
-        .format("M", ".2f"),
+        .line(f"@{{{REGULATION}}}")
+        .line(f"Mean expr: @{{{MEAN_EXPR}}}")
+        .line(f"Log₂FC: @{{{LOG_FC}}}"),
     )
     + geom_smooth(color=ANYPLOT_AMBER, size=1.5, se=False, method="loess", span=0.3)
     + geom_segment(
-        aes(x="A", y="M", xend="label_x", yend="label_y"), data=df_labels, color=INK_SOFT, size=0.4, linetype="dotted"
+        aes(x=MEAN_EXPR, y=LOG_FC, xend=LABEL_X, yend=LABEL_Y, color=REGULATION),
+        data=df_labels,
+        size=0.5,
+        linetype="dotted",
+        show_legend=False,
     )
     + geom_label(
-        aes(x="label_x", y="label_y", label="gene", color="regulation"),
+        aes(x=LABEL_X, y=LABEL_Y, label=GENE),
         data=df_labels,
+        color=INK,
         size=4,
         fill=ELEVATED_BG,
         alpha=0.90,
         label_padding=0.3,
         label_r=0.2,
         label_size=0.5,
-        show_legend=False,
     )
-    + scale_color_manual(values={"Up-regulated": UP_COLOR, "Down-regulated": DOWN_COLOR}, name="Regulation")
+    + geom_text(aes(x="x", y="y", label="text"), data=df_notes, color=INK_SOFT, size=4, hjust="left")
+    + scale_color_manual(values={UP: UP_COLOR, DOWN: DOWN_COLOR, REST: MUTED}, breaks=[UP, DOWN, REST])
     + labs(
-        x="Mean Expression (A)",
-        y="Log₂ Fold Change (M)",
-        title="ma-differential-expression · python · letsplot · anyplot.ai",
+        x=MEAN_EXPR, y=LOG_FC, title="ma-differential-expression · python · letsplot · anyplot.ai", color="Regulation"
     )
-    + coord_cartesian(xlim=[0, 16])
+    + coord_cartesian(xlim=[0, x_max + span_x * 0.2])
     + ggsize(800, 450)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
-        panel_grid_major=element_line(color=INK_SOFT, size=0.2),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_grid_major=element_line(color=GRID, size=0.3),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
         axis_title=element_text(color=INK, size=12),
