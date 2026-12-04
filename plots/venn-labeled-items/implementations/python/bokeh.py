@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-02
@@ -33,19 +33,30 @@ SPACING = 1.1  # distance between circle centers: an equilateral triangle, apex 
 JOIN = " + "  # joins circle names in the name of a shared zone
 
 # Columns: set these to your table's column names
-LABEL = "Item"  # role: label
-ZONE = "Zone"  # role: zone
-NAME = "Circle"  # role: name
-ITEMS = "things"  # role: items
-CIRCLES = "feelings"  # role: circles
+ITEM = "Item"  # role: item
+CIRCLE_A = "Overhyped"  # role: circle_a
+CIRCLE_B = "Actually Useful"  # role: circle_b
+CIRCLE_C = "Secretly Loved"  # role: circle_c
 X = "x"  # role: extra
 Y = "y"  # role: extra
+ZONE = "Zone"  # role: extra
+ITEMS = "things"  # role: extra
+CIRCLES = "feelings"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("items.csv")
-# A zone is one circle name or several joined by " + "; single-circle zones come first, in circle order.
+# One row per item; each circle column says whether the item belongs to that circle.
+zones = (
+    [(True, False, False)] * 3
+    + [(False, True, False)] * 2
+    + [(False, False, True)] * 2
+    + [(True, True, False)] * 2
+    + [(True, False, True)] * 2
+    + [(False, True, True)] * 2
+    + [(True, True, True)] * 2
+)
 df = pd.DataFrame(
     {
-        LABEL: [
+        ITEM: [
             "NFTs",
             "Metaverse",
             "Web3",
@@ -62,23 +73,18 @@ df = pd.DataFrame(
             "Sourdough",
             "TikTok",
         ],
-        ZONE: (
-            ["Overhyped"] * 3
-            + ["Actually Useful"] * 2
-            + ["Secretly Loved"] * 2
-            + ["Overhyped + Actually Useful"] * 2
-            + ["Overhyped + Secretly Loved"] * 2
-            + ["Actually Useful + Secretly Loved"] * 2
-            + ["Overhyped + Actually Useful + Secretly Loved"] * 2
-        ),
+        CIRCLE_A: [z[0] for z in zones],
+        CIRCLE_B: [z[1] for z in zones],
+        CIRCLE_C: [z[2] for z in zones],
         X: [-0.8, -1.0, -1.12, 0.8, 1.0, -0.3, 0.3, 0.00, 0.00, -0.6, -0.58, 0.6, 0.58, 0.00, 0.00],
         Y: [0.95, 0.35, -0.05, 0.95, 0.35, -1.3, -1.3, 0.72, 0.5, -0.05, -0.38, -0.05, -0.38, 0.1, -0.22],
     }
 )
 
 # Plot: reads only df and the constants above
-# One circle per single-circle zone; centers sit on an equilateral triangle
-names = [zone for zone in df[ZONE].unique() if JOIN not in str(zone)]
+# One circle per circle column; centers sit on an equilateral triangle
+names = [CIRCLE_A, CIRCLE_B, CIRCLE_C]
+df[ZONE] = df[names].apply(lambda row: JOIN.join(n for n in names if row[n]), axis=1)
 h_low = SPACING * np.sqrt(3) / 6
 centers = [(-SPACING / 2, h_low), (SPACING / 2, h_low), (0.0, -2 * h_low)]
 source = ColumnDataSource(df)
@@ -99,7 +105,7 @@ p = figure(
 
 # Invisible scatter points for HoverTool: shows zone membership in the HTML artifact
 item_renderer = p.scatter(x=X, y=Y, source=source, size=30, fill_alpha=0, line_color=None)
-p.add_tools(HoverTool(renderers=[item_renderer], tooltips=[(LABEL, f"@{{{LABEL}}}"), (ZONE, f"@{{{ZONE}}}")]))
+p.add_tools(HoverTool(renderers=[item_renderer], tooltips=[(ITEM, f"@{{{ITEM}}}"), (ZONE, f"@{{{ZONE}}}")]))
 
 # Semi-transparent circles; each name sits outside its circle, away from the diagram's center
 for i, (name, (cx, cy)) in enumerate(zip(names, centers, strict=False)):
@@ -135,7 +141,7 @@ for i, (name, (cx, cy)) in enumerate(zip(names, centers, strict=False)):
 text_renderer = p.text(
     x=X,
     y=Y,
-    text=LABEL,
+    text=ITEM,
     source=source,
     text_font_size="36pt",
     text_color=INK,
