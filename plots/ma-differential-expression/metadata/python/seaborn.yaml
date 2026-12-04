@@ -15,55 +15,51 @@ preview_html_dark: null
 quality_score: 79
 review:
   strengths:
-  - 'Two-layer seaborn scatter: all 15k genes small and at alpha 0.3 for density,
+  - 'Two-layer seaborn scatter: all 15k genes small at alpha 0.3 for density, up/down
     DE genes redrawn larger with an elevated-surface edge'
   - LOESS curve drawn with seaborn's own sns.regplot(lowess=True, scatter=False),
     with a bootstrap 95% CI band
-  - 'Semantic Imprint mapping: up-regulated #009E73, down-regulated matte red #AE3030,
-    neutral zero line, amber dashed 2-fold thresholds across the whole range'
+  - 'Semantic Imprint mapping: up-regulated #009E73, down-regulated #AE3030, neutral
+    zero line, amber dashed 2-fold thresholds across the whole range'
   - Six gene labels chosen as the strongest hit per expression slice, spread across
-    the range with thin arrows
+    the range
   - Theme tokens threaded through set_theme rc, labels, legend and label boxes; both
     renders theme-correct
   weaknesses:
   - 'VQ-01 (light): the amber ''2-fold ↑'' / ''2-fold ↓'' labels in #DDCC77 sit at
-    about 1.5:1 contrast on #FAF8F1 and read pale → theme text token (INK_MUTED) for
-    the label text, about 4.5:1. Likely cause: color=THRESHOLD_COLOR in the two ax.text
-    calls.'
+    about 1.5:1 contrast on #FAF8F1 and read pale → a theme text token (INK_MUTED),
+    about 4.5:1. Likely cause: color=THRESHOLD_COLOR in the two ax.text calls.'
   - 'VQ-02 (both): the upper-right legend box covers the up-regulated point near A
     = 22.4, M = 2.2 → legend in an empty corner (lower right is clear). Likely cause:
     sns.move_legend(ax, ''upper right'').'
-  - 'VQ-02 (both): the TP53 and MYC label boxes sit on top of the dense up-regulated
-    cluster and hide several green markers → place the label boxes in empty space
-    (larger or outward offsets), points unchanged. Likely cause: fixed ±20/±24 pt
-    xytext offsets in the annotate loop.'
+  - 'VQ-02 (both): the TP53 and MYC label boxes sit on the dense up-regulated cluster
+    and hide several green markers → label boxes in empty space (outward offsets,
+    headroom via ylim), points unchanged. Likely cause: fixed ±20/±24 pt xytext offsets
+    pointing toward the cloud.'
   - 'VQ-03 (both): the Up-regulated and Down-regulated legend glyphs come from the
-    0.3-alpha background layer without edge, so they are much paler than the 0.6-alpha
-    edged marks and nearly vanish on #1A1A17 (worst in the dark render) → glyphs at
-    the marks'' alpha and edge. Likely cause: legend handles taken from the background
-    sns.scatterplot (alpha=0.3).'
+    0.3-alpha background layer without edge, much paler than the 0.6-alpha edged marks,
+    nearly vanishing on #1A1A17 → glyphs at the marks'' alpha and edge. Likely cause:
+    legend handles taken from the background sns.scatterplot.'
   - 'VQ-03, SC-02 (both): the lavender ''Significant'' (sub-threshold) genes are drawn
-    at alpha 0.3 inside the gray cloud in row order and are mostly buried under it
-    (C2) → draw them in the emphasis layer on top of the gray points with higher alpha.
-    Likely cause: Significant is only in the background scatter, de_data keeps Up/Down
-    only.'
-  - 'SC-04 (both): the blue LOESS curve has no legend entry or direct label — the
-    legend keys only the CI band and the four statuses → key the curve. Likely cause:
-    the regplot line label is dropped when sns.move_legend rebuilds the legend from
-    the scatter''s handles.'
+    at alpha 0.3 inside the gray cloud and mostly buried under it (C2) → draw them
+    in the emphasis layer on top of the gray points. Likely cause: Significant is
+    only in the background scatter; de_data keeps Up/Down only.'
+  - 'SC-04 (both): the blue LOESS curve has no legend entry or direct label → key
+    the curve. Likely cause: sns.move_legend rebuilds the legend from the scatter''s
+    handles and drops the regplot line label.'
   - 'Suggestion: the ''No expression bias'' text is an annotation the spec does not
     request and sits illegibly inside the dense gray cloud; dropping it would be cleaner.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'ma-differential-expression · python · seaborn · anyplot.ai' in dark ink; axis titles 'Mean Expression (A)' and 'Log2 Fold Change (M)', tick labels in INK_SOFT, y-only subtle grid, left/bottom spines; legend 'Gene Status' upper right on elevated surface with 95% CI, Not significant, Significant, Up-regulated, Down-regulated (no LOESS entry), covering one up-regulated point near A=22.4. Amber italic '2-fold ↑/↓' labels at the right are pale on the light page. Gray italic 'No expression bias' text sits inside the dense gray cloud near A~3-7 and is barely legible.
-      Data: ~15k gray points dense in the M=-1..1 band, widest at low A; lavender sub-threshold significant points faint in the band; green #009E73 up-regulated cluster above +1, red #AE3030 below -1; neutral zero line, amber dashed lines at +/-1 across the full width; blue LOESS flat on zero with a light CI band widening to the right. Gene boxes TP53, MYC, VEGFA, BRCA1, EGFR, IL6 with arrows; TP53/MYC boxes sit on green markers.
+      Chrome: title 'ma-differential-expression · python · seaborn · anyplot.ai' in dark ink; axis titles 'Mean Expression (A)' and 'Log₂ Fold Change (M)', tick labels in INK_SOFT, y-only subtle grid, left/bottom spines; legend 'Gene Status' upper right on the elevated surface (95% CI, Not significant, Significant, Up-regulated, Down-regulated; no LOESS entry), covering an up-regulated point near A=22.4. Amber italic '2-fold ↑/↓' labels pale on the light page. Gray italic 'No expression bias' text lost inside the dense gray cloud near A≈3-7.
+      Data: ~15k gray points dense in the -1..1 band, widest at low A; lavender sub-threshold significant points faint, mostly under the gray; green #009E73 up-regulated above +1, red #AE3030 below -1; neutral zero line, amber dashed ±1 across the full width; blue LOESS flat on zero with a light CI band widening to the right. Gene boxes TP53, MYC, VEGFA, BRCA1, EGFR, IL6 with arrows; TP53 and MYC boxes sit on green markers.
       Legibility verdict: PASS (amber threshold labels pale but readable)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks in light gray, legend box dark elevated with light text, label boxes dark with light bold text; amber threshold labels well visible. No dark-on-dark text.
-      Data: categorical colors identical to light (green, red, lavender, blue); gray cloud renders light gray. Legend glyphs for Up/Down-regulated are dim dark green/red at 0.3 alpha and barely visible; lavender points buried in the light-gray band.
+      Chrome: title, axis titles light, ticks light gray, legend box dark elevated with light text, label boxes dark with light bold text; amber threshold labels visible. No dark-on-dark text.
+      Data: categorical colors identical to light; gray cloud light gray. Up/Down legend glyphs dim at alpha 0.3 and barely visible; lavender points buried in the light-gray band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -75,30 +71,29 @@ review:
         score: 7
         max: 8
         passed: false
-        comment: Amber '2-fold' labels read pale on the light page (defect line);
-          other text readable.
+        comment: 'Amber ''2-fold ↑/↓'' labels in #DDCC77 read pale on the light page
+          (defect line); other text readable.'
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
         passed: false
         comment: Upper-right legend covers an up-regulated point near A=22.4, M=2.2;
-          TP53 and MYC label boxes cover several markers (defect lines).
+          TP53 and MYC label boxes sit on green markers (defect lines).
       - id: VQ-03
         name: Element Visibility
         score: 4
         max: 6
         passed: false
-        comment: Legend glyphs for Up/Down at 0.3 alpha do not match the marks and
-          nearly vanish on dark; lavender significant genes buried in the gray cloud
-          (defect lines).
+        comment: Up/Down legend glyphs at alpha 0.3 without edge nearly vanish on
+          dark; lavender significant genes buried in the gray cloud (defect lines).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Up/down separated by position (above/below zero) as well as green/red;
-          gray vs colored by luminance and size; CVD-safe.
+        comment: Up/down separated by position as well as green/red; gray vs colored
+          by luminance and size; CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -111,16 +106,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Mean Expression (A)'' and ''Log2 Fold Change (M)'' descriptive;
-          title in required format.'
+        comment: '''Mean Expression (A)'' and ''Log₂ Fold Change (M)'' descriptive
+          for this unitless domain.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Up-regulated #009E73, down #AE3030 (semantic loss anchor), lavender
-          and blue from Imprint, amber anchor for thresholds, neutral zero line; backgrounds
-          #FAF8F1/#1A1A17 correct.'
+        comment: 'Up #009E73, down #AE3030, lavender and blue from Imprint, amber
+          thresholds, neutral zero line; backgrounds correct.'
     design_excellence:
       score: 11
       max: 20
@@ -130,23 +124,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: two-layer hierarchy (small 0.3-alpha background
-          vs larger edged emphasis layer), bold gene labels in elevated-surface boxes.'
+        comment: 'Beyond baseline: two-layer hierarchy (small translucent background
+          vs larger edged emphasis layer), bold gene labels in elevated-surface boxes
+          with curved thin arrows.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Y-only grid chosen for this chart, thin label-box borders and arrows
-          on elevated fills.
+        comment: Y-only grid chosen for the chart and thin label-box borders, but
+          label boxes placed onto the data cluster.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Emphasis layer makes the DE genes the focal point over the gray mass;
-          the 'No expression bias' text is an unrequested annotation and earns no
-          credit.
+        comment: Emphasis layer makes the up/down DE genes the focal point; the 'No
+          expression bias' text is unrequested and earns nothing.
     spec_compliance:
       score: 13
       max: 15
@@ -156,7 +150,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct MA plot: mean expression (A) vs log2 fold change (M) scatter.'
+        comment: 'Correct MA plot: A on x, M on y, one point per gene.'
       - id: SC-02
         name: Required Features
         score: 3
@@ -170,15 +164,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: X = A, Y = M, every point at its values, axes fitted to the data
-          with readable ticks.
+        comment: Every point at its values, no jitter; axes fitted with readable ticks.
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Title correct, but the blue LOESS curve has no legend entry or label
-          (defect line).
+        comment: Title correct, but the blue LOESS curve has no legend entry or direct
+          label (defect line).
     data_quality:
       score: 15
       max: 15
@@ -188,22 +181,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows dense no-change band, expression-dependent spread, up and down
-          DE genes, sub-threshold significant genes, flat LOESS.
+        comment: Dense no-change band, spread widest at low A, up and down DE genes,
+          sub-threshold significant genes, flat LOESS.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 15,000 genes, ~8% DE, real gene symbols as example labels; plausible,
+        comment: 15,000 genes with ~8% DE, gene symbols as example labels; plausible,
           neutral RNA-seq context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: thresholds at M = +/-1 (2-fold, labels from 2**1), M range
-          about -5..+5, A range 1..27; no Check values in spec.'
+        comment: 'Checked: thresholds at M = ±1 from FC_THRESHOLD, M range about -5..+5,
+          A 1..27; spec has no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -213,7 +206,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script, no functions or classes.
+        comment: Top-to-bottom script in zones, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,7 +218,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (statsmodels lowess for LOESS/CI).
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -238,7 +231,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; current seaborn 0.13 API.
+        comment: Saves plot-{THEME}.png, current seaborn 0.13 API.
     library_mastery:
       score: 5
       max: 10
@@ -259,13 +252,15 @@ review:
           seaborn's own smoother.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   last_kept:
-    pr: 16208
-    code: criterion_below
-    note: '#16208 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 1 < 2: Nothing beyond what the library prompt mandates..
-      Do not score lower than the live version on them.'
+    pr: 18093
+    code: regression
+    note: '#18093 was kept because the review found it worse than the live version
+      here: The ''2-fold ↓'' threshold label now sits under the M = -1 dashed line,
+      which runs through the top of its letters; in the predecessor it was clear of
+      the line (''2-fold ↓'' label at the right edge, both r. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - statsmodels

@@ -1,7 +1,7 @@
 """ anyplot.ai
 maze-circular: Circular Maze Puzzle
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 77/100 | Updated: 2026-05-20
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -15,6 +15,7 @@ if sys.path and os.path.exists(os.path.join(sys.path[0] or ".", "altair.py")):
 import altair as alt
 import numpy as np
 import pandas as pd
+from PIL import Image
 
 
 # Theme tokens
@@ -22,228 +23,164 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 WALL_COLOR = "#1A1A17" if THEME == "light" else "#E0DFD8"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-ENTRY_COLOR = "#4467A3"  # Okabe-Ito position 3, theme-independent (same in light and dark)
-GOAL_COLOR = "#AE3030"  # Okabe-Ito position 5, theme-independent
 
-# Difficulty: "easy" / "medium" / "hard" — scales sector density (more sectors = harder maze)
-DIFFICULTY = os.getenv("ANYPLOT_DIFFICULTY", "medium")
-density_map = {"easy": 0.70, "medium": 1.0, "hard": 1.40}
-density = density_map.get(DIFFICULTY, 1.0)
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+ENTRY_COLOR = IMPRINT_PALETTE[2]  # Imprint blue, identical in both themes
+GOAL_COLOR = IMPRINT_PALETTE[4]  # Imprint red, identical in both themes
 
-# Maze parameters
-np.random.seed(42)
-num_rings = 7
-sectors_per_ring = [1] + [max(4, round((12 + i * 4) * density)) for i in range(num_rings)]
-ring_width = 1.0
+# Columns: one row per wall vertex; walls are polylines grouped by WALL_ID
+X = "x"  # role: extra
+Y = "y"  # role: extra
+WALL_ID = "wall"  # role: extra
+STEP = "step"  # role: extra
+STROKE = "stroke"  # role: extra
 
-# Data structures for maze walls
-walls = []
-for ring in range(num_rings):
-    ring_walls = []
-    for _sector in range(sectors_per_ring[ring + 1]):
-        ring_walls.append({"outer": True, "cw": True})
-    walls.append(ring_walls)
+# Data: replace this block with your own table of wall polylines (x, y, wall, step, stroke)
+rings = 7
+difficulty = "medium"  # "easy", "medium" or "hard"
+rng = np.random.default_rng(42)
 
-# Union-Find for Kruskal's maze generation (inlined, no helper functions)
-parent = {}
-for ring in range(num_rings):
-    for sector in range(sectors_per_ring[ring + 1]):
-        parent[(ring, sector)] = (ring, sector)
+# Sectors per ring: each ring holds a whole multiple of the previous ring's sectors,
+# so every wall segment of a ring boundary belongs to exactly one outer cell.
+base = {"easy": [8, 8, 16, 16, 16, 32, 32, 32, 32, 32], "medium": [12, 12, 24, 24, 24, 48, 48, 48, 48, 48]}
+sectors = base.get(difficulty, [16, 16, 32, 32, 32, 64, 64, 64, 64, 64])[:rings]
+radius_in = 1.0  # the goal disc has this radius; ring r spans radius_in + r .. radius_in + r + 1
+outer_r = radius_in + rings
+offset = -np.pi / sectors[-1]  # puts one outer sector centred at the top, for the entry
 
-possible_walls = []
-for ring in range(num_rings):
-    num_sectors = sectors_per_ring[ring + 1]
-    for sector in range(num_sectors):
-        next_sector = (sector + 1) % num_sectors
-        possible_walls.append(("cw", ring, sector, ring, next_sector))
-        if ring < num_rings - 1:
-            outer_sectors = sectors_per_ring[ring + 2]
-            ratio = outer_sectors / num_sectors
-            outer_sector = int(sector * ratio)
-            possible_walls.append(("outer", ring, sector, ring + 1, outer_sector))
+# Cells are (ring, sector); edges are openings that may be removed: sideways between
+# neighbours in a ring, and between a cell and the inner cell below it.
+edges = []
+for r in range(rings):
+    n = sectors[r]
+    for s in range(n):
+        edges.append(("side", r, s))
+    if r > 0:
+        k = sectors[r] // sectors[r - 1]
+        for s in range(n):
+            edges.append(("down", r, s))
+rng.shuffle(edges)
 
-np.random.shuffle(possible_walls)
+parent = {(r, s): (r, s) for r in range(rings) for s in range(sectors[r])}
+opened = set()
+for kind, r, s in edges:
+    a = (r, s)
+    b = (r, (s + 1) % sectors[r]) if kind == "side" else (r - 1, s // (sectors[r] // sectors[r - 1]))
+    ra, rb = a, b
+    while parent[ra] != ra:
+        ra = parent[ra]
+    while parent[rb] != rb:
+        rb = parent[rb]
+    if ra != rb:
+        parent[ra] = rb
+        opened.add((kind, r, s))
+# The goal disc joins the maze through exactly one opening in the innermost wall circle
+goal_opening = int(rng.integers(sectors[0]))
 
-for wall_type, r1, s1, r2, s2 in possible_walls:
-    cell1, cell2 = (r1, s1), (r2, s2)
-    root1 = cell1
-    while parent[root1] != root1:
-        root1 = parent[root1]
-    c = cell1
-    while parent[c] != root1:
-        parent[c], c = root1, parent[c]
+records = []
+wall_no = 0
+arc_points = 8  # vertices per drawn arc segment
+# Outer boundary: one polyline from the end of the entry sector round to its start
+entry = sectors[-1] // 4
+a0 = offset + 2 * np.pi * (entry + 1) / sectors[-1]
+a1 = offset + 2 * np.pi * (entry + sectors[-1]) / sectors[-1]
+th = np.linspace(a0, a1, 400)
+for i, t in enumerate(th):
+    records.append((outer_r * np.cos(t), outer_r * np.sin(t), f"w{wall_no}", i, 4.5))
+wall_no += 1
 
-    root2 = cell2
-    while parent[root2] != root2:
-        root2 = parent[root2]
-    c = cell2
-    while parent[c] != root2:
-        parent[c], c = root2, parent[c]
-
-    if root1 != root2:
-        parent[root1] = root2
-        if wall_type == "cw":
-            walls[r1][s1]["cw"] = False
+# Ring boundaries: the inner circle of ring r is cut into the sectors of ring r
+for r in range(rings):
+    n = sectors[r]
+    radius = radius_in + r
+    for s in range(n):
+        if r == 0:
+            is_open = s == goal_opening
         else:
-            walls[r1][s1]["outer"] = False
+            is_open = ("down", r, s) in opened
+        if not is_open:
+            th = np.linspace(offset + 2 * np.pi * s / n, offset + 2 * np.pi * (s + 1) / n, arc_points)
+            for i, t in enumerate(th):
+                records.append((radius * np.cos(t), radius * np.sin(t), f"w{wall_no}", i, 3.0))
+            wall_no += 1
+    # Radial walls between sector s and s+1 of this ring
+    for s in range(n):
+        if ("side", r, s) not in opened:
+            t = offset + 2 * np.pi * (s + 1) / n
+            for i, rad in enumerate((radius, radius + 1.0)):
+                records.append((rad * np.cos(t), rad * np.sin(t), f"w{wall_no}", i, 3.0))
+            wall_no += 1
 
-# Entry fixed at top (θ ≈ π/2) so START label is always clearly readable
-entry_sector = sectors_per_ring[num_rings] // 4
+df = pd.DataFrame(records, columns=[X, Y, WALL_ID, STEP, STROKE])
 
-# Generate wall segment coordinates
-outer_boundary_data = []  # Outer boundary — rendered thicker for visual emphasis
-wall_data = []  # Interior walls
-wall_count = 0
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+radius_max = float(np.hypot(df[X], df[Y]).max())
+extent = radius_max * 1.25
+VIEW_RATIO = 0.965  # the title takes height from the fitted view; a shorter y domain keeps the rings round
 
-theta_vals = np.linspace(0, 2 * np.pi, sectors_per_ring[num_rings] + 1)
-entry_theta_start = theta_vals[entry_sector]
-entry_theta_end = theta_vals[entry_sector + 1]
-outer_r = num_rings * ring_width
-
-# Outer boundary arcs with gap at entry — tracked separately for thicker strokeWidth
-if entry_sector > 0:
-    theta = np.linspace(0, entry_theta_start, 60)
-    x_arr, y_arr = outer_r * np.cos(theta), outer_r * np.sin(theta)
-    for i in range(len(x_arr)):
-        outer_boundary_data.append({"x": x_arr[i], "y": y_arr[i], "wall_id": f"ob_{wall_count}", "order": i})
-    wall_count += 1
-
-if entry_sector < sectors_per_ring[num_rings] - 1:
-    theta = np.linspace(entry_theta_end, 2 * np.pi, 60)
-    x_arr, y_arr = outer_r * np.cos(theta), outer_r * np.sin(theta)
-    for i in range(len(x_arr)):
-        outer_boundary_data.append({"x": x_arr[i], "y": y_arr[i], "wall_id": f"ob_{wall_count}", "order": i})
-    wall_count += 1
-
-# Concentric ring walls (arcs with gaps at passages)
-for ring in range(num_rings - 1):
-    r = (ring + 1) * ring_width
-    num_sectors = sectors_per_ring[ring + 1]
-    ring_theta = np.linspace(0, 2 * np.pi, num_sectors + 1)
-    arc_start = None
-
-    for sector in range(num_sectors):
-        if walls[ring][sector]["outer"]:
-            if arc_start is None:
-                arc_start = ring_theta[sector]
-        else:
-            if arc_start is not None:
-                theta = np.linspace(arc_start, ring_theta[sector], 30)
-                x_arr, y_arr = r * np.cos(theta), r * np.sin(theta)
-                for i in range(len(x_arr)):
-                    wall_data.append({"x": x_arr[i], "y": y_arr[i], "wall_id": f"r_{ring}_{wall_count}", "order": i})
-                wall_count += 1
-                arc_start = None
-
-    if arc_start is not None:
-        theta = np.linspace(arc_start, 2 * np.pi, 30)
-        x_arr, y_arr = r * np.cos(theta), r * np.sin(theta)
-        for i in range(len(x_arr)):
-            wall_data.append({"x": x_arr[i], "y": y_arr[i], "wall_id": f"r_{ring}_{wall_count}", "order": i})
-        wall_count += 1
-
-# Radial walls (sector dividers with gaps at passages)
-for ring in range(num_rings):
-    num_sectors = sectors_per_ring[ring + 1]
-    r_inner = ring * ring_width if ring > 0 else 0.3
-    r_outer = (ring + 1) * ring_width
-    radial_theta = np.linspace(0, 2 * np.pi, num_sectors + 1)
-
-    for sector in range(num_sectors):
-        if walls[ring][sector]["cw"]:
-            theta_val = radial_theta[sector + 1] if sector < num_sectors - 1 else 2 * np.pi
-            x1, y1 = r_inner * np.cos(theta_val), r_inner * np.sin(theta_val)
-            x2, y2 = r_outer * np.cos(theta_val), r_outer * np.sin(theta_val)
-            wid = f"rad_{ring}_{sector}_{wall_count}"
-            wall_data.append({"x": x1, "y": y1, "wall_id": wid, "order": 0})
-            wall_data.append({"x": x2, "y": y2, "wall_id": wid, "order": 1})
-            wall_count += 1
-
-# DataFrames
-df_outer = pd.DataFrame(outer_boundary_data)
-df_walls = pd.DataFrame(wall_data)
-
-# Goal at center: filled halo + star symbol
-goal_halo_df = pd.DataFrame({"x": [0.0], "y": [0.0]})
-goal_star_df = pd.DataFrame({"x": [0.0], "y": [0.0], "label": ["★"]})
-
-# Entry label and inward-pointing arrow indicator
-entry_angle = (entry_theta_start + entry_theta_end) / 2
-entry_label_r = outer_r + 0.90
-entry_arrow_r = outer_r + 0.30
-
-entry_df = pd.DataFrame(
-    {"x": [entry_label_r * np.cos(entry_angle)], "y": [entry_label_r * np.sin(entry_angle)], "label": ["START"]}
-)
-arrow_df = pd.DataFrame(
-    {"x": [entry_arrow_r * np.cos(entry_angle)], "y": [entry_arrow_r * np.sin(entry_angle)], "label": ["▼"]}
+# The entry is the gap of the outer polyline: bisect its two end points
+outer = df[df[STROKE] == df[STROKE].max()]
+ends = outer.sort_values(STEP).iloc[[0, -1]]
+entry_angle = np.arctan2(ends[Y].sum(), ends[X].sum())
+markers = pd.DataFrame(
+    {
+        X: [0.0, (radius_max + 0.35) * np.cos(entry_angle), (radius_max + 1.05) * np.cos(entry_angle)],
+        Y: [0.0, (radius_max + 0.35) * np.sin(entry_angle), (radius_max + 1.05) * np.sin(entry_angle)],
+        "label": ["★", "▼", "START"],
+    }
 )
 
-max_extent = outer_r + 1.6
+scale = alt.Scale(domain=[-extent, extent])
+scale_y = alt.Scale(domain=[-extent * VIEW_RATIO, extent * VIEW_RATIO])
 
-# Shared scale domains to guarantee equal-aspect circle
-x_scale = alt.Scale(domain=[-max_extent, max_extent])
-y_scale = alt.Scale(domain=[-max_extent, max_extent])
 
-# Outer boundary wall lines — thicker for visual boundary emphasis
-outer_chart = (
-    alt.Chart(df_outer)
-    .mark_line(color=WALL_COLOR, strokeWidth=4.0)
+layers = [
+    alt.Chart(df)
+    .mark_line(color=WALL_COLOR, strokeCap="round", strokeJoin="round")
     .encode(
-        x=alt.X("x:Q", axis=None, scale=x_scale),
-        y=alt.Y("y:Q", axis=None, scale=y_scale),
-        detail="wall_id:N",
-        order="order:O",
+        x=alt.X(X.translate(ESCAPE), type="quantitative", axis=None, scale=scale),
+        y=alt.Y(Y.translate(ESCAPE), type="quantitative", axis=None, scale=scale_y),
+        detail=alt.Detail(WALL_ID.translate(ESCAPE), type="nominal"),
+        order=alt.Order(STEP.translate(ESCAPE), type="quantitative"),
+        strokeWidth=alt.StrokeWidth(STROKE.translate(ESCAPE), type="quantitative", scale=None, legend=None),
     )
-)
-
-# Interior wall lines
-walls_chart = (
-    alt.Chart(df_walls)
-    .mark_line(color=WALL_COLOR, strokeWidth=2.5)
-    .encode(
-        x=alt.X("x:Q", axis=None, scale=x_scale),
-        y=alt.Y("y:Q", axis=None, scale=y_scale),
-        detail="wall_id:N",
-        order="order:O",
+]
+for row, size, color, weight in (
+    (0, 26, GOAL_COLOR, "bold"),
+    (1, 14, ENTRY_COLOR, "normal"),
+    (2, 18, ENTRY_COLOR, "bold"),
+):
+    layers.append(
+        alt.Chart(markers.iloc[[row]])
+        .mark_text(fontSize=size, fontWeight=weight, color=color)
+        .encode(
+            x=alt.X(X.translate(ESCAPE), type="quantitative", axis=None, scale=scale),
+            y=alt.Y(Y.translate(ESCAPE), type="quantitative", axis=None, scale=scale_y),
+            text=alt.Text("label", type="nominal"),
+        )
     )
-)
-
-# Goal halo — subtle filled circle marking the center zone
-goal_halo_chart = (
-    alt.Chart(goal_halo_df)
-    .mark_point(color=GOAL_COLOR, size=350, filled=True, opacity=0.30)
-    .encode(x=alt.X("x:Q", axis=None, scale=x_scale), y=alt.Y("y:Q", axis=None, scale=y_scale))
-)
-
-# Goal star at center — Unicode ★ for reliable rendering
-goal_chart = (
-    alt.Chart(goal_star_df)
-    .mark_text(fontSize=24, fontWeight="bold", color=GOAL_COLOR)
-    .encode(x=alt.X("x:Q", axis=None, scale=x_scale), y=alt.Y("y:Q", axis=None, scale=y_scale), text="label:N")
-)
-
-# Inward-pointing arrow at entry gap (▼ points toward center when entry is at top)
-arrow_chart = (
-    alt.Chart(arrow_df)
-    .mark_text(fontSize=14, color=ENTRY_COLOR)
-    .encode(x=alt.X("x:Q", axis=None, scale=x_scale), y=alt.Y("y:Q", axis=None, scale=y_scale), text="label:N")
-)
-
-# Entry label above the maze
-entry_chart = (
-    alt.Chart(entry_df)
-    .mark_text(fontSize=18, fontWeight="bold", color=ENTRY_COLOR)
-    .encode(x=alt.X("x:Q", axis=None, scale=x_scale), y=alt.Y("y:Q", axis=None, scale=y_scale), text="label:N")
-)
 
 chart = (
-    alt.layer(outer_chart, walls_chart, goal_halo_chart, goal_chart, arrow_chart, entry_chart)
-    .properties(width=600, height=600, background=PAGE_BG, title="maze-circular · python · altair · anyplot.ai")
+    alt.layer(*layers)
+    .properties(
+        width=600,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
+        title=alt.Title("maze-circular · python · altair · anyplot.ai", fontSize=16, color=INK),
+    )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
-    .configure_axis(grid=False)
-    .configure_title(fontSize=16, color=INK)
 )
 
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+
+TW, TH = 2400, 2400
+img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if img.size != (TW, TH):
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
