@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -34,6 +34,7 @@ x_min, x_max = -2.5, 1.0
 y_min, y_max = -1.25, 1.25
 width_px, height_px = 1200, 860
 max_iterations = 200
+bailout = 256  # large escape radius keeps the smooth count continuous across the exterior
 
 real = np.linspace(x_min, x_max, width_px)
 imag = np.linspace(y_min, y_max, height_px)
@@ -46,9 +47,9 @@ mask = np.ones(c.shape, dtype=bool)
 
 for i in range(max_iterations):
     z[mask] = z[mask] ** 2 + c[mask]
-    escaped = mask & (np.abs(z) > 2)
+    escaped = mask & (np.abs(z) > bailout)
     # Smooth coloring: fractional escape count eliminates discrete banding
-    iterations[escaped] = i + 1 - np.log2(np.log2(np.abs(z[escaped])))
+    iterations[escaped] = i + 1 - np.log2(np.log(np.abs(z[escaped])) / np.log(bailout))
     mask[escaped] = False
 
 # Points inside the set get NaN so cmap.set_bad() renders them dark
@@ -85,6 +86,7 @@ ax.contour(
 
 # Colorbar
 cbar = fig.colorbar(img, ax=ax, fraction=0.035, pad=0.02)
+cbar.set_ticks([t for t in (5, 10, 25, 50, 100, 150, 200) if norm.vmin <= t <= norm.vmax])
 cbar.set_label("Escape Iterations", fontsize=10, color=INK_SOFT)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)

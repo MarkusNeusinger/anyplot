@@ -1,17 +1,18 @@
 """ anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 73/100 | Updated: 2026-06-20
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
 
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import ListedColormap
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 
 # Theme tokens
@@ -22,6 +23,7 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
+# Imprint palette
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"
 
@@ -42,243 +44,182 @@ sns.set_theme(
     },
 )
 
-# Data
-np.random.seed(42)
-
-likelihood_labels = ["Rare", "Unlikely", "Possible", "Likely", "Almost\nCertain"]
-impact_labels = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]
-
-risk_scores = np.array([[1, 2, 3, 4, 5], [2, 4, 6, 8, 10], [3, 6, 9, 12, 15], [4, 8, 12, 16, 20], [5, 10, 15, 20, 25]])
-
-risks = [
-    {"name": "Srv Outage", "likelihood": 2, "impact": 4, "category": "Technical"},
-    {"name": "Data Breach", "likelihood": 2, "impact": 5, "category": "Technical"},
-    {"name": "Over Budget", "likelihood": 4, "impact": 3, "category": "Financial"},
-    {"name": "Staff Loss", "likelihood": 3, "impact": 3, "category": "Operational"},
-    {"name": "Vendor Fail", "likelihood": 2, "impact": 3, "category": "Operational"},
-    {"name": "Scope Creep", "likelihood": 5, "impact": 2, "category": "Project"},
-    {"name": "Reg. Change", "likelihood": 3, "impact": 4, "category": "Financial"},
-    {"name": "Cyber Attack", "likelihood": 3, "impact": 5, "category": "Technical"},
-    {"name": "Supply Delay", "likelihood": 4, "impact": 4, "category": "Operational"},
-    {"name": "Mkt Shift", "likelihood": 3, "impact": 2, "category": "Financial"},
-    {"name": "Power Fail", "likelihood": 1, "impact": 3, "category": "Technical"},
-    {"name": "Disputes", "likelihood": 2, "impact": 2, "category": "Financial"},
-    {"name": "Defects", "likelihood": 3, "impact": 3, "category": "Project"},
-    {"name": "Deadline", "likelihood": 4, "impact": 2, "category": "Project"},
-    {"name": "IP Theft", "likelihood": 1, "impact": 5, "category": "Technical"},
+# Constants
+LIKELIHOOD_TERMS = ["Rare", "Unlikely", "Possible", "Likely", "Almost\nCertain"]
+IMPACT_TERMS = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]
+# Risk zones by score: name, lowest score, color (green, amber, ochre, red), text color on the cell
+ZONES = [
+    ("Low (1–4)", 1, "#009E73", "#1A1A17"),
+    ("Medium (5–9)", 5, ANYPLOT_AMBER, "#1A1A17"),
+    ("High (10–16)", 10, "#BD8233", "#1A1A17"),
+    ("Critical (20–25)", 20, "#AE3030", "#FFFDF6"),
 ]
 
-# Imprint-derived risk colormap: green (Low) → amber (Medium) → ochre (High) → red (Critical)
-cmap = LinearSegmentedColormap.from_list("risk_imprint", ["#009E73", ANYPLOT_AMBER, "#BD8233", "#AE3030"], N=256)
+# Columns: set these to your table's column names
+RISK = "Risk"  # role: risk_name
+LIKELIHOOD = "Likelihood"  # role: likelihood
+IMPACT = "Impact"  # role: impact
+CATEGORY = "Category"  # role: category
 
-# Plot — square canvas for symmetric 5×5 grid
+# Data: replace this block with your own table, for example df = pd.read_csv("risks.csv")
+df = pd.DataFrame(
+    [
+        ("Srv Outage", 2, 4, "Technical"),
+        ("Data Breach", 2, 5, "Technical"),
+        ("Over Budget", 4, 3, "Financial"),
+        ("Staff Loss", 3, 3, "Operational"),
+        ("Vendor Fail", 2, 3, "Operational"),
+        ("Scope Creep", 5, 2, "Project"),
+        ("Reg. Change", 3, 4, "Financial"),
+        ("Cyber Attack", 3, 5, "Technical"),
+        ("Supply Delay", 4, 4, "Operational"),
+        ("Mkt Shift", 3, 2, "Financial"),
+        ("Power Fail", 1, 3, "Technical"),
+        ("Disputes", 2, 2, "Financial"),
+        ("Defects", 3, 3, "Project"),
+        ("Deadline", 4, 2, "Project"),
+        ("IP Theft", 1, 5, "Technical"),
+    ],
+    columns=[RISK, LIKELIHOOD, IMPACT, CATEGORY],
+)
+
+# Plot
+n_levels = len(LIKELIHOOD_TERMS)
+ratings = np.arange(1, n_levels + 1)
+scores = np.outer(ratings, ratings)  # row = likelihood, column = impact
+zone_floor = [zone[1] for zone in ZONES]
+zone_index = np.digitize(scores, zone_floor[1:])  # 0 = Low ... 3 = Critical
+
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
-fig.patch.set_facecolor(PAGE_BG)
-fig.subplots_adjust(left=0.15, right=0.70, top=0.88, bottom=0.13)
+fig.subplots_adjust(left=0.17, right=0.95, top=0.90, bottom=0.22)
 
 sns.heatmap(
-    risk_scores,
-    annot=False,
-    cmap=cmap,
-    vmin=1,
-    vmax=25,
+    zone_index,
+    cmap=ListedColormap([zone[2] for zone in ZONES]),
+    vmin=-0.5,
+    vmax=len(ZONES) - 0.5,
     linewidths=1.8,
     linecolor=PAGE_BG,
-    cbar_kws={"shrink": 0.72, "pad": 0.10, "aspect": 22},
+    cbar=False,
     square=True,
     ax=ax,
 )
 
-# Score labels in bottom-right corner of each cell
-for i in range(5):
-    for j in range(5):
+# Score of each cell in its top-left corner, in the text color that suits the zone
+for i in range(n_levels):
+    for j in range(n_levels):
         ax.text(
-            j + 0.88,
-            i + 0.88,
-            str(risk_scores[i, j]),
-            ha="right",
-            va="bottom",
-            fontsize=9,
+            j + 0.08,
+            i + 0.08,
+            str(scores[i, j]),
+            ha="left",
+            va="top",
+            fontsize=8,
             fontweight="bold",
-            color=INK,
-            alpha=0.45,
+            color=ZONES[zone_index[i, j]][3],
             zorder=2,
         )
 
-# Category markers from Imprint palette positions 1-4
-categories = ["Technical", "Financial", "Operational", "Project"]
-cat_colors = {cat: IMPRINT_PALETTE[i] for i, cat in enumerate(categories)}
-cat_markers = {"Technical": "o", "Financial": "s", "Operational": "D", "Project": "^"}
+# Marker positions: items sharing a cell are spread apart vertically, with a slight sideways jitter
+categories = list(df[CATEGORY].unique())
+cat_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
+shapes = ["o", "s", "D", "^", "v", "P", "X", "*"]
+cat_markers = {cat: shapes[i % len(shapes)] for i, cat in enumerate(categories)}
 
-# Build per-cell item lists for offset positioning
-cell_items = {}
-for risk in risks:
-    key = (risk["likelihood"] - 1, risk["impact"] - 1)
-    cell_items.setdefault(key, []).append(risk)
+in_cell = df.groupby([LIKELIHOOD, IMPACT])[RISK].transform("size")
+rank = df.groupby([LIKELIHOOD, IMPACT]).cumcount()
+spread = rank - (in_cell - 1) / 2
+marks = df.assign(
+    x=df[IMPACT] - 1 + 0.5 + np.where(in_cell > 1, 0.10 * np.sign(spread), 0.0),
+    y=df[LIKELIHOOD] - 1 + 0.38 + 0.44 * spread,
+    score=df[LIKELIHOOD] * df[IMPACT],
+)
 
-offsets_map = {
-    1: [(0.0, 0.0)],
-    2: [(-0.24, 0.0), (0.24, 0.0)],
-    3: [(-0.24, -0.16), (0.24, -0.16), (0.0, 0.20)],
-    4: [(-0.22, -0.16), (0.22, -0.16), (-0.22, 0.20), (0.22, 0.20)],
-}
+sns.scatterplot(
+    data=marks,
+    x="x",
+    y="y",
+    hue=CATEGORY,
+    style=CATEGORY,
+    size="score",
+    sizes=(100, 220),
+    palette=cat_colors,
+    markers=cat_markers,
+    edgecolor=PAGE_BG,
+    linewidth=1.4,
+    legend=False,
+    zorder=5,
+    ax=ax,
+)
 
-plot_data = []
-for _key, items in cell_items.items():
-    n = len(items)
-    offsets = offsets_map.get(n, offsets_map[3])
-    for i, risk in enumerate(items):
-        ox, oy = offsets[i] if i < len(offsets) else (0, 0)
-        score = risk["likelihood"] * risk["impact"]
-        # Alternate labels above/below for multi-item cells to prevent overlap
-        label_dy = 0.26 if i % 2 == 0 else -0.30
-        plot_data.append(
-            {
-                "x": risk["impact"] - 1 + 0.5 + ox,
-                "y": risk["likelihood"] - 1 + 0.40 + oy,
-                "name": risk["name"],
-                "category": risk["category"],
-                "score": score,
-                "size": 120 + score * 12,
-                "is_critical": score >= 16,
-                "label_dy": label_dy,
-            }
-        )
-
-df_risks = pd.DataFrame(plot_data)
-size_min = df_risks["size"].min()
-size_max = df_risks["size"].max()
-
-# Scatter markers per category with consistent size scale
-for cat, marker in cat_markers.items():
-    cat_df = df_risks[df_risks["category"] == cat]
-    if cat_df.empty:
-        continue
-    sns.scatterplot(
-        data=cat_df,
-        x="x",
-        y="y",
-        size="size",
-        sizes=(size_min, size_max),
-        color=cat_colors[cat],
-        marker=marker,
-        edgecolor=PAGE_BG,
-        linewidth=1.8,
-        legend=False,
-        ax=ax,
-        zorder=5,
-    )
-
-# Critical risk emphasis rings
-critical_df = df_risks[df_risks["is_critical"]]
-for _, row in critical_df.iterrows():
-    ax.scatter(row["x"], row["y"], s=row["size"] + 160, facecolors="none", edgecolors=INK, linewidths=2, zorder=4)
-
-# Risk item labels with elevated background boxes
-for _, row in df_risks.iterrows():
+# Risk name chip below its marker, inside the same cell
+for _, row in marks[marks["x"].between(0, n_levels) & marks["y"].between(0, n_levels)].iterrows():
     ax.text(
         row["x"],
-        row["y"] + row["label_dy"],
-        row["name"],
+        row["y"] + 0.19,
+        row[RISK],
         ha="center",
         va="top",
-        fontsize=6,
+        fontsize=7,
         fontweight="bold",
         color=INK,
         zorder=6,
-        clip_on=False,
-        bbox={
-            "boxstyle": "round,pad=0.10",
-            "facecolor": ELEVATED_BG,
-            "edgecolor": INK if row["is_critical"] else "none",
-            "linewidth": 1.0 if row["is_critical"] else 0,
-            "alpha": 0.88,
-        },
+        clip_on=True,
+        bbox={"boxstyle": "round,pad=0.12", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.9},
     )
 
-# Axis styling
-ax.set_xticklabels(impact_labels, fontsize=8, fontweight="medium", color=INK_SOFT)
-ax.set_yticklabels(likelihood_labels, fontsize=8, rotation=0, fontweight="medium", color=INK_SOFT)
-ax.set_xlabel("Impact", fontsize=10, fontweight="medium", labelpad=10, color=INK)
-ax.set_ylabel("Likelihood", fontsize=10, fontweight="medium", labelpad=10, color=INK)
+# Axes: the grid is a fixed 5 x 5 domain
+ax.set_xlim(0, n_levels)
+ax.set_ylim(n_levels, 0)
+ax.set_xticks(np.arange(n_levels) + 0.5, IMPACT_TERMS, fontsize=8, fontweight="medium", color=INK_SOFT)
+ax.set_yticks(np.arange(n_levels) + 0.5, LIKELIHOOD_TERMS, fontsize=8, fontweight="medium", color=INK_SOFT, rotation=0)
+ax.set_xlabel(IMPACT, fontsize=10, fontweight="medium", labelpad=8, color=INK)
+ax.set_ylabel(LIKELIHOOD, fontsize=10, fontweight="medium", labelpad=8, color=INK)
+sns.despine(ax=ax, left=True, bottom=True)
 
 title = "heatmap-risk-matrix · python · seaborn · anyplot.ai"
 n_chars = len(title)
 ratio = 67 / n_chars if n_chars > 67 else 1.0
 title_fontsize = max(8, round(12 * ratio))
-fig.suptitle(title, fontsize=title_fontsize, fontweight="bold", color=INK, y=0.95, x=0.44)
+fig.suptitle(title, fontsize=title_fontsize, fontweight="bold", color=INK, y=0.96)
 
-# Colorbar theming
-cbar = ax.collections[0].colorbar
-cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
-cbar.ax.set_ylabel("Risk Score", fontsize=9, color=INK)
-cbar.ax.yaxis.label.set_color(INK)
-cbar.outline.set_linewidth(0.5)
-cbar.outline.set_edgecolor(INK_SOFT)
-
-# Legend outside the axes: category markers + zone patches + critical indicator
-legend_handles = [
-    plt.Line2D(
+# Legend below the grid: one row of categories, one row of zones
+cat_handles = [
+    Line2D(
         [0],
         [0],
         marker=cat_markers[cat],
-        color="w",
+        linestyle="none",
         markerfacecolor=cat_colors[cat],
-        markersize=10,
+        markersize=9,
         markeredgecolor=PAGE_BG,
-        markeredgewidth=1.2,
+        markeredgewidth=1.0,
         label=cat,
     )
     for cat in categories
 ]
-legend_handles.append(plt.Line2D([0], [0], color="none", linewidth=0, label=""))
+zone_handles = [Patch(facecolor=zone[2], edgecolor=INK_MUTED, linewidth=0.7, label=zone[0]) for zone in ZONES]
+n_cols = max(len(cat_handles), len(zone_handles))
+cat_handles += [Line2D([0], [0], linestyle="none", label="")] * (n_cols - len(cat_handles))
+zone_handles += [Patch(facecolor="none", edgecolor="none", label="")] * (n_cols - len(zone_handles))
+interleaved = [handle for pair in zip(cat_handles, zone_handles, strict=True) for handle in pair]
 
-zone_levels = [
-    ("Low (1–4)", "#009E73"),
-    ("Medium (5–9)", ANYPLOT_AMBER),
-    ("High (10–16)", "#BD8233"),
-    ("Critical (20–25)", "#AE3030"),
-]
-for label, color in zone_levels:
-    legend_handles.append(mpatches.Patch(facecolor=color, edgecolor=INK_MUTED, linewidth=0.7, label=label))
-
-legend_handles.append(plt.Line2D([0], [0], color="none", linewidth=0, label=""))
-legend_handles.append(
-    plt.Line2D(
-        [0],
-        [0],
-        marker="o",
-        color="w",
-        markerfacecolor="none",
-        markersize=12,
-        markeredgecolor=INK,
-        markeredgewidth=2,
-        label="Critical risk",
-    )
-)
-
-leg = ax.legend(
-    handles=legend_handles,
-    loc="center left",
-    bbox_to_anchor=(1.22, 0.5),
+leg = fig.legend(
+    handles=interleaved,
+    loc="lower center",
+    bbox_to_anchor=(0.56, 0.01),
+    ncol=n_cols,
     fontsize=8,
     framealpha=0.95,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
     fancybox=False,
-    shadow=False,
-    title="Categories & Zones",
-    title_fontsize=9,
-    ncol=1,
-    borderpad=0.9,
-    labelspacing=0.85,
+    borderpad=0.7,
+    labelspacing=0.6,
+    columnspacing=1.4,
 )
-leg.get_title().set_fontweight("bold")
-leg.get_title().set_color(INK)
 for text in leg.get_texts():
     text.set_color(INK_SOFT)
 
-sns.despine(ax=ax, left=True, bottom=True)
-
-# Save — no bbox_inches to preserve exact 2400×2400 canvas
+# Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
