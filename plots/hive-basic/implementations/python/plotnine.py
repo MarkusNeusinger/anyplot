@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -166,7 +166,7 @@ pos["y"] = pos["radius"] * np.sin(pos["angle"])
 label_offset = 0.075
 rank = pos.groupby(GROUP)[DEGREE].rank(method="first")
 side = np.where(rank % 2 == 0, 1, -1)
-dist = label_offset + 0.13 * (((rank - 1) // 2) % 2)  # every other pair sits further out
+dist = label_offset + 0.11 * (((rank - 1) // 2) % 2)  # every other pair sits further out
 pos["lx"] = pos["x"] + side * dist * np.cos(pos["angle"] + np.pi / 2)
 pos["ly"] = pos["y"] + side * dist * np.sin(pos["angle"] + np.pi / 2)
 # text grows away from the axis, so same-side neighbours never run into each other
@@ -185,8 +185,8 @@ axis_df = pd.DataFrame(
 )
 label_df = pd.DataFrame(
     {
-        "x": [1.2 * np.cos(angles[g]) for g in groups],
-        "y": [1.2 * np.sin(angles[g]) for g in groups],
+        "x": [1.12 * np.cos(angles[g]) for g in groups],
+        "y": [1.12 * np.sin(angles[g]) for g in groups],
         "label": [g.upper() for g in groups],
         GROUP: groups,
     }
@@ -221,8 +221,8 @@ plot = (
     + scale_color_manual(values=group_colors, limits=groups)
     + scale_size_continuous(range=(2.5, 8))
     + coord_fixed(ratio=1)
-    + xlim(-1.45, 1.45)
-    + ylim(-1.45, 1.45)
+    + xlim(-1.2, 1.2)
+    + ylim(-0.75, 1.3)
     + labs(
         title="hive-basic · python · plotnine · anyplot.ai",
         caption="Distance from the center = module degree (number of connections)",
