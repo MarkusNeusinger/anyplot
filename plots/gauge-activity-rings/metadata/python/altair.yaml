@@ -2,57 +2,57 @@ library: altair
 language: python
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:52:21Z'
-updated: '2026-06-14T21:13:14Z'
+updated: '2026-12-04T15:16:24Z'
 generated_by: claude-sonnet
-workflow_run: 27511011802
+workflow_run: 47361658681
 issue: 8648
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/altair/plot-dark.html
-quality_score: 80
+quality_score: 87
 review:
   strengths:
-  - Activity rings drawn with mark_arc theta/theta2, starting at 12 o'clock and sweeping
-    clockwise with cornerRadius rounded caps
-  - Color-coded center labels with the best-completed metric starred and enlarged
-    as a focal point
-  - Theme-adaptive chrome and track opacity keep tracks visible on both surfaces;
-    Imprint 1-3 identical across renders
+  - Rings drawn with mark_arc theta/theta2 (scale=None) from 12 o'clock clockwise,
+    cornerRadius set to half the ring thickness for true rounded caps
+  - Center label stack anchored with polar theta/radius encoding so it stays centered
+    inside the innermost hole
+  - Theme-adaptive track opacity keeps the remaining-progress tracks visible on both
+    surfaces; Imprint 1-3 identical across renders
+  - Autosize fit fills the 600x600 square exactly, no post-render padding
+  - HTML tooltips show value / goal and percent per ring
   weaknesses:
-  - 'VQ-02, SC-02 (both): the ''★ Exercise 83%'' center label (about 350 px wide)
-    is wider than the innermost ring''s hole (about 258 px): the star touches the
-    Stand ring''s start cap and the trailing ''%'' sits on the blue arc, so the headline
-    does not stay inside the innermost ring → keep the label stack inside the hole
-    (hole at least about 30% of the outer radius, or label font about −2 pt). Likely
-    cause: inner_radii [150, 95, 40] leave a 40 px hole for 14 pt labels.'
-  - 'VQ-05 (both): the rings occupy about 62% of the canvas width and leave wide empty
-    bands above the title and below the chart → let the chart fill the 600x600 square
-    (about +35% radius). Likely cause: width=500, height=460 with hardcoded radii,
-    then padded to 2400x2400 with PIL.'
-  - 'CQ-04 (code): lines 113-124 pad the PNG to 2400x2400 with PIL, and ELEVATED_BG,
-    INK_SOFT, INK_MUTED are never used → `.properties(width=600, height=600, autosize=alt.AutoSizeParams(type="fit",
-    contains="padding"), padding=10)` and remove the unused tokens. Likely cause:
-    canvas sizing done after rendering instead of by Vega-Lite.'
+  - 'CQ-04 (code): lines 43-45 compute the fractions as a Series, turn them into a
+    list and wrap that list back into a new Series only to call idxmax → keep `fractions
+    = df[VALUE] / df[GOAL]` and use `fractions.idxmax()` and `fractions[i]` directly
+    (−2 lines). Likely cause: the list conversion `.tolist()` followed by `pd.Series(fractions,
+    dtype="float")`.'
+  - 'Suggestion: the starred Exercise line renders in a fallback typeface (the ★ glyph
+    pulls in a different font), so it does not match the Move and Stand lines; a star
+    glyph present in the main font, or the same font forced via `font=`, would unify
+    the stack.'
+  - 'Suggestion: build the rings from one chart over df (radius/radius2 or innerRadius
+    from a computed column, color mapped to the metric with the Imprint range) instead
+    of one Chart per row.'
   - 'Suggestion: in the dark render the Stand label (#4467A3 on #1A1A17) is the dimmest
-    text; a lighter companion tone for center labels in dark mode would even the stack.'
+    text of the stack.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark mandated title placed well down from the top with a wide empty band above it; no axes (permitted). Readable.
-      Data: three concentric rings, green Move 70%, lavender Exercise 83%, blue Stand 75%, rounded caps, clockwise from the top, faint tracks. The rings occupy about 62% of the canvas width with large empty margins. The inner hole is small: the italic '★ Exercise 83%' label is wider than it, the star touches the blue start cap and the '%' overlaps the blue arc.
-      Legibility verdict: PASS (text readable, but the Exercise label collides with the inner ring)
+      Background: warm off-white #FAF8F1, 2400x2400 square.
+      Chrome: bold near-black mandated title centered at the top, about 60% of the width; no axes (permitted). All text readable.
+      Data: three thick concentric rings filling the square: outer green #009E73 Move sweeping 70% clockwise from 12 o'clock, middle lavender #C475FD Exercise 83%, inner blue #4467A3 Stand 75%; rounded caps at both ends, faint same-color tracks for the remaining progress, thin page-colored separators of equal width. Center stack 'Move 70%' / '★ Exercise 83%' (larger) / 'Stand 75%' in the ring colors, comfortably inside the inner hole.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title readable; no dark-on-dark text.
-      Data: ring colors identical to the light render, tracks visible at higher opacity. Same label collision with the inner ring; 'Stand 75%' in #4467A3 is dim but legible.
+      Chrome: title in light ink #F0EFE8, readable; no dark-on-dark text.
+      Data: ring and label colors identical to the light render; tracks drawn at higher opacity and clearly visible; separators in the page color. 'Stand 75%' in #4467A3 is the dimmest label but legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,48 +60,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title and center labels readable in both themes; the dark Stand label
-          is dimmer but legible
+        comment: Title and the color-coded center labels read clearly in both themes;
+          the dark Stand label (#4467A3) is the dimmest but legible at bold 14 pt
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: '''★ Exercise 83%'' runs past the inner hole: the star touches the
-          Stand ring''s start cap and the ''%'' sits on the blue arc (defect line)'
+        passed: true
+        comment: The center label stack sits fully inside the innermost hole with
+          clear margin; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arcs, caps and tracks visible in both themes
+        comment: Thick arcs, rounded caps and faint tracks visible in both themes
+          (track opacity raised for dark)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint 1-3, CVD-safe
+        comment: Imprint 1-3 (green, lavender, blue), CVD-safe; labels name each ring
+          so color is not the sole cue
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Rings occupy only about 62% of the canvas width; large empty bands
-          above the title and below the rings from the PIL padding (defect line)
+        passed: true
+        comment: 2400x2400; the rings fill the square under the title with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; no axes needed
+        comment: N/A for axes (permitted); mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint 1-3 identical in both renders, correct backgrounds
+        comment: 'First ring #009E73, then Imprint 2-3; identical across renders;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -109,22 +112,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Color-coded center labels with a size step for the leading metric
+        comment: Center labels colored to their rings with a size step for the leading
+          metric; the starred line falls back to a different typeface than the other
+          two
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: 'Baseline only: label stack crowds the small hole and the canvas
-          is underused'
+        comment: Corner radius derived from ring thickness for true round caps, page-colored
+          separators of equal width between rings, label stack centered by polar anchoring
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Best-completed metric starred and enlarged as its own focal point
+        comment: The best-completed metric is starred and enlarged as a focal point
+          the implementation chose
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,26 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Activity-rings form
+        comment: Concentric activity rings
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 missed: the center headline does not stay inside the innermost
-          ring (defect line); C1-C3 met'
+        passed: true
+        comment: C1 arcs from the top clockwise with rounded caps; C2 faint full tracks;
+          C3 first metric outermost, equal widths and gaps; C4 per-ring color labels,
+          headline inside the innermost ring; C5 conditional (no metric over goal),
+          sweep clamped in code
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sweeps match 70% / 83% / 75%
+        comment: Sweeps match 70% / 83% / 75% of a full turn
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format; center labels map colors to metrics
+        comment: Title in the required format; center labels map each color to its
+          metric
     data_quality:
       score: 15
       max: 15
@@ -161,19 +170,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three rings at distinct completion levels
+        comment: Three rings at distinct completion levels with visible remaining
+          track
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily fitness example, neutral
+        comment: Daily fitness goals Move/Exercise/Stand, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked 70% / 83% / 75% against value/goal
+        comment: Checked 420/600 = 70%, 25/30 = 83%, 9/12 = 75% in code and render
     code_quality:
       score: 9
       max: 10
@@ -183,13 +193,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat loops, no functions or classes
+        comment: Flat top-to-bottom script, loops at top level, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,14 +211,14 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: PIL pad-to-canvas block replaces autosize fit; ELEVATED_BG, INK_SOFT
-          and INK_MUTED never used (defect line)
+        comment: Fractions computed as a Series, converted to a list and back to a
+          Series (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and .html with Altair 6 API and autosize fit
     library_mastery:
       score: 5
       max: 10
@@ -218,34 +228,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: mark_arc with theta/theta2 is idiomatic, but the labels are pinned
-          with alt.value pixel coordinates and the canvas is fixed by PIL instead
-          of autosize
+        comment: mark_arc with theta/theta2 and scale=None, autosize fit; but one
+          tiny Chart per ring row instead of one chart driven by df
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Vega-Lite arc cornerRadius and HTML tooltips
+        comment: Vega-Lite arc cornerRadius for rounded caps, polar theta/radius encoding
+          to anchor the text layer, HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 15697
-    code: criterion_below
-    note: '#15697 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-03 1 < 2: PIL.Image imported but never used (defect line).
-      Do not score lower than the live version on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T15:12:36Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
