@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 75/100 | Updated: 2026-06-02
@@ -13,120 +13,132 @@ from lets_plot import *
 
 LetsPlot.setup_html()
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette members for DNA nucleotides (A=green, C=blue, G=ochre, T=red)
-color_map = {"A": "#009E73", "C": "#4467A3", "G": "#BD8233", "T": "#AE3030"}
+# Imprint palette, canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Constants
+# Standard DNA scheme as Imprint colors: A green, C blue, G ochre, T red
+NUCLEOTIDE_COLORS = {"A": IMPRINT_PALETTE[0], "C": IMPRINT_PALETTE[2], "G": IMPRINT_PALETTE[3], "T": IMPRINT_PALETTE[4]}
+MAX_BITS = 2.0  # information content of a fully conserved DNA position
+COLUMN_FILL = 0.9  # share of the unit position width a letter glyph spans
+
+# Columns: set these to your table's column names
+POSITION = "Position"  # role: position
+LETTER = "Nucleotide"  # role: letter
+FREQUENCY = "Frequency"  # role: frequency
+
+# Data: replace this block with your own table, for example df = pd.read_csv("motif.csv")
 # 10-position TATA-box transcription factor binding site motif
-positions = list(range(1, 11))
-frequencies = {
-    1: {"A": 0.25, "C": 0.25, "G": 0.25, "T": 0.25},
-    2: {"A": 0.10, "C": 0.05, "G": 0.05, "T": 0.80},
-    3: {"A": 0.85, "C": 0.05, "G": 0.05, "T": 0.05},
-    4: {"A": 0.05, "C": 0.05, "G": 0.05, "T": 0.85},
-    5: {"A": 0.90, "C": 0.02, "G": 0.02, "T": 0.06},
-    6: {"A": 0.60, "C": 0.05, "G": 0.05, "T": 0.30},
-    7: {"A": 0.15, "C": 0.05, "G": 0.70, "T": 0.10},
-    8: {"A": 0.05, "C": 0.80, "G": 0.10, "T": 0.05},
-    9: {"A": 0.30, "C": 0.30, "G": 0.20, "T": 0.20},
-    10: {"A": 0.25, "C": 0.25, "G": 0.25, "T": 0.25},
+motif = [
+    {"A": 0.25, "C": 0.25, "G": 0.25, "T": 0.25},
+    {"A": 0.10, "C": 0.05, "G": 0.05, "T": 0.80},
+    {"A": 0.85, "C": 0.05, "G": 0.05, "T": 0.05},
+    {"A": 0.05, "C": 0.05, "G": 0.05, "T": 0.85},
+    {"A": 0.90, "C": 0.02, "G": 0.02, "T": 0.06},
+    {"A": 0.60, "C": 0.05, "G": 0.05, "T": 0.30},
+    {"A": 0.15, "C": 0.05, "G": 0.70, "T": 0.10},
+    {"A": 0.05, "C": 0.80, "G": 0.10, "T": 0.05},
+    {"A": 0.30, "C": 0.30, "G": 0.20, "T": 0.20},
+    {"A": 0.25, "C": 0.25, "G": 0.25, "T": 0.25},
+]
+df = pd.DataFrame(
+    [
+        {POSITION: pos, LETTER: letter, FREQUENCY: freq}
+        for pos, freqs in enumerate(motif, start=1)
+        for letter, freq in freqs.items()
+    ]
+)
+
+# Plot: reads only df and the constants above
+# Information content per position: IC = 2 - Shannon entropy; each letter gets its frequency share
+df["_plogp"] = df[FREQUENCY] * np.log2(df[FREQUENCY].where(df[FREQUENCY] > 0, 1.0))
+info = MAX_BITS + df.groupby(POSITION)["_plogp"].sum()
+df["bits"] = df[FREQUENCY] * df[POSITION].map(info)
+df["info_bits"] = df[POSITION].map(info).round(3)
+
+# Stack ascending by frequency so the most frequent letter sits on top
+df = df.sort_values([POSITION, FREQUENCY], kind="stable").reset_index(drop=True)
+df["ymax"] = df.groupby(POSITION)["bits"].cumsum()
+df["ymin"] = df["ymax"] - df["bits"]
+
+# Letter outlines in the unit square, stretched into each letter's box below
+arc = np.radians(np.linspace(40, 320, 40))
+arc_g = np.radians(np.linspace(40, 360, 40))
+inner = np.radians(np.linspace(320, 40, 40))
+
+
+def ring(t, rx, ry):
+    return np.column_stack([0.5 + rx * np.cos(t), 0.5 + ry * np.sin(t)])
+
+
+# Any other letter (protein, RNA) falls back to a plain box
+BOX = np.array([(0, 0), (1, 0), (1, 1), (0, 1)])
+outlines = {
+    "A": (
+        np.array([(0, 0), (0.25, 0), (0.32, 0.25), (0.68, 0.25), (0.75, 0), (1, 0), (0.62, 1), (0.38, 1)]),
+        [np.array([(0.37, 0.45), (0.63, 0.45), (0.5, 0.8)])],
+    ),
+    "C": (np.vstack([ring(arc, 0.5, 0.5), ring(inner, 0.27, 0.3)]), []),
+    "G": (
+        np.vstack(
+            [
+                ring(arc_g, 0.5, 0.5),
+                [(0.55, 0.5), (0.55, 0.32), (0.76, 0.32)],
+                ring(np.radians(np.linspace(325, 40, 30)), 0.27, 0.3),
+            ]
+        ),
+        [],
+    ),
+    "T": (np.array([(0, 1), (1, 1), (1, 0.8), (0.62, 0.8), (0.62, 0), (0.38, 0), (0.38, 0.8), (0, 0.8)]), []),
 }
 
-# Calculate information content and build stacked letter segments
-rows = []
-max_info = 0.0
-for pos in positions:
-    freqs = frequencies[pos]
-    entropy = -sum(f * np.log2(f) for f in freqs.values() if f > 0)
-    info_content = 2.0 - entropy
+df["freq_text"] = (df[FREQUENCY] * 100).round(0).astype("Int64").astype(str) + " %"
+df["info_text"] = df["info_bits"].astype(str) + " bits"
+glyph_rows, hole_rows = [], []
+for row in df.dropna(subset=[POSITION, FREQUENCY, "ymin", "bits"]).to_dict("records"):
+    outer, holes = outlines.get(row[LETTER], (BOX, []))
+    left = row[POSITION] - COLUMN_FILL / 2
+    key = f"{row[POSITION]}-{row[LETTER]}"
+    meta = {LETTER: row[LETTER], "freq_text": row["freq_text"], "info_text": row["info_text"]}
+    for ring_xy, target, tag in [(outer, glyph_rows, "o")] + [(h, hole_rows, f"h{i}") for i, h in enumerate(holes)]:
+        for ux, uy in ring_xy:
+            target.append({"x": left + COLUMN_FILL * ux, "y": row["ymin"] + row["bits"] * uy, "grp": key + tag, **meta})
+glyphs = pd.DataFrame(glyph_rows)
+holes = pd.DataFrame(hole_rows)
 
-    # Stack lowest-frequency letters at base, highest on top
-    sorted_letters = sorted(freqs.items(), key=lambda x: x[1])
-    y_bottom = 0.0
-    for letter, freq in sorted_letters:
-        height = freq * info_content
-        if height < 0.02:
-            y_bottom += height
-            continue
-        rows.append(
-            {
-                "position": pos,
-                "xmin": pos - 0.45,
-                "xmax": pos + 0.45,
-                "ymin": y_bottom,
-                "ymax": y_bottom + height,
-                "ymid": y_bottom + height / 2,
-                "height": height,
-                "letter": letter,
-                "frequency": freq,
-                "info_bits": round(info_content, 3),
-            }
-        )
-        y_bottom += height
-    if info_content > max_info:
-        max_info = info_content
-
-df = pd.DataFrame(rows)
-# Only label blocks tall enough to show text legibly
-df_labeled = df[df["height"] > 0.08].copy()
-# Scale text size proportional to block height so letters visually fill allocated space
-df_labeled["text_size"] = (df_labeled["height"] / max_info * 9).clip(2, 9)
-
-# Invisible points for building a proper fill legend with square symbols
-legend_df = pd.DataFrame({"x": [0] * 4, "y": [0] * 4, "letter": ["A", "C", "G", "T"]})
-
-y_max = np.ceil(max_info * 5) / 5 + 0.05
-
+top = df["ymax"].max()
 title = "sequence-logo-basic · python · letsplot · anyplot.ai"
 title_size = round(16 * min(1.0, 67 / len(title)))
 
 plot = (
     ggplot()
-    # Solid colored blocks fill their allocated height — primary sequence logo encoding
-    + geom_rect(
-        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="letter"),
-        data=df,
-        alpha=0.90,
+    # Each letter is a glyph polygon stretched to fill its frequency share of the stack
+    + geom_polygon(
+        aes(x="x", y="y", group="grp", fill=LETTER),
+        data=glyphs,
         color=PAGE_BG,
-        size=0.5,
-        show_legend=False,
-    )
-    # Letter labels with size proportional to block height so they visually fill allocated space
-    + geom_text(
-        aes(x="position", y="ymid", label="letter", size="text_size"),
-        data=df_labeled,
-        fontface="bold",
-        color="white",
-        show_legend=False,
+        size=0.1,
         tooltips=layer_tooltips()
-        .format("@frequency", ".0%")
-        .format("@info_bits", ".3f")
-        .line("@letter")
-        .line("Frequency: @frequency")
-        .line("Info content: @info_bits bits"),
+        .title(f"@{LETTER}")
+        .line("Frequency: @freq_text")
+        .line("Position information: @info_text"),
     )
-    + scale_size_identity()
-    # Invisible points — carry fill mapping so the legend renders colored squares
-    + geom_point(
-        aes(x="x", y="y", fill="letter"),
-        data=legend_df,
-        size=6,
-        shape=22,
-        color="rgba(0,0,0,0)",
-        alpha=0,
-        tooltips="none",
+    # Counters (the hole of an A) are cut out in the page color
+    + geom_polygon(aes(x="x", y="y", group="grp"), data=holes, fill=PAGE_BG, color=PAGE_BG, size=0.1, tooltips="none")
+    + scale_fill_manual(values=NUCLEOTIDE_COLORS, breaks=list(NUCLEOTIDE_COLORS))
+    + scale_x_continuous(
+        breaks=sorted(df[POSITION].unique()), limits=[df[POSITION].min() - 0.6, df[POSITION].max() + 0.6]
     )
-    + scale_fill_manual(values=color_map, name="Nucleotide", breaks=["A", "C", "G", "T"])
-    + scale_x_continuous(breaks=positions, limits=[0.3, 10.7])
-    + scale_y_continuous(limits=[0, y_max], breaks=[0.0, 0.5, 1.0, 1.5, 2.0])
-    + guides(fill=guide_legend(override_aes={"size": 12, "alpha": 1.0}))
-    + labs(x="Position", y="Information content (bits)", title=title)
+    + scale_y_continuous(limits=[0, top * 1.1])
+    + labs(x=POSITION, y="Information content (bits)", title=title)
     + theme_minimal()
     + theme(
         plot_title=element_text(size=title_size, face="bold", color=INK),
@@ -137,9 +149,9 @@ plot = (
         axis_line=element_line(color=INK_SOFT, size=0.5),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
-        panel_grid_major_y=element_line(color=RULE, size=0.5),
+        panel_grid_major_y=element_line(color=GRID, size=0.3),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     )
     + ggsize(800, 450)
