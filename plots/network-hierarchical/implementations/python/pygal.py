@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-22
@@ -21,8 +21,8 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-NODE = "Position"  # role: nodes
-PARENT = "Reports to"  # role: edges
+NODE = "Position"  # role: node
+PARENT = "Reports to"  # role: parent
 TIER = "Tier"  # role: level
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("org.csv")
@@ -39,7 +39,7 @@ df = pd.DataFrame(
             "Dir DevOps",
             "Dir Americas",
             "Dir EMEA",
-            "Dir Logistics",
+            "Dir Dock",
             "Dir HR",
             "Mgr React",
             "Mgr Vue",
@@ -50,7 +50,7 @@ df = pd.DataFrame(
             "Mgr LATAM",
             "Mgr UK",
             "Mgr Germany",
-            "Mgr Supply",
+            "Mgr Fleet",
             "Mgr Talent",
         ],
         PARENT: [
@@ -74,7 +74,7 @@ df = pd.DataFrame(
             "Dir Americas",
             "Dir EMEA",
             "Dir EMEA",
-            "Dir Logistics",
+            "Dir Dock",
             "Dir HR",
         ],
         TIER: ["Executive"] + ["Vice presidents"] * 3 + ["Directors"] * 7 + ["Managers"] * 11,
@@ -82,35 +82,41 @@ df = pd.DataFrame(
 )
 
 # Plot: tree layout derived from df only
+rank = {node: i for i, node in enumerate(df[NODE])}
+known = set(df[NODE])
+# A parent that is empty or names no node marks a root
+parent_of = {node: (parent if parent in known else None) for node, parent in zip(df[NODE], df[PARENT], strict=True)}
 children = {node: [] for node in df[NODE]}
-root = None
-for node, parent in zip(df[NODE], df[PARENT], strict=True):
-    if pd.isna(parent):
-        root = node
-    else:
+for node, parent in parent_of.items():
+    if parent is not None:
         children[parent].append(node)
 
-depth = {root: 0}
-x_pos = {}
-next_leaf = [0]
-
-
-def place(node, level):
-    """Leaves take consecutive slots; a parent sits centered above its children."""
-    depth[node] = level
-    kids = children[node]
-    if not kids:
-        x_pos[node] = float(next_leaf[0])
-        next_leaf[0] += 1
-    else:
-        for kid in kids:
-            place(kid, level + 1)
-        x_pos[node] = (x_pos[kids[0]] + x_pos[kids[-1]]) / 2
-
-
-place(root, 0)
+# Depth and root-to-node path (parents come before children in df)
+depth = {}
+path = {}
+for node, parent in parent_of.items():
+    depth[node] = 0 if parent is None else depth[parent] + 1
+    path[node] = (rank[node],) if parent is None else (*path[parent], rank[node])
 max_depth = max(depth.values())
+
+# Leaves take consecutive slots in tree order; each parent is centered over its children, deepest level first
+leaves = sorted((node for node in df[NODE] if not children[node]), key=path.get)
+x_pos = {node: float(slot) for slot, node in enumerate(leaves)}
+for node in sorted(df[NODE], key=depth.get, reverse=True):
+    if children[node]:
+        x_pos[node] = (min(x_pos[kid] for kid in children[node]) + max(x_pos[kid] for kid in children[node])) / 2
 pos = {node: (x_pos[node], max_depth - depth[node]) for node in df[NODE]}
+
+# Labels: leaves sit centered below their node; inner nodes sit beside it, clear of the edges that leave it
+LABEL_CSS = ".text-overlay text.label{font-size:40px !important;text-anchor:middle !important;font-style:normal;transform:translateY(8px)}"
+tiers = list(df[TIER].unique())
+for k, tier in enumerate(tiers, start=1):
+    for j, node in enumerate(df.loc[df[TIER] == tier, NODE], start=1):
+        if children[node]:
+            LABEL_CSS += (
+                f".text-overlay .serie-{k} text.label:nth-child({j})"
+                "{text-anchor:start !important;transform:translate(0px,-30px) !important}"
+            )
 
 style = Style(
     background=PAGE_BG,
@@ -121,9 +127,9 @@ style = Style(
     colors=(INK_MUTED, *IMPRINT_PALETTE),  # first series is the edge layer
     title_font_size=66,
     label_font_size=44,
-    major_label_font_size=36,
+    major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=34,
+    value_font_size=36,
     value_colors=(INK,) * 9,
     stroke_width=3,
 )
@@ -140,39 +146,33 @@ chart = pygal.XY(
     show_y_guides=False,
     show_x_labels=False,
     show_y_labels=False,
-    xrange=(-0.8, next_leaf[0] - 0.2),
+    xrange=(-0.5, len(leaves) - 0.5),
     range=(-0.45, max_depth + 0.45),
     print_values=False,
     print_labels=True,
     explicit_size=True,
-    # pygal fixes the point-label size at 10px; enlarge it and center it under its node
-    css=(
-        "file://style.css",
-        "file://graph.css",
-        "inline:.text-overlay text.label{font-size:30px !important;text-anchor:middle !important;font-style:normal}",
-    ),
+    # pygal fixes the point-label size at 10px; restyle and place the labels by tier
+    css=("file://style.css", "file://graph.css", f"inline:{LABEL_CSS}"),
     truncate_legend=-1,
-    margin=60,
+    margin=40,
     margin_top=40,
 )
 
-# Reporting lines: one continuous walk down and back up the tree, so every
-# parent-child pair is traced and no stray segment joins unrelated nodes
-walk = [pos[root]]
-
-
-def trace(node):
-    for kid in children[node]:
-        walk.extend([pos[kid]])
-        trace(kid)
-        walk.append(pos[node])
-
-
-trace(root)
+# Reporting lines: one continuous walk through the tree in preorder, climbing back along existing edges
+# between branches, so every parent-child pair is traced and no stray segment joins unrelated nodes
+walk = []
+current = None
+for node in sorted(df[NODE], key=path.get):
+    while current is not None and current != parent_of[node]:
+        current = parent_of[current]
+        if current is not None:
+            walk.append(pos[current])
+    walk.append(pos[node])
+    current = node
 chart.add("Reporting line", walk, show_dots=False, stroke=True, stroke_style={"width": 3})
 
 # Nodes, one series per tier, each point labelled with its own name
-for tier in df[TIER].unique():
+for tier in tiers:
     members = df.loc[df[TIER] == tier, NODE]
     chart.add(tier, [{"value": pos[node], "label": node} for node in members], stroke=False, dots_size=24)
 
