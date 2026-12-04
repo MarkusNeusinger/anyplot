@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stock-event-flags: Stock Chart with Event Flags
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -51,7 +51,7 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"  
 # Semantic Imprint colors: Dividend→green (income), Earnings→blue (reporting), News→ochre, Split→red (major change)
 EVENT_COLORS = {"Earnings": "#4467A3", "Dividend": IMPRINT_PALETTE[0], "News": "#BD8233", "Split": "#AE3030"}
 EVENT_SHAPES = {"Earnings": 18, "Dividend": 16, "News": 17, "Split": 15}  # diamond, circle, triangle, square
-TIERS = (0.18, 0.36, 0.54)  # staggered flag heights as shares of the price range
+TIERS = (0.3, 0.48, 0.66)  # staggered flag heights as shares of the price range
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
