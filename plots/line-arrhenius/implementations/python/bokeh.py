@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 81/100 | Updated: 2026-06-24
@@ -16,6 +16,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _here]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, LinearAxis, NumeralTickFormatter
 from bokeh.models.tickers import FixedTicker
@@ -32,32 +33,39 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — positions used here
-BRAND = "#009E73"  # position 1 — data points
-LINE_COLOR = "#4467A3"  # position 3 — regression line
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — first-order decomposition reaction rate constants at various temperatures
+# Constants
+R_GAS = 8.314  # gas constant, J/(mol·K)
+
+# Columns: set these to your table's column names
+TEMPERATURE = "Temperature (K)"  # role: temperature_K
+RATE_CONSTANT = "Rate constant k (s⁻¹)"  # role: rate_constant_k
+
+# Data: replace this block with your own table, for example df = pd.read_csv("rates.csv")
+# First-order decomposition, Ea = 75 kJ/mol and A = 1e12 s⁻¹, measured with 15 % scatter
 np.random.seed(42)
-temperature_K = np.array([300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550, 575, 600])
-activation_energy = 75000  # J/mol (typical organic decomposition)
-R_gas = 8.314  # gas constant J/(mol·K)
-pre_exponential = 1e12  # s^-1
+temperatures = np.arange(300, 601, 25)
+ln_k_true = np.log(1e12) - 75000 / (R_GAS * temperatures)
+df = pd.DataFrame(
+    {TEMPERATURE: temperatures, RATE_CONSTANT: np.exp(ln_k_true + np.random.normal(0, 0.15, len(temperatures)))}
+)
 
-# Generate rate constants from Arrhenius equation with experimental noise
-ln_k_true = np.log(pre_exponential) - activation_energy / (R_gas * temperature_K)
-noise = np.random.normal(0, 0.15, len(temperature_K))
-ln_k = ln_k_true + noise
-inv_T = 1.0 / temperature_K
+# Plot: reads only df and the constants above
+valid = df.dropna(subset=[TEMPERATURE, RATE_CONSTANT])
+inv_T = 1.0 / valid[TEMPERATURE].to_numpy(dtype=float)
+ln_k = np.log(valid[RATE_CONSTANT].to_numpy(dtype=float))
 
 # Linear regression: ln(k) = ln(A) - Ea/R * (1/T)
 slope, intercept, r_value, p_value, std_err = stats.linregress(inv_T, ln_k)
 r_squared = r_value**2
-Ea_fitted = -slope * R_gas  # activation energy from slope
+Ea_fitted = -slope * R_GAS  # activation energy from slope
 
 # Regression line
-inv_T_line = np.linspace(inv_T.min() - 0.00005, inv_T.max() + 0.00005, 200)
+x_pad = (inv_T.max() - inv_T.min()) * 0.03
+inv_T_line = np.linspace(inv_T.min() - x_pad, inv_T.max() + x_pad, 200)
 ln_k_line = slope * inv_T_line + intercept
 
 # 95% confidence interval band around regression
@@ -65,17 +73,17 @@ n_pts = len(inv_T)
 x_mean = inv_T.mean()
 Sxx = np.sum((inv_T - x_mean) ** 2)
 s_e = np.sqrt(np.sum((ln_k - (slope * inv_T + intercept)) ** 2) / (n_pts - 2))
-t_val = stats.t.ppf(0.975, df=n_pts - 2)
+t_crit = stats.t.ppf(0.975, df=n_pts - 2)
 se_band = s_e * np.sqrt(1.0 / n_pts + (inv_T_line - x_mean) ** 2 / Sxx)
-ci_upper = ln_k_line + t_val * se_band
-ci_lower = ln_k_line - t_val * se_band
+ci_upper = ln_k_line + t_crit * se_band
+ci_lower = ln_k_line - t_crit * se_band
 
 # Data sources
 scatter_source = ColumnDataSource(
     data={
         "inv_T": inv_T,
         "ln_k": ln_k,
-        "T_K": temperature_K,
+        "T_K": valid[TEMPERATURE].to_numpy(),
         "inv_T_fmt": [f"{x:.4f}" for x in inv_T],
         "ln_k_fmt": [f"{y:.2f}" for y in ln_k],
     }
@@ -87,13 +95,14 @@ ci_source = ColumnDataSource(data={"inv_T": inv_T_line, "ci_upper": ci_upper, "c
 TITLE = "line-arrhenius · python · bokeh · anyplot.ai"
 
 # Figure — canvas exactly 3200×1800 (landscape); toolbar_location=None for correct PNG size
+x_margin = (inv_T.max() - inv_T.min()) * 0.09
 p = figure(
     width=3200,
     height=1800,
     title=TITLE,
     x_axis_label="1/T (K⁻¹)",
     y_axis_label="ln(k)",
-    x_range=(inv_T.min() - 0.00015, inv_T.max() + 0.00015),
+    x_range=(inv_T.min() - x_margin, inv_T.max() + x_margin),
     y_range=(ln_k.min() - 1.5, ln_k.max() + 5.0),
     toolbar_location=None,
     min_border_bottom=160,
@@ -107,27 +116,31 @@ p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_alpha = 0  # L-shaped frame: remove box outline, keep axis lines
 
-# 95% confidence band behind regression line
-p.varea(x="inv_T", y1="ci_lower", y2="ci_upper", source=ci_source, fill_color=LINE_COLOR, fill_alpha=0.15)
+# Series colors: points take position 1, the fitted line position 2
+POINT_COLOR = IMPRINT_PALETTE[0]
+FIT_COLOR = IMPRINT_PALETTE[1]
 
-# Regression line (Imprint position 3 — blue)
+# 95% confidence band behind regression line
+p.varea(x="inv_T", y1="ci_lower", y2="ci_upper", source=ci_source, fill_color=FIT_COLOR, fill_alpha=0.15)
+
+# Regression line
 p.line(
     "inv_T",
     "ln_k",
     source=line_source,
-    line_color=LINE_COLOR,
+    line_color=FIT_COLOR,
     line_width=5,
     line_alpha=0.9,
     legend_label="Linear Fit (ln k = ln A − Eₐ/RT)",
 )
 
-# Data points (Imprint position 1 — brand green)
+# Data points
 scatter_renderer = p.scatter(
     "inv_T",
     "ln_k",
     source=scatter_source,
     size=22,
-    color=BRAND,
+    color=POINT_COLOR,
     alpha=0.92,
     line_color=PAGE_BG,
     line_width=2,
@@ -142,11 +155,11 @@ hover = HoverTool(
 )
 p.add_tools(hover)
 
-# Annotation: slope, activation energy, R²
-eq_text = f"Eₐ = {Ea_fitted / 1000:.1f} kJ/mol\nSlope = {slope:.1f} K\nR² = {r_squared:.4f}"
+# Annotation: slope tied to -Ea/R, activation energy, R²; placed above the line, right of the mean
+eq_text = f"Slope = −Eₐ/R = {slope:.0f} K\nEₐ = {Ea_fitted / 1000:.1f} kJ/mol\nR² = {r_squared:.4f}"
 eq_label = Label(
-    x=inv_T[8],
-    y=ln_k[6] + 3.5,
+    x=x_mean,
+    y=ln_k.max() - 1.0,
     text=eq_text,
     text_font_size="30pt",
     text_color=INK,
@@ -159,48 +172,33 @@ eq_label = Label(
 )
 p.add_layout(eq_label)
 
-# Secondary x-axis for temperature (above)
-temp_label_values = [300, 350, 400, 500, 600]
-temp_tick_positions = [1.0 / t for t in temp_label_values]
+# Secondary x-axis (above): temperatures in K as tick labels at their 1/T positions
+measured = np.sort(valid[TEMPERATURE].to_numpy(dtype=float))
+label_temps = measured[:: max(1, -(-len(measured) // 7))]
 temp_axis = LinearAxis(
-    axis_label="Temperature (K)",
+    axis_label=TEMPERATURE,
     axis_label_text_font_size="42pt",
     axis_label_text_color=INK,
     axis_label_text_font_style="bold",
     major_label_text_font_size="34pt",
     major_label_text_color=INK_SOFT,
-    ticker=FixedTicker(ticks=temp_tick_positions),
+    ticker=FixedTicker(ticks=[1.0 / t for t in label_temps]),
+    major_label_overrides={1.0 / t: f"{t:g}" for t in label_temps},
     major_tick_line_color=INK_SOFT,
     minor_tick_line_color=None,
     axis_line_color=INK_SOFT,
 )
 p.add_layout(temp_axis, "above")
 
-# Temperature tick labels via Label annotations (inside plot area, near top)
-for t_val in temp_label_values:
-    inv_t_val = 1.0 / t_val
-    temp_label = Label(
-        x=inv_t_val,
-        y=ln_k.max() + 3.0,
-        text=str(t_val),
-        text_font_size="28pt",
-        text_color=INK_SOFT,
-        text_align="center",
-        text_baseline="bottom",
-    )
-    p.add_layout(temp_label)
-
 # Axis references — after add_layout(above): xaxis[0]=top, xaxis[1]=bottom
 bottom_ax = p.xaxis[1]
-top_ax = p.xaxis[0]
 
-# Bottom x-axis: fixed ticks with formatting
-bottom_ticks = [round(1.0 / t, 4) for t in [600, 500, 400, 350, 300]]
-bottom_ax.ticker = FixedTicker(ticks=bottom_ticks)
+# Bottom x-axis: round 1/T values (exact multiples of a rounded step) so each label sits at its own position
+tick_step = float(f"{(inv_T.max() - inv_T.min()) / 5:.1g}")
+first_tick = int(np.ceil(inv_T.min() / tick_step))
+last_tick = int(np.floor(inv_T.max() / tick_step))
+bottom_ax.ticker = FixedTicker(ticks=[round(i * tick_step, 10) for i in range(first_tick, last_tick + 1)])
 bottom_ax.formatter = NumeralTickFormatter(format="0.0000")
-
-# Hide top axis tick labels (Label annotations used instead)
-top_ax.major_label_text_font_size = "0pt"
 
 # Title styling
 p.title.text_font_size = "50pt"
@@ -275,6 +273,10 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme color so the anti-aliased canvas edge shows no light line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
