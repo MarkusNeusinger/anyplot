@@ -12,12 +12,12 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'Tree layout computed from the parent column alone: leaves in depth-first slots,
-    each parent centered over its children, so siblings group and every level sits
-    on its own row'
+  - 'Tree layout computed from the parent column alone: a recursive place() helper
+    puts leaves in depth-first slots and centers each parent over its children, so
+    siblings group and every level sits on its own row'
   - Per-level label color (white on green and blue, near-black on purple and amber)
     keeps every node label readable in both themes
   - Node area and label size step down with depth, making the root the clear focal
@@ -27,11 +27,6 @@ review:
   - Exact 3200x1800 canvas via figsize=(8, 4.5), dpi=400 and subplots_adjust instead
     of bbox_inches='tight'
   weaknesses:
-  - 'CQ-01 (code): lines 110-118 define a recursive helper function place() inside
-    the Plot block → compute positions without a function: leaves take consecutive
-    slots in depth-first order (an explicit stack loop), then each level from max_level-1
-    up to 0 sets x as the mean of its children''s x. Likely cause: the depth-first
-    layout written as a def.'
   - 'Suggestion: elbow (orthogonal) edges drawn with ax.annotate connectionstyle=''angle''
     or a LineCollection would show off matplotlib''s line tooling.'
   - 'Suggestion: the leaf abbreviations (Sess, Btns, Prod, Fmt) could be spelled out
@@ -40,13 +35,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid.
       Chrome: title "Software Module Hierarchy · network-hierarchical · python · matplotlib · anyplot.ai" in dark ink centered at the top (~72 % of the width); legend top-left on an elevated off-white box with a dark frame, four entries (Root module, Core modules, Sub-modules, Leaf modules) in INK_SOFT. All readable.
-      Data: four-row tree. Root "App" (#009E73, white bold label) at the top; four core modules Core/UI/Data/Utils (#C475FD, near-black labels); eight sub-modules (#4467A3, white labels); eleven leaves (#BD8233, near-black labels). Nodes shrink with depth; thin grey straight edges, no arrows; every label inside its own node, Config has no children.
+      Data: four-row tree. Root "App" (#009E73, white bold label) at the top; four core modules Core/UI/Data/Utils (#C475FD, near-black labels); eight sub-modules (#4467A3, white labels); eleven leaves (#BD8233, near-black labels). Nodes shrink with depth; thin grey straight edges without arrows; every label inside its own node; Config has no children.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in light ink; legend box #242420 with a light frame and light-grey entries. No dark-on-dark text.
-      Data: node fills identical to the light render (green, purple, blue, amber); node labels keep their per-level colors and remain readable; edges a muted grey, still traceable. Brand green root clearly visible.
+      Data: node fills identical to the light render (green, purple, blue, amber); node labels keep their per-level colors and stay readable; edges a muted grey, still traceable. Brand green root clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,7 +54,7 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 12 pt, legend 8 pt, node labels 10/9/7/7
-          pt); per-level label color (white on green/blue, near-black on purple/amber)
+          pt bold); per-level label color (white on green/blue, near-black on purple/amber)
           reads in both themes
       - id: VQ-02
         name: No Overlap
@@ -87,21 +82,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; tree fills the width with balanced margins, legend
-          tucked into the empty top-left corner
+        comment: 3200x1800 canvas (gate passed); tree spans the width with balanced
+          margins, legend in the empty top-left corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (layout-positioned network, axes off); title descriptive
+        comment: N/A for axes (layout-positioned network, axes off); title carries
+          a descriptive prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-4 in canonical order, root #009E73; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+          #FAF8F1 / #1A1A17; node fills identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -111,8 +107,9 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Typography graded per level (label size and node area shrink with
-          depth) and a per-level text color chosen for contrast on each fill
+        comment: Typography graded per level (label size 10/9/7/7 pt and node area
+          shrink with depth) plus a per-level text color chosen for contrast on each
+          fill
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -125,7 +122,7 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: The root is the largest, boldest node and size steps down by depth,
+        comment: The root is the largest, boldest node and size steps down with depth,
           a focal hierarchy the Notes do not prescribe
     spec_compliance:
       score: 15
@@ -136,15 +133,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical tree layout with levels in rows
+        comment: Hierarchical tree layout with each level on its own row
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 root on top, rows per level; C2 tree layout, no axes, siblings
-          grouped, parents centered over children; C3 straight edges, no arrows, thinner
-          and lighter than nodes; C4 labels on their own nodes, neighbors apart
+        comment: C1 root on top, one row per level; C2 tree layout, no axes or grid,
+          siblings grouped, parents centered over children; C3 straight edges without
+          arrows, thinner and lighter than nodes; C4 labels on their own nodes, neighbors
+          apart
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -181,17 +179,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 24 nodes inside the 10-50 range; no Check values in the spec
+        comment: 24 nodes inside the spec's 10-50 range; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Recursive helper function place() in the Plot block (defect line)
+        passed: true
+        comment: Top to bottom; one recursive pure layout helper place() (lines 110-118),
+          which CQ-01 does not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact layout from df; no fake UI
+        comment: Compact layout computed from df; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,12 +230,17 @@ review:
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
   rendered_at: '2026-11-22T03:25:35Z'
+  last_kept:
+    pr: 17704
+    code: no_visible_improvement
+    note: '#17704 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
