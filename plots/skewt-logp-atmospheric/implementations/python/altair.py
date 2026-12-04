@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 75/100 | Updated: 2026-05-21
@@ -23,140 +23,143 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data
-np.random.seed(42)
+# Imprint palette: temperature and dewpoint first, then one color per reference family
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-pressure = np.array([1000, 925, 850, 700, 500, 400, 300, 250, 200, 150, 100])
-temperature = np.array([25, 20, 15, 5, -15, -28, -45, -52, -55, -55, -55])
-dewpoint = np.array([18, 15, 10, -5, -25, -38, -55, -62, -70, -75, -80])
+# Constants
+SKEW = 60  # degrees C of horizontal shift per decade of pressure; tuned so isotherms rise at 45 degrees on screen
+ISOTHERMS = range(-100, 50, 10)  # degrees C at 1000 hPa
+DRY_THETA = range(250, 450, 20)  # potential temperature, K
+MOIST_THETA_E = range(280, 380, 20)  # equivalent potential temperature, K
+MIXING_RATIOS = [1, 2, 4, 7, 10, 15, 20]  # g/kg
+P_SURFACE = 1000  # hPa, the bottom of the diagram
 
-skew_factor = 40
-log_p_base = np.log10(pressure)
-skew_offset = (np.log10(1000) - log_p_base) * skew_factor
-temp_skewed = temperature + skew_offset
-dew_skewed = dewpoint + skew_offset
 
-# X-axis domain — tightened to reduce whitespace on the right
-x_domain = [-48, 60]
-X_MARGIN = 5  # pre-filter margin to exclude vl-convert layout inflation from out-of-range values
+def skew_x(t, p):
+    """Skewed x position: temperature plus a shift that grows toward the top of the diagram."""
+    return t + (np.log10(P_SURFACE) - np.log10(p)) * SKEW
 
-# Unified color/dash scheme (single legend covers all 6 element types)
-# Data series first so Temperature gets Okabe-Ito position 1 (#009E73 brand green)
-ALL_LABELS = ["Temperature", "Dewpoint", "Isotherm", "Dry Adiabat", "Moist Adiabat", "Mixing Ratio"]
-ALL_COLORS = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
-ALL_DASHES = [[1, 0], [8, 4], [4, 4], [1, 0], [6, 3], [2, 2]]
 
-full_color_scale = alt.Scale(domain=ALL_LABELS, range=ALL_COLORS)
-full_dash_scale = alt.Scale(type="ordinal", domain=ALL_LABELS, range=ALL_DASHES)
+# Columns: set these to your table's column names
+PRESSURE = "Pressure (hPa)"  # role: pressure
+TEMPERATURE = "Temperature (°C)"  # role: temperature
+DEWPOINT = "Dewpoint (°C)"  # role: dewpoint
 
-# Reference lines — pre-filtered to x_domain ± margin to prevent layout inflation
-ref_records = []
+# Data: replace this block with your own table, for example df = pd.read_csv("sounding.csv")
+df = pd.DataFrame(
+    {
+        PRESSURE: [1000, 925, 850, 700, 500, 400, 300, 250, 200, 150, 100],
+        TEMPERATURE: [25, 20, 15, 5, -15, -28, -45, -52, -55, -55, -55],
+        DEWPOINT: [18, 15, 10, -5, -25, -38, -55, -62, -70, -75, -80],
+    }
+)
 
-for t in np.arange(-80, 50, 10):
-    for p_val in np.linspace(100, 1000, 50):
-        lp = np.log10(p_val)
-        t_sk = t + (np.log10(1000) - lp) * skew_factor
-        if x_domain[0] - X_MARGIN <= t_sk <= x_domain[1] + X_MARGIN:
-            ref_records.append({"pressure": p_val, "temp_skewed": t_sk, "label": "Isotherm", "line_id": f"iso_{t}"})
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+P_TOP = df[PRESSURE].min()
+SKEWED = "Skewed temperature (°C)"
+SERIES = "Series"
+LINE_ID = "Line"
+ISOTHERM, DRY, MOIST, MIXING = "Isotherm", "Dry adiabat", "Moist adiabat", "Mixing ratio"
 
-for theta in np.arange(250, 450, 20):
-    for p_val in np.linspace(100, 1000, 50):
-        t_c = theta * (p_val / 1000) ** 0.286 - 273.15
-        lp = np.log10(p_val)
-        t_sk = t_c + (np.log10(1000) - lp) * skew_factor
-        if x_domain[0] - X_MARGIN <= t_sk <= x_domain[1] + X_MARGIN:
-            ref_records.append(
-                {"pressure": p_val, "temp_skewed": t_sk, "label": "Dry Adiabat", "line_id": f"dry_{theta}"}
-            )
+# Reference families: one row per vertex, one line per LINE_ID
+levels = np.geomspace(P_TOP, P_SURFACE, 60)
+ref_rows = []
+for t0 in ISOTHERMS:
+    ref_rows.append((ISOTHERM, f"iso{t0}", levels, np.full_like(levels, t0, dtype=float)))
+for theta in DRY_THETA:
+    ref_rows.append((DRY, f"dry{theta}", levels, theta * (levels / P_SURFACE) ** 0.286 - 273.15))
+for theta_e in MOIST_THETA_E:
+    ref_rows.append((MOIST, f"moist{theta_e}", levels, theta_e * (levels / P_SURFACE) ** 0.23 - 273.15))
+mix_levels = np.geomspace(400, P_SURFACE, 30)
+for w in MIXING_RATIOS:
+    e = w * mix_levels / (622 + w)  # vapour pressure, hPa
+    ln_e = np.log(e / 6.112)
+    ref_rows.append((MIXING, f"mix{w}", mix_levels, 243.5 * ln_e / (17.67 - ln_e)))
+ref_df = pd.concat(
+    [
+        pd.DataFrame({SERIES: name, LINE_ID: line_id, PRESSURE: p, SKEWED: skew_x(t, p)})
+        for name, line_id, p, t in ref_rows
+    ]
+)
 
-for theta_e in np.arange(280, 380, 20):
-    for p_val in np.linspace(100, 1000, 50):
-        t_c = theta_e * (p_val / 1000) ** 0.23 - 273.15
-        lp = np.log10(p_val)
-        t_sk = t_c + (np.log10(1000) - lp) * skew_factor
-        if x_domain[0] - X_MARGIN <= t_sk <= x_domain[1] + X_MARGIN:
-            ref_records.append(
-                {"pressure": p_val, "temp_skewed": t_sk, "label": "Moist Adiabat", "line_id": f"moist_{theta_e}"}
-            )
+# Sounding profiles in long form, joined from the surface upward
+profile_df = pd.concat(
+    [
+        pd.DataFrame({SERIES: name, PRESSURE: df[PRESSURE], SKEWED: skew_x(df[col], df[PRESSURE])})
+        for name, col in [(TEMPERATURE, TEMPERATURE), (DEWPOINT, DEWPOINT)]
+    ]
+)
 
-for w in [1, 2, 4, 7, 10, 15, 20]:
-    for p_val in np.linspace(400, 1000, 30):
-        e = (w * p_val) / (622 + w)
-        if e > 0.1:
-            ln_e = np.log(e / 6.112)
-            denom = 17.67 - ln_e
-            if denom != 0:
-                td = (243.5 * ln_e) / denom
-                if -100 < td < 50:
-                    lp = np.log10(p_val)
-                    t_sk = td + (np.log10(1000) - lp) * skew_factor
-                    if x_domain[0] - X_MARGIN <= t_sk <= x_domain[1] + X_MARGIN:
-                        ref_records.append(
-                            {"pressure": p_val, "temp_skewed": t_sk, "label": "Mixing Ratio", "line_id": f"mix_{w}"}
-                        )
+series_order = [TEMPERATURE, DEWPOINT, ISOTHERM, DRY, MOIST, MIXING]
+series_dashes = [[1, 0], [8, 4], [4, 4], [1, 0], [6, 3], [2, 2]]
+color_scale = alt.Scale(domain=series_order, range=IMPRINT_PALETTE[: len(series_order)])
+dash_scale = alt.Scale(domain=series_order, range=series_dashes)
+legend = alt.Legend(
+    title=None, labelFontSize=11, symbolSize=300, symbolStrokeWidth=2.5, symbolType="stroke", orient="right"
+)
 
-ref_df = pd.DataFrame(ref_records)
+x_lo = profile_df[SKEWED].min() - 8
+x_hi = profile_df[SKEWED].max() + 38
+x_enc = alt.X(
+    SKEWED.translate(ESCAPE),
+    type="quantitative",
+    title=f"{TEMPERATURE.split(' (')[0]} (°C, skewed)",
+    scale=alt.Scale(domain=[x_lo, x_hi], nice=False),
+)
+y_enc = alt.Y(
+    PRESSURE.translate(ESCAPE),
+    type="quantitative",
+    title=PRESSURE,
+    scale=alt.Scale(type="log", domain=[P_SURFACE, P_TOP], nice=False),
+    axis=alt.Axis(values=sorted(df[PRESSURE].unique()), format="d"),
+)
+color_enc = alt.Color(SERIES, type="nominal", scale=color_scale, legend=legend)
+dash_enc = alt.StrokeDash(SERIES, type="nominal", scale=dash_scale, legend=legend)
 
-# Sounding profile data — same 'label' field for unified color/dash scale
-prof_records = []
-for i in range(len(pressure)):
-    prof_records.append({"pressure": pressure[i], "temp_skewed": temp_skewed[i], "label": "Temperature"})
-    prof_records.append({"pressure": pressure[i], "temp_skewed": dew_skewed[i], "label": "Dewpoint"})
-prof_df = pd.DataFrame(prof_records)
-
-y_scale = alt.Scale(type="log", domain=[1000, 100])
-
-# Reference lines — thin, semi-transparent background grid
 ref_lines = (
     alt.Chart(ref_df)
-    .mark_line(opacity=0.40, strokeWidth=1.0)
-    .encode(
-        x=alt.X("temp_skewed:Q", scale=alt.Scale(domain=x_domain), title="Temperature (°C, skewed)"),
-        y=alt.Y("pressure:Q", scale=y_scale, title="Pressure (hPa)"),
-        detail="line_id:N",
-        color=alt.Color("label:N", scale=full_color_scale, legend=None),
-        strokeDash=alt.StrokeDash("label:N", scale=full_dash_scale, legend=None),
-    )
+    .mark_line(opacity=0.45, strokeWidth=1.2, clip=True)
+    .encode(x=x_enc, y=y_enc, detail=alt.Detail(LINE_ID, type="nominal"), color=color_enc, strokeDash=dash_enc)
 )
 
-# Sounding profiles — thick lines; legend here shows all 6 labels via shared scale
-prof_lines = (
-    alt.Chart(prof_df)
+profile_lines = (
+    alt.Chart(profile_df)
     .mark_line(strokeWidth=3.5)
     .encode(
-        x=alt.X("temp_skewed:Q", scale=alt.Scale(domain=x_domain)),
-        y=alt.Y("pressure:Q", scale=y_scale),
-        color=alt.Color(
-            "label:N",
-            scale=full_color_scale,
-            legend=alt.Legend(
-                title="", labelFontSize=10, titleFontSize=10, symbolSize=200, symbolStrokeWidth=2, offset=6
-            ),
-        ),
-        strokeDash=alt.StrokeDash("label:N", scale=full_dash_scale, legend=None),
-        tooltip=["label:N", "pressure:Q", alt.Tooltip("temp_skewed:Q", title="T skewed (°C)", format=".1f")],
+        x=x_enc,
+        y=y_enc,
+        order=alt.Order(PRESSURE.translate(ESCAPE), type="quantitative", sort="descending"),
+        color=color_enc,
+        strokeDash=dash_enc,
     )
 )
 
-# Profile points at each sounding level
-prof_points = (
-    alt.Chart(prof_df)
-    .mark_circle(size=80, filled=True)
+profile_points = (
+    alt.Chart(profile_df)
+    .mark_circle(size=90, opacity=1)
     .encode(
-        x=alt.X("temp_skewed:Q", scale=alt.Scale(domain=x_domain)),
-        y=alt.Y("pressure:Q", scale=y_scale),
-        color=alt.Color("label:N", scale=full_color_scale, legend=None),
+        x=x_enc,
+        y=y_enc,
+        color=color_enc,
+        tooltip=[
+            alt.Tooltip(SERIES, type="nominal", title="Series"),
+            alt.Tooltip(PRESSURE.translate(ESCAPE), type="quantitative", title=PRESSURE),
+        ],
     )
 )
 
 title_text = "skewt-logp-atmospheric · python · altair · anyplot.ai"
 
-# Inner view 540×300 — filtered data keeps total PNG within 3200×1800 after padding
 chart = (
-    alt.layer(ref_lines, prof_lines, prof_points)
-    .resolve_scale(color="shared", strokeDash="shared")
+    alt.layer(ref_lines, profile_lines, profile_points)
     .properties(
-        width=540, height=300, background=PAGE_BG, title=alt.Title(title_text, fontSize=16, color=INK, anchor="middle")
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
+        title=alt.Title(title_text, fontSize=16, color=INK, anchor="middle"),
     )
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
@@ -166,35 +169,20 @@ chart = (
         gridOpacity=0.10,
         labelColor=INK_SOFT,
         titleColor=INK,
-        labelFontSize=10,
-        titleFontSize=12,
+        labelFontSize=11,
+        titleFontSize=13,
     )
-    .configure_legend(
-        fillColor=ELEVATED_BG,
-        strokeColor=INK_SOFT,
-        labelColor=INK_SOFT,
-        titleColor=INK,
-        labelFontSize=10,
-        titleFontSize=10,
-    )
+    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, padding=8)
 )
 
-# Save PNG
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-# PAD-only to canonical 3200×1800 — do NOT crop (would clip title/axis labels)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
-
-# Save HTML
 chart.save(f"plot-{THEME}.html")
