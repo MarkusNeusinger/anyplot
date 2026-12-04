@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -38,80 +38,66 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 ITERATIONS = 200  # spring-layout steps
+LABEL = "Name"
+GROUP = "Community"
+DEGREE = "Degree"
+X, Y, X_END, Y_END = "x", "y", "x_end", "y_end"
 
 # Columns: set these to your table's column names
-NODE_ID = "Node"  # role: nodes
-LABEL = "Name"  # role: extra
-GROUP = "Community"  # role: extra
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
-DEGREE = "Degree"  # role: extra
-X, Y, X_END, Y_END = "x", "y", "x_end", "y_end"  # role: extra
+SOURCE = "source"  # role: source
+TARGET = "target"  # role: target
+SOURCE_GROUP = "source_group"  # role: source_group
+TARGET_GROUP = "target_group"  # role: target_group
 
-# Data: replace this block with your own tables, for example df = pd.read_csv("edges.csv")
-# nodes holds one row per entity; df is the edge list (source, target) of the social network.
-nodes = pd.DataFrame(
-    {
-        NODE_ID: range(20),
-        LABEL: [
-            "Alice",
-            "Bob",
-            "Carol",
-            "David",
-            "Eve",
-            "Frank",
-            "Grace",
-            "Henry",
-            "Ivy",
-            "Jack",
-            "Kate",
-            "Leo",
-            "Mia",
-            "Noah",
-            "Olivia",
-            "Paul",
-            "Quinn",
-            "Ryan",
-            "Sara",
-            "Tom",
-        ],
-        GROUP: ["Engineering"] * 5 + ["Design"] * 5 + ["Sales"] * 5 + ["Support"] * 5,
-    }
-)
-df = pd.DataFrame(
-    [
-        (2, 0),
-        (2, 1),
-        (2, 3),
-        (2, 4),
-        (0, 1),
-        (7, 5),
-        (7, 6),
-        (7, 8),
-        (7, 9),
-        (5, 6),
-        (12, 10),
-        (12, 11),
-        (12, 13),
-        (12, 14),
-        (10, 11),
-        (17, 15),
-        (17, 16),
-        (17, 18),
-        (17, 19),
-        (18, 19),
-        (2, 7),
-        (7, 12),
-        (12, 17),
-        (17, 2),
-        (2, 12),
-    ],
-    columns=[SOURCE, TARGET],
-)
+# Data: replace this block with your own table, for example df = pd.read_csv("edges.csv")
+# df is the edge list of a small office network: one row per connection, with the department of each end.
+group_of = {
+    **dict.fromkeys(["Alice", "Bob", "Carol", "David", "Eve"], "Engineering"),
+    **dict.fromkeys(["Frank", "Grace", "Henry", "Ivy", "Jack"], "Design"),
+    **dict.fromkeys(["Kate", "Leo", "Mia", "Noah", "Olivia"], "Sales"),
+    **dict.fromkeys(["Paul", "Quinn", "Ryan", "Sara", "Tom"], "Support"),
+}
+edges = [
+    ("Carol", "Alice"),
+    ("Carol", "Bob"),
+    ("Carol", "David"),
+    ("Carol", "Eve"),
+    ("Alice", "Bob"),
+    ("Henry", "Frank"),
+    ("Henry", "Grace"),
+    ("Henry", "Ivy"),
+    ("Henry", "Jack"),
+    ("Frank", "Grace"),
+    ("Mia", "Kate"),
+    ("Mia", "Leo"),
+    ("Mia", "Noah"),
+    ("Mia", "Olivia"),
+    ("Kate", "Leo"),
+    ("Ryan", "Paul"),
+    ("Ryan", "Quinn"),
+    ("Ryan", "Sara"),
+    ("Ryan", "Tom"),
+    ("Sara", "Tom"),
+    ("Carol", "Henry"),
+    ("Henry", "Mia"),
+    ("Mia", "Ryan"),
+    ("Ryan", "Carol"),
+    ("Carol", "Mia"),
+]
+df = pd.DataFrame(edges, columns=[SOURCE, TARGET])
+df[SOURCE_GROUP] = df[SOURCE].map(group_of)
+df[TARGET_GROUP] = df[TARGET].map(group_of)
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
+# Nodes are the distinct names of both ends; each takes the group its edges name
+names = sorted(set(df[SOURCE]) | set(df[TARGET]))
+node_group = {
+    **dict(zip(df[TARGET], df[TARGET_GROUP], strict=True)),
+    **dict(zip(df[SOURCE], df[SOURCE_GROUP], strict=True)),
+}
+nodes = pd.DataFrame({LABEL: names, GROUP: [node_group[name] for name in names]})
 n = len(nodes)
-index_of = {node: i for i, node in enumerate(nodes[NODE_ID])}
+index_of = {name: i for i, name in enumerate(names)}
 edge_idx = np.array([[index_of[s], index_of[t]] for s, t in zip(df[SOURCE], df[TARGET], strict=True)])
 degrees = np.bincount(edge_idx.ravel(), minlength=n)
 
@@ -145,8 +131,10 @@ for iteration in range(ITERATIONS):
 
 positions = (positions - positions.min(axis=0)) / (np.ptp(positions, axis=0) + 1e-6) * 0.9 + 0.05
 
-node_df = nodes.assign(x=positions[:, 0], y=positions[:, 1], degree=degrees.astype(float))
-node_df.columns = [*nodes.columns, X, Y, DEGREE]
+node_df = nodes.copy()
+node_df[X] = positions[:, 0]
+node_df[Y] = positions[:, 1]
+node_df[DEGREE] = degrees.astype(float)
 node_df[GROUP] = pd.Categorical(node_df[GROUP], categories=groups, ordered=True)
 edge_df = pd.DataFrame(
     {
