@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -137,8 +137,6 @@ for c_val, label_text in GUIDES:
 
 # Style
 title = "scatter-ashby-material · python · matplotlib · anyplot.ai"
-title_len = len(title)
-title_fs = max(8, round(12 * 67 / title_len)) if title_len > 67 else 12
 
 ax.set_xscale("log")
 ax.set_yscale("log")
@@ -146,7 +144,7 @@ ax.set_xlim(x_lo, x_hi)
 ax.set_ylim(y_lo, y_hi)
 ax.set_xlabel(DENSITY, fontsize=10, color=INK, labelpad=6)
 ax.set_ylabel(MODULUS, fontsize=10, color=INK, labelpad=6)
-ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=10)
+ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=10)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 
 for spine in ax.spines.values():
