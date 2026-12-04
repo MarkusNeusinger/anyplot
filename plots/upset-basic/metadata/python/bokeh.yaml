@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: upset-basic
 created: '2026-05-13T21:26:57Z'
-updated: '2026-11-21T13:11:15Z'
+updated: '2026-12-04T10:37:34Z'
 generated_by: claude-sonnet
-workflow_run: 44906825698
+workflow_run: 47316336846
 issue: 5250
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,45 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - 'Complete UpSet layout: intersection bars, dot matrix and set-size bars aligned
-    through shared Range1d objects, so the panels also pan and zoom together in the
-    HTML output'
+    through shared Range1d objects, which also link panning and zooming in the HTML
+    output'
   - 'Membership reads at a glance in both themes: filled #009E73 dots joined by 10px
     connectors against hollow, muted non-member dots'
-  - Intersections computed with Counter(memberships).most_common(MAX_INTERSECTIONS)
-    from a tidy element/sets table, so the counts fall out of the data
+  - Data includes a shared stress-response module, so a three-set intersection (Drought
+    + Heat Shock + Salt) appears among the largest, computed with Counter(...).most_common
+    from boolean set columns
   - 'Theme tokens threaded through every chrome element; both renders fully legible
-    with correct #FAF8F1 / #1A1A17 surfaces'
+    on #FAF8F1 / #1A1A17'
   weaknesses:
-  - 'VQ-01 (both): tick labels at 28pt and axis titles at 34pt sit below the bokeh
-    reference of 34pt / 42pt and read small beside the 50pt title → 34pt ticks (+6pt)
-    and 42pt axis titles (+8pt). Likely cause: major_label_text_font_size=''28pt''
-    and axis_label_text_font_size=''34pt'' on p_bar and p_sets.'
-  - 'DQ-01 (both): all 12 shown intersections have degree 1 or 2, so no column shows
-    a combination of three or more sets → generate memberships where at least one
-    3-set intersection ranks among the 12 largest. Likely cause: independent membership
-    draws with probabilities 0.21-0.38.'
-  - 'DQ-02 (both): the sets are labelled Exp A-Exp F, which reads generic → name the
-    experiments by condition (e.g. ''Heat Shock'', ''Hypoxia'', ''Drought''). Likely
-    cause: the experiments list.'
-  - 'Suggestion: a HoverTool on bars and dots could show the exact set combination
-    and count in the HTML view.'
+  - 'VQ-01 (both): the intersection count labels at 26pt and the matrix set names
+    at 30pt sit below the 34pt tick-label reference; the counts read small beside
+    the 34pt axis ticks → 34pt for set names (+4pt) and about 30-34pt for count labels
+    (+4 to +8pt). Likely cause: p_bar.text(text_font_size=''26pt'') and p_matrix.yaxis.major_label_text_font_size=''30pt''.'
   - 'Suggestion: shading the matrix dots or bars by intersection degree, as the Notes
-    allow, would separate the single-set columns from the pairs.'
+    allow, would separate single-set columns from the multi-set ones.'
+  - 'Suggestion: a HoverTool on bars and dots could show the set combination and count
+    in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, not pure white.
-      Chrome: bold title 'upset-basic · python · bokeh · anyplot.ai' centred above the intersection bars; italic 'Intersection Size' y-axis title with ticks 0-80; italic 'Set Size' x-axis title with reversed ticks 400-0 under the left bars; set names Exp A-Exp F left of the matrix rows; count labels 77 ... 21 above each bar. All dark text, clearly readable.
-      Data: 12 intersection bars in #009E73 sorted descending (77 to 21); six horizontal set-size bars in #009E73 growing leftwards, aligned with the matrix rows; dot matrix with filled green dots for member sets joined by thick green vertical connectors, hollow grey muted dots for non-members. Six single-set columns followed by six two-set columns.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, not pure white.
+      Chrome: bold title 'upset-basic · python · bokeh · anyplot.ai' centred above the intersection bars; italic 'Intersection Size' y-axis title with ticks 0-70; italic 'Set Size' title with reversed ticks 400-0 under the left bars; set names Cold, Drought, Heat Shock, Hypoxia, Pathogen, Salt left of the matrix rows; count labels 67...21 above the bars. All dark text, clearly readable.
+      Data: 12 #009E73 intersection bars sorted descending (67 to 21); six #009E73 set-size bars growing leftwards, aligned with the matrix rows; filled green dots joined by thick green connectors, hollow grey muted dots for non-members. Six single-set columns, five pairs and one three-set column (Drought + Heat Shock + Salt, 27).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in near-white, axis titles light, tick labels and set names in light grey (INK_SOFT), count labels light grey; no dark-on-dark text anywhere.
-      Data: same #009E73 green for bars, dots and connectors as the light render (the alpha blend reads a little deeper on the dark surface); hollow muted dots in grey remain visible but subdued.
+      Chrome: title near-white, axis titles light, tick labels, set names and count labels light grey (INK_SOFT); no dark-on-dark text.
+      Data: same #009E73 bars, dots and connectors as the light render (the alpha blend reads slightly deeper on the dark surface); hollow muted dots subdued but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,51 +56,52 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Explicit sizes; all text readable in both themes. Tick labels at
-          28pt and axis titles at 34pt sit below the bokeh reference 34pt/42pt and
-          read small beside the 50pt title (defect line)
+        comment: All sizes explicit, all text readable in both themes; title 50pt,
+          axis titles 42pt, ticks 34pt. Intersection count labels at 26pt and matrix
+          set names at 30pt sit below the 34pt tick reference and the count labels
+          read small beside the axis ticks (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; count labels clear of bar tops; set names clear
-          of dots
+        comment: No text collisions; count labels clear of bar tops, set names clear
+          of the first dot column
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Active dots size 28 and 10px connectors clearly visible; muted hollow
+        comment: Filled dots (size 28) and 10px connectors stand out; hollow muted
           dots present but subdued in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series on high-contrast surfaces; membership encoded
-          by fill vs hollow, not by hue
+        comment: Single green on high-contrast surfaces; membership encoded by filled
+          vs hollow, not by hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; three panels aligned and filling the canvas; title
-          centred, no overflow
+        comment: 3200x1800, three panels aligned and filling the canvas, title centred
+          above the bars, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Intersection Size'' and ''Set Size'' describe count axes; set
-          names readable'
+        comment: '''Intersection Size'' and ''Set Size'' describe the count axes;
+          set names are readable condition names'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'All marks #009E73 (Imprint position 1); backgrounds #FAF8F1 / #1A1A17;
-          chrome tokens flip correctly'
+        comment: 'All marks Imprint #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
+          tokens flip correctly'
     design_excellence:
       score: 9
       max: 20
@@ -123,8 +118,8 @@ review:
         max: 6
         passed: true
         comment: Matrix grid reduced to one faint guide per set row, x ticks and tick
-          marks dropped on the matrix, page-coloured edges on dots and bars separate
-          overlapping marks
+          marks dropped on matrix and bars, page-coloured edges on dots and bars separate
+          the marks
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -147,14 +142,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Descending sort, connected dots, muted non-member dots, set-size
-          bars, intersection bars all present (C1-C5)
+        comment: Descending sort, connected filled dots, muted non-member dots, set-size
+          bars on the left, intersection bars on top, all aligned (C1-C5); degree
+          shading is optional and not used
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows = sets, columns = intersections; bars at their counts from zero;
+        comment: Rows = sets, columns = intersections; bars from zero at their counts;
           marks at data positions
       - id: SC-04
         name: Title & Legend
@@ -164,31 +160,31 @@ review:
         comment: Title 'upset-basic · python · bokeh · anyplot.ai' correct; single
           series, legend N/A
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Only degree-1 and degree-2 intersections appear among the 12 shown
-          (defect line)
+        comment: Single-set, pair and a three-set column (Drought+Heat Shock+Salt,
+          27) among the 12 shown; dominant/tail structure visible
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Gene expression scenario plausible and neutral, but sets labelled
-          Exp A-F read generic (defect line)
+        comment: Genes differentially expressed under plant stress conditions (Heat
+          Shock, Drought, Salt, Hypoxia, Cold, Pathogen); plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 800 genes, set sizes ~190-340, intersection counts 21-77 plausible;
-          counts derived via Counter over membership signatures, not typed in. Spec
-          has no Check values
+        comment: 800 genes, set sizes ~200-370, intersections 21-67; counts derived
+          with Counter over membership signatures, not typed in. Spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -216,8 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Counter.most_common computes the intersections; no hand-rolled algorithm
-          or dead code
+        comment: Counter.most_common computes the intersections; no dead code or fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,7 +230,7 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Shared Range1d objects link the panels, gridplot layout, FixedTicker
+        comment: Shared Range1d objects align the three panels, gridplot layout, FixedTicker
           with major_label_overrides for set names, ColumnDataSource for the count
           labels
       - id: LM-02
@@ -242,26 +238,28 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Shared ranges give linked panning/zooming across the three panels
-          in the HTML output - a Bokeh-native interaction
+        comment: Shared ranges give linked panning/zooming across the panels in the
+          HTML output, a Bokeh-native interaction
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T13:07:09Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-04T10:34:13Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - subplots
-  - annotations
+  - layer-composition
   - manual-ticks
+  - annotations
   - html-export
   patterns:
   - data-generation
-  - columndatasource
   - matrix-construction
-  dataprep: []
+  - columndatasource
+  dataprep:
+  - groupby-aggregation
   styling:
-  - alpha-blending
   - edge-highlighting
   - grid-styling
+  - alpha-blending
