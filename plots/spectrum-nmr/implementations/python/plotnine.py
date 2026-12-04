@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 83/100 | Updated: 2026-06-03
@@ -38,6 +38,7 @@ from plotnine import (
     theme,
     theme_minimal,
 )
+from scipy.signal import find_peaks
 
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
@@ -53,103 +54,103 @@ title = "\xb9H NMR of Ethanol · spectrum-nmr · python · plotnine · anyplot.a
 n = len(title)
 title_fontsize = max(8, round(12 * 67 / n)) if n > 67 else 12
 
-# Data — synthetic 1H NMR spectrum of ethanol (CH3CH2OH)
+# Constants
+SPLITTING = {1: "singlet", 3: "triplet", 4: "quartet"}  # lines per multiplet -> name
+GROUP_NAMES = {1.18: "CH₃", 3.69: "CH₂", 2.61: "OH"}  # assignment of each signal in ethanol
+MIN_LINE = 0.05  # a line stands out from its surroundings by this share of the tallest line
+MULTIPLET_GAP = 0.2  # ppm; lines closer than this belong to one multiplet
+
+# Columns: set these to your table's column names
+CHEMICAL_SHIFT = "Chemical Shift (ppm)"  # role: chemical_shift
+INTENSITY = "Intensity"  # role: intensity
+
+# Data: replace this block with your own table, for example df = pd.read_csv("spectrum.csv")
 np.random.seed(42)
-chemical_shift = np.linspace(-0.5, 5.0, 6000)
-
-w = 0.015  # default Lorentzian peak width
-intensity = np.zeros_like(chemical_shift)
-
-# TMS reference peak at 0 ppm (singlet)
-w_tms = 0.012
-intensity += 0.4 * w_tms**2 / ((chemical_shift - 0.0) ** 2 + w_tms**2)
-
-# CH3 triplet near 1.18 ppm (ratio 1:2:1)
-triplet_center = 1.18
+shift = np.linspace(-0.5, 5.0, 6000)
+width = 0.015  # Lorentzian line width
 j_coupling = 0.07
-intensity += 0.7 * w**2 / ((chemical_shift - (triplet_center - j_coupling)) ** 2 + w**2)
-intensity += 1.4 * w**2 / ((chemical_shift - triplet_center) ** 2 + w**2)
-intensity += 0.7 * w**2 / ((chemical_shift - (triplet_center + j_coupling)) ** 2 + w**2)
 
-# CH2 quartet near 3.69 ppm (ratio 1:3:3:1)
-quartet_center = 3.69
-intensity += 0.35 * w**2 / ((chemical_shift - (quartet_center - 1.5 * j_coupling)) ** 2 + w**2)
-intensity += 1.05 * w**2 / ((chemical_shift - (quartet_center - 0.5 * j_coupling)) ** 2 + w**2)
-intensity += 1.05 * w**2 / ((chemical_shift - (quartet_center + 0.5 * j_coupling)) ** 2 + w**2)
-intensity += 0.35 * w**2 / ((chemical_shift - (quartet_center + 1.5 * j_coupling)) ** 2 + w**2)
 
-# OH singlet near 2.61 ppm
-intensity += 0.55 * w**2 / ((chemical_shift - 2.61) ** 2 + w**2)
+def lorentz(center, height, w=width):
+    return height * w**2 / ((shift - center) ** 2 + w**2)
 
-# Slight baseline noise
-intensity += np.random.normal(0, 0.003, len(chemical_shift))
-intensity = np.maximum(intensity, 0)
 
-df = pd.DataFrame({"chemical_shift": chemical_shift, "intensity": intensity})
+signal = lorentz(0.0, 0.4, 0.012)  # TMS reference singlet
+signal += lorentz(1.18 - j_coupling, 0.7) + lorentz(1.18, 1.4) + lorentz(1.18 + j_coupling, 0.7)  # CH3 triplet 1:2:1
+for k, h in zip((-1.5, -0.5, 0.5, 1.5), (0.35, 1.05, 1.05, 0.35), strict=True):  # CH2 quartet 1:3:3:1
+    signal += lorentz(3.69 + k * j_coupling, h)
+signal += lorentz(2.61, 0.55)  # OH singlet
+signal += np.random.normal(0, 0.003, len(shift))
 
-# Peak annotation data
-labels_df = pd.DataFrame(
-    {
-        "x": [triplet_center, quartet_center, 2.61, 0.0],
-        "y": [1.52, 1.17, 0.67, 0.45],
-        "peak_y": [1.40, 1.05, 0.55, 0.40],
-        "label": ["CH₃ (triplet)\n1.18 ppm", "CH₂ (quartet)\n3.69 ppm", "OH (singlet)\n2.61 ppm", "TMS\n0.00"],
-        "group": ["main", "main", "main", "ref"],
-    }
-)
+df = pd.DataFrame({CHEMICAL_SHIFT: shift, INTENSITY: np.maximum(signal, 0)})
 
-main_labels = labels_df[labels_df["group"] == "main"]
-ref_labels = labels_df[labels_df["group"] == "ref"]
+# Plot: reads only df and the constants above
+x_min, x_max = df[CHEMICAL_SHIFT].min(), df[CHEMICAL_SHIFT].max()
+y_min, y_max = df[INTENSITY].min(), df[INTENSITY].max()
+span = y_max - y_min
 
-vline_df = pd.DataFrame({"xintercept": [triplet_center, quartet_center, 2.61]})
-
-# Plot
-plot = (
-    ggplot(df, aes(x="chemical_shift", y="intensity"))
-    + geom_area(fill=BRAND, alpha=0.08)
-    + geom_vline(
-        data=vline_df,
-        mapping=aes(xintercept="xintercept"),
-        color=BRAND,
-        alpha=0.12,
-        size=0.5,
-        linetype="dashed",
-        inherit_aes=False,
+# Resolve the lines from df, group them into multiplets and mark each at its tallest line
+line_idx, _ = find_peaks(df[INTENSITY].to_numpy(), prominence=MIN_LINE * span)
+line_x = df[CHEMICAL_SHIFT].to_numpy()[line_idx]
+line_y = df[INTENSITY].to_numpy()[line_idx]
+breaks_at = np.flatnonzero(np.diff(line_x) > MULTIPLET_GAP) + 1
+rows = []
+for xs, ys in zip(np.split(line_x, breaks_at), np.split(line_y, breaks_at), strict=True):
+    centre = round(float(xs.mean()), 2) + 0.0
+    tallest = int(np.argmax(ys))
+    is_ref = bool(xs.min() == line_x.min())  # TMS: the line at the lowest shift
+    name = (
+        "TMS"
+        if is_ref
+        else f"{GROUP_NAMES[min(GROUP_NAMES, key=lambda k: abs(k - centre))]} ({SPLITTING.get(len(xs), 'multiplet')})"
     )
+    rows.append(
+        {
+            "px": xs[tallest],
+            "py": ys[tallest],
+            "ly": ys[tallest] + 0.07 * span,
+            "label": f"{name}\n{centre:.2f} ppm",
+            "ref": is_ref,
+        }
+    )
+peaks = pd.DataFrame(rows)
+main_peaks = peaks[~peaks["ref"]]
+ref_peaks = peaks[peaks["ref"]]
+
+plot = (
+    ggplot(df, aes(x=CHEMICAL_SHIFT, y=INTENSITY))
+    + geom_area(fill=BRAND, alpha=0.08)
+    + geom_vline(data=main_peaks, mapping=aes(xintercept="px"), color=BRAND, alpha=0.12, size=0.5, linetype="dashed")
     + geom_line(color=BRAND, size=1.0)
-    + geom_point(data=labels_df, mapping=aes(x="x", y="peak_y"), color=BRAND, size=2.5, shape="o", inherit_aes=False)
+    + geom_point(data=peaks, mapping=aes(x="px", y="py"), color=BRAND, size=2.5, shape="o")
     + geom_segment(
-        data=labels_df,
-        mapping=aes(x="x", xend="x", y="peak_y", yend="y"),
-        color=INK_SOFT,
-        size=0.4,
-        linetype="dotted",
-        inherit_aes=False,
+        data=peaks, mapping=aes(x="px", xend="px", y="py", yend="ly"), color=INK_SOFT, size=0.4, linetype="dotted"
     )
     + geom_text(
-        data=main_labels,
-        mapping=aes(x="x", y="y", label="label"),
-        size=3.5,
+        data=main_peaks,
+        mapping=aes(x="px", y="ly", label="label"),
+        size=9,
         color=INK,
         fontweight="bold",
         va="bottom",
         ha="center",
-        inherit_aes=False,
     )
     + geom_text(
-        data=ref_labels,
-        mapping=aes(x="x", y="y", label="label"),
-        size=3.0,
-        color=INK_SOFT,
-        va="bottom",
-        ha="center",
-        inherit_aes=False,
+        data=ref_peaks, mapping=aes(x="px", y="ly", label="label"), size=9, color=INK_SOFT, va="bottom", ha="center"
     )
-    + annotate("text", x=4.6, y=0.03, label="baseline", size=2.5, color=INK_MUTED, fontstyle="italic")
-    + scale_x_reverse(limits=(5.0, -0.5), breaks=[0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0])
-    + scale_y_continuous(breaks=[], limits=(-0.05, 1.72))
+    + annotate(
+        "text",
+        x=x_max - 0.08 * (x_max - x_min),
+        y=y_min + 0.06 * span,
+        label="baseline",
+        size=8,
+        color=INK_MUTED,
+        fontstyle="italic",
+    )
+    + scale_x_reverse(limits=(x_max, x_min))
+    + scale_y_continuous(breaks=[], limits=(y_min - 0.03 * span, y_min + 1.4 * span))
     + coord_cartesian(expand=False)
-    + labs(x="Chemical Shift (ppm)", y="Intensity", title=title)
+    + labs(title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
