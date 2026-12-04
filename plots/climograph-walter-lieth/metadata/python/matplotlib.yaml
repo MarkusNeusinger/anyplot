@@ -2,36 +2,39 @@ library: matplotlib
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:11:04Z'
-updated: '2026-06-15T01:33:15Z'
+updated: '2026-12-04T13:33:26Z'
 generated_by: claude-sonnet
-workflow_run: 27517588043
+workflow_run: 47343482781
 issue: 8656
-language_version: 3.13.13
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Walter-Lieth 1:2 scaling exact: precipitation drawn at mm / 2 with the right
-    axis limits at twice the left, so 0 °C and 0 mm share the baseline and each 10
-    °C grid line meets a 20 mm tick'
+  - 'Walter-Lieth 1:2 scaling exact: precipitation drawn at mm/2 with the right axis
+    limits at twice the left, so 0 °C and 0 mm share the baseline and each 10 °C grid
+    line meets a 20 mm tick'
   - fill_between with where= and interpolate=True switches the hatched blue humid
     and dotted red arid fills exactly at the curve crossings
   - Axis titles set in their series colors attribute each curve to its axis
   - Frost months marked as baseline blocks in INK, visible in both themes
   - Station header with name, latitude, elevation, annual mean and total on an elevated
-    card in the empty upper-left
+    card in the empty upper-left; annual figures computed from the data
+  - Column constants and one Data block make the script adaptable to another station's
+    table
   weaknesses:
-  - 'Suggestion: the faint separator line above the frost band could be removed without
-    loss of clarity.'
+  - 'Suggestion: the frost blocks could follow the Walter-Lieth convention of a two-tone
+    band (solid for mean T < 0 °C, lighter for absolute minimum < 0 °C) when such
+    data is available.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1; 3200x1800 landscape canvas.
-      Chrome: title "climograph-walter-lieth · python · matplotlib · anyplot.ai" in dark ink, centred. Left axis title "Temperature (°C)" in matte red with ticks −10, 0, 10, 20, 30, 40; right axis title "Precipitation (mm)" in Imprint blue with ticks 0, 20, 40, 60, 100; x title "Month" with J…D ticks. Subtle grid every 10 °C, which coincides with every 20 mm step; dashed 0 °C baseline. Station header box upper-left (Erzurum 39°55′N 1869 m a.s.l.; Mean T = 6.6 °C, Total P = 397 mm, 1991–2020). Legend below the axes: Humid period, Arid period, Frost months. All text readable.
-      Data: red temperature line (#AE3030), blue precipitation line (#4467A3) on the 2:1 scale peaking at 71 mm in May; hatched blue humid fill Jan–Jun and Sep–Dec, dotted red arid fill Jun–Sep switching at the crossings; dark frost blocks under J, F, M, D.
+      Chrome: title "climograph-walter-lieth · python · matplotlib · anyplot.ai" in dark ink, centred. Left axis title "Temperature (°C)" in matte red with ticks −10…40; right axis title "Precipitation (mm)" in Imprint blue with ticks 0, 20, 40, 60, 100; x title "Month" with J…D ticks. Subtle grid every 10 °C, dashed 0 °C baseline. Header card upper-left (Erzurum 39°55′N 1869 m a.s.l.; Mean T = 6.6 °C, Total P = 397 mm, 1991–2020). Legend below the axes: Humid period, Arid period, Frost months. All text readable.
+      Data: red temperature line (#AE3030), blue precipitation line (#4467A3) at the 2:1 scale peaking at 71 mm in May; hatched blue humid fill Jan–Jun and Sep–Dec, dotted red arid fill Jun–Sep switching at the crossings; dark frost blocks under J, F, M, D.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -49,32 +52,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/legend/header 8 pt; readable
-          in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend/header 8 pt per the
+          library prompt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Header in empty upper-left, legend below the axes; no collisions
+        comment: Header card sits in the empty upper-left above the curves, legend
+          below the axes; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines, fills, frost blocks and legend glyphs visible in both themes
+        comment: 2.5 lw lines, hatched/dotted fills, frost blocks and legend glyphs
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue plus hatch vs dot textures
+        comment: Red vs blue reinforced by hatch vs dot textures; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Axes span the canvas, balanced margins, legend close below
+        comment: 3200x1800, axes span the canvas with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -86,10 +91,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint red and blue by the spec's semantic cue; theme chrome correct
-          in both renders
+        comment: 'Imprint red #AE3030 and blue #4467A3 by the spec''s semantic red/blue
+          cue; #FAF8F1 / #1A1A17 surfaces, theme chrome correct in both renders'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -97,23 +102,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Axis titles typeset in their series colors; station header on an
-          elevated rounded card with two-line hierarchy
+        comment: Axis titles set in their series colors; station header on an elevated
+          rounded card with a two-line hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid every 10 °C chosen so each line meets a 20 mm right tick; legend
-          below the axes in an elevated frame; faint frost-band separator; tuned label
-          pads
+        comment: Grid every 10 °C chosen so each line also meets a 20 mm right tick;
+          faint separator above the frost band; tuned label pads
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Fills and frost marks are what the spec prescribes; no emphasis beyond
-          the Notes
+        comment: Fills and frost marks are what the Notes prescribe; no emphasis chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -123,28 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Walter-Lieth climate diagram with dual axes
+        comment: Walter-Lieth climate diagram on twin axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 2:1 scaling, humid/arid fills, header, frost marks, left ticks 0/10/20/30
-          and right ticks 0/20/40/60/100
+        comment: 2:1 scaling, humid/arid fills switching at crossings, header (name,
+          elevation, annual mean and total), frost blocks under J F M D, left ticks
+          every 10 °C, right ticks 0/20/40/60/100 (C1-C5 met; C4 not triggered)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; labelled ticks every 10 °C through the whole
-          data range
+        comment: Marks at their values; 0 °C and 0 mm share the baseline; ticks every
+          10 °C over the full range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend keys the fills, colored axis titles key the
-          lines
+        comment: Mandated title; legend keys fills and frost blocks, colored axis
+          titles key the lines
     data_quality:
       score: 15
       max: 15
@@ -154,21 +159,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Humid, arid and frost periods shown; no month above 100 mm, which
-          the spec permits
+        comment: Humid, arid and frost periods all present; no month above 100 mm,
+          which the spec permits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real station Erzurum 1991–2020 normals
+        comment: Erzurum 1991–2020 climate normals, plausible values for a continental
+          high-altitude station
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: mean 6.6 °C and total 397 mm match the 12 monthly values;
-          precipitation plotted at mm / 2'
+        comment: 'Checked: header mean 6.6 °C and total 397 mm follow from the 12
+          values via nanmean/nansum; precipitation plotted at mm/2 (May 71 mm at 35.5
+          °C)'
     code_quality:
       score: 10
       max: 10
@@ -178,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat Imports → constants → Data → Plot → Save script, no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; fill crossings computed by fill_between(interpolate=True)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -204,7 +212,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -212,38 +220,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: twinx(), fill_between(where=, interpolate=True), Patch legend handles
+        comment: twinx() for the right axis, fill_between(where=, interpolate=True),
+          Patch legend handles
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: interpolate=True computes exact fill crossings; hatch patterns on
-          fills and legend patches
+        passed: false
+        comment: interpolate=True computes exact fill crossings; matplotlib hatch
+          patterns on fills and legend patches
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 15738
-    code: regression
-    note: '#15738 was kept because the review found it worse than the live version
-      here: The left temperature axis lost its −10, 10 and 30 °C tick labels and grid
-      lines: only 0, 20 and 40 °C remain, so the 10 °C ↔ 20 mm alignment the Notes
-      ask to show is no longer visible and the sub-zero. Keep these as the live version
-      has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T13:30:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - annotations
+  - fill-between
+  - hatching
   - custom-legend
-  - patches
-  - manual-ticks
+  - annotations
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
