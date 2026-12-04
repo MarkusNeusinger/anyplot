@@ -2,138 +2,139 @@ library: seaborn
 language: python
 specification_id: spectrogram-mel
 created: '2026-03-11T19:41:49Z'
-updated: '2026-06-03T18:19:01Z'
+updated: '2026-12-04T20:27:57Z'
 generated_by: claude-sonnet
-workflow_run: 26902695675
+workflow_run: 47416782943
 issue: 4672
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - Sophisticated three-panel layout (waveform + mel-spectrogram + KDE) tells a coherent
-    audio analysis story
-  - Fully vectorized mel filterbank implementation with numpy broadcasting — no nested
-    Python loops
-  - Scientifically rigorous IPA vowel synthesis with realistic formant frequencies
-  - Correct theme-adaptive chrome (INK, INK_SOFT, PAGE_BG tokens) applied throughout
-    all panels and colorbar
-  - Idiomatic seaborn usage across all three panel types (lineplot, heatmap, kdeplot)
-  - Harmonic annotations (F0/2F0/3F0) on the spectrogram add genuine scientific insight
-  - Custom Imprint-derived colormap correctly used for the spectrogram intensity scale
+  - Mel-spectrogram drawn with sns.heatmap on the dB matrix, colorbar in its own grid
+    column via cbar_ax, labeled Power (dB)
+  - imprint_seq built from the theme's fields stops, so loud harmonics read dark on
+    the light page and bright on the dark page
+  - Mel axis carries Hz labels at 200/500/1k/2k/4k/8k placed at the matching mel band,
+    showing the compressed upper range
+  - Synthesized vowel sequence with realistic formants makes formant shifts and the
+    harmonic comb clearly visible across an 80 dB range
+  - Vowel boundaries and IPA labels line up between the waveform and the spectrogram,
+    so each spectral block reads as one vowel
   weaknesses:
-  - 'KDE panel: /o/ (#BD8233 ochre) and /u/ (#AE3030 red) distributions are barely
-    visible — both have similar amplitude profiles to /a/ and are masked by the dominant
-    green distribution; increase linewidth or reduce fill alpha to improve differentiation'
-  - imprint_seq colormap is reversed from the canonical definition (blue→green instead
-    of green→blue); while intuitive for a spectrogram, it deviates from the style-guide
-    spec
-  - Waveform IPA vowel labels and harmonic annotations (F0/2F0/3F0) use 7pt fontsize
-    — borderline small for a 3200×1800 canvas and may be nearly illegible when scaled
-    to mobile (~400px width)
-  - 'DE-01/DE-02: Colorbar placement pushes slightly into the right margin; consider
-    tighter integration with the spectrogram panel for cleaner layout'
+  - 'VQ-02 (both): the bold IPA vowel labels are drawn at 0.9 of the waveform axis
+    height, on top of the waveform band that fills ±0.9 → place them clear of the
+    waveform, e.g. above its extent with ylim about ±1.3 or labels above the axes.
+    Likely cause: ax_wave.text(mid, 0.9, ...) with set_ylim(-1.0, 1.0).'
+  - 'VQ-03 (both): in the KDE panel the five vowel densities coincide in one peak,
+    so the /i/, /o/ and /u/ curves are mostly hidden behind /a/ and /e/ → per-vowel
+    distributions that can be told apart (data generation) or a lighter treatment
+    where each outline stays visible. Likely cause: the normalized harmonic synthesis
+    gives every vowel nearly the same amplitude distribution.'
+  - 'Suggestion: legend.set_loc("upper right") repeats what sns.move_legend already
+    set and can go.'
+  - 'Suggestion: the gap between the waveform panel and the spectrogram is wider than
+    the other panel gaps; a tighter h_pad would give the spectrogram more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "spectrogram-mel · python · seaborn · anyplot.ai" clearly readable in dark ink. Axis labels "Frequency (Hz)" and "Time (s)" readable at 10pt. Tick labels (100, 200, 500, 1k, 2k, 4k, 8k Hz; 0.0–4.0 s) readable at 8pt. Colorbar "Power (dB)" label readable. KDE axis labels ("Amplitude", "Density") readable at 9pt. Legend text at 7pt is small but legible.
-      Data: Spectrogram shows blue (#4467A3) for low-energy regions transitioning to brand green (#009E73) for high-energy formant bands. Six distinct horizontal formant bands visible across the 4-second vowel sequence. Waveform in brand green with subtle fill. KDE /a/ (green) dominant; /e/ (purple) partially visible; /i/ (blue) partially visible; /o/ (ochre) and /u/ (red) barely distinguishable.
-      Legibility verdict: PASS — all primary text readable; minor concern with 7pt annotation labels
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'spectrogram-mel · python · seaborn · anyplot.ai' in dark ink; axis titles Amp., Frequency (Hz), Time (s), Density, Amplitude and colorbar Power (dB) all dark and readable; tick labels in INK_SOFT readable; legend frame on the elevated surface.
+      Data: three panels. Top: waveform in brand green #009E73 as a dense band with dashed vowel boundaries and bold black IPA labels /a/ /e/ /i/ /o/ /u/ /a/ sitting on the band. Middle: mel-spectrogram heatmap in the imprint_seq fields ramp (pale mint for -80 dB through green and deep blue to dark violet at 0 dB); formant bands and the harmonic comb stand out dark; Hz ticks 200..8k on the mel axis; F0/2F0/3F0 markers with small boxes at the right. Bottom: KDE of amplitude per vowel in Imprint #009E73, #C475FD, #4467A3, #BD8233, #AE3030 with a one-row legend upper right; curves largely coincide.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title, axis labels, and tick labels rendered in light #F0EFE8/B8B7B0 tokens — all clearly readable against the dark surface. No dark-on-dark failure detected. Colorbar tick labels light-colored and readable. KDE legend text light and readable.
-      Data: Spectrogram data colors identical to light render — blue-to-green colormap unchanged; formant band structure equally clear. Waveform brand green #009E73 remains visually prominent on dark background. KDE distributions show same color mapping, same visibility issues with /o/ and /u/.
-      Legibility verdict: PASS — both themes render correctly; no dark-on-dark failure
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and colorbar label in light ink; ticks in light INK_SOFT; no dark-on-dark text anywhere.
+      Data: waveform and KDE categorical colors identical to the light render; vowel labels now white bold on the green band. The spectrogram uses the dark fields stops (dark olive -> green -> pale blue), so formants and harmonics read bright against a darker field.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title, axis labels, tick labels all readable in both themes. Minor
-          deduction: 7pt waveform vowel labels and harmonic annotations (F0/2F0/3F0)
-          are borderline small for mobile scaled view.'
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend and F0 annotations
+          8 pt, vowel labels 9 pt bold; all readable in both themes, light text on
+          the dark page
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: 'No major overlaps. Minor concern: F0/2F0/3F0 annotations clustered
-          in lower-right of spectrogram near frequency tick labels.'
+        comment: The bold vowel labels sit on the waveform band in the top panel (defect
+          line); no other collisions
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: Spectrogram formant bands and waveform clearly visible. KDE /o/ (#BD8233)
-          and /u/ (#AE3030) distributions are barely distinguishable — masked by the
-          dominant /a/ green series at fill alpha=0.3.
+        comment: Spectrogram cells, waveform and legend swatches visible; in the KDE
+          panel the five vowel curves coincide so /i/, /o/ and /u/ are mostly hidden
+          behind /a/ and /e/ (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint-derived continuous colormap used. Categorical series use
-          Imprint palette. No red-green sole encoding.
+        comment: Lightness-monotonic sequential ramp; categorical Imprint hues with
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no gate file). Three-panel layout well-proportioned
-          with height_ratios=[1,4,2]. No overflow or clipping. Title well-positioned.
+        comment: Canvas gate passed (3200x1800); three panels plus colorbar fill the
+          canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title correct format. Axes labeled with units: ''Frequency (Hz)'',
-          ''Time (s)'', colorbar ''Power (dB)''.'
+        comment: Time (s), Frequency (Hz), Power (dB), Amplitude, Density
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (Imprint-derived) used for continuous spectrogram data.
-          Categorical KDE starts with #009E73 as first series (/a/). Backgrounds correct
-          (#FAF8F1 light, #1A1A17 dark). Minor note: colormap is reversed (blue→green
-          vs canonical green→blue) but still Imprint-derived.'
+        comment: 'imprint_seq with the fields stops of each theme on the spectrogram
+          field; vowels in canonical Imprint order starting #009E73; #FAF8F1 / #1A1A17
+          pages'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Well above default: three-panel scientific dashboard with custom
-          colormap, scientific annotations, and intentional panel sizing hierarchy.'
+        comment: 'Above baseline: compact k-formatted Hz ticks, bold IPA vowel labels,
+          a deliberate panel height hierarchy that makes the spectrogram the dominant
+          panel'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed via sns.despine throughout. Colorbar and legend styled
-          with Imprint tokens. Subtle grid (alpha=0.15). Vowel boundary dashed lines
-          at low alpha.
+        comment: 'Above baseline: frameless colorbar on its own grid column aligned
+          to the spectrogram, dashed vowel boundaries aligned across waveform and
+          spectrogram, waveform x ticks hidden to share the time axis'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Three panels together tell the audio analysis story: time-domain
-          → spectral content → amplitude statistics. IPA vowel labels + boundary markers
-          on waveform and spectrogram link the narrative.'
+        comment: Vowel segmentation carried from waveform into the spectrogram so
+          formant shifts read per vowel; F0/2F0/3F0 markers point at the harmonic
+          series
     spec_compliance:
       score: 15
       max: 15
@@ -143,30 +144,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct mel-spectrogram as center panel. Additional waveform and
-          KDE panels enhance context.
+        comment: Mel-spectrogram heatmap is the main panel; spec is not a -basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Power-to-dB conversion, mel filterbank, Hz-labeled y-axis, colorbar
-          in dB, canonical parameters (n_fft=2048, hop_length=512, n_mels=128), synthesized
-          audio data.
+        comment: dB scale, sequential colormap, seconds on x, mel axis with Hz labels
+          (200..8k), colorbar in dB, n_fft=2048, hop=512, n_mels=128, synthesized
+          audio; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: time in seconds. Y: mel-scaled frequency with Hz tick labels.
-          Color: power in dB.'
+        comment: Time ticks mapped through the STFT frame times, Hz ticks at the nearest
+          mel band centre, cells contiguous
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'spectrogram-mel · python · seaborn · anyplot.ai' is correct
-          format. Colorbar labeled 'Power (dB)'. KDE legend shows vowel categories.
+        comment: Title spectrogram-mel · python · seaborn · anyplot.ai; vowel legend
+          entries match the KDE curves
     data_quality:
       score: 15
       max: 15
@@ -176,24 +176,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Comprehensive: waveform, mel-spectrogram with formant bands, amplitude
-          KDE. Temporal vowel progression, formant structure, harmonic series all
-          shown.'
+        comment: Harmonics, formant bands, vowel transitions and onset transients
+          all visible across an 80 dB range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: IPA vowel synthesis with realistic formant frequencies for a male
-          voice. Neutral linguistic data. 22050 Hz sample rate, 4-second duration
-          — standard audio ML parameters.
+        comment: Synthesized male voice vowel sequence with textbook formants; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Dynamic range -80 to 0 dB appropriate for speech. 128 mel bands is
-          standard. 22050 Hz Nyquist is appropriate for speech analysis.
+        comment: 'Checked: F0 130 Hz, formants 240-3100 Hz, 22050 Hz rate, 4 s; spec
+          has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -203,35 +200,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Procedural code throughout.
+        comment: Top to bottom; one short frame_position helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42). Deterministic synthesis.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: matplotlib, numpy, pandas, seaborn, LinearSegmentedColormap,
-          scipy.signal.stft.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity. Fully vectorized mel filterbank using numpy
-          broadcasting. Appropriate complexity.
+        comment: Vectorized mel filterbank; no available call provides it (librosa
+          not installed)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. Correct API.
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -239,31 +235,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'sns.heatmap, sns.lineplot, sns.kdeplot, sns.set_theme, sns.despine
-          all used idiomatically. Minor: could use sns.set_context for consistent
-          scaling.'
+        comment: sns.heatmap with cbar_ax/cbar_kws, sns.lineplot on df columns, sns.kdeplot
+          with hue/hue_order/palette dict, sns.set_theme rc, sns.despine
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: sns.heatmap for the spectrogram is the distinctively seaborn approach.
-          sns.kdeplot with fill=True and hue for multi-series distributions. Three-panel
-          integration of seaborn plot types.
+        passed: false
+        comment: sns.move_legend to restyle the KDE legend and kdeplot common_norm=False
+          per-hue normalization
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T20:23:24Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - subplots
   - colorbar
-  - annotations
   - manual-ticks
+  - annotations
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep:
+  - kde
   - normalization
   styling:
   - custom-colormap
