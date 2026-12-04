@@ -1,7 +1,7 @@
 """ anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 78/100 | Updated: 2026-06-03
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -42,103 +42,73 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # position 1 — always first series
 UNKNOWN_COLOR = "#AE3030"  # position 5 — semantic red for "unknown" highlight
 
-# Data
+# Columns: set these to your table's column names
+CONCENTRATION = "Concentration (mg/L)"  # role: concentration
+ABSORBANCE = "Absorbance"  # role: absorbance
+
+# Constants
+STANDARD = "Calibration Standards"
+UNKNOWN = "Unknown Sample"
+SAMPLE = "Sample"  # legend column drawn below, not part of the table
+UNKNOWN_ABSORBANCE = 0.47  # measured absorbance of the sample to look up
+
+# Data: replace this block with your own table, for example df = pd.read_csv("calibration.csv")
 np.random.seed(42)
-concentrations = np.array([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0])
-molar_absorptivity = 0.045
-absorbances = molar_absorptivity * concentrations + np.random.normal(0, 0.008, len(concentrations))
-absorbances = np.clip(absorbances, 0, None)
-
-# Linear regression
-slope, intercept, r_value, p_value, std_err = stats.linregress(concentrations, absorbances)
-r_squared = r_value**2
-
-# Unknown sample — ~10.5 mg/L (differentiated from Letsplot sibling at 7.5 mg/L)
-unknown_absorbance = 0.47
-unknown_concentration = (unknown_absorbance - intercept) / slope
-
-df_standards = pd.DataFrame(
-    {"concentration": concentrations, "absorbance": absorbances, "series": "Calibration Standards"}
+conc = np.array([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0])
+df = pd.DataFrame(
+    {CONCENTRATION: conc, ABSORBANCE: np.clip(0.045 * conc + np.random.normal(0, 0.008, len(conc)), 0, None)}
 )
 
-df_unknown = pd.DataFrame(
-    {"concentration": [unknown_concentration], "absorbance": [unknown_absorbance], "series": "Unknown Sample"}
-)
+# Plot: reads only df and the constants above
+slope, intercept, r_value, _, _ = stats.linregress(df[CONCENTRATION], df[ABSORBANCE])
+ux, uy = (UNKNOWN_ABSORBANCE - intercept) / slope, UNKNOWN_ABSORBANCE
+unknown = pd.DataFrame({CONCENTRATION: [ux], ABSORBANCE: [uy], SAMPLE: [UNKNOWN]})
+standards = df.copy()
+standards[SAMPLE] = STANDARD
+marks = pd.concat([standards, unknown], ignore_index=True)
 
-df_all = pd.concat([df_standards, df_unknown], ignore_index=True)
+# Axis limits from the data; the dashed projections run to the panel edges
+x_lo, x_hi = marks[CONCENTRATION].min() - 0.5, marks[CONCENTRATION].max() * 1.125
+y_lo, y_hi = -0.02, marks[ABSORBANCE].max() * 1.2
 
-# Dashed projection lines to both axes
-df_seg_h = pd.DataFrame(
-    {"x": [0.0], "xend": [unknown_concentration], "y": [unknown_absorbance], "yend": [unknown_absorbance]}
-)
-df_seg_v = pd.DataFrame(
-    {"x": [unknown_concentration], "xend": [unknown_concentration], "y": [0.0], "yend": [unknown_absorbance]}
-)
+df_seg_h = pd.DataFrame({"x": [x_lo], "xend": [ux], "y": [uy], "yend": [uy]})
+df_seg_v = pd.DataFrame({"x": [ux], "xend": [ux], "y": [y_lo], "yend": [uy]})
+df_eq = pd.DataFrame({"x": [x_lo + 0.4] * 2, "y": [y_hi * 0.93, y_hi * 0.77]})
+df_eq["label"] = [f"y = {slope:.4f}x + {intercept:.4f}", f"R² = {r_value**2:.5f}"]
 
-# Annotation text
-eq_text = f"y = {slope:.4f}x + {intercept:.4f}"
-r2_text = f"R² = {r_squared:.5f}"
+BAND_ALPHA = 0.15 if THEME == "light" else 0.3
+label_kw = {
+    "ha": "left",
+    "size": 9,
+    "color": INK,
+    "fill": ELEVATED_BG,
+    "label_size": 0.25,
+    "label_r": 0.03,
+    "inherit_aes": False,
+    "show_legend": False,
+}
+seg_kw = {"linetype": "dashed", "color": INK_SOFT, "size": 0.6, "inherit_aes": False}
+seg_aes = aes(x="x", xend="xend", y="y", yend="yend")
 
-df_eq = pd.DataFrame({"x": [0.5], "y": [0.52], "label": [eq_text]})
-df_r2 = pd.DataFrame({"x": [0.5], "y": [0.42], "label": [r2_text]})
-
-# Plot
 plot = (
-    ggplot(df_standards, aes(x="concentration", y="absorbance"))
-    + stat_smooth(method="lm", color=BRAND, fill=BRAND, alpha=0.15, size=1.2, fullrange=True)
-    + geom_segment(
-        df_seg_h,
-        aes(x="x", xend="xend", y="y", yend="yend"),
-        linetype="dashed",
-        color=INK_SOFT,
-        size=0.6,
-        inherit_aes=False,
-    )
-    + geom_segment(
-        df_seg_v,
-        aes(x="x", xend="xend", y="y", yend="yend"),
-        linetype="dashed",
-        color=INK_SOFT,
-        size=0.6,
-        inherit_aes=False,
-    )
+    ggplot(df, aes(x=CONCENTRATION, y=ABSORBANCE))
+    + stat_smooth(method="lm", color=BRAND, fill=BRAND, alpha=BAND_ALPHA, size=1.2, fullrange=True)
+    + geom_segment(df_seg_h, seg_aes, **seg_kw)
+    + geom_segment(df_seg_v, seg_aes, **seg_kw)
     + geom_point(
-        df_all,
-        aes(x="concentration", y="absorbance", color="series", shape="series", fill="series"),
+        marks,
+        aes(x=CONCENTRATION, y=ABSORBANCE, color=SAMPLE, shape=SAMPLE, fill=SAMPLE),
         size=4,
         stroke=1.0,
         inherit_aes=False,
     )
-    + scale_color_manual(values={"Calibration Standards": BRAND, "Unknown Sample": UNKNOWN_COLOR}, name=" ")
-    + scale_fill_manual(values={"Calibration Standards": BRAND, "Unknown Sample": UNKNOWN_COLOR}, name=" ")
-    + scale_shape_manual(values={"Calibration Standards": "o", "Unknown Sample": "D"}, name=" ")
-    + geom_label(
-        df_eq,
-        aes(x="x", y="y", label="label"),
-        ha="left",
-        size=3.5,
-        color=INK,
-        fill=ELEVATED_BG,
-        label_size=0.25,
-        label_r=0.03,
-        inherit_aes=False,
-        show_legend=False,
-    )
-    + geom_label(
-        df_r2,
-        aes(x="x", y="y", label="label"),
-        ha="left",
-        size=3.5,
-        color=INK,
-        fill=ELEVATED_BG,
-        label_size=0.25,
-        label_r=0.03,
-        inherit_aes=False,
-        show_legend=False,
-    )
-    + scale_x_continuous(breaks=np.arange(0, 14, 2), limits=(-0.5, 13.5), expand=(0, 0.3))
-    + scale_y_continuous(breaks=np.arange(0, 0.65, 0.1), limits=(-0.02, 0.62), expand=(0, 0.01))
-    + labs(x="Concentration (mg/L)", y="Absorbance", title="calibration-beer-lambert · python · plotnine · anyplot.ai")
+    + scale_color_manual(values={STANDARD: BRAND, UNKNOWN: UNKNOWN_COLOR}, name=" ")
+    + scale_fill_manual(values={STANDARD: BRAND, UNKNOWN: UNKNOWN_COLOR}, name=" ")
+    + scale_shape_manual(values={STANDARD: "o", UNKNOWN: "D"}, name=" ")
+    + geom_label(df_eq, aes(x="x", y="y", label="label"), **label_kw)
+    + scale_x_continuous(breaks=df[CONCENTRATION].tolist(), limits=(x_lo, x_hi), expand=(0, 0))
+    + scale_y_continuous(limits=(y_lo, y_hi), expand=(0, 0))
+    + labs(title="calibration-beer-lambert · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -156,8 +126,8 @@ plot = (
         legend_position="bottom",
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(color=INK),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         plot_margin=0.04,
     )
 )
