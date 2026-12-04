@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-09
+Quality: 89/100 | Updated: 2026-12-04
 """
 
 import os
@@ -43,8 +43,8 @@ EDGE_WIDTHS = (0.6, 6.0)  # line width in points of the lightest and the heavies
 NODE_AREA = 700  # marker area in points² of the node with the largest total; area grows with the total
 
 # Columns: set these to your table's column names
-COUNTRY_A = "Country A"  # role: extra
-COUNTRY_B = "Country B"  # role: extra
+COUNTRY_A = "Country A"  # role: source
+COUNTRY_B = "Country B"  # role: target
 TRADE = "Trade volume (billion USD)"  # role: weight
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("trade.csv")
@@ -172,22 +172,55 @@ handles, labels = ax.get_legend_handles_labels()
 node_handles = handles[len(edge_handles) :][::-2][::-1]
 node_labels = labels[len(edge_labels) :][::-2][::-1]
 
-# Labels: each one just outside its node, in the widest angular gap between the node's edges,
-# with a page-colored halo where an edge still passes behind it
+# Style: positions come from the layout, not from data, so no axes are drawn
+pad_x = 0.12 * np.ptp(pos[:, 0])
+pad_y = 0.14 * np.ptp(pos[:, 1])
+ax.set_xlim(pos[:, 0].min() - pad_x, pos[:, 0].max() + pad_x)
+ax.set_ylim(pos[:, 1].min() - pad_y, pos[:, 1].max() + pad_y)
+ax.set_aspect("equal", adjustable="datalim")
+ax.set_axis_off()
+fig.canvas.draw()
+
+# Labels: each one just outside its node, at the angle with the most room between the node's edges,
+# taking the candidate whose text box covers the fewest edge points; a page-colored halo covers the rest
 halo = [patheffects.withStroke(linewidth=2.5, foreground=PAGE_BG)]
 radii = np.sqrt(NODE_AREA * totals.to_numpy() / totals.max()) / 2
+renderer = fig.canvas.get_renderer()
+t = np.linspace(0, 1, 120)[:, None, None]
+edge_px = ax.transData.transform((pos[source][None] * (1 - t) + pos[target][None] * t).reshape(-1, 2))
 for i, name in enumerate(names):
     neighbors = np.concatenate([target[source == i], source[target == i]])
     offsets = pos[neighbors] - pos[i]
-    edge_angles = np.sort(np.arctan2(offsets[:, 1], offsets[:, 0]))
-    gaps = np.diff(np.append(edge_angles, edge_angles[0] + 2 * np.pi))
-    widest = np.argmax(gaps)
-    label_angle = edge_angles[widest] + gaps[widest] / 2
+    edge_angles = np.arctan2(offsets[:, 1], offsets[:, 0])
+    candidates = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    gap = np.abs(np.angle(np.exp(1j * (candidates[:, None] - edge_angles[None])))).min(axis=1)
+    options = []
+    for reach in (2, 8, 16):
+        for label_angle, room in zip(candidates, gap, strict=True):
+            dx, dy = np.cos(label_angle), np.sin(label_angle)
+            text = ax.annotate(
+                name,
+                pos[i],
+                xytext=((radii[i] + reach) * dx, (radii[i] + reach) * dy),
+                textcoords="offset points",
+                ha="left" if dx > 0.4 else "right" if dx < -0.4 else "center",
+                va="bottom" if dy > 0.4 else "top" if dy < -0.4 else "center",
+                fontsize=8,
+                fontweight="bold",
+                color=INK,
+                path_effects=halo,
+                zorder=4,
+            )
+            box = text.get_window_extent(renderer).padded(4)
+            inside = (edge_px >= [box.x0, box.y0]).all(axis=1) & (edge_px <= [box.x1, box.y1]).all(axis=1)
+            text.remove()
+            options.append((inside.sum(), reach, -room, label_angle, reach))
+    _, _, _, label_angle, reach = min(options)
     dx, dy = np.cos(label_angle), np.sin(label_angle)
     ax.annotate(
         name,
         pos[i],
-        xytext=((radii[i] + 2) * dx, (radii[i] + 2) * dy),
+        xytext=((radii[i] + reach) * dx, (radii[i] + reach) * dy),
         textcoords="offset points",
         ha="left" if dx > 0.4 else "right" if dx < -0.4 else "center",
         va="bottom" if dy > 0.4 else "top" if dy < -0.4 else "center",
@@ -228,13 +261,6 @@ for legend in ax.get_legend(), edge_legend:
     for text in legend.get_texts():
         text.set_color(INK_SOFT)
 
-# Style: positions come from the layout, not from data, so no axes are drawn
-pad_x = 0.12 * np.ptp(pos[:, 0])
-pad_y = 0.14 * np.ptp(pos[:, 1])
-ax.set_xlim(pos[:, 0].min() - pad_x, pos[:, 0].max() + pad_x)
-ax.set_ylim(pos[:, 1].min() - pad_y, pos[:, 1].max() + pad_y)
-ax.set_aspect("equal", adjustable="datalim")
-ax.set_axis_off()
 fig.suptitle("network-weighted · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, y=0.97)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
