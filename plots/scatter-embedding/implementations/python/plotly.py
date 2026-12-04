@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-embedding: t-SNE and UMAP Embedding Visualization
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-04
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
@@ -19,6 +19,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
+LABEL_BG = "rgba(255,253,246,0.35)" if THEME == "light" else "rgba(36,36,32,0.35)"  # lets cluster points show through
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -62,9 +63,8 @@ for i, (cell_type, rows) in enumerate(df.groupby(CELL_TYPE, sort=False)):
         text=f"<b>{cell_type}</b>",
         showarrow=False,
         font={"size": 12, "color": INK},
-        bgcolor=ELEVATED_BG,
+        bgcolor=LABEL_BG,
         borderpad=2,
-        opacity=0.85,
     )
 
 # Layout

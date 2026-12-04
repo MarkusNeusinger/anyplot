@@ -1,12 +1,13 @@
 """ anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 79/100 | Updated: 2026-06-02
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -18,178 +19,221 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Domain-appropriate spectral colors using closest Imprint palette members (semantic exception to canonical order)
-ANYPLOT_AMBER = "#DDCC77"  # warm-yellow anchor — used for G-type (sun-like golden)
-spectral_config = {
-    "O": {"temp": (30000, 40000), "color": "#C475FD", "n": 15},  # Imprint lavender (violet, hottest)
-    "B": {"temp": (10000, 30000), "color": "#4467A3", "n": 40},  # Imprint blue
-    "A": {"temp": (7500, 10000), "color": "#2ABCCD", "n": 45},  # Imprint cyan (blue-white)
-    "F": {"temp": (6000, 7500), "color": "#99B314", "n": 50},  # Imprint lime (white-yellow)
-    "G": {"temp": (5200, 6000), "color": ANYPLOT_AMBER, "n": 55},  # amber anchor (golden, sun-like)
-    "K": {"temp": (3700, 5200), "color": "#BD8233", "n": 50},  # Imprint ochre (orange)
-    "M": {"temp": (2400, 3700), "color": "#AE3030", "n": 45},  # Imprint matte red (coolest)
+# Imprint palette: all eight positions, in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+ANYPLOT_AMBER = "#DDCC77"  # warning anchor, used here for sun-like G stars
+
+# Constants
+# Spectral classes, hottest first: temperature range in K and the hot-to-cool Imprint color (semantic exception)
+CLASS_BOUNDS = {
+    "O": (30000, 40000),
+    "B": (10000, 30000),
+    "A": (7500, 10000),
+    "F": (6000, 7500),
+    "G": (5200, 6000),
+    "K": (3700, 5200),
+    "M": (2400, 3700),
 }
+SPECTRAL_COLORS = {
+    "O": "#C475FD",
+    "B": "#4467A3",
+    "A": "#2ABCCD",
+    "F": "#99B314",
+    "G": ANYPLOT_AMBER,
+    "K": "#BD8233",
+    "M": "#AE3030",
+}
+SUN_TEMPERATURE = 5778  # K
+SUN_LUMINOSITY = 1.0  # L☉ by definition
 
-# Data
-np.random.seed(42)
+# Columns: set these to your table's column names
+TEMPERATURE = "Surface Temperature (K)"  # role: temperature
+LUMINOSITY = "Luminosity (L☉)"  # role: luminosity
+SPECTRAL_TYPE = "Spectral Type"  # role: spectral_type
+STAR_NAME = "Star name"  # role: star_name
+REGION = "Region"  # role: region
 
-temperatures = []
-luminosities = []
-spectral_types = []
+# Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
+rng = np.random.default_rng(42)
+main_sequence_counts = {"O": 15, "B": 40, "A": 45, "F": 50, "G": 55, "K": 50, "M": 45}
 
-# Main sequence stars (L ~ T^4 relationship with scatter)
-for stype, cfg in spectral_config.items():
-    n = cfg["n"]
-    temp = np.random.uniform(cfg["temp"][0], cfg["temp"][1], n)
-    log_lum_base = 4.0 * np.log10(temp / 5778)
-    log_lum = log_lum_base + np.random.normal(0, 0.3, n)
-    temperatures.extend(temp)
-    luminosities.extend(10**log_lum)
-    spectral_types.extend([stype] * n)
+temperature, luminosity, region = [], [], []
 
-# Red giants (cool but bright)
-n_rg = 35
-rg_temp = np.random.uniform(3000, 5200, n_rg)
-rg_lum = 10 ** np.random.uniform(1.5, 3.5, n_rg)
-temperatures.extend(rg_temp)
-luminosities.extend(rg_lum)
-spectral_types.extend(np.where(rg_temp > 3700, "K", "M").tolist())
+# Main sequence: L ~ T^4 with scatter
+for letter, count in main_sequence_counts.items():
+    low, high = CLASS_BOUNDS[letter]
+    temp = rng.uniform(low, high, count)
+    temperature.extend(temp)
+    luminosity.extend(10 ** (4.0 * np.log10(temp / SUN_TEMPERATURE) + rng.normal(0, 0.3, count)))
+    region.extend(["Main Sequence"] * count)
 
-# Supergiants (bright across temperatures) — classify without helper function
-n_sg = 20
-sg_temp = np.random.uniform(3500, 30000, n_sg)
-sg_lum = 10 ** np.random.uniform(4.0, 5.8, n_sg)
-temperatures.extend(sg_temp)
-luminosities.extend(sg_lum)
-spectral_types.extend(
-    np.select(
-        [sg_temp > 30000, sg_temp > 10000, sg_temp > 7500, sg_temp > 6000, sg_temp > 5200, sg_temp > 3700],
-        ["O", "B", "A", "F", "G", "K"],
-        default="M",
-    ).tolist()
-)
+# Red giants: cool but bright
+temperature.extend(rng.uniform(3000, 5200, 35))
+luminosity.extend(10 ** rng.uniform(1.5, 3.5, 35))
+region.extend(["Red Giants"] * 35)
 
-# White dwarfs (hot but dim) — classify without helper function
-n_wd = 30
-wd_temp = np.random.uniform(7000, 30000, n_wd)
-wd_lum = 10 ** np.random.uniform(-4, -1.5, n_wd)
-temperatures.extend(wd_temp)
-luminosities.extend(wd_lum)
-spectral_types.extend(
-    np.select(
-        [wd_temp > 30000, wd_temp > 10000, wd_temp > 7500, wd_temp > 6000, wd_temp > 5200, wd_temp > 3700],
-        ["O", "B", "A", "F", "G", "K"],
-        default="M",
-    ).tolist()
-)
+# Supergiants: very bright across temperatures
+temperature.extend(rng.uniform(3500, 30000, 20))
+luminosity.extend(10 ** rng.uniform(4.0, 5.8, 20))
+region.extend(["Supergiants"] * 20)
 
-temperatures = np.array(temperatures)
-luminosities = np.array(luminosities)
-spectral_types = np.array(spectral_types)
+# White dwarfs: hot but dim
+temperature.extend(rng.uniform(7000, 30000, 30))
+luminosity.extend(10 ** rng.uniform(-4, -1.5, 30))
+region.extend(["White Dwarfs"] * 30)
 
-spectral_colors = {k: v["color"] for k, v in spectral_config.items()}
+# The Sun as the one named reference star
+temperature.append(SUN_TEMPERATURE)
+luminosity.append(SUN_LUMINOSITY)
+region.append("Main Sequence")
 
-# Plot
+df = pd.DataFrame({TEMPERATURE: temperature, LUMINOSITY: luminosity, REGION: region})
+df[STAR_NAME] = np.where(df.index == len(df) - 1, "Sun", None)
+
+# Spectral type from the temperature, classified once for every star
+class_edges = sorted(low for low, _ in CLASS_BOUNDS.values()) + [np.inf]
+df[SPECTRAL_TYPE] = pd.cut(
+    df[TEMPERATURE], bins=[-np.inf, *class_edges[1:]], labels=list(CLASS_BOUNDS)[::-1], right=True
+).astype(str)
+
+# Plot: reads only df and the constants above
+stars = df[df[STAR_NAME].isna()]
+named_stars = df[df[STAR_NAME].notna()]
+
+# Axis ranges and ticks come from the data
+t_low, t_high = df[TEMPERATURE].min(), df[TEMPERATURE].max()
+x_range = [np.log10(t_high * 1.12), np.log10(t_low / 1.12)]
+l_low, l_high = df[LUMINOSITY].min(), df[LUMINOSITY].max()
+y_range = [np.log10(l_low) - 0.4, np.log10(l_high) + 0.4]
+tick_values = [
+    m * 10**e
+    for e in range(int(np.log10(t_low)), int(np.log10(t_high)) + 1)
+    for m in (1, 2, 3, 5)
+    if t_low <= m * 10**e <= t_high
+]
+
 fig = go.Figure()
 
-spectral_order = ["O", "B", "A", "F", "G", "K", "M"]
-for stype in spectral_order:
-    mask = spectral_types == stype
-    # A (#2ABCCD) and F (#99B314) get thicker stroke for extra contrast on light background
-    stroke_width = 1.5 if stype in ("A", "F") else 0.5
+for letter in CLASS_BOUNDS:
+    group = stars[stars[SPECTRAL_TYPE] == letter]
+    # A and F colors are pale on the light page, so their outline is thicker
+    stroke_width = 1.5 if letter in ("A", "F") else 0.5
     fig.add_trace(
         go.Scatter(
-            x=temperatures[mask],
-            y=luminosities[mask],
+            x=group[TEMPERATURE],
+            y=group[LUMINOSITY],
             mode="markers",
-            name=stype,
+            name=letter,
             marker={
                 "size": 11,
-                "color": spectral_colors[stype],
+                "color": SPECTRAL_COLORS.get(letter, IMPRINT_PALETTE[0]),
                 "line": {"width": stroke_width, "color": INK_SOFT},
                 "opacity": 0.55,
             },
             hovertemplate=(
-                f"Spectral Type: {stype}<br>Temperature: %{{x:,.0f}} K<br>Luminosity: %{{y:.4g}} L☉<br><extra></extra>"
+                f"{SPECTRAL_TYPE}: {letter}<br>Temperature: %{{x:,.0f}} K<br>Luminosity: %{{y:.4g}} L☉<br><extra></extra>"
             ),
         )
     )
 
-# Sun reference point — star focal point using G-type color
-fig.add_trace(
-    go.Scatter(
-        x=[5778],
-        y=[1.0],
-        mode="markers",
-        name="☉ Sun",
-        marker={"size": 22, "color": ANYPLOT_AMBER, "line": {"width": 2, "color": "#BD8233"}, "symbol": "star"},
-        hovertemplate="The Sun<br>Temperature: 5,778 K<br>Luminosity: 1.0 L☉<br><extra></extra>",
+# Sun reference point: star marker in the G-type color
+for _, sun in named_stars.iterrows():
+    fig.add_trace(
+        go.Scatter(
+            x=[sun[TEMPERATURE]],
+            y=[sun[LUMINOSITY]],
+            mode="markers",
+            name=f"☉ {sun[STAR_NAME]}",
+            marker={"size": 22, "color": ANYPLOT_AMBER, "line": {"width": 2, "color": "#BD8233"}, "symbol": "star"},
+            hovertemplate=f"{sun[STAR_NAME]}<br>Temperature: {sun[TEMPERATURE]:,.0f} K<br>Luminosity: {sun[LUMINOSITY]:.1f} L☉<br><extra></extra>",
+        )
     )
-)
-
-# Sun label annotation with arrow (log10 coords required for log-type axes in Plotly)
-fig.add_annotation(
-    x=np.log10(5778),
-    y=np.log10(1.0),
-    xref="x",
-    yref="y",
-    text="<b>☉ Sun</b>",
-    showarrow=True,
-    arrowhead=0,
-    arrowwidth=1.5,
-    arrowcolor=INK_SOFT,
-    ax=-55,
-    ay=-40,
-    font={"size": 14, "color": INK},
-    bgcolor=ELEVATED_BG,
-    bordercolor=INK_SOFT,
-    borderpad=4,
-    opacity=0.9,
-)
-
-# Region label annotations (theme-adaptive backgrounds)
-region_labels = {
-    "Main Sequence": {"x": 15000, "y": 50},
-    "Red Giants": {"x": 3800, "y": 800},
-    "Supergiants": {"x": 10000, "y": 200000},
-    "White Dwarfs": {"x": 15000, "y": 0.0003},
-}
-
-for label, pos in region_labels.items():
+    # Label below and to the cool side of the star, where the main sequence leaves room
     fig.add_annotation(
-        x=np.log10(pos["x"]),
-        y=np.log10(pos["y"]),
+        x=np.log10(sun[TEMPERATURE]),
+        y=np.log10(sun[LUMINOSITY]),
         xref="x",
         yref="y",
-        text=f"<b>{label}</b>",
-        showarrow=False,
+        text=f"<b>☉ {sun[STAR_NAME]}</b>",
+        showarrow=True,
+        arrowhead=0,
+        arrowwidth=1.5,
+        arrowcolor=INK_SOFT,
+        ax=45,
+        ay=50,
         font={"size": 14, "color": INK},
         bgcolor=ELEVATED_BG,
         bordercolor=INK_SOFT,
-        borderwidth=1,
-        borderpad=6,
+        borderpad=4,
         opacity=0.9,
     )
 
-# Secondary x-axis with spectral class labels
-spectral_temps = {"O": 35000, "B": 20000, "A": 8750, "F": 6750, "G": 5600, "K": 4450, "M": 3050}
+# Region labels sit in the empty space beside each population: below the giants and supergiants,
+# above the white dwarfs, and above the main sequence with a leader line
+regions = stars.groupby(REGION, sort=False)
+median_lum = regions[LUMINOSITY].median()
+dimmest, brightest, largest = median_lum.idxmin(), median_lum.idxmax(), regions.size().idxmax()
+for name, group in regions:
+    x_pos = np.log10(group[TEMPERATURE].median())
+    label = {
+        "x": x_pos,
+        "xref": "x",
+        "yref": "y",
+        "text": f"<b>{name}</b>",
+        "font": {"size": 14, "color": INK},
+        "bgcolor": ELEVATED_BG,
+        "bordercolor": INK_SOFT,
+        "borderwidth": 1,
+        "borderpad": 6,
+        "opacity": 0.9,
+    }
+    if name == dimmest:
+        label.update(y=np.log10(group[LUMINOSITY].max()), yanchor="bottom", yshift=8, showarrow=False)
+    elif name == largest:
+        # Leader from the cool end of the band down into the empty area below it
+        cool_end = group[group[TEMPERATURE] <= group[TEMPERATURE].quantile(0.1)]
+        label.update(
+            x=np.log10(cool_end[TEMPERATURE].median()),
+            y=np.log10(cool_end[LUMINOSITY].median()),
+            showarrow=True,
+            arrowhead=0,
+            arrowwidth=1.5,
+            arrowcolor=INK_SOFT,
+            ax=-110,
+            ay=50,
+        )
+    elif name == brightest:
+        label.update(y=np.log10(group[LUMINOSITY].min()), yanchor="top", yshift=-8, showarrow=False)
+    else:
+        # Giants: left of the cluster, on the hot side, where nothing is drawn
+        label.update(
+            x=np.log10(group[TEMPERATURE].max()),
+            y=np.log10(group[LUMINOSITY].median()),
+            xanchor="right",
+            xshift=-12,
+            showarrow=False,
+        )
+    fig.add_annotation(label)
+
+# Secondary x-axis: spectral class letters at the middle of each class's temperature range
+class_mid = {letter: float(np.sqrt(low * high)) for letter, (low, high) in CLASS_BOUNDS.items()}
 
 # Empty trace to activate xaxis2
 fig.add_trace(go.Scatter(x=[], y=[], xaxis="x2", showlegend=False, hoverinfo="skip"))
 
 title = "scatter-hr-diagram · python · plotly · anyplot.ai"
 
-# Layout — canvas 800×450 at scale=4 → 3200×1800 px output
+# Layout: canvas 800×450 at scale=4 → 3200×1800 px output
 fig.update_layout(
     autosize=False,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     title={"text": title, "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Surface Temperature (K)", "font": {"size": 12, "color": INK}},
+        "title": {"text": TEMPERATURE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "type": "log",
-        "autorange": "reversed",
+        "range": x_range,
         "showgrid": True,
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -197,13 +241,14 @@ fig.update_layout(
         "linecolor": INK_SOFT,
         "linewidth": 1,
         "mirror": False,
-        "tickvals": [2500, 5000, 10000, 20000, 40000],
-        "ticktext": ["2,500", "5,000", "10,000", "20,000", "40,000"],
+        "tickvals": tick_values,
+        "ticktext": [f"{v:,}" for v in tick_values],
     },
     yaxis={
-        "title": {"text": "Luminosity (L☉)", "font": {"size": 12, "color": INK}},
+        "title": {"text": LUMINOSITY, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "type": "log",
+        "range": y_range,
         "showgrid": True,
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -217,29 +262,28 @@ fig.update_layout(
         "overlaying": "x",
         "side": "top",
         "type": "log",
-        "range": [np.log10(45000), np.log10(2000)],
-        "tickvals": list(spectral_temps.values()),
-        "ticktext": list(spectral_temps.keys()),
+        "range": x_range,
+        "tickvals": list(class_mid.values()),
+        "ticktext": list(class_mid.keys()),
         "showgrid": False,
         "showline": True,
         "linecolor": INK_SOFT,
         "linewidth": 1,
-        "matches": "x",
     },
     legend={
-        "title": {"text": "Spectral Type", "font": {"size": 10, "color": INK}},
+        "title": {"text": SPECTRAL_TYPE, "font": {"size": 10, "color": INK}},
         "font": {"size": 10, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
-        "x": 0.98,
-        "y": 0.02,
-        "xanchor": "right",
-        "yanchor": "bottom",
+        "x": 1.01,
+        "y": 1,
+        "xanchor": "left",
+        "yanchor": "top",
     },
-    margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    margin={"l": 80, "r": 90, "t": 70, "b": 60},
 )
 
-# Save — 3200×1800 landscape (width=800, height=450, scale=4)
+# Save: 3200×1800 landscape (width=800, height=450, scale=4)
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")

@@ -2,58 +2,55 @@ library: plotly
 language: python
 specification_id: scatter-hr-diagram
 created: '2026-03-07T06:46:52Z'
-updated: '2026-06-02T18:10:41Z'
+updated: '2026-12-04T19:39:16Z'
 generated_by: claude-sonnet
-workflow_run: 26837430869
+workflow_run: 47408928597
 issue: 4558
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/plotly/plot-dark.html
-quality_score: 79
+quality_score: 86
 review:
   strengths:
-  - 'All required features and the optional spectral-class axis: reversed log temperature
-    axis, log luminosity, hot-to-cool spectral colors, four region labels, Sun star
-    marker with callout, O-M letters on an overlaying top axis'
-  - Theme tokens threaded through every chrome element; both renders fully readable,
-    data colors identical across themes
-  - 'Plotly-native interactivity: hover tooltips with formatted temperature and luminosity,
-    plus HTML export'
+  - 'All required features plus the optional spectral-class axis: reversed log temperature,
+    log luminosity, hot-to-cool spectral colors, four region labels at their populations,
+    Sun star with callout, O-M letters on an overlaying log xaxis2'
+  - Region labels and the legend sit in the empty space beside the data, placed from
+    the data rather than typed coordinates
+  - Theme tokens threaded through every chrome element; data colors identical across
+    themes
+  - 'Plotly-native interactivity: formatted hover tooltips per spectral type and HTML
+    export'
   weaknesses:
-  - 'VQ-02 (both): the opaque legend box sits inside the plot on the cool edge and
-    hides the main-sequence M dwarfs below about 3,100 K → place the legend where
-    it covers no stars (outside the plot area on the right with a wider right margin,
-    or in the empty region between the main sequence and the white dwarfs). Likely
-    cause: legend x=0.98, y=0.02, xanchor=''right'', yanchor=''bottom'' with bgcolor=ELEVATED_BG.'
-  - 'VQ-02 (both): the 0.9-opacity region label boxes cover stars: ''Red Giants''
-    (at 3,800 K / 800 L☉) sits on the red-giant cluster and hides several giants,
-    ''Main Sequence'' covers B main-sequence stars near 13,000-18,000 K → anchor each
-    label in the empty space beside its population. Likely cause: the hand-typed region_labels
-    positions and the opaque bgcolor.'
-  - 'CQ-04 (code): the seven-branch np.select spectral classification is written out
-    twice (supergiants lines 64-70, white dwarfs lines 78-83) → classify all temperatures
-    once after the data is built (one np.select or pd.cut over the class boundaries).
-    Likely cause: per-population classification blocks.'
-  - 'Suggestion: distinct marker shapes per spectral type would add a second channel
-    beside color.'
+  - 'VQ-03 (light): the G-type stars in #DDCC77 at opacity 0.55 with a 0.5 px outline
+    nearly vanish on the #FAF8F1 page, the faintest class around the Sun → the 1.5
+    px outline the code already gives A and F. Likely cause: stroke_width = 1.5 only
+    for (''A'', ''F'').'
+  - 'DQ-03 (both): the O-type main-sequence stars sit at about 10^3.3 L☉ (35,000 K),
+    where real O dwarfs reach about 10^5 L☉, so the hot end of the band is too flat
+    → about 10^4.5-10^5.5 L☉ for O and 10^3-10^4.5 for early B (about +1.5 dex). Likely
+    cause: luminosity = 4·log10(T/5778) for every class, the blackbody slope at fixed
+    radius instead of a mass-luminosity steepening.'
+  - 'Suggestion: a few red supergiants (cool, ~10^5 L☉) would make the supergiant
+    branch span the full temperature range as the spec describes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'scatter-hr-diagram · python · plotly · anyplot.ai' centered in dark ink; 'Surface Temperature (K)' reversed log axis (40,000 to 2,500) and 'Luminosity (L☉)' log axis; top axis O B A F G K M; bold boxed labels Supergiants, Main Sequence, Red Giants, White Dwarfs and a '☉ Sun' callout; boxed 'Spectral Type' legend at bottom right inside the plot. All text readable.
-      Data: ~370 translucent circles colored O lavender, B blue, A cyan, F lime, G pale amber, K ochre, M matte red; diagonal main sequence, red giants upper right, supergiants across the top, white dwarfs lower left; Sun as a large amber star at 5,778 K / 1 L☉. The 'Red Giants' box sits on the red-giant cluster, the 'Main Sequence' box on B stars, and the legend box over the coolest M dwarfs.
+      Chrome: centered title 'scatter-hr-diagram · python · plotly · anyplot.ai' in dark ink; reversed log x 'Surface Temperature (K)' with ticks 30,000/20,000/10,000/5,000/3,000; log y 'Luminosity (L☉)' 100µ-1M; top axis O B A F G K M; boxed 'Spectral Type' legend outside the plot on the right; bold boxed labels Supergiants (below the supergiants), Red Giants (left of the giant cluster), White Dwarfs (above the white dwarfs), Main Sequence (leader from the M end), '☉ Sun' callout below-right of the star. All text readable.
+      Data: ~380 translucent outlined circles: O lavender, B blue, A cyan, F lime, G pale amber, K ochre, M matte red; diagonal main sequence, giants upper right, supergiants across the top, white dwarfs lower left; Sun a large amber star at 5,778 K / 1 L☉. G stars are faint on the light page. First series rule superseded by the spectral semantic exception.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: all text, boxes (#242420) and legend in light tokens; no dark-on-dark.
-      Data: same spectral colors as light; B blue dim but outlined; same label and legend occlusion.
+      Chrome: title, axis titles, ticks, label boxes (#242420) and legend all in light tokens; no dark-on-dark.
+      Data: same spectral colors as light; G stars read clearly here; Sun star stands out.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -61,38 +58,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks/legend 10, labels 14 (bold) at scale
-          4; all readable in both themes
+        comment: Title 16, axis titles 12, ticks/legend 10, region labels 14 bold
+          at scale 4; every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 2
-        max: 6
-        passed: false
-        comment: The opaque legend box sits over the coolest M dwarfs (roughly below
-          3,100 K); the 'Red Giants' box sits on the red-giant cluster and hides several
-          giants, the 'Main Sequence' box covers B main-sequence stars (defect lines)
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers 11 px at opacity 0.55 with an INK_SOFT outline suit ~370
-          stars; thicker stroke on pale A/F; Sun star 22 px; legend glyphs match the
-          marks in both themes
+        comment: Legend outside the plot area on the right; region labels and the
+          Sun callout sit in empty space beside their populations; no text on text
+          or on stars
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: false
+        comment: '11 px markers at 0.55 opacity with an INK_SOFT outline suit ~380
+          stars, but the G-type stars in #DDCC77 at 0.5 px outline nearly vanish on
+          the light page (defect line); Sun star 22 px stands out'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Spectral colors also ordered by position on the temperature axis,
-          so color is never the sole signal; outlines keep contrast on both surfaces
+        comment: Spectral colors also ordered by their position on the temperature
+          axis; outlines keep contrast; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills the canvas with balanced margins; nothing cut
-          off
+        comment: 3200x1800; plot fills the canvas, legend in a right margin; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,33 +102,36 @@ review:
         max: 2
         passed: true
         comment: 'Semantic exception: hot-to-cool walk of Imprint hues (lavender,
-          blue, cyan, lime, amber, ochre, matte red), identical across themes; #FAF8F1
-          / #1A1A17 backgrounds; theme-token chrome'
+          blue, cyan, lime, ochre, matte red) with the amber anchor for the yellow
+          G class; identical in both themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, bold boxed region labels; nothing
-          beyond it'
+        comment: 'Beyond the baseline: a consistent boxed-label typography (14 bold
+          on elevated boxes) against 10-12 pt chrome sets a clear label/data hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; the label boxes and legend sit on data
-          rather than in chosen whitespace
+        comment: Region labels anchored in the whitespace beside each population from
+          the data (above the white dwarfs, below the supergiants, left of the giants),
+          legend moved out of the data, 1-2-3-5 temperature ticks chosen for the log
+          axis
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Regions and the Sun are what the Notes prescribe; no hierarchy chosen
-          beyond them
+        comment: Main Sequence label led by a leader line from the band's cool end
+          into empty space, giving the diagonal band a clear anchor beside the Sun
+          focal point
     spec_compliance:
       score: 15
       max: 15
@@ -141,22 +141,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'HR scatter: reversed log temperature axis, log luminosity axis'
+        comment: HR scatter with reversed log temperature axis and log luminosity
+          axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reversed x, log y, spectral colors hot-to-cool, four region labels,
-          Sun star marker with callout, optional top axis of spectral letters O-M
-          at class mid-temperatures (C1-C5 met)
+        comment: Reversed x, log y, spectral colors hot-to-cool, four region labels
+          each at its population, Sun as a star marker with callout, optional O-M
+          letters on a top axis (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every star at its temperature and luminosity; axes cover all data;
-          readable ticks per doubling and per decade
+        comment: Every star at its temperature and luminosity; axis ranges derived
+          from the data; readable ticks per decade and at 3,000/5,000/10,000/20,000/30,000
+          K
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,7 +167,7 @@ review:
         comment: Title 'scatter-hr-diagram · python · plotly · anyplot.ai'; legend
           'Spectral Type' O-M plus Sun
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -180,17 +182,19 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Synthetic stellar population, as the spec's example asks; neutral
-          astrophysics
+        comment: Synthetic stellar population with the Sun as named reference, as
+          the spec's example asks; neutral astrophysics
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Checked: temperatures 2,400-40,000 K, luminosity 1e-4 to ~6e5 L☉,
-          Sun at 5,778 K / 1 L☉ on the band; no Check values in the spec'
+        passed: false
+        comment: 'Checked: temperatures ~2,400-40,000 K, luminosity 1e-4 to ~6e5 L☉,
+          Sun at 5,778 K / 1 L☉ on the band. O-type main-sequence stars sit at ~10^3.3
+          L☉ where real O dwarfs are ~10^5 L☉ (defect line); no Check values in the
+          spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -198,27 +202,26 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> data -> plot -> save, no functions
+        comment: Imports -> constants -> columns -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects all used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The seven-branch np.select spectral classification is written out
-          twice (supergiants and white dwarfs) where one classification over all temperatures
-          replaces both (defect line)
+        passed: true
+        comment: Spectral classification done once with pd.cut over the class bounds;
+          label placement derived from the data without duplication
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,7 +230,7 @@ review:
         comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html; current
           API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -235,35 +238,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: go.Figure with one go.Scatter per group, log axes, add_annotation
-          in log10 data coords, hovertemplate
+        comment: go.Scatter per spectral group, log axes with data-derived ranges,
+          add_annotation in log10 coords with ax/ay leaders, hovertemplate
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Overlaying top x-axis (xaxis2) carrying spectral letters, star marker
-          symbol and formatted hover tooltips in the HTML export
+        comment: Overlaying log-type xaxis2 carrying the spectral letters, star marker
+          symbol, formatted hover tooltips in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 15344
-    code: no_visible_improvement
-    note: '#15344 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-04T19:35:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - manual-ticks
-  - twin-axes
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - binning
   styling:
   - alpha-blending
   - edge-highlighting
