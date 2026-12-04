@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -32,34 +32,34 @@ FLOW = "Voters (thousands)"  # role: flow
 # One row per band: the party in one cycle, the party in the next, and the voters who made that move.
 df = pd.DataFrame(
     [
-        ("Cycle 1", "Cycle 2", "Harbor", "Harbor", 280),
-        ("Cycle 1", "Cycle 2", "Harbor", "Unaffiliated", 20),
-        ("Cycle 1", "Cycle 2", "Meadow", "Meadow", 250),
-        ("Cycle 1", "Cycle 2", "Meadow", "Summit", 30),
-        ("Cycle 1", "Cycle 2", "Meadow", "Unaffiliated", 15),
-        ("Cycle 1", "Cycle 2", "Summit", "Summit", 120),
-        ("Cycle 1", "Cycle 2", "Summit", "Meadow", 25),
-        ("Cycle 1", "Cycle 2", "Unaffiliated", "Unaffiliated", 80),
-        ("Cycle 1", "Cycle 2", "Unaffiliated", "Harbor", 30),
-        ("Cycle 1", "Cycle 2", "Unaffiliated", "Meadow", 20),
-        ("Cycle 2", "Cycle 3", "Harbor", "Harbor", 260),
-        ("Cycle 2", "Cycle 3", "Harbor", "Unaffiliated", 50),
-        ("Cycle 2", "Cycle 3", "Meadow", "Meadow", 250),
-        ("Cycle 2", "Cycle 3", "Meadow", "Summit", 45),
-        ("Cycle 2", "Cycle 3", "Summit", "Summit", 120),
-        ("Cycle 2", "Cycle 3", "Summit", "Meadow", 30),
-        ("Cycle 2", "Cycle 3", "Unaffiliated", "Unaffiliated", 80),
-        ("Cycle 2", "Cycle 3", "Unaffiliated", "Harbor", 25),
-        ("Cycle 2", "Cycle 3", "Unaffiliated", "Summit", 10),
-        ("Cycle 3", "Cycle 4", "Harbor", "Harbor", 250),
-        ("Cycle 3", "Cycle 4", "Harbor", "Unaffiliated", 35),
-        ("Cycle 3", "Cycle 4", "Meadow", "Meadow", 240),
-        ("Cycle 3", "Cycle 4", "Meadow", "Summit", 40),
-        ("Cycle 3", "Cycle 4", "Summit", "Summit", 135),
-        ("Cycle 3", "Cycle 4", "Summit", "Meadow", 40),
-        ("Cycle 3", "Cycle 4", "Unaffiliated", "Unaffiliated", 100),
-        ("Cycle 3", "Cycle 4", "Unaffiliated", "Harbor", 20),
-        ("Cycle 3", "Cycle 4", "Unaffiliated", "Meadow", 10),
+        ("2041", "2045", "Harbor", "Harbor", 280),
+        ("2041", "2045", "Harbor", "Unaffiliated", 20),
+        ("2041", "2045", "Meadow", "Meadow", 250),
+        ("2041", "2045", "Meadow", "Summit", 30),
+        ("2041", "2045", "Meadow", "Unaffiliated", 15),
+        ("2041", "2045", "Summit", "Summit", 120),
+        ("2041", "2045", "Summit", "Meadow", 25),
+        ("2041", "2045", "Unaffiliated", "Unaffiliated", 80),
+        ("2041", "2045", "Unaffiliated", "Harbor", 30),
+        ("2041", "2045", "Unaffiliated", "Meadow", 20),
+        ("2045", "2049", "Harbor", "Harbor", 260),
+        ("2045", "2049", "Harbor", "Unaffiliated", 50),
+        ("2045", "2049", "Meadow", "Meadow", 250),
+        ("2045", "2049", "Meadow", "Summit", 45),
+        ("2045", "2049", "Summit", "Summit", 120),
+        ("2045", "2049", "Summit", "Meadow", 30),
+        ("2045", "2049", "Unaffiliated", "Unaffiliated", 80),
+        ("2045", "2049", "Unaffiliated", "Harbor", 25),
+        ("2045", "2049", "Unaffiliated", "Summit", 10),
+        ("2049", "2053", "Harbor", "Harbor", 250),
+        ("2049", "2053", "Harbor", "Unaffiliated", 35),
+        ("2049", "2053", "Meadow", "Meadow", 240),
+        ("2049", "2053", "Meadow", "Summit", 40),
+        ("2049", "2053", "Summit", "Summit", 135),
+        ("2049", "2053", "Summit", "Meadow", 40),
+        ("2049", "2053", "Unaffiliated", "Unaffiliated", 100),
+        ("2049", "2053", "Unaffiliated", "Harbor", 20),
+        ("2049", "2053", "Unaffiliated", "Meadow", 10),
     ],
     columns=[TIME_POINT, NEXT_TIME_POINT, CATEGORY, NEXT_CATEGORY, FLOW],
 )
