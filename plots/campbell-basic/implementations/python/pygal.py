@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 campbell-basic: Campbell Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -33,7 +33,7 @@ FREQUENCY_TITLE = "Frequency (Hz)"  # axis title shared by the mode columns
 rng = np.random.default_rng(42)
 speeds = np.linspace(0, 6000, 80)
 # Natural frequency (Hz) at rest and its change per RPM from gyroscopic effects
-rest_and_slope = [(25, 0.003), (62, -0.001), (105, 0.004), (115, -0.002)]
+rest_and_slope = [(25, 0.003), (62, -0.001), (105, 0.004), (122, -0.002)]
 df = pd.DataFrame(
     {SPEED: pd.Series(speeds)}
     | {
