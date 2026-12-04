@@ -2,63 +2,49 @@ library: plotnine
 language: python
 specification_id: shap-summary
 created: '2026-05-14T13:02:47Z'
-updated: '2026-05-14T13:06:34Z'
-generated_by: claude-haiku
-workflow_run: 25861346833
+updated: '2026-12-04T09:49:56Z'
+generated_by: claude-sonnet
+workflow_run: 47309239568
 issue: 2923
-python_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 82
 review:
   strengths:
   - Theme tokens threaded through every chrome element; both renders readable
-  - Ordered pd.Categorical fixes the feature order on the discrete axis
-  - Color bar labelled from 0.00 to 1.00, marking its low and high end
-  - Zero line drawn subtly in INK_SOFT, visible in both themes
+  - Imprint diverging marks stops per theme via scale_color_gradient2 with a 3:1 grey
+    midpoint, so mid-scale dots stay visible on both pages
+  - scale_y_discrete(limits=feature_order) puts the most important feature on top
+    without reordering the data
+  - SHAP values generated as a function of the feature value, so each row shows the
+    direction of its effect, including negative-direction features
+  - Zero line drawn before the points in INK_SOFT, visible in both themes without
+    covering dots
   weaknesses:
-  - 'VQ-07, SC-02 (both): dots colored by the BrBG colormap (brown low, teal high),
-    which is neither an Imprint continuous ramp nor the blue-to-red scale the spec
-    asks for → Imprint diverging marks stops #4467A3 (low), grey mid, #AE3030 (high).
-    Likely cause: scale_color_cmap(cmap_name="BrBG").'
-  - 'SC-02 (both): the most important feature (Concave Points) sits at the bottom
-    and the least important (Smoothness) at the top → most important on top. Likely
-    cause: categories listed in descending importance while ggplot draws the first
-    category at the bottom.'
-  - 'VQ-03, SC-02 (light): mid-scale dots (feature value near 0.5) are near-white
-    and almost vanish on #FAF8F1 → a mid color that keeps 3:1 on both pages, the Imprint
-    marks grey. Likely cause: the BrBG midpoint.'
-  - 'VQ-05 (both): canvas is 4800x2700 instead of 3200x1800 → 3200x1800 (−1600 x −900).
-    Likely cause: figure_size=(16, 9) with ggsave(dpi=300, width=16, height=9).'
-  - 'SC-04 (both): title "shap-summary · plotnine · anyplot.ai" lacks the language
-    segment → "shap-summary · python · plotnine · anyplot.ai". Likely cause: the labs()
-    title string.'
-  - 'DQ-01 (code): feature values are drawn independently of the SHAP values, so every
-    row mixes colors randomly and no feature shows the direction of its effect → generate
-    SHAP values as a function of the feature value. Likely cause: unrelated np.random.normal
-    / np.random.uniform draws in the data loop.'
-  - 'DE-01 (both): a colormap outside Imprint falls short of the style-guide baseline
-    → the Imprint diverging stops. Likely cause: scale_color_cmap(cmap_name="BrBG").'
-  - 'Suggestion: vertical jitter inside each row (position_jitter with width=0) would
-    show where SHAP values are dense.'
+  - 'Suggestion: vertical jitter inside each row (position_jitter(width=0, height=0.3))
+    would show where SHAP values pile up.'
+  - 'Suggestion: take the color scale''s limits and midpoint from df[FEATURE_VALUE]
+    instead of the typed (0, 1) and 0.5, so raw feature values also map across the
+    ramp.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, full panel border, faint grid.
-      Chrome: title "shap-summary · plotnine · anyplot.ai", axis titles "SHAP Value (impact on prediction)" and "Feature", 15 feature tick labels with Smoothness at the top and Concave Points at the bottom, x ticks -5.0 to 5.0, framed color bar "Feature Value (low → high)" with ticks 0.00-1.00. All text dark and readable.
-      Data: one unjittered line of dots per feature colored by BrBG (brown low, near-white middle, teal high), colors mixed randomly in every row; near-white mid-scale dots almost vanish on the page; grey zero line.
+      Background: warm off-white #FAF8F1, faint major/minor grid, left and bottom axis lines.
+      Chrome: title "shap-summary · python · plotnine · anyplot.ai", x title "SHAP value (impact on prediction)", y title "Feature", 15 feature labels from Concave Points (top) to Fractal Dimension (bottom), x ticks -2 to 4, color bar "Feature value (low → high)" with 0.00/0.50/1.00 on an #FFFDF6 panel. All text dark and readable.
+      Data: one line of small translucent dots per feature colored blue (#4467A3, low) through grey (#6B6A63) to red (#AE3030, high); top rows widest, blue mostly left and red right, reversed for Gray Mean/Texture/Texture SE/Smoothness/Symmetry; dark grey zero line under the dots. Continuous ramp, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, light panel border, subtle grid.
-      Chrome: title, axis titles and tick labels in light ink, legend box #242420 with light text; no dark-on-dark text.
-      Data: dot colors identical to the light render; near-white mid dots stand out on the dark page.
+      Background: warm near-black #1A1A17, subtle grid, light axis lines.
+      Chrome: title and axis titles in light ink, tick labels in light grey, color bar panel #242420 with light text; no dark-on-dark text.
+      Data: same dot positions; blue and red poles identical, mid grey #686762 still visible on the dark page; light zero line.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,70 +52,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (24/20/16 pt on a 16x9 in figure); readable
-          in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt per the style guide; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dot overlap inside rows is permitted
+        comment: No text collisions; dot overlap inside dense rows is permitted by
+          the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Near-white mid-scale dots almost vanish on the light page (defect
-          line)
+        passed: true
+        comment: Small translucent dots suit 3750 points; grey mid-scale dots stay
+          visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brown-teal diverging scale, no red-green signal
+        comment: Blue-grey-red ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700 instead of 3200x1800 (defect line)
+        passed: true
+        comment: 3200x1800 canvas, panel fills the width, color bar to the right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: '''SHAP value (impact on prediction)'' and ''Feature'' descriptive'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: BrBG colormap, not an Imprint continuous ramp (defect line)
+        passed: true
+        comment: 'imprint_div marks stops (#4467A3 low, #6B6A63/#686762 mid, #AE3030
+          high) per theme; theme-correct backgrounds'
     design_excellence:
-      score: 7
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 3
+        score: 4
         max: 8
         passed: false
-        comment: A colormap outside Imprint falls short of the style-guide baseline
-          (defect line)
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: The library prompt's theme block, nothing beyond
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: Data displayed in the order the Notes ask, no hierarchy chosen beyond
+          them
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,50 +125,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct SHAP summary type
+        comment: 'SHAP summary plot: one row of dots per feature'
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Order inverted (most important at the bottom), scale not blue-to-red,
-          mid-scale dots vanish on light (defect lines)
+        passed: true
+        comment: Sorted by mean |SHAP| with Concave Points on top (C1), one dot per
+          sample (C2), blue-to-red color bar marking 0.00 and 1.00 (C3), zero line
+          under the dots (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = SHAP value, y = feature, all data visible
+        comment: x = SHAP value, y = feature, all data visible, marks at their values
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title misses the language segment (defect line)
+        passed: true
+        comment: Title 'shap-summary · python · plotnine · anyplot.ai'; color bar
+          titled 'Feature value (low → high)'
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Feature values independent of SHAP values, no direction of effect
-          visible (defect line)
+        passed: true
+        comment: Varying importance, positive and negative effect directions (Gray
+          Mean, Texture) and a clear color gradient across zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Tumour-morphology features, neutral ML context
+        comment: Tumour morphology features of a diagnostic model, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values; SHAP range about -5 to +5 and feature values 0-1
-          plausible
+        comment: No Check values in the spec; SHAP range about -3.5 to +3.7 and feature
+          values 0-1 plausible
     code_quality:
       score: 10
       max: 10
@@ -190,13 +180,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,13 +198,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Row-building loop is short
+        comment: Compact; one short data loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ggsave
+        comment: ggsave to plot-{THEME}.png at 3200x1800
     library_mastery:
       score: 4
       max: 10
@@ -224,7 +214,9 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Correct grammar usage, nothing beyond the default
+        comment: Grammar-of-graphics layers, scale_y_discrete(limits=) for the order,
+          scale_color_gradient2 with midpoint; what the library prompt shows, nothing
+          beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,22 +226,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  last_kept:
-    pr: 17458
-    code: regression
-    note: '#17458 was kept because the review found it worse than the live version
-      here: The color bar lost its end labels: the predecessor marked 0.00 and 1.00,
-      the new bar is labelled only 0.25-0.75, so its low and high ends are no longer
-      marked (C3) (color bar, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-04T09:46:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
   - alpha-blending
-  - grid-styling

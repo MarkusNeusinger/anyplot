@@ -1,7 +1,7 @@
 """ anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Quality: 84/100 | Updated: 2026-12-04
 """
 
 import os
@@ -19,8 +19,9 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint diverging scale for feature values: low = blue, midpoint = page color, high = red
-IMPRINT_DIV = ["#4467A3", PAGE_BG, "#AE3030"]
+# Imprint diverging scale for feature values (marks): low = blue, neutral grey midpoint, high = red
+DIV_MID = "#6B6A63" if THEME == "light" else "#686762"
+IMPRINT_DIV = ["#4467A3", DIV_MID, "#AE3030"]
 
 # Constants
 ZERO = 0  # SHAP value where the contribution changes sign
