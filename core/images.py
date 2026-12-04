@@ -341,7 +341,14 @@ def create_thumbnail(input_path: str | Path, output_path: str | Path, width: int
     ratio = width / img.width
     new_size = (width, int(img.height * ratio))
     thumb = img.resize(new_size, Image.Resampling.LANCZOS)
-    thumb.save(output_path, optimize=True)
+    # Thumbnails are uploaded as-is by some callers, so they carry the rights
+    # statement from the start; a later pngquant pass needs to embed again.
+    if Path(output_path).suffix.lower() == ".webp":
+        thumb.save(output_path, optimize=True, xmp=RIGHTS_XMP)
+    else:
+        thumb.save(output_path, optimize=True)
+        if Path(output_path).suffix.lower() == ".png":
+            embed_png_xmp(output_path)
     return new_size
 
 

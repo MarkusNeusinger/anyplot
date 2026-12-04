@@ -89,6 +89,13 @@ class TestRightsXmp:
         assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(output)
         assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(thumb)
 
+    def test_create_thumbnail_embeds_for_direct_callers(self, sample_image: Path, tmp_path: Path) -> None:
+        png, webp = tmp_path / "thumb.png", tmp_path / "thumb.webp"
+        create_thumbnail(sample_image, png, width=400)
+        create_thumbnail(sample_image, webp, width=400)
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(png)
+        assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(webp)
+
     def test_process_in_place_embeds(self, sample_image: Path) -> None:
         process_plot_image(sample_image, sample_image)
         assert IMAGE_COPYRIGHT_NOTICE in _xmp_of(sample_image)
