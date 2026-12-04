@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-21
@@ -46,21 +46,21 @@ MAX_INTERSECTIONS = 14  # show only the largest combinations
 
 # Columns: set these to your table's column names
 ELEMENT = "Customer"  # role: element
-SET_NAME = "Channel"  # role: sets
+SETS = ["Email", "Mobile", "Social", "Premium", "Loyalty"]  # role: set_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("memberships.csv")
-# One row per (element, set) membership: customer segments across marketing channels
+# One row per customer, one boolean column per marketing channel
 rng = np.random.default_rng(42)
-channel_names = ["Email", "Mobile", "Social", "Premium", "Loyalty"]
 channel_probs = [0.62, 0.51, 0.39, 0.27, 0.21]
-member = rng.random((1200, len(channel_names))) < np.array(channel_probs)
-customer_idx, channel_idx = np.nonzero(member)
-df = pd.DataFrame({ELEMENT: [f"C{i:04d}" for i in customer_idx], SET_NAME: [channel_names[j] for j in channel_idx]})
+member = rng.random((1200, len(SETS))) < np.array(channel_probs)
+df = pd.DataFrame(member, columns=SETS)
+df.insert(0, ELEMENT, [f"C{i:04d}" for i in range(len(df))])
 
 # Plot: reads only df and the constants above
-set_order = list(df[SET_NAME].unique())
+set_order = list(df[SETS].idxmax().sort_values(kind="stable").index)  # sets in order of first appearance
 n_sets = len(set_order)
-membership = pd.crosstab(df[ELEMENT], df[SET_NAME]).reindex(columns=set_order).gt(0)
+membership = df.set_index(ELEMENT)[set_order].fillna(False).astype(bool)
+membership = membership[membership.any(axis=1)]  # elements in no set form no intersection
 combo_counts = membership.value_counts().head(MAX_INTERSECTIONS)  # sorted by size, descending
 n_ints = len(combo_counts)
 set_sizes = membership.sum().reindex(set_order)
