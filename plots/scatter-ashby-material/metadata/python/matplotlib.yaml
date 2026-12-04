@@ -2,79 +2,72 @@ library: matplotlib
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T14:59:01Z'
-updated: '2026-06-03T15:56:58Z'
+updated: '2026-12-04T19:16:51Z'
 generated_by: claude-sonnet
-workflow_run: 26895730104
+workflow_run: 47405346840
 issue: 4677
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - Every family drawn as a padded convex-hull envelope (scipy ConvexHull + PathPatch
-    fill and outline) enclosing its points, overlaps readable in both themes
-  - Family labels in bold family color on elevated-surface boxes give direct, legend-free
-    attribution
-  - Both E/rho guide lines straight, parallel, correctly computed and labeled in lighter
-    muted ink
-  - Factually plausible property values for all seven families across five and six
-    decades
+  - Every family drawn as a padded convex-hull envelope (scipy ConvexHull in log space
+    + matplotlib Polygon fill and outline) enclosing its points; overlapping Metals/Ceramics/Composites
+    regions stay visible in both themes
+  - Family labels in bold family color on elevated-surface boxes sit beside their
+    envelopes (above, Metals below), so no label hides a point and attribution needs
+    no legend
+  - Both E/rho guide lines are straight, parallel, correctly computed (1 GPa at 1000
+    kg/m³; 10 kPa·m³/kg = 0.01 GPa·m³/Mg) and labeled at 8 pt in lighter muted ink
+  - Axis limits derived from the data (min/2, max·2.5/3), so every point is on the
+    chart with readable decade ticks and mathtext units
+  - Clean top-to-bottom script with a tidy DataFrame and column constants, deterministic
+    hull jitter seeded per family index
   weaknesses:
-  - 'VQ-02 (both): family label boxes (alpha 0.9) sit on the middle of their point
-    clouds: Natural Materials hides about six points between 550 and 1000 kg/m³, Polymers
-    about four near 1100-1300 kg/m³ / 2-3 GPa, Elastomers about two near 0.01-0.02
-    GPa, Foams the 90 kg/m³ point → each label clear of its points, beside the envelope.
-    Likely cause: labels at the family''s log-mean centre with offsets only for Metals,
-    Ceramics and Composites.'
-  - 'VQ-01 (both): E/rho guide-line labels at 7 pt in the muted ink, below the 8 pt
-    tick reference, read small → 8 pt (+1 pt). Likely cause: fontsize=7 in the guide-label
-    ax.text.'
-  - 'CQ-02 (code): line 80 seeds the hull jitter with hash(family_name), which Python
-    randomizes per process, so the envelopes change between runs → a fixed seed such
-    as RandomState(42 + index). Likely cause: str hash used as a seed.'
-  - 'CQ-04 (code): lines 92-102 build CURVE4 Bezier segments whose control points
-    lie at 1/3 and 2/3 of each straight hull edge, so the ''smooth'' envelope renders
-    as the same straight polygon → `mpatches.Polygon(np.column_stack([10 ** hull_verts[:-1,
-    0], 10 ** hull_verts[:-1, 1]]))` (matplotlib). Likely cause: a smoothing pass
-    without off-edge control points.'
+  - 'CQ-04 (code): lines 139-141 compute title_len and a conditional title_fs for
+    a constant 58-character title, so the branch always yields 12 → pass fontsize=12
+    to ax.set_title and delete the two lines. Likely cause: a generic title-scaling
+    snippet kept for a fixed title.'
   - 'Suggestion: rotate the guide-line labels to the lines'' on-screen slope (about
-    16°, not 30°) via ax.transData.'
+    13°, not 30°), e.g. with ax.text(..., transform_rotates_text=True, rotation=45)
+    in data coordinates.'
+  - 'Suggestion: state both E/rho guide labels in the same unit (e.g. 0.01 and 1 GPa·m³/Mg)
+    so the two indices compare directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title in dark ink, 'Density (kg/m$^3$)' and 'Young's Modulus (GPa)' axis titles, decade ticks all readable; faint major + minor grid, no spines
-      Data: seven families as translucent hull envelopes with outlines and points, Metals #009E73 first, then lavender, blue, ochre, red, cyan, rose; bold colored labels on light boxes; two dashed E/rho guide lines with small 7 pt labels. The Natural Materials and Polymers label boxes sit on their point clouds and hide several points
-      Legibility verdict: PASS (guide labels small)
+      Background: warm off-white #FAF8F1, no spines, faint major + finer minor log grid
+      Chrome: title 'scatter-ashby-material · python · matplotlib · anyplot.ai' in dark ink centered at top; axis titles 'Density (kg/m³)' and 'Young's Modulus (GPa)' with mathtext superscripts; decade ticks 10^2..10^4 and 10^-3..10^3 in soft ink — all readable
+      Data: seven families as translucent convex-hull envelopes with outlines and 15 points each (alpha 0.7, page-colored edge): Metals #009E73 (first), Polymers lavender, Ceramics blue, Composites ochre, Elastomers red, Foams cyan, Natural Materials rose. Bold colored family labels on light boxes sit above each envelope (Metals below its hull), none covers a point. Two dashed muted E/rho guide lines run straight and parallel across the field, labeled at 8 pt with rotated mathtext
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks in light ink, readable, no dark-on-dark; label boxes on #242420
-      Data: family colors identical to the light render; outlines and points visible
-      Legibility verdict: PASS (guide labels small)
+      Chrome: title, axis titles and tick labels in light ink, readable, no dark-on-dark; label boxes on #242420; grid subtle but visible
+      Data: family colors identical to the light render; envelope fills darker by the 0.15 alpha over the dark page, outlines and points clearly visible; Natural Materials rose and Ceramics blue labels are dimmer on the dark boxes but readable
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Guide-line labels at 7 pt in the muted ink, below the 8 pt tick/legend
-          reference, read small (defect line); other text 8-12 pt and readable
+        comment: All text 8-12 pt, explicit sizes; guide labels now 8 pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: Natural Materials and Polymers label boxes sit on the middle of their
-          point clouds and hide about six and four points; Elastomers and Foams boxes
-          cover one or two each (defect line)
+        comment: Family labels beside their envelopes, none covers points or other
+          text; guide labels clear
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -87,29 +80,28 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Seven Imprint hues plus a direct text label on every family region:
-          color is never the only signal'
+        comment: 'Seven Imprint hues plus a direct text label per family: color never
+          the only signal'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, the log-log field fills it with balanced margins;
-          nothing cut off
+        comment: 3200x1800, log-log field fills the canvas, balanced margins, nothing
+          cut off; empty corners permitted (C5)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Density (kg/m³)'' and ''Young''s Modulus (GPa)'': property names
-          with units; title in mandated format'
+        comment: '''Density (kg/m³)'' and ''Young''s Modulus (GPa)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Metals first in #009E73, seven families in canonical Imprint order,
-          #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
+        comment: 'Metals #009E73 first, canonical Imprint order, #FAF8F1/#1A1A17 backgrounds,
+          chrome flips'
     design_excellence:
       score: 10
       max: 20
@@ -119,15 +111,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: family labels in bold family color on elevated-surface
-          boxes, tying each label to its region without a legend'
+        comment: 'Beyond baseline: bold family-colored labels on elevated-surface
+          boxes tie each label to its region without a legend; dual fill + outline
+          envelopes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: a major + faint minor grid chosen for log-log decade
-          reading, all spines removed'
+        comment: 'Beyond baseline: a major + faint minor grid chosen for decade reading
+          on log-log axes; labels placed outside the envelopes'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -144,29 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Ashby chart: log-log scatter with convex-hull envelopes
-          per family'
+        comment: 'Ashby chart: log-log scatter with convex-hull envelopes per family'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log axes, envelopes, family labels, units, distinct colors and the
-          optional E/rho guides are all present (C1-C4)
+        comment: Log axes with units (C1), enclosing distinct-colored envelopes (C2),
+          a label per family (C3), optional E/rho guides straight, parallel, labeled,
+          lighter (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Density on x, modulus on y; every point at its values; axes cover
-          all data with readable decade ticks
+        comment: Density on x, modulus on y; marks at their values (hull jitter only
+          feeds ConvexHull, not the marks); axes fit all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-ashby-material · python · matplotlib · anyplot.ai'
-          correct; direct family labels replace a legend
+        comment: Mandated title format; direct family labels replace a legend
     data_quality:
       score: 15
       max: 15
@@ -176,25 +168,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven families, 105 points, 5 decades of density and 6 of modulus,
-          overlapping and separate regions both shown
+        comment: Seven families, 105 points, five decades of density and six of modulus,
+          overlapping and separate regions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic density vs. Young's modulus engineering scenario, neutral
+        comment: Classic density vs Young's modulus engineering chart, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: steel 7850 kg/m³ / 200 GPa, aluminium 2700 / 69, lead 11340
-          / 16, alumina 3980 / 380, rubbers 0.003-0.05 GPa, foams 0.001-0.2 GPa; guide
-          lines pass 1 GPa at 1000 kg/m³ (E/rho = 1 GPa·m³/Mg) and 10 kPa·m³/kg equals
-          0.01 GPa·m³/Mg'
+        comment: 'Checked: steel 7850/200, aluminium 2700/69, lead 11340/16, alumina
+          3980/380, rubbers 0.003-0.05 GPa, foams 0.001-0.2 GPa; guide E/rho=1 passes
+          1 GPa at 1000 kg/m³'
     code_quality:
-      score: 8
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -202,15 +193,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom: imports, tokens, data, plot loop, guides, style,
-          save; no functions or classes'
+        comment: 'Flat: imports, tokens, data, plot loop, guides, style, save; no
+          functions'
       - id: CQ-02
         name: Reproducibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Hull jitter seeded with hash(family_name), which Python randomizes
-          per process: envelopes differ between runs (defect line)'
+        comment: Deterministic data; hull jitter seeded RandomState(42 + i)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -221,9 +211,8 @@ review:
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
-        comment: 'Lines 92-102 build CURVE4 segments whose control points lie on the
-          straight hull edges: a no-op pass (defect line)'
+        passed: false
+        comment: Dead title-scaling conditional for a constant title (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,47 +220,42 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi=400, current API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Axes-level API throughout, log scales with which='minor' grid, text
-          bbox dicts and PathPatch artists on the Axes
+        comment: 'Axes-level API, log scales, Polygon patches, text bbox dicts: the
+          default'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Path/PathPatch artists placed in data coordinates on log axes are
-          a matplotlib-specific way to draw the envelopes (though the CURVE4 codes
-          have no visible effect)
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 15483
-    code: regression
-    note: '#15483 was kept because the review found it worse than the live version
-      here: Ceramics label moved from beside the region onto the top ceramic points
-      and now hides about four of them (3200-4000 kg/m³, 350-440 GPa) (Ceramics region
-      top, both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T19:13:08Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - bezier-curves
-  - patches
+  - convex-hull
   - annotations
+  - log-scale
+  - reference-lines
+  - patches
   patterns:
   - data-generation
   - iteration-over-groups
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - log-transform
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
   - grid-styling

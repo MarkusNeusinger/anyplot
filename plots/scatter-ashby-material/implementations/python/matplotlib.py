@@ -1,15 +1,15 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: 80/100 | Updated: 2026-06-03
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-04
 """
 
 import os
 
 import matplotlib.patches as mpatches
-import matplotlib.path as mpath
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from scipy.spatial import ConvexHull
 
 
@@ -24,9 +24,13 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — 8 hues, canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Density (kg/m³) vs Young's Modulus (GPa) for engineering materials
-np.random.seed(42)
+# Column constants
+MATERIAL = "Material"  # role: material
+FAMILY = "Family"  # role: family
+DENSITY = "Density (kg/m$^3$)"  # role: property_x
+MODULUS = "Young's Modulus (GPa)"  # role: property_y
 
+# Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
 families = {
     "Metals": {
         "density": [2700, 4500, 7850, 8900, 7200, 8000, 11340, 1740, 7870, 8940, 2810, 7140, 8500, 4620, 7300],
@@ -58,91 +62,78 @@ families = {
     },
 }
 
-family_names = list(families.keys())
-family_colors = {name: IMPRINT_PALETTE[i] for i, name in enumerate(family_names)}
-
-# Label offsets (log10 coords) to reduce upper-right crowding
-label_offsets = {"Metals": (0.30, -0.35), "Ceramics": (-0.25, 0.22), "Composites": (-0.30, -0.15)}
+df = pd.DataFrame(
+    [
+        {MATERIAL: f"{name.replace(chr(10), ' ')} {i + 1}", FAMILY: name, DENSITY: rho, MODULUS: e}
+        for name, d in families.items()
+        for i, (rho, e) in enumerate(zip(d["density"], d["modulus"], strict=True))
+    ]
+)
 
 # Plot
+LABEL_BELOW = {"Metals"}
+GUIDES = [(0.01, r"$E/\rho = 10$ kPa$\cdot$m$^3$/kg"), (1.0, r"$E/\rho = 1$ GPa$\cdot$m$^3$/Mg")]  # E/rho in GPa.m3/Mg
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-for family_name, data in families.items():
-    density = np.array(data["density"], dtype=float)
-    modulus = np.array(data["modulus"], dtype=float)
-    color = family_colors[family_name]
+x_lo, x_hi = df[DENSITY].min() / 2, df[DENSITY].max() * 2.5
+y_lo, y_hi = df[MODULUS].min() / 2, df[MODULUS].max() * 3
+
+for i, (family_name, rows) in enumerate(df.dropna(subset=[DENSITY, MODULUS]).groupby(FAMILY, sort=False)):
+    density = rows[DENSITY].to_numpy(dtype=float)
+    modulus = rows[MODULUS].to_numpy(dtype=float)
+    color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
 
     ax.scatter(density, modulus, s=80, alpha=0.7, color=color, edgecolors=PAGE_BG, linewidth=0.5, zorder=4)
 
-    # Smooth Bezier convex hull envelope using matplotlib Path/PathPatch
+    # Convex-hull envelope in log space, padded outward from its centroid
     log_pts = np.column_stack([np.log10(density), np.log10(modulus)])
-    rng = np.random.RandomState(hash(family_name) % 2**31)
-    log_pts_jittered = log_pts + rng.randn(*log_pts.shape) * 0.01
+    rng = np.random.RandomState(42 + i)
+    hull = ConvexHull(log_pts + rng.randn(*log_pts.shape) * 0.01)
+    hull_verts = log_pts[hull.vertices]
+    directions = hull_verts - hull_verts.mean(axis=0)
+    hull_verts = hull_verts + directions / np.linalg.norm(directions, axis=1, keepdims=True) * 0.08
+    outline = np.column_stack([10 ** hull_verts[:, 0], 10 ** hull_verts[:, 1]])
+    ax.add_patch(mpatches.Polygon(outline, facecolor=color, edgecolor="none", alpha=0.15, zorder=2))
+    ax.add_patch(mpatches.Polygon(outline, facecolor="none", edgecolor=color, alpha=0.5, linewidth=1.2, zorder=3))
 
-    try:
-        hull = ConvexHull(log_pts_jittered)
-        hull_verts = np.vstack([log_pts_jittered[hull.vertices], log_pts_jittered[hull.vertices[0]]])
-        centroid = np.mean(hull_verts[:-1], axis=0)
-        directions = hull_verts - centroid
-        norms = np.linalg.norm(directions, axis=1, keepdims=True)
-        norms = np.where(norms == 0, 1, norms)
-        hull_verts = hull_verts + directions / norms * 0.08
-        n_verts = len(hull_verts) - 1
-        codes = [mpath.Path.MOVETO]
-        pts = [hull_verts[0]]
-        for i in range(n_verts):
-            p0, p1 = hull_verts[i], hull_verts[(i + 1) % n_verts]
-            pts.extend([p0 + (p1 - p0) * 0.33, p0 + (p1 - p0) * 0.67, p1])
-            codes.extend([mpath.Path.CURVE4, mpath.Path.CURVE4, mpath.Path.CURVE4])
-        codes.append(mpath.Path.CLOSEPOLY)
-        pts.append(pts[0])
-        pts_arr = np.array(pts)
-        pts_data = np.column_stack([10 ** pts_arr[:, 0], 10 ** pts_arr[:, 1]])
-        path = mpath.Path(pts_data, codes)
-        ax.add_patch(mpatches.PathPatch(path, facecolor=color, edgecolor="none", alpha=0.15, zorder=2))
-        ax.add_patch(mpatches.PathPatch(path, facecolor="none", edgecolor=color, alpha=0.5, linewidth=1.2, zorder=3))
-    except Exception:
-        pass
-
-    # Family label at geometric center with optional offset to reduce crowding
-    cx_log = np.mean(np.log10(density))
-    cy_log = np.mean(np.log10(modulus))
-    dx, dy = label_offsets.get(family_name, (0, 0))
+    # Family label centred beside the envelope (above, or below for the families in LABEL_BELOW)
+    below = family_name in LABEL_BELOW
     ax.text(
-        10 ** (cx_log + dx),
-        10 ** (cy_log + dy),
+        10 ** log_pts[:, 0].mean(),
+        10 ** (hull_verts[:, 1].min() - 0.1 if below else hull_verts[:, 1].max() + 0.1),
         family_name,
-        fontsize=8,
+        fontsize=9,
         fontweight="bold",
         color=color,
         ha="center",
-        va="center",
+        va="top" if below else "bottom",
         zorder=5,
         bbox={"boxstyle": "round,pad=0.25", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.9},
     )
 
 # Guide lines for constant E/rho (lightweight stiffness index)
-guide_density = np.logspace(1, 5, 100)
-for c_val, label_text in [(0.01, r"$E/\rho = 10$ kPa$\cdot$m$^3$/kg"), (1.0, r"$E/\rho = 1$ GPa$\cdot$m$^3$/Mg")]:
+guide_density = np.logspace(np.log10(x_lo), np.log10(x_hi), 100)
+for c_val, label_text in GUIDES:
     guide_modulus = c_val * guide_density / 1000
-    mask = (guide_modulus >= 5e-4) & (guide_modulus <= 600)
+    mask = (guide_modulus >= y_lo) & (guide_modulus <= y_hi)
     ax.plot(
         guide_density[mask], guide_modulus[mask], color=INK_MUTED, linewidth=0.8, linestyle="--", alpha=0.6, zorder=1
     )
-    valid_idx = np.where(mask)[0]
-    if len(valid_idx) > 0:
-        mid = valid_idx[len(valid_idx) // 3]
-        ax.text(
-            guide_density[mid],
-            guide_modulus[mid] * 1.5,
-            label_text,
-            fontsize=7,
-            color=INK_MUTED,
-            rotation=30,
-            ha="center",
-            va="bottom",
-        )
+    if not mask.any():
+        continue
+    mid = np.where(mask)[0][mask.sum() // 3]
+    ax.text(
+        guide_density[mid],
+        guide_modulus[mid] * 1.5,
+        label_text,
+        fontsize=8,
+        color=INK_MUTED,
+        rotation=30,
+        ha="center",
+        va="bottom",
+    )
 
 # Style
 title = "scatter-ashby-material · python · matplotlib · anyplot.ai"
@@ -151,10 +142,10 @@ title_fs = max(8, round(12 * 67 / title_len)) if title_len > 67 else 12
 
 ax.set_xscale("log")
 ax.set_yscale("log")
-ax.set_xlim(10, 30000)
-ax.set_ylim(5e-4, 600)
-ax.set_xlabel("Density (kg/m$^3$)", fontsize=10, color=INK, labelpad=6)
-ax.set_ylabel("Young's Modulus (GPa)", fontsize=10, color=INK, labelpad=6)
+ax.set_xlim(x_lo, x_hi)
+ax.set_ylim(y_lo, y_hi)
+ax.set_xlabel(DENSITY, fontsize=10, color=INK, labelpad=6)
+ax.set_ylabel(MODULUS, fontsize=10, color=INK, labelpad=6)
 ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=10)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 
