@@ -15,12 +15,12 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-t
 quality_score: 84
 review:
   strengths:
-  - Every one of the 24 routes carries its 'ID | dep→arr' label rotated along its
-    own edge over a page-colored halo, kept upright for any heading
-  - Arrowheads land at each destination node's border via trimmed edges and an angle
-    channel with scale=None
-  - Parallel routes of a station pair are offset perpendicular to each other with
-    direction-aware sign, each with its own arrowhead and label
+  - Every one of the 24 routes carries its 'ID | dep→arr' label rotated upright along
+    its own edge over a page-colored halo
+  - Arrowheads land fully visible at each destination node's border via trimmed edges
+    and an angle channel with scale=None
+  - Parallel routes of a station pair are offset perpendicular with direction-aware
+    sign, each with its own arrowhead and label
   - Equal-aspect explicit scales computed from the station box keep the schematic
     geometry true
   - Station names are placed on the side of each node that its routes leave free
@@ -29,83 +29,80 @@ review:
   - 'VQ-02 (both): the RB2 (Tech Campus → East Junction) route label crosses both
     RE2 labels where the edges intersect, hiding part of ''RE2 | 08:00→08:45'' → no
     label-on-label collision. Likely cause: every label sits at its edge midpoint
-    (mid_x/mid_y) regardless of crossings; shift that label''s position along its
-    own edge (e.g. a per-edge fraction other than 0.5) rather than moving any station.'
-  - 'VQ-01 (both): the 24 route labels at fontSize 7.5 (≈30 source px) sit below the
-    10 px reference for annotation text and read small beside the 9.5–11 px station
-    text → about 9 px (+1.5). Likely cause: mark_text(fontSize=7.5) in label_halo/label_text.'
-  - 'CQ-01 (code): the helper function `xy()` at lines 169–170 breaks the no-functions
-    structure rule → inline the two encodings or bind x/y channel objects to constants.
-    Likely cause: the def xy(x, y) helper.'
+    (mid_x/mid_y); place a label at another point along its own edge when it would
+    collide.'
+  - 'VQ-01 (both): the 24 route labels at fontSize 7.5 read small beside the 9.5–11
+    px station text, and the ''→'' glyph inside each renders at about half the digit
+    height → about 9 px (+1.5) and a full-height separator glyph. Likely cause: mark_text(fontSize=7.5)
+    in label_halo/label_text and the ''→'' character falling back to a thin font.'
   - 'Suggestion: the RE2 (Central Station ↔ Airport) pair could take a distinct emphasis
     as the longest express link.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas
-      Chrome: dark title 'network-transport-static · python · altair · anyplot.ai' centered on top; framed 'Route type' legend top-left on the elevated surface; 12 station nodes with bold IDs A–L inside and bold station names beside them; all dark text readable
-      Data: 24 directed routes in Imprint colors — Express #009E73, Regional #C475FD, Local #4467A3 — each with a triangle arrowhead at the destination node border and an 'ID | dep→arr' label rotated along the edge over a page-colored halo; opposite-direction pairs drawn as offset parallel edges. The RB2 (I→C) label crosses the two RE2 labels near Tech Campus
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas
+      Chrome: dark title centered on top; framed 'Route type' legend top-left on the elevated surface; 12 station nodes with bold IDs A–L and bold names beside them; all text readable
+      Data: 24 directed routes in Imprint colors — Express #009E73, Regional #C475FD, Local #4467A3 — each with a full triangle arrowhead at the destination border and a 7.5 px 'ID | dep→arr' label at its edge midpoint over a page-colored halo; opposite-direction pairs offset. The RB2 (I→C) label crosses both RE2 labels, hiding part of '08:45'; the route labels are small and the '→' glyph smaller still
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, legend text, station IDs and names and route labels in light ink, all readable; nodes and legend on the #242420 elevated surface with light outlines; no dark-on-dark text
-      Data: identical edge and arrowhead colors to the light render; only chrome flipped
+      Chrome: title, legend text, station IDs and names and route labels in light ink, all readable; nodes and legend on #242420; no dark-on-dark text
+      Data: edge and arrowhead colors identical to the light render; the same RB2/RE2 label collision
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: false
-        comment: Title, legend and station names readable in both themes; the 24 route
-          labels at fontSize 7.5 sit below the 10 px reference and read small (defect
-          line)
+        comment: Title, legend and station names readable; the 24 route labels at
+          fontSize 7.5 read small beside the 9.5–11 px station text, and the '→' glyph
+          in each renders at about half the digit height (defect lines)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: Route labels sit on their own edges with halos; the RB2 (I→C) label
-          collides with both RE2 labels where the edges cross, hiding part of '08:45'
-          (defect line)
+        comment: The RB2 (Tech Campus → East Junction) label crosses both RE2 labels
+          where the edges intersect, hiding part of 'RE2 | 08:00→08:45' (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes, 1.6 px edges and triangle heads all visible; legend stroke
-          swatches match the edge colors in both themes
+        comment: Nodes, 1.6 px edges and triangle heads visible elsewhere; legend
+          stroke swatches match the edges in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, violet and blue are CVD-distinguishable; good contrast on
-          both surfaces
+        comment: Green, violet and blue are CVD-distinguishable with good contrast
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canonical 2400x2400 canvas, network fills the square with balanced
-          margins; nothing cut off
+        comment: 2400x2400 canvas, the network fills the square with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A — axes hidden by design for a schematic network; title present
+        comment: 'N/A: axes hidden by design for a schematic network; title present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Express #009E73 first, then #C475FD, #4467A3 in Imprint order; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Express #009E73 first, then #C475FD and #4467A3 in Imprint order;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -115,17 +112,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised: two-level type hierarchy (bold station IDs in nodes, bold
-          names beside, smaller rotated route labels), elevated-surface node fill,
-          framed legend in ELEVATED_BG'
+        comment: 'Raised: two-level type hierarchy (bold IDs inside nodes, bold names
+          beside), elevated-surface node fill, framed legend on ELEVATED_BG'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: 'Raised: page-colored halos under every label, route labels rotated
-          upright along their edges, edges trimmed to the node border, station names
-          placed on the side their routes leave free'
+        comment: 'Raised: page-colored halos under labels, labels rotated upright
+          along edges, edges trimmed to node borders, station names on the side their
+          routes leave free'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -149,22 +145,21 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and C1–C5 met: stations at given x/y, names beside nodes,
-          arrowheads at the destination border, every route labeled along its edge,
-          parallel routes offset with own arrowhead and label, route type colors in
-          a legend, tooltips in HTML'
+          arrowheads visible at destination borders, every route labeled along its
+          edge, parallel routes offset, route-type legend, HTML tooltips'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal-scale x/y domains centred on the station box; stations at their
-          coordinates, y reversed for screen orientation
+        comment: Equal-scale domains centred on the station box; stations at their
+          coordinates, y reversed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'network-transport-static · python · altair · anyplot.ai' correct;
+        comment: Title 'network-transport-static · python · altair · anyplot.ai';
           legend 'Route type' with Express/Regional/Local
     data_quality:
       score: 15
@@ -189,25 +184,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Journey times 12–45 min fit the distances; 12 stations and 24 routes
-          inside the spec's 8–20 / 15–60 range; no Check values in the spec
+        comment: Journey times 12–45 min fit distances; 12 stations and 24 routes
+          inside 8–20 / 15–60; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A helper function `xy()` (lines 169–170) breaks the no-functions
-          rule (defect line)
+        passed: true
+        comment: Top to bottom; the short xy() helper above its first use costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -225,10 +219,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html, Altair 6 API, pad-only
-          canvas block
+        comment: Saves plot-{THEME}.png and .html, Altair 6 API, pad-only canvas block
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -236,20 +229,27 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Raised: layered charts with shared explicit equal-aspect scales,
-          escaped fields with typed encodings, alt.Tooltip lists, configure_* for
-          chrome'
+        comment: 'Raised: layered charts sharing explicit equal-aspect scales, escaped
+          typed encodings, alt.Tooltip lists, configure_* chrome, autosize fit'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: 'Raised: angle channel with scale=None drives both triangle arrowheads
-          and upright rotated text labels; native HTML tooltips'
+          and upright rotated labels; native HTML tooltips'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
   rendered_at: '2026-11-22T13:31:26Z'
+  last_kept:
+    pr: 17713
+    code: regression
+    note: '#17713 was kept because the review found it worse than the live version
+      here: The arrowheads of S2 (Riverside → Harbor) and S1 (Business District →
+      University) are now mostly covered by their route labels'' halos, so travel
+      direction there is barely visible (C3) (arrowheads at H. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - pillow
