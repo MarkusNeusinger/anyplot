@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parliament-basic: Parliament Seat Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-22
@@ -42,7 +42,7 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-seats = df[SEATS].round().astype(int).to_numpy()
+seats = df[SEATS].fillna(0).round().astype(int).to_numpy()
 total_seats = int(seats.sum())
 
 # Seats per arc, proportional to the arc's radius; the remainder goes to the outer arcs
