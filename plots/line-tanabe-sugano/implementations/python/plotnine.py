@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: plotnine 0.15.8 | Python 3.13.15
 Quality: 86/100 | Created: 2026-10-01
@@ -34,8 +34,12 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-SPIN_ALLOWED = "#009E73"  # Imprint palette position 1 — always the first series
-SPIN_FORBIDDEN = "#C475FD"  # Imprint palette position 2
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+DELTA_OVER_B = "delta_over_b"  # role: delta_over_b
+TERM = "term"  # role: term
+ENERGY_OVER_B = "energy_over_b"  # role: energy_over_b
+SPIN = "spin"  # role: extra
 
 # Data — d2 (V3+) term energies from the Tanabe-Sugano matrices, in units of the
 # Racah parameter B at C/B = 4.42, with Dq = (delta_o / B) / 10
@@ -75,10 +79,10 @@ terms = pd.DataFrame(energies, index=delta_over_b)
 terms = terms.sub(terms[ground_term], axis=0)
 
 df = terms.stack().reset_index()
-df.columns = ["delta_over_b", "term", "energy_over_b"]
-df = df[df["energy_over_b"] <= 80]
-df["spin"] = pd.Categorical(
-    np.where(df["term"].str.startswith("$^{3}"), "Spin-allowed (triplet)", "Spin-forbidden (singlet)"),
+df.columns = [DELTA_OVER_B, TERM, ENERGY_OVER_B]
+df = df[df[ENERGY_OVER_B] <= 80]
+df[SPIN] = pd.Categorical(
+    np.where(df[TERM].str.startswith("$^{3}"), "Spin-allowed (triplet)", "Spin-forbidden (singlet)"),
     categories=["Spin-allowed (triplet)", "Spin-forbidden (singlet)"],
     ordered=True,
 )
@@ -92,27 +96,27 @@ along_curve = {r"$^{1}E_{g}(D)$": 35.0, r"$^{1}T_{2g}(D)$": 22.0, r"$^{1}E_{g}(G
 anchors = pd.DataFrame(
     [
         {
-            "delta_over_b": x,
-            "term": term,
-            "energy_over_b": terms[term].to_numpy()[np.searchsorted(delta_over_b, x)],
-            "spin": "Spin-forbidden (singlet)",  # all four along-curve terms are singlets
+            DELTA_OVER_B: x,
+            TERM: term,
+            ENERGY_OVER_B: terms[term].to_numpy()[np.searchsorted(delta_over_b, x)],
+            SPIN: "Spin-forbidden (singlet)",  # all four along-curve terms are singlets
         }
         for term, x in along_curve.items()
     ]
 )
-lower_of_pair = anchors["term"] == r"$^{1}T_{2g}(D)$"
+lower_of_pair = anchors[TERM] == r"$^{1}T_{2g}(D)$"
 
-curve_ends = df[(df["delta_over_b"] == delta_over_b[-1]) & ~df["term"].isin(along_curve)].copy()
-curve_ends["delta_over_b"] = 41.2
+curve_ends = df[(df[DELTA_OVER_B] == delta_over_b[-1]) & ~df[TERM].isin(along_curve)].copy()
+curve_ends[DELTA_OVER_B] = 41.2
 
 # Plot
 plot = (
-    ggplot(df, aes("delta_over_b", "energy_over_b", group="term", color="spin"))
-    + geom_line(aes(linetype="spin", size="spin"))
-    + geom_text(aes(label="term"), data=curve_ends, size=10, ha="left", show_legend=False)
-    + geom_text(aes(label="term"), data=anchors[~lower_of_pair], size=10, ha="right", va="bottom", show_legend=False)
-    + geom_text(aes(label="term"), data=anchors[lower_of_pair], size=10, ha="right", va="top", show_legend=False)
-    + scale_color_manual(values=[SPIN_ALLOWED, SPIN_FORBIDDEN])
+    ggplot(df, aes(DELTA_OVER_B, ENERGY_OVER_B, group=TERM, color=SPIN))
+    + geom_line(aes(linetype=SPIN, size=SPIN))
+    + geom_text(aes(label=TERM), data=curve_ends, size=10, ha="left", show_legend=False)
+    + geom_text(aes(label=TERM), data=anchors[~lower_of_pair], size=10, ha="right", va="bottom", show_legend=False)
+    + geom_text(aes(label=TERM), data=anchors[lower_of_pair], size=10, ha="right", va="top", show_legend=False)
+    + scale_color_manual(values=dict(zip(df[SPIN].cat.categories, IMPRINT_PALETTE, strict=False)))
     + scale_linetype_manual(values=["solid", "dashed"])
     + scale_size_manual(values=[1.7, 0.75])
     + scale_x_continuous(limits=(0, 47.5), breaks=range(0, 41, 5), expand=(0.008, 0))
