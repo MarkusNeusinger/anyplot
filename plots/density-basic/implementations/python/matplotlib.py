@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 density-basic: Basic Density Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -26,6 +26,14 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Imprint sequential ramp (fields stops): the filled area under the curve is a colored field
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
+
 # Columns: set these to your table's column names
 RESPONSE_TIME = "Response Time (ms)"  # role: values
 
@@ -48,14 +56,13 @@ top = density.max()
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Imprint gradient fill clipped to the density curve via a PathPatch
-gradient_cmap = LinearSegmentedColormap.from_list("imprint_gradient", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+# imprint_seq gradient fill clipped to the density curve via a PathPatch
 gradient = np.linspace(0, 1, 256).reshape(-1, 1)
 ax.imshow(
     gradient,
     extent=[x_range[0], x_range[-1], 0, top],
     aspect="auto",
-    cmap=gradient_cmap,
+    cmap=imprint_seq,
     alpha=0.45,
     origin="lower",
     zorder=1,
