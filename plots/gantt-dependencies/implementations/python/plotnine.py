@@ -1,25 +1,30 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 79/100 | Updated: 2026-06-02
 """
 
 import os
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import pandas as pd
 from plotnine import (
     aes,
+    arrow,
     element_blank,
     element_line,
     element_rect,
     element_text,
+    geom_path,
     geom_point,
     geom_rect,
-    geom_segment,
     ggplot,
     labs,
+    scale_alpha_manual,
+    scale_color_manual,
     scale_fill_manual,
+    scale_shape_manual,
+    scale_size_manual,
     scale_x_datetime,
     scale_y_continuous,
     theme,
@@ -34,230 +39,172 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — 4 project phases (canonical order, positions 1–4)
-group_colors = {"Requirements": "#009E73", "Design": "#C475FD", "Development": "#4467A3", "Testing": "#BD8233"}
+# Imprint palette: all eight positions, one per phase in the data's order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+MILESTONE_RED = IMPRINT_PALETTE[4]
 
-# Data: software development project with finish-to-start dependencies
-tasks_data = [
-    {
-        "task": "Gather Requirements",
-        "start": datetime(2024, 1, 1),
-        "end": datetime(2024, 1, 10),
-        "group": "Requirements",
-        "depends_on": [],
-    },
-    {
-        "task": "Document Specs",
-        "start": datetime(2024, 1, 10),
-        "end": datetime(2024, 1, 17),
-        "group": "Requirements",
-        "depends_on": ["Gather Requirements"],
-    },
-    {
-        "task": "Review & Approve",
-        "start": datetime(2024, 1, 17),
-        "end": datetime(2024, 1, 20),
-        "group": "Requirements",
-        "depends_on": ["Document Specs"],
-    },
-    {
-        "task": "System Architecture",
-        "start": datetime(2024, 1, 20),
-        "end": datetime(2024, 1, 30),
-        "group": "Design",
-        "depends_on": ["Review & Approve"],
-    },
-    {
-        "task": "Database Design",
-        "start": datetime(2024, 1, 30),
-        "end": datetime(2024, 2, 7),
-        "group": "Design",
-        "depends_on": ["System Architecture"],
-    },
-    {
-        "task": "UI/UX Mockups",
-        "start": datetime(2024, 1, 20),
-        "end": datetime(2024, 2, 3),
-        "group": "Design",
-        "depends_on": ["Review & Approve"],
-    },
-    {
-        "task": "Backend API",
-        "start": datetime(2024, 2, 7),
-        "end": datetime(2024, 2, 28),
-        "group": "Development",
-        "depends_on": ["Database Design"],
-    },
-    {
-        "task": "Frontend Components",
-        "start": datetime(2024, 2, 3),
-        "end": datetime(2024, 2, 25),
-        "group": "Development",
-        "depends_on": ["UI/UX Mockups"],
-    },
-    {
-        "task": "Integration",
-        "start": datetime(2024, 2, 28),
-        "end": datetime(2024, 3, 8),
-        "group": "Development",
-        "depends_on": ["Backend API", "Frontend Components"],
-    },
-    {
-        "task": "Unit Testing",
-        "start": datetime(2024, 2, 28),
-        "end": datetime(2024, 3, 8),
-        "group": "Testing",
-        "depends_on": ["Backend API"],
-    },
-    {
-        "task": "Integration Testing",
-        "start": datetime(2024, 3, 8),
-        "end": datetime(2024, 3, 15),
-        "group": "Testing",
-        "depends_on": ["Integration"],
-    },
-    {
-        "task": "User Acceptance",
-        "start": datetime(2024, 3, 15),
-        "end": datetime(2024, 3, 21),
-        "group": "Testing",
-        "depends_on": ["Integration Testing"],
-    },
-]
+# Constants
+DEPENDS_SEP = ";"  # separator between predecessor names in the depends_on column
+BEND_GAP_DAYS = 1.5  # a link's vertical leg runs this many days before the successor starts
 
-df = pd.DataFrame(tasks_data)
+# Columns: set these to your table's column names
+TASK = "Task"  # role: task
+START = "Start"  # role: start
+END = "End"  # role: end
+GROUP = "Project phase"  # role: group
+DEPENDS_ON = "Depends on"  # role: depends_on
 
-# Critical path: longest finish-to-start chain through the project
-critical_path_tasks = {
-    "Gather Requirements",
-    "Document Specs",
-    "Review & Approve",
-    "System Architecture",
-    "Database Design",
-    "Backend API",
-    "Integration",
-    "Integration Testing",
-    "User Acceptance",
-}
-
-# Build y-axis positions — group header above each group's tasks
-group_order = ["Requirements", "Design", "Development", "Testing"]
-task_labels = {}
-y_pos = 0
-group_positions = {}
-task_positions = {}
-
-for grp in group_order:
-    group_positions[grp] = y_pos
-    task_labels[y_pos] = f"▸ {grp}"
-    y_pos += 1
-    for _, row in df[df["group"] == grp].iterrows():
-        task_positions[row["task"]] = y_pos
-        task_labels[y_pos] = f"   {row['task']}"
-        y_pos += 1
-
-# Group aggregate bars spanning each group's full date range
-group_data = [
+# Data: replace this block with your own table, for example df = pd.read_csv("project.csv")
+# Software project; every finish-to-start successor starts three days after its predecessor ends.
+df = pd.DataFrame(
     {
-        "y": group_positions[grp],
-        "start": df[df["group"] == grp]["start"].min(),
-        "end": df[df["group"] == grp]["end"].max(),
-        "group": grp,
-        "ymin": group_positions[grp] - 0.42,
-        "ymax": group_positions[grp] + 0.42,
+        TASK: [
+            "Gather Requirements",
+            "Document Specs",
+            "Review & Approve",
+            "System Architecture",
+            "Database Design",
+            "UI/UX Mockups",
+            "Backend API",
+            "Frontend Components",
+            "Integration",
+            "Unit Testing",
+            "Integration Testing",
+            "User Acceptance",
+        ],
+        START: pd.to_datetime(
+            [
+                "2024-01-01",
+                "2024-01-13",
+                "2024-01-23",
+                "2024-01-29",
+                "2024-02-11",
+                "2024-01-29",
+                "2024-02-22",
+                "2024-02-15",
+                "2024-03-17",
+                "2024-03-17",
+                "2024-03-29",
+                "2024-04-08",
+            ]
+        ),
+        END: pd.to_datetime(
+            [
+                "2024-01-10",
+                "2024-01-20",
+                "2024-01-26",
+                "2024-02-08",
+                "2024-02-19",
+                "2024-02-12",
+                "2024-03-14",
+                "2024-03-08",
+                "2024-03-26",
+                "2024-03-26",
+                "2024-04-05",
+                "2024-04-14",
+            ]
+        ),
+        GROUP: ["Requirements"] * 3 + ["Design"] * 3 + ["Development"] * 3 + ["Testing"] * 3,
+        DEPENDS_ON: [
+            "",
+            "Gather Requirements",
+            "Document Specs",
+            "Review & Approve",
+            "System Architecture",
+            "Review & Approve",
+            "Database Design",
+            "UI/UX Mockups",
+            "Backend API;Frontend Components",
+            "Backend API",
+            "Integration",
+            "Integration Testing",
+        ],
     }
-    for grp in group_order
-]
-
-# Task bars split by critical path membership (geom_rect requires ymin/ymax)
-critical_task_data = []
-normal_task_data = []
-for _, row in df.iterrows():
-    y = task_positions[row["task"]]
-    hw = 0.34 if row["task"] in critical_path_tasks else 0.26
-    entry = {"y": y, "start": row["start"], "end": row["end"], "group": row["group"], "ymin": y - hw, "ymax": y + hw}
-    (critical_task_data if row["task"] in critical_path_tasks else normal_task_data).append(entry)
-
-phase_order = pd.CategoricalDtype(categories=group_order, ordered=True)
-groups_df = pd.DataFrame(group_data)
-groups_df["group"] = groups_df["group"].astype(phase_order)
-critical_df = pd.DataFrame(critical_task_data)
-critical_df["group"] = critical_df["group"].astype(phase_order)
-normal_df = pd.DataFrame(normal_task_data)
-normal_df["group"] = normal_df["group"].astype(phase_order)
-
-# L-shaped dependency connectors: vertical leg + horizontal leg + V-arrowhead
-arrow_size_days = 1.8
-arrow_wing = 0.22
-
-vert_segs = []
-horiz_segs = []
-arrowhead_segs = []
-
-for _, row in df.iterrows():
-    for dep_name in row["depends_on"]:
-        if dep_name not in task_positions:
-            continue
-        dep_row = df[df["task"] == dep_name].iloc[0]
-        x_bend = dep_row["end"]
-        x_target = row["start"]
-        y_dep = task_positions[dep_name]
-        y_task = task_positions[row["task"]]
-        is_crit = dep_name in critical_path_tasks and row["task"] in critical_path_tasks
-
-        vert_segs.append({"x_start": x_bend, "x_end": x_bend, "y_start": y_dep, "y_end": y_task, "critical": is_crit})
-        horiz_segs.append(
-            {
-                "x_start": x_bend,
-                "x_end": x_target - timedelta(days=arrow_size_days * 0.3),
-                "y_start": y_task,
-                "y_end": y_task,
-                "critical": is_crit,
-            }
-        )
-        # V-arrowhead: two lines converging at x_target
-        arrowhead_segs.append(
-            {
-                "x_start": x_target - timedelta(days=arrow_size_days),
-                "x_end": x_target,
-                "y_start": y_task - arrow_wing,
-                "y_end": y_task,
-                "critical": is_crit,
-            }
-        )
-        arrowhead_segs.append(
-            {
-                "x_start": x_target - timedelta(days=arrow_size_days),
-                "x_end": x_target,
-                "y_start": y_task + arrow_wing,
-                "y_end": y_task,
-                "critical": is_crit,
-            }
-        )
-
-vert_df = pd.DataFrame(vert_segs)
-horiz_df = pd.DataFrame(horiz_segs)
-arrowhead_df = pd.DataFrame(arrowhead_segs)
-
-crit_vert = vert_df[vert_df["critical"]]
-norm_vert = vert_df[~vert_df["critical"]]
-crit_horiz = horiz_df[horiz_df["critical"]]
-norm_horiz = horiz_df[~horiz_df["critical"]]
-crit_heads = arrowhead_df[arrowhead_df["critical"]]
-norm_heads = arrowhead_df[~arrowhead_df["critical"]]
-
-# Milestone diamonds at key phase-handoff points
-milestones = pd.DataFrame(
-    [
-        {"x": datetime(2024, 1, 20), "y": task_positions["Review & Approve"]},
-        {"x": datetime(2024, 2, 7), "y": task_positions["Database Design"]},
-        {"x": datetime(2024, 2, 28), "y": task_positions["Backend API"]},
-        {"x": datetime(2024, 3, 21), "y": task_positions["User Acceptance"]},
-    ]
 )
 
-y_breaks = list(task_labels.keys())
-y_labels_list = [task_labels[y] for y in y_breaks]
+# Plot: reads only df and the constants above
+df = df.dropna(subset=[TASK, START, END])
+phases = df[GROUP].dropna().unique().tolist()
+phase_type = pd.CategoricalDtype(categories=phases, ordered=True)
+
+# Critical path: walk back from the last-finishing task through the latest-finishing predecessor
+end_of = dict(zip(df[TASK], df[END], strict=True))
+preds_of = {
+    task: [p for p in str(deps).split(DEPENDS_SEP) if p in end_of]
+    for task, deps in zip(df[TASK], df[DEPENDS_ON], strict=True)
+}
+critical = set()
+current = df.loc[df[END].idxmax(), TASK]
+while current and current not in critical:
+    critical.add(current)
+    current = max(preds_of[current], key=end_of.get) if preds_of[current] else None
+
+# Rows: a header row above each phase's tasks, tasks indented below it
+rows = []
+for phase in phases:
+    members = df[df[GROUP] == phase]
+    rows.append(
+        {
+            "label": f"▸ {phase}",
+            "y": len(rows),
+            "start": members[START].min(),
+            "end": members[END].max(),
+            "phase": phase,
+            "kind": "group",
+            "half": 0.42,
+        }
+    )
+    for _, task in members.iterrows():
+        is_critical = task[TASK] in critical
+        rows.append(
+            {
+                "label": f"   {task[TASK]}",
+                "y": len(rows),
+                "start": task[START],
+                "end": task[END],
+                "phase": phase,
+                "kind": "critical" if is_critical else "other",
+                "half": 0.34 if is_critical else 0.26,
+                "task": task[TASK],
+            }
+        )
+rows = pd.DataFrame(rows)
+rows["phase"] = rows["phase"].astype(phase_type)
+rows["ymin"] = rows["y"] - rows["half"]
+rows["ymax"] = rows["y"] + rows["half"]
+task_rows = rows[rows["kind"] != "group"]
+y_of = dict(zip(task_rows["task"], task_rows["y"], strict=True))
+
+# Dependency links: leave the predecessor's end, drop through the gap before the successor, enter its start
+links = []
+for _, task in df.iterrows():
+    for pred in preds_of[task[TASK]]:
+        x_bend = task[START] - timedelta(days=BEND_GAP_DAYS)
+        y_pred, y_succ = y_of[pred], y_of[task[TASK]]
+        is_critical = pred in critical and task[TASK] in critical
+        path = [(end_of[pred], y_pred), (x_bend, y_pred), (x_bend, y_succ), (task[START], y_succ)]
+        for x, y in path:
+            links.append(
+                {
+                    "x": x,
+                    "y": y,
+                    "link": f"{pred}>{task[TASK]}",
+                    "dependency": "Critical path" if is_critical else "Other link",
+                }
+            )
+links = pd.DataFrame(links, columns=["x", "y", "link", "dependency"])
+
+# Milestones: the end of each phase's last critical task
+milestones = pd.DataFrame(
+    [
+        {"x": last["end"], "y": last["y"], "marker": "Phase milestone"}
+        for last in (
+            task_rows[(task_rows["phase"] == phase) & (task_rows["kind"] == "critical")].sort_values("end").iloc[-1]
+            for phase in phases
+            if ((task_rows["phase"] == phase) & (task_rows["kind"] == "critical")).any()
+        )
+    ]
+)
 
 title = "gantt-dependencies · python · plotnine · anyplot.ai"
 n = len(title)
@@ -265,86 +212,39 @@ title_fontsize = max(round(12 * 67 / n) if n > 67 else 12, 8)
 
 plot = (
     ggplot()
-    # Non-critical task bars (subdued)
+    # Task bars and group aggregate bars: the critical path is opaque and taller
     + geom_rect(
-        data=normal_df,
-        mapping=aes(xmin="start", xmax="end", ymin="ymin", ymax="ymax", fill="group"),
+        data=rows,
+        mapping=aes(xmin="start", xmax="end", ymin="ymin", ymax="ymax", fill="phase", alpha="kind"),
         color=None,
-        alpha=0.5,
     )
-    # Critical path task bars (prominent, slightly taller)
-    + geom_rect(
-        data=critical_df,
-        mapping=aes(xmin="start", xmax="end", ymin="ymin", ymax="ymax", fill="group"),
-        color=None,
-        alpha=1.0,
+    # Dependency connectors: one path per link, the arrowhead at the successor's start
+    + geom_path(
+        data=links,
+        mapping=aes(x="x", y="y", group="link", color="dependency", size="dependency"),
+        arrow=arrow(angle=25, length=0.06, type="open"),
+        lineend="butt",
     )
-    # Group aggregate bars (tallest — span each phase)
-    + geom_rect(
-        data=groups_df,
-        mapping=aes(xmin="start", xmax="end", ymin="ymin", ymax="ymax", fill="group"),
-        color=None,
-        alpha=0.85,
-    )
-    # Non-critical connectors
-    + geom_segment(
-        data=norm_vert,
-        mapping=aes(x="x_start", xend="x_end", y="y_start", yend="y_end"),
-        color=INK_SOFT,
-        size=0.4,
-        alpha=0.7,
-    )
-    + geom_segment(
-        data=norm_horiz,
-        mapping=aes(x="x_start", xend="x_end", y="y_start", yend="y_end"),
-        color=INK_SOFT,
-        size=0.4,
-        alpha=0.7,
-    )
-    + geom_segment(
-        data=norm_heads,
-        mapping=aes(x="x_start", xend="x_end", y="y_start", yend="y_end"),
-        color=INK_SOFT,
-        size=0.6,
-        alpha=0.75,
-    )
-    # Critical path connectors (bolder, theme-ink color)
-    + geom_segment(
-        data=crit_vert,
-        mapping=aes(x="x_start", xend="x_end", y="y_start", yend="y_end"),
-        color=INK,
-        size=0.6,
-        alpha=0.9,
-    )
-    + geom_segment(
-        data=crit_horiz,
-        mapping=aes(x="x_start", xend="x_end", y="y_start", yend="y_end"),
-        color=INK,
-        size=0.6,
-        alpha=0.9,
-    )
-    + geom_segment(
-        data=crit_heads,
-        mapping=aes(x="x_start", xend="x_end", y="y_start", yend="y_end"),
-        color=INK,
-        size=0.9,
-        alpha=0.95,
-    )
-    # Milestone diamonds at phase-handoff points
     + geom_point(
-        data=milestones, mapping=aes(x="x", y="y"), shape="D", size=2, color="#AE3030", fill="#AE3030", alpha=0.9
+        data=milestones, mapping=aes(x="x", y="y", shape="marker"), size=2, color=MILESTONE_RED, fill=MILESTONE_RED
     )
     # Scales
-    + scale_fill_manual(values=group_colors, name="Project Phase", limits=group_order)
-    + scale_y_continuous(breaks=y_breaks, labels=y_labels_list, trans="reverse")
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=phases, name=GROUP)
+    + scale_alpha_manual(values={"group": 0.85, "critical": 1.0, "other": 0.5}, guide=None)
+    + scale_color_manual(values={"Critical path": INK, "Other link": INK_SOFT}, name="Dependency")
+    + scale_size_manual(values={"Critical path": 0.7, "Other link": 0.4}, name="Dependency")
+    + scale_shape_manual(values={"Phase milestone": "D"}, name="Marker")
+    + scale_y_continuous(breaks=rows["y"].tolist(), labels=rows["label"].tolist(), trans="reverse")
     + scale_x_datetime(
-        date_breaks="1 week", date_labels="%b %d", limits=(datetime(2023, 12, 29), datetime(2024, 3, 22))
+        date_breaks="1 week",
+        date_labels="%b %d",
+        limits=(rows["start"].min() - timedelta(days=3), rows["end"].max() + timedelta(days=3)),
     )
     # Labels
     + labs(
         title=title,
-        subtitle="Bold bars & dark arrows = Critical Path  |  Subdued bars & muted arrows = Non-critical",
-        x="Date (2024)",
+        subtitle="Opaque, taller bars and bold arrows = critical path  |  faded bars and thin arrows = other tasks",
+        x=f"Date ({df[START].min().year})",
         y="",
     )
     # Theme — Imprint palette chrome, theme-adaptive backgrounds and text
@@ -361,12 +261,11 @@ plot = (
         legend_title=element_text(size=8, weight="bold", color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_key_size=8,
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         panel_grid_major_y=element_blank(),
         panel_grid_minor=element_blank(),
         panel_grid_major_x=element_line(color=INK, size=0.2, alpha=0.15),
-        panel_border=element_rect(color=INK_SOFT, fill=None),
         axis_line=element_line(color=INK_SOFT),
     )
 )
