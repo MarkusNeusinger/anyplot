@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-win-probability: Win Probability Chart
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -95,7 +95,13 @@ fills = pd.DataFrame(
 is_event = df[EVENT].notna()
 label_side = np.where(is_event.cumsum() % 2 == 1, -0.08, 0.07)
 # Rows without an event carry NaN, which the point and label layers skip
-key_events = df.assign(marker_y=df[WIN_PROB].where(is_event), label_y=(df[WIN_PROB] + label_side).where(is_event))
+# The last label sits above and left of its marker, clear of the steep final rise and the flat stretch before it
+is_last = is_event & (df[PLAY] == df.loc[is_event, PLAY].max())
+key_events = df.assign(
+    marker_y=df[WIN_PROB].where(is_event),
+    label_x=df[PLAY] - np.where(is_last, 12, 0),
+    label_y=(df[WIN_PROB] + np.where(is_last, 0.14, label_side)).where(is_event),
+)
 
 # Quarter markers: the game split into four equal periods
 quarter_x = np.linspace(0, len(df), len(QUARTERS))
@@ -160,7 +166,7 @@ plot = (
     )
     + geom_label(  # noqa: F405
         data=key_events,
-        mapping=aes(x=PLAY, y="label_y", label=EVENT),  # noqa: F405
+        mapping=aes(x="label_x", y="label_y", label=EVENT),  # noqa: F405
         size=4,
         color=INK,
         fill=ELEVATED_BG,
