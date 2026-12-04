@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 84/100 | Updated: 2026-06-02
@@ -7,10 +7,11 @@ Quality: 84/100 | Updated: 2026-06-02
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
-# Theme tokens — Imprint palette chrome
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -19,167 +20,149 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint categorical palette — positions 1 and 2
-C1 = "#009E73"  # green  — 8th roots of unity
-C2 = "#C475FD"  # purple — inward geometric spiral
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SYMBOLS = ["circle", "diamond", "square", "triangle-up"]
 
-# Data: 8th roots of unity  ω = e^(2πi/8)
+# Constants
+UNIT_RADIUS = 1.0  # the reference circle of an Argand diagram
+
+
+def rect_form(re, im):
+    """Rectangular form a+bi with true minus signs."""
+    re, im = round(re, 2) + 0.0, round(im, 2) + 0.0  # + 0.0 turns -0.0 into 0.0
+    sign = "−" if im < 0 else "+"
+    return f"{re:.2f}".replace("-", "−") + f"{sign}{abs(im):.2f}i"
+
+
+def label_offset(deg, gap):
+    """Pixel offset, anchors and the angle the label sits at; axis-aligned points swing off the zero lines."""
+    place = deg + 20 if round(deg) % 90 == 0 else deg
+    dx, dy = np.cos(np.radians(place)), np.sin(np.radians(place))
+    xanchor = "left" if dx > 0.3 else "right" if dx < -0.3 else "center"
+    yanchor = "bottom" if dy > 0.3 else "top" if dy < -0.3 else "middle"
+    return xanchor, yanchor, gap * dx, gap * dy
+
+
+# Columns: set these to your table's column names
+REAL = "Re(z)"  # role: real
+IMAGINARY = "Im(z)"  # role: imaginary
+LABEL = "Point"  # role: label
+SERIES = "Series"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("points.csv")
 n_roots = 8
-roots = [np.exp(2j * np.pi * k / n_roots) for k in range(n_roots)]
-root_labels_display = ["1", "ω", "i", "ω³", "−1", "ω⁵", "−i", "ω⁷"]
-root_labels_hover = [f"ω^{k}" for k in range(n_roots)]
-
-# Data: geometric spiral — repeated multiplication by z₀ = 0.88·e^(iπ/6)
-# Each step rotates 30° and contracts by factor 0.88; after 12 steps |z₀|¹² ≈ 0.20
-z0 = 0.88 * np.exp(1j * np.pi / 6)
+roots = np.exp(2j * np.pi * np.arange(n_roots) / n_roots)  # 8th roots of unity, omega = e^(2*pi*i/8)
+root_names = ["1", "ω", "i", "ω³", "−1", "ω⁵", "−i", "ω⁷"]
+z0 = 0.88 * np.exp(1j * np.pi / 6)  # rotate 30° and contract by 0.88 per step
 n_spiral = 12
-spiral_pts = [z0**k for k in range(n_spiral)]
+spiral = z0 ** np.arange(n_spiral)
+df = pd.DataFrame(
+    {
+        REAL: np.concatenate([roots.real, spiral.real]),
+        IMAGINARY: np.concatenate([roots.imag, spiral.imag]),
+        LABEL: root_names + [f"z₀^{k}" for k in range(n_spiral)],
+        SERIES: ["8th roots of unity"] * n_roots + ["z₀ᵏ, z₀ = 0.88·e^(iπ/6)"] * n_spiral,
+    }
+)
 
+# Plot: reads only df and the constants above
+z = df[REAL] + 1j * df[IMAGINARY]
+modulus = z.abs()
+phase = np.degrees(np.angle(z))
+extent = modulus.max() * 1.45
+groups = list(dict.fromkeys(df[SERIES]))
+# a point that sits exactly on an earlier one (z₀⁰ = 1 on the root 1) gets no second arrow or label
+covered = df.round({REAL: 6, IMAGINARY: 6}).duplicated(subset=[REAL, IMAGINARY]).to_numpy()
 
-# Helper: text anchor relative to angle on unit circle
-def root_anchor(k, n):
-    deg = 360 * k / n
-    if deg < 22.5 or deg >= 337.5:
-        return "left", 16, 0
-    elif deg < 67.5:
-        return "left", 10, 14
-    elif deg < 112.5:
-        return "center", 0, 18
-    elif deg < 157.5:
-        return "right", -10, 14
-    elif deg < 202.5:
-        return "right", -16, 0
-    elif deg < 247.5:
-        return "right", -10, -14
-    elif deg < 292.5:
-        return "center", 0, -18
-    else:
-        return "left", 10, -14
-
-
-# Plot
 fig = go.Figure()
 
-# Unit circle reference (dashed)
-theta_c = np.linspace(0, 2 * np.pi, 300)
+theta = np.linspace(0, 2 * np.pi, 300)
 fig.add_trace(
     go.Scatter(
-        x=np.cos(theta_c).tolist(),
-        y=np.sin(theta_c).tolist(),
+        x=UNIT_RADIUS * np.cos(theta),
+        y=UNIT_RADIUS * np.sin(theta),
         mode="lines",
         line={"color": INK_MUTED, "width": 2, "dash": "dash"},
-        name="Unit circle |z| = 1",
+        name=f"Unit circle |z| = {UNIT_RADIUS:g}",
         hoverinfo="skip",
-        showlegend=True,
     )
 )
 
-# Spiral connecting path (dotted)
-fig.add_trace(
-    go.Scatter(
-        x=[z.real for z in spiral_pts],
-        y=[z.imag for z in spiral_pts],
-        mode="lines",
-        line={"color": C2, "width": 1.5, "dash": "dot"},
-        hoverinfo="skip",
-        showlegend=False,
+for i, group in enumerate(groups):
+    rows = np.flatnonzero((df[SERIES] == group).fillna(False).to_numpy(dtype=bool))
+    color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
+    is_first = i == 0
+    if not is_first:  # dotted path through the ordered points
+        fig.add_trace(
+            go.Scatter(
+                x=df[REAL].iloc[rows],
+                y=df[IMAGINARY].iloc[rows],
+                mode="lines",
+                line={"color": color, "width": 1.5, "dash": "dot"},
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+    for r in rows:
+        if covered[r] or np.isnan(modulus.iloc[r]):  # no arrow or label for a duplicate or missing point
+            continue
+        fig.add_annotation(
+            x=df[REAL].iloc[r],
+            y=df[IMAGINARY].iloc[r],
+            ax=0,
+            ay=0,
+            xref="x",
+            yref="y",
+            axref="x",
+            ayref="y",
+            showarrow=True,
+            arrowhead=3,
+            arrowsize=1.2 if is_first else 0.9,
+            arrowwidth=2.2 if is_first else 1.2,
+            arrowcolor=color,
+            opacity=0.65 if is_first else 0.5,
+        )
+        xanchor, yanchor, xs, ys = label_offset(phase[r] % 360, 11 if is_first else 9)
+        name = f"<b>{df[LABEL].iloc[r]}</b><br>" if is_first else ""
+        fig.add_annotation(
+            x=df[REAL].iloc[r],
+            y=df[IMAGINARY].iloc[r],
+            text=f"{name}{rect_form(df[REAL].iloc[r], df[IMAGINARY].iloc[r])}",
+            showarrow=False,
+            bgcolor=PAGE_BG,
+            borderpad=1,
+            font={"size": 11 if is_first else 9, "color": color if is_first else INK_SOFT},
+            xanchor=xanchor,
+            yanchor=yanchor,
+            xshift=xs,
+            yshift=ys,
+        )
+    fig.add_trace(
+        go.Scatter(
+            x=df[REAL].iloc[rows],
+            y=df[IMAGINARY].iloc[rows],
+            mode="markers",
+            marker={
+                "size": [16] * len(rows) if is_first else [max(7, round(16 - 0.75 * j)) for j in range(len(rows))],
+                "color": color,
+                "line": {"color": PAGE_BG, "width": 2.5},
+                "symbol": SYMBOLS[i % len(SYMBOLS)],
+            },
+            name=group,
+            customdata=np.column_stack([df[LABEL].iloc[rows], modulus.iloc[rows], phase[rows]]),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                f"{REAL}: %{{x:.4f}}<br>{IMAGINARY}: %{{y:.4f}}<br>"
+                "|z| = %{customdata[1]:.4f}<br>"
+                "arg(z) = %{customdata[2]:.1f}°"
+                f"<extra>{group}</extra>"
+            ),
+        )
     )
-)
 
-# Vector arrows from origin to each 8th root
-for pt in roots:
-    fig.add_annotation(
-        x=pt.real,
-        y=pt.imag,
-        ax=0,
-        ay=0,
-        xref="x",
-        yref="y",
-        axref="x",
-        ayref="y",
-        showarrow=True,
-        arrowhead=3,
-        arrowsize=1.2,
-        arrowwidth=2.2,
-        arrowcolor=C1,
-        opacity=0.65,
-    )
-
-# Root label annotations
-for k, (pt, label) in enumerate(zip(roots, root_labels_display, strict=True)):
-    xa, xs, ys = root_anchor(k, n_roots)
-    ya = "middle"
-    if ys > 0:
-        ya = "bottom"
-    elif ys < 0:
-        ya = "top"
-    fig.add_annotation(
-        x=pt.real,
-        y=pt.imag,
-        text=f"<b>{label}</b>",
-        showarrow=False,
-        font={"size": 14, "color": C1},
-        xanchor=xa,
-        yanchor=ya,
-        xshift=xs,
-        yshift=ys,
-    )
-
-# Scatter trace: 8th roots of unity
-fig.add_trace(
-    go.Scatter(
-        x=[z.real for z in roots],
-        y=[z.imag for z in roots],
-        mode="markers",
-        marker={"size": 16, "color": C1, "line": {"color": PAGE_BG, "width": 2.5}, "symbol": "circle"},
-        name="8th roots of unity",
-        customdata=[[root_labels_hover[k], abs(roots[k]), np.degrees(np.angle(roots[k]))] for k in range(n_roots)],
-        hovertemplate=(
-            "<b>%{customdata[0]}</b><br>"
-            "Re: %{x:.4f}<br>Im: %{y:.4f}<br>"
-            "|z| = %{customdata[1]:.4f}<br>"
-            "arg(z) = %{customdata[2]:.1f}°"
-            "<extra>8th roots of unity</extra>"
-        ),
-    )
-)
-
-# Scatter trace: geometric spiral (marker size decreases to show convergence)
-spiral_sizes = [max(7, round(16 - k * 0.75)) for k in range(n_spiral)]
-fig.add_trace(
-    go.Scatter(
-        x=[z.real for z in spiral_pts],
-        y=[z.imag for z in spiral_pts],
-        mode="markers",
-        marker={"size": spiral_sizes, "color": C2, "line": {"color": PAGE_BG, "width": 2}, "symbol": "diamond"},
-        name="z₀ᵏ, z₀ = 0.88·e^(iπ/6)",
-        customdata=[[k, abs(spiral_pts[k]), np.degrees(np.angle(spiral_pts[k]))] for k in range(n_spiral)],
-        hovertemplate=(
-            "<b>z₀^%{customdata[0]}</b><br>"
-            "Re: %{x:.4f}<br>Im: %{y:.4f}<br>"
-            "|z₀ᵏ| = %{customdata[1]:.4f}<br>"
-            "arg = %{customdata[2]:.1f}°"
-            "<extra>Geometric spiral</extra>"
-        ),
-    )
-)
-
-# "r = 1" label at 120° on unit circle — clear of all data
-fig.add_annotation(
-    x=np.cos(np.radians(120)),
-    y=np.sin(np.radians(120)),
-    text="<i>r</i> = 1",
-    showarrow=False,
-    font={"size": 12, "color": INK_MUTED},
-    xshift=-16,
-    yshift=12,
-)
-
-# Title — compute font size from character count
 title_str = "scatter-complex-plane · python · plotly · anyplot.ai"
-n_chars = len(title_str)
-default_fs = 16
-title_fs = max(11, round(default_fs * 67 / n_chars)) if n_chars > 67 else default_fs
+title_fs = max(11, round(16 * 67 / len(title_str))) if len(title_str) > 67 else 16
 
 fig.update_layout(
     autosize=False,
@@ -195,7 +178,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Re(z)", "font": {"size": 12, "color": INK}},
+        "title": {"text": REAL, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "zeroline": True,
         "zerolinewidth": 2,
@@ -204,10 +187,10 @@ fig.update_layout(
         "linecolor": INK_SOFT,
         "showgrid": True,
         "dtick": 0.5,
-        "range": [-1.45, 1.45],
+        "range": [-extent, extent],
     },
     yaxis={
-        "title": {"text": "Im(z)", "font": {"size": 12, "color": INK}},
+        "title": {"text": IMAGINARY, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "zeroline": True,
         "zerolinewidth": 2,
@@ -218,7 +201,7 @@ fig.update_layout(
         "scaleanchor": "x",
         "scaleratio": 1,
         "dtick": 0.5,
-        "range": [-1.45, 1.45],
+        "range": [-extent, extent],
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
@@ -236,6 +219,6 @@ fig.update_layout(
     margin={"l": 80, "r": 40, "t": 80, "b": 60},
 )
 
-# Save — square canvas: 600×600 × scale=4 → 2400×2400 px
+# Square canvas: 600×600 × scale=4 → 2400×2400 px
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
