@@ -1,12 +1,14 @@
 """ anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
-Library: bokeh 3.9.1 | Python 3.13.13
-Quality: 76/100 | Created: 2026-06-15
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
+import math
 import os
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 
@@ -15,6 +17,7 @@ from pathlib import Path
 _this_dir = str(Path(__file__).resolve().parent)
 sys.path[:] = [p for p in sys.path if p != _this_dir]
 
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import BasicTicker, ColorBar, ColumnDataSource, LinearColorMapper, Range1d
 from bokeh.plotting import figure
@@ -27,443 +30,224 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+GREY_TILE = "#D9D6CB" if THEME == "light" else "#34332E"
 AMBER = "#DDCC77"
 
+# Imprint palette (categorical, canonical order); the tiles use the sequential ramp below
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential colormap: brand-green → blue (single-polarity continuous)
-def _lerp_hex(c0, c1, t):
-    r0, g0, b0 = (int(c0[i : i + 2], 16) for i in (1, 3, 5))
-    r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
-    return "#{:02X}{:02X}{:02X}".format(
-        int(round(r0 + (r1 - r0) * t)), int(round(g0 + (g1 - g0) * t)), int(round(b0 + (b1 - b0) * t))
+# Imprint sequential ramp for fields (colored cells that fill the plot), as (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
     )
 
 
-IMPRINT_SEQ = [_lerp_hex("#009E73", "#4467A3", t / 255.0) for t in range(256)]
-GREY_TILE = "#C8C6BE" if THEME == "light" else "#3C3B36"
+# LinearColorMapper takes evenly spaced colors, so sample the stops at 256 even steps
+IMPRINT_SEQ256 = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 
-# Focal elements: He (Z=2, IE=2372 — highest) and Fr (Z=87, IE=393 — lowest)
-FOCAL_Z = {2, 87}
-
-
-def _lum(hx):
-    def _lin(c):
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-
-    return sum(
-        w * _lin(int(hx[i : i + 2], 16) / 255.0) for w, i in zip((0.2126, 0.7152, 0.0722), (1, 3, 5), strict=False)
-    )
+# Constants
+F_BLOCK_FROM = 8  # period values from here on are the detached lanthanide / actinide rows
+F_BLOCK_OFFSET = 0.5  # extra gap that sets those rows apart from the main body
+TEXT_DARK, TEXT_LIGHT = "#1A1A17", "#F0EFE8"
 
 
-# Element symbols (index = atomic number)
-SYMBOLS = [
-    "",
-    "H",
-    "He",
-    "Li",
-    "Be",
-    "B",
-    "C",
-    "N",
-    "O",
-    "F",
-    "Ne",
-    "Na",
-    "Mg",
-    "Al",
-    "Si",
-    "P",
-    "S",
-    "Cl",
-    "Ar",
-    "K",
-    "Ca",
-    "Sc",
-    "Ti",
-    "V",
-    "Cr",
-    "Mn",
-    "Fe",
-    "Co",
-    "Ni",
-    "Cu",
-    "Zn",
-    "Ga",
-    "Ge",
-    "As",
-    "Se",
-    "Br",
-    "Kr",
-    "Rb",
-    "Sr",
-    "Y",
-    "Zr",
-    "Nb",
-    "Mo",
-    "Tc",
-    "Ru",
-    "Rh",
-    "Pd",
-    "Ag",
-    "Cd",
-    "In",
-    "Sn",
-    "Sb",
-    "Te",
-    "I",
-    "Xe",
-    "Cs",
-    "Ba",
-    "La",
-    "Ce",
-    "Pr",
-    "Nd",
-    "Pm",
-    "Sm",
-    "Eu",
-    "Gd",
-    "Tb",
-    "Dy",
-    "Ho",
-    "Er",
-    "Tm",
-    "Yb",
-    "Lu",
-    "Hf",
-    "Ta",
-    "W",
-    "Re",
-    "Os",
-    "Ir",
-    "Pt",
-    "Au",
-    "Hg",
-    "Tl",
-    "Pb",
-    "Bi",
-    "Po",
-    "At",
-    "Rn",
-    "Fr",
-    "Ra",
-    "Ac",
-    "Th",
-    "Pa",
-    "U",
-    "Np",
-    "Pu",
-    "Am",
-    "Cm",
-    "Bk",
-    "Cf",
-    "Es",
-    "Fm",
-    "Md",
-    "No",
-    "Lr",
-    "Rf",
-    "Db",
-    "Sg",
-    "Bh",
-    "Hs",
-    "Mt",
-    "Ds",
-    "Rg",
-    "Cn",
-    "Nh",
-    "Fl",
-    "Mc",
-    "Lv",
-    "Ts",
-    "Og",
-]
-
-# First ionization energies in kJ/mol
-IE = {
-    1: 1312,
-    2: 2372,
-    3: 520,
-    4: 900,
-    5: 801,
-    6: 1086,
-    7: 1402,
-    8: 1314,
-    9: 1681,
-    10: 2081,
-    11: 496,
-    12: 738,
-    13: 578,
-    14: 786,
-    15: 1012,
-    16: 1000,
-    17: 1251,
-    18: 1521,
-    19: 419,
-    20: 590,
-    21: 633,
-    22: 659,
-    23: 651,
-    24: 653,
-    25: 717,
-    26: 762,
-    27: 760,
-    28: 737,
-    29: 746,
-    30: 906,
-    31: 579,
-    32: 762,
-    33: 947,
-    34: 941,
-    35: 1140,
-    36: 1351,
-    37: 403,
-    38: 550,
-    39: 600,
-    40: 640,
-    41: 652,
-    42: 685,
-    43: 702,
-    44: 711,
-    45: 720,
-    46: 805,
-    47: 731,
-    48: 868,
-    49: 558,
-    50: 709,
-    51: 834,
-    52: 869,
-    53: 1008,
-    54: 1170,
-    55: 376,
-    56: 503,
-    57: 538,
-    58: 534,
-    59: 527,
-    60: 533,
-    61: 540,
-    62: 545,
-    63: 547,
-    64: 593,
-    65: 566,
-    66: 573,
-    67: 581,
-    68: 589,
-    69: 597,
-    70: 603,
-    71: 524,
-    72: 659,
-    73: 761,
-    74: 770,
-    75: 760,
-    76: 840,
-    77: 880,
-    78: 870,
-    79: 890,
-    80: 1007,
-    81: 589,
-    82: 716,
-    83: 703,
-    84: 812,
-    85: 920,
-    86: 1037,
-    87: 393,
-    88: 509,
-    89: 499,
-    90: 587,
-    91: 568,
-    92: 598,
-    93: 605,
-    94: 585,
-    95: 578,
-    96: 581,
-    97: 601,
-    98: 608,
-    99: 619,
-    100: 627,
-    101: 635,
-    102: 642,
-    103: 470,
-}
+def luminance(hx):
+    """Relative luminance of a #RRGGBB color (WCAG)."""
+    lin = [
+        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        for c in (int(hx[i : i + 2], 16) / 255.0 for i in (1, 3, 5))
+    ]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
 
 
-def _build_grid():
-    """Return {atomic_number: (col, row)} using standard periodic table layout.
-    Lanthanides/actinides placed in detached f-block rows below the main body.
-    """
-    g = {}
-    g[1] = (1, 1)
-    g[2] = (18, 1)
-    g[3] = (1, 2)
-    g[4] = (2, 2)
-    for z in range(5, 11):
-        g[z] = (z + 8, 2)  # B→13 … Ne→18
-    g[11] = (1, 3)
-    g[12] = (2, 3)
-    for z in range(13, 19):
-        g[z] = (z, 3)  # Al→13 … Ar→18
-    for z in range(19, 37):
-        g[z] = (z - 18, 4)
-    for z in range(37, 55):
-        g[z] = (z - 36, 5)
-    g[55] = (1, 6)
-    g[56] = (2, 6)
-    for z in range(72, 87):
-        g[z] = (z - 68, 6)  # Hf→4 … Rn→18
-    g[87] = (1, 7)
-    g[88] = (2, 7)
-    for z in range(104, 119):
-        g[z] = (z - 100, 7)  # Rf→4 … Og→18
-    # Lanthanides (La–Lu, Z=57–71): f-block row 1 at display y-row 8.5
-    for i, z in enumerate(range(57, 72)):
-        g[z] = (i + 3, 8.5)
-    # Actinides (Ac–Lr, Z=89–103): f-block row 2 at display y-row 9.5
-    for i, z in enumerate(range(89, 104)):
-        g[z] = (i + 3, 9.5)
-    return g
+def text_on(fill):
+    """The tile text color (dark or light) with the higher contrast against the fill."""
+    lum = luminance(fill)
+    dark_contrast = (lum + 0.05) / (luminance(TEXT_DARK) + 0.05)
+    light_contrast = (luminance(TEXT_LIGHT) + 0.05) / (lum + 0.05)
+    return TEXT_DARK if dark_contrast >= light_contrast else TEXT_LIGHT
 
 
-GRID = _build_grid()
+SYMBOL = "Symbol"  # role: symbol
+NUMBER = "Atomic number"  # role: atomic_number
+GROUP = "Group"  # role: group
+PERIOD = "Period"  # role: period
+VALUE = "First ionization energy (kJ/mol)"  # role: value
 
-ie_min = min(IE.values())
-ie_max = max(IE.values())
-
-# Build unified data arrays for all tiles (colored + grey) in a single pass
-xs, ys, fcs, tcs, syms, nstrs, nxs, nys, ie_strs, ivys = [], [], [], [], [], [], [], [], [], []
-focal_xs, focal_ys = [], []
-
-for z in range(1, 119):
-    if z not in GRID:
-        continue
-    cx, cy = GRID[z]
-    sym = SYMBOLS[z] if z < len(SYMBOLS) else ""
-    yd = -cy  # negate: period 1 → y=-1 (near top of Range1d upper bound)
-
-    if z in IE:
-        ie = IE[z]
-        nrm = (ie - ie_min) / (ie_max - ie_min)
-        idx = min(255, int(round(nrm * 255)))
-        fc = IMPRINT_SEQ[idx]
-        tc = "#F0EFE8" if _lum(fc) < 0.35 else "#1A1A17"
-        ie_str = str(ie)
+# Data: replace this block with your own table, for example df = pd.read_csv("elements.csv")
+symbols = (
+    "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr ".split()
+    + "Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu ".split()
+    + "Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr ".split()
+    + "Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og".split()
+)
+# First ionization energies in kJ/mol for Z = 1..103; Z = 104..118 have no measured value
+ionization = (
+    "1312 2372 520 900 801 1086 1402 1314 1681 2081 496 738 578 786 1012 1000 1251 1521 419 590 633 659 651 653 ".split()
+    + "717 762 760 737 746 906 579 762 947 941 1140 1351 403 550 600 640 652 685 702 711 720 805 731 868 558 709 ".split()
+    + "834 869 1008 1170 376 503 538 534 527 533 540 545 547 593 566 573 581 589 597 603 524 659 761 770 760 840 ".split()
+    + "880 870 890 1007 589 716 703 812 920 1037 393 509 499 587 568 598 605 585 578 581 601 608 619 627 635 642 470".split()
+)
+rows = []
+for z, sym in enumerate(symbols, start=1):
+    # (group, period) in the canonical 18-column layout; lanthanides sit in period 8, actinides in period 9
+    if z <= 2:
+        group, period = (1 if z == 1 else 18), 1
+    elif z <= 4:
+        group, period = z - 2, 2
+    elif z <= 10:
+        group, period = z + 8, 2
+    elif z <= 12:
+        group, period = z - 10, 3
+    elif z <= 18:
+        group, period = z, 3
+    elif z <= 54:
+        group, period = (z - 18, 4) if z <= 36 else (z - 36, 5)
+    elif z <= 56:
+        group, period = z - 54, 6
+    elif z <= 71:
+        group, period = z - 54, 8
+    elif z <= 86:
+        group, period = z - 68, 6
+    elif z <= 88:
+        group, period = z - 86, 7
+    elif z <= 103:
+        group, period = z - 86, 9
     else:
-        fc = GREY_TILE
-        tc = INK_MUTED
-        ie_str = ""
+        group, period = z - 100, 7
+    value = float(ionization[z - 1]) if z <= len(ionization) else float("nan")
+    rows.append({SYMBOL: sym, NUMBER: z, GROUP: group, PERIOD: period, VALUE: value})
+df = pd.DataFrame(rows)
 
-    xs.append(cx)
-    ys.append(yd)
-    fcs.append(fc)
-    tcs.append(tc)
-    syms.append(sym)
-    nstrs.append(str(z))
-    nxs.append(cx - 0.37)
-    nys.append(yd + 0.37)
-    ie_strs.append(ie_str)
-    ivys.append(yd - 0.27)
+# Plot
+lo, hi = df[VALUE].min(), df[VALUE].max()
+df["x"] = df[GROUP].astype(float)
+df["y"] = -(df[PERIOD] + (df[PERIOD] >= F_BLOCK_FROM) * F_BLOCK_OFFSET)
+df["fill"] = [
+    GREY_TILE if math.isnan(v) else IMPRINT_SEQ256[min(255, round((v - lo) / (hi - lo) * 255))] for v in df[VALUE]
+]
+df["ink"] = [INK_MUTED if math.isnan(v) else text_on(f) for v, f in zip(df[VALUE], df["fill"], strict=False)]
+df["number_text"] = df[NUMBER].astype(str)
+df["value_text"] = ["" if math.isnan(v) else f"{v:.0f}" for v in df[VALUE]]
 
-    if z in FOCAL_Z:
-        focal_xs.append(cx)
-        focal_ys.append(yd)
+# Tiles are square: the figure's frame holds 18.2 x 9.6 table units at one pixel size per unit
+W, H = 3200, 1800
+top_border, bottom_border, side_border = 130, 40, 55
+x_span = df["x"].max() - df["x"].min() + 1.2
+y_span = df["y"].max() - df["y"].min() + 1.1
+unit = (H - top_border - bottom_border) / y_span
+side = (W - unit * x_span) / 2
 
-# Figure — square canvas (2400×2400) for symmetric grid layout
 title_str = "heatmap-periodic-table · python · bokeh · anyplot.ai"
-n_chars = len(title_str)
-title_pt = f"{max(34, round(50 * 67 / n_chars))}pt"
+title_pt = f"{max(34, round(50 * 67 / len(title_str)))}pt"
 
 p = figure(
-    width=2400,
-    height=2400,
+    width=W,
+    height=H,
     title=title_str,
     toolbar_location=None,
-    x_range=Range1d(0.3, 18.7),
-    y_range=Range1d(-10.4, 0.2),
-    min_border_bottom=330,
-    min_border_left=80,
-    min_border_top=130,
-    min_border_right=80,
+    x_range=Range1d(df["x"].min() - 0.6, df["x"].max() + 0.6),
+    y_range=Range1d(df["y"].min() - 0.55, df["y"].max() + 0.55),
+    min_border_top=top_border,
+    min_border_bottom=bottom_border,
+    min_border_left=round(side),
+    min_border_right=round(side),
 )
 
-# Linear color mapper (Imprint sequential palette) — used for ColorBar
-mapper = LinearColorMapper(palette=IMPRINT_SEQ, low=ie_min, high=ie_max)
+source = ColumnDataSource(df)
+tile = 0.9
+p.rect(x="x", y="y", width=tile, height=tile, source=source, fill_color="fill", line_color=PAGE_BG, line_width=2)
 
-# Single ColumnDataSource for all tiles (colored + grey unified)
-src = ColumnDataSource(
-    {"x": xs, "y": ys, "fc": fcs, "tc": tcs, "s": syms, "nstr": nstrs, "nx": nxs, "ny": nys, "ie": ie_strs, "ivy": ivys}
-)
+# Amber outlines on the elements with the highest and the lowest value
+extremes = ColumnDataSource(df.loc[[df[VALUE].idxmax(), df[VALUE].idxmin()]])
+p.rect(x="x", y="y", width=tile, height=tile, source=extremes, fill_alpha=0, line_color=AMBER, line_width=5)
 
-# All tile rectangles (precomputed fill colors; seamless PAGE_BG borders)
-p.rect(x="x", y="y", width=0.88, height=0.88, source=src, fill_color={"field": "fc"}, line_color=PAGE_BG, line_width=2)
-
-# Amber border highlights for focal elements: He (highest IE) and Fr (lowest IE)
-src_focal = ColumnDataSource({"x": focal_xs, "y": focal_ys})
-p.rect(x="x", y="y", width=0.88, height=0.88, source=src_focal, fill_alpha=0, line_color=AMBER, line_width=3)
-
-# Element symbol — bold, centered
+# Symbol (bold, centered), atomic number (top-left), value (bottom)
 p.text(
     x="x",
     y="y",
-    text="s",
-    source=src,
+    text=SYMBOL,
+    source=source,
     text_align="center",
     text_baseline="middle",
-    text_color={"field": "tc"},
-    text_font_size="20pt",
+    text_color="ink",
+    text_font_size="34pt",
     text_font_style="bold",
+    y_offset=2,
 )
-# Atomic number — small, top-left of tile
-p.text(
-    x="nx",
-    y="ny",
-    text="nstr",
-    source=src,
-    text_align="left",
-    text_baseline="top",
-    text_color={"field": "tc"},
-    text_font_size="13pt",
-)
-# IE value — bottom of tile (13pt for balance; empty string for grey tiles)
 p.text(
     x="x",
-    y="ivy",
-    text="ie",
-    source=src,
+    y="y",
+    text="number_text",
+    source=source,
+    text_align="left",
+    text_baseline="top",
+    text_color="ink",
+    text_font_size="19pt",
+    x_offset=-tile / 2 * unit + 9,
+    y_offset=-tile / 2 * unit + 6,
+)
+p.text(
+    x="x",
+    y="y",
+    text="value_text",
+    source=source,
     text_align="center",
     text_baseline="bottom",
-    text_color={"field": "tc"},
-    text_font_size="13pt",
+    text_color="ink",
+    text_font_size="19pt",
+    y_offset=tile / 2 * unit - 8,
 )
 
-# Colorbar — horizontal, placed below plot area
+# Color bar in the empty upper middle of the table (groups 3-12, periods 1-3)
+mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=lo, high=hi)
 color_bar = ColorBar(
     color_mapper=mapper,
-    ticker=BasicTicker(desired_num_ticks=9),
-    label_standoff=14,
-    border_line_color=None,
+    ticker=BasicTicker(desired_num_ticks=8),
     orientation="horizontal",
-    title="First Ionization Energy (kJ/mol)",
+    location="top_center",
+    width=round(unit * 8),
+    height=round(unit * 0.32),
+    title=VALUE,
     title_text_color=INK,
-    title_text_font_size="28pt",
-    title_standoff=14,
+    title_text_font_size="30pt",
+    title_text_font_style="normal",
+    title_standoff=16,
     major_label_text_color=INK_SOFT,
-    major_label_text_font_size="22pt",
-    background_fill_color=PAGE_BG,
+    major_label_text_font_size="26pt",
+    label_standoff=14,
+    major_tick_line_color=INK_SOFT,
+    major_tick_line_width=2,
+    major_tick_out=8,
     bar_line_color=None,
-    height=60,
-    padding=20,
+    background_fill_color=PAGE_BG,
+    background_fill_alpha=0,
+    border_line_color=None,
+    margin=round(unit * 0.15),
+    padding=0,
 )
-p.add_layout(color_bar, "below")
+p.add_layout(color_bar, "center")
 
-# Chrome — theme-adaptive
+# Chrome (theme-adaptive)
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
-p.outline_line_alpha = 0  # fully suppress dark-mode frame outline artifact
-
 p.title.text_color = INK
 p.title.text_font_size = title_pt
 p.title.text_font_style = "normal"
 p.title.align = "center"
-
 p.xaxis.visible = False
 p.yaxis.visible = False
 p.xgrid.grid_line_color = None
@@ -473,7 +257,6 @@ p.ygrid.grid_line_color = None
 output_file(f"plot-{THEME}.html")
 save(p)
 
-W, H = 2400, 2400
 opts = Options()
 for arg in (
     "--headless=new",
@@ -485,11 +268,15 @@ for arg in (
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-# CDP override forces exact W×H viewport regardless of outer window chrome
+driver.set_window_size(W, H)
+driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Pin the viewport exactly and paint the page in the theme color, so no light edge line shows
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
-driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
