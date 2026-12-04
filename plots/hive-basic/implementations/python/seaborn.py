@@ -1,16 +1,16 @@
 """ anyplot.ai
 hive-basic: Basic Hive Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
 
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.lines import Line2D
 
 
 # Theme tokens
@@ -187,7 +187,21 @@ sns.scatterplot(
 )
 
 # Legend names the groups; its title names the position encoding
-legend_handles = [mpatches.Patch(color=axis_colors[g], label=f"{g.title()} Modules") for g in groups]
+legend_handles = [
+    Line2D(
+        [],
+        [],
+        linestyle="none",
+        marker="o",
+        markersize=130**0.5,
+        markerfacecolor=axis_colors[g],
+        markeredgecolor=PAGE_BG,
+        markeredgewidth=1,
+        alpha=0.9,
+        label=f"{g.title()} Modules",
+    )
+    for g in groups
+]
 ax.legend(
     handles=legend_handles,
     title=f"Distance from center = {DEGREE.lower()}",
