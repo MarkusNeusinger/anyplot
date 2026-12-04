@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -125,7 +125,8 @@ plot = (
         axis_line_y=element_line(color=INK_SOFT, size=0.4),
         legend_position="bottom",
         legend_text=element_text(size=8, color=INK_SOFT),
-        legend_title=element_text(color=INK),
+        legend_title=element_blank(),
+        legend_margin=6,
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         plot_margin=0.04,
