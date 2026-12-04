@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: band-basic
 created: '2025-12-23T09:10:02Z'
-updated: '2026-12-04T12:06:46Z'
+updated: '2026-12-04T12:12:58Z'
 generated_by: claude-sonnet
-workflow_run: 47330336309
+workflow_run: 47331407248
 issue: 979
 language_version: 3.14.10
 library_version: 6.3.0
@@ -20,31 +20,26 @@ review:
     grid stays visible through it in both themes
   - 'Brand-green #009E73 central line drawn on top of the Imprint-blue band with the
     same monotone interpolation, contrasting clearly with the fill'
+  - 'The y-axis title ''Oscilloscope signal (mV) · band: 95% CI'' names what the fill
+    shows directly in the static PNG'
   - autosize fit with padding fills the 3200x1800 canvas exactly, with no padded frame
   - Native Altair nearest-point selection (selection_point nearest=True on pointerover)
     drives a conditional-opacity hover point, a dashed guide rule and four-value tooltips
     in the HTML
-  - Column constants escaped once with ESCAPE and passed with explicit type= and title=,
-    so the axis titles read as plain text
   weaknesses:
-  - 'SC-04 (both): the blue band is never named in the PNG — nothing says it is the
-    95% confidence interval, which is only in the HTML tooltips → name it in the y-axis
-    title or the descriptive title prefix (e.g. ''Oscilloscope signal (mV) · band:
-    95% CI''). Likely cause: the y title=SIGNAL on the band layer; LOWER/UPPER appear
-    only in alt.Tooltip.'
-  - 'Suggestion: the descriptive title prefix could name the uncertainty source (sensor
-    drift, ±1.96σ), as the Notes invite.'
+  - 'Suggestion: the descriptive title prefix could name the uncertainty source (growing
+    sensor drift, ±1.96σ bounds), as the Notes invite.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas; the chart fills it edge to edge with a small padding margin.
-      Chrome: bold dark title 'band-basic · python · altair · anyplot.ai' centered on top; dark axis titles 'Time (s)' and 'Oscilloscope signal (mV)'; INK_SOFT tick labels 0.0–10.0 every 0.5 s and −3 to 10 mV; subtle horizontal-only grid; no top/right spine. All text readable.
-      Data: one Imprint-blue #4467A3 band at opacity 0.3 from about −1 to 1 mV at t=0 widening to 0 to 7.8 mV at t=10, peaking near 9.4 mV at t≈8.2; the brand-green #009E73 central line (2.5 px) runs on top through a sine with drift (0 → 2.9 → 0.3 → 6.0 → 3.9 mV). Grid lines visible through the band.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas; the chart fills it with a small padding margin.
+      Chrome: bold dark title 'band-basic · python · altair · anyplot.ai' centered on top; dark axis titles 'Time (s)' and 'Oscilloscope signal (mV) · band: 95% CI'; INK_SOFT tick labels 0.0-10.0 every 0.5 s and -3 to 10 mV; subtle horizontal-only grid; no top/right spine. All text readable.
+      Data: one Imprint-blue #4467A3 band at opacity 0.3 from about -1 to 1 mV at t=0, widening to 0 to 7.8 mV at t=10 and peaking near 9.4 mV at t~8.2; the brand-green #009E73 central line (2.5 px) runs on top through a sine with drift (0 -> 2.9 -> 0.3 -> 6.0 -> 3.9 mV). Grid lines visible through the band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in off-white, tick labels light gray, subtle grid and light axis domains; no dark-on-dark text.
-      Data: identical colors — #4467A3 band at 0.3 reads as a muted slate-blue region clearly distinct from the page, #009E73 central line on top; grid still visible through the band.
+      Data: identical colors to the light render - the #4467A3 band at 0.3 reads as a muted slate-blue region clearly distinct from the page, #009E73 central line on top; grid still visible through the band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,21 +51,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks 10 set explicitly; readable in both
-          themes
+        comment: Title 16, axis titles 12, ticks 10 set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; the central line sits inside the band as intended
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px line and the 0.3 band clearly visible in both themes; 100
-          points as a continuous line
+        comment: 2.5 px central line and the 0.3 band clearly visible in both themes;
+          100 points drawn as a continuous line
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,19 +77,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; nothing cut off
+        comment: autosize fit fills the 3200x1800 canvas; nothing cut off; balanced
+          axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s), Oscilloscope signal (mV)
+        comment: Time (s) and Oscilloscope signal (mV), descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 central line, #4467A3 band, #FAF8F1/#1A1A17 backgrounds,
+        comment: '#009E73 central line, Imprint #4467A3 band, #FAF8F1/#1A1A17 backgrounds,
           chrome flips correctly'
     design_excellence:
       score: 8
@@ -119,7 +115,7 @@ review:
         passed: true
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,23 +129,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Opacity 0.3 within 0.2-0.4; contrasting central line on top (C3);
-          monotone segments through every value (C4); fill only between the bounds
-          (C1); grid visible through the band (C2)
+        comment: Opacity 0.3 within 0.2-0.4 (C2); contrasting central line on top
+          (C3); monotone segments through every value (C4); fill only between the
+          bounds (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x, bounds and center mapped correctly; y axis −3 to 10 covers −2
+        comment: x, bounds and center mapped correctly; y axis -3 to 10 covers -2
           to 9.4
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format exact; the band's meaning (95% CI) is not named anywhere
-          in the PNG (defect line)
+        passed: true
+        comment: Title format exact; single band and line, the y-axis title names
+          the band as the 95% CI so the fill is explained in the PNG
     data_quality:
       score: 15
       max: 15
@@ -159,7 +155,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Band, central line, width varying along x
+        comment: Band, central line, band width varying along x
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,7 +167,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 0-10 s, −2 to 9.4 mV, ±1.96σ bounds; the spec has no Check values
+        comment: 0-10 s, -2 to 9.4 mV, bounds at +-1.96 sigma; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -181,13 +178,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → column constants → Data → Plot → Save, no functions
+        comment: Imports -> column constants -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic
+        comment: Fully deterministic, no random draws
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -199,15 +196,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 116 lines, no dead code, native autosize instead of image padding
+        comment: No dead code; native autosize, no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, current Altair 6 API
+        comment: plot-{THEME}.png and plot-{THEME}.html, current Altair 6 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -215,19 +212,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: mark_area y/y2 band, alt.layer composition, alt.condition on a selection
-          parameter for hover opacity
+        comment: mark_area with y/y2 for the band, alt.layer composition, alt.condition
+          on a selection parameter for the hover opacity
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
         comment: alt.selection_point(nearest=True, on='pointerover') driving a hover
-          point, dashed guide rule and tooltips in the HTML
+          point, a dashed guide rule and four-value tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T12:03:06Z'
+  rendered_at: '2026-12-04T12:10:06Z'
 impl_tags:
   dependencies: []
   techniques:
