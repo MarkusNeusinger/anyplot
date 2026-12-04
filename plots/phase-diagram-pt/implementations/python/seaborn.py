@@ -1,7 +1,7 @@
 """ anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -48,8 +48,8 @@ sns.set_theme(
 SUBLIMATION = "Sublimation"  # solid-gas boundary
 VAPORIZATION = "Vaporization"  # liquid-gas boundary
 MELTING = "Melting"  # solid-liquid boundary
-TRIPLE = "Triple Point"  # role: triple_point
-CRITICAL = "Critical Point"  # role: critical_point
+TRIPLE = "Triple Point"  # role: extra
+CRITICAL = "Critical Point"  # role: extra
 TRIPLE_COLOR = "#BD8233"  # Imprint ochre, semantic anchor for the triple point
 CRITICAL_COLOR = "#AE3030"  # Imprint matte red, semantic anchor for the critical point
 
