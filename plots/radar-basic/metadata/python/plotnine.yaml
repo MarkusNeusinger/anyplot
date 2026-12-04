@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:12:48Z'
-updated: '2026-12-04T18:42:57Z'
+updated: '2026-12-04T18:51:02Z'
 generated_by: claude-sonnet
-workflow_run: 47398966212
+workflow_run: 47400877533
 issue: 744
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,42 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
   - Straight polygon edges via a Cartesian projection with coord_fixed; vertices sit
-    exactly on their evenly spaced spokes
-  - Ring values 20-100 labelled once in the gap between two spokes, so values can
-    be read off without crossing an outline
-  - Theme tokens threaded through every chrome element; categorical colors identical
-    in both renders
+    exactly on their evenly spaced spokes, polygons closed by repeating the first
+    point
+  - Ring values 20-100 labelled once in the gap between the Technical and Communication
+    spokes, readable without crossing a series outline
+  - Legend placed inside the empty top-right corner (legend_position with legend_justification),
+    so the square radar fills the canvas width
+  - 'Theme tokens threaded through every chrome element; Alice #009E73 and Bob #C475FD
+    identical in both renders'
   - Dashed rings against solid spokes keep the grid lighter than the data in both
     themes
-  - 'Legend order and colors taken from the data via scale limits, so Alice gets #009E73'
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 270 px below ''Technical'' and about 120
-    px between the title and ''Creativity'' remain, because the right-hand legend
-    narrows the square coord_fixed panel and the outer ring spans only about 1500
-    of 2400 px → let the radar grow by about +15 % so its labels reach toward the
-    title and the bottom edge. Likely cause: legend at the default right position
-    beside a square coord_fixed panel with limits r_max*1.17.'
-  - 'Suggestion: drop the legend''s box frame (legend_background color=''none''),
-    as the plotnine prompt''s theme block shows.'
+  - 'Suggestion: drop the legend''s box frame (legend_background color=''none'') so
+    it sits more quietly in the corner.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: bold dark title 'radar-basic · python · plotnine · anyplot.ai' at the top; six dark category labels (Creativity top, Leadership, Communication, Technical bottom, Problem Solving, Teamwork) outside the outer ring; dashed light-grey rings at 20/40/60/80/100 with soft-ink value labels in the gap between the Technical and Communication spokes; thin solid grey spokes; framed legend 'Employee' (Alice, Bob) on the right. All readable.
-      Data: two closed hexagonal polygons with alpha 0.25 fills, solid outlines and vertex markers — Alice #009E73, Bob #C475FD; the overlap reads blue-grey and both outlines stay visible.
+      Chrome: bold dark title 'radar-basic · python · plotnine · anyplot.ai' centred at the top; six dark category labels (Creativity top, Leadership, Communication, Technical bottom, Problem Solving, Teamwork) at the spoke ends outside the outer ring; dashed light-grey rings at 20/40/60/80/100 with soft-ink value labels in the gap between the Technical and Communication spokes; thin solid grey spokes; framed 'Employee' legend (Alice, Bob) inside the top-right corner, clear of the Leadership label and the rings. All text readable.
+      Data: two closed hexagonal polygons with alpha 0.25 fills, solid outlines and vertex markers — Alice #009E73, Bob #C475FD; the overlap reads blue-grey and both outlines stay visible. The radar is centred and spans most of the canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, category labels and ring values in light ink; rings and spokes in muted grey; legend on the #242420 elevated fill with a light frame. No dark-on-dark text.
+      Chrome: title and category labels in light ink, ring values in soft light ink; rings and spokes in muted grey, visible but subtle; legend on the #242420 elevated fill with a light frame. No dark-on-dark text.
       Data: identical #009E73 and #C475FD outlines, markers and alpha fills as in the light render; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,35 +52,35 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt bold, category and ring labels 8 pt, legend 9/8 pt, all
-          set explicitly and readable in both themes
+          explicit and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Ring value labels sit in the gap between the Technical and Communication
-          spokes, clear of the outlines; no text collisions
+        comment: Ring labels in the spoke gap clear of outlines; inset legend clear
+          of the Leadership label and the rings
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six vertices per series as prominent markers with clear outlines;
-          legend keys show fill, line and point matching the marks in both themes
+        comment: Prominent vertex markers for six points per series; legend keys show
+          fill, line and point matching the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pair is CVD-safe; alpha 0.25 fills keep both polygons
+        comment: Green/purple pair CVD-safe; translucent fills keep both polygons
           readable
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Radar larger than before, but an empty band remains below Technical
-          and the right-hand legend narrows the square panel (defect line)
+        comment: Radar centred and fills the square canvas; legend tucked into the
+          empty corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,10 +93,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Alice #009E73, Bob #C475FD in both renders; backgrounds #FAF8F1
-          / #1A1A17; chrome from theme tokens'
+        comment: 'Imprint: Alice #009E73, Bob #C475FD in both renders; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -111,11 +107,11 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Dashed rings against solid spokes keep the grid light; framed legend;
-          nothing beyond the baseline
+        passed: true
+        comment: Ring value labels placed once in the gap between two spokes, off
+          the outlines; dashed rings against solid spokes
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,21 +127,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radar chart; no reference lines, highlights or callouts
+        comment: Correct basic radar chart; no reference lines, highlights or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Spokes labelled at their ends, closed polygons, rings at 20-100 with
-          value labels, alpha 0.25 fills, legend — all Notes and C1-C5 present
+          labels, alpha 0.25 fills, legend — all Notes and C1-C5 present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Vertices sit on their spokes at their values (checked: Alice Creativity
-          90, Technical 85); ring labels let values be read off'
+        comment: Vertices on their spokes at their values (checked Alice Creativity
+          90, Bob Teamwork 90, Bob Technical 70); straight edges, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,7 +157,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six axes, two series that cross on several axes — strengths and weaknesses
+        comment: Six axes, two series crossing on several axes — strengths and weaknesses
           visible
       - id: DQ-02
         name: Realistic Context
@@ -174,8 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores 60-90 on a 0-100 scale; checked ring labels 20-100 match the
-          radii in code (ring_values)
+        comment: Scores 60-90 on a 0-100 scale; ring labels 20-100 match ring_values
+          radii
     code_quality:
       score: 10
       max: 10
@@ -219,8 +215,7 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct geom layering with per-layer data; manual polar projection
-          since plotnine lacks straight-edged radar coords
+        comment: 'Default: geom layering with per-layer data and manual scales'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -230,15 +225,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-04T18:39:32Z'
+  rendered_at: '2026-12-04T18:48:04Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - polar-projection
+  - layer-composition
   - annotations
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
+  - minimal-chrome
