@@ -2,12 +2,12 @@ library: matplotlib
 language: python
 specification_id: raincloud-basic
 created: '2025-12-25T07:14:43Z'
-updated: '2026-05-26T23:00:48Z'
-generated_by: claude-opus
-workflow_run: 26479697422
+updated: '2026-12-04T18:56:01Z'
+generated_by: claude-sonnet
+workflow_run: 47401882894
 issue: 1876
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
@@ -16,29 +16,27 @@ quality_score: 85
 review:
   strengths:
   - 'Raincloud composition follows the spec in both renders: scipy gaussian_kde half-violin
-    via ax.fill_between above each baseline, box plot on the baseline, jittered rain
-    below, with no cross-category overlap.'
-  - Theme tokens reach every chrome element; the ELEVATED_BG box fill and INK median
-    make the box read as quiet chrome with a clear median in both themes.
-  - Rain markers at s=28, alpha=0.6 with page-coloured edges keep dense regions countable.
-  - Imprint positions 1-3 in canonical order, identical in both renders.
+    via ax.fill_between above each baseline, a patch_artist box plot on the baseline,
+    jittered rain below, with no cross-category overlap'
+  - Theme tokens reach every chrome element; the ELEVATED_BG box fill and heavier
+    INK median make the box read as quiet chrome with a clear median in both themes
+  - Rain markers at s=28, alpha=0.6 with page-coloured edges keep dense regions countable
+  - Imprint positions 1-3 in canonical order, identical in both renders
+  - Uses the current ax.boxplot(orientation="horizontal") API
   weaknesses:
-  - 'CQ-05 (code): ax.boxplot(..., vert=False) uses the parameter matplotlib 3.10
-    marks pending deprecation (removal path in 3.11) → orientation="horizontal". Likely
-    cause: the boxplot call on line 69.'
-  - 'Suggestion: a slightly heavier box edge (linewidth about 1.5) would make the
-    IQR rectangle stand out more against the dark #242420 fill.'
+  - 'Suggestion: matplotlib''s native ax.violinplot(..., orientation="horizontal",
+    side="high") could draw the half cloud instead of a hand-scaled fill_between.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white; 3200x1800 landscape.
-      Chrome: Title "raincloud-basic · python · matplotlib · anyplot.ai" centered at the top in dark INK. X-axis title "Reaction Time (ms)", ticks 200-550; y-axis title "Experimental Condition" with ticks Control, Treatment A, Treatment B in INK_SOFT. Subtle vertical x grid, top and right spines removed. All text readable; nothing clipped.
-      Data: Horizontal raincloud for three conditions: Control #009E73 (normal around 345 ms), Treatment A #C475FD (bimodal at about 250 and 335 ms), Treatment B #4467A3 (right-skewed with outliers to 520 ms). Half-violins rise above each baseline, boxes with dark medians sit on the baseline, translucent jittered rain with page-coloured edges falls below; no category reaches into its neighbour.
+      Chrome: Title "raincloud-basic · python · matplotlib · anyplot.ai" centred at the top in dark INK; x-axis title "Reaction Time (ms)" with ticks 200-550; y-axis title "Experimental Condition" about 95 px clear of the left edge, category ticks Control, Treatment A, Treatment B in INK_SOFT. Subtle vertical grid, top and right spines removed. All text readable.
+      Data: Horizontal raincloud for three conditions: Control #009E73 (normal around 345 ms), Treatment A #C475FD (bimodal at about 250 and 335 ms), Treatment B #4467A3 (right-skewed, rain to 520 ms). Half-violins rise above each baseline, boxes with dark medians on the baseline, translucent jittered rain with page-coloured edges below; no category reaches into its neighbour.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title and axis titles in light INK, ticks in INK_SOFT, grid subtle but visible, box edges, whiskers and caps light grey on a #242420 box fill. No dark-on-dark text.
-      Data: Category colours identical to the light render; only the chrome flipped. All marks clearly visible.
+      Chrome: Title and axis titles in light INK, ticks in INK_SOFT, grid subtle but visible; box edges, whiskers and caps light grey on a #242420 box fill with a light median. No dark-on-dark text.
+      Data: Category colors identical to the light render; only chrome flipped. All marks clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,45 +48,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt (category ticks 10 pt);
-          readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, category ticks 10 pt, value ticks
+          8 pt (style-guide sizes); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; permitted rain overlap handled with alpha and
-          edges
+        comment: No text collisions; rain overlap where values are dense is permitted
+          (C6) and handled with alpha 0.6 and page-coloured edges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=28, alpha=0.6 suits about 80 points per group
+        comment: s=28 markers suit about 80 points per group; clouds and boxes clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-3, categories also separated by position
+        comment: Imprint positions 1-3; categories also separated by y position, so
+          color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good use of the canvas, nothing cut off
+        comment: The drawing fills the canvas; the y-axis title now sits about 95
+          px clear of the left edge; nothing cut off or crowded
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units
+        comment: Reaction Time (ms) with unit; Experimental Condition
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, correct backgrounds'
+        comment: 'First series #009E73, then #C475FD, #4467A3 in canonical Imprint
+          order; #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -98,21 +100,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Box as quiet chrome (ELEVATED_BG fill, INK_SOFT edge) with an INK
-          median
+        comment: 'Beyond baseline: box drawn as quiet chrome (ELEVATED_BG fill, INK_SOFT
+          edge) with a heavier INK median, so the clouds carry the color'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-coloured edges on rain points; x-only grid matched to the value
-          axis
+        comment: 'Beyond baseline: page-coloured edges on the rain points separate
+          dense points; x-only grid chosen for the value axis'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed clearly; no focal point chosen beyond the Notes
+        passed: false
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -122,26 +124,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Cloud, box and rain only
+        comment: 'Raincloud: cloud, box and rain only; no additions'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal, cloud above, box on, rain below, half violin, jitter
-          ±0.07, alpha 0.6, median and quartiles
+        comment: Horizontal (C1); cloud above, box on, rain below (C2); half violin
+          with flat edge on the baseline, no cross-category overlap (C3); jitter ±0.07,
+          alpha 0.6 (C4); median and quartiles; nothing beyond the three layers (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rain at its x values, y jitter only
+        comment: Rain at its x values, jitter on y only; x range covers all data and
+          every cloud tail
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; no legend needed (N/A)
+        comment: Mandated title format; categories labelled directly on the y axis,
+          no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -151,22 +156,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unimodal, bimodal and skewed groups with points beyond the whiskers
+        comment: Unimodal, bimodal and right-skewed groups with points beyond the
+          whiskers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Reaction times by experimental condition, neutral
+        comment: Reaction times by experimental condition, the spec's own example;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200-520 ms plausible; 80/80/78 observations per group; no Check values
-          in the spec
+        comment: 'Checked: 200-520 ms plausible for reaction times; 80/80/78 observations
+          per group within 20-300; 3 categories within 2-6; no Check values in the
+          spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -174,7 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes
+        comment: 'Top to bottom: tokens, column constants, Data block, Plot, Save;
+          no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -186,52 +195,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, matplotlib, numpy, pandas, gaussian_kde all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: KDE via scipy gaussian_kde; no dead code
+        comment: KDE via scipy gaussian_kde, quartiles via ax.boxplot; no dead code
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: ax.boxplot(vert=False) is the pending-deprecated parameter in matplotlib
-          3.10 (defect line)
+        passed: true
+        comment: Saves plot-{THEME}.png; boxplot uses the current orientation="horizontal"
+          API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Axes methods throughout, explicit zorder layering with set_axisbelow
+        comment: Axes API throughout with explicit zorder layering and set_axisbelow;
+          the half cloud via fill_between rather than the native ax.violinplot(side=...)
+          keeps it at the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Styles the boxplot's returned artist dict individually with patch_artist
+        passed: false
+        comment: patch_artist boxplot whose returned artist dict (boxes, medians,
+          whiskers, caps) is styled element by element
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-d239d965a9
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T18:52:33Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - manual-ticks
   - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - kde
   styling:
-  - edge-highlighting
   - alpha-blending
-  - grid-styling
+  - edge-highlighting
