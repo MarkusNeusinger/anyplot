@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 79/100 | Created: 2026-06-14
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-04
 """
 
 import os
@@ -15,6 +15,7 @@ sys.path = [p for p in sys.path if p not in ("", ".", str(Path(__file__).parent)
 
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 import seaborn as sns  # noqa: E402
 
 
@@ -27,22 +28,10 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — positions 1–3 for the three rings
+# Imprint palette: all eight positions in canonical order, one per ring
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Daily fitness summary: Move, Exercise, Stand
-metrics = ["Move", "Exercise", "Stand"]
-values = [420, 25, 9]
-goals = [600, 30, 12]
-units = ["kcal", "min", "hr"]
-ring_colors = IMPRINT_PALETTE[:3]
-
-# Geometry: outer ring → inner ring
-ring_radii = [0.80, 0.56, 0.32]
-LW = 26  # ring stroke width in points (rounded caps)
-TRACK_ALPHA = 0.14
-
-# Full theme-adaptive rc — follows seaborn.md template exactly
+# Full theme-adaptive rc
 sns.set_theme(
     style="white",
     rc={
@@ -59,27 +48,46 @@ sns.set_theme(
         "legend.edgecolor": INK_SOFT,
     },
 )
-sns.set_palette(ring_colors)
 
-# Fractions and arc end-point positions for seaborn progress-tip markers
-fractions = [min(v / g, 1.0) for v, g in zip(values, goals, strict=False)]
-end_angles = [np.pi / 2 - f * 2 * np.pi for f in fractions]
-end_xs = [r * np.cos(a) for r, a in zip(ring_radii, end_angles, strict=False)]
-end_ys = [r * np.sin(a) for r, a in zip(ring_radii, end_angles, strict=False)]
+# Constants
+TRACK_ALPHA = 0.14  # opacity of the faint full-circle track behind each arc
 
-# Square canvas — 2400×2400 px (symmetric plot)
+# Columns: set these to your table's column names
+METRIC = "Metric"  # role: metric
+VALUE = "Value"  # role: value
+GOAL = "Goal"  # role: goal
+UNIT = "Unit"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("activity.csv")
+df = pd.DataFrame(
+    {METRIC: ["Move", "Exercise", "Stand"], VALUE: [420, 25, 9], GOAL: [600, 30, 12], UNIT: ["kcal", "min", "hr"]}
+)
+
+# Plot: reads only df and the constants above
+n_rings = len(df)
+ratio = df[VALUE] / df[GOAL]  # true completion, may exceed 1
+fractions = ratio.clip(upper=1.0)  # the sweep is held at one full turn
+
+# Geometry: first metric outermost, equal stroke width, equal gaps
+step = min(0.24, 0.6 / max(n_rings - 1, 1))
+radii = 0.84 - step * np.arange(n_rings)
+LW = 26 * step / 0.24  # stroke width in points
+ring_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_rings)]  # one color per ring
+
+end_angles = np.pi / 2 - fractions.to_numpy() * 2 * np.pi
+tips = pd.DataFrame({"x": radii * np.cos(end_angles), "y": radii * np.sin(end_angles), METRIC: df[METRIC]})
+
+# Square canvas: 2400 x 2400 px (symmetric plot)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 ax.set_aspect("equal")
-ax.set_xlim(-1.5, 1.7)  # wider right margin for value labels
-ax.set_ylim(-1.1, 1.2)  # reduced lower whitespace, better composition
+label_rows = 0.17 * n_rings
+ax.set_xlim(-1.3, 1.3)
+ax.set_ylim(-1.0 - label_rows - 0.1, 1.0)
 ax.axis("off")
 
-# Draw rings outer → inner
-for _metric, value, goal, _unit, color, radius in zip(
-    metrics, values, goals, units, ring_colors, ring_radii, strict=False
-):
-    fraction = min(value / goal, 1.0)
+for i, radius in enumerate(radii):
+    color = ring_colors[i]
 
     # Background track: full faint circle
     theta_bg = np.linspace(np.pi / 2, np.pi / 2 - 2 * np.pi, 500)
@@ -93,52 +101,49 @@ for _metric, value, goal, _unit, color, radius in zip(
     )
 
     # Progress arc: clockwise from 12 o'clock
-    if fraction > 0:
-        sweep = fraction * 2 * np.pi
-        n_pts = max(3, int(sweep * 300))
-        theta_arc = np.linspace(np.pi / 2, np.pi / 2 - sweep, n_pts)
-        ax.plot(
-            radius * np.cos(theta_arc), radius * np.sin(theta_arc), color=color, linewidth=LW, solid_capstyle="round"
-        )
+    sweep = fractions.iloc[i] * 2 * np.pi
+    theta_arc = np.linspace(np.pi / 2, np.pi / 2 - sweep, max(3, int(sweep * 300)))
+    ax.plot(radius * np.cos(theta_arc), radius * np.sin(theta_arc), color=color, linewidth=LW, solid_capstyle="round")
 
-# Seaborn: progress-tip indicators at the end of each arc — idiomatic hue+palette usage
-marker_s = int(np.pi * (LW / 2) ** 2)  # circle area matching arc linewidth
+# seaborn marks the end of each arc: hue + palette keep the metric-to-color mapping in one place
 sns.scatterplot(
-    x=end_xs,
-    y=end_ys,
-    hue=metrics,
-    palette=dict(zip(metrics, ring_colors, strict=False)),
-    s=marker_s,
+    data=tips,
+    x="x",
+    y="y",
+    hue=METRIC,
+    palette=ring_colors,
+    s=LW**2,
     edgecolor=PAGE_BG,
     linewidths=2.0,
     ax=ax,
     legend=False,
     zorder=11,
 )
-sns.despine(ax=ax, left=True, bottom=True, top=True, right=True)
 
-# Center label: primary metric completion
-pct_move = int(values[0] / goals[0] * 100)
-ax.text(0, 0.06, f"{pct_move}%", ha="center", va="center", fontsize=22, fontweight="bold", color=INK, zorder=10)
-ax.text(0, -0.1, "Move", ha="center", va="center", fontsize=11, color=INK_SOFT, zorder=10)
+# Center label: completion of the primary (outermost) metric, sized to fit the innermost hole
+ax.text(0, 0.05, f"{ratio.iloc[0]:.0%}", ha="center", va="center", fontsize=18, fontweight="bold", color=INK, zorder=10)
+ax.text(0, -0.09, df[METRIC].iloc[0], ha="center", va="center", fontsize=9, color=INK_SOFT, zorder=10)
 
-# Per-ring labels to the right, stacked at ring heights
-x_lbl = 1.02
-for metric, value, goal, unit, color, radius in zip(
-    metrics, values, goals, units, ring_colors, ring_radii, strict=False
-):
-    pct = int(value / goal * 100)
-    ax.text(x_lbl, radius + 0.05, metric, ha="left", va="center", fontsize=9, fontweight="bold", color=color)
+# Per-ring labels below the rings: name in ring color, value / goal / unit beside it
+y_top = -1.0 - 0.02
+for i, row in df.iterrows():
+    y = y_top - 0.17 * i - 0.08
+    ax.text(-0.04, y, row[METRIC], ha="right", va="center", fontsize=11, fontweight="bold", color=ring_colors[i])
     ax.text(
-        x_lbl, radius - 0.07, f"{value} / {goal} {unit}  ({pct}%)", ha="left", va="center", fontsize=9, color=INK_MUTED
+        0.04,
+        y,
+        f"{row[VALUE]:g} / {row[GOAL]:g} {row[UNIT]}  ({ratio.iloc[i]:.0%})",
+        ha="left",
+        va="center",
+        fontsize=11,
+        color=INK_MUTED,
     )
 
-# Title — 51 chars, under 67-char baseline → fontsize stays at 12
+# Title: 51 chars, under the 67-char baseline, so the fontsize stays at 12
 title = "gauge-activity-rings · python · seaborn · anyplot.ai"
-n = len(title)
-ratio = 67 / n if n > 67 else 1.0
-title_fs = max(8, round(12 * ratio))
-ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=14)
+title_fs = max(8, round(12 * min(1.0, 67 / len(title))))
+ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=8)
 
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
