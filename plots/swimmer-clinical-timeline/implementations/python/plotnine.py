@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -57,8 +57,8 @@ RESPONSE_EVENTS = ["Partial Response", "Complete Response"]  # events that count
 PATIENT_ID = "Patient ID"  # role: patient_id
 DURATION = "Time on Study (weeks)"  # role: duration
 ARM = "Treatment Arm"  # role: group
-EVENT_TIME = "Event time (weeks)"  # role: extra
-EVENT_TYPE = "Clinical Event"  # role: extra
+EVENT_TIME = "Event time (weeks)"  # role: event_time
+EVENT_TYPE = "Clinical Event"  # role: event_type
 
 # Data: replace this block with your own table, one row per patient event
 # (a patient without events keeps one row with empty event columns), for example df = pd.read_csv("trial.csv")
@@ -164,7 +164,7 @@ plot = (
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.3),
-        legend_key=element_rect(fill=PAGE_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key_size=12,
         panel_grid_major_y=element_blank(),
         panel_grid_minor=element_blank(),
