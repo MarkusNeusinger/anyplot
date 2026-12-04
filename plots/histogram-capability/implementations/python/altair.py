@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: altair 6.2.1 | Python 3.13.14
 Quality: 81/100 | Updated: 2026-06-20
@@ -31,24 +31,39 @@ BRAND = "#009E73"  # histogram bars (brand green)
 COLOR_LIMIT = "#AE3030"  # LSL/USL lines (semantic: out-of-spec = bad/red)
 COLOR_TARGET = "#4467A3"  # target / nominal line (blue)
 
+MEASUREMENT = "Shaft Diameter (mm)"  # role: measurement
+LSL = "LSL"  # role: lsl
+USL = "USL"  # role: usl
+TARGET = "Target"  # role: target
+
 # Data
 np.random.seed(42)
-n_measurements = 200
-target = 10.00
-lsl = 9.95
-usl = 10.05
-measurements = np.random.normal(loc=10.002, scale=0.012, size=n_measurements)
+df = pd.DataFrame({MEASUREMENT: np.random.normal(loc=10.002, scale=0.012, size=200)})
+df[LSL] = 9.95
+df[USL] = 10.05
+df[TARGET] = 10.00
 
+# Plot
+measurements = df[MEASUREMENT].to_numpy()
+n_measurements = len(measurements)
+lsl, usl, target = df[LSL].iloc[0], df[USL].iloc[0], df[TARGET].iloc[0]
 mean_val = measurements.mean()
 sigma = measurements.std(ddof=1)
 cp = (usl - lsl) / (6 * sigma)
 cpk = min((usl - mean_val) / (3 * sigma), (mean_val - lsl) / (3 * sigma))
 
-df = pd.DataFrame({"diameter": measurements})
+x_pad = (usl - lsl) * 0.12
+x_lo, x_hi = lsl - x_pad, usl + x_pad
+x_scale = alt.Scale(domain=[x_lo, x_hi], nice=False)
+bin_step = (usl - lsl) / 25
 
-x_lo, x_hi = lsl - 0.012, usl + 0.012
-x_scale = alt.Scale(domain=[x_lo, x_hi])
-bin_step = 0.004
+# Headroom above the tallest bar or curve peak keeps the top label rows clear
+bin_edges = np.linspace(x_lo, x_hi, round((x_hi - x_lo) / bin_step) + 1)
+peak = max(
+    np.histogram(measurements, bins=bin_edges)[0].max(),
+    stats.norm.pdf(mean_val, mean_val, sigma) * n_measurements * bin_step,
+)
+y_scale = alt.Scale(domain=[0, peak * 1.35], nice=False)
 
 # Background zones (out-of-spec / in-spec)
 zone_df = pd.DataFrame({"x": [x_lo, lsl, usl], "x2": [lsl, usl, x_hi], "zone": ["oos", "spec", "oos"]})
@@ -62,20 +77,26 @@ zones = (
     )
 )
 
-# Idiomatic histogram — mark_bar with built-in bin transform
+# Histogram — counts per bin computed once, drawn as binned bars (x to x2)
+counts = np.histogram(measurements, bins=bin_edges)[0]
+hist_df = pd.DataFrame({"start": bin_edges[:-1], "end": bin_edges[1:], "freq": counts})
 hover = alt.selection_point(on="pointerover", empty=False)
 histogram = (
-    alt.Chart(df)
+    alt.Chart(hist_df)
     .mark_bar(stroke="white", strokeWidth=0.8, cornerRadiusTopLeft=2, cornerRadiusTopRight=2)
     .add_params(hover)
     .encode(
-        x=alt.X(
-            "diameter:Q", bin=alt.Bin(step=bin_step, extent=[x_lo, x_hi]), title="Shaft Diameter (mm)", scale=x_scale
-        ),
-        y=alt.Y("count():Q", title="Frequency"),
+        x=alt.X("start:Q", title=MEASUREMENT, scale=x_scale),
+        x2="end:Q",
+        y2=alt.datum(0),
+        y=alt.Y("freq:Q", title="Frequency", scale=y_scale),
         color=alt.value(BRAND),
         opacity=alt.condition(hover, alt.value(1.0), alt.value(0.80)),
-        tooltip=[alt.Tooltip("diameter:Q", bin=True, title="Range"), alt.Tooltip("count():Q", title="Count")],
+        tooltip=[
+            alt.Tooltip("start:Q", title="From", format=".3f"),
+            alt.Tooltip("end:Q", title="To", format=".3f"),
+            alt.Tooltip("freq:Q", title="Count"),
+        ],
     )
 )
 
@@ -86,7 +107,7 @@ curve_df = pd.DataFrame({"x": x_curve, "y": y_curve})
 curve = (
     alt.Chart(curve_df)
     .mark_line(color=INK, strokeWidth=2.5, opacity=0.85, interpolate="monotone")
-    .encode(x=alt.X("x:Q", scale=x_scale), y="y:Q")
+    .encode(x=alt.X("x:Q", scale=x_scale), y=alt.Y("y:Q", scale=y_scale))
 )
 
 # Specification limit lines (LSL / USL)
@@ -112,25 +133,25 @@ mean_rule = (
 
 # Spec limit and target labels (near top of plot area)
 lsl_label = (
-    alt.Chart(pd.DataFrame({"v": [lsl], "t": ["LSL 9.950"]}))
+    alt.Chart(pd.DataFrame({"v": [lsl], "t": [f"LSL {lsl:.3f}"]}))
     .mark_text(align="right", dx=-6, fontSize=11, fontWeight="bold", color=COLOR_LIMIT)
     .encode(x=alt.X("v:Q", scale=x_scale), y=alt.value(12), text="t:N")
 )
 usl_label = (
-    alt.Chart(pd.DataFrame({"v": [usl], "t": ["USL 10.050"]}))
+    alt.Chart(pd.DataFrame({"v": [usl], "t": [f"USL {usl:.3f}"]}))
     .mark_text(align="left", dx=6, fontSize=11, fontWeight="bold", color=COLOR_LIMIT)
     .encode(x=alt.X("v:Q", scale=x_scale), y=alt.value(12), text="t:N")
 )
 target_label = (
-    alt.Chart(pd.DataFrame({"v": [target], "t": ["Target 10.000"]}))
-    .mark_text(align="center", fontSize=11, fontWeight="bold", color=COLOR_TARGET)
+    alt.Chart(pd.DataFrame({"v": [target], "t": [f"Target {target:.3f}"]}))
+    .mark_text(align="right", dx=-6, fontSize=11, fontWeight="bold", color=COLOR_TARGET)
     .encode(x=alt.X("v:Q", scale=x_scale), y=alt.value(12), text="t:N")
 )
 
 # Capability indices and status annotation (top-right)
 status = "CAPABLE" if cpk >= 1.33 else "NOT CAPABLE"
 status_color = BRAND if cpk >= 1.33 else COLOR_LIMIT
-annot_df = pd.DataFrame({"x": [x_hi - 0.002]})
+annot_df = pd.DataFrame({"x": [usl - 0.002]})
 cap_text = (
     alt.Chart(annot_df)
     .mark_text(align="right", fontSize=12, fontWeight="bold", color=INK)
@@ -142,11 +163,11 @@ status_text = (
     .encode(x=alt.X("x:Q", scale=x_scale), y=alt.value(46), text=alt.value(status))
 )
 
-# Mean value label (near bottom of plot)
+# Mean value label (top row, right of the mean rule)
 mean_label = (
     alt.Chart(pd.DataFrame({"v": [mean_val]}))
-    .mark_text(align="center", baseline="top", dy=4, fontSize=11, fontWeight="bold", color=INK_MUTED)
-    .encode(x=alt.X("v:Q", scale=x_scale), y=alt.value(300), text=alt.value(f"x̄={mean_val:.3f}"))
+    .mark_text(align="left", dx=6, fontSize=11, fontWeight="bold", color=INK_MUTED)
+    .encode(x=alt.X("v:Q", scale=x_scale), y=alt.value(12), text=alt.value(f"x̄={mean_val:.3f}"))
 )
 
 # Compose
@@ -171,10 +192,11 @@ chart = (
         mean_label,
     )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
         background=PAGE_BG,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         title=alt.Title(
             title_str,
             fontSize=title_fontsize,
@@ -201,19 +223,14 @@ chart = (
     .configure_legend(disable=True)
 )
 
-# Save — canonical 3200 × 1800 landscape with PIL padding
-TW, TH = 3200, 1800
+# Save — canonical 3200 × 1800 landscape (autosize fit fills the canvas)
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+if _img.size != (3200, 1800):
+    _scale = min(1.0, 3200 / _img.width, 1800 / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (3200, 1800), PAGE_BG)
+    _canvas.paste(_img, ((3200 - _img.width) // 2, (1800 - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
