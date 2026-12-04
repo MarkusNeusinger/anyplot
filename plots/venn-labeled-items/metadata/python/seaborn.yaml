@@ -12,36 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - Magazine-style serif typography with bold category names coloured by their circle
     and an italic subtitle gives a clear editorial hierarchy
-  - Every item label now sits wholly inside its assigned zone; the pairwise and triple
-    overlaps are generous enough to hold their stacked items
+  - Every item label sits wholly inside its assigned zone; the pairwise and triple
+    overlaps are generous enough for their stacked items
   - Ordered overlap depth uses evenly spaced steps of the imprint_seq marks ramp with
-    per-theme stops, and the triple-zone item gets the largest, darkest marker
+    per-theme stops
   - 'Idiomatic seaborn: one scatterplot on the tidy frame with hue and size on the
     same ordered variable, dict palette and sizes, hue_order/size_order'
   - Theme tokens threaded through all chrome; both renders readable on the correct
     backgrounds
   weaknesses:
-  - 'Suggestion: in the light render the ''no circle'' and ''1 circle'' dot steps
-    read close to the Overhyped circle''s green; a ramp start further from #009E73
-    would keep the outside dot from echoing that category.'
+  - 'CQ-04 (code): lines 159-178 deduplicate the legend handles in a loop and rebuild
+    the legend with ax.legend, although seaborn already merges hue and size on the
+    same variable into one entry per level → restyle seaborn''s own legend with sns.move_legend(ax,
+    ''upper right'', title=DEPTH, fontsize=9, title_fontsize=9, frameon=True, ...).
+    Likely cause: the handles/labels dedup loop plus ax.legend rebuild.'
+  - 'Suggestion: the circle patches and category labels could carry a little more
+    seaborn (e.g. sns.color_palette for the circle hues) to show the library beyond
+    one scatterplot.'
   - 'Suggestion: the dashed highlight ring around the triple-zone dot adds little
     beyond the bold label and could go.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: title 'venn-labeled-items · python · seaborn · anyplot.ai' (~75% width) and italic soft-ink subtitle; bold category names 'Overhyped' (green, top), 'Actually Useful' (purple, bottom left), 'Secretly Loved' (blue, bottom right) outside their circles; 'Overlap depth' legend top right on an elevated fill. All text readable.
-      Data: three equal translucent circles (#009E73, #C475FD, #4467A3, alpha 0.18) in the symmetric layout filling the square canvas; 19 items as dots + labels stacked per zone; dots step green -> teal -> blue -> dark plum with growing size by overlap depth; bold 'Sourdough' in the triple zone with a faint dashed ring; 'Jury Duty' outside in muted italic under '(none of the above)'. 'Crypto' and 'ChatGPT' now sit fully inside the AB lens.
+      Chrome: title 'venn-labeled-items · python · seaborn · anyplot.ai' (~75% width) over an italic soft-ink subtitle; bold serif category names 'Overhyped' (green, above the top circle), 'Actually Useful' (purple, bottom left) and 'Secretly Loved' (blue, bottom right) outside their circles; 'Overlap depth' legend top right on an elevated fill. All text is dark and readable.
+      Data: three equal translucent circles (#009E73, #C475FD, #4467A3, alpha 0.18) in the symmetric layout; 19 items as dots with labels stacked per zone, dots stepping green -> teal -> blue -> dark plum and growing with overlap depth; bold 'Sourdough' in the triple zone with a faint dashed ring; 'Jury Duty' outside in muted italic under '(none of the above)'. Every label sits inside its zone.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, item labels and legend text in light ink; legend frame on #242420; category names in their circle colours stay readable; no dark-on-dark text.
-      Data: circle colours identical to light; the ordered depth steps take the dark marks stops (olive -> green -> pale teal -> pale lavender), as the ordered-category rule allows. Same layout.
+      Data: circle colours identical to the light render; the ordered depth steps take the dark marks stops (olive -> green -> pale teal -> pale lavender), as the ordered-category rule allows. Same layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,50 +59,49 @@ review:
         max: 8
         passed: true
         comment: Title 13pt, item labels 10pt, category names 12pt bold, legend 9pt;
-          all at or above the style-guide sizes and readable in both themes
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or dots; 0.22 stacking keeps each
-          label clear of the dot above
+        comment: No text collides with other text or dots; 0.22 stacking keeps labels
+          clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 19 sparse items with prominent dots (55-160) and visible legend glyphs
-          in both themes
+        comment: 19 sparse items with prominent dots (55-160); legend glyphs match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Circle hues green/purple/blue are CVD-separable; ink labels high-contrast
+        comment: Green/purple/blue circles CVD-separable; ink labels high contrast
           on the translucent fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; the Venn fills it from below the subtitle
-          to the bottom category names; nothing cut off
+        comment: Square 2400x2400; the Venn fills the canvas below the subtitle; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes (correct for a Venn); category names and legend title 'Overlap
-          depth' are reader text
+        comment: N/A axes (correct for a Venn); category names and legend title are
+          reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Circles use Imprint 1-3; ordered overlap-depth levels take evenly
-          spaced steps of the imprint_seq marks ramp with the theme''s stops; backgrounds
-          #FAF8F1/#1A1A17'
+        comment: 'Circles Imprint 1-3; ordered overlap-depth levels in evenly spaced
+          imprint_seq marks steps with the theme''s stops; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -106,7 +110,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: serif editorial typography, bold category names
           coloured by their circle, italic INK_SOFT subtitle'
       - id: DE-02
@@ -114,16 +118,15 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: outside item set apart in muted italic with its
-          own ''(none of the above)'' hint; thin 0.5 legend frame on the elevated
-          fill'
+        comment: 'Beyond baseline: outside item set apart in muted italic with a ''(none
+          of the above)'' hint; thin 0.5 legend frame on the elevated fill'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Chosen focal point: Sourdough in bold with the largest, darkest
-          marker in the triple zone'
+        comment: 'Chosen focal point: Sourdough bold with the largest, deepest marker
+          in the triple zone'
     spec_compliance:
       score: 15
       max: 15
@@ -133,20 +136,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct three-circle symmetric Venn with labeled items
+        comment: Three-circle symmetric Venn with labeled items
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent fills, outer category names, outside item, markers;
-          every label box sits inside its zone (C1-C5 met)
+        comment: Semi-transparent fills, outer category names, outside item in whitespace,
+          small markers; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every item dot sits inside its assigned zone; outside item in whitespace
+        comment: Every item dot and label sits in its assigned zone; layout-positioned
+          type
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,16 +172,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Witty tech/food/pop-culture taxonomy of products, apps, foods and
-          trends only
+        comment: Witty taxonomy of products, apps, foods and trends; no people or
+          parties
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 19 items within the 10-25 range; no Check values in the Notes
+        comment: 19 items within 10-25; no Check values in the Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -198,20 +202,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (LinearSegmentedColormap, to_hex for the ramp)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Zone stacking via groupby transform/cumcount; appropriate complexity
+        passed: false
+        comment: Hand-rolled legend dedup and rebuild where sns.move_legend restyles
+          seaborn's merged legend (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 2400x2400 without bbox_inches; current
-          API
+        comment: Saves plot-{THEME}.png without bbox_inches; current API
     library_mastery:
       score: 5
       max: 10
@@ -220,7 +224,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: sns.scatterplot on the tidy frame with hue and size on one ordered
           variable, dict palette/sizes, hue_order/size_order; sns.set_theme rc for
           chrome
@@ -229,12 +233,17 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: No seaborn feature beyond the scatterplot/set_theme baseline; circles
-          are matplotlib patches
+        comment: Nothing beyond the scatterplot/set_theme baseline; circles are matplotlib
+          patches
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   rendered_at: '2026-12-03T16:53:14Z'
+  last_kept:
+    pr: 17833
+    code: no_visible_improvement
+    note: '#17833 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
