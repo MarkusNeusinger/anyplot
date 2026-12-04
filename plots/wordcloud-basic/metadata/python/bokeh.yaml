@@ -2,59 +2,53 @@ library: bokeh
 language: python
 specification_id: wordcloud-basic
 created: '2025-12-24T09:50:17Z'
-updated: '2026-08-04T23:09:46Z'
+updated: '2026-12-04T21:43:33Z'
 generated_by: claude-sonnet
-workflow_run: 30957888465
+workflow_run: 47429823468
 issue: 1012
-language_version: 3.13.14
-library_version: 3.9.2
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
-  - Spiral collision layout fills the canvas densely and clips nothing in either render
-  - LabelSet reads per-word size, angle and color from a ColumnDataSource, and HoverTool
-    exposes word, frequency and category in the HTML
-  - Sub-linear size curve keeps the smallest words readable while the top terms dominate
-  - Imprint categorical positions used for the category colors with correct page backgrounds
-    in both themes
+  - Spiral collision layout with generous padding places all 38 words with clear gaps,
+    nothing touching and nothing clipped, in both renders
+  - LabelSet reads per-word font size, angle and color from one ColumnDataSource built
+    from the DataFrame, and HoverTool exposes word, frequency and category in the
+    HTML
+  - Sub-linear (power 0.6) size curve keeps the smallest words (config, stream) readable
+    while Python, data and machine clearly dominate
+  - 'Text preprocessed as the Notes ask: common words lowercase, Python and API in
+    their usual case'
+  - 'Category color uses Imprint positions in order of first appearance (Tools & Libraries
+    = #009E73) with a horizontal legend below the cloud that names all four categories'
+  - Page, body and legend backgrounds follow the theme tokens, so the dark render
+    has no light frame or seam
   weaknesses:
-  - 'SC-04 (both): color encodes topical category but the render has no legend or
-    key, so the four colors cannot be read → a legend naming the four categories.
-    Likely cause: categories only exposed through HoverTool.'
-  - 'SC-04 (both): title reads "wordcloud-basic · bokeh · anyplot.ai" without the
-    language → "wordcloud-basic · python · bokeh · anyplot.ai". Likely cause: the
-    figure title string.'
-  - 'VQ-02 (both): "Deep" and "Tensor" are placed in one vertical column touching
-    end to end and read as one word → at least the layout padding between them. Likely
-    cause: the collision box underestimates rotated word length (0.58 width factor)
-    for these two.'
-  - 'VQ-07 (dark): a thin light frame shows along the canvas edges and under the title
-    band on the #1A1A17 surface → page color everywhere. Likely cause: the HTML document/body
-    background is left white for the screenshot.'
-  - 'SC-02 (both): common words are capitalized (Data, Machine, Learning, Model, Cloud
-    …), against the Notes'' preprocessing rule → lowercase common words, keeping API
-    and Python. Likely cause: the word strings in the data.'
-  - 'Suggestion: a slightly higher size floor would keep the smallest words crisper
-    in reduced previews.'
+  - 'Suggestion: a single p.text glyph with legend_field=CATEGORY could carry the
+    words, the hover and the legend, replacing the LabelSet, the invisible hit-test
+    scatter and the four off-canvas legend rects.'
+  - 'Suggestion: the cloud leaves an empty strip on the right (about 150 px) and could
+    grow slightly to use it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: bold dark title "wordcloud-basic · bokeh · anyplot.ai" (no language segment). No legend.
-      Data: 37 bold words in a spiral layout filling the canvas, horizontal and rotated ±90°, Python/Machine/Learning largest down to Config/Stream. Four category colors (#009E73, #C475FD, #4467A3, #BD8233) with no key. Deep and Tensor sit in one column touching end to end. Common words capitalized. Nothing clipped.
+      Background: warm off-white #FAF8F1 across the whole canvas, no axes, no grid, no frame.
+      Chrome: bold dark title "wordcloud-basic · python · bokeh · anyplot.ai" centered at the top; a horizontal legend panel (elevated #FFFDF6 fill, thin soft border) at the bottom names Tools & Libraries, Data & Analytics, ML & Algorithms and Infra & Pipeline with dark-grey labels. All text readable.
+      Data: 38 bold words in a spiral layout, horizontal and rotated ±90°; Python (green #009E73) largest at the centre, then data, machine, learning, analytics; smallest config, stream, cluster still legible. Four Imprint category colors (#009E73, #C475FD, #4467A3, #BD8233). Common words lowercase, Python and API in usual case. No word touches another; nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, with a thin light frame visible along the canvas edges and under the title band.
-      Chrome: light title, readable; no dark-on-dark text.
-      Data: identical placement and category colors as the light render.
+      Background: warm near-black #1A1A17 everywhere, no light frame or seam.
+      Chrome: title in light ink, legend panel on #242420 with light-grey labels; no dark-on-dark text.
+      Data: identical placement, sizes and category colors as the light render; the blue #4467A3 words read a little darker on the dark page but stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,21 +56,20 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50 pt, legend 34 pt, words 40–120 pt bold; all readable in
+        comment: Title 50 pt, legend 34 pt, words 40-112 pt bold; all readable in
           both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '"Deep" and "Tensor" share one vertical column and touch end to end,
-          reading as one word (defect line)'
+        passed: true
+        comment: No word touches another; legend clear of the cloud
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All words clearly visible, size range readable
+        comment: Every word visible, legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,21 +81,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, cloud fills the canvas, nothing cut off
+        comment: 3200x1800, cloud fills the area between title and legend, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes for a word cloud; title in the mandated format'
+        comment: 'N/A: a word cloud has no axes; title in the mandated format'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint positions for category and correct page colors, but the dark
-          render shows a thin light frame around the canvas edge and under the title
-          band (defect line)
+        passed: true
+        comment: 'Imprint positions in order, first category #009E73, correct page
+          colors and no frame in either theme'
     design_excellence:
       score: 10
       max: 20
@@ -119,7 +112,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Tight canvas fill with even gaps; modest step beyond the baseline
+        comment: Generous collision padding keeps even gaps; legend set in an elevated
+          panel centred under the cloud
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,7 +121,7 @@ review:
         passed: false
         comment: 'Default: size and category displayed, no further focal choice'
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,11 +132,11 @@ review:
         comment: Correct word cloud; category color is allowed by the Notes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Size by frequency, layout without axes; common words capitalized
-          against the preprocessing bullet (defect line)
+        passed: true
+        comment: 'C1 size by frequency, C2 layout without axes and no touching, C3
+          preprocessed text, C4 legend for color, C5 words only: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -151,11 +145,10 @@ review:
         comment: Size maps monotonically to frequency; layout-positioned type
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title omits the language segment; color encodes category without
-          any key in the render (defect lines)
+        passed: true
+        comment: Mandated title; legend names the four categories in reader text
     data_quality:
       score: 15
       max: 15
@@ -165,7 +158,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 37 words, wide frequency range, rotations, four categories
+        comment: 38 words, wide frequency range, rotations, four categories
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,7 +170,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Frequencies 10–100, sensible counts; no Check values in the Notes
+        comment: Frequencies 10-100, sensible counts; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -187,13 +180,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: imports, data, layout loop, plot, save; no functions'
+        comment: Imports, constants, Data block, layout loop, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic spiral, fixed data
+        comment: Fixed data and deterministic spiral
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,13 +198,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Layout loop is needed (bokeh has no word-cloud layout); no dead code
+        comment: Layout loop needed (bokeh has no word-cloud layout); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current bokeh 3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current bokeh
+          3 API
     library_mastery:
       score: 6
       max: 10
@@ -221,32 +215,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: ColumnDataSource and LabelSet with field-driven size, angle and color
+        comment: ColumnDataSource built from the DataFrame drives LabelSet font size,
+          angle and color per row by field name
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool tooltips with field references give the HTML a word/frequency/category
-          inspector
+        comment: HoverTool with field references gives the HTML a word/frequency/category
+          inspector; legend placed in the 'below' layout panel
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 16793
-    code: criterion_below
-    note: '#16793 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-03 5 < 6: Words clearly visible; legend squares render at
-      about 15 px and read as dots (defect line). Do not score lower than the live
-      version on them.'
+  rendered_at: '2026-12-04T21:39:46Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
+  - custom-legend
   patterns:
   - columndatasource
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - normalization
   styling:
-  - publication-ready
+  - minimal-chrome
