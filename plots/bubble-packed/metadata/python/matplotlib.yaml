@@ -2,136 +2,134 @@ library: matplotlib
 language: python
 specification_id: bubble-packed
 created: '2025-12-23T09:16:10Z'
-updated: '2026-05-29T23:29:25Z'
+updated: '2026-12-04T13:00:09Z'
 generated_by: claude-sonnet
-workflow_run: 26665632813
+workflow_run: 47338158688
 issue: 992
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 69
+quality_score: 85
 review:
   strengths:
-  - Physics-based packing from a deterministic spiral start
-  - Luminance-based ink choice for text inside circles with a faint patheffects stroke
-  - Imprint positions 1-4 in canonical order with brand green first; theme-adaptive
-    chrome
-  - PatchCollection draws all circles in one artist with a page-coloured outline
+  - Circle radius = MAX_RADIUS·sqrt(value/max), so area is exactly proportional to
+    budget (Engineering $950K vs Legal $130K reads as the 7.3:1 area ratio)
+  - Four divisions form four coherent clusters with a wider inter-group gap (0.30)
+    than the intra-group gap (0.05), and a settle pass guarantees no circle crosses
+    another
+  - In-circle labels are measured with get_window_extent and sized to the largest
+    font that fits inside the circle, so no label spills outside its fill; Customer
+    Support, which does not fit, is labelled outside with a short leader that crosses
+    no circle
+  - Luminance-chosen ink keeps every in-circle label readable on its fill in both
+    themes; chrome (title, legend frame, legend title and texts) flips correctly with
+    the theme tokens
+  - PatchCollection draws all 15 circles in one artist with a page-coloured outline;
+    the legend titled with the group column identifies the four Imprint colours
   weaknesses:
-  - 'VQ-01 (dark): ''Customer Support'' and ''Operations'' labels overflow their circles,
-    so the dark #1A1A17 letters outside the fill sit on the #1A1A17 page and cannot
-    be read → labels only inside circles that hold them, the rest outside in INK_SOFT.
-    Likely cause: min_r_for_label = 0.48 + 0.018·chars underestimates the bold label
-    width.'
-  - 'VQ-02 (both): in-circle labels collide — ''Customer Support'' over its ''$200K'',
-    ''QA'' over ''$175K'', ''HR'' over ''$160K'' — and the Legal and Security leader
-    lines strike through their own label text → name and value clear of each other
-    and leaders ending at the label edge. Likely cause: fixed value_y_offset fractions
-    of the radius for small circles and xytext placed at only r + 0.65 with the text
-    centred on the leader end.'
-  - 'SC-03 (both): radius = 0.30 + 1.70·sqrt((v−min)/(max−min)) makes area non-proportional
-    to value — Legal (130) to Engineering (950) is a 1:44 area ratio for a 1:7.3 value
-    ratio (C1) → radius ∝ sqrt(value). Likely cause: the min_radius offset and min-max
-    normalisation.'
-  - 'SC-02 (both): groups are only partly clustered — R&D sits apart from the other
-    Engineering circles, Customer Support apart from Operations, the three Compliance
-    circles scattered (C4) → related circles clustered with spacing between groups.
-    Likely cause: group_pull 0.04 too weak against the central pull over 500 iterations.'
-  - 'Suggestion: move the legend so the cluster balances the square canvas.'
+  - 'VQ-01 (both): the value labels of Operations ($310K) and Security ($145K) are
+    set at 6 pt, below the 8 pt tick/legend reference, and read small beside the 10
+    pt values of the other circles → at least 8 pt (+2 pt), dropping to a one-line
+    name or an outside label when the block does not fit. Likely cause: the fit loop
+    goes down to fontsize=8 with the value at fontsize - 2.'
+  - 'Suggestion: start the fit loop at a lower floor for the name only and keep the
+    value at the name size, so the two-line blocks read as one unit in small circles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Title "bubble-packed · python · matplotlib · anyplot.ai" at the top in dark ink; no axes or grid; framed legend in the lower right (Engineering, Business, Operations, Compliance) in INK_SOFT.
-      Data: 15 department-budget circles, Engineering #009E73, Business #C475FD, Operations #4467A3, Compliance #BD8233, page-coloured outlines. Most circles carry a name and "$NNNK" value inside; Legal and Security are labelled outside with very short leaders that strike through their own text. "Customer Support" overflows its small blue circle and collides with "$200K"; "QA"/"$175K" and "HR"/"$160K" overlap; "Operations" touches the circle edge. Circle sizes come from an offset radius, so the smallest circles are shrunk out of proportion.
-      Legibility verdict: PASS with collisions (text readable on the light page but several labels overlap)
+      Background: warm off-white #FAF8F1, not pure white; 2400×2400 square canvas.
+      Chrome: title "bubble-packed · python · matplotlib · anyplot.ai" at the top in dark ink, about 67 % of the width; no axes or grid; framed legend lower right titled "Division" (Engineering, Business, Operations, Compliance) in INK_SOFT on an elevated #FFFDF6 box. All readable.
+      Data: 15 department-budget circles with area proportional to value, packed in four division clusters — Engineering #009E73 (Engineering, R&D, Data Science, IT) on the right, Business #C475FD (Sales, Product, Marketing, Design) upper left, Operations #4467A3 (Operations, Finance, HR, Customer Support) lower left, Compliance #BD8233 (QA, Security, Legal) between them. Page-coloured outlines, no crossings. 14 circles carry a bold name and a "$NNNK" value inside in dark ink; Customer Support is labelled below its circle in INK with a short leader. Operations and Security use the smallest label size (value at 6 pt).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title, legend text and external labels flip to light ink; legend frame #242420.
-      Data: Same group colours as the light render. In-circle labels stay dark ink, so the parts of "Customer Support" and "Operations" that overflow their circles are dark-on-dark on the #1A1A17 page and cannot be read.
-      Legibility verdict: FAIL (dark-on-dark overflow of the Customer Support and Operations labels)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and the outside "Customer Support $200K" label flip to light ink; legend box #242420 with light-grey text and frame. No dark-on-dark text: all dark in-circle labels sit on their coloured fills.
+      Data: identical Imprint colours and layout to the light render (fills slightly deeper through alpha 0.92 over the dark page); dark ink on the blue Operations fills is lower-contrast than on the other fills but still readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 18
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 7
         max: 8
         passed: false
-        comment: 'Dark render: ''Customer Support'' and ''Operations'' overflow their
-          circles, so the dark label letters outside the fill are dark-on-dark on
-          #1A1A17 and unreadable (defect line).'
+        comment: Explicit sizes, all text readable in both themes; Operations and
+          Security values at 6 pt read small (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 6
         max: 6
-        passed: false
-        comment: 'Labels collide: ''Customer Support'' overlaps its own ''$200K''
-          value, ''QA''/''$175K'' and ''HR''/''$160K'' overlap each other, leader
-          lines strike through the ''Legal $130K'' and ''Security'' labels (defect
-          line).'
+        passed: true
+        comment: 'No text collisions: every in-circle block fits its circle, the outside
+          label clears all circles'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 15 circles visible including the small Legal circle.
+        comment: All 15 circles clearly visible with page-coloured outlines; legend
+          swatches match the fills (alpha 0.92)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-4, CVD-safe.
+        comment: Imprint positions 1-4, CVD-safe, legend plus labels identify every
+          circle
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, cluster and corner legend fit; no overflow of the
-          canvas.
+        comment: Square canvas, cluster centred and filling the axes; legend in the
+          empty lower-right corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (axes off as the spec asks); title present.
+        comment: N/A for axes (axes off as the spec asks); title present; value labels
+          carry the $K unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering #009E73 first, canonical order; backgrounds and chrome
-          theme-correct.'
+        comment: 'Engineering #009E73 first, Imprint canonical order; #FAF8F1 / #1A1A17
+          backgrounds; theme-correct chrome'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: luminance-chosen ink and stroke, but crowded
-          labels; nothing beyond it lands.'
+        passed: false
+        comment: 'Beyond baseline: per-circle font sizing so the label size follows
+          the circle size, bold name over regular value as a typographic pair'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Baseline only.
+        comment: 'Beyond baseline: wider gaps between divisions than inside them,
+          outside label placed by a free-space search with a leader that crosses no
+          circle'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no focal point chosen.
+        comment: Data displayed, no focal point chosen beyond the size encoding
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,29 +137,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Packed bubble chart with force simulation.
+        comment: Packed bubble chart by force simulation, no axes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Force packing, inside/outside labels, group colour present; groups
-          are only partly clustered (R&D apart from Engineering, Compliance scattered)
-          (C4, defect line).
+        comment: Area scaling, force packing, inside labels where they fit, outside
+          label otherwise, group colour and clustering with spacing (C1-C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: 'radius = 0.30 + 1.70·sqrt((v−min)/(max−min)) is an affine radius,
-          so area is not proportional to value: Legal (130) vs Engineering (950) is
-          a 1:44 area ratio for a 1:7.3 value ratio (C1, defect line).'
+        passed: true
+        comment: radius ∝ sqrt(value); packing positions are layout, not data (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title correct; legend names the four groups.
+        comment: Title in the mandated format; legend titled Division with the four
+          group names
     data_quality:
       score: 15
       max: 15
@@ -171,20 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 15 items over a wide value range, four groups, both label strategies.
+        comment: 15 items over a 7.3:1 value range, four groups, both inside and outside
+          labelling
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Department budget allocation, plausible and neutral.
+        comment: Department budget allocation, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $130K-$950K department budgets are sensible; no Check values in the
-          spec.
+        comment: $130K-$950K department budgets are sensible; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -194,31 +191,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes.
+        comment: 'Linear script: Imports → Data → Plot → Save, no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data and start positions.
+        comment: Deterministic data and golden-angle start positions
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Packing and clearance search justified; no fake UI.
+        comment: Circle packing and label placement written out, which CQ-04 allows
+          (no available call); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API.
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 6
       max: 10
@@ -227,39 +225,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: PatchCollection, ax.annotate with arrowprops, plt.setp on legend
-          texts.
+        passed: false
+        comment: PatchCollection for all circles, Text.get_window_extent with the
+          canvas renderer to fit labels, ax.annotate with arrowprops for the leader
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: patheffects.withStroke on circle text.
+        comment: Renderer-measured text extents to drive the fit, a matplotlib-specific
+          technique
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 14999
-    code: regression
-    note: '#14999 was kept because the review found it worse than the live version
-      here: External leader lines now run across other circles and over a neighbour''s
-      label (Respiratory over General Medicine, Neonatal over Oncology, High Dependency
-      over Emergency) and the High Dependency labe; Paediatrics and Orthopaedics labels
-      float below their circles with leaders reduced to dots (bottom of the cluster,
-      both renders). Keep these as the live version has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T12:56:40Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - annotations
   - custom-legend
+  - patches
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
   dataprep:
-  - normalization
+  - force-simulation
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
