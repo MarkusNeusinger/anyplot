@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-26
@@ -23,33 +23,37 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions, one per set in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Columns: one 0/1 membership column per set, plus the exclusive count of the region
-SOLAR = "Solar"  # role: set_labels
-WIND = "Wind"  # role: extra
-HYDRO = "Hydro"  # role: extra
-SITES = "Sites"  # role: set_sizes
-REGION = "Region"  # role: intersections
+# Columns: one boolean membership column per set (its name is the set label), plus the inclusive size
+SOLAR = "Solar"  # role: set_a
+WIND = "Wind"  # role: set_b
+HYDRO = "Hydro"  # role: set_c
+SIZE = "Sites"  # role: size
 SET_COLUMNS = [SOLAR, WIND, HYDRO]
 
 # Data: replace this block with your own table, for example df = pd.read_csv("regions.csv")
-# One row per region of the diagram; the membership flags say which sets it lies in.
+# One row per set and per overlap; the size counts every element of all the sets the row flags.
 df = pd.DataFrame(
     {
-        SET_COLUMNS[0]: [1, 0, 0, 1, 1, 0, 1],
-        SET_COLUMNS[1]: [0, 1, 0, 1, 0, 1, 1],
-        SET_COLUMNS[2]: [0, 0, 1, 0, 1, 1, 1],
-        REGION: ["Solar", "Wind", "Hydro", "Solar+Wind", "Solar+Hydro", "Wind+Hydro", "All three"],
-        SITES: [42, 36, 24, 18, 9, 12, 6],
+        SOLAR: [True, False, False, True, True, False, True],
+        WIND: [False, True, False, True, False, True, True],
+        HYDRO: [False, False, True, False, True, True, True],
+        SIZE: [75, 72, 51, 24, 15, 18, 6],
     }
 )
 
 # Plot
-members = df[SET_COLUMNS].fillna(0).to_numpy(dtype=float) > 0
-counts = df[SITES].to_numpy(dtype=float)
+members = df[SET_COLUMNS].fillna(False).to_numpy(dtype=bool)
+sizes = df[SIZE].to_numpy(dtype=float)
 n_sets = len(SET_COLUMNS)
+n_flags = members.sum(axis=1)
 
-# Inclusive set sizes and pairwise overlaps follow from the exclusive counts
-set_sizes = np.array([np.nansum(counts[members[:, i]]) for i in range(n_sets)])
+# Exclusive count of each region by inclusion-exclusion over the rows that flag a superset of it
+supersets = (members[None, :, :] | ~members[:, None, :]).all(axis=2)
+sign = (-1.0) ** (n_flags[None, :] - n_flags[:, None])
+counts = (supersets * sign * np.nan_to_num(sizes)[None, :]).sum(axis=1)
+
+# Circle areas follow the row of each set alone
+set_sizes = np.array([np.nansum(sizes[(members == np.eye(n_sets, dtype=bool)[i]).all(axis=1)]) for i in range(n_sets)])
 radii = np.sqrt(set_sizes / np.pi)
 
 
@@ -58,7 +62,7 @@ radii = np.sqrt(set_sizes / np.pi)
 pairs = list(combinations(range(n_sets), 2))
 r1 = np.array([radii[i] for i, j in pairs])
 r2 = np.array([radii[j] for i, j in pairs])
-target = np.array([np.nansum(counts[members[:, i] & members[:, j]]) for i, j in pairs])
+target = np.array([np.nansum(sizes[(members == np.isin(np.arange(n_sets), [i, j])).all(axis=1)]) for i, j in pairs])
 lo, hi = np.abs(r1 - r2), r1 + r2
 for _ in range(60):
     d = (lo + hi) / 2
