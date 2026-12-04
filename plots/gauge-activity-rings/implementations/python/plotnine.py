@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 88/100 | Created: 2026-06-14
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-04
 """
 
 import os
@@ -24,31 +24,37 @@ from plotnine import (
 )
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — positions 1-3 for Move / Exercise / Stand
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per ring in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Fitness tracker: Move / Exercise / Stand goals (spec example data)
-ring_configs = [
-    {"metric": "Move", "value": 420, "goal": 600, "radius": 3.0},
-    {"metric": "Exercise", "value": 25, "goal": 30, "radius": 2.0},
-    {"metric": "Stand", "value": 9, "goal": 12, "radius": 1.0},
-]
+# Constants
+TRACK_ALPHA = 0.20 if THEME == "light" else 0.32  # track strength, slightly higher on dark surfaces
+N_SMOOTH = 400  # points along a full circle
 
-# Track alpha — slightly more visible on dark surfaces
-TRACK_ALPHA = 0.20 if THEME == "light" else 0.32
+# Columns: set these to your table's column names
+METRIC = "Metric"  # role: metric
+VALUE = "Value"  # role: value
+GOAL = "Goal"  # role: goal
 
-# Decompose background color once for track blending
-_bg = [int(PAGE_BG.lstrip("#")[j : j + 2], 16) for j in (0, 2, 4)]
+# Data: replace this block with your own table, for example df = pd.read_csv("activity.csv")
+# Fitness tracker: Move / Exercise / Stand goals (spec example); the first row is the outermost ring
+df = pd.DataFrame({METRIC: ["Move", "Exercise", "Stand"], VALUE: [420, 25, 9], GOAL: [600, 30, 12]})
 
-# Build arc point data
-# Clockwise from top: x = r*sin(theta), y = r*cos(theta), theta in [0, 2pi)
-N_SMOOTH = 400
+# Plot: reads only df and the constants above
+n_rings = len(df)
+df["radius"] = np.arange(n_rings, 0, -1, dtype=float)  # outermost ring first, one unit apart
+df["progress"] = (df[VALUE] / df[GOAL]).clip(upper=1.0)  # sweep is held at one full turn
+df["pct"] = (df[VALUE] / df[GOAL] * 100).round()
+
+# Page color as RGB, to blend each ring color onto it for the faint track
+bg_rgb = np.array([int(PAGE_BG.lstrip("#")[j : j + 2], 16) for j in (0, 2, 4)])
 
 track_rows = []
 arc_rows = []
@@ -57,63 +63,58 @@ legend_breaks = []
 legend_labels = []
 ann_rows = []
 
-for i, ring in enumerate(ring_configs):
-    progress = min(ring["value"] / ring["goal"], 1.0)
+for i, ring in df.iterrows():
     r = ring["radius"]
-    color = IMPRINT_PALETTE[i]
+    color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
+    fg_rgb = np.array([int(color.lstrip("#")[j : j + 2], 16) for j in (0, 2, 4)])
+    mixed = (fg_rgb * TRACK_ALPHA + bg_rgb * (1 - TRACK_ALPHA)).astype(int)
+    track_color = "#" + "".join(f"{c:02X}" for c in mixed)
 
-    # Blend ring color onto background for the faint track arc
-    _fg = [int(color.lstrip("#")[j : j + 2], 16) for j in (0, 2, 4)]
-    track_color = "#{:02X}{:02X}{:02X}".format(
-        *[int(_fg[j] * TRACK_ALPHA + _bg[j] * (1 - TRACK_ALPHA)) for j in range(3)]
-    )
-
-    track_key = f"{ring['metric']}_track"
-    arc_key = f"{ring['metric']}_arc"
+    track_key = f"{ring[METRIC]}_track"
+    arc_key = f"{ring[METRIC]}_arc"
 
     # Full-circle background track
     thetas = np.linspace(0, 2 * np.pi, N_SMOOTH + 1)
     track_rows.append(pd.DataFrame({"x": r * np.sin(thetas), "y": r * np.cos(thetas), "group": track_key}))
 
     # Progress arc from 12 o'clock, sweeping clockwise
-    n_pts = max(3, int(N_SMOOTH * progress))
-    arc_thetas = np.linspace(0, progress * 2 * np.pi, n_pts)
+    n_pts = max(3, int(N_SMOOTH * ring["progress"]))
+    arc_thetas = np.linspace(0, ring["progress"] * 2 * np.pi, n_pts)
     arc_rows.append(pd.DataFrame({"x": r * np.sin(arc_thetas), "y": r * np.cos(arc_thetas), "group": arc_key}))
 
     color_dict[track_key] = track_color
     color_dict[arc_key] = color
 
     legend_breaks.append(arc_key)
-    pct = round(ring["value"] / ring["goal"] * 100)
-    legend_labels.append(f"{ring['metric']}   {ring['value']} / {ring['goal']}   ({pct}%)")
+    legend_labels.append(f"{ring[METRIC]}   {ring[VALUE]} / {ring[GOAL]}   ({ring['pct']:.0f}%)")
 
     # Endpoint annotation: % label placed just outside the arc tip
-    theta_end = progress * 2 * np.pi
+    theta_end = ring["progress"] * 2 * np.pi
     r_lbl = r + 0.55
-    ann_rows.append({"x": r_lbl * np.sin(theta_end), "y": r_lbl * np.cos(theta_end), "label": f"{pct}%"})
+    ann_rows.append({"x": r_lbl * np.sin(theta_end), "y": r_lbl * np.cos(theta_end), "label": f"{ring['pct']:.0f}%"})
 
-# Center headline: overall average completion
-avg_pct = round(sum(min(r["value"] / r["goal"], 1.0) for r in ring_configs) / len(ring_configs) * 100)
-df_center = pd.DataFrame({"x": [0.0, 0.0], "y": [0.22, -0.42], "label": [f"{avg_pct}%", "avg"]})
+# Center headline: overall average completion, sized to the innermost ring
+avg_pct = round(df["progress"].mean() * 100)
+inner = df["radius"].min()
+df_center = pd.DataFrame({"x": [0.0, 0.0], "y": [0.22 * inner, -0.42 * inner], "label": [f"{avg_pct}%", "avg"]})
 df_ann = pd.DataFrame(ann_rows)
 
 # Tracks drawn first (underneath), arcs drawn on top
 df_tracks = pd.concat(track_rows, ignore_index=True)
 df_arcs = pd.concat(arc_rows, ignore_index=True)
-df = pd.concat([df_tracks, df_arcs], ignore_index=True)
+df_paths = pd.concat([df_tracks, df_arcs], ignore_index=True)
+df_paths["group"] = pd.Categorical(df_paths["group"], categories=list(color_dict))
 
-all_groups = list(color_dict.keys())
-df["group"] = pd.Categorical(df["group"], categories=all_groups)
-
+view = df["radius"].max() + 1.0
 title = "gauge-activity-rings · python · plotnine · anyplot.ai"
 
 plot = (
-    ggplot(df, aes(x="x", y="y", group="group", color="group"))
+    ggplot(df_paths, aes(x="x", y="y", group="group", color="group"))
     + geom_path(data=df_tracks, size=9, lineend="round")
     + geom_path(data=df_arcs, size=9, lineend="round")
     + geom_text(mapping=aes(x="x", y="y", label="label"), data=df_center, color=INK, size=4.5, inherit_aes=False)
-    + geom_text(mapping=aes(x="x", y="y", label="label"), data=df_ann, color=INK_SOFT, size=2.8, inherit_aes=False)
-    + coord_equal(xlim=(-4.0, 4.0), ylim=(-4.0, 4.0))
+    + geom_text(mapping=aes(x="x", y="y", label="label"), data=df_ann, color=INK_SOFT, size=5, inherit_aes=False)
+    + coord_equal(xlim=(-view, view), ylim=(-view, view))
     + scale_color_manual(values=color_dict, breaks=legend_breaks, labels=legend_labels, name="")
     + labs(title=title, x=None, y=None)
     + theme_void()
