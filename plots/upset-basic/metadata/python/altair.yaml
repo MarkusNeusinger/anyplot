@@ -21,9 +21,7 @@ review:
   - Connectors join exactly the participating sets, drawn under the active dots, with
     muted non-member dots still visible in both themes
   - Intersections computed from the element table with pandas explode/groupby and
-    sorted by size, so the bars count exactly each combination
-  - Bars in brand green with bold count labels while color is reserved for degree
-    in the matrix
+    sorted by size
   - Theme tokens threaded through every axis, the legend and the set labels; no dark-on-dark
     text
   - Tooltips on intersection bars, set bars and active dots for the HTML view
@@ -32,23 +30,23 @@ review:
     purple, blue, ochre, red) as if they were unrelated groups → discrete steps of
     the imprint_seq marks ramp of the render''s theme, low to high. Likely cause:
     degree_color scale range=IMPRINT_PALETTE.'
-  - 'VQ-05 (both): the ''Intersection Size (genes)'' axis title sits about 180 px
-    left of its tick labels, detached from the axis inside the empty top-left block
-    → the title next to its tick labels, as on the set-size axis. Likely cause: minExtent/maxExtent=AXIS_EXTENT=78
-    on the count axis forcing the extent wider than its labels.'
+  - 'VQ-05 (both): the ''Intersection Size (genes)'' axis title sits about 300 px
+    left of its tick labels, detached in the empty top-left block → next to its tick
+    labels, as on the set-size axis. Likely cause: minExtent/maxExtent=AXIS_EXTENT=78
+    on the count axis forcing an extent wider than its labels.'
   - 'Suggestion: connectors could take the degree color of their intersection to tie
     line and dots together.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'upset-basic · python · altair · anyplot.ai' bold top-left; 'Intersection Size (genes)' axis 0-200 with subtle grid; 'Set Size (genes)' axis 400-0 below the set bars; set names RNA-seq, ATAC-seq, ChIP-seq, Proteomics, Methylation between set bars and matrix; framed Degree legend 1-5 top-right. All text dark and readable.
-      Data: 18 brand-green #009E73 intersection bars sorted 220 to 5 with bold count labels; dot matrix with member dots colored by degree (1 green, 2 purple, 3 blue, 4 ochre, 5 red), muted grey non-member dots, dark grey connectors spanning exactly the participating sets; green set-size bars aligned with the rows. The count-axis title sits detached far left of its ticks.
+      Chrome: bold title top-left; 'Intersection Size (genes)' axis 0-200 whose rotated title sits about 300 px left of its tick labels in the empty top-left block; 'Set Size (genes)' axis 400-0 under the set bars; set names between set bars and matrix; framed Degree legend 1-5 top-right. All text dark and readable.
+      Data: 18 brand-green #009E73 intersection bars sorted 220 to 5 with bold count labels, each centered over its matrix column; member dots colored by degree with the categorical palette (1 green, 2 purple, 3 blue, 4 ochre, 5 red), muted grey non-member dots, dark grey connectors; green set-size bars aligned with the rows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, 3200x1800.
-      Chrome: light title, axis titles and tick labels, light set names, legend on an elevated dark box; no dark-on-dark text.
-      Data: identical categorical degree colors and green bars as the light render; muted dots dark grey, connectors light grey and clearly visible.
+      Chrome: light title, axis titles, tick labels and set names; legend on an elevated dark box; no dark-on-dark text.
+      Data: identical degree colors and green bars as the light render; muted dots dark grey, connectors light grey and clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,21 +58,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 18, axis titles 12, ticks/set names 11, count labels 10 bold
-          at scale 4; all readable in both themes
+        comment: Title 18, axis titles 12, ticks, set names and legend labels 11,
+          bold count labels 10 at scale 4; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; count labels clear of bars, set names clear of
-          bars and dots
+        comment: No text collisions; count labels clear above their bars, set names
+          clear of bars and dots
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Active dots 190, muted dots 130 at 0.22 opacity, 3.5 px connectors;
+        comment: Active dots 190 and muted dots 130 at 0.22 opacity, 3.5 px connectors;
           legend circles visible in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -82,14 +80,14 @@ review:
         max: 2
         passed: true
         comment: Degree also readable from the number of joined dots; matrix structure
-          carries the encoding, not color alone
+          carries the encoding
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas and good fill, but the intersection-size
-          axis title sits detached about 180 px left of its tick labels (defect line)
+        comment: 3200x1800 canvas well used, but the 'Intersection Size (genes)' title
+          sits about 300 px left of its tick labels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,8 +99,8 @@ review:
         score: 1
         max: 2
         passed: true
-        comment: 'Theme chrome correct; but the ordered Degree levels 1-5 use the
-          categorical palette, ending on red #AE3030 (defect line)'
+        comment: 'Chrome correct in both themes, but the ordered Degree levels 1-5
+          take the categorical palette ending on red #AE3030 (defect line)'
     design_excellence:
       score: 10
       max: 20
@@ -112,21 +110,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate hierarchy: bold 18 px title, bold count labels, color
-          reserved for the matrix while all bars stay brand green'
+        comment: 'Deliberate hierarchy beyond the baseline: bold 18 px title, bold
+          count labels, all bars brand green so color is reserved for degree in the
+          matrix'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: No panel frames, set names placed between set bars and matrix, top
-          bars and matrix columns share one column width
+          bars and matrix columns registered on one column width
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: data displayed, degree coloring as the Notes suggest'
+        comment: 'Default: data displayed, degree shading as the Notes suggest'
     spec_compliance:
       score: 15
       max: 15
@@ -136,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct UpSet layout; degree coloring is allowed by the Notes
+        comment: Correct UpSet layout; degree shading is allowed by the Notes; no
+          unasked layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: size-sorted columns, connected member dots,
-          muted non-members, set bars left, count bars top'
+        comment: 'All Notes and C1-C5 met: size-sorted columns aligned with their
+          bars, connected member dots, muted non-members, set bars left, count bars
+          top'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Bars from zero, columns and rows aligned; set sizes check out (RNA-seq
-          405 = 220+60+40+25+18+15+10+12+5)
+          405)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'upset-basic · python · altair · anyplot.ai'; Degree legend
-          lists only present degrees
+          lists the present degrees
     data_quality:
       score: 15
       max: 15
@@ -181,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Counts 5-220 per intersection, set sizes 166-405 plausible for DE
-          gene sets
+        comment: Counts 5-220 per intersection; checked RNA-seq set size 405 = 220+60+40+25+18+15+10+12+5
+          against the set-size axis
     code_quality:
       score: 10
       max: 10
@@ -210,13 +211,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Intersections computed by pandas groupby/explode; no dead code
+        comment: Intersections computed by pandas split/explode/groupby; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (fitted to 3200x1800) and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png fitted to 3200x1800 and plot-{THEME}.html
           with the current API
     library_mastery:
       score: 6
@@ -228,19 +229,27 @@ review:
         max: 5
         passed: true
         comment: One base alt.Chart(dots) split by transform_filter, encoding objects
-          shared across views, bars.mark_text derived layer, shared quantitative row
-          scale
+          shared across views, bars.mark_text derived layer, X2 datum baseline, shared
+          quantitative row scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltips for intersections and sets in the HTML view; vconcat/hconcat
-          composition
+        comment: Per-view tooltips for intersections, sets and dots in the HTML view;
+          vconcat/hconcat composition with a shared row scale
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
   rendered_at: '2026-12-03T15:54:55Z'
+  last_kept:
+    pr: 17802
+    code: regression
+    note: '#17802 was kept because the review found it worse than the live version
+      here: Matrix columns no longer align with their intersection bars (C1): each
+      column sits about 130 px right of its bar, nearly under the next one, and the
+      last column overhangs past the last bar (bar panel. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - pillow
