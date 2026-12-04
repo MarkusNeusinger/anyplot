@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-21
@@ -9,7 +9,7 @@ import os
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import pandas as pd
-from matplotlib.patches import Circle, FancyArrowPatch
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 
 # Theme tokens
@@ -23,38 +23,28 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
-NODE = "Module"  # role: nodes
-GROUP = "Module type"  # role: extra
-X = "x"  # role: extra
-Y = "y"  # role: extra
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_GROUP = "Module type"  # role: source_group
+TARGET_GROUP = "Target type"  # role: target_group
 
 # Data: replace df with your own edge list, for example df = pd.read_csv("edges.csv");
-# nodes holds one row per entity with its group and layout position
 # Software package dependencies (an arrow points from the importing module to the one it imports)
-nodes = pd.DataFrame(
-    {
-        NODE: [
-            "main",
-            "config",
-            "database",
-            "auth",
-            "routes",
-            "handlers",
-            "validators",
-            "helpers",
-            "logger",
-            "cache",
-            "test_auth",
-            "test_routes",
-            "test_db",
-        ],
-        GROUP: ["Core"] * 3 + ["Api"] * 3 + ["Utils"] * 4 + ["Tests"] * 3,
-        X: [0.45, 0.18, 0.45, 0.72, 0.88, 0.68, 0.32, 0.48, 0.12, 0.05, 0.92, 0.95, 0.25],
-        Y: [0.88, 0.68, 0.55, 0.73, 0.52, 0.32, 0.38, 0.15, 0.38, 0.58, 0.88, 0.32, 0.12],
-    }
-)
+module_type = {
+    "main": "Core",
+    "config": "Core",
+    "database": "Core",
+    "auth": "Api",
+    "routes": "Api",
+    "handlers": "Api",
+    "validators": "Utils",
+    "helpers": "Utils",
+    "logger": "Utils",
+    "cache": "Utils",
+    "test_auth": "Tests",
+    "test_routes": "Tests",
+    "test_db": "Tests",
+}
 edge_pairs = [
     ("main", "config"),
     ("main", "database"),
@@ -80,40 +70,65 @@ edge_pairs = [
     ("test_db", "database"),
 ]
 df = pd.DataFrame(edge_pairs, columns=[SOURCE, TARGET])
+df[SOURCE_GROUP] = df[SOURCE].map(module_type)
+df[TARGET_GROUP] = df[TARGET].map(module_type)
 
-# Plot: reads only df, nodes and the constants above
-positions = {row[NODE]: (row[X], row[Y]) for _, row in nodes.iterrows()}
-groups = list(dict.fromkeys(nodes[GROUP]))
-group_colors = {group: IMPRINT_PALETTE[i] for i, group in enumerate(groups)}
-node_radius = 0.065
+# Plot: reads only df and the constants above
+group_of = {
+    **dict(zip(df[SOURCE], df[SOURCE_GROUP], strict=True)),
+    **dict(zip(df[TARGET], df[TARGET_GROUP], strict=True)),
+}
+names = list(group_of)
+groups = list(dict.fromkeys(group_of.values()))
+group_colors = {group: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, group in enumerate(groups)}
+LAYER_GAP, ROW_GAP = 1.9, 1.5
+BOX_W, BOX_H = 1.5, 0.75
+
+# Layered layout: a node sits one column left of its nearest-to-the-sinks dependency, so arrows run left to right
+height = dict.fromkeys(names, 0)
+for _ in names:
+    for source, target in zip(df[SOURCE], df[TARGET], strict=True):
+        height[source] = max(height[source], min(height[target] + 1, len(names)))
+n_layers = max(height.values()) + 1
+depth = {name: n_layers - 1 - height[name] for name in names}
+layers = [[name for name in names if depth[name] == level] for level in range(n_layers)]
+
+# Order each column by the mean row of its neighbours in the previous column to limit crossings
+rows = {name: i for i, name in enumerate(layers[0])}
+for level in range(1, n_layers):
+    incoming = {
+        name: [rows[s] for s, t in zip(df[SOURCE], df[TARGET], strict=True) if t == name and s in rows]
+        for name in layers[level]
+    }
+    layers[level].sort(key=lambda name: sum(incoming[name]) / len(incoming[name]) if incoming[name] else 0)
+    rows.update({name: i for i, name in enumerate(layers[level])})
+
+positions = {}
+for level, members in enumerate(layers):
+    for i, name in enumerate(members):
+        positions[name] = (level * LAYER_GAP, (len(members) - 1) / 2 * ROW_GAP - i * ROW_GAP)
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Nodes first, so each arrow can stop exactly at the border of its target circle
+# Nodes first, so each arrow can stop exactly at the border of its target box
 circles = {}
-for _, row in nodes.iterrows():
-    circle = Circle(
-        positions[row[NODE]],
-        radius=node_radius,
-        facecolor=group_colors[row[GROUP]],
+for name in names:
+    x, y = positions[name]
+    circle = FancyBboxPatch(
+        (x - BOX_W / 2, y - BOX_H / 2),
+        BOX_W,
+        BOX_H,
+        boxstyle="round,pad=0,rounding_size=0.3",
+        facecolor=group_colors[group_of[name]],
         edgecolor=INK_SOFT,
         linewidth=1.2,
         alpha=0.9,
         zorder=10,
     )
     ax.add_patch(circle)
-    circles[row[NODE]] = circle
-    ax.text(
-        *positions[row[NODE]],
-        row[NODE],
-        ha="center",
-        va="center",
-        fontsize=6.5,
-        fontweight="bold",
-        color=INK,
-        zorder=11,
-    )
+    circles[name] = circle
+    ax.text(*positions[name], name, ha="center", va="center", fontsize=8, fontweight="bold", color=INK, zorder=11)
 
 # Edges: one arrow style throughout, clipped to the node borders
 for source, target in zip(df[SOURCE], df[TARGET], strict=True):
@@ -136,7 +151,15 @@ for source, target in zip(df[SOURCE], df[TARGET], strict=True):
 
 # Legend
 legend_handles = [mpatches.Patch(color=color, label=group, alpha=0.9) for group, color in group_colors.items()]
-leg = ax.legend(handles=legend_handles, loc="upper left", fontsize=8, framealpha=0.95, title=GROUP, title_fontsize=9)
+leg = ax.legend(
+    handles=legend_handles,
+    loc="lower center",
+    ncol=len(groups),
+    fontsize=8,
+    framealpha=0.95,
+    title=SOURCE_GROUP,
+    title_fontsize=9,
+)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 for text in leg.get_texts():
@@ -145,8 +168,9 @@ leg.get_title().set_color(INK)
 
 # Style
 ax.set_title("network-directed · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
-ax.set_xlim(nodes[X].min() - 0.1, nodes[X].max() + 0.1)
-ax.set_ylim(nodes[Y].min() - 0.1, nodes[Y].max() + 0.1)
+ys = [y for _, y in positions.values()]
+ax.set_xlim(-BOX_W, (n_layers - 1) * LAYER_GAP + BOX_W)
+ax.set_ylim(min(ys) - BOX_H - 1.0, max(ys) + BOX_H)
 ax.set_aspect("equal")
 ax.axis("off")
 
