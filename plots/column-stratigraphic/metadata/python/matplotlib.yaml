@@ -2,57 +2,47 @@ library: matplotlib
 language: python
 specification_id: column-stratigraphic
 created: '2026-03-15T22:55:31Z'
-updated: '2026-06-17T00:52:26Z'
-generated_by: claude-opus
-workflow_run: 27657819151
+updated: '2026-12-04T13:40:12Z'
+generated_by: claude-sonnet
+workflow_run: 47344206380
 issue: 4573
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - 'All spec features present: 10 stacked layers to scale on a downward depth axis,
+  - 'All spec features present: 10 layers stacked to scale on a downward depth axis,
     5 FGDC-like hatches (circles, stipple, diagonals, dashes, grid-bricks), formation
     names right, italic period labels with brackets left, solid boundaries and a wavy
     unconformity at 72 m'
-  - 'Grain-size profile column width with a ''grain size: fine → coarse'' guide, a
-    convention the spec allows'
+  - 'Grain-size profile column width with a ''grain size: fine → coarse'' guide and
+    a legend sorted coarse → fine from the data, a convention the spec allows'
   - Real, correctly ordered US Great Plains formations with correct period assignments;
-    the unconformity sits at the real Eocene/Cretaceous gap
-  - Theme tokens threaded through every element; both renders fully readable, categorical
-    colors identical across themes
+    the unconformity sits at the Eocene/Cretaceous gap
+  - Theme tokens threaded through every element; both renders fully readable with
+    identical categorical colors
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 170 px (about 9 % of the width) sits between
-    the depth axis and the longest period label ''Cretaceous'', and the legend floats
-    about 230 px right of the formation labels → pull the left x-limit in so the period
-    labels sit near the depth axis and bring the legend closer to the labels. Likely
-    cause: ax.set_xlim(-5.0, 14.2) and bbox_to_anchor=(0.72, 0.5).'
-  - 'CQ-04 (code): comments contradict the code: line 53 calls the landscape figsize=(8,
-    4.5) canvas a ''square canvas'', and lines 23 and 135 call lithology_order ''grain-size
-    order'' (coarse → fine) while it lists limestone (grain 2.3) after siltstone and
-    shale → correct or remove the comments, or sort the legend by the grain value.
-    Likely cause: comments left from an earlier layout.'
   - 'Suggestion: an offset brick hatch would read closer to the standard limestone
     symbol than the ''+'' grid.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'column-stratigraphic · python · matplotlib · anyplot.ai' dark and centered; 'Depth (m)' and 0-200 ticks in soft ink; italic period labels (Miocene, Oligocene, Eocene, Cretaceous, Jurassic) with brackets on the left; formation names (Ogallala Fm … Entrada Fm) on the right; framed 'Lithology' legend far right (order: Conglomerate, Sandstone, Siltstone, Shale, Limestone); faint horizontal grid. All readable.
-      Data: conglomerate #009E73 with circles, sandstone ochre with stipple, siltstone lavender with diagonals, shale muted gray with dashes, limestone blue with a grid-brick hatch; widths follow grain size; red wavy unconformity with label at 72 m; grain-size arrow above.
+      Chrome: title 'column-stratigraphic · python · matplotlib · anyplot.ai' dark and centered; 'Depth (m)' and 0-200 ticks every 25 in soft ink; italic period labels (Miocene, Oligocene, Eocene, Cretaceous, Jurassic) with brackets left of the column; formation names (Ogallala Fm … Entrada Fm) right of it; framed 'Lithology' legend at right (Conglomerate, Sandstone, Limestone, Siltstone, Shale); faint horizontal grid. All readable.
+      Data: conglomerate #009E73 with circles, sandstone ochre with stipple, limestone blue with a grid hatch, siltstone lavender with diagonals, shale muted gray with dashes; block widths follow grain size; red wavy unconformity labelled at 72 m; grain-size arrow above the column.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis label, ticks, period and formation labels in light ink; legend on elevated dark frame with light text; grid subtle. No dark-on-dark text.
-      Data: same green/ochre/lavender/blue as light; shale takes the dark muted anchor (light gray) and hatches turn light; unconformity red stays visible.
+      Chrome: title, axis label, ticks, period and formation labels in light ink; legend on the elevated dark frame with light text; brackets and grid light and subtle. No dark-on-dark text.
+      Data: green/ochre/lavender/blue identical to light; shale takes the light muted ink, hatches and outlines turn light; unconformity red stays visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,74 +50,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 12, axis label 11, formations/ages
+        comment: All sizes set explicitly (title 12, axis label 11, formations/periods
           10, ticks/legend 9, annotations 8); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 'unconformity' label sits cleanly between Chadron
-          Fm and Niobrara Fm
+        comment: No text collisions; the 'unconformity' label sits cleanly between
+          Chadron Fm and Niobrara Fm
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks, hatches, brackets and the wavy unconformity line clearly
-          visible in both renders; legend swatches match the blocks
+        comment: Blocks, hatches, period brackets and the wavy unconformity clearly
+          visible in both renders; legend swatches match the blocks' fill, hatch and
+          outline
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hatch patterns carry lithology independently of hue
+        comment: Hatch patterns carry lithology independently of hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty band between depth axis and period labels; legend floats right
-          (defect line)
+        comment: Column, period labels, formation labels and legend spread evenly
+          across the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Depth (m)'' with units; no x-axis by design'
+        comment: '''Depth (m)'' with unit; no x-axis by design (schematic width keyed
+          by the grain-size guide)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Conglomerate #009E73 first; Imprint members with semantic reassignment
-          (sand ochre, carbonate blue, mudrock muted anchor); backgrounds #FAF8F1/#1A1A17'
+          (sand ochre, carbonate blue, mudrock muted ink); backgrounds #FAF8F1/#1A1A17;
+          categorical colors identical across themes'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: grain-size profile widths with a ''fine → coarse''
-          guide, italic period labels with brackets, alternating period bands, elevated
-          legend frame'
+          guide, italic period labels with brackets, elevated legend frame (+1)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Bottom spine and x ticks removed for a schematic column, aligned
-          brackets and bands, labels on a shared x anchor
+        passed: false
+        comment: Alternating period bands aligned with the brackets, bottom spine
+          and x ticks removed for a schematic column, all labels on shared x anchors
+          (+2)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Red wavy unconformity is a chosen focal point; period bands group
-          the column into eras
+          the column into eras (+1)
     spec_compliance:
       score: 15
       max: 15
@@ -138,28 +132,29 @@ review:
         max: 5
         passed: true
         comment: Stacked vertical stratigraphic column, grain-size profile width (allowed
-          by C1)
+          by the characteristic section)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 5 distinct hatches, formation names right, ages left, depth axis
-          in m increasing downward, solid boundaries, wavy unconformity; C1-C5 all
-          met
+        comment: 5 distinct hatches, formation names right, periods left, depth in
+          m increasing downward, solid boundaries, wavy unconformity; all five 'A
+          good version shows' bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each block spans exactly top-bottom; ticks every 25 m
+        comment: Each block spans exactly top to bottom; depth ticks every 25 m, 0
+          at top
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Correct title; 'Lithology' legend with readable entries; unconformity
-          directly labelled, width keyed by the grain-size guide
+          directly labelled
     data_quality:
       score: 15
       max: 15
@@ -176,18 +171,18 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real Great Plains formations, neutral science
+        comment: Real US Great Plains formations, neutral science
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: formation-age pairs (Ogallala Miocene … Entrada Jurassic)
-          and stratigraphic order (Carlile over Greenhorn over Dakota) are correct;
-          unconformity at the Eocene/Cretaceous gap (72 m); thicknesses schematic
-          but plausible'
+        comment: 'Checked: formation-period pairs (Ogallala Miocene … Dakota Cretaceous,
+          Morrison/Entrada Jurassic) and order (Niobrara over Carlile over Greenhorn
+          over Dakota); unconformity at the Eocene/Cretaceous gap at 72 m; thicknesses
+          schematic but plausible'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -195,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script Imports → Constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,57 +202,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, mpatches, plt, numpy all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Comments contradict the code (defect line)
+        comment: Appropriate complexity; comments match the code (legend sorted by
+          grain value)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct Axes/patch API; Rectangle patches rather than ax.bar(bottom=,
-          hatch=)
+        passed: false
+        comment: Correct Axes/patch API (Rectangle patches via add_patch); default,
+          nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: ax.annotate arrowprops guide and hatched mpatches.Patch proxy legend
-          handles; hatching itself is what the Notes ask for
+        comment: Hatched mpatches.Patch proxy legend and annotate arrowprops; hatching
+          is what the Notes ask for, nothing beyond the default
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 15849
-    code: no_visible_improvement
-    note: '#15849 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-04T13:36:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
   - annotations
   - custom-legend
-  - manual-ticks
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - publication-ready
-  - edge-highlighting
-  - grid-styling
+  - alpha-blending
