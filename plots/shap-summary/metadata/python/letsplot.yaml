@@ -12,12 +12,12 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 79
 review:
   strengths:
-  - 'Imprint diverging scale (blue #4467A3, theme-adaptive page midpoint, red #AE3030)
-    with a Low/High colour bar answers the spec''s blue-to-red request in both themes'
-  - Outlined shape=21 dots keep page-coloured mid-scale samples visible on both backgrounds
+  - 'Imprint diverging blue #4467A3 to red #AE3030 with a Low/High color bar answers
+    the spec''s blue-to-red request in both themes'
+  - Outlined shape=21 dots keep mid-scale samples visible on both backgrounds
   - Dashed zero line drawn beneath the dots separates positive and negative impact
     without covering samples
   - 'Idiomatic lets-plot grammar: discrete y ordered by scale_y_discrete(limits=),
@@ -25,26 +25,30 @@ review:
   - Interactive HTML export with lets-plot's built-in hover tooltips on each sample
   weaknesses:
   - 'DE-02 (both): the panel is framed by all four spines (a full box) where the plot
-    type needs none → remove the top and right spines or the whole border (+2 pt on
-    DE-02 to reach the baseline). Likely cause: lets-plot''s default panel border
-    is not switched off; add panel_border=element_blank() to the theme.'
-  - 'Suggestion: a light emphasis on the top feature or a mean |SHAP| bar beside each
-    row label would add a reading order beyond the Notes.'
+    type needs none → remove the border (+2 pt on DE-02 to reach the baseline). Likely
+    cause: panel_background=element_rect(fill=PAGE_BG) keeps its default outline;
+    set size=0 or use panel_border=element_blank().'
+  - 'VQ-07 (both): the dots are marks but the diverging scale uses the page-colored
+    fields midpoint (#FAF8F1 light / #1A1A17 dark), so mid-scale dots render near-white
+    on light and near-black on dark → the imprint_div marks midpoint DIV_MID_MARKS
+    (#6B6A63 light / #686762 dark). Likely cause: MID set to the page color in scale_fill_gradient2(mid=MID).'
+  - 'Suggestion: a light emphasis on the top feature or a mean |SHAP| marker beside
+    each row label would add a reading order beyond the Notes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title 'shap-summary · python · letsplot · anyplot.ai' in dark ink, feature names and ticks in INK_SOFT, x-axis title 'SHAP value (impact on model output)', thin vertical grid lines, colour bar 'Feature value' Low/High on an elevated legend box; all readable. Panel framed by a full four-sided border.
-      Data: 10 feature rows (Glucose Level at top to Triglycerides), 250 jittered dots each, filled blue #4467A3 (low) through page-coloured midpoint to red #AE3030 (high) with a thin dark outline; dashed zero line under the dots.
+      Background: warm off-white #FAF8F1; the panel is framed by a full four-sided dark border
+      Chrome: title 'shap-summary · python · letsplot · anyplot.ai' in dark ink, feature names and ticks in INK_SOFT, x-axis title 'SHAP value (impact on model output)', thin vertical grid lines, color bar 'Feature value' Low/High on an elevated legend box; all readable
+      Data: 10 feature rows (Glucose Level at top to Triglycerides), 250 jittered dots each, filled blue #4467A3 (low) through a near-page-colored midpoint to red #AE3030 (high) with a thin dark outline; dashed zero line under the dots
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title, labels and ticks in light ink; grid lines and border lighter grey; legend on #242420 box; no dark-on-dark text.
-      Data: same blue and red end colours as the light render; midpoint flips to the dark page colour as imprint_div prescribes, and mid-scale dots stay visible through their light outline; dashed zero line visible.
+      Background: warm near-black #1A1A17; the panel is framed by a full four-sided grey border
+      Chrome: title, labels and ticks in light ink; grid lines lighter grey; legend on #242420 box; no dark-on-dark text
+      Data: same blue and red end colors as light; the midpoint flips to the dark page color, so mid-scale dots are near-black and stay visible only through their light outline; dashed zero line visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -52,23 +56,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 13, ticks 11, legend 11-12
-          pt); all text readable in both themes
+        comment: Explicit sizes (title 16, axis titles 13, ticks 11, legend 11-12);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dot overlap inside dense rows is permitted by
-          C5 and handled with alpha 0.8 and a thin outline
+        comment: No text collisions; dot overlap in dense rows is permitted by C5
+          and handled with alpha 0.8 and a thin outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 250 dots per row at size 2.2 with alpha 0.8 and an INK_SOFT outline;
-          page-colored mid-scale dots stay visible through their outline in both themes;
-          color bar visible
+        comment: 250 dots per row at size 2.2, alpha 0.8, INK_SOFT outline; mid-scale
+          dots stay visible through their outline in both themes; color bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,8 +83,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape canvas, balanced margins, colour bar fits on
-          the right, nothing cut off
+        comment: 3200x1800 landscape canvas, balanced margins, color bar fits on the
+          right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -91,11 +94,12 @@ review:
           need no axis title
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_div stops (#4467A3 low, theme-adaptive page midpoint, #AE3030
-          high); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
+        passed: false
+        comment: 'Backgrounds #FAF8F1/#1A1A17 and chrome theme-correct; but the dots,
+          which are marks, use the page-colored fields midpoint instead of the imprint_div
+          marks midpoint (#6B6A63 light / #686762 dark) (defect line)'
     design_excellence:
       score: 6
       max: 20
@@ -112,8 +116,8 @@ review:
         score: 0
         max: 6
         passed: false
-        comment: All four panel spines drawn as a full box, short of the style guide's
-          spine rule (defect line)
+        comment: All four panel spines drawn as a full box where nothing requires
+          them, short of the style guide's spine rule (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,28 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct SHAP beeswarm-style summary plot
+        comment: Correct SHAP beeswarm summary plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1 sorted rows (top 10, most important at top), C2 one dot per sample
-          with row-bounded jitter, C3 blue-to-red with Low/High colour bar, C4 dashed
-          zero line under the dots: all met'
+        comment: 'C1 top-10 rows sorted by mean |SHAP| (Glucose Level at top), C2
+          one dot per sample with row-bounded jitter, C3 blue-to-red with Low/High
+          color bar and visible mid-scale dots, C4 dashed zero line under the dots:
+          all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Dots at their SHAP values on x; vertical jitter (height 0.25) is
-          the layout the Notes suggest
+          the layout the Notes suggest; x axis fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'shap-summary · python · letsplot · anyplot.ai'; colour bar
+        comment: Title 'shap-summary · python · letsplot · anyplot.ai'; color bar
           titled 'Feature value' with Low/High ends
     data_quality:
       score: 15
@@ -162,8 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Positive (Glucose, BP), protective negative (Exercise Days) and U-shaped
-          (Heart Rate, both colours right of zero) effects shown
+        comment: Positive (Glucose, BP), protective negative (Exercise Days, HDL)
+          and U-shaped (Heart Rate, both colors right of zero) effects shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: SHAP values in about -2.3 to 3.3, plausible for a log-odds model;
-          no Check values in the Notes
+        comment: SHAP values about -2.3 to 3.3, plausible for a log-odds model; feature
+          values in clinical ranges; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -186,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, imports → data → plot → save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,14 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, pandas, lets_plot
+        comment: os, numpy, pandas, lets_plot only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Importance via groupby/agg, scaling via groupby transform; appropriate
-          complexity
+        comment: Importance via groupby/agg, per-feature scaling via groupby transform;
+          appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,28 +219,33 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with current ggsave
           API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: 'Idiomatic grammar: discrete y with scale_y_discrete(limits=) for
-          ordering, position_jitter(width=0, height=0.25, seed=42), shape=21 fill/outline
-          mapping, scale_fill_gradient2 with named breaks'
+        comment: 'Idiomatic grammar: scale_y_discrete(limits=) ordering, seeded position_jitter,
+          shape=21 fill/outline, scale_fill_gradient2 with named breaks; the expected
+          lets-plot usage, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates (HTML export, ggsize,
-          ggsave scale)
+        comment: Nothing beyond what the library prompt mandates (HTML export with
+          default tooltips, ggsize, ggsave scale)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-11-21T16:26:08Z'
+  last_kept:
+    pr: 17770
+    code: no_defect_improvement
+    note: '#17770 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
