@@ -1,26 +1,21 @@
-""" anyplot.ai
+"""anyplot.ai
 line-win-probability: Win Probability Chart
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 71/100 | Updated: 2026-06-21
 """
 
-import sys
-
-
-# Running as `python bokeh.py` inserts the script directory into sys.path[0],
-# shadowing the installed bokeh package. Remove it before any bokeh imports.
-sys.path.pop(0)
-
+import base64
 import os
 import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import (
     BoxAnnotation,
     ColumnDataSource,
-    CustomJS,
+    FixedTicker,
     HoverTool,
     Label,
     Legend,
@@ -33,7 +28,7 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
 
-# Theme tokens (Imprint palette / theme-adaptive chrome)
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -41,73 +36,108 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Team colors — semantic exception: real NFL team identity colors
-EAGLES_COLOR = "#004C54"  # Eagles midnight green
-COWBOYS_COLOR = "#869397"  # Cowboys silver
+# Imprint palette: home team takes position 1, the away team position 3
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+HOME_COLOR = IMPRINT_PALETTE[0]
+AWAY_COLOR = IMPRINT_PALETTE[2]
 
-# Data — simulated NFL game: Eagles vs Cowboys
+# Constants
+BASELINE = 0.5  # a win probability of 50 percent: the two teams are even
+QUARTERS = 4  # a game has four quarters
+LABELLED_SWINGS = 4  # the biggest jumps at scoring events get a label
+
+# Columns: set these to your table's column names
+PLAY = "Play number"  # role: game_time
+WIN_PROB = "Eagles win probability"  # role: win_probability
+EVENT = "Event"  # role: event
+HOME_TEAM = "Home team"  # role: extra
+AWAY_TEAM = "Away team"  # role: extra
+HOME_SCORE = "Home score"  # role: extra
+AWAY_SCORE = "Away score"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("game.csv")
 np.random.seed(42)
+# (play, label, win probability after the play, home score, away score)
+game_events = [
+    (8, "FG Eagles 3-0", 0.62, 3, 0),
+    (22, "TD Cowboys 3-7", 0.38, 3, 7),
+    (35, "TD Eagles 10-7", 0.58, 10, 7),
+    (48, "FG Cowboys 10-10", 0.50, 10, 10),
+    (55, "TD Eagles 17-10", 0.68, 17, 10),
+    (72, "TD Cowboys 17-17", 0.48, 17, 17),
+    (85, "FG Eagles 20-17", 0.63, 20, 17),
+    (95, "INT Eagles", 0.72, 20, 17),
+    (105, "TD Cowboys 20-24", 0.30, 20, 24),
+    (112, "TD Eagles 27-24", 0.88, 27, 24),
+    (118, "Turnover on downs", 0.97, 27, 24),
+]
+by_play = {play: (label, prob, home, away) for play, label, prob, home, away in game_events}
 
 plays = np.arange(0, 121)
-win_prob = np.full(121, 0.50)
-
-events = {
-    8: ("FG Eagles 3-0", 0.62),
-    22: ("TD Cowboys 3-7", 0.38),
-    35: ("TD Eagles 10-7", 0.58),
-    48: ("FG Cowboys 10-10", 0.50),
-    55: ("TD Eagles 17-10", 0.68),
-    72: ("TD Cowboys 17-17", 0.48),
-    85: ("FG Eagles 20-17", 0.63),
-    95: ("INT Eagles", 0.72),
-    105: ("TD Cowboys 20-24", 0.30),
-    112: ("TD Eagles 27-24", 0.88),
-    118: ("Turnover on downs", 0.97),
-}
-
-current_prob = 0.50
+raw_prob = np.full(121, 0.50)
+labels = [""] * 121
+home_score = np.zeros(121, dtype=int)
+away_score = np.zeros(121, dtype=int)
+current = 0.50
 for i in range(1, 121):
-    if i in events:
-        current_prob = events[i][1]
+    if i in by_play:
+        labels[i], current, home_score[i], away_score[i] = by_play[i]
     else:
-        drift = np.random.normal(0, 0.015)
-        current_prob = np.clip(current_prob + drift, 0.03, 0.97)
-    win_prob[i] = current_prob
+        current = np.clip(current + np.random.normal(0, 0.015), 0.03, 0.97)
+        home_score[i], away_score[i] = home_score[i - 1], away_score[i - 1]
+    raw_prob[i] = current
+raw_prob[120] = 1.0
 
-win_prob[120] = 1.0
+smooth_prob = np.convolve(raw_prob, np.ones(3) / 3, mode="same")
+smooth_prob[0], smooth_prob[120] = 0.50, 1.0
+for play in by_play:
+    smooth_prob[play] = raw_prob[play]
 
-win_prob_smooth = np.convolve(win_prob, np.ones(3) / 3, mode="same")
-win_prob_smooth[0] = 0.50
-win_prob_smooth[120] = 1.0
-for play in events:
-    win_prob_smooth[play] = win_prob[play]
-
-upper = np.maximum(win_prob_smooth, 0.50)
-lower = np.minimum(win_prob_smooth, 0.50)
-
-source = ColumnDataSource(
-    data={
-        "play": plays,
-        "win_prob": win_prob_smooth,
-        "upper": upper,
-        "lower": lower,
-        "baseline": np.full(121, 0.50),
-        "pct": win_prob_smooth * 100,
+df = pd.DataFrame(
+    {
+        PLAY: plays,
+        WIN_PROB: smooth_prob,
+        EVENT: labels,
+        HOME_TEAM: "Eagles",
+        AWAY_TEAM: "Cowboys",
+        HOME_SCORE: home_score,
+        AWAY_SCORE: away_score,
     }
 )
 
-# Title — 50 chars, well under 67 baseline, no scaling needed
+# Plot: reads only df and the constants above
+x = df[PLAY].to_numpy(float)
+y = df[WIN_PROB].to_numpy(float)
+
+# Insert the exact crossing of the 50% line so each fill switches where the line crosses
+before = np.flatnonzero((y[:-1] - BASELINE) * (y[1:] - BASELINE) < 0)
+cross_x = x[before] + (BASELINE - y[before]) / (y[before + 1] - y[before]) * (x[before + 1] - x[before])
+fill_x = np.insert(x, before + 1, cross_x)
+fill_y = np.insert(y, before + 1, BASELINE)
+fills = ColumnDataSource(
+    {
+        "x": fill_x,
+        "upper": np.maximum(fill_y, BASELINE),
+        "lower": np.minimum(fill_y, BASELINE),
+        "base": np.full(len(fill_x), BASELINE),
+    }
+)
+source = ColumnDataSource(df)
+
+home_team, away_team = df[HOME_TEAM].iloc[0], df[AWAY_TEAM].iloc[0]
+final_score = f"Final: {home_team} {df[HOME_SCORE].iloc[-1]} — {away_team} {df[AWAY_SCORE].iloc[-1]}"
+boundaries = np.linspace(x.min(), x.max(), QUARTERS + 1)
+
 title = "line-win-probability · python · bokeh · anyplot.ai"
 
-# Plot — 3200×1800 landscape; toolbar_location=None keeps canvas at exact height
 p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Play Number",
-    y_axis_label="Win Probability (%)",
+    x_axis_label=PLAY,
+    y_axis_label=WIN_PROB,
     y_range=(-0.02, 1.02),
-    x_range=(-3, 126),
+    x_range=(x.min() - 3, x.max() + 3),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -115,151 +145,111 @@ p = figure(
     min_border_right=50,
 )
 
-# Quarter alternating bands — BoxAnnotation is idiomatic Bokeh
-quarter_boundaries = [(0, 30), (30, 60), (60, 90), (90, 120)]
-quarter_names = ["Q1", "Q2", "Q3", "Q4"]
-for idx, (q_start, q_end) in enumerate(quarter_boundaries):
-    if idx % 2 == 1:
-        p.add_layout(BoxAnnotation(left=q_start, right=q_end, fill_color=INK, fill_alpha=0.03, line_color=None))
+# Alternating quarter bands
+for idx in range(1, QUARTERS, 2):
+    p.add_layout(BoxAnnotation(left=boundaries[idx], right=boundaries[idx + 1], fill_color=INK, fill_alpha=0.04))
 
-# Area fills — Eagles above 50%, Cowboys below 50%
-eagles_fill = p.varea(x="play", y1="baseline", y2="upper", source=source, fill_color=EAGLES_COLOR, fill_alpha=0.25)
-cowboys_fill = p.varea(x="play", y1="lower", y2="baseline", source=source, fill_color=COWBOYS_COLOR, fill_alpha=0.30)
+# Fills: home team above the 50% line, away team below
+home_fill = p.varea(x="x", y1="base", y2="upper", source=fills, fill_color=HOME_COLOR, fill_alpha=0.45)
+away_fill = p.varea(x="x", y1="lower", y2="base", source=fills, fill_color=AWAY_COLOR, fill_alpha=0.45)
 
-# Main probability line
-p.line(x="play", y="win_prob", source=source, line_color=INK, line_width=4)
+p.line(x=PLAY, y=WIN_PROB, source=source, line_color=INK, line_width=5)
 
-# Invisible scatter layer for hover targeting
-hover_scatter = p.scatter(x="play", y="win_prob", source=source, size=22, fill_alpha=0, line_alpha=0)
-
-# Hover tool with styled HTML tooltip
+# Hover: an invisible scatter layer carries the vertical-line tooltip
+hover_points = p.scatter(x=PLAY, y=WIN_PROB, source=source, size=22, fill_alpha=0, line_alpha=0)
 hover = HoverTool(
-    renderers=[hover_scatter],
-    tooltips="""
-    <div style="background:#2a2a2a; padding:12px 16px; border-radius:8px; color:white; font-size:16px; line-height:1.6;">
-        <span style="font-weight:bold; font-size:18px;">Play @play</span><br>
-        <span style="color:#66ccbb;">Win Prob: @pct{0.1}%</span>
+    renderers=[hover_points],
+    tooltips=f"""
+    <div style="background:#242420; padding:12px 16px; border-radius:8px; color:#F0EFE8; font-size:16px; line-height:1.6;">
+        <span style="font-weight:bold; font-size:18px;">Play @{{{PLAY}}}</span><br>
+        <span style="color:#66E2B2;">{WIN_PROB}: @{{{WIN_PROB}}}{{0.0%}}</span>
     </div>
     """,
     mode="vline",
 )
 p.add_tools(hover)
 
-# CustomJS crosshair on hover — distinctive Bokeh interactivity
-crosshair_v = Span(location=0, dimension="height", line_color=EAGLES_COLOR, line_width=2, line_alpha=0.4)
-p.add_layout(crosshair_v)
-hover.callback = CustomJS(
-    args={"span": crosshair_v}, code="const geometry = cb_data.geometry; span.location = geometry.x;"
-)
-
-# 50% reference line
-p.add_layout(Span(location=0.5, dimension="width", line_color=INK_MUTED, line_width=2, line_dash=[12, 6]))
-
-# Quarter boundary lines
-for q_start, _ in quarter_boundaries[1:]:
-    p.add_layout(Span(location=q_start, dimension="height", line_color=INK_MUTED, line_width=2, line_dash="dotted"))
-
-# Quarter labels
-for (q_start, q_end), q_name in zip(quarter_boundaries, quarter_names, strict=False):
+# 50% reference line and quarter boundaries
+p.add_layout(Span(location=BASELINE, dimension="width", line_color=INK_SOFT, line_width=4, line_dash=[16, 8]))
+for edge in boundaries[1:-1]:
+    p.add_layout(Span(location=edge, dimension="height", line_color=INK_MUTED, line_width=2, line_dash="dotted"))
+for idx in range(QUARTERS):
     p.add_layout(
         Label(
-            x=(q_start + q_end) / 2,
-            y=0.97,
-            text=q_name,
-            text_font_size="22pt",
+            x=(boundaries[idx] + boundaries[idx + 1]) / 2,
+            y=1.0,
+            text=f"Q{idx + 1}",
+            text_font_size="30pt",
             text_color=INK_MUTED,
             text_align="center",
+            text_baseline="top",
             text_font_style="bold",
         )
     )
 
-# Team name labels near the 50% midline
-p.add_layout(
-    Label(
-        x=2,
-        y=0.52,
-        text="EAGLES",
-        text_font_size="20pt",
-        text_color=EAGLES_COLOR,
-        text_font_style="bold",
-        text_alpha=0.6,
-    )
-)
-p.add_layout(
-    Label(
-        x=2,
-        y=0.44,
-        text="COWBOYS",
-        text_font_size="20pt",
-        text_color=COWBOYS_COLOR,
-        text_font_style="bold",
-        text_alpha=0.6,
-    )
-)
-
-# Key scoring event annotations — spaced to avoid Q4 crowding
-# Format: (play_num, text, y_offset, x_offset)
-annotations = [
-    (35, "TD Eagles 10-7", -18, 14),
-    (55, "TD Eagles 17-10", 0, 14),
-    (105, "TD Cowboys 20-24", 0, -82),  # left side: Q4, lower probability
-    (112, "TD Eagles 27-24", -20, 14),  # right side: Q4, high probability
-]
-
-event_x = [a[0] for a in annotations]
-event_y = [win_prob_smooth[a[0]] for a in annotations]
-p.scatter(x=event_x, y=event_y, size=14, fill_color=INK, line_color=PAGE_BG, line_width=3, alpha=0.9)
-for play_num, text, y_off, x_off in annotations:
+# Callouts: the scoring events with the biggest jump, on the side the line came from
+jump = df[WIN_PROB].diff()
+scoring = df[EVENT].fillna("") != ""
+for idx in jump[scoring].abs().nlargest(LABELLED_SWINGS).index:
+    rising = jump[idx] > 0
+    p.scatter(x=[x[idx]], y=[y[idx]], size=18, fill_color=INK, line_color=PAGE_BG, line_width=3)
     p.add_layout(
         Label(
-            x=play_num,
-            y=win_prob_smooth[play_num],
-            text=text,
-            text_font_size="19pt",
+            x=x[idx],
+            y=y[idx],
+            text=df[EVENT][idx],
+            text_font_size="28pt",
             text_color=INK,
             text_font_style="bold",
-            x_offset=x_off,
-            y_offset=y_off,
+            text_align="right",
+            text_baseline="bottom" if rising else "top",
+            x_offset=-22,
+            y_offset=-6 if rising else 6,
             background_fill_color=ELEVATED_BG,
-            background_fill_alpha=0.88,
+            background_fill_alpha=0.9,
         )
     )
 
-# Final score annotation
+# Final score in the bottom-right corner, clear of the line and the fills
 p.add_layout(
     Label(
-        x=50,
-        y=0.07,
-        text="Final: Eagles 27 — Cowboys 24",
-        text_font_size="26pt",
-        text_color=EAGLES_COLOR,
+        x=x.max(),
+        y=0,
+        text=final_score,
+        text_font_size="30pt",
+        text_color=INK,
         text_font_style="bold",
+        text_align="right",
+        text_baseline="bottom",
+        x_offset=-10,
+        y_offset=-24,
         background_fill_color=ELEVATED_BG,
-        background_fill_alpha=0.90,
+        background_fill_alpha=0.9,
     )
 )
 
-# Legend
 legend = Legend(
-    items=[LegendItem(label="Eagles", renderers=[eagles_fill]), LegendItem(label="Cowboys", renderers=[cowboys_fill])],
-    location="top_left",
-    label_text_font_size="26pt",
-    label_text_color=INK_SOFT,
-    glyph_height=28,
-    glyph_width=38,
+    items=[LegendItem(label=home_team, renderers=[home_fill]), LegendItem(label=away_team, renderers=[away_fill])],
+    location="bottom_left",
+    label_text_font_size="34pt",
+    label_text_color=INK,
+    glyph_height=40,
+    glyph_width=40,
+    label_standoff=16,
     spacing=12,
+    padding=20,
     border_line_color=INK_SOFT,
     background_fill_color=ELEVATED_BG,
-    background_fill_alpha=0.85,
-    padding=20,
+    background_fill_alpha=0.9,
 )
 p.add_layout(legend)
 
-# Y-axis percentage formatter
-p.yaxis.ticker = [0, 0.25, 0.50, 0.75, 1.0]
+# Axes: percent ticks on y, quarter boundaries on x
+p.yaxis.ticker = [0, 0.25, BASELINE, 0.75, 1.0]
 p.yaxis.formatter = NumeralTickFormatter(format="0%")
+p.xaxis.ticker = FixedTicker(ticks=boundaries.tolist())
 
-# Text sizing — canonical values for 3200×1800
+# Style
 p.title.text_font_size = "50pt"
 p.title.text_color = INK
 p.xaxis.axis_label_text_font_size = "42pt"
@@ -270,15 +260,10 @@ p.xaxis.axis_label_text_color = INK
 p.yaxis.axis_label_text_color = INK
 p.xaxis.major_label_text_color = INK_SOFT
 p.yaxis.major_label_text_color = INK_SOFT
-
-# Grid — subtle horizontal emphasis
-p.xgrid.grid_line_color = INK
-p.xgrid.grid_line_alpha = 0.08
+p.xgrid.grid_line_color = None
 p.ygrid.grid_line_color = INK
 p.ygrid.grid_line_alpha = 0.12
 p.ygrid.grid_line_dash = [4, 4]
-
-# Chrome — theme-adaptive
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
@@ -289,35 +274,26 @@ p.yaxis.major_tick_line_color = None
 p.xaxis.minor_tick_line_color = None
 p.yaxis.minor_tick_line_color = None
 
-# Save — HTML (interactive) + PNG via headless Chrome (Selenium Manager auto-resolves driver)
+# Save: interactive HTML, then a headless Chrome screenshot of it
 output_file(f"plot-{THEME}.html")
 save(p)
 
-import base64
-
-
 W, H = 3200, 1800
-# Set the window larger than the figure so the full chart fits in the viewport;
-# CDP clip captures exactly WxH regardless of browser chrome overhead.
 opts = Options()
-for arg in (
-    "--headless=new",
-    "--no-sandbox",
-    "--disable-dev-shm-usage",
-    "--disable-gpu",
-    f"--window-size={W},{H + 200}",
-    "--hide-scrollbars",
-    "--force-device-scale-factor=1",
-):
+for arg in ("--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", f"--window-size={W},{H}"):
     opts.add_argument(arg)
+opts.add_argument("--hide-scrollbars")
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(W, H + 200)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-time.sleep(3)
-# Capture exactly WxH from the page origin via Chrome DevTools Protocol
-result = driver.execute_cdp_cmd(
-    "Page.captureScreenshot", {"format": "png", "clip": {"x": 0, "y": 0, "width": W, "height": H, "scale": 1}}
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
+time.sleep(3)
+result = driver.execute_cdp_cmd("Page.captureScreenshot", {"format": "png"})
 with open(f"plot-{THEME}.png", "wb") as fout:
     fout.write(base64.b64decode(result["data"]))
 driver.quit()
