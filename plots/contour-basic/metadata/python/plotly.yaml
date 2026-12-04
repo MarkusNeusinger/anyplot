@@ -16,7 +16,7 @@ quality_score: 82
 review:
   strengths:
   - go.Contour with zmid=0 and the imprint_div fields ramp, whose page-colored midpoint
-    makes zero-anomaly ground read as part of the page in both themes
+    ties near-zero ground to the page in both themes
   - Native contour labels (showlabels) on evenly stepped 2 hPa levels, readable on
     every fill in both themes
   - Every chrome element threaded through theme tokens; light and dark renders both
@@ -31,14 +31,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on canvas and plot area.
-      Chrome: title 'contour-basic · python · plotly · anyplot.ai' centered in dark INK; axis titles 'Longitude Offset (°E)' and 'Latitude Offset (°N)' in INK, ticks in INK_SOFT; vertical color bar on the right titled 'Pressure Anomaly (hPa)' with ticks -10, 0, 10 in an ELEVATED_BG frame. All readable. Left and bottom axis lines only.
-      Data: filled contour of a pressure anomaly field: a blue anticyclone (+2..+12 labeled) on the left, a red cyclone (-2..-10 labeled) on the right, the 0 isoline curving top to bottom between them; bands near zero blend into the page. Isolines INK_SOFT 1.5 px, labels in INK. Continuous imprint_div ramp, no categorical series.
+      Chrome: title 'contour-basic · python · plotly · anyplot.ai' centered in dark INK with a wide gap above the plot; axis titles 'Longitude Offset (°E)' and 'Latitude Offset (°N)' in INK, ticks in INK_SOFT; vertical color bar on the right titled 'Pressure Anomaly (hPa)' with ticks -10, 0, 10 in an ELEVATED_BG frame. All readable. Left and bottom axis lines only.
+      Data: filled contour of a pressure anomaly field: a blue anticyclone (+2..+12 labeled) on the left, a red cyclone (-2..-10 labeled) on the right, the 0 isoline curving top to bottom between them; the near-zero bands on both sides are equally faint grey-blue and grey-pink. Isolines INK_SOFT 1.5 px, labels in INK. Continuous imprint_div ramp, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles in light INK, ticks in light INK_SOFT, color bar frame dark elevated; no dark-on-dark text anywhere.
-      Data: same field and layout; the ramp's midpoint is now #1A1A17 so near-zero bands blend into the dark page, poles stay #AE3030 / #4467A3. Isolines and labels flip to light tones and stay clearly visible.
+      Data: same field and layout with the dark ramp stops; near-zero bands faintly blue-grey and red-brown on either side of the zero line, poles #AE3030 / #4467A3. Isolines and labels flip to light tones and stay clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,36 +51,36 @@ review:
         max: 8
         passed: true
         comment: Title 16 px, axis titles 12 px, ticks and contour labels 10 px, all
-          explicit; every text readable in both themes, contour labels INK on the
-          fills
+          explicit; every text readable in both themes, contour labels in INK on every
+          fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Contour labels sit in gaps of their own lines; no text collides with
-          text or the color bar
+        comment: Contour labels sit in gaps cut into their own lines; no text collides
+          with text or the color bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.5 px INK_SOFT isolines over filled bands, clearly visible on both
-          backgrounds
+        comment: 1.5 px INK_SOFT isolines over the filled bands, clearly visible on
+          both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp is CVD-safe; isolines and labels encode level
-          redundantly
+        comment: Red-blue diverging ramp is CVD-safe; isolines and labels encode the
+          level redundantly
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: Canvas 3200x1800 (gate passed); top margin t=80 leaves a gap of about
-          100 px between the title and the plot (defect line)
+        comment: Canvas 3200x1800; top margin t=80 leaves a gap of about 100 px (in
+          the 1125 px tall view) between the title and the plot (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,20 +103,20 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint ramp;
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: L-frame and subtle chrome as the style guide mandates; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: The two pressure systems are displayed; no hierarchy chosen beyond
           the spec
     spec_compliance:
@@ -128,14 +128,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled contour with isolines; no unasked layer
+        comment: Filled contour with isolines; no unasked layer (C6 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Color bar naming the quantity, labeled key levels, filled regions,
-          90x70 grid; C1-C4 and C6 met
+          90x70 grid; the near-zero bands on both sides are equally faint around the
+          midpoint; C1-C4 and C6 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -173,8 +174,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: ±12-14 hPa anomalies on a 12°x8° region are realistic; levels ±2..±12
-          checked on the labels
+        comment: About +14 / -12 hPa anomalies over a 12°x8° region are realistic;
+          labels +2..+12 and -2..-10 checked against the analytic field; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -196,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -217,24 +219,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: go.Contour with zmid centering and native contours start/end/size
+        passed: false
+        comment: go.Contour with zmid centering and the native contours start/end/size
           level control
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Native showlabels contour labeling is what the Notes ask for; nothing
           beyond the default
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
   last_kept:
-    pr: 16381
-    code: no_visible_improvement
-    note: '#16381 was kept because the review saw no visible improvement over the
-      live version.'
+    pr: 17929
+    code: regression
+    note: '#17929 was kept because the review found it worse than the live version
+      here: The filled bands lost their centering on the diverging midpoint: the 0..+2
+      hPa ground is now pure page color while the -2..0 hPa ground is clearly tinted
+      red (predecessor: both faintly and symmetrical. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
