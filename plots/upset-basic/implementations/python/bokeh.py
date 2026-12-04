@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -140,7 +140,7 @@ p_matrix.scatter(
 y_ticks = list(range(n_sets))
 p_matrix.yaxis.ticker = FixedTicker(ticks=y_ticks)
 p_matrix.yaxis.major_label_overrides = {set_y[name]: name for name in set_names}
-p_matrix.yaxis.major_label_text_font_size = "30pt"
+p_matrix.yaxis.major_label_text_font_size = "34pt"
 p_matrix.yaxis.major_label_text_color = INK_SOFT
 p_matrix.yaxis.axis_line_color = INK_SOFT
 p_matrix.yaxis.major_tick_line_color = None
@@ -193,7 +193,7 @@ p_bar.text(
     source=label_source,
     text_align="center",
     text_baseline="bottom",
-    text_font_size="26pt",
+    text_font_size="32pt",
     text_color=INK_SOFT,
 )
 
