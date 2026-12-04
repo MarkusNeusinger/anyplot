@@ -7,3 +7,4 @@
   travels with downloads and hotlinks. The values live once in
   `core/constants.py` and feed the bot pages' JSON-LD `ImageObject` too, so file
   and page never disagree. Existing renders pick it up as they are regenerated.
+  (#17904)
