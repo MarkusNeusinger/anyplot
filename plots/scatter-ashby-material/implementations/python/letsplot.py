@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -158,7 +158,7 @@ label_rows = []
 leader_rows = []
 theta = np.linspace(0, 2 * np.pi, 80, endpoint=False)
 # Label offsets in log10 units, one per family in order (cycled for other tables)
-label_offsets = [(0.0, 0.5), (0.3, -0.25), (-0.3, 0.45), (-0.3, 0.5), (0.4, -0.05), (-0.15, 0.15), (-0.45, 0.35)]
+label_offsets = [(0.0, 0.5), (0.3, -0.25), (-0.3, 0.7), (-0.3, 0.5), (0.4, -0.05), (-0.15, 0.15), (-0.7, -0.16)]
 for i, family in enumerate(family_names):
     sub = df[df[FAMILY] == family].dropna(subset=[DENSITY, MODULUS])
     log_x = np.log10(sub[DENSITY].astype(float).values)
