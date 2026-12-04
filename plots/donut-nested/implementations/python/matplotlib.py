@@ -1,7 +1,7 @@
 """anyplot.ai
 donut-nested: Nested Donut Chart
 Library: matplotlib 3.11.1 | Python 3.13.15
-Quality: 82/100 | Updated: 2026-08-18
+Quality: pending | Updated: 2026-08-18
 """
 
 import os
