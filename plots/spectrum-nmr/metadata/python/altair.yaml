@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: spectrum-nmr
 created: '2026-03-09T12:52:18Z'
-updated: '2026-12-04T20:32:39Z'
+updated: '2026-12-04T20:40:34Z'
 generated_by: claude-sonnet
-workflow_run: 47418329505
+workflow_run: 47419862312
 issue: 4676
 language_version: 3.14.10
 library_version: 6.3.0
@@ -15,32 +15,34 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-
 quality_score: 88
 review:
   strengths:
-  - Reversed chemical-shift axis with one continuous Lorentzian trace; 1:2:1 triplet
-    and 1:3:3:1 quartet with evenly spaced, symmetric lines
+  - One continuous Lorentzian trace on a reversed chemical-shift axis (5.0 to -0.5
+    ppm), TMS singlet at the right end
+  - 'Coupling of 0.023 ppm (about 7 Hz at the stated 300 MHz) with a 0.004 ppm half-width:
+    the CH3 1:2:1 triplet and CH2 1:3:3:1 quartet are tight, realistic, evenly spaced,
+    symmetric and still resolved'
   - 'Peak labels computed from the data with scipy.signal.find_peaks: group, multiplicity
-    and center shift of each signal, TMS included'
-  - autosize fit fills the 3200x1800 canvas with balanced margins
-  - Theme tokens threaded through every chrome element; both renders read cleanly
-  - 'Native Altair interactivity: a nearest-point selection drives a crosshair rule
-    and hover point, with zoom and pan in the HTML'
+    and center shift of each signal'
+  - autosize fit with contains=padding fills the 3200x1800 canvas with balanced margins
+  - Theme tokens threaded through title, subtitle, axes and labels; both renders read
+    cleanly
+  - 'Native Altair interactivity: selection_point(nearest=True, on=''pointerover'')
+    drives a crosshair rule and hover point via transform_filter, plus tooltips and
+    .interactive() zoom/pan in the HTML'
   weaknesses:
-  - 'DQ-03 (code): the coupling constant j = 0.07 ppm is about 21 Hz at the subtitle''s
-    300 MHz, three times ethanol''s real ~7 Hz vicinal coupling, so the triplet and
-    quartet are spread too wide → j ≈ 0.023 ppm (−0.047 ppm), with a narrower Lorentzian
-    half-width (about 0.004 ppm) so the lines stay resolved. Likely cause: j = 0.07
-    on line 41.'
   - 'Suggestion: with nice=False the flush-aligned 5.0 tick label sits close to 4.8
     at the left end; a domain of 5.0 to -0.4 or labelFlush=False would even the spacing.'
+  - 'Suggestion: the CH3 label''s ''1.18 ppm'' line sits just above the tip of the
+    central triplet line; a slightly larger dy would give it more air.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 filling the full 3200x1800 canvas
       Chrome: bold title "spectrum-nmr · python · altair · anyplot.ai" with italic subtitle "Ethanol ¹H NMR — Synthetic 300 MHz Spectrum"; axis titles "Chemical shift (ppm)" and "Intensity (a.u.)" in dark ink; ticks every 0.2 ppm (5.0 to -0.4) and 0.1 a.u.; no grid; all text readable
-      Data: one #009E73 trace, x reversed; CH2 quartet at 3.69, OH singlet at 2.61, CH3 triplet at 1.18 and TMS singlet at 0.00 ppm, each in a pale green band with a dashed center rule and a bold two-line label (group, multiplicity, shift)
+      Data: one #009E73 trace, x reversed; CH2 quartet at 3.69 ppm (tight 1:3:3:1, inner lines ~0.78), OH singlet at 2.61, CH3 triplet at 1.18 (tight 1:2:1, center ~1.03) and TMS singlet at 0.00 ppm; each signal in a pale green band with a dashed center rule and a bold two-line label (group, multiplicity, shift); multiplet lines narrow but resolved
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, subtitle, axis titles and ticks in light ink; no dark-on-dark text
+      Chrome: title, subtitle, axis titles, ticks and peak labels in light ink; no dark-on-dark text
       Data: the same #009E73 trace and label positions as light; bands render as a dark green tint and remain visible
       Legibility verdict: PASS
   criteria_checklist:
@@ -54,38 +56,37 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (title 16, subtitle 12, axis titles 12,
-          ticks 10, peak labels 11 bold); all text readable in both themes
+          ticks 10, labels 11 bold); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; peak labels sit clear above their tallest line
+        comment: No text collisions; peak labels clear above their tallest line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.5 px trace crisp on 5000 points; bands at opacity 0.12 now read
-          in both themes
+        comment: 1.5 px trace crisp on 5000 points; bands visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green trace with high contrast on both surfaces
+        comment: Single green trace, high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; balanced margins
+        comment: autosize fit fills 3200x1800; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Chemical shift (ppm) and Intensity (a.u.) with units
+        comment: Chemical shift (ppm) and Intensity (a.u.)
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -94,30 +95,28 @@ review:
         comment: 'Single series #009E73; #FAF8F1 / #1A1A17 backgrounds; chrome flips
           correctly'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Typographic hierarchy beyond baseline: bold title, italic INK_SOFT
-          subtitle, bold two-line peak labels in INK'
+          subtitle, bold two-line peak labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Rounded low-opacity signal bands, hairline domain and ticks, headroom
-          chosen for the labels
+        passed: false
+        comment: Hairline domain and ticks, headroom chosen for the two-line labels
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Bands and center drop lines frame each signal; labels name group
-          and multiplicity beyond the Notes' shift values
+        passed: false
+        comment: Labels name group and multiplicity beyond the Notes' shift values
     spec_compliance:
       score: 15
       max: 15
@@ -141,16 +140,15 @@ review:
         max: 3
         passed: true
         comment: Shift 5.0 to -0.5 reversed, intensity from 0; all signals in view;
-          ticks every 0.2 ppm and 0.1 a.u.
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title spectrum-nmr · python · altair · anyplot.ai; single series,
-          no legend needed
+        comment: Correct title; single series, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -158,8 +156,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Singlet, triplet, quartet, TMS reference, Lorentzian shapes, 1:2:1
-          and 1:3:3:1 intensities
+        comment: Singlet, triplet, quartet, TMS reference, 1:2:1 and 1:3:3:1 intensities
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -168,12 +165,12 @@ review:
         comment: Ethanol 1H NMR, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: No Check values in the Notes; shifts 0.00, 1.18, 2.61, 3.69 ppm plausible
-          and read off the axis; J of 0.07 ppm is about 21 Hz at the stated 300 MHz,
-          three times ethanol's real ~7 Hz vicinal coupling (defect line)
+        passed: true
+        comment: No Check values in the Notes; shifts 0.00, 1.18, 2.61, 3.69 ppm read
+          off the axis and plausible; J = 0.023 ppm is about 7 Hz at the stated 300
+          MHz, ethanol's real vicinal coupling
     code_quality:
       score: 10
       max: 10
@@ -183,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only the short lorentzian helper inside the Data block
+        comment: Top to bottom; only the short lorentzian helper in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,20 +192,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (find_peaks, PIL included)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Label positions and multiplicities derived with scipy.signal.find_peaks
-          instead of hard-coded
+        comment: Multiplicities and centers derived with scipy.signal.find_peaks
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API
+        comment: plot-{THEME}.png and .html; current Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -217,32 +213,33 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: alt.layer over shared reversed scales, transform_calculate for band
-          and rule extents, escaped fields with type= and title=
+        passed: false
+        comment: alt.layer over shared reversed scales, transform_calculate for extents,
+          escaped fields with type= and title=
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: selection_point(nearest=True, on='pointerover') drives a crosshair
-          rule and hover point via transform_filter, plus .interactive() zoom/pan
+        passed: false
+        comment: selection_point(nearest=True, on='pointerover') drives crosshair
+          rule and hover point via transform_filter, plus .interactive()
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T20:28:44Z'
+  rendered_at: '2026-12-04T20:37:11Z'
 impl_tags:
   dependencies:
   - scipy
   - pillow
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
+  - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending

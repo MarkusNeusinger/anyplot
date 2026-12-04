@@ -37,8 +37,8 @@ SIGNAL = "Signal"  # role: extra
 # Synthetic 1H NMR spectrum of ethanol (CH3-CH2-OH) at 300 MHz; SIGNAL names the group a stretch of the axis belongs to
 np.random.seed(42)
 shift = np.linspace(-0.5, 5.0, 5000)
-width = 0.012  # Lorentzian half-width
-j = 0.07  # coupling constant in ppm
+width = 0.004  # Lorentzian half-width
+j = 0.023  # coupling constant in ppm (about 7 Hz at 300 MHz)
 
 
 def lorentzian(center, height, hw=width):
