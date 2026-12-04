@@ -1,7 +1,7 @@
 """ anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 81/100 | Updated: 2026-06-17
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -9,10 +9,12 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.layouts import column, gridplot
-from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, SingleIntervalTicker
 from bokeh.plotting import figure
+from scipy.signal import find_peaks
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -27,22 +29,45 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — brand green is the single ECG trace (position 1, always first).
 # The ECG-paper look comes from a red ruling (Imprint matte red #AE3030) over the
 # theme background instead of a custom pink paper fill, keeping the brand surface.
-TRACE_COLOR = "#009E73"
+BRAND = "#009E73"
 ECG_RED = "#AE3030"
-grid_major_alpha = 0.45 if THEME == "light" else 0.50
-grid_minor_alpha = 0.18 if THEME == "light" else 0.22
+GRID_MAJOR_ALPHA = 0.45 if THEME == "light" else 0.50
+GRID_MINOR_ALPHA = 0.18 if THEME == "light" else 0.22
 
-# Data - Synthetic ECG waveform generation using Gaussian pulse model
+# Constants: the ECG standard, true for any recording
+MM_PER_S = 25  # paper speed, 25 mm/s
+MM_PER_MV = 10  # gain, 10 mm/mV
+CAL_MV = 1.0  # calibration pulse height
+CAL_MM = 3  # calibration pulse width and left offset in mm of paper
+STRIP_S = 2.5  # seconds shown per column; sets the paper scale of the canvas
+RHYTHM_REPEATS = 4  # the 2.5 s strip repeated to a 10 s rhythm strip
+
+# Columns: set these to your table's column names
+TIME = "time"  # role: time
+LEAD_I = "lead_I"  # role: lead_I
+LEAD_II = "lead_II"  # role: lead_II
+LEAD_III = "lead_III"  # role: lead_III
+LEAD_AVR = "lead_aVR"  # role: lead_aVR
+LEAD_AVL = "lead_aVL"  # role: lead_aVL
+LEAD_AVF = "lead_aVF"  # role: lead_aVF
+LEAD_V = ["lead_V1", "lead_V2", "lead_V3", "lead_V4", "lead_V5", "lead_V6"]  # role: lead_V
+
+# Standard clinical 3x4 layout, one row per line
+CLINICAL_LAYOUT = [
+    [LEAD_I, LEAD_AVR, LEAD_V[0], LEAD_V[3]],
+    [LEAD_II, LEAD_AVL, LEAD_V[1], LEAD_V[4]],
+    [LEAD_III, LEAD_AVF, LEAD_V[2], LEAD_V[5]],
+]
+RHYTHM_LEAD = LEAD_II
+LEAD_COLUMNS = [LEAD_I, LEAD_II, LEAD_III, LEAD_AVR, LEAD_AVL, LEAD_AVF, *LEAD_V]
+
+# Data: replace this block with your own table, for example df = pd.read_csv("ecg.csv")
 np.random.seed(42)
-
 sampling_rate = 1000
-duration = 2.5
-n_samples = int(sampling_rate * duration)
-t = np.linspace(0, duration, n_samples)
-
-heart_rate_bpm = 72
-beat_interval = 60.0 / heart_rate_bpm
-beat_centers = np.arange(beat_interval / 2, duration, beat_interval)
+n_samples = 2500
+t = np.arange(n_samples) / sampling_rate
+beat_interval = 60.0 / 72
+beat_centers = np.arange(beat_interval / 2, n_samples / sampling_rate, beat_interval)
 
 # Gaussian pulse parameters: (center_offset, sigma, amplitude)
 p_wave_params = [(-0.18, 0.012, 0.15), (-0.15, 0.012, 0.10)]
@@ -51,147 +76,135 @@ t_wave_params = [(0.20, 0.025, 0.30)]
 
 # Lead transformation factors (approximate Einthoven/Goldberger/Wilson relations)
 lead_transforms = {
-    "I": {"scale": 0.65, "invert": False, "p_scale": 0.8, "t_scale": 0.7},
-    "II": {"scale": 1.0, "invert": False, "p_scale": 1.0, "t_scale": 1.0},
-    "III": {"scale": 0.55, "invert": False, "p_scale": 0.5, "t_scale": 0.6},
-    "aVR": {"scale": 0.75, "invert": True, "p_scale": 0.9, "t_scale": 0.8},
-    "aVL": {"scale": 0.45, "invert": False, "p_scale": 0.6, "t_scale": 0.5},
-    "aVF": {"scale": 0.70, "invert": False, "p_scale": 0.7, "t_scale": 0.8},
-    "V1": {"scale": 0.80, "invert": True, "p_scale": 0.3, "t_scale": 0.4},
-    "V2": {"scale": 1.10, "invert": False, "p_scale": 0.4, "t_scale": 0.5},
-    "V3": {"scale": 1.30, "invert": False, "p_scale": 0.5, "t_scale": 0.6},
-    "V4": {"scale": 1.20, "invert": False, "p_scale": 0.7, "t_scale": 0.8},
-    "V5": {"scale": 0.90, "invert": False, "p_scale": 0.8, "t_scale": 0.9},
-    "V6": {"scale": 0.70, "invert": False, "p_scale": 0.9, "t_scale": 0.8},
+    "lead_I": {"scale": 0.65, "invert": False, "p_scale": 0.8, "t_scale": 0.7},
+    "lead_II": {"scale": 1.0, "invert": False, "p_scale": 1.0, "t_scale": 1.0},
+    "lead_III": {"scale": 0.55, "invert": False, "p_scale": 0.5, "t_scale": 0.6},
+    "lead_aVR": {"scale": 0.75, "invert": True, "p_scale": 0.9, "t_scale": 0.8},
+    "lead_aVL": {"scale": 0.45, "invert": False, "p_scale": 0.6, "t_scale": 0.5},
+    "lead_aVF": {"scale": 0.70, "invert": False, "p_scale": 0.7, "t_scale": 0.8},
+    "lead_V1": {"scale": 0.80, "invert": True, "p_scale": 0.3, "t_scale": 0.4},
+    "lead_V2": {"scale": 1.10, "invert": False, "p_scale": 0.4, "t_scale": 0.5},
+    "lead_V3": {"scale": 1.15, "invert": False, "p_scale": 0.5, "t_scale": 0.6},
+    "lead_V4": {"scale": 1.10, "invert": False, "p_scale": 0.7, "t_scale": 0.8},
+    "lead_V5": {"scale": 0.90, "invert": False, "p_scale": 0.8, "t_scale": 0.9},
+    "lead_V6": {"scale": 0.70, "invert": False, "p_scale": 0.9, "t_scale": 0.8},
 }
 
 
-def synth_beat(t_axis, centers, params):
+def synth_beat(params):
     """Sum Gaussian P-QRS-T complexes at each beat center for one lead."""
-    signal = np.zeros(len(t_axis))
-    for center in centers:
-        t_shifted = t_axis - center
+    signal = np.zeros(n_samples)
+    for center in beat_centers:
+        shifted = t - center
         for offset, sigma, amp in p_wave_params:
-            signal += amp * params["p_scale"] * np.exp(-((t_shifted - offset) ** 2) / (2 * sigma**2))
+            signal += amp * params["p_scale"] * np.exp(-((shifted - offset) ** 2) / (2 * sigma**2))
         for offset, sigma, amp in qrs_params:
-            signal += amp * params["scale"] * np.exp(-((t_shifted - offset) ** 2) / (2 * sigma**2))
+            signal += amp * params["scale"] * np.exp(-((shifted - offset) ** 2) / (2 * sigma**2))
         for offset, sigma, amp in t_wave_params:
-            signal += amp * params["t_scale"] * np.exp(-((t_shifted - offset) ** 2) / (2 * sigma**2))
+            signal += amp * params["t_scale"] * np.exp(-((shifted - offset) ** 2) / (2 * sigma**2))
     if params["invert"]:
         signal = -signal
-    return signal + np.random.normal(0, 0.015, len(t_axis))
+    return signal + np.random.normal(0, 0.015, n_samples)
 
 
-leads = {name: synth_beat(t, beat_centers, params) for name, params in lead_transforms.items()}
+df = pd.DataFrame({TIME: t, **{name: synth_beat(lead_transforms[name]) for name in LEAD_COLUMNS}})
 
-# Standard clinical 3x4 grid layout
-grid_layout = [["I", "aVR", "V1", "V4"], ["II", "aVL", "V2", "V5"], ["III", "aVF", "V3", "V6"]]
+# Plot: reads only df and the constants above
+step = df[TIME].diff().median()
+duration = df[TIME].iloc[-1] + step
+rhythm_t = np.concatenate([df[TIME] + k * duration for k in range(RHYTHM_REPEATS)])
+rhythm_signal = np.tile(df[RHYTHM_LEAD].to_numpy(), RHYTHM_REPEATS)
 
-# Plot - canvas is a fixed 3200x1800: title band (140) + 3x4 grid (3*390) + rhythm strip (490)
-panel_w = 800  # 4 columns * 800 = 3200
-panel_h = 390  # 3 rows * 390 = 1170
-title_h = 140
-rhythm_h = 490
-y_range_mv = 2.0
+# Heart rate from the R peaks of the rhythm lead
+r_peaks, _ = find_peaks(df[RHYTHM_LEAD], height=0.5 * df[RHYTHM_LEAD].max(), distance=max(1, int(0.3 / step)))
+heart_rate = round(len(r_peaks) / duration * 60)
 
-
-def add_ecg_grid(p, x_max, y_min, y_max):
-    """Draw ECG-paper ruling: bold lines every 5mm (0.2s / 0.5mV), fine every 1mm."""
-    for x_major in np.arange(0, x_max + 0.01, 0.2):
-        p.add_layout(
-            Span(location=x_major, dimension="height", line_color=ECG_RED, line_width=2, line_alpha=grid_major_alpha)
-        )
-    for y_major in np.arange(y_min, y_max + 0.01, 0.5):
-        p.add_layout(
-            Span(location=y_major, dimension="width", line_color=ECG_RED, line_width=2, line_alpha=grid_major_alpha)
-        )
-    for x_minor in np.arange(0, x_max + 0.01, 0.04):
-        p.add_layout(
-            Span(location=x_minor, dimension="height", line_color=ECG_RED, line_width=1, line_alpha=grid_minor_alpha)
-        )
-    for y_minor in np.arange(y_min, y_max + 0.01, 0.1):
-        p.add_layout(
-            Span(location=y_minor, dimension="width", line_color=ECG_RED, line_width=1, line_alpha=grid_minor_alpha)
-        )
+# Canvas 3200x1800: title band + 3 rows of strips + rhythm strip; 1 mm of paper is the same
+# number of pixels in x and y, so the ruling cells are square and 25 mm/s matches 10 mm/mV
+canvas_w = 3200
+cols = len(CLINICAL_LAYOUT[0])
+panel_w = canvas_w // cols
+px_per_mm = panel_w / (max(duration, STRIP_S) * MM_PER_S)
+panel_h = round(30 * px_per_mm)
+rhythm_h = round(40 * px_per_mm)
+title_h = 1800 - len(CLINICAL_LAYOUT) * panel_h - rhythm_h
+mv_per_px = 1 / (px_per_mm * MM_PER_MV)
+cal_x0 = CAL_MM / 2 / MM_PER_S
+cal_x1 = cal_x0 + CAL_MM / MM_PER_S
 
 
-def style_ecg_panel(p):
-    """Apply common ECG panel styling (hidden axes, theme surface)."""
-    p.xaxis.visible = False
-    p.yaxis.visible = False
-    p.xgrid.grid_line_color = None
-    p.ygrid.grid_line_color = None
-    p.background_fill_color = PAGE_BG
-    p.border_fill_color = PAGE_BG
-    p.outline_line_color = ECG_RED
-    p.outline_line_width = 1
-    p.outline_line_alpha = grid_major_alpha
-    p.min_border = 0
+rhythm_df = pd.DataFrame({TIME: rhythm_t, RHYTHM_LEAD: rhythm_signal})
 
-
-def draw_trace(p, t_axis, signal, label):
-    """Add the ECG trace, hover readout, and lead label to a panel."""
-    source = ColumnDataSource(data={"time": t_axis, "voltage": signal})
-    line = p.line(x="time", y="voltage", source=source, line_color=TRACE_COLOR, line_width=3.0, line_alpha=0.95)
-    p.add_tools(
-        HoverTool(
-            renderers=[line],
-            tooltips=[("Lead", label), ("t", "@time{0.000} s"), ("mV", "@voltage{0.00}")],
-            mode="vline",
-        )
-    )
-    p.add_layout(
-        Label(x=0.06, y=y_range_mv * 0.72, text=label, text_font_size="24pt", text_font_style="bold", text_color=INK)
-    )
-
-
+# One loop over the 12 lead strips and the full-width rhythm strip: 1 mm minor and 5 mm major
+# grid lines come from bokeh's own grid
+rows = [*CLINICAL_LAYOUT, [RHYTHM_LEAD]]
 figures = []
-for lead_row in grid_layout:
+for row_idx, lead_row in enumerate(rows):
+    is_rhythm = row_idx == len(CLINICAL_LAYOUT)
+    width = canvas_w // len(lead_row)
+    height = rhythm_h if is_rhythm else panel_h
+    x_end = duration * RHYTHM_REPEATS if is_rhythm else duration
+    half = height / 2 * mv_per_px
     fig_row = []
-    for col_idx, lead_name in enumerate(lead_row):
+    for col_idx, lead in enumerate(lead_row):
         p = figure(
-            width=panel_w,
-            height=panel_h,
-            x_range=Range1d(0, duration),
-            y_range=Range1d(-y_range_mv, y_range_mv),
+            width=width,
+            height=height,
+            x_range=Range1d(0, x_end),
+            y_range=Range1d(-half, half),
             toolbar_location=None,
+            min_border=0,
         )
-        add_ecg_grid(p, duration, -y_range_mv, y_range_mv)
-        draw_trace(p, t, leads[lead_name], lead_name)
+        p.xaxis.visible = False
+        p.yaxis.visible = False
+        p.xaxis.ticker = SingleIntervalTicker(interval=5 / MM_PER_S, num_minor_ticks=5)
+        p.yaxis.ticker = SingleIntervalTicker(interval=5 / MM_PER_MV, num_minor_ticks=5)
+        for grid in (p.xgrid, p.ygrid):
+            grid.grid_line_color = ECG_RED
+            grid.grid_line_alpha = GRID_MAJOR_ALPHA
+            grid.grid_line_width = 2
+            grid.minor_grid_line_color = ECG_RED
+            grid.minor_grid_line_alpha = GRID_MINOR_ALPHA
+            grid.minor_grid_line_width = 1
+        p.background_fill_color = PAGE_BG
+        p.border_fill_color = PAGE_BG
+        p.outline_line_color = ECG_RED
+        p.outline_line_width = 1
+        p.outline_line_alpha = GRID_MAJOR_ALPHA
 
-        # 1mV calibration pulse at the start of the leftmost column
-        if col_idx == 0:
-            p.line(
-                x=[0.02, 0.02, 0.08, 0.08], y=[0.0, 1.0, 1.0, 0.0], line_color=INK_SOFT, line_width=2.5, line_alpha=0.8
+        strip = (rhythm_df if is_rhythm else df)[[TIME, lead]].rename(columns={lead: "mV"})
+        line = p.line(x=TIME, y="mV", source=ColumnDataSource(strip), line_color=BRAND, line_width=3.0, line_alpha=0.95)
+        p.add_tools(
+            HoverTool(renderers=[line], tooltips=[(TIME, f"@{TIME}{{0.000}}"), ("mV", "@mV{0.00}")], mode="vline")
+        )
+        p.add_layout(
+            Label(
+                x=duration * 0.01,
+                y=half * 0.7,
+                text=lead.removeprefix("lead_") + (" (Rhythm)" if is_rhythm else ""),
+                text_font_size="34pt",
+                text_font_style="bold",
+                text_color=INK,
             )
-
-        style_ecg_panel(p)
+        )
+        # 1 mV calibration pulse at the start of the leftmost column
+        if col_idx == 0 and not is_rhythm:
+            p.line(
+                x=[cal_x0, cal_x0, cal_x1, cal_x1],
+                y=[0.0, CAL_MV, CAL_MV, 0.0],
+                line_color=INK_SOFT,
+                line_width=3,
+                line_alpha=0.85,
+            )
         fig_row.append(p)
     figures.append(fig_row)
 
-# Rhythm strip (Lead II, 10 seconds)
-rhythm_duration = 10.0
-rhythm_t = np.linspace(0, rhythm_duration, int(sampling_rate * rhythm_duration))
-rhythm_centers = np.arange(beat_interval / 2, rhythm_duration, beat_interval)
-rhythm_signal = synth_beat(rhythm_t, rhythm_centers, lead_transforms["II"])
-
-p_rhythm = figure(
-    width=panel_w * 4,
-    height=rhythm_h,
-    x_range=Range1d(0, rhythm_duration),
-    y_range=Range1d(-y_range_mv, y_range_mv),
-    toolbar_location=None,
-)
-add_ecg_grid(p_rhythm, rhythm_duration, -y_range_mv, y_range_mv)
-draw_trace(p_rhythm, rhythm_t, rhythm_signal, "II (Rhythm)")
-style_ecg_panel(p_rhythm)
-
 # Title band
-p_title = figure(width=panel_w * 4, height=title_h, toolbar_location=None, x_range=Range1d(0, 1), y_range=Range1d(0, 1))
+p_title = figure(width=canvas_w, height=title_h, toolbar_location=None, x_range=Range1d(0, 1), y_range=Range1d(0, 1))
 p_title.add_layout(
     Label(
         x=0.5,
-        y=0.52,
+        y=0.5,
         text="ecg-twelve-lead · python · bokeh · anyplot.ai",
         text_font_size="44pt",
         text_color=INK,
@@ -201,8 +214,8 @@ p_title.add_layout(
 p_title.add_layout(
     Label(
         x=0.5,
-        y=0.12,
-        text="25 mm/s  ·  10 mm/mV  ·  Normal Sinus Rhythm  ·  72 BPM",
+        y=0.1,
+        text=f"{MM_PER_S} mm/s  ·  {MM_PER_MV} mm/mV  ·  Normal Sinus Rhythm  ·  {heart_rate} BPM",
         text_font_size="26pt",
         text_color=INK_MUTED,
         text_align="center",
@@ -218,8 +231,8 @@ p_title.outline_line_color = None
 p_title.min_border = 0
 
 # Assemble layout (total 3200x1800)
-grid = gridplot(figures, toolbar_location=None, merge_tools=False)
-layout = column(p_title, grid, p_rhythm, spacing=0, background=PAGE_BG)
+grid = gridplot(figures[:-1], toolbar_location=None, merge_tools=False)
+layout = column(p_title, grid, figures[-1][0], spacing=0, background=PAGE_BG)
 
 # Save — HTML artifact, then screenshot it with headless Chrome (export_png is unreliable here)
 output_file(f"plot-{THEME}.html", title="ecg-twelve-lead · python · bokeh · anyplot.ai")
@@ -238,7 +251,7 @@ for arg in (
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
 # Force the rendering viewport to exactly W x H — headless Chrome's window chrome
-# otherwise shrinks the captured viewport (3200x1800 window -> ~3200x1657 screenshot).
+# otherwise shrinks the captured viewport.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
