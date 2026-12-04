@@ -16,7 +16,7 @@ quality_score: 78
 review:
   strengths:
   - 'Chemistry computed from the HCl/NaOH stoichiometry: pH 1.0 at 0 mL, 7.0 at 25
-    mL, ~12.5 at 50 mL'
+    mL, about 12.5 at 50 mL'
   - 'Theme tokens flip all chrome between #FAF8F1 and #1A1A17 with identical data
     colors'
   - layer_tooltips() with formatted volume and pH lines gives real hover inspection
@@ -37,25 +37,25 @@ review:
     size=0.'
   - 'SC-02 (both): the pre-equivalence shading is labeled ''Buffer Region'', but a
     strong acid/strong base titration has no buffer region (C4) → label it for what
-    it is, e.g. ''Gradual pH rise''. Likely cause: the geom_text label string.'
-  - 'SC-02 (both): the derivative is scaled onto the pH axis instead of a secondary
-    y axis with its own label (C3) → lets-plot has no secondary axis, so drop the
-    optional derivative or state its real peak value. Likely cause: dpH_scaled plotted
-    on the pH scale.'
+    it is, or drop the fill. Likely cause: the geom_area layer and its geom_text label
+    string.'
+  - 'SC-02 (both): the derivative is scaled onto the pH axis (×12/max) instead of
+    a secondary y axis with its own label (C3) → drop the optional derivative, since
+    lets-plot has no secondary axis. Likely cause: dpH_scaled plotted on the pH scale.'
   - 'Suggestion: a lighter equivalence label (smaller padding, ink text) would let
     the curve lead.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the panel has a faint red tint below pH 7 and a faint blue-grey tint above it, each rectangle outlined in a dark grey line, inside a second dark box frame around the whole panel.
-      Chrome: bold title 'titration-curve · python · letsplot · anyplot.ai', subtitle 'Strong Acid–Base: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH', bold axis titles 'Volume of NaOH added (mL)' and 'pH', ticks 0–50 by 5 and 0–14 by 2, y grid. Legend inside the panel at lower right on an elevated box: 'dpH/dV (scaled)' and 'pH Curve'. All text readable.
-      Data: brand-green #009E73 S-curve from pH 1 to ~12.5 with a near-vertical jump at 25 mL; lavender #C475FD dashed derivative with a spike at 25 mL; red dashed vertical line and diamond at (25, 7); red bold boxed label 'Equivalence Point / 25 mL, pH 7.0' above right of the point. Blue fill under the curve from 2 to 20 mL labeled 'Buffer Region' in italic blue; 'Basic' in blue at upper right; the 'Acidic' label is not visible, covered by the legend box.
-      Legibility verdict: PASS (the hidden 'Acidic' label is an overlap, not a legibility failure)
+      Background: warm off-white #FAF8F1; panel tinted faint red below pH 7 and faint blue-grey above, each rectangle outlined in dark grey, inside a dark box frame around the panel.
+      Chrome: bold title 'titration-curve · python · letsplot · anyplot.ai', subtitle 'Strong Acid–Base: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH', bold axis titles, ticks 0–50 by 5 and 0–14 by 2, y grid. Legend at lower right on an elevated box: 'dpH/dV (scaled)' and 'pH Curve'. All text readable.
+      Data: #009E73 S-curve from pH 1 to about 12.5 with a near-vertical jump at 25 mL; lavender #C475FD dashed derivative spike at 25 mL; red dashed vertical line and diamond at (25, 7); large red boxed label 'Equivalence Point / 25 mL, pH 7.0'. Blue fill under the curve 2–20 mL labeled 'Buffer Region'; 'Basic' in large blue at upper right; the 'Acidic' label hidden behind the legend box.
+      Legibility verdict: PASS (hidden 'Acidic' label is an overlap)
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with dark maroon and slate tints and grey rectangle outlines.
-      Chrome: title, axis titles and ticks in light ink; legend on #242420 with light text; equivalence label red on a dark box, readable.
-      Data: the same green, lavender and red as in the light render. 'Basic' and 'Buffer Region' in #4467A3 at 60–70 % alpha read dim against the dark slate tint.
-      Legibility verdict: PASS (dim region labels, deducted under VQ-01)
+      Background: warm near-black #1A1A17 with dark maroon and slate tints and grey rectangle outlines and frame.
+      Chrome: title, axis titles, ticks and legend text in light ink; legend on #242420; equivalence label red on a dark box, readable.
+      Data: same green, lavender and red as the light render. 'Basic' and 'Buffer Region' in #4467A3 at 60–70 % alpha read dim on the slate tint.
+      Legibility verdict: PASS (dim region labels deducted under VQ-01)
   criteria_checklist:
     visual_quality:
       score: 26
@@ -66,13 +66,13 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Chrome readable in both themes; 'Basic' and 'Buffer Region' read
-          dim on the dark render (defect line)
+        comment: 'Chrome readable; ''Basic'' and ''Buffer Region'' in #4467A3 at 60–70
+          % alpha read dim on the dark render (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: The 'Acidic' label is completely covered by the legend box (defect
           line)
       - id: VQ-03
@@ -92,7 +92,8 @@ review:
         score: 3
         max: 4
         passed: true
-        comment: Annotations at geom size 9–10 rival the title (defect line)
+        comment: Region labels at size 8–10 and the equivalence label at size 9 rival
+          the title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -116,14 +117,14 @@ review:
         max: 8
         passed: true
         comment: 'Subtitle and zone tints, offset by the boxed frame and heavy red
-          label: the baseline overall'
+          label: the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 1
         max: 6
         passed: false
-        comment: A full box frame and dark outlines on the region rectangles break
-          the spine rule (defect line)
+        comment: Full box frame and dark outlines on the zone rectangles break the
+          spine rule (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -144,9 +145,10 @@ review:
         name: Required Features
         score: 2
         max: 4
-        passed: false
-        comment: Shading called 'Buffer Region' on a strong acid/strong base titration
-          (C4); derivative not on a secondary axis with its own label (C3)
+        passed: true
+        comment: Shading labeled 'Buffer Region' on a strong acid/strong base titration
+          (C4); derivative scaled onto the pH axis, not on a secondary axis with its
+          own label (C3) (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,7 +160,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; both lines keyed
+        comment: Mandated title; both lines keyed in the legend
     data_quality:
       score: 15
       max: 15
@@ -180,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: pH 1.0 at 0 mL, 7.0 at 25 mL, ~12.5 at 50 mL, checked in code and
-          render
+        comment: 'Checked: pH 1.0 at 0 mL, 7.0 at 25 mL, about 12.5 at 50 mL in code
+          and render'
     code_quality:
       score: 10
       max: 10
@@ -231,17 +233,20 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() with .format() and .line(), geom_label label_r
+        passed: false
+        comment: layer_tooltips() with .title(), .format() and .line() for formatted
+          hover
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 16304
+    pr: 18230
     code: criterion_below
-    note: '#16304 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: concat-then-filter round trip of the curve frames
-      (defect line). Do not score lower than the live version on them.'
+    note: '#18230 was kept because it scored below the live version''s re-score on
+      these criteria: LM-01 3 < 4: Standard grammar with aes on df, fixed-parameter
+      annotation geoms, ggsize + ggsave scale: the default; LM-02 1 < 2: geom_label
+      with label_r; nothing beyond the mandated lets-plot usage. Do not score lower
+      than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
