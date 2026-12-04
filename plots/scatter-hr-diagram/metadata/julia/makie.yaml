@@ -2,136 +2,137 @@ library: makie
 language: julia
 specification_id: scatter-hr-diagram
 created: '2026-06-02T18:13:29Z'
-updated: '2026-06-02T18:40:46Z'
+updated: '2026-12-04T02:56:30Z'
 generated_by: claude-sonnet
-workflow_run: 26838311287
+workflow_run: 47253598511
 issue: 4558
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - 'Excellent semantic color mapping: G-type leads with brand green (#009E73), K-type
-    uses ochre, M-type uses matte red — approximates astronomical convention while
-    maintaining Imprint palette compliance'
-  - Dashed main-sequence reference spine is a standout editorial choice that guides
-    the viewer along the expected stellar evolution pathway
-  - Sun reference point (gold star5 with outline at T=5778K, L=1) provides an immediately
-    recognizable scale anchor for non-experts
-  - Full theme adaptation (light/dark) with correct chrome token hierarchy throughout
-    all elements
-  - 'Physically accurate synthetic data: L proportional to T^3.5 main sequence relationship,
-    correct spectral type temperature boundaries, realistic stellar population ratios'
-  - Clean y-only grid at 12% opacity — appropriate for scatter, reduces chart noise
+  - 'Native Makie axis handling: xscale/yscale = log10 with xreversed = true gives
+    the astrophysical convention without manual transforms'
+  - 'Every chrome element threads theme tokens: legend labels in INK on the ELEVATED_BG
+    fill read cleanly in both themes'
+  - Sun drawn with the built-in :star5 marker, amber fill and INK outline, distinct
+    from every star around it at 5778 K / 1 L☉
+  - Y-only decade grid and region labels placed in whitespace beside each population
+    keep the sparse regions readable
   weaknesses:
-  - Region annotation labels (Main Sequence, Red Giants) placed within or adjacent
-    to dense star clusters cause partial overlap with data points — consider offset
-    placement or arrows to nearby whitespace
-  - G-type (solar) stars use brand green (#009E73) rather than conventional stellar
-    yellow/gold — spec explicitly requests yellow for F/G types; current mapping is
-    an intentional palette-compliance trade-off but diverges from spec
-  - Optional secondary x-axis with spectral class labels (O, B, A, F, G, K, M) not
-    implemented — would strengthen the astronomical context
-  - spectral_type(T) helper function slightly violates KISS structure principle
+  - 'VQ-07 (both): the spectral classes are ordered categories, but the legend lists
+    them G, K, M, F, A, B, O, hiding their temperature order → list them O, B, A,
+    F, G, K, M (hot to cool). Likely cause: SPECTRAL_ORDER = ["G", "K", "M", "F",
+    "A", "B", "O"] chosen to put green first, which the ordered-category exception
+    does not require.'
+  - 'SC-02 (both): C2 only partly met: A-type is lavender #C475FD between cyan B and
+    lime F, and G-type is green #009E73, so the colors do not run blue → white → yellow
+    → orange → red as the Notes ask → a monotonic hot-to-cool sequence (A the lightest/neutral
+    step, F/G the yellow-most step). Likely cause: SPECTRAL_COLORS mapping A => IMPRINT_PALETTE[2],
+    G => IMPRINT_PALETTE[1].'
+  - 'DQ-03 (both): the main sequence spans only ~0.1 L☉ at 3,000 K to ~900 L☉ at 40,000
+    K; real M dwarfs sit near 1e-3 L☉ and O stars near 1e5 L☉, the range the spec''s
+    Data gives → a log-log slope near 7 (−2 decades at the cool end, +2 to +3 at the
+    hot end). Likely cause: ms_lum = (ms_temp ./ 5778.0) .^ 3.5 (and the matching
+    spine).'
+  - 'Suggestion: the optional secondary x-axis with spectral class letters O–M at
+    their temperature ranges would add astronomical context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "scatter-hr-diagram · julia · makie · anyplot.ai" in dark INK (#1A1A17), occupying ~65% of canvas width. Axis labels "Surface Temperature (K)" and "Luminosity (L☉)" in INK (14pt). Tick labels in INK_SOFT (12pt). Region annotations ("Main Sequence", "Red Giants", "Supergiants", "White Dwarfs") in INK_SOFT. All readable.
-      Data: G-type main sequence in #009E73 (brand green) — first series correct. K-type in #BD8233 (ochre), M-type in #AE3030 (matte red), F-type in #99B314 (lime), A-type in #C475FD (lavender), B-type in #2ABCCD (cyan), O-type in #4467A3 (blue). Sun as gold star5 (#DDCC77) at T=5778K, L=1. Dashed main-sequence reference spine in INK_SOFT at 30% opacity.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title "scatter-hr-diagram · julia · makie · anyplot.ai" in dark ink, axis titles "Surface Temperature (K)" (reversed log axis, ticks 40k/20k/10k/5k/3k) and "Luminosity (L☉)" (log axis, 10^-4 to 10^4 decade ticks) all readable; y-only faint grid; top/right spines removed. Region labels Main Sequence, Red Giants, Supergiants, White Dwarfs in INK_SOFT beside their populations. Legend bottom-right on elevated fill: G-type, K-type, M-type, F-type, A-type, B-type, O-type, Sun (G2V).
+      Data: ~291 stars at 8 px, alpha 0.7, colored by spectral type: O blue #4467A3, B cyan #2ABCCD, A lavender #C475FD, F lime #99B314, G green #009E73, K ochre #BD8233, M red #AE3030. Diagonal main-sequence band from upper left to lower right with a faint dashed spine; red giants cluster at 3,500-5,000 K / 10-1000 L☉; supergiants across the top; white dwarfs lower left. Sun as amber star with dark outline at 5778 K / 1 L☉.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title in light INK (#F0EFE8) — clearly readable. Axis labels in light INK. Tick labels in INK_SOFT (#B8B7B0) — readable grey against near-black. Region annotations in INK_SOFT light grey. Legend with #242420 elevated background and #B8B7B0 light frame. No dark-on-dark failures detected.
-      Data: All data colors identical to light render — #009E73, #BD8233, #AE3030, #99B314, #C475FD, #2ABCCD, #4467A3 and gold Sun star all unchanged between themes.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title and axis titles in light ink, tick labels and region labels in light grey INK_SOFT, legend on #242420 with light frame and light label text — no dark-on-dark text anywhere.
+      Data: categorical colors identical to the light render; Sun star outlined in light ink; dashed spine visible as a faint grey line.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, proportions good, readable in both
-          themes; region annotation labels at fontsize=12 slightly modest for mobile
-          readability
+        comment: Explicit sizes (title 20, labels 14, ticks/legend/annotations 12
+          at px_per_unit 2); all text readable in both themes, legend labels in INK
+          on the elevated legend fill
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Main Sequence and Red Giants annotations placed within dense star
-          clusters causing partial overlap with data points
+        comment: Region labels sit in whitespace beside their populations; no text
+          collisions; main-sequence overplotting is permitted (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers well-sized for ~291 points at alpha=0.70; white dwarf points
-          visible but slightly small given their sparse distribution
+        comment: ~291 points at 8 px with alpha 0.70 suit the density; Sun star at
+          20 px with INK outline stands out; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; alpha=0.70 prevents harsh overplotting;
-          Sun marker with stroke provides redundant encoding
+        comment: Imprint hues are CVD-separated; position on the temperature axis
+          carries the type redundantly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 px correct, good canvas utilization, balanced margins,
-          legend well-placed in bottom-right
+        comment: 3200x1800, plot fills the canvas, legend tucked into the empty lower-right
+          corner, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Surface Temperature (K) and Luminosity (L☉) both descriptive with
-          units
+        comment: Surface Temperature (K) and Luminosity (L☉) with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'G-type leads with #009E73 brand green; all series use Imprint palette
-          with semantic exception for astronomical colors; backgrounds #FAF8F1/#1A1A17;
-          chrome fully theme-adaptive'
+        passed: false
+        comment: Imprint colors and theme surfaces correct, but the ordered spectral
+          classes are listed G, K, M, F, A, B, O in the legend instead of their natural
+          order (defect line)
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful semantic color assignment approximating astronomical conventions;
-          dashed main-sequence reference spine is an elegant touch; above-default
-          design but not publication-ready
+        passed: false
+        comment: The style-guide baseline (theme tokens, Imprint, explicit sizes),
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-only grid at 12% opacity appropriate for scatter, top/right spines
-          removed, INK/INK_SOFT text hierarchy applied, marker alpha for depth
+        passed: false
+        comment: 'Grid density chosen for this chart: x grid dropped, y grid only
+          at decades; region labels placed in whitespace next to each population'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Dashed reference spine guides the eye along expected main sequence;
-          region labels create clear population hierarchy; Sun as focal reference;
-          reversed x-axis follows astronomical convention
+        passed: false
+        comment: Faint dashed main-sequence spine guides the eye along the diagonal
+          toward the Sun marker, a hierarchy beyond the Notes
     spec_compliance:
       score: 14
       max: 15
@@ -141,32 +142,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: HR diagram scatter with reversed log-log axes, four stellar populations,
-          spectral type coloring
+        comment: HR scatter with reversed log temperature axis and log luminosity
+          axis
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: X-axis reversed, log Y-axis, four region labels, Sun reference all
-          present; color convention uses Imprint semantic exception (G=green not yellow);
-          optional secondary spectral-class axis not implemented
+        passed: false
+        comment: 'Reversed x, log y, four region labels, Sun marker present; C2 only
+          partly met: A-type lavender and G-type green break the conventional blue→white→yellow→orange→red
+          sequence (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on X, luminosity on Y, all populations covered (291 stars),
-          correct ranges
+        comment: Every star at its own temperature and luminosity; axes cover all
+          data; decade ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title scatter-hr-diagram · julia · makie · anyplot.ai correct; legend
-          entries G-type through O-type + Sun (G2V) match data series
+        comment: Title scatter-hr-diagram · julia · makie · anyplot.ai; legend names
+          every spectral type and the Sun
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -174,61 +175,58 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All four HR diagram regions present: main sequence diagonal, red
-          giant branch, supergiant region, white dwarf sequence; all 7 spectral types;
-          Sun reference'
+        comment: Main sequence, red giants, supergiants, white dwarfs and all seven
+          spectral types present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Astrophysics is a neutral scientific context; synthetic data uses
-          physically correct stellar relationships
+        comment: Neutral astrophysics context with standard Harvard temperature boundaries
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Main sequence follows L~T^3.5; correct temperature ranges per spectral
-          classification; Sun at T=5778K L=1; realistic stellar population counts
+        passed: false
+        comment: 'Checked: Sun at 5778 K / 1 L☉ (correct), class boundaries (correct),
+          main-sequence luminosity span (too flat: ~0.1–900 L☉ instead of ~1e-3–1e5+,
+          defect line)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Includes spectral_type(T) helper function (mild KISS deviation);
-          otherwise clean linear flow
+        comment: Linear flow; spectral_type is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all actively used, no extras
+        comment: CairoMakie, Colors, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, semantic color Dict is clean, loop over spectral
-          types is idiomatic
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save(plot-$(THEME).png, fig; px_per_unit=2) correct
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -236,25 +234,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic Makie: Figure/Axis keyword args, scatter!/lines!/text!/axislegend,
-          colorant literals, xreversed, xticks with positions+labels pair'
+        comment: Axis-level xscale/yscale = log10 with xreversed = true and tuple
+          xticks; scatter!/text!/axislegend with labels
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: xreversed=true clean built-in reversal, marker=:star5 named marker,
-          axislegend idiomatic legend, RGBAf for alpha grid color
+        passed: false
+        comment: Built-in :star5 marker for the Sun and axislegend(position = :rb);
+          nothing further distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
+  rendered_at: '2026-12-04T02:52:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
