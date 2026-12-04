@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: pending | Updated: 2026-06-24
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
