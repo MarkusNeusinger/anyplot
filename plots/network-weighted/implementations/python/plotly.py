@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
@@ -24,6 +24,7 @@ BRAND = "#009E73"
 # Constants
 LAYOUT_SEED = 42  # fixes the start of the force-directed layout
 LAYOUT_STEPS = 200  # iterations of the spring layout
+MIN_GAP = 0.22  # smallest distance between two nodes, in layout units
 
 # Columns: set these to your table's column names
 SOURCE = "Exporter"  # role: edges
@@ -107,7 +108,14 @@ span = np.maximum(pos.max(axis=0) - pos.min(axis=0), 1e-9)
 pos = (pos - pos.min(axis=0)) * min(3.2 / span[0], 1.8 / span[1])
 pos -= (pos.max(axis=0) + pos.min(axis=0)) / 2
 
-# Labels sit on the outer side of each node, away from its neighbours, where the edges are not
+# Layout relaxation: push nodes that sit closer than MIN_GAP apart, so no two nodes overlap
+for _ in range(100):
+    diff = pos[:, None, :] - pos[None, :, :]
+    dist = np.sqrt((diff**2).sum(axis=2)) + np.eye(len(nodes))
+    push = np.where(dist < MIN_GAP, (MIN_GAP - dist) / dist / 2, 0)
+    pos += (diff * push[:, :, None]).sum(axis=1)
+
+# Each label takes the slot farthest in angle from every edge at its node
 label_slots = [
     "middle right",
     "top right",
@@ -118,10 +126,13 @@ label_slots = [
     "bottom center",
     "bottom right",
 ]
-neighbour_mean = np.array([pos[np.r_[dst[src == i], src[dst == i]]].mean(axis=0) for i in range(len(nodes))])
-outward = pos - neighbour_mean
-angle = np.degrees(np.arctan2(outward[:, 1], outward[:, 0])) % 360
-label_pos = [label_slots[int(((a + 22.5) % 360) // 45)] for a in angle]
+slot_angles = np.arange(8) * 45.0
+label_pos = []
+for i in range(len(nodes)):
+    nb = pos[np.r_[dst[src == i], src[dst == i]]] - pos[i]
+    edge_angles = np.degrees(np.arctan2(nb[:, 1], nb[:, 0]))
+    gap = np.abs((slot_angles[:, None] - edge_angles[None, :] + 180) % 360 - 180).min(axis=1)
+    label_pos.append(label_slots[int(gap.argmax())])
 
 # Edge widths and node sizes follow the data
 edge_width = 1.5 + w_norm * 9
