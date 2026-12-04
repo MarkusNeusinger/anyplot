@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 donut-basic: Basic Donut Chart
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: pending | Updated: 2026-06-25
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
