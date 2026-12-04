@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -103,6 +103,10 @@ annotation_df = pd.DataFrame(
     }
 )
 
+null_label_df = pd.DataFrame(
+    {"x": [NULL_EFFECT - 0.015 * effect_span], "y": [0.12 * df[SE].min()], "label": ["No effect"]}
+)
+
 # Label offsets scale with the standard error range
 label_drop = -0.06 * df[SE].max()
 outliers = df[df[POSITION] == OUTSIDE]
@@ -168,10 +172,20 @@ plot = (
     # Top-weight inside-funnel study labels
     + geom_text(
         aes(x=EFFECT, y=SE, label=STUDY),
-        data=inside_top,
+        data=inside_top[inside_top[EFFECT] <= pooled_effect],
         color=INK_SOFT,
-        size=2.8,
+        size=3.5,
         nudge_y=0.8 * label_drop,
+        hjust=1,
+        show_legend=False,
+    )
+    + geom_text(
+        aes(x=EFFECT, y=SE, label=STUDY),
+        data=inside_top[inside_top[EFFECT] > pooled_effect],
+        color=INK_SOFT,
+        size=3.5,
+        nudge_y=0.8 * label_drop,
+        hjust=0.1,
         show_legend=False,
     )
     # Pooled OR annotation box
@@ -185,6 +199,11 @@ plot = (
         hjust=0,
         show_legend=False,
     )
+    # Direct label for the dashed null-effect line
+    + geom_text(
+        aes(x="x", y="y", label="label"), data=null_label_df, color=INK_SOFT, size=3.5, hjust=1, show_legend=False
+    )
+    + guides(size=guide_legend(override_aes={"color": INK_SOFT}))
     # Inverted y-axis: lower SE (higher precision) at the top
     + scale_y_reverse()
     + labs(x=EFFECT, y=f"{SE} (precision ↑)", title=title)
