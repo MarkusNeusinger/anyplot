@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-basic: Basic Network Graph
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
@@ -22,32 +22,46 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Columns: set these to your tables' column names (nodes table: id, name, community; edge table: two ends)
-NODE_ID = "id"  # role: extra
+# Columns: set these to your table's column names (one row per friendship)
+SOURCE = "source"  # role: source
+TARGET = "target"  # role: target
+SOURCE_GROUP = "source_group"  # role: source_group
+TARGET_GROUP = "target_group"  # role: target_group
 NAME = "Person"  # role: extra
-COMMUNITY = "Community"  # role: extra
-SOURCE = "source"  # role: extra
-TARGET = "target"  # role: extra
+COMMUNITY = "Circle"  # role: extra
 
-# Data: replace this block with your own tables, for example
-# nodes = pd.read_csv("people.csv") and df = pd.read_csv("friendships.csv") (one row per edge)
-np.random.seed(42)
+# Data: replace this block with your own table, for example
+# df = pd.read_csv("friendships.csv") (one row per edge, with the group of both ends)
+np.random.seed(13)
 names = ["Alice", "Bob", "Carol", "David", "Eve", "Frank", "Grace", "Henry", "Ivy", "Jack"]
 names += ["Kate", "Leo", "Mia", "Noah", "Olivia", "Paul", "Quinn", "Ryan", "Sara", "Tom"]
-nodes = pd.DataFrame(
-    {NODE_ID: range(len(names)), NAME: names, COMMUNITY: [f"Group {'ABCD'[i // 5]}" for i in range(len(names))]}
-)
+circles = ["Book club", "Climbing gym", "Choir", "Office"]
 # Friendships: four dense groups of five plus bridge edges between neighbouring groups
 within = [(0, 1), (0, 2), (1, 2), (1, 3), (2, 4), (3, 4)]
 ring = [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (3, 4)]
 bridges = [(0, 5), (4, 10), (9, 15), (14, 19), (2, 6), (8, 11), (13, 16)]
 edge_pairs = [(5 * g + a, 5 * g + b) for g in range(4) for a, b in (within if g == 0 else ring)] + bridges
-df = pd.DataFrame(edge_pairs, columns=[SOURCE, TARGET])
+df = pd.DataFrame(
+    {
+        SOURCE: [names[a] for a, b in edge_pairs],
+        TARGET: [names[b] for a, b in edge_pairs],
+        SOURCE_GROUP: [circles[a // 5] for a, b in edge_pairs],
+        TARGET_GROUP: [circles[b // 5] for a, b in edge_pairs],
+    }
+)
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above; the nodes are the distinct ends of the edges
+ends = pd.concat(
+    [
+        df[[SOURCE, SOURCE_GROUP]].set_axis([NAME, COMMUNITY], axis=1),
+        df[[TARGET, TARGET_GROUP]].set_axis([NAME, COMMUNITY], axis=1),
+    ]
+)
+nodes = ends.drop_duplicates(NAME).sort_values(NAME).reset_index(drop=True)
 n = len(nodes)
-src = df[SOURCE].to_numpy()
-tgt = df[TARGET].to_numpy()
+node_index = {name: i for i, name in enumerate(nodes[NAME])}
+src = df[SOURCE].map(node_index).to_numpy()
+tgt = df[TARGET].map(node_index).to_numpy()
 
 # Spring layout (Fruchterman-Reingold style): repulsion between all pairs, attraction along edges
 positions = np.random.rand(n, 2) * 2 - 1
@@ -94,35 +108,41 @@ VIEW_W, VIEW_H, DOMAIN_SPAN = 700, 340, 1.1
 px_scale = np.array([VIEW_W / DOMAIN_SPAN, VIEW_H / DOMAIN_SPAN])
 node_px = positions * px_scale
 node_radius_px = 4.0 + 1.6 * degree  # approximate marker radius in view pixels
-base_px_offset = np.tile(np.array([0.0, -20.0]), (n, 1))
-label_px_offset = base_px_offset.copy()
-min_label_dist_px = 52.0
-max_drift_px = 34.0
-for _ in range(60):
-    label_px = node_px + label_px_offset
-    disp = np.zeros((n, 2))
+label_half_w = 4.6 * nodes[NAME].str.len().to_numpy() + 4.0  # half width of a 16 pt bold label in view px
+label_half_h = 11.0
+# Sample points along every edge, so a label box can be tested against the edge lines
+t_samples = np.linspace(0, 1, 25)[None, :, None]
+edge_samples = (node_px[src][:, None, :] * (1 - t_samples) + node_px[tgt][:, None, :] * t_samples).reshape(-1, 2)
+# Candidate spots: eight directions around the node, each hugging the marker
+directions = np.array([[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]], dtype=float)
+
+
+def box_hits(center, half_w, pts):
+    return int(((np.abs(pts[:, 0] - center[0]) < half_w) & (np.abs(pts[:, 1] - center[1]) < label_half_h)).sum())
+
+
+label_px = np.zeros((n, 2))
+chosen = np.full(n, -1)
+for _sweep in range(3):
     for i in range(n):
-        for j in range(i + 1, n):
-            diff = label_px[i] - label_px[j]
-            dist = max(np.linalg.norm(diff), 0.5)
-            if dist < min_label_dist_px:
-                push = (min_label_dist_px - dist) * 0.5 * (diff / dist)
-                disp[i] += push
-                disp[j] -= push
-        # keep labels clear of every node marker (own node included)
-        gap = label_px[i] - node_px
-        gap_dist = np.maximum(np.linalg.norm(gap, axis=1), 0.5)
-        clearance = node_radius_px + 10.0
-        close = gap_dist < clearance
-        if close.any():
-            disp[i] += ((clearance[close] - gap_dist[close])[:, None] * gap[close] / gap_dist[close, None]).sum(axis=0)
-    label_px_offset += disp
-    label_px_offset += (base_px_offset - label_px_offset) * 0.05
-    drift_norm = np.linalg.norm(label_px_offset, axis=1, keepdims=True)
-    too_far = drift_norm[:, 0] > max_drift_px
-    if too_far.any():
-        label_px_offset[too_far] = label_px_offset[too_far] / drift_norm[too_far] * max_drift_px
-label_pos = positions + label_px_offset / px_scale
+        best_cost, best_center, best_k = np.inf, None, -1
+        for k, d in enumerate(directions):
+            reach = node_radius_px[i] + 5.0
+            center = node_px[i] + d * np.array([reach + label_half_w[i], reach + label_half_h])
+            cost = 3.0 * box_hits(center, label_half_w[i] + 2, edge_samples)
+            cost += 40.0 * box_hits(center, label_half_w[i] + 2, node_px[np.arange(n) != i])
+            for j in np.flatnonzero(chosen >= 0):
+                if j != i and (
+                    abs(center[0] - label_px[j, 0]) < label_half_w[i] + label_half_w[j]
+                    and abs(center[1] - label_px[j, 1]) < 2 * label_half_h
+                ):
+                    cost += 60.0
+            cost += 0.5 * k  # prefer below, above, right, left
+            if cost < best_cost:
+                best_cost, best_center, best_k = cost, center, k
+        label_px[i], chosen[i] = best_center, best_k
+label_pos = label_px / px_scale
+label_px_offset = label_px - node_px
 
 nodes = nodes.assign(x=positions[:, 0], y=positions[:, 1], label_x=label_pos[:, 0], label_y=label_pos[:, 1])
 nodes = nodes.assign(degree=degree)
@@ -161,12 +181,15 @@ nodes_chart = (
             "degree",
             type="quantitative",
             scale=alt.Scale(domain=[degree.min(), degree.max()], range=[150, 450]),
-            legend=None,
+            title="Connections",
+            legend=alt.Legend(
+                format="d", symbolFillColor=INK_MUTED, symbolStrokeColor=PAGE_BG, values=sorted(set(degree.tolist()))
+            ),
         ),
         color=alt.Color(
             COMMUNITY_F,
             type="nominal",
-            title="Communities",
+            title=COMMUNITY,
             sort=None,
             scale=alt.Scale(domain=groups, range=IMPRINT_PALETTE[: len(groups)]),
             legend=alt.Legend(symbolSize=300),
@@ -207,8 +230,10 @@ chart = (
         strokeColor=INK_SOFT,
         labelColor=INK_SOFT,
         titleColor=INK,
-        labelFontSize=10,
-        titleFontSize=10,
+        labelFontSize=11,
+        titleFontSize=11,
+        padding=8,
+        titlePadding=8,
     )
 )
 
