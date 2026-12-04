@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -24,8 +24,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 CUMULATIVE_COLOR = IMPRINT_PALETTE[3]
 
 # Columns: set these to your table's column names
-ONSET_DATE = "Date of Symptom Onset"  # role: onset_date
-CASE_COUNT = "New Cases"  # role: case_count
+ONSET_DATE = "Week of Symptom Onset"  # role: onset_date
+CASE_COUNT = "New Cases per Week"  # role: case_count
 CASE_TYPE = "Classification"  # role: case_type
 EVENT_DATE = "Intervention date"  # role: events
 EVENT_LABEL = "Intervention"  # role: extra
@@ -33,7 +33,7 @@ CUMULATIVE = "Cumulative Cases"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("cases.csv")
 np.random.seed(42)
-n_days = 120
+n_days = 119  # 17 whole weeks, binned weekly below
 dates = pd.date_range("2024-01-15", periods=n_days, freq="D")
 
 days = np.arange(n_days)
@@ -54,15 +54,20 @@ suspect = np.clip(total_cases - confirmed - probable, 0, None).astype(int)
 event_dates = pd.Series(pd.to_datetime(["2024-02-10", "2024-03-01", "2024-03-20"]))
 event_labels = pd.Series(["Source identified", "Containment measures", "Vaccination campaign"])
 
-df = pd.DataFrame(
+daily_counts = pd.DataFrame(
     {
         ONSET_DATE: np.tile(dates, 3),
         CASE_COUNT: np.concatenate([confirmed, probable, suspect]),
         CASE_TYPE: ["Confirmed"] * n_days + ["Probable"] * n_days + ["Suspect"] * n_days,
-        EVENT_DATE: event_dates.reindex(range(3 * n_days)),
-        EVENT_LABEL: event_labels.reindex(range(3 * n_days)),
     }
 )
+# Weekly bins (Monday start): an epidemic of about four months reads better weekly than daily
+daily_counts[ONSET_DATE] = daily_counts[ONSET_DATE].dt.to_period("W-SUN").dt.start_time
+weekly = daily_counts.groupby([ONSET_DATE, CASE_TYPE], as_index=False, sort=False)[CASE_COUNT].sum()
+
+df = weekly.copy()
+df[EVENT_DATE] = event_dates.reindex(range(len(df)))
+df[EVENT_LABEL] = event_labels.reindex(range(len(df)))
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
@@ -71,13 +76,20 @@ event_date, event_label = EVENT_DATE.translate(ESCAPE), EVENT_LABEL.translate(ES
 cumulative = CUMULATIVE.translate(ESCAPE)
 
 type_order = list(df[CASE_TYPE].unique())
+BIN = pd.Timedelta(days=7)
 df["stack_order"] = df[CASE_TYPE].map({t: i for i, t in enumerate(type_order)})
+# Explicit stack extents: bars span a whole week (x to x2), so the stack is computed here
+df = df.sort_values([ONSET_DATE, "stack_order"])
+df["stack_hi"] = df.groupby(ONSET_DATE)[CASE_COUNT].cumsum()
+df["stack_lo"] = df["stack_hi"] - df[CASE_COUNT]
+df["bin_end"] = df[ONSET_DATE] + BIN
 
-# Daily totals, running total and the peak day
+# Weekly totals, running total at the end of each week and the peak week
 daily = df.groupby(ONSET_DATE, as_index=False)[CASE_COUNT].sum()
 daily[CUMULATIVE] = daily[CASE_COUNT].cumsum()
+daily["week_end"] = daily[ONSET_DATE] + BIN
 peak = daily.loc[[daily[CASE_COUNT].idxmax()]].copy()
-peak["label"] = f"Peak: {int(peak[CASE_COUNT].iloc[0])} cases"
+peak["label"] = f"Peak: {int(peak[CASE_COUNT].iloc[0])}/week"
 y_top = daily[CASE_COUNT].max() * 1.3
 
 # Interventions with two-line labels stacked at staggered heights below the top
@@ -91,15 +103,20 @@ bars = (
     .mark_bar(stroke=PAGE_BG, strokeWidth=0.5)
     .encode(
         x=alt.X(
-            onset, type="temporal", title=ONSET_DATE, axis=alt.Axis(format="%b %d", labelAngle=-45, tickCount="week")
+            onset,
+            type="temporal",
+            title=ONSET_DATE,
+            axis=alt.Axis(format="%b %d", labelAngle=-45, tickCount="week", labelOverlap=True),
         ),
-        y=alt.Y(count, type="quantitative", title=CASE_COUNT, scale=alt.Scale(domain=[0, y_top])),
+        x2=alt.X2("bin_end:T"),
+        y=alt.Y("stack_hi:Q", title=CASE_COUNT, scale=alt.Scale(domain=[0, y_top])),
+        y2=alt.Y2("stack_lo:Q"),
         color=alt.Color(
             ctype, type="nominal", title=CASE_TYPE, sort=None, scale=alt.Scale(domain=type_order, range=IMPRINT_PALETTE)
         ),
         order=alt.Order("stack_order:Q"),
         tooltip=[
-            alt.Tooltip(onset, type="temporal", title="Date", format="%b %d, %Y"),
+            alt.Tooltip(onset, type="temporal", title="Week starting", format="%b %d, %Y"),
             alt.Tooltip(ctype, type="nominal", title="Type"),
             alt.Tooltip(count, type="quantitative", title="Cases"),
         ],
@@ -111,7 +128,7 @@ cumulative_line = (
     alt.Chart(daily)
     .mark_line(strokeWidth=2.5, interpolate="monotone", color=CUMULATIVE_COLOR)
     .encode(
-        x=alt.X(onset, type="temporal"),
+        x=alt.X("week_end:T"),
         y=alt.Y(
             cumulative,
             type="quantitative",
@@ -119,7 +136,7 @@ cumulative_line = (
             axis=alt.Axis(titleColor=CUMULATIVE_COLOR, labelColor=CUMULATIVE_COLOR, format=",.0f"),
         ),
         tooltip=[
-            alt.Tooltip(onset, type="temporal", title="Date", format="%b %d, %Y"),
+            alt.Tooltip(onset, type="temporal", title="Week starting", format="%b %d, %Y"),
             alt.Tooltip(cumulative, type="quantitative", title=CUMULATIVE, format=","),
         ],
     )
@@ -161,7 +178,7 @@ chart = (
             fontSize=title_fontsize,
             anchor="start",
             color=INK,
-            subtitle="Daily new cases by classification with cumulative total",
+            subtitle="Weekly new cases by classification with cumulative total",
             subtitleFontSize=11,
             subtitleColor=INK_SOFT,
         ),
