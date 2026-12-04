@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 77/100 | Updated: 2026-06-10
@@ -9,8 +9,9 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -23,61 +24,62 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette positions
-BRAND = "#009E73"  # position 1 — inside funnel (first series)
-BLUE = "#4467A3"  # position 3 — summary effect line
-RED = "#AE3030"  # semantic anchor — outside funnel (bad/error)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]  # inside funnel (first series)
+BLUE = IMPRINT_PALETTE[2]  # pooled effect line
+RED = IMPRINT_PALETTE[4]  # outside funnel (semantic: bad/error)
 
-# Data — Meta-analysis of 15 RCTs comparing drug vs placebo (log odds ratios)
+# Constants
+Z_95 = 1.96  # pseudo 95% confidence limits: pooled effect ± Z_95 * SE
+NULL_EFFECT = 0  # log odds ratio of "no effect"
+
+# Columns: set these to your table's column names
+STUDY = "Study"  # role: study
+EFFECT = "Log Odds Ratio"  # role: effect_size
+SE = "Standard Error"  # role: std_error
+
+# Data: replace this block with your own table, for example df = pd.read_csv("studies.csv")
+# Meta-analysis of 15 RCTs comparing drug vs placebo (log odds ratios)
 np.random.seed(42)
-
 n_studies = 15
 true_effect = 0.3
-
 std_errors = np.concatenate(
     [np.random.uniform(0.05, 0.15, 5), np.random.uniform(0.15, 0.30, 6), np.random.uniform(0.30, 0.50, 4)]
 )
-
 effect_sizes = true_effect + np.random.normal(0, 1, n_studies) * std_errors
 # Slight positive bias for small studies (simulating publication bias)
 small_study_mask = std_errors > 0.30
 effect_sizes[small_study_mask] += np.random.uniform(0.05, 0.20, small_study_mask.sum())
+df = pd.DataFrame({STUDY: [f"Study {i + 1}" for i in range(n_studies)], EFFECT: effect_sizes, SE: std_errors})
 
-# Summary effect (inverse-variance weighted)
-weights = 1 / std_errors**2
-summary_effect = np.sum(weights * effect_sizes) / np.sum(weights)
+# Plot: reads only df and the constants above
+weights = 1 / df[SE] ** 2  # inverse-variance weights
+pooled = float((weights * df[EFFECT]).sum() / weights.sum())
+outside = (df[EFFECT] - pooled).abs() > Z_95 * df[SE]
 
-# Marker sizes proportional to study weight (inverse variance)
-normalized_weights = weights / weights.max()
-marker_sizes = 14 + normalized_weights * 22  # range 14–36 px (tighter to reduce crowding)
-
-# Inside/outside funnel classification (semantic coloring + shape redundancy for CVD)
-expected_lower = summary_effect - 1.96 * std_errors
-expected_upper = summary_effect + 1.96 * std_errors
-outside_funnel = (effect_sizes < expected_lower) | (effect_sizes > expected_upper)
-marker_colors = np.where(outside_funnel, RED, BRAND)
-marker_types = np.where(outside_funnel, "diamond", "circle")
-
-# Funnel pseudo-95% confidence limits
-se_range = np.linspace(0, 0.55, 100)
-upper_limit = summary_effect + 1.96 * se_range
-lower_limit = summary_effect - 1.96 * se_range
-
-studies = [f"Study {i + 1}" for i in range(n_studies)]
-
-# Plot
-source = ColumnDataSource(
-    data={
-        "effect_size": effect_sizes,
-        "std_error": std_errors,
-        "study": studies,
-        "weight": np.round(weights, 1),
-        "marker_size": marker_sizes,
-        "marker_color": marker_colors.tolist(),
-        "status": ["Outside funnel" if o else "Inside funnel" for o in outside_funnel],
-        "marker_type": marker_types.tolist(),
+# Marker sizes grow with study weight; diamonds (outside) match the circles
+marker_size = 40 + weights / weights.max() * 28
+studies = df.assign(
+    **{
+        "Weight": weights.round(1),
+        "marker_size": marker_size,
+        "Status": np.where(outside, "Outside funnel", "Inside funnel"),
     }
 )
+
+# Funnel pseudo-95% limits, drawn down to just below the least precise study
+se_max = df[SE].max()
+se_bottom = se_max * 1.12
+se_top = -0.04 * se_max
+se_line = np.linspace(0, se_bottom, 100)
+lower_limit = pooled - Z_95 * se_line
+upper_limit = pooled + Z_95 * se_line
+
+# x range fitted to the studies and the funnel base
+x_low = min(df[EFFECT].min(), lower_limit.min())
+x_high = max(df[EFFECT].max(), upper_limit.max())
+x_pad = 0.04 * (x_high - x_low)
 
 title = "funnel-meta-analysis · python · bokeh · anyplot.ai"
 
@@ -85,10 +87,10 @@ p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Log Odds Ratio",
-    y_axis_label="Standard Error",
-    y_range=(0.60, -0.02),
-    x_range=(-0.85, 1.15),
+    x_axis_label=EFFECT,
+    y_axis_label=SE,
+    y_range=Range1d(se_bottom, se_top),
+    x_range=Range1d(x_low - x_pad, x_high + x_pad),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -97,104 +99,101 @@ p = figure(
 )
 
 # Funnel confidence region (pseudo 95% CI shaded area)
-funnel_xs = np.concatenate([lower_limit, upper_limit[::-1]]).tolist()
-funnel_ys = np.concatenate([se_range, se_range[::-1]]).tolist()
-FUNNEL_ALPHA = 0.15 if THEME == "light" else 0.05  # lower alpha in dark avoids green-on-green contrast
+FUNNEL_ALPHA = 0.15 if THEME == "light" else 0.10
 p.patch(
-    funnel_xs,
-    funnel_ys,
+    np.concatenate([lower_limit, upper_limit[::-1]]).tolist(),
+    np.concatenate([se_line, se_line[::-1]]).tolist(),
     fill_color=BRAND,
     fill_alpha=FUNNEL_ALPHA,
     line_color=BRAND,
-    line_alpha=0.45,
+    line_alpha=0.55,
     line_width=2.5,
     line_dash="dashed",
 )
 
-# Summary effect vertical line
-p.add_layout(Span(location=summary_effect, dimension="height", line_color=BLUE, line_width=3.5, line_alpha=0.85))
-
-# Null effect line (log-OR = 0 → no effect)
+# Pooled effect line and dashed null line
+p.add_layout(Span(location=pooled, dimension="height", line_color=BLUE, line_width=3.5, line_alpha=0.85))
 p.add_layout(
-    Span(location=0, dimension="height", line_color=INK_SOFT, line_width=2.5, line_dash="dashed", line_alpha=0.70)
+    Span(
+        location=NULL_EFFECT,
+        dimension="height",
+        line_color=INK_SOFT,
+        line_width=2.5,
+        line_dash="dashed",
+        line_alpha=0.70,
+    )
 )
 
-# Study scatter — sized by weight, shaped by funnel status (circle=inside, diamond=outside)
-scatter = p.scatter(
-    x="effect_size",
-    y="std_error",
-    source=source,
-    marker="marker_type",
-    size="marker_size",
-    fill_alpha=0.80,
-    fill_color="marker_color",
-    line_color=PAGE_BG,
-    line_width=2.0,
+# Study scatter: one renderer per group so bokeh's own legend explains circle vs diamond
+groups = [("Inside funnel", "circle", BRAND, ~outside), ("Outside funnel", "diamond", RED, outside)]
+renderers = []
+for label, marker, color, mask in groups:
+    renderers.append(
+        p.scatter(
+            x=EFFECT,
+            y=SE,
+            source=ColumnDataSource(studies[mask]),
+            marker=marker,
+            size="marker_size",
+            fill_alpha=0.85,
+            fill_color=color,
+            line_color=PAGE_BG,
+            line_width=2.0,
+        )
+    )
+    # Off-canvas twin with a fixed size: its legend key stays large beside the 34pt label
+    p.scatter(
+        x=[x_low - 100],
+        y=[se_bottom * 10],
+        marker=marker,
+        size=44,
+        fill_alpha=0.85,
+        fill_color=color,
+        line_color=PAGE_BG,
+        line_width=2.0,
+        legend_label=f"{label} ({int(mask.sum())} studies)",
+    )
+
+# HoverTool: per-study tooltips in the HTML artifact
+p.add_tools(
+    HoverTool(
+        renderers=renderers,
+        tooltips=[
+            (STUDY, f"@{{{STUDY}}}"),
+            ("Effect Size", f"@{{{EFFECT}}}{{0.3f}}"),
+            ("Std Error", f"@{{{SE}}}{{0.3f}}"),
+            ("Weight", "@Weight{0.1f}"),
+            ("Status", "@Status"),
+        ],
+    )
 )
 
-# HoverTool — Bokeh's interactive feature; works in HTML artifact
-hover = HoverTool(
-    renderers=[scatter],
-    tooltips=[
-        ("Study", "@study"),
-        ("Effect Size", "@effect_size{0.3f}"),
-        ("Std Error", "@std_error{0.3f}"),
-        ("Weight", "@weight{0.1f}"),
-        ("Status", "@status"),
-    ],
-)
-p.add_tools(hover)
-
-# Summary effect label (top of chart, just below summary line)
+# Line labels at the top edge, beside their lines
 p.add_layout(
     Label(
-        x=summary_effect + 0.03,
-        y=0.03,
-        text=f"Summary: {summary_effect:.2f}",
+        x=pooled,
+        y=se_top,
+        x_offset=14,
+        y_offset=-14,
+        text=f"Summary: {pooled:.2f}",
         text_font_size="28pt",
-        text_color=BLUE,
+        text_color=BLUE if THEME == "light" else INK,
         text_font_style="bold",
         text_align="left",
         text_baseline="top",
     )
 )
-
-# Null label
 p.add_layout(
     Label(
-        x=0.03,
-        y=0.03,
-        text="Null (0)",
+        x=NULL_EFFECT,
+        y=se_top,
+        x_offset=14,
+        y_offset=-14,
+        text=f"Null ({NULL_EFFECT})",
         text_font_size="28pt",
         text_color=INK_SOFT,
-        text_font_style="normal",
         text_align="left",
         text_baseline="top",
-    )
-)
-
-# Color-code legend annotations (lower-left, outside funnel region)
-n_outside = int(outside_funnel.sum())
-p.add_layout(
-    Label(
-        x=-0.80,
-        y=0.47,
-        text=f"● Inside funnel ({n_studies - n_outside} studies)",
-        text_font_size="30pt",
-        text_color=BRAND,
-        text_align="left",
-        text_baseline="middle",
-    )
-)
-p.add_layout(
-    Label(
-        x=-0.80,
-        y=0.52,
-        text=f"◆ Outside funnel ({n_outside} studies)",
-        text_font_size="30pt",
-        text_color=RED,
-        text_align="left",
-        text_baseline="middle",
     )
 )
 
@@ -229,12 +228,24 @@ p.ygrid.grid_line_color = INK
 p.xgrid.grid_line_alpha = 0.12
 p.ygrid.grid_line_alpha = 0.12
 
+# Legend: key glyphs sized to sit beside the 34pt labels
+p.legend.location = "top_right"
+p.legend.background_fill_color = ELEVATED_BG
+p.legend.border_line_color = INK_SOFT
+p.legend.label_text_color = INK_SOFT
+p.legend.label_text_font_size = "34pt"
+p.legend.glyph_height = 60
+p.legend.glyph_width = 60
+p.legend.label_standoff = 20
+p.legend.spacing = 14
+p.legend.padding = 24
+p.legend.margin = 30
+
 # Save — HTML first (interactive artifact), then PNG via headless Chrome
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Use CDP setDeviceMetricsOverride so the inner viewport is authoritative:
-# --window-size alone is eaten by Chrome chrome in headless mode (gives 1661 instead of 1800).
+# CDP setDeviceMetricsOverride makes the inner viewport authoritative
 W, H = 3200, 1800
 opts = Options()
 for arg in (
@@ -251,6 +262,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
