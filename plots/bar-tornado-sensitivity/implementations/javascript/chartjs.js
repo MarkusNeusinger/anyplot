@@ -20,21 +20,11 @@ const parameters = [
   { label: "Grid Connection Fee", low: 4.7, high: 5.3 },
 ];
 
-// Three-dataset stacked approach: transparent filler + left segment + right segment.
-// Regular (non-floating) stacked bars guarantee correct x-axis positioning.
-// Left segment = green (low scenario effect), right segment = purple (high scenario effect).
-// For inverted parameters (low NPV > base), segments swap sides — handled via per-bar colors.
+// Floating bars: each scenario is one dataset of [start, end] pairs, low result -> base and base -> high result.
+// Both datasets are ungrouped so they share the bar slot; an inverted parameter (low result above base)
+// simply puts its low segment on the right, with the scenario colour unchanged.
 const lowColor  = t.palette[0];  // Imprint green — first series, low scenario
 const highColor = t.palette[1];  // Imprint purple — high scenario
-
-const fillerData = parameters.map(p => Math.min(p.low, p.high));
-const leftData   = parameters.map(p => BASE_VALUE - Math.min(p.low, p.high));
-const rightData  = parameters.map(p => Math.max(p.low, p.high) - BASE_VALUE);
-
-// Left segment: green if p.low is on the left of base (normal), purple if inverted
-const leftColors  = parameters.map(p => p.low <= BASE_VALUE ? lowColor : highColor);
-// Right segment: purple if p.high is on the right of base (normal), green if inverted
-const rightColors = parameters.map(p => p.high >= BASE_VALUE ? highColor : lowColor);
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -76,22 +66,18 @@ new Chart(canvas, {
     labels: parameters.map(p => p.label),
     datasets: [
       {
-        label: "_filler",
-        data: fillerData,
-        backgroundColor: "transparent",
-        borderWidth: 0,
-      },
-      {
         label: "Low Scenario",
-        data: leftData,
-        backgroundColor: leftColors,
+        data: parameters.map(p => [p.low, BASE_VALUE]),
+        backgroundColor: lowColor,
         borderWidth: 0,
+        grouped: false,
       },
       {
         label: "High Scenario",
-        data: rightData,
-        backgroundColor: rightColors,
+        data: parameters.map(p => [BASE_VALUE, p.high]),
+        backgroundColor: highColor,
         borderWidth: 0,
+        grouped: false,
       },
     ],
   },
@@ -116,13 +102,11 @@ new Chart(canvas, {
           padding: 24,
           boxWidth: 20,
           boxHeight: 14,
-          filter: (item) => !item.text.startsWith("_"),
         },
       },
     },
     scales: {
       x: {
-        stacked: true,
         min: 0,
         title: {
           display: true,
@@ -138,7 +122,6 @@ new Chart(canvas, {
         grid: { color: t.grid },
       },
       y: {
-        stacked: true,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
