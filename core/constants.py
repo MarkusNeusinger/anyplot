@@ -305,6 +305,21 @@ QUALITY_THRESHOLD_APPROVAL = 90  # Minimum score for immediate approval (Review 
 QUALITY_THRESHOLD_FINAL_APPROVAL = 50  # Minimum score for approval after 4 repair attempts (Review 5)
 
 # =============================================================================
+# IMAGE RIGHTS
+# =============================================================================
+# One source for the rights statement of every published render: the JSON-LD
+# ImageObject on the bot pages (api/routers/seo.py) and the XMP packet embedded
+# in the files themselves (core/images.py). Google shows either, so they must
+# never disagree.
+
+IMAGE_CREATOR_NAME = "anyplot"
+IMAGE_CREATOR_URL = "https://anyplot.ai"
+IMAGE_CREDIT_TEXT = "anyplot.ai"
+IMAGE_COPYRIGHT_NOTICE = "© anyplot.ai — MIT License"
+IMAGE_LICENSE_URL = "https://opensource.org/licenses/MIT"
+IMAGE_LICENSE_PAGE_URL = "https://anyplot.ai/legal"
+
+# =============================================================================
 # AGENT CHAT
 # =============================================================================
 

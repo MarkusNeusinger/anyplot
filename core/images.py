@@ -3,6 +3,7 @@
 This module provides reusable functions for image manipulation:
 - Thumbnail generation with aspect ratio preservation
 - PNG optimization with pngquant
+- Rights metadata (XMP) embedded in every published PNG and WebP
 - Branded og:image generation for social media (any.plot() visual style)
 - Collage generation for spec overview pages
 - Before/after comparison images for update reviews
@@ -18,13 +19,24 @@ Usage as CLI:
 
 import logging
 import os
+import struct
 import threading
 import time
+import zlib
+from html import escape as _xml_escape
 from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 from PIL import features as pil_features
+
+from .constants import (
+    IMAGE_COPYRIGHT_NOTICE,
+    IMAGE_CREATOR_NAME,
+    IMAGE_CREDIT_TEXT,
+    IMAGE_LICENSE_PAGE_URL,
+    IMAGE_LICENSE_URL,
+)
 
 # anyplot categorical palette — "imprint" (v3 hybrid-v3 ordering).
 # Defined as a separate module so the project's named-API (palette.green,
@@ -212,6 +224,104 @@ except (FileNotFoundError, subprocess.SubprocessError, subprocess.TimeoutExpired
     _HAS_PNGQUANT = False
 
 
+# =============================================================================
+# Rights metadata (XMP) embedded in published renders
+# =============================================================================
+# The bot pages carry the rights statement as JSON-LD, but that reaches Google
+# only where the page links the file. Embedded in the file, it travels with
+# every download and hotlink, and Google reads it as IPTC photo metadata
+# ("Image metadata" in the About panel of Google Images).
+
+XMP_PNG_KEYWORD = b"XML:com.adobe.xmp"
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def _build_rights_xmp() -> bytes:
+    """Return the XMP packet with the IPTC rights fields Google reads for images."""
+    creator = _xml_escape(IMAGE_CREATOR_NAME)
+    credit = _xml_escape(IMAGE_CREDIT_TEXT)
+    rights = _xml_escape(IMAGE_COPYRIGHT_NOTICE)
+    license_url = _xml_escape(IMAGE_LICENSE_URL)
+    license_page = _xml_escape(IMAGE_LICENSE_PAGE_URL)
+    packet = f"""<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:dc="http://purl.org/dc/elements/1.1/"
+    xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"
+    xmlns:xmpRights="http://ns.adobe.com/xap/1.0/rights/"
+    xmlns:plus="http://ns.useplus.org/ldf/xmp/1.0/"
+    xmlns:cc="http://creativecommons.org/ns#"
+    photoshop:Credit="{credit}"
+    xmpRights:Marked="True"
+    xmpRights:WebStatement="{license_page}"
+    cc:license="{license_url}">
+   <dc:creator><rdf:Seq><rdf:li>{creator}</rdf:li></rdf:Seq></dc:creator>
+   <dc:rights><rdf:Alt><rdf:li xml:lang="x-default">{rights}</rdf:li></rdf:Alt></dc:rights>
+   <plus:Licensor><rdf:Seq><rdf:li rdf:parseType="Resource">
+    <plus:LicensorURL>{license_page}</plus:LicensorURL>
+   </rdf:li></rdf:Seq></plus:Licensor>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="r"?>"""
+    return packet.encode("utf-8")
+
+
+RIGHTS_XMP = _build_rights_xmp()
+
+
+def _png_chunk(chunk_type: bytes, data: bytes) -> bytes:
+    crc = zlib.crc32(chunk_type + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + chunk_type + data + struct.pack(">I", crc)
+
+
+def embed_png_xmp(path: str | Path, xmp: bytes = RIGHTS_XMP) -> None:
+    """Write `xmp` into the PNG at `path` as an uncompressed iTXt chunk, in place.
+
+    The chunk is spliced in before the first IDAT without decoding the pixels,
+    so a pngquant result keeps its palette and size. An existing XMP chunk is
+    replaced, which makes the call idempotent.
+
+    Raises:
+        ValueError: If the file is not a PNG.
+    """
+    path = Path(path)
+    raw = path.read_bytes()
+    if not raw.startswith(_PNG_SIGNATURE):
+        raise ValueError(f"{path} is not a PNG file")
+
+    # iTXt: keyword, NUL, compression flag + method, empty language tag and
+    # translated keyword (each NUL-terminated), then the UTF-8 text.
+    itxt = _png_chunk(b"iTXt", XMP_PNG_KEYWORD + b"\x00\x00\x00\x00\x00" + xmp)
+
+    out = bytearray(_PNG_SIGNATURE)
+    pos = len(_PNG_SIGNATURE)
+    inserted = False
+    while pos < len(raw):
+        if pos + 8 > len(raw):
+            raise ValueError(f"{path} has a truncated PNG chunk")
+        (length,) = struct.unpack(">I", raw[pos : pos + 4])
+        chunk_type = raw[pos + 4 : pos + 8]
+        end = pos + 12 + length
+        if end > len(raw):
+            raise ValueError(f"{path} has a truncated PNG chunk")
+        chunk = raw[pos:end]
+        is_old_xmp = chunk_type == b"iTXt" and raw[pos + 8 : pos + 8 + len(XMP_PNG_KEYWORD) + 1] == (
+            XMP_PNG_KEYWORD + b"\x00"
+        )
+        if chunk_type == b"IDAT" and not inserted:
+            out += itxt
+            inserted = True
+        if not is_old_xmp:
+            out += chunk
+        pos = end
+    if not inserted:
+        raise ValueError(f"{path} has no IDAT chunk")
+
+    path.write_bytes(bytes(out))
+
+
 def create_thumbnail(input_path: str | Path, output_path: str | Path, width: int = 1200) -> tuple[int, int]:
     """Create a thumbnail maintaining aspect ratio.
 
@@ -303,6 +413,8 @@ def process_plot_image(
     if optimize:
         bytes_saved = optimize_png(output_path)
         result["bytes_saved"] = bytes_saved
+    # After pngquant, which drops ancillary chunks.
+    embed_png_xmp(output_path)
 
     # Create thumbnail from the processed image
     if thumb_path:
@@ -310,6 +422,7 @@ def process_plot_image(
         # Also optimize thumbnail
         if optimize:
             optimize_png(thumb_path)
+        embed_png_xmp(thumb_path)
         result["thumbnail"] = str(thumb_path)
         result["thumb_size"] = thumb_size
 
@@ -375,18 +488,21 @@ def create_responsive_variants(
 
         for ext, fmt, opts in RESPONSIVE_FORMATS:
             out_path = output_dir / f"{basename}_{width}.{ext}"
-            resized.save(out_path, fmt, optimize=True, **opts)
-
-            # Optimize PNG with pngquant
-            if optimize and fmt == "PNG":
-                optimize_png(out_path)
+            if fmt == "WEBP":
+                resized.save(out_path, fmt, optimize=True, xmp=RIGHTS_XMP, **opts)
+            else:
+                resized.save(out_path, fmt, optimize=True, **opts)
+                # Optimize PNG with pngquant, then embed: pngquant drops ancillary chunks.
+                if optimize:
+                    optimize_png(out_path)
+                embed_png_xmp(out_path)
 
             results.append({"path": str(out_path), "width": actual_width, "height": actual_height, "format": ext})
             logger.info("Created %s (%dx%d)", out_path.name, actual_width, actual_height)
 
     # Full-size WebP (e.g. plot-light.webp)
     webp_path = output_dir / f"{basename}.webp"
-    img.save(webp_path, "WEBP", quality=WEBP_FULL_QUALITY)
+    img.save(webp_path, "WEBP", quality=WEBP_FULL_QUALITY, xmp=RIGHTS_XMP)
     results.append({"path": str(webp_path), "width": img.width, "height": img.height, "format": "webp"})
     logger.info("Created %s (%dx%d)", webp_path.name, img.width, img.height)
 
