@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -76,12 +76,15 @@ rows["y"] = n_rows - 1 - rows.index
 rows["duration"] = (rows[END] - rows[START]).dt.days
 headers = rows[rows["header"]]
 tasks = rows[~rows["header"]]
-y_of = rows.set_index(TASK)["y"]
-start_of = rows.set_index(TASK)[START]
-end_of = rows.set_index(TASK)[END]
+by_task = rows.drop_duplicates(TASK).set_index(TASK)
+y_of = by_task["y"]
+start_of = by_task[START]
+end_of = by_task[END]
 
 # Dependency arrows, attached to the bar ends their type names
+stub = pd.Timedelta(days=1.5)
 arrow_rows = []
+head_rows = []
 for _, item in df[df[DEPENDS_ON].notna() & (df[DEPENDS_ON] != "")].iterrows():
     preds = str(item[DEPENDS_ON]).split(";")
     kinds = (str(item[DEP_TYPES]).split(";") if pd.notna(item[DEP_TYPES]) else []) + [
@@ -92,22 +95,22 @@ for _, item in df[df[DEPENDS_ON].notna() & (df[DEPENDS_ON] != "")].iterrows():
             continue  # a link to a task that is not in the table is not drawn
         x_from = start_of[pred] if kind.startswith("S") else end_of[pred]
         x_to = end_of[item[TASK]] if kind.endswith("F") else start_of[item[TASK]]
-        arrow_rows.append(
-            {
-                "x": x_from,
-                "y": y_of[pred],
-                "xend": x_to,
-                "yend": y_of[item[TASK]],
-                "kind": kind,
-                "link": f"{pred} → {item[TASK]}",
-            }
-        )
-arrows = pd.DataFrame(arrow_rows, columns=["x", "y", "xend", "yend", "kind", "link"])
+        y_from, y_to = y_of[pred], y_of[item[TASK]]
+        # Elbow route: stub off the bar end, along the row gap, down beside the target bar, into its edge
+        gap_y = y_from + (0.5 if y_to > y_from else -0.5)
+        x_out = x_from - stub if kind.startswith("S") else x_from + stub
+        x_in = x_to + stub if kind.endswith("F") else x_to - stub
+        link = f"{pred} → {item[TASK]}"
+        route = [(x_from, y_from), (x_out, y_from), (x_out, gap_y), (x_in, gap_y), (x_in, y_to)]
+        arrow_rows.extend({"x": px, "y": py, "kind": kind, "link": link} for px, py in route)
+        head_rows.append({"x": x_in, "xend": x_to, "y": y_to, "kind": kind, "link": link})
+arrows = pd.DataFrame(arrow_rows, columns=["x", "y", "kind", "link"])
+heads = pd.DataFrame(head_rows, columns=["x", "xend", "y", "kind", "link"])
 
 x_min = rows[START].min()
 x_max = rows[END].max()
 pad_left = pd.Timedelta(days=22)
-label_gap = pd.Timedelta(days=2)
+label_gap = pd.Timedelta(days=3.5)
 
 plot = ggplot()
 
@@ -162,14 +165,22 @@ for kind, (label, color, line_style) in DEPENDENCY_STYLES.items():
     of_kind = arrows[arrows["kind"] == kind]
     if of_kind.empty:
         continue
-    plot += geom_segment(
-        aes(x="x", xend="xend", y="y", yend="yend"),
+    plot += geom_path(
+        aes(x="x", y="y", group="link"),
         data=of_kind,
-        size=1.5,
+        size=0.8,
         color=color,
         linetype=line_style,
         alpha=0.9,
-        arrow=arrow(angle=25, length=6, type="closed"),
+        tooltips=layer_tooltips().line("@link").line(f"Type: {label}"),
+    )
+    plot += geom_segment(
+        aes(x="x", xend="xend", y="y", yend="y"),
+        data=heads[heads["kind"] == kind],
+        size=0.8,
+        color=color,
+        alpha=0.9,
+        arrow=arrow(angle=25, length=8, type="closed"),
         tooltips=layer_tooltips().line("@link").line(f"Type: {label}"),
     )
 
@@ -209,10 +220,10 @@ for kind, legend_y in zip(used_kinds, legend_ys):
     plot += geom_segment(
         aes(x="x", xend="xend", y="y", yend="y"),
         data=pd.DataFrame([{"x": legend_x, "xend": legend_xend, "y": legend_y}]),
-        size=1.5,
+        size=0.8,
         color=color,
         linetype=line_style,
-        arrow=arrow(angle=25, length=6, type="closed"),
+        arrow=arrow(angle=25, length=8, type="closed"),
     )
     plot += geom_text(
         aes(x="x", y="y", label="label"),
