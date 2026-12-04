@@ -2,107 +2,114 @@ library: letsplot
 language: python
 specification_id: funnel-meta-analysis
 created: '2026-03-15T16:43:37Z'
-updated: '2026-06-10T04:05:36Z'
+updated: '2026-12-04T15:10:38Z'
 generated_by: claude-sonnet
-workflow_run: 27251776380
+workflow_run: 47360471847
 issue: 4590
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Funnel built from native layers: geom_polygon fill, dashed geom_line limits,
-    geom_vline pooled and null lines, scale_y_reverse for the inverted SE axis'
+  - 'Funnel built from native layers: geom_polygon fill without outline, grouped dashed
+    geom_line limits, geom_vline pooled and null lines, scale_y_reverse for the inverted
+    SE axis'
+  - Point size keyed by a named Weight (1/SE²) legend beside the classification legend
   - Pooled effect computed by inverse-variance weighting and stated as an odds ratio;
     outliers classified from the same ±1.96·SE rule
   - Rich layer_tooltips() per study (effect, SE, sample size, status) in the HTML
     output
-  - Theme tokens threaded through every chrome element; both renders readable
+  - Theme tokens threaded through every chrome element; no four-sided frame; both
+    renders readable
   weaknesses:
-  - 'VQ-03 (dark): the funnel polygon''s default white outline draws a solid bright
-    line over the dashed pseudo-limits and across the funnel base, so the limits read
-    as a solid white triangle → no outline (page-coloured or none). Likely cause:
-    geom_polygon without color=PAGE_BG.'
-  - 'DE-02 (both): the panel is framed on all four sides, against the style guide''s
-    default of left and bottom spines only → drop the top and right borders. Likely
-    cause: the theme_minimal frame kept alongside axis_line.'
-  - 'SC-04 (both): point size encodes inverse-variance weight but has no key or label,
-    so a reader cannot tell what size means → a size legend or a direct note. Likely
-    cause: scale_size(guide="none").'
-  - 'Suggestion: the inside-funnel study labels at size 2.8 could be slightly larger,
-    provided they stay clear of the pooled-effect line.'
+  - 'VQ-01 (both): the inside-funnel study names (Ito 2019, Evans 2017, Garcia 2018)
+    at geom_text size 2.8 (~8 px) sit below the 10 px tick-label reference and read
+    small beside the ticks → about 10 px (geom_text size ≈3.5, +0.7). Likely cause:
+    geom_text(size=2.8).'
+  - 'VQ-03 (dark): the size-legend circles of Weight (1/SE²) render mid-grey on the
+    #242420 legend box and read faint, unlike the bright marks they explain → a light
+    ink or the brand green for the glyphs. Likely cause: scale_size legend without
+    guides(size=guide_legend(override_aes=...)) setting the glyph colour.'
+  - 'SC-04 (both): the dashed grey null-effect line at 0 has no key or direct label,
+    so a reader cannot tell what it marks → a small direct label (e.g. ''No effect'')
+    or a legend entry. Likely cause: geom_vline(xintercept=NULL_EFFECT) without an
+    annotation.'
+  - 'Suggestion: the two right-hand legends could merge into one framed block to tidy
+    the right margin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'funnel-meta-analysis · python · letsplot · anyplot.ai' top left, x 'Log Odds Ratio', y 'Standard Error (precision ↑)' with an inverted 0-0.45 scale, dark-grey ticks, subtle horizontal grid, four-sided panel frame, 'Classification' legend box top right. All readable.
-      Data: 15 green #009E73 points sized by weight inside a faint green funnel with dashed green limits; two red #AE3030 outliers (Klein 2020 left, Jensen 2020 right) with bold red labels in boxes; solid dark pooled line at ≈0.33 with 'Pooled OR = 1.40' box; dashed grey null line at 0; Ito/Evans/Garcia labels. Labels at 2.8 sit clear of the lines; the pooled-OR box sits right of the limit.
+      Chrome: bold dark title 'funnel-meta-analysis · python · letsplot · anyplot.ai' top left; x 'Log odds ratio' (-0.4 to 1.2), y 'Standard error (precision ↑)' inverted 0 to 0.45; dark-grey ticks; subtle horizontal-only grid; left and bottom axis lines only; two framed legends at the right: 'Weight (1/SE²)' with near-black circles 20-100 and 'Classification' (Inside funnel green, Outside funnel red). All readable.
+      Data: 13 green #009E73 points sized by weight inside a faint green funnel with dashed green pseudo-95% limits meeting at the pooled line; two red #AE3030 outliers (Klein 2020 left, Jensen 2020 right) with bold red boxed labels; solid dark pooled line at ≈0.33 with 'Pooled OR = 1.40' box; dashed grey null line at 0; small grey names for Ito 2019, Evans 2017, Garcia 2018.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks, subtle dark grid, elevated dark legend box. No dark-on-dark text.
-      Data: identical green and red point colours; dashed limits in green, the polygon's solid white outline runs over the dashed limits and across the funnel base; light pooled line, grey dashed null line. Labels clear of the lines.
+      Chrome: light title, axis titles and ticks; subtle dark grid; elevated #242420 legend boxes with light text. No dark-on-dark text. The size-legend circles are mid-grey and read faint on the legend box.
+      Data: identical green and red point colours to the light render; funnel fill dark green without outline, dashed darker-green limits; light pooled line; grey dashed null line; labels clear of the lines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All text set explicitly (title 16, axis titles 12, ticks 10, legend
-          10, labels 3.2-3.5) and readable in both themes
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks/legend
+          10) and readable in both themes; the inside-funnel study labels at geom_text
+          size 2.8 (~8 px) sit below the 10 px tick reference and read small (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Study labels and the pooled-OR box clear of the lines and markers
+        comment: Labels, pooled-OR box and both legends clear of each other and of
+          the marks
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: false
-        comment: Points well visible, but in the dark render the polygon's default
-          white outline draws a solid line over the dashed limits and across the funnel
-          base (defect line)
+        passed: true
+        comment: 'Points sized 2-7 by weight, clearly visible; in the dark render
+          the size-legend circles are mid-grey on the #242420 legend box and read
+          faint (defect line)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red classification is backed by position relative to the funnel
-          and by bold labels on the outliers; good contrast in both themes
+        comment: Green/red classification is backed by position outside the funnel
+          and by the bold boxed labels; good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed; the funnel fills the plot area, legend
-          inside the panel, nothing cut off
+        comment: 3200x1800; the funnel fills the panel, legends inside the empty right
+          part, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Log Odds Ratio and Standard Error (precision ↑): descriptive axis
-          titles'
+        comment: 'Log odds ratio (unitless) and Standard error (precision ↑): descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Inside funnel #009E73, outside funnel #AE3030 as the semantic outlier
-          anchor; backgrounds #FAF8F1/#1A1A17; chrome theme-adaptive in both renders'
+        comment: 'Inside #009E73 first, outside #AE3030 as the semantic outlier anchor,
+          identical in both renders; backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -110,22 +117,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: bold red outlier labels in elevated-surface boxes,
-          a type hierarchy between the bold title, labels and the pooled-OR callout'
+        comment: 'Type hierarchy beyond baseline: bold red outlier labels on elevated
+          boxes, quiet grey names for the heaviest studies, bold pooled-OR callout'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Vertical grid dropped for a y-only grid that reads SE values, faint
-          funnel fill; offset by the four-sided panel frame (defect line)
+        passed: true
+        comment: y-only grid chosen to read SE values, faint funnel fill without outline,
+          left/bottom axis lines only
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chosen focal points: outliers in red with labels, the three highest-weight
-          studies named, pooled OR stated as an odds ratio'
+        comment: 'Focal points chosen: outliers in red and named, the three highest-weight
+          studies named, pooled effect stated as OR 1.40'
     spec_compliance:
       score: 14
       max: 15
@@ -141,22 +148,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Inverted SE axis, pooled-effect line, dashed null line, pseudo 95%
-          limits as two straight diagonals, points sized by weight: all present (C1-C4)'
+        comment: Inverted SE axis (C2), pooled-effect line and straight pseudo-95%
+          diagonals (C3), dashed null line distinct from the solid pooled line (C4),
+          points at their values sized by weight (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their effect size and SE, axes cover all data, funnel follows
-          pooled ± 1.96·SE
+        comment: Points at effect size and SE; axes fitted; readable round ticks
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Title format correct, classification legend readable; the point size
-          (inverse-variance weight) has no key (defect line)
+        comment: Title correct; size and classification legends readable; the dashed
+          null-effect line has no key or label (defect line)
     data_quality:
       score: 15
       max: 15
@@ -166,23 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows precise and imprecise studies, asymmetry, studies inside and
-          outside the limits
+        comment: Precise and imprecise studies, asymmetric scatter, studies inside
+          and outside the limits, pooled effect away from null
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: '15 named drug-vs-placebo RCTs with log odds ratios: plausible and
-          neutral'
+        comment: '15 named drug-vs-placebo RCTs with log ORs: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Log ORs -0.15 to 1.05, SEs 0.10-0.38; pooled log OR ≈ 0.33 computed
-          by inverse-variance weighting, shown as OR 1.40; no Check values in the
-          Notes
+        comment: 'No Check values in the Notes. Checked: pooled log OR ≈ 0.33 from
+          inverse-variance weights (line 72), exp → OR 1.40 in the label; funnel at
+          SE 0.43 reaches ≈ -0.51 / 1.18 on the axis; Klein (-0.15 < 0.06) and Jensen
+          (1.05 > 0.96) correctly classed outside'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +199,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom with no functions or classes
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,16 +217,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; offsets derived from the data range
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current ggsave
-          API
+        comment: plot-{THEME}.png and .html via ggsave
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -227,35 +233,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering, scale_y_reverse, scale_color_manual,
-          geom_label, ggsize
+        comment: Grammar-of-graphics layering with per-layer data, geom_polygon +
+          grouped geom_line for the funnel, scale_y_reverse, named scale_size legend
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() with formatted per-study tooltip lines in the HTML
+        comment: layer_tooltips() with title and formatted per-study lines in the
+          HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  last_kept:
-    pr: 15603
-    code: regression
-    note: '#15603 was kept because the review found it worse than the live version
-      here: The larger ''Garcia 2018'' label now starts on the pooled-effect line,
-      and ''Ito 2019'' touches it (labels below Ito 2019 and Garcia 2018, both renders);
-      The ''Pooled OR = 1.40'' box moved left and now covers the right pseudo-confidence
-      limit near the apex (funnel apex, both renders). Keep these as the live version
-      has them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T15:06:07Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  - layer-composition
   - annotations
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns: []
-  dataprep: []
+  dataprep:
+  - weighted-mean
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
