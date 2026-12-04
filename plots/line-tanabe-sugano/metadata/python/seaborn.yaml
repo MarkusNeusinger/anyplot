@@ -16,42 +16,39 @@ quality_score: 84
 review:
   strengths:
   - Term energies come from diagonalizing the d7 Tanabe-Sugano blocks with one batched
-    np.linalg.eigvalsh call, not from splines. 4T1g(P) starts at exactly 15 B, and
-    the crossover at Δo/B = 21.7 is computed with np.interp, not hard-coded.
-  - Ascending eigenvalues per block keep same-symmetry, same-multiplicity terms from
-    crossing, and the ground-term switch from 4T1g(F) to 2Eg makes every curve kink
-    exactly at the dashed crossover line.
-  - One sns.lineplot with units= and estimator=None, and hue, style and size all mapped
-    to the spin class with dashes and sizes dicts, draws all nine curves and the two-entry
-    legend in a single call.
-  - Theme tokens are threaded through sns.set_theme(rc=...), so both renders are theme-correct
-    while the Imprint data colors stay identical. The right-edge mathtext term labels
-    are colored by spin class.
+    np.linalg.eigvalsh call; 4T1g(P) starts at exactly 15 B and the crossover at Δo/B
+    = 21.7 is computed with np.interp, not hard-coded.
+  - The ground-term switch from 4T1g(F) to 2Eg makes every curve kink exactly at the
+    dashed crossover line, and the ground term is a visible flat line at E/B = 0.
+  - One sns.lineplot with units= and estimator=None, with hue, style and size mapped
+    to the spin class via dashes and sizes dicts, draws all curves and the two-entry
+    legend in one call.
+  - Right-edge mathtext term labels with superscript multiplicity and subscript numeral
+    and g, colored by spin class and spaced apart where curves converge.
   weaknesses:
-  - 'DQ-01 (both): only the lowest root of the 4x4 2E block and the 5x5 2T1 and 2T2
-    blocks becomes a curve, although their higher roots fall inside the plotted 0-78
-    E/B range, so avoided crossings such as the 2E hump near Δo/B ≈ 1 are drawn without
-    the partner curve the spec asks for → add every root of each doublet block that
-    falls in range as its own term (for example 2Eg(b), 2T1g(b), ...), labeled by
-    parent term or root index. Likely cause: the terms list (lines 112-122) takes
-    only root 0 of the 2E, 2T1 and 2T2 blocks.'
+  - 'DQ-01 (both): only the lowest root of the 4x4 2E block and of the 5x5 2T1 and
+    2T2 blocks becomes a curve, although their higher roots fall inside the plotted
+    0-78 E/B range, so avoided crossings such as the 2E hump near Δo/B ≈ 1 are drawn
+    without the partner curve the spec asks for (5 of 16 doublet roots drawn) → draw
+    every root of each block that falls in range as its own term, labeled by parent
+    term or root index. Likely cause: the terms list takes only root 0 of the 2E,
+    2T1 and 2T2 blocks.'
+  - 'Suggestion: the Data section samples Δo/B across 0-40; this chart stops at 30.
+    Extending to 40 would show more of the low-spin region.'
   - 'Suggestion: the Notes'' optional example-complex marker (a vertical line at a
-    real Co(II) complex''s Δo/B, with arrows from the ground term up to the excited
-    quartets) would show how the diagram is read in practice.'
-  - 'Suggestion: the Data section samples Δo/B across 0-40; this chart stops at 30
-    to keep the right half from crowding. Extending to 40, with the y range raised
-    to match, would show the low-spin region more fully.'
+    real Co(II) complex''s Δo/B with arrows up to the excited quartets) would show
+    how the diagram is read in practice.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white; 2400x2400 square canvas.
-      Chrome: title 'Co2+ d7, C/B = 4.63 · line-tanabe-sugano · python · seaborn · anyplot.ai' in dark ink across ~83% of the width. Axis titles 'Ligand-field strength Δo/B' and 'Term energy above ground term E/B' and the ticks (x 0-30 step 5, y 0-70 step 10) are in dark ink, all readable. Light grid at alpha 0.15; top and right spines removed. The legend at the upper left sits on the elevated surface. The grey dashed crossover line at 21.7 carries a two-line annotation 'high-spin → low-spin / Δo/B = 21.7' at 8 pt in INK_MUTED at about y = 71, beside the legend and clear of it.
-      Data: four spin-allowed quartets as thick solid #009E73 lines (4T1g(F) flat at 0 up to the crossover and then rising to ~8, 4T2g to 36, 4T1g(P) from 15 to 49, 4A2g to 66). Five doublets as thin dashed #C475FD lines (2Eg descending to 0 at the crossover and then flat, 2T1g/2T2g near-touching around 19, 2A1g to 54, 2A2g to 74). Every curve kinks at the crossover. Right-edge mathtext labels at 9 pt are colored by spin class.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title 'Co2+ d7, C/B = 4.63 · line-tanabe-sugano · python · seaborn · anyplot.ai' in dark ink (~83% width). Axis titles 'Ligand-field strength Δo/B' and 'Term energy above ground term E/B', ticks x 0-30 step 5 and y 0-70 step 10, all readable. Light grid, top/right spines removed. Legend at upper left on the elevated surface, in empty space; dashed crossover line at 21.7 with the note 'high-spin → low-spin / Δo/B = 21.7'.
+      Data: four spin-allowed quartets as thick solid #009E73 lines (4T1g(F) flat at 0 to the crossover then rising to ~8, 4T2g to 36, 4T1g(P) from 15 to 49, 4A2g to 66). Five doublets as thin dashed #C475FD lines (2Eg descending to 0 at the crossover and then flat, 2T1g/2T2g near 19, 2A1g to 54, 2A2g to 74), one root per block only. Every curve kinks at the crossover. Nine mathtext labels at the right edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks, legend text and the crossover annotation all flip to light ink and read cleanly. No dark-on-dark text. Grid faint but visible; the legend sits on #242420 with a light frame.
-      Data: #009E73 and #C475FD are identical to the light render. Line widths, dashes, curves and labels are unchanged; brand green reads well.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, legend text and crossover note in light ink and readable; no dark-on-dark text. Legend on #242420 with a light frame.
+      Data: #009E73 and #C475FD identical to the light render; curves and labels unchanged.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,57 +60,55 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All sizes set explicitly: title 10 pt (fits the long mandated title
-          at ~83% width), axis titles 10, ticks 8, legend 8, term labels 9, crossover
-          annotation 8 pt in INK_MUTED. Everything is at or above its style-guide
-          reference (8 pt for small text) and reads in the full-size render in both
-          themes.'
+        comment: 'All sizes set explicitly: title 10 pt, axis titles 10 pt, ticks
+          8 pt, legend 8 pt, term labels 9 pt, crossover note 8 pt. All at or above
+          their references and readable in both themes; no dark-on-dark or light-on-light
+          text.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides. The crossover annotation (y about 71) sits to the
-          right of the legend box and clear of it and of the curves. The 2T2g and
-          2T1g labels sit close together, which the spec permits where curves converge.
+        comment: 'No collisions: the legend box and the crossover note sit in empty
+          space at the top left, clear of every curve; the close 2T2g/2T1g labels
+          are permitted where curves converge.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line widths of 3.0 (solid) and 1.5 (dashed) are clearly visible in
-          both themes. The legend line samples match their curves in color, width
-          and dash.
+        comment: Spin-allowed lines at width 3.0 and spin-forbidden dashed lines at
+          1.5 are clearly visible in both themes; legend line samples match the curves
+          in color, width and dash.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs violet is CVD-safe, and line weight and dash pattern encode
+        comment: Green vs violet is CVD-safe, and line weight and dash pattern carry
           the same split, so hue is never the only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, so the canvas gate passed. The axes box
-          is near-square and fills the canvas. The right margin is sized for the term
-          labels, and nothing overflows.
+        comment: 2400x2400 square canvas (gate passed). The near-square axes fill
+          the canvas; the right gutter holds the term labels and nothing overflows.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Ligand-field strength Δo/B'' and ''Term energy above ground term
-          E/B'' give the quantity and its reduced unit.'
+          E/B'' name the quantities with their reduced units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Spin-allowed is Imprint #009E73 and spin-forbidden is Imprint position
-          2, #C475FD, identical in both themes. Backgrounds are #FAF8F1 and #1A1A17,
-          and the chrome is correct for each theme.'
+        comment: 'Spin-allowed is Imprint #009E73, spin-forbidden Imprint position
+          2 #C475FD, identical in both themes. Backgrounds #FAF8F1 / #1A1A17, chrome
+          theme-correct.'
     design_excellence:
       score: 10
       max: 20
@@ -122,26 +117,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'One step above the baseline: the right-edge term labels are colored
-          by spin class, which ties each label to its line weight and dash family,
-          and the legend sits on the elevated surface. Otherwise the typography is
-          standard.'
+        passed: false
+        comment: 'One step above baseline: term labels are colored by spin class,
+          tying each label to its line family; the legend sits on the elevated surface.
+          Typography otherwise standard.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: A minimum-spacing pass keeps converging term labels from colliding.
-          subplots_adjust margins are tuned to leave a label gutter, and the y floor
-          of -1.6 keeps the flat ground term from merging with the spine.
+        passed: false
+        comment: A minimum-spacing pass keeps converging right-edge labels from colliding,
+          the margins leave a label gutter, and the y floor of -1.6 keeps the flat
+          ground term off the spine.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The emphasis (thick vs dashed) and the crossover annotation are what
-          the Notes prescribe. The implementation picks no focal point of its own.
+        passed: false
+        comment: The thick/dashed emphasis and the crossover annotation are what the
+          Notes prescribe; no focal point of its own.
     spec_compliance:
       score: 15
       max: 15
@@ -158,39 +152,38 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Every plotting-side Notes bullet is met: C/B is in the title, the
-          ground term is drawn as a flat line at 0, allowed terms are thick solid
-          and forbidden terms thin dashed, labels are mathtext with superscripts and
-          subscripts, and a dashed crossover line is annotated with 21.7 and every
-          curve kinks there. The missing higher roots are a data gap (DQ-01).'
+        comment: C/B and configuration in the title, ground term drawn flat at 0,
+          allowed thick solid vs forbidden thin dashed, mathtext labels with superscript
+          multiplicity and subscript numeral and g, dashed crossover line annotated
+          with 21.7 and every curve kinking there.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = Δo/B and y = E/B, both starting at 0 (y floor at -1.6 so the
-          ground line stays visible). Marks sit at their computed values; only the
-          text labels are spaced apart.
+        comment: x = Δo/B, y = E/B, both from 0 (y floor -1.6 so the ground line stays
+          visible). Curves sit at their computed values; only text labels are spaced
+          apart.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title is the descriptive prefix 'Co2+ d7, C/B = 4.63 · ' plus the
-          mandated string. The legend names both spin classes in reader-facing text.
+          mandated string; the legend names both spin classes in reader-facing text.
     data_quality:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Only the lowest root of the 4x4 2E block and the 5x5 2T1 and 2T2
-          blocks becomes a curve. Their higher roots fall inside the plotted E/B range,
-          so the avoided crossings (for example the 2E hump near Δo/B ≈ 1) are drawn
-          without their partner curves (defect line).
+        comment: Only the lowest root of the 4x4 2E block and of the 5x5 2T1 and 2T2
+          blocks is drawn, although their higher roots fall inside the plotted 0-78
+          range; avoided crossings such as the 2E hump near Δo/B ≈ 1 lack their partner
+          curves (defect line).
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -202,10 +195,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 4T1g(P) starts at E/B = 15 at Δo/B = 0 (in the render,
-          and from the 4T1 block at line 47: diagonal -3/-12 with coupling 6 gives
-          roots -15 and 0). The crossover is computed with np.interp at line 141 and
-          drawn at 21.7, matching check value (2).'
+        comment: 'Checked: 4T1g(P) starts at E/B = 15 at Δo/B = 0 (4T1 block, diagonal
+          -3/-12 coupled by 6 gives roots -15 and 0; visible in the render), matching
+          check value (1). The crossover is computed with np.interp and drawn at 21.7,
+          matching check value (2).'
     code_quality:
       score: 10
       max: 10
@@ -215,7 +208,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → data → plot → save, with no functions or classes.
+        comment: Imports → tokens → data → plot → save, top to bottom; no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -234,42 +228,44 @@ review:
         max: 2
         passed: true
         comment: Batched np.linalg.eigvalsh over all field strengths and np.interp
-          for the crossover; no hand-rolled algorithm and no dead code.
+          for the crossover; no hand-rolled algorithm, no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400 using the current seaborn 0.13
-          API.
+        comment: Saves plot-{THEME}.png at dpi 400 with the current seaborn 0.13 API.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: A long-form DataFrame feeds one axes-level sns.lineplot, sns.set_theme(rc=...)
-          carries the whole theme, and sns.despine trims the spines.
+        passed: false
+        comment: A long-form DataFrame feeds one axes-level sns.lineplot; sns.set_theme(rc=...)
+          carries the whole theme and sns.despine trims spines.
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: units= with estimator=None draws nine unaggregated lines from one
-          tidy frame. hue, style and size all map to the spin class, with dashes and
-          sizes dicts, so the legend comes from the semantic mapping.
+        passed: false
+        comment: units= with estimator=None draws nine unaggregated curves from one
+          tidy frame, and hue, style and size all map to the spin class with dashes
+          and sizes dicts, so the legend comes from the semantic mapping.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   rendered_at: '2026-10-01T19:32:28Z'
   last_kept:
-    pr: 17189
-    code: no_visible_improvement
-    note: '#17189 was kept because the review saw no visible improvement over the
-      live version.'
+    pr: 18078
+    code: regression
+    note: '#18078 was kept because the review found it worse than the live version
+      here: The legend box now covers two dashed doublet curves (2T2g(5), 2Eg(4))
+      that pass behind it; in the predecessor the legend sat in empty space (legend
+      at upper left, Δo/B ≈ 9-12, E/B ≈ 68-72, both render. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
