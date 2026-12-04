@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: star-chart-constellation
 created: '2026-03-18T21:15:06Z'
-updated: '2026-12-01T13:54:51Z'
+updated: '2026-12-04T10:09:33Z'
 generated_by: claude-sonnet
-workflow_run: 46659891001
+workflow_run: 47312075050
 issue: 4560
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,50 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - Real star positions and magnitudes for 22 IAU constellations, projected stereographically
-    with east to the left and north up, so the figures are not mirrored, inside a
-    drawn circular sky boundary
-  - Magnitude is inverted onto both point size and alpha; both scales share the name
-    'Apparent magnitude', so plotnine merges them into one legend, placed in the free
+    with east to the left so the figures are not mirrored, inside a drawn circular
+    sky boundary
+  - Magnitude inverted onto both point size and alpha; both scales share the name
+    'Apparent magnitude', so plotnine merges them into one legend placed in the free
     corner outside the disc
   - Stick figures in Imprint brand green as thin translucent geom_segment lines; stars
     in theme ink give a printed atlas in light and a night sky in dark
-  - RA meridians and Dec rings computed in the same projection and faded behind the
-    data, with hour labels set around the boundary
+  - RA meridians and Dec rings computed in the same projection over the whole disc,
+    faded behind the data, with RA labels round the boundary and Dec labels along
+    the 12h meridian
   weaknesses:
-  - 'VQ-02 (both): labels collide: AURIGA and TAURUS run into each other with no gap,
-    ANDROMEDA is crossed by its own Alpheratz–Mirach stick line, the ''60°'' Dec label
-    sits on a Big Dipper star, SCORPIUS ends against Antares and the ''U'' of URSA
-    MAJOR touches the Izar–Nekkar line → every label clear of other labels and of
-    stars and lines by at least a few px. Likely cause: LABEL_CHAR_W = 0.088 underestimates
-    the width of the bold italic names, so the box test passes for overlapping placements,
-    and the Dec tick labels are never tested against the stars.'
-  - 'SC-02 (both): the coordinate grid does not cover the disc (C4): the Dec rings
-    stop at 0° and the RA meridians end at Dec −60°, so the southern third (Scorpius,
-    Sagittarius, Canis Major) has no grid and the 9h, 12h and 15h labels sit about
-    300 px from the ends of their meridians → meridians drawn to the boundary and
-    rings at −20° and −40°. Likely cause: np.linspace(-60, 89, 300) for the meridians
-    and DEC_RINGS = [0, 20, 40, 60].'
-  - 'Suggestion: the Data section asks for 200–500 stars; about 110 real catalogue
-    stars are shown, and more real mag ≤ 5 stars would fill the sky.'
+  - 'VQ-02 (both): the ''60°'' Dec tick label sits against the Big Dipper star just
+    below it (about 0 px gap) → clear it by a few px. Likely cause: the Dec tick labels
+    are obstacles for the constellation names but are never tested against the stars;
+    offset +0.06/+0.1 is fixed.'
+  - 'VQ-01 (both): RA/Dec tick labels, constellation names and legend text at 7 pt,
+    below the style guide''s 8 pt for tick and legend text → 8 pt (+1 pt). Likely
+    cause: geom_text(size=7) and legend_text/legend_title size=7.'
+  - 'DQ-01 (both): about 110 catalogue stars, fewer inside the disc, against the 200-500
+    stars the Data section asks for → at least 200 real stars, adding fainter mag
+    ≤ 5 catalogue stars. Likely cause: the catalog list holds only the brightest figure
+    stars plus 15 extras.'
   - 'Suggestion: the optional ecliptic as a dashed curve would add orientation without
     competing with the figures.'
-  - 'Suggestion: the comment above the Dec tick labels names the 21h meridian while
-    DEC_LABEL_RA_H is 12.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct; 2400x2400 square.
-      Chrome: title 'star-chart-constellation · python · plotnine · anyplot.ai' in soft dark ink at the top, about 80% of the width; a dark ink boundary circle around the sky; italic bold uppercase constellation names in dark grey; RA hour labels 0h–21h ringed just outside the boundary and Dec labels 0°–60° along the 12h meridian in muted grey; 'Apparent magnitude' legend (0–4) in the lower-right corner outside the disc. All text dark on light and readable; AURIGA/TAURUS touch and ANDROMEDA is crossed by a line.
-      Data: dark ink stars sized and faded by magnitude (Sirius the largest); stick figures in #009E73 at alpha 0.6; faint RA/Dec grid that ends at Dec 0° / -60° in the south.
-      Legibility verdict: PASS (collisions scored in VQ-02)
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: title 'star-chart-constellation · python · plotnine · anyplot.ai' in soft dark ink, about 80% of the width; dark ink sky boundary circle; italic bold constellation names in dark grey placed clear of each other; RA labels 0h/3h/21h outside the boundary and 6h-18h on a ring inside the southern disc; Dec labels -40° to 60° along the 12h meridian; 'Apparent magnitude' legend (0-4) lower right outside the disc. All text dark on light and readable; '60°' touches a Big Dipper star.
+      Data: dark ink stars sized and faded by magnitude (Sirius largest); #009E73 stick figures at alpha 0.6; faint RA/Dec grid covering the whole disc down to the south pole.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title, boundary circle, names, ticks and legend in light ink tones, all readable; no dark-on-dark text; legend box elevated #242420.
-      Data: stick figures in the same #009E73 as the light render; stars flip to pale warm white as a night sky; the grid is subtle.
+      Background: warm near-black #1A1A17.
+      Chrome: title, boundary, names, ticks and legend in light ink tones, all readable; no dark-on-dark text; legend box elevated #242420.
+      Data: stick figures the same #009E73 as the light render; stars flip to pale warm white as a night sky; grid subtle.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,39 +59,39 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title 13 pt, constellation names, RA/Dec tick labels and legend at
-          7 pt, all explicitly set and readable in both themes
+        passed: false
+        comment: Title 13 pt readable in both themes; tick, constellation and legend
+          text at 7 pt, below the 8 pt reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: AURIGA/TAURUS labels butt into each other, ANDROMEDA is crossed by
-          its own stick line, the 60° label sits on a Big Dipper star, SCORPIUS touches
-          Antares (defect line)
+        comment: Constellation names clear of each other and the figures; the '60°'
+          Dec label still touches a Big Dipper star (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stars scale from the large Sirius dot to tiny mag-4 dots that stay
-          visible; thin translucent green lines; legend glyphs visible in both themes
+        comment: Sirius the largest dot down to tiny mag-4 dots that stay visible;
+          thin translucent green lines; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green figures against ink stars; no hue-only encoding
+        comment: Green figures against ink stars; magnitude carried by size and alpha,
+          no hue-only encoding
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Sky disc fills most of the square; legend tucked into the free lower-right
-          corner outside the disc; nothing cut off
+        comment: Sky disc fills most of the square, legend in the free lower-right
+          corner outside the disc, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,9 +105,9 @@ review:
         max: 2
         passed: true
         comment: 'Stick figures #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17;
-          printed-atlas light theme permitted by the spec'
+          printed-atlas light theme and night sky dark theme as the spec allows'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -120,26 +115,26 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Atlas typography beyond the baseline: italic bold uppercase constellation
-          names, muted hour/degree ticks ringed around the sky boundary, legend placed
-          in the empty corner of the square outside the disc'
+        comment: Italic bold small-caps-style constellation names in a soft ink set
+          apart from the plain muted RA/Dec ticks; a printed-atlas look in light and
+          a night sky in dark from the same tokens
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: Labels placed in the free space nearest each centroid, RA labels
+          set round the boundary and the meridians that run into the south pole labelled
+          on a ring inside the disc; grid density of 20° and 3 h
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Boundary circle with RA labels set just outside it and a grid faded
-          to alpha 0.14; label search clears most stars and lines, but several collisions
-          remain
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: The magnitude hierarchy is what the spec prescribes; no focal point
-          chosen beyond it
+        comment: Brand-green stick figures are the leading layer over ink stars, Sirius
+          and the zero-magnitude stars stand out by size; grid recedes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,55 +142,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stereographic star chart with constellation stick figures
+        comment: Stereographic star chart with circular sky boundary and constellation
+          stick figures
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 boundary circle drawn, C2 inverted magnitude sizing, C3 thin
-          translucent lines and names near centroids present; C4: the grid stops at
-          Dec 0° and the meridians end at Dec -60°, so the southern disc has no grid
-          (defect line)'
+        passed: true
+        comment: 'All Notes met: projection, inverted size, thin translucent lines,
+          centroid names, RA/Dec grid over the whole disc with labelled ticks (C4),
+          magnitude limit'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stars at their projected RA/Dec, east to the left with north up (not
-          mirrored); only labels move
+        comment: Every star at its projected RA/Dec, east to the left so figures are
+          not mirrored; labels move, stars never do
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; size and alpha share one 'Apparent
-          magnitude' legend matching the marks
+        comment: Title in the mandated format; one merged 'Apparent magnitude' legend
+          for size and alpha
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 22 constellations, magnitudes -1.46 to 4.25, field stars outside
-          any figure
+        passed: false
+        comment: 'About 110 catalogue stars (fewer inside the disc) against the 200-500
+          the Data section asks for (defect line); otherwise all aspects shown: magnitudes,
+          figures, unlinked stars, grid'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real named stars and IAU constellations; neutral
+        comment: Real named stars and IAU constellations, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Sirius 6.75h/-16.72°/-1.46, Vega 18.62h/+38.78°/0.03, Polaris
-          2.53h/+89.26°/1.98, Betelgeuse 5.92h/+7.41°/0.42 all correct; Polaris lands
-          on the pole of the grid'
+        comment: 'Checked Sirius -1.46, Vega 0.03, Arcturus -0.05, Betelgeuse RA 5.92
+          h Dec +7.41°: real catalogue values; magnitudes span -1.46 to 4.25'
     code_quality:
       score: 10
       max: 10
@@ -205,13 +200,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short project() math helper above its first use
+        comment: Top to bottom; project() is a pure math helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic catalogue data
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -223,14 +218,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Label placement search is the only long block, and no available call
-          computes it (adjustText not installed)
+        comment: Label placement search is the one long block and no available call
+          reproduces its output
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save to plot-{THEME}.png at 2400x2400
+        comment: plot.save to plot-{THEME}.png at 2400x2400, current API
     library_mastery:
       score: 6
       max: 10
@@ -240,32 +235,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Grammar-of-graphics layering with one data frame per geom (path boundary,
-          segment grid, segment figures, point stars, text labels) on theme_void with
-          coord_fixed
+        comment: Grammar-of-graphics layering, one data frame per geom (path boundary,
+          segment grid and figures, point stars, text labels) on theme_void with coord_fixed
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Magnitude mapped to size and alpha with matching scale names so plotnine
-          merges them into a single guide
+        comment: Size and alpha scales share a name so plotnine merges them into one
+          guide
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T13:49:56Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-04T10:05:32Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  - custom-legend
+  - manual-ticks
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - groupby-aggregation
   styling:
-  - minimal-chrome
   - alpha-blending
-  - dark-theme
+  - minimal-chrome
+  - publication-ready
