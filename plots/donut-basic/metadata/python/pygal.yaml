@@ -12,93 +12,92 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - 'Donut drawn by pygal itself: pygal.Pie with inner_radius=0.58 gives a thick,
     undistorted ring'
-  - Percentage labels via pygal's native print_values + value_formatter, each matching
-    its share (45/20/20/8/7 %)
-  - 'Center metric with a clear type hierarchy: letter-spaced muted ''Portfolio''
-    label, hairline divider, bold $1,000K total'
+  - Percentage labels via native print_values + value_formatter, each matching its
+    share (45/20/20/8/7 %)
+  - 'Center metric with a clear type hierarchy: letter-spaced muted ''Portfolio'',
+    hairline divider, bold $1,000K total'
   - Full Imprint palette in canonical order with theme-correct chrome in both renders
   weaknesses:
-  - 'VQ-01 (both): the segment percentage labels take the theme''s ink, not the ink
-    their fill needs: in the dark render the light #F0EFE8 labels sit at about 2.5:1
-    on Intl Stocks #C475FD (20.0%), 2.8:1 on Real Estate #BD8233 (8.0%) and 3.0:1
-    on US Stocks #009E73 (45.0%); in the light render the dark #1A1A17 7.0% label
-    sits at about 2.7:1 on Cash #AE3030 → per-segment ink that follows the fill, dark
-    #1A1A17 on green, lavender and ochre and light #F0EFE8 on blue and red, in both
-    themes (about 5–6:1). Likely cause: Style(value_colors=[INK] * len(categories))
-    ties every label to the theme ink instead of to each slice''s fill.'
+  - 'VQ-01 (both): the percentage labels take the theme ink, not the ink their fill
+    needs: in the dark render light #F0EFE8 labels sit at about 2.5:1 on Intl Stocks
+    #C475FD, 2.8:1 on Real Estate #BD8233 and 3.0:1 on US Stocks #009E73; in the light
+    render dark #1A1A17 labels sit at about 2.7:1 on Cash #AE3030 and 2.9:1 on Bonds
+    #4467A3 → per-segment ink that follows the fill (dark on green, lavender, ochre;
+    light on blue, red), about 4.5:1 or more. Likely cause: Style(value_colors=[INK]
+    * len(categories)).'
   - 'Suggestion: the center metric could name its unit (for example ''Total, USD'')
     so the $1,000K reads without the code.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct
-      Chrome: two-line title (wraps before "anyplot.ai") "Portfolio Allocation · donut-basic · python · pygal · anyplot.ai" in dark ink; center "Portfolio" (muted, letter-spaced), hairline divider, bold "$1,000K"; bottom legend row US Stocks / Intl Stocks / Bonds / Real Estate / Cash in dark ink; all readable
-      Data: thick donut, five slices clockwise from 12 o'clock: US Stocks #009E73 45.0%, Intl Stocks #C475FD 20.0%, Bonds #4467A3 20.0%, Real Estate #BD8233 8.0%, Cash #AE3030 7.0%; labels in dark ink inside each slice (7.0% on red is lower contrast, about 2.7:1)
-      Legibility verdict: PASS
+      Chrome: two-line title 'Portfolio Allocation · donut-basic · python · pygal · anyplot.ai' in dark ink; center 'Portfolio' muted and letter-spaced, hairline divider, bold '$1,000K'; bottom legend row of five categories; all readable
+      Data: thick donut, five segments clockwise from 12 o'clock: US Stocks #009E73 45.0%, Intl Stocks #C475FD 20.0%, Bonds #4467A3 20.0%, Real Estate #BD8233 8.0%, Cash #AE3030 7.0%; all percentage labels in dark ink, weak on red (7.0%, about 2.7:1) and blue (20.0%, about 2.9:1)
+      Legibility verdict: PASS (low-contrast segment labels noted)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct
       Chrome: title, center metric and legend in light ink; no dark-on-dark text
-      Data: slice colors identical to the light render; percentage labels switch to light ink, which reads weaker on lavender (20.0%, about 2.5:1), ochre (8.0%) and green (45.0%), still legible
-      Legibility verdict: PASS
+      Data: segment colors identical to the light render; percentage labels switch to light ink, weak on lavender (about 2.5:1), ochre (about 2.8:1) and green (about 3.0:1)
+      Legibility verdict: PASS (low-contrast segment labels noted)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: false
-        comment: All sizes explicitly set (title, legend 44, values 44, center 50/148
-          px); percentage labels use the theme ink rather than the fill's ink, so
-          several sit at 2.5–3.0:1 on their slices (defect line)
+        comment: 'Percentage labels use the theme ink instead of the fill''s ink:
+          about 2.5-3.0:1 on lavender, ochre and green in dark, 2.7:1 on red and about
+          2.9:1 on blue in light (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every percentage label sits inside its slice,
-          center metric clear of the ring
+        comment: No text collisions; every percentage label inside its segment, center
+          metric clear of the ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five solid slices, thick ring, legend swatches visible and matching
-          the fills in both themes
+        comment: Five solid segments on a thick ring; legend swatches visible and
+          matching the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, distinct hues; categories also named in the legend,
-          no red-green sole signal
+        comment: Distinct Imprint hues, categories also named in the legend; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Square 2400x2400 canvas (gate passed); ring fills the canvas with
-          balanced margins; title wraps to two lines but stays clear of the edges
+          balanced margins; two-line title stays clear of the edges
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes on a donut (N/A); title has a descriptive prefix and the
-          mandated suffix
+        comment: No axes on a donut (N/A); descriptive title prefix with the mandated
+          suffix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First slice #009E73, canonical Imprint order, backgrounds #FAF8F1
+        comment: 'First segment #009E73, canonical Imprint order, backgrounds #FAF8F1
           / #1A1A17, chrome flips correctly'
     design_excellence:
       score: 10
@@ -108,24 +107,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Above baseline: center metric typography with a letter-spaced muted
-          INK_SOFT label, a hairline divider and a bold 148 px total builds a clear
-          type hierarchy'
+        passed: true
+        comment: 'Above baseline: center metric with a letter-spaced muted INK_SOFT
+          label, hairline divider and bold 148 px total forms a clear type hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: 'Above baseline: thick ring (inner_radius 0.58) leaves a generous
-          hole for the metric, legend spread over one evenly spaced row'
+          hole for the metric; legend spread over one evenly spaced row'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: 'Default: the center total and descending slice order are what the
-          Notes and characteristic section ask for; no further hierarchy chosen'
+        passed: true
+        comment: 'Default: the center total and descending order are what the Notes
+          and characteristic section ask for; no further hierarchy chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct single-ring donut via pygal.Pie(inner_radius=0.58); no extra
-          layers
+        comment: Single-ring donut via pygal.Pie(inner_radius=0.58); no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Center metric, percentage label on every slice, consistent descending
-          order, thick ring; C1–C5 all met
+        comment: Center metric, percentage label on every segment, consistent descending
+          order, thick ring; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each slice's arc proportional to its value; slices close the full
-          ring
+        comment: Arcs proportional to values (45/20/20/8/7 %), segments close the
+          full ring
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows {Descriptive} · donut-basic · python · pygal · anyplot.ai;
+        comment: Title 'Portfolio Allocation · donut-basic · python · pygal · anyplot.ai';
           legend names all five categories
     data_quality:
       score: 15
@@ -167,21 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows ring, hollow center with metric, one dominant slice and two
-          small ones
+        comment: Ring, hollow center with metric, one dominant segment and two small
+          ones
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Model investment portfolio by asset class, realistic and neutral
+        comment: 'Model investment portfolio by asset class: realistic and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: 450/200/200/80/70 of 1,000 give 45.0/20.0/20.0/8.0/7.0
-          %, as rendered; center total $1,000K matches the sum'
+          % as rendered; center $1,000K equals the sum'
     code_quality:
       score: 10
       max: 10
@@ -198,7 +195,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Static, deterministic data
+        comment: Static deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: SVG center lookup with a geometric fallback is the needed amount
-          of code for pygal's missing hole label
+        comment: SVG center lookup with a geometric fallback is the needed code for
+          pygal's missing hole label
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,25 +223,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Above default: pygal.Pie(inner_radius=...) donut with native print_values,
-          print_values_position=''inside'' and value_formatter for the percentages
-          instead of hand-placed labels'
+          print_values_position=''inside'' and value_formatter instead of hand-placed
+          labels'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: 'Above default: pygal''s own hover styling (opacity_hover, transition)
           in the interactive SVG/HTML output'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   last_kept:
-    pr: 16394
-    code: no_visible_improvement
-    note: '#16394 was kept because the review saw no visible improvement over the
-      live version.'
+    pr: 17957
+    code: criterion_below
+    note: '#17957 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-01 2 < 3: ink_on() nests a def contrast() inside it (defect
+      line); otherwise top to bottom with a short luminance helper. Do not score lower
+      than the live version on them.'
 impl_tags:
   dependencies:
   - cairosvg
