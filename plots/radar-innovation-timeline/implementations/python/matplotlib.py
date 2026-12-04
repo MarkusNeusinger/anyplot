@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-innovation-timeline: Innovation Radar with Time-Horizon Rings
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 73/100 | Updated: 2026-05-29
@@ -8,6 +8,8 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
+from matplotlib.transforms import Bbox
 
 
 # Theme tokens (Imprint palette — prompts/default-style-guide.md)
@@ -21,253 +23,233 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — 8 hues, canonical order, first series always position 1
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
-np.random.seed(42)
+# Constants
+SECTOR_MARKERS = ["o", "s", "D", "^", "v", "P", "X", "h"]  # one marker shape per sector, in sector order
+ARC_DEGREES = 270  # three-quarter circle; the open quarter at the bottom holds ring names and legend
 
-rings = ["Adopt", "Trial", "Assess", "Hold"]
-sectors = ["AI & ML", "Cloud & Infra", "Data Engineering", "Security"]
-n_sectors = len(sectors)
+# Columns: set these to your table's column names
+NAME = "Technology"  # role: name
+RING = "Time horizon"  # role: ring
+SECTOR = "Sector"  # role: sector
 
-innovations = [
-    ("LLM Agents", "Adopt", "AI & ML"),
-    ("RAG Pipelines", "Trial", "AI & ML"),
-    ("AI Code Assistants", "Trial", "AI & ML"),
-    ("Vision Transformers", "Assess", "AI & ML"),
-    ("Federated Learning", "Assess", "AI & ML"),
-    ("Neuromorphic Chips", "Hold", "AI & ML"),
-    ("Kubernetes", "Adopt", "Cloud & Infra"),
-    ("FinOps Tooling", "Trial", "Cloud & Infra"),
-    ("Edge Computing", "Assess", "Cloud & Infra"),
-    ("Platform Engineering", "Assess", "Cloud & Infra"),
-    ("Quantum Cloud APIs", "Hold", "Cloud & Infra"),
-    ("Serverless Containers", "Hold", "Cloud & Infra"),
-    ("Apache Iceberg", "Adopt", "Data Engineering"),
-    ("Real-time Lakehouse", "Trial", "Data Engineering"),
-    ("Data Contracts", "Trial", "Data Engineering"),
-    ("Streaming SQL", "Assess", "Data Engineering"),
-    ("Data Mesh", "Hold", "Data Engineering"),
-    ("Zero Trust Arch", "Adopt", "Security"),
-    ("SBOM Tooling", "Trial", "Security"),
-    ("AI Threat Detection", "Assess", "Security"),
-    ("Post-Quantum Crypto", "Assess", "Security"),
-    ("Confidential Computing", "Hold", "Security"),
-    ("Homomorphic Encryption", "Hold", "Security"),
-]
+# Data: replace this block with your own table, for example df = pd.read_csv("radar.csv")
+df = pd.DataFrame(
+    [
+        ("LLM Agents", "Adopt", "AI & ML"),
+        ("RAG Pipelines", "Trial", "AI & ML"),
+        ("AI Code Assistants", "Trial", "AI & ML"),
+        ("Vision Transformers", "Assess", "AI & ML"),
+        ("Federated Learning", "Assess", "AI & ML"),
+        ("Neuromorphic Chips", "Hold", "AI & ML"),
+        ("Kubernetes", "Adopt", "Cloud & Infra"),
+        ("FinOps Tooling", "Trial", "Cloud & Infra"),
+        ("Edge Computing", "Assess", "Cloud & Infra"),
+        ("Platform Engineering", "Assess", "Cloud & Infra"),
+        ("Quantum Cloud APIs", "Hold", "Cloud & Infra"),
+        ("Serverless Containers", "Hold", "Cloud & Infra"),
+        ("Apache Iceberg", "Adopt", "Data Engineering"),
+        ("Real-time Lakehouse", "Trial", "Data Engineering"),
+        ("Data Contracts", "Trial", "Data Engineering"),
+        ("Streaming SQL", "Assess", "Data Engineering"),
+        ("Data Mesh", "Hold", "Data Engineering"),
+        ("Zero Trust Arch", "Adopt", "Security"),
+        ("SBOM Tooling", "Trial", "Security"),
+        ("AI Threat Detection", "Assess", "Security"),
+        ("Post-Quantum Crypto", "Assess", "Security"),
+        ("Confidential Computing", "Hold", "Security"),
+        ("Homomorphic Encryption", "Hold", "Security"),
+    ],
+    columns=[NAME, RING, SECTOR],
+)
 
-ring_index = {name: i for i, name in enumerate(rings)}
-sector_index = {name: i for i, name in enumerate(sectors)}
+# Plot: reads only df and the constants above
+rings = list(df[RING].unique())
+sectors = list(df[SECTOR].unique())
+n_rings, n_sectors = len(rings), len(sectors)
 
-# Sector colors: Imprint palette positions 1–4 in canonical order
-sector_colors = {
-    "AI & ML": IMPRINT_PALETTE[0],
-    "Cloud & Infra": IMPRINT_PALETTE[1],
-    "Data Engineering": IMPRINT_PALETTE[2],
-    "Security": IMPRINT_PALETTE[3],
-}
-sector_markers = {"AI & ML": "o", "Cloud & Infra": "s", "Data Engineering": "D", "Security": "^"}
-
-# Marker sizes by ring — visual hierarchy: near-term prominent, far-future subtle
-ring_marker_sizes = {"Adopt": 110, "Trial": 85, "Assess": 65, "Hold": 50}
-
-# Layout: 300-degree arc (wider spread reduces inner-ring label crowding), 60-degree gap for ring labels
-arc_span = 5 / 6 * 2 * np.pi
-arc_start = np.deg2rad(115)
+# Layout: the arc opens at the bottom; sectors are equal slices of it
+arc_span = np.deg2rad(ARC_DEGREES)
+arc_start = -np.pi / 2 + (2 * np.pi - arc_span) / 2  # the open quarter is centred on the bottom
 sector_width = arc_span / n_sectors
+# Inner rings are wider: their cells have the least arc length for labels
+band = np.linspace(2.8, 1.8, n_rings)
+ring_boundaries = 0.8 + np.concatenate([[0], np.cumsum(band)])
+marker_sizes = np.linspace(120, 60, n_rings)  # near-term items are the most prominent
 
-# Ring band boundaries — inner ring starts at 1.5 (not 0.5) to push Adopt items
-# further from the center, providing ~52% more arc-space between adjacent items
-ring_boundaries = [1.5, 3.5, 5.5, 7.5, 9.5]
+# Cell position of every item: its place among the items sharing its ring and sector
+cell = df.groupby([RING, SECTOR], sort=False)
+cell_rank = cell.cumcount().to_numpy()
+cell_size = cell[NAME].transform("size").to_numpy()
+ring_idx = df[RING].map({name: i for i, name in enumerate(rings)}).to_numpy()
+sector_idx = df[SECTOR].map({name: i for i, name in enumerate(sectors)}).to_numpy()
 
-# Count items per ring-sector cell for spread calculation
-sector_ring_counts = {}
-for _, ring_name, sector_name in innovations:
-    key = (ring_name, sector_name)
-    sector_ring_counts[key] = sector_ring_counts.get(key, 0) + 1
+margin = 0.10 * sector_width
+theta = arc_start + sector_idx * sector_width + margin + (sector_width - 2 * margin) * (cell_rank + 0.5) / cell_size
+# Items of a crowded cell alternate between the inner and the outer part of the ring band
+band_frac = np.where(cell_size == 1, 0.5, np.where(cell_rank % 2 == 0, 0.28, 0.72))
+radius = ring_boundaries[ring_idx] + band[ring_idx] * band_frac
 
-# Compute marker positions with wider angular spread to reduce label crowding
-positions = []
-sector_ring_placed = {}
-for name, ring_name, sector_name in innovations:
-    r_idx = ring_index[ring_name]
-    s_idx = sector_index[sector_name]
-    key = (ring_name, sector_name)
-    placed = sector_ring_placed.get(key, 0)
-    total = sector_ring_counts[key]
-    sector_ring_placed[key] = placed + 1
-
-    band_width = ring_boundaries[r_idx + 1] - ring_boundaries[r_idx]
-    r_lo = ring_boundaries[r_idx] + band_width * 0.25
-    r_hi = ring_boundaries[r_idx] + band_width * 0.75
-    if total == 1:
-        r = (r_lo + r_hi) / 2
-    elif total == 2:
-        r = r_lo + (r_hi - r_lo) * (0.25 + 0.50 * placed)
-    else:
-        r = r_lo + (r_hi - r_lo) * (placed + 0.5) / total
-
-    # Wider angular spread within sector (8% margin instead of 10%) to reduce crowding
-    sector_start = arc_start + s_idx * sector_width
-    margin = sector_width * 0.08
-    a_lo = sector_start + margin
-    a_hi = sector_start + sector_width - margin
-    if total == 1:
-        theta = (a_lo + a_hi) / 2
-    elif total == 2:
-        frac = 0.20 + 0.60 * placed
-        if r_idx % 2 == 1:
-            frac = 1.0 - frac
-        theta = a_lo + (a_hi - a_lo) * frac
-    else:
-        frac = placed / (total - 1)
-        if r_idx % 2 == 1:
-            frac = 1.0 - frac
-        theta = a_lo + (a_hi - a_lo) * frac
-
-    # Minimal angular jitter; smaller radial jitter to stay within ring band
-    theta += np.random.uniform(-0.008, 0.008)
-    r += np.random.uniform(-0.01, 0.01)
-
-    positions.append((name, theta, r, sector_name, ring_name, placed, total, r_idx))
-
-# Plot — square canvas 2400×2400 px (figsize=(6,6), dpi=400)
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-ax = fig.add_subplot(111, polar=True)
+ax = fig.add_axes([0.03, 0.02, 0.94, 0.90], polar=True)
 ax.set_facecolor(PAGE_BG)
 
-# Ring fills — Imprint-tinted pastels (light) / darks (dark) for ring separation
-if THEME == "light":
-    ring_fill_colors = ["#E0F5EE", "#F2E5FF", "#E4EAF4", "#F4EAD8"]
-else:
-    ring_fill_colors = ["#1E2E25", "#261A2E", "#1A2030", "#2E2018"]
-
-for i in range(len(rings)):
-    theta_fill = np.linspace(arc_start, arc_start + arc_span, 300)
+# Ring bands: subtle neutral tints that deepen outward, with a boundary arc per ring
+theta_arc = np.linspace(arc_start, arc_start + arc_span, 300)
+for i in range(n_rings):
     ax.fill_between(
-        theta_fill,
-        np.full(300, ring_boundaries[i]),
-        np.full(300, ring_boundaries[i + 1]),
-        color=ring_fill_colors[i],
-        alpha=1.0,
+        theta_arc, ring_boundaries[i], ring_boundaries[i + 1], color=INK, alpha=0.04 + 0.12 * i / n_rings, linewidth=0
     )
-
-# Ring boundary arcs
 for boundary in ring_boundaries:
-    theta_arc = np.linspace(arc_start, arc_start + arc_span, 300)
-    ax.plot(theta_arc, np.full(300, boundary), color=INK_MUTED, linewidth=0.7, alpha=0.6)
+    ax.plot(theta_arc, np.full_like(theta_arc, boundary), color=INK_MUTED, linewidth=0.8, alpha=0.7)
 
-# Sector divider lines
+# Sector dividers
 for i in range(n_sectors + 1):
     angle = arc_start + i * sector_width
-    ax.plot([angle, angle], [ring_boundaries[0], ring_boundaries[-1]], color=INK_MUTED, linewidth=0.7, alpha=0.6)
+    ax.plot([angle, angle], [ring_boundaries[0], ring_boundaries[-1]], color=INK_MUTED, linewidth=0.8, alpha=0.7)
 
-# Ring labels in the arc gap — push labels 0.35 rad past arc end to clear the boundary divider
-label_angle = arc_start + arc_span + 0.35
+# Ring names, stacked in the open quarter
+fixed_texts = []
+gap_angle = -np.pi / 2
 for i, ring_name in enumerate(rings):
     r_mid = (ring_boundaries[i] + ring_boundaries[i + 1]) / 2
-    ax.text(
-        label_angle,
-        r_mid,
-        ring_name,
-        ha="left",
-        va="center",
-        fontsize=9,
-        fontweight="bold",
-        color=INK_SOFT,
-        fontstyle="italic",
-        clip_on=False,
-        zorder=10,
+    fixed_texts.append(
+        ax.text(
+            gap_angle,
+            r_mid,
+            ring_name,
+            ha="center",
+            va="center",
+            fontsize=9,
+            fontweight="bold",
+            fontstyle="italic",
+            color=INK_SOFT,
+            clip_on=False,
+            zorder=10,
+        )
     )
 
-# Sector labels along outer edge
+# Sector headers along the outer edge, set tangent to the arc
 for i, sector_name in enumerate(sectors):
     angle = arc_start + (i + 0.5) * sector_width
-    ax.text(
-        angle,
-        ring_boundaries[-1] + 0.50,
-        sector_name,
-        ha="center",
-        va="center",
-        fontsize=10,
-        fontweight="bold",
-        color=INK,
-        clip_on=False,
-        zorder=10,
+    rotation = np.rad2deg(angle) - 90
+    rotation = rotation + 180 if rotation < -90 else rotation
+    fixed_texts.append(
+        ax.text(
+            angle,
+            ring_boundaries[-1] + 0.65,
+            sector_name,
+            ha="center",
+            va="center",
+            rotation=rotation,
+            rotation_mode="anchor",
+            fontsize=10,
+            fontweight="bold",
+            color=INK,
+            clip_on=False,
+            zorder=10,
+        )
     )
 
-# Label background for readability — theme-adaptive elevated surface
-label_bbox = {"boxstyle": "round,pad=0.10", "facecolor": ELEVATED_BG, "alpha": 0.92, "edgecolor": "none"}
-
-# Markers and labels
-for name, theta, r, sector_name, ring_name, placed, _total, r_idx in positions:
-    color = sector_colors[sector_name]
-    marker = sector_markers[sector_name]
-    msize = ring_marker_sizes[ring_name]
-
-    ax.scatter(theta, r, s=msize, color=color, marker=marker, edgecolors=PAGE_BG, linewidth=0.8, zorder=5, alpha=0.95)
-
-    # Alternate label radially above/below; inner rings prefer outward, outer prefer inward
-    # to keep labels away from both the ring boundary and the chart edge
-    outward = placed % 2 == 0
-    if r_idx >= 2:  # Assess / Hold: flip to avoid outer boundary crowding
-        outward = not outward
-    # Inner rings: larger offset to push labels away from crowded center; smaller font
-    base_offset = 0.55 if r_idx <= 1 else 0.42
-    label_fontsize = 7 if r_idx <= 1 else 8
-    label_offset = base_offset if outward else -base_offset
-    va = "bottom" if outward else "top"
-
-    ax.text(
-        theta,
-        r + label_offset,
-        name,
-        fontsize=label_fontsize,
-        ha="center",
-        va=va,
-        color=INK,
-        fontweight="medium",
-        bbox=label_bbox,
-        zorder=6,
-        clip_on=False,
+# Markers: one scatter per sector so the legend comes from the plotted marks
+for i, sector_name in enumerate(sectors):
+    mask = sector_idx == i
+    ax.scatter(
+        theta[mask],
+        radius[mask],
+        s=marker_sizes[ring_idx[mask]],
+        color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+        marker=SECTOR_MARKERS[i % len(SECTOR_MARKERS)],
+        edgecolors=PAGE_BG,
+        linewidth=0.8,
+        zorder=5,
+        label=sector_name,
     )
 
-# Style — hide default polar decorations
-ax.set_ylim(0, ring_boundaries[-1] + 2.5)
-ax.set_yticklabels([])
-ax.set_xticklabels([])
+ax.set_ylim(0, ring_boundaries[-1] + 1.3)
 ax.set_xticks([])
 ax.set_yticks([])
 ax.grid(False)
 ax.spines["polar"].set_visible(False)
 
-# Title — scale fontsize with title length per prompts/plot-generator.md
 title = "radar-innovation-timeline · python · matplotlib · anyplot.ai"
 n = len(title)
 ratio = 67 / n if n > 67 else 1.0
 title_fontsize = max(8, round(12 * ratio))
-ax.set_title(title, fontsize=title_fontsize, fontweight="medium", pad=20, color=INK)
+fig.suptitle(title, fontsize=title_fontsize, fontweight="medium", color=INK, y=0.975)
 
-# Legend — theme-adaptive frame and text
-legend_handles = [
-    plt.scatter(
-        [], [], s=80, color=sector_colors[s], marker=sector_markers[s], edgecolors=PAGE_BG, linewidth=0.8, label=s
-    )
-    for s in sectors
-]
+# Legend in the lower-right corner, clear of the arc
 leg = fig.legend(
-    handles=legend_handles,
+    *ax.get_legend_handles_labels(),
     loc="lower right",
+    bbox_to_anchor=(0.985, 0.015),
+    ncol=1,
     fontsize=8,
-    title="Sectors",
+    title=SECTOR,
     title_fontsize=9,
-    handletextpad=0.8,
-    borderpad=0.8,
-    bbox_to_anchor=(0.97, 0.02),
+    handletextpad=0.6,
+    borderpad=0.7,
+    markerscale=0.8,
+    facecolor=ELEVATED_BG,
+    edgecolor=INK_SOFT,
+    labelcolor=INK_SOFT,
 )
-if leg:
-    leg.get_frame().set_facecolor(ELEVATED_BG)
-    leg.get_frame().set_edgecolor(INK_SOFT)
-    plt.setp(leg.get_texts(), color=INK_SOFT)
-    leg.get_title().set_color(INK_SOFT)
+leg.get_title().set_color(INK_SOFT)
 
-fig.subplots_adjust(left=0.05, right=0.90, top=0.92, bottom=0.08)
+# Item labels: each takes the first free spot around its marker (labels move, marks never do)
+renderer = fig.canvas.get_renderer()
+dpi_px = fig.dpi / 72
+pad = 3
+screen = fig.transFigure.transform([(0, 0), (1, 1)])
+canvas_box = Bbox(screen).padded(-4)
+points = ax.transData.transform(np.column_stack([theta, radius]))
+marker_radius = np.sqrt(marker_sizes[ring_idx]) / 2 * dpi_px
+obstacles = [
+    Bbox.from_bounds(x - r, y - r, 2 * r, 2 * r).padded(pad) for (x, y), r in zip(points, marker_radius, strict=True)
+]
+obstacles += [t.get_window_extent(renderer).padded(pad) for t in fixed_texts]
+obstacles += [leg.get_window_extent(renderer).padded(pad), fig._suptitle.get_window_extent(renderer).padded(pad)]
+spots = [(6, 0, "left", "center"), (-6, 0, "right", "center"), (0, 6, "center", "bottom"), (0, -6, "center", "top")]
+spots += [(6, 6, "left", "bottom"), (-6, 6, "right", "bottom"), (6, -6, "left", "top"), (-6, -6, "right", "top")]
+spots += [
+    (16, 0, "left", "center"),
+    (-16, 0, "right", "center"),
+    (0, 14, "center", "bottom"),
+    (0, -14, "center", "top"),
+]
+spots += [
+    (14, 12, "left", "bottom"),
+    (-14, 12, "right", "bottom"),
+    (14, -12, "left", "top"),
+    (-14, -12, "right", "top"),
+]
+for k, name in enumerate(df[NAME]):
+    label = ax.annotate(
+        name,
+        xy=(theta[k], radius[k]),
+        xytext=(6, 0),
+        textcoords="offset points",
+        fontsize=7.5,
+        color=INK,
+        fontweight="medium",
+        bbox={"boxstyle": "round,pad=0.12", "facecolor": ELEVATED_BG, "alpha": 0.92, "edgecolor": "none"},
+        zorder=6,
+        annotation_clip=False,
+    )
+    best, best_hits = None, None
+    for dx, dy, ha, va in spots:
+        label.xyann = (dx, dy)
+        label.set_ha(ha)
+        label.set_va(va)
+        box = label.get_window_extent(renderer).padded(pad)
+        hits = sum(box.overlaps(o) for j, o in enumerate(obstacles) if j != k)
+        hits += 0 if canvas_box.contains(box.x0, box.y0) and canvas_box.contains(box.x1, box.y1) else 5
+        if best_hits is None or hits < best_hits:
+            best, best_hits = (dx, dy, ha, va), hits
+        if hits == 0:
+            break
+    label.xyann = best[:2]
+    label.set_ha(best[2])
+    label.set_va(best[3])
+    obstacles.append(label.get_window_extent(renderer).padded(pad))
+
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
