@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: pending | Updated: 2026-06-30
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-04
 """
 
 import os
