@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:04:17Z'
-updated: '2026-12-04T13:36:50Z'
+updated: '2026-12-04T13:51:31Z'
 generated_by: claude-sonnet
-workflow_run: 47343876120
+workflow_run: 47345681814
 issue: 8656
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,24 +12,30 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 82
 review:
   strengths:
   - 'Complete Walter-Lieth construction: 2:1 scaling below 100 mm, 10:1 compression
     above, humid, arid and perhumid fills switching at the crossings via fill_between(interpolate=True),
     frost blocks and station header'
-  - Both axes now share identical limits, so 10 °C aligns with 20 mm and the 100 mm
-    tick sits exactly on the dashed threshold line
+  - Both axes share identical limits, so 10 °C aligns with 20 mm and the 100 mm tick
+    sits exactly on the dashed threshold line
   - Each axis spine, tick and label is colored to its series, tying every curve to
     its axis
   - Theme-adaptive fill alphas keep the arid and humid fills visible on the dark page,
     and the legend swatches use the same alphas
   - Header annual mean and total are computed from the data (11.0 °C, 625 mm)
   weaknesses:
-  - 'SC-04 (both): the solid blue frost blocks beneath the 0 °C line in Jan, Feb and
-    Dec have no legend entry or label, and share the precipitation blue, so a reader
-    cannot tell what they mark → add a ''Frost month (mean T < 0 °C)'' patch to the
-    legend handles. Likely cause: the legend handles list omits the frost blocks.'
+  - 'CQ-04 (code): ax2.set_ylim(Y_MIN, Y_MAX) is called twice (lines 160 and 164),
+    the title-size ratio (lines 209–211) always yields 12 for the 55-character title,
+    and the per-month fill_between loop (lines 129–131) re-implements bars → one set_ylim,
+    a fixed fontsize=12, and a single ax.bar(x[temp < 0], 0 - Y_MIN, bottom=Y_MIN,
+    width=0.9, ...) call. Likely cause: leftover generic scaffolding.'
+  - 'LM-01 (code): sns.lineplot is called with bare numpy arrays (x=x, y=temp / y=precip_t,
+    lines 134–135) instead of reading the tidy table, against the library prompt''s
+    data block rule → add the scaled precipitation as a df column and call sns.lineplot(data=df,
+    x=..., y=..., ax=ax). Likely cause: arrays extracted for fill_between were reused
+    for the lines.'
   - 'Suggestion: draw the frost marks as a short band just beneath the x-axis instead
     of blocks spanning the whole sub-zero range, so the temperature line does not
     run through them.'
@@ -37,13 +43,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: dark-ink title 'climograph-walter-lieth · python · seaborn · anyplot.ai'; elevated header box 'Serra Alta Station (1991–2020) · 1240 m  T = 11.0 °C · P = 625 mm'; red left axis 'Temperature (°C)' with ticks 0/10/20/30; blue right axis 'Precipitation (mm)' with ticks 0/20/40/60/100/200; month letters J–D in muted ink. All readable.
-      Data: red #AE3030 temperature line, blue #4467A3 precipitation line (semantic exception), translucent blue humid fill, pink arid fill Jun–Aug switching at the crossings, thin solid perhumid band above the dashed 100 mm line in October; the 100 mm tick sits exactly on the dashed line and 20 mm aligns with 10 °C. Blue frost blocks below 0 °C for Jan, Feb, Dec (no legend key). Legend top-left clears the precipitation line; swatches match the fills.
+      Data: red #AE3030 temperature line and blue #4467A3 precipitation line (semantic exception), translucent blue humid fill, pink arid fill Jun–Aug switching at the crossings, thin solid perhumid band above the dashed 100 mm line in October; 20 mm aligns with 10 °C. Blue frost blocks below 0 °C for Jan, Feb, Dec. A two-column legend keys Temperature, Precipitation, Humid period, Perhumid >100 mm, Arid period and Frost month (mean T < 0 °C). Legend top-left clears the precipitation line; swatches match the fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, header and legend text in light ink; tick labels muted light; red and blue axis labels legible. No dark-on-dark text.
-      Data: identical red and blue hues as the light render; fills use higher alphas (humid navy, arid deep red) and remain clearly visible; frost blocks visible.
+      Data: identical red and blue hues as the light render; fills use higher alphas (humid navy, arid deep red) and remain visible; frost blocks visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,28 +68,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Legend clears the precipitation line; header, legend and curves do
-          not collide
+        comment: Header, legend and curves do not collide; the dashed 100 mm line
+          runs behind the semi-opaque legend frame
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines, fills and frost blocks visible; legend swatches use the fills'
-          alphas and match them
+        comment: 2.5 px lines, fills and frost blocks visible in both themes; legend
+          swatches use the fills' alphas
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red and blue stay distinguishable under common CVD types; the fills
-          are also separated by the line positions
+        comment: Red and blue stay distinguishable under common CVD types; fills are
+          also separated by line position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, nothing cut off
+        comment: 3200x1800 canvas, balanced margins via subplots_adjust, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -113,8 +120,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Color-coded twin spines tie each curve to its axis without an extra
-          key; theme-adaptive fill alphas keep the fills visible on the dark page
+        comment: Color-coded twin spines tie each curve to its axis; theme-adaptive
+          fill alphas keep the fills visible on the dark page
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -123,7 +130,7 @@ review:
         comment: The fills the spec asks for carry the story; no hierarchy chosen
           beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,9 +144,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and A-good-version properties present: 2:1 scaling,
-          10:1 compression and solid band above 100 mm, humid/arid fills, header,
-          frost blocks'
+        comment: '2:1 scaling, 10:1 compression with a solid band above 100 mm, humid/arid
+          fills switching at the crossings, header, frost blocks: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -149,11 +155,11 @@ review:
           mm on the dashed threshold line; every month at its value'
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the legend keys both lines and the three fills,
-          but the frost blocks have no key (defect line)
+        passed: true
+        comment: Title format correct; the legend keys both lines, the three fills
+          and the frost blocks
     data_quality:
       score: 15
       max: 15
@@ -177,11 +183,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the header: mean of the 12 temperatures = 132/12 = 11.0
-          °C and the precipitation sum = 625 mm, both match and are computed from
-          the data'
+        comment: 'No Check values in the Notes; checked the header: 132/12 = 11.0
+          °C and the precipitation sum 625 mm, both computed from the data'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -204,10 +209,12 @@ review:
         comment: Every import is used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Vectorized np.where scale transform; nothing to remove
+        passed: false
+        comment: Duplicate ax2.set_ylim, a title-size ratio computation that always
+          yields 12, and a per-month fill_between loop where one ax.bar call draws
+          the frost blocks (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,15 +222,16 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi 400
     library_mastery:
-      score: 4
+      score: 3
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: sns.set_theme rc, sns.lineplot, sns.despine; default
+        comment: sns.set_theme rc, sns.lineplot, sns.despine, but lineplot is fed
+          numpy arrays instead of data=df with the column constants (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -233,18 +241,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T13:33:31Z'
+  rendered_at: '2026-12-04T13:48:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - layer-composition
-  - custom-legend
+  - manual-ticks
   - annotations
+  - custom-legend
+  - layer-composition
   patterns:
-  - dataframe-input
-  dataprep:
-  - normalization
+  - data-generation
+  dataprep: []
   styling:
   - alpha-blending
   - publication-ready

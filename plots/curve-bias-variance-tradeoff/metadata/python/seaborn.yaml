@@ -2,91 +2,87 @@ library: seaborn
 language: python
 specification_id: curve-bias-variance-tradeoff
 created: '2026-01-26T19:58:53Z'
-updated: '2026-05-28T03:23:55Z'
+updated: '2026-12-04T13:48:50Z'
 generated_by: claude-sonnet
-workflow_run: 26552261169
+workflow_run: 47346411031
 issue: 4134
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - 'Semantic Imprint colors: Bias² brand green, Variance lavender, Total Error matte
-    red, noise floor muted dashed; identical in both themes'
-  - Optimum computed with argmin and marked exactly at the total-error minimum with
-    line, dot and callout
-  - Formula box clear of all curves in the bottom-right corner
-  - Both themes fully readable
+  - 'Semantic Imprint colors carried through the whole chart: Bias² brand green with
+    the underfitting zone, Variance lavender with the overfitting zone, Total Error
+    matte red as the heaviest stroke, noise floor dashed on the muted ink token; identical
+    in both themes'
+  - Optimum computed with np.argmin and marked exactly at the total-error minimum
+    with a dotted line, an outlined dot and an arrow callout
+  - Every curve labeled directly beside itself in its own color, all on-plot text
+    at 9 pt and clear of the curves
+  - plt.tight_layout() lets the axes fill the 3200x1800 canvas; both themes fully
+    readable
   weaknesses:
-  - 'VQ-02 (both): the variance curve runs straight through the ''Variance'' label
-    → place the label clear above the curve (about +0.2 in y). Likely cause: annotate
-    at variance[80] + 0.13 at x=8.2, where the curve rises into the text.'
-  - 'VQ-01 (both): zone labels, the Optimal Complexity callout, the Irreducible Error
-    label and the formula are set at 7 pt, below the style guide''s 8 pt → at least
-    8 pt (+1 pt). Likely cause: fontsize=7 on those text calls.'
-  - 'VQ-05 (both): the axes leave wide empty margins (about 12% left, 10% right, 10%
-    top) so the drawing uses only ~78% of the canvas width → let the layout fill the
-    canvas. Likely cause: no plt.tight_layout() before savefig.'
-  - 'CQ-01 (code): line 40 calls sns.set_theme inside the Data block → move the theme
-    setup above # Data so the data block only builds the curves. Likely cause: theme
-    block placed after the data generation.'
+  - 'Suggestion: the formula box''s top edge touches the dashed irreducible-error
+    line at y=0.3; a little more space between them would let the box sit visibly
+    clear of the noise floor.'
   - 'Suggestion: draw the four curves from one long-form frame with hue/style/size
-    in a single sns.lineplot.'
+    in a single sns.lineplot (data=df) instead of four array calls.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct.
-      Chrome: title in dark ink; axis titles 'Model Complexity' / 'Prediction Error'; Low/Medium/High x ticks, 0-3.5 y; legend top-center with four entries. Wide empty margins around the axes. On-plot zone labels, callout and formula at small 7 pt. All readable.
-      Data: Bias² #009E73 falling, Variance #C475FD rising, Irreducible Error dashed muted at 0.3, Total Error #AE3030 thick U-curve; optimum at ~3.4 with dotted line, dot and arrow callout; green/lavender zones with labels. The variance curve runs through its 'Variance' label. Formula box bottom-right, clear of the curves.
+      Background: warm off-white #FAF8F1, correct; the axes fill the canvas after tight_layout.
+      Chrome: dark-ink title 'curve-bias-variance-tradeoff · python · seaborn · anyplot.ai' (~62% of width), axis titles 'Model Complexity' / 'Prediction Error' at 10 pt, Low/Medium/High x ticks and 0-3.5 y ticks at 8 pt, legend top-center in one row with four entries, subtle y grid, L-shaped frame. All readable.
+      Data: Bias² #009E73 falling from 2.0, Variance #C475FD rising to ~1.6, Irreducible Error dashed muted gray at 0.3, Total Error #AE3030 thick U-curve above all three; optimum at ~3.4 / ~1.53 with a dotted green vertical line, outlined green dot and 'Optimal Complexity' arrow callout. Light green underfitting and light lavender overfitting zones with matching 9 pt bold zone labels. Direct labels 'Bias²', 'Variance', 'Total Error', 'Irreducible Error' at 9 pt each sit clear beside their curve. Formula box 'Total Error = Bias² + Variance + ε' bottom-right; its top edge touches the dashed noise floor.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: light ink title, labels and ticks; legend on dark elevated surface. No dark-on-dark.
-      Data: data colors identical to light; muted dashed line takes the dark-theme muted token. Same label/curve collision on 'Variance'.
+      Chrome: light-ink title, axis titles and tick labels; legend and formula box on the dark elevated surface with light text; grid subtle. No dark-on-dark text anywhere.
+      Data: curve colors identical to the light render (green, lavender, red); the dashed noise floor and its label switch to the dark muted token and stay visible; zones darkly tinted; brand green clearly visible. Same layout and label placement as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Zone labels, Optimal Complexity callout, Irreducible Error label
-          and formula at 7 pt, below the 8 pt reference (defect line)
+        passed: true
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, on-plot labels,
+          callout and formula 9 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The variance curve runs through the 'Variance' label (defect line)
+        passed: true
+        comment: Every direct label sits clear above or beside its curve; callout,
+          zone labels and formula box collide with no text or curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Four lines at 2.0-3.5 width, optimum dot visible; legend samples
-          match in both themes
+        comment: Lines 2.0-3.5 wide, optimum dot outlined in the page color; legend
+          samples match the curves in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/red/muted plus a dashed style on the noise floor and
-          the thickest stroke on total error; no red-green sole signal
+        comment: Green/lavender/red/muted plus dashed noise floor and the heaviest
+          stroke on total error; direct labels remove any reliance on hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Without tight_layout the axes leave wide empty margins on all sides;
-          the drawing uses ~78% of the canvas width (defect line)
+        passed: true
+        comment: tight_layout fills the 3200x1800 canvas; nothing cut off, balanced
+          axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,10 +94,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bias² #009E73 first, Variance #C475FD, Total Error #AE3030 semantic
-          loss, Irreducible Error muted token; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Bias² #009E73 first, Variance #C475FD, Total Error #AE3030 as the
+          semantic loss color, noise floor on the muted ink token; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -109,22 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised: semantic color story carried through (bias green = underfitting
-          zone and optimum, lavender = variance and overfitting zone), total error
-          the heaviest stroke'
+        comment: 'Raised: one semantic color story carried through curves, zones,
+          zone labels and the optimum (green = bias/underfitting, lavender = variance/overfitting)'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: 'Default: spines and subtle grid only; loose margins'
+        passed: true
+        comment: 'Raised: zone labels tinted to their zone, legend in a single row
+          along the top, direct labels set in each curve''s color'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: total error made the focal curve by stroke weight, the optimum
-          dot and arrow tie the zones to the minimum'
+        comment: 'Raised: total error is the focal curve by stroke weight; the optimum
+          dot and arrow tie the two zones to the minimum'
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-line theoretical curve chart, correct type
+        comment: Theoretical multi-curve tradeoff chart, correct type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes features present: four curves, optimum line and dot, direct
-          labels, formula box clear of the curves, shaded zones'
+        comment: Four curves in distinct colors/styles (C1, C2), direct labels by
+          each curve, optimum line+dot at the minimum (C3), formula on the plot (C4),
+          labeled light zones (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves at their computed values; y from 0, x over full complexity
+        comment: Curves at their computed values; y from 0, x over the full complexity
           range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend entries match the direct
-          labels
+        comment: Mandated title format; legend entries match the direct labels
     data_quality:
       score: 15
       max: 15
@@ -165,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Falling bias², rising variance, flat noise floor, U-shaped total,
-          optimum, both zones
+        comment: Falling bias², rising variance, flat noise floor, U-shaped total
+          above all three, optimum, both zones
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,18 +175,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: total = sum of the three components (line 32); optimum
-          from argmin at ~3.4 with ~1.53, matching the dot'
+        comment: 'Checked: total_error is the sum of the three components (line 51);
+          optimum from argmin (line 53) drawn at the visible minimum (~3.4, ~1.53)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: sns.set_theme is called inside the Data block (defect line)
+        passed: true
+        comment: Imports → theme → Data → Plot → Save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,7 +210,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; current API
+        comment: Saves plot-{THEME}.png at default bbox; current API
     library_mastery:
       score: 4
       max: 10
@@ -223,8 +220,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Default: four separate sns.lineplot calls on arrays, manual spine
-          handling'
+        comment: 'Default: four separate sns.lineplot calls on arrays rather than
+          one long-form data= call'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -233,7 +230,8 @@ review:
         comment: 'Default: nothing beyond the library prompt'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-daeae5c713
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T13:44:59Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -241,8 +239,7 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
