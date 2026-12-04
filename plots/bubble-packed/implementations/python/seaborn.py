@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-packed: Basic Packed Bubble Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -145,13 +145,13 @@ ax.scatter(x_pos[top], y_pos[top], s=marker_size[top], facecolor="none", edgecol
 for i, row in df.iterrows():
     r = radius[i] / radius.max()
     if r > 0.708:
-        fs_name, show_val = 10, True
+        fs_name, fs_val, show_val = 10, 8, True
     elif r > 0.52:
-        fs_name, show_val = 8, True
+        fs_name, fs_val, show_val = 9, 7, True
     elif r > 0.41:
-        fs_name, show_val = 6, False
+        fs_name, fs_val, show_val = 7.5, 7, False
     else:
-        fs_name, show_val = 5, False
+        fs_name, fs_val, show_val = 7, 7, False
 
     if show_val:
         y_off = radius[i] * 0.13
@@ -171,7 +171,7 @@ for i, row in df.iterrows():
             f"${row[MARKET_CAP]}B",
             ha="center",
             va="center",
-            fontsize=fs_name - 2,
+            fontsize=fs_val,
             color="white",
             alpha=0.85,
         )
