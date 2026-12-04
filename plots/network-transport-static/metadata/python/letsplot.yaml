@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: network-transport-static
 created: '2026-01-09T23:51:50Z'
-updated: '2026-11-22T13:43:58Z'
+updated: '2026-12-04T08:16:09Z'
 generated_by: claude-sonnet
-workflow_run: 45028321854
+workflow_run: 47294666712
 issue: 3463
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,138 +12,126 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/letsplot/plot-dark.html
-quality_score: 78
+quality_score: 87
 review:
   strengths:
   - Every station sits exactly at its provided schematic x/y coordinate; edges are
-    trimmed with a vectorized clearance (NODE_CLEARANCE / length) so the closed arrowheads
-    stop short of the destination node
-  - The two Central → East routes (RE2, RE5) fan out as parallel offset edges via
-    a groupby rank/size spread, each with its own arrowhead, and each label sits on
-    the outer side of its own edge
-  - Edge labels follow the 'RE 42 | 08:15 → 09:30' format and are colored like their
-    edge, with the Route Type legend naming Express / Regional / Local in canonical
-    Imprint order
+    trimmed with a vectorized clearance so the closed arrowheads end visibly at the
+    destination node's border
+  - Station names are placed in the widest angular gap between each station's routes
+    with a data-driven hjust, so no name sits on an edge or arrowhead
+  - The two Hauptbahnhof → Ostend routes (RE2, RE5) fan out as parallel offset edges
+    via a groupby rank/size spread, each with its own arrowhead and its own label
+    on its outer side
+  - Two-line edge labels (route ID over departure → arrival) colored like their edge,
+    with a clean Route Type legend in canonical Imprint order
   - layer_tooltips() builders give edges (route, from → to, departure, arrival, type)
     and stations their own hover cards in the HTML export
-  - Canonical 3200×1800 canvas with theme tokens threaded through page, title, station
-    labels and legend; both renders theme-correct
+  - Realistic German regional-rail scenario (Hauptbahnhof, Nordstadt, Flughafen; RE/RB/S
+    services) and theme tokens threaded through title, station names and legend in
+    both renders
   weaknesses:
-  - 'VQ-02 (both): the S1 and S2 edge labels (''10:12'', ''10:30'') run across the
-    purple RB4 edge line, and the West, Central and East station labels sit on their
-    own outgoing vertical edges → labels clear of every edge line by at least a few
-    px. Likely cause: station labels placed with nudge_y=-0.055 straight into the
-    path of the vertical edges, and LABEL_OFFSET=0.055 too small for the S1/S2 labels
-    next to the RB4 edge; a smaller label offset into empty space or nudge_x for station
-    labels fixes it without moving any node.'
-  - 'SC-02 (both): the RE1, RB7 and RB3 arrowheads end inside the North, University
-    and Airport name labels instead of at the border of the destination node (C3)
-    → arrowhead clear of the label at the node''s border. Likely cause: station labels
-    nudged below the node (nudge_y=-0.055) on stations that receive an edge from below.'
-  - 'VQ-03 (both): the Route Type legend draws a letter ''a'' over every line sample,
-    a glyph from the edge-label text layer that matches no mark → line samples only.
-    Likely cause: geom_text(... color=ROUTE_TYPE) without show_legend=False.'
-  - 'VQ-01 (both): legend text at 8 pt and legend title at 9 pt, below the library
-    prompt''s 10 pt legend reference, read small beside the 14 pt bold station names
-    → 10 pt (+2 pt) and 11 pt (+2 pt). Likely cause: legend_text=element_text(size=8),
-    legend_title=element_text(size=9).'
-  - 'DQ-02 (both): five of ten stations are named by compass direction only (Central,
-    North, East, South, West), which reads as a generic placeholder network → town
-    or district names (e.g. ''Hauptbahnhof'', ''Nordstadt''). Likely cause: the station_table
-    labels.'
-  - 'Suggestion: line width or weight could separate Express from Local routes as
-    a second cue beside color.'
+  - 'Suggestion: the label-position overrides for S3, RE2 and RE3 (line 159) are keyed
+    to sample route IDs; a rule derived from the geometry would carry over to other
+    data.'
+  - 'Suggestion: the RE2 label sits closer to Stadion''s incoming S3/S1 arrows than
+    to its own edge; a smaller perpendicular offset would tie it more plainly to the
+    lower Hauptbahnhof → Ostend edge.'
+  - 'Suggestion: station nodes share the Express green; a neutral ink fill would keep
+    nodes distinct from route color.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200×1800 canvas, no axes (theme_void).
-      Chrome: bold dark title "network-transport-static · python · letsplot · anyplot.ai" centered at the top (~55% of the width); station names in bold dark ink below each node; Route Type legend at the right on an elevated #FFFDF6 box with an INK_SOFT frame. All text readable.
-      Data: 10 green (#009E73) station nodes with white outline at schematic coordinates (central hub with cross arms, four corners, Stadium south-east of Central); 16 directed edges with closed arrowheads colored by type — Express #009E73, Regional #C475FD, Local #4467A3; two parallel offset Central → East edges (RE2, RE5); every edge labeled "ID | dep → arr" in its color. S1/S2 labels cross the RB4 line; RE1/RB7/RB3 arrowheads end in the North/University/Airport labels; legend keys show a stray 'a' glyph.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, no axes (theme_void).
+      Chrome: bold near-black title "network-transport-static · python · letsplot · anyplot.ai" centered at top; bold dark station names (Hauptbahnhof, Nordstadt, Ostend, Südkreuz, Westpark, Flughafen, Universität, Hafen, Technologiepark, Stadion) beside each node in the free gap between its routes; Route Type legend at right on an elevated box. All text readable.
+      Data: 10 green #009E73 nodes with white rings at schematic coordinates; 16 directed edges with closed arrowheads ending at node borders, colored Express #009E73, Regional #C475FD, Local #4467A3; two parallel Hauptbahnhof → Ostend edges (RE2, RE5); two-line edge labels (route ID over dep → arr) in edge color, each beside its own edge and clear of lines and nodes. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 over the full canvas.
       Chrome: title and station names in light #F0EFE8, legend on #242420 with light text; no dark-on-dark text anywhere.
-      Data: node, edge and label colors identical to the light render (#009E73 / #C475FD / #4467A3); white node outlines read strongly; same label/edge collisions and same legend 'a' glyph.
+      Data: node, edge and edge-label colors identical to the light render (#009E73 / #C475FD / #4467A3); white node rings read strongly; same clean label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 14 pt, station names ~14 pt bold, edge labels ~10 pt readable
-          in both themes; legend text 8 pt / title 9 pt below the 10 pt reference
-          (defect line)
+        passed: true
+        comment: Title 14 pt bold, station names ~14 pt bold, edge labels ~10 pt (geom_text
+          size 3.5), legend 11/10 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: S1/S2 labels cross the RB4 line; West/Central/East labels sit on
-          their outgoing vertical edges (defect line)
+        passed: true
+        comment: No text collides with text, edges or nodes; station names sit in
+          the free angular gap beside each node, edge labels clear of every line
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Edges, arrowheads and nodes clearly visible; legend keys carry a
-          stray 'a' text glyph (defect line)
+        passed: true
+        comment: 10 nodes with ring outline, 16 edges at size 1 with closed arrowheads
+          clearly visible; legend shows clean line samples matching the edges
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue Imprint trio distinct; route ID prefixes (RE/RB/S)
-          back up color
+        comment: Green / purple / blue Imprint trio is CVD-distinct; route ID prefixes
+          (RE/RB/S) back up color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800, network fills the canvas, title ~55% width, nothing clipped
+        comment: Landscape 3200x1800; network spans the canvas, legend at right, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (schematic network); title present
+        comment: N/A for axes (schematic network, theme_void); mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Express #009E73 first, then #C475FD, #4467A3 in canonical order;
-          backgrounds #FAF8F1/#1A1A17'
+        comment: 'Express #009E73 first, Regional #C475FD, Local #4467A3 in canonical
+          order, identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: 'Style-guide baseline: theme tokens, Imprint palette, bold station
-          names; nothing beyond'
+          names; nothing decided clearly beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: theme_void and the spine/grid rules met; nothing beyond
+        passed: true
+        comment: 'Beyond baseline: each station name is placed in the widest angular
+          gap between its routes with matching hjust, and edge labels sit on the outer
+          side of their own edge, so the dense diagram stays uncluttered'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed with color by type as the Notes suggest; no hierarchy
-          chosen beyond that
+        passed: true
+        comment: Data displayed with color by route type as the Notes suggest; no
+          focal point chosen beyond that
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,29 +139,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Directed transport network with labeled nodes and edges
+        comment: Directed transport network with labeled nodes and labeled edges
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C1, C2, C4, C5 met; C3 missed for RE1/RB7/RB3, whose arrowheads end
-          inside the destination's name label (defect line)
+        passed: true
+        comment: 'C1-C5 met: stations at given coordinates, labeled beside nodes,
+          arrowheads at the destination border, every edge labeled with ID and times
+          along its own edge, the two Hauptbahnhof->Ostend routes as offset parallel
+          edges with own arrowheads and labels; route-type legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stations at their given coordinates; edges trimmed only along their
-          own direction, parallel pair offset as the Notes ask
+        comment: Stations exactly at their x/y; edges only trimmed along their own
+          direction and offset for the parallel pair as the Notes ask
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend 'Route Type' with Express/Regional/Local
+        comment: Mandated title format; legend 'Route Type' with Express / Regional
+          / Local
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -181,22 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Directed edges, times, route IDs, a parallel pair, route-type colors,
-          hub with converging routes
+        comment: Directed edges, times, route IDs, a parallel pair, three route types,
+          a hub with converging routes
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible regional rail timetable, but half the stations are bare
-          compass names (defect line)
+        passed: true
+        comment: 'Plausible German regional rail network: Hauptbahnhof, Nordstadt,
+          Flughafen, Universität; RE/RB/S service naming'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 stations, 16 routes (spec 8-20 / 15-60); 12-30 min trip times
-          plausible; no Check values in the Notes
+        comment: 10 stations, 16 routes (spec 8-20 / 15-60); 12-30 min trips plausible;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -206,7 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes
+        comment: Top to bottom; one 4-line pure layout helper gap_centre() above its
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,35 +216,36 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized pandas offsets via groupby size/cumcount; no fake UI
+        comment: Vectorized offsets via groupby size/cumcount; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html; current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Layered grammar with per-layer data, scale_color_manual with breaks,
-          arrow() on geom_segment; per-layer tooltip builders
+        passed: true
+        comment: Layered grammar with a separate data frame per layer, hjust mapped
+          from a data column in aes(), scale_color_manual with breaks, arrow() on
+          geom_segment, show_legend=False on the label layer
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: layer_tooltips() .title()/.line() builders for edges and stations
-          are lets-plot specific
+        passed: true
+        comment: layer_tooltips() builders with .title()/.line() give edges and stations
+          their own hover cards in the HTML export, lets-plot specific
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-552d806a59
-  rendered_at: '2026-11-22T13:39:58Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-04T08:12:04Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -262,9 +255,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
   - edge-highlighting
+  - alpha-blending
