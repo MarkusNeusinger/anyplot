@@ -2,255 +2,245 @@ library: seaborn
 language: python
 specification_id: span-basic
 created: '2025-12-23T20:45:18Z'
-updated: '2026-07-25T14:27:06Z'
+updated: '2026-12-04T20:15:36Z'
 generated_by: claude-sonnet
-workflow_run: 30161111298
+workflow_run: 47415604572
 issue: 980
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - Semantic span colors from the Imprint palette (matte red for the recession, blue
     for the neutral target band) with dashed edges and direct in-span labels instead
     of a legend
+  - Span labels in the INK token read clearly on the tinted fills in both themes
   - Theme-adaptive chrome threaded through sns.set_theme(rc=...) and sns.despine(offset=6);
     correct backgrounds and identical data colors in both renders
   - Realistic sales series whose dip sits inside the Dec 2007-Jun 2009 recession span
   weaknesses:
-  - 'VQ-01 (dark): the span labels keep their span''s hue on that span''s tinted fill
-    — ''Recession'' #AE3030 on the maroon fill at about 2.3:1 and ''Target Zone''
-    #4467A3 on the navy fill at about 2.7:1 — and read faint → a label color that
-    reads on the fill (light ink on the dark-theme fills, or a halo), at least 4.5:1.
-    Likely cause: ax.text color set to the span color in both themes.'
-  - 'Suggestion: place the ''Target Zone'' label where the line does not pass behind
-    it at the band''s left end to keep it on an uncluttered fill.'
+  - 'Suggestion: raising the dashed edge lines of the horizontal band to about alpha
+    0.6 would make its bounds as crisp in the dark render as in the light one.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'span-basic · python · seaborn · anyplot.ai' in dark ink, centered; axis titles 'Date' and 'Sales (thousands $)' dark; ticks 2006-2011 and 90-160 in soft ink; spines offset via despine, subtle y-only grid. All readable.
-      Data: #009E73 monthly sales line 2005-2012 with a dip inside a translucent matte-red vertical span (Dec 2007-Jun 2009) with dashed edges and a rotated red 'Recession' label; translucent blue horizontal band 120-140 with dashed edges and a blue 'Target Zone' label; overlap patch mauve. Gridlines visible through the fills.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'span-basic · python · seaborn · anyplot.ai' in dark ink, centered (~43% of width); axis titles 'Date' and 'Sales (thousands $)' in dark ink; year ticks 2006-2011 and value ticks 90-160 in soft ink; left and bottom spines offset by despine, subtle y-only grid. All readable.
+      Data: #009E73 monthly sales line (84 points, 2005-2011) with a dip inside a translucent matte-red (#AE3030, alpha 0.22) vertical span from Dec 2007 to Jun 2009 covering the full height, dashed edges at both bounds, rotated 'Recession' label in dark ink at the top of the span; translucent blue (#4467A3) horizontal band 120-140 spanning the full width with dashed edges and a dark-ink 'Target Zone' label at its left end; the overlap patch blends to mauve. Gridlines and the line stay visible through both fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink; ticks soft light gray; grid subtle. No dark-on-dark chrome.
-      Data: identical #009E73 line and identical red/blue span hues, the fills now dark maroon and navy tints. The 'Recession' (red) and 'Target Zone' (blue) labels sit on fills of their own hue and read faint (about 2.3:1 and 2.7:1).
-      Legibility verdict: PASS for chrome; span labels low-contrast (VQ-01 deduction)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink; ticks in soft light gray; grid subtle but visible. No dark-on-dark text.
+      Data: identical #009E73 line and identical red/blue span hues, the translucent fills reading as maroon and navy tints. The 'Recession' and 'Target Zone' labels are now light ink and read clearly on their dark fills.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
       max: 30
+      score: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: All sizes set explicitly (title 12, axis 10, ticks and span labels
-          8 pt) and all chrome reads in both themes; in the dark render the span labels
-          keep their span's hue on that span's tinted fill (Recession about 2.3:1,
-          Target Zone about 2.7:1) and read faint (defect line)
+        comment: Sizes set explicitly (title 12, axis 10, ticks and span labels 8
+          pt); all text including the INK span labels reads in both themes
+        passed: true
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
+        comment: No text collides with other text or with the line; the 'Target Zone'
+          label sits where the line runs below the band
         passed: true
-        comment: No text collides with other text or with the line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
-        passed: true
         comment: 2.5 px line clearly visible over both spans; spans distinct from
           the page in both themes
+        passed: true
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
-        passed: true
         comment: Red/blue spans differ in direction and carry text labels and dashed
           edges, so color is not the sole cue
+        passed: true
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
-        passed: true
         comment: 3200x1800, drawing fills the canvas with balanced margins, nothing
           cut off
+        passed: true
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
-        passed: true
         comment: '''Date'' and ''Sales (thousands $)'', descriptive with units'
+        passed: true
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
-        passed: true
         comment: 'Series #009E73; spans in Imprint matte red and blue; #FAF8F1 / #1A1A17
           backgrounds; identical data colors in both renders'
+        passed: true
     design_excellence:
-      score: 11
       max: 20
+      score: 11
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
         comment: 'Above default: semantic color roles chosen by the implementation
           (matte red for the adverse period, neutral blue for the threshold band)
-          and medium-weight span labels set in each span''s hue'
+          with medium-weight direct span labels'
+        passed: false
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
         comment: 'Above default: despine offset=6 detaching the axes from the data
-          area, y-only grid, edge lines softened to alpha 0.45 so they frame rather
-          than compete'
+          area, edge lines softened to alpha 0.5 so they frame rather than compete'
+        passed: false
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: 'Above default: the recession dip clearly sits in the red span and
-          the series leaves the target band upward afterwards, a readable before/after
+        comment: 'Above default: the recession dip sits inside the red span and the
+          series climbs through the target band afterwards, a readable before/after
           story'
+        passed: false
     spec_compliance:
-      score: 15
       max: 15
+      score: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        passed: true
-        comment: Line chart with vertical and horizontal spans via axvspan/axhspan;
+        comment: Line chart with a vertical and a horizontal span via axvspan/axhspan;
           no unasked layers
+        passed: true
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        passed: true
         comment: Alpha 0.22 within 0.2-0.3; both directions; optional edge lines and
-          in-span labels present; C1-C3 and C5 met; the dark-theme label contrast
-          of C4 is scored under VQ-01
+          in-span labels on the spans' boundaries and inside their regions; C1-C5
+          met
+        passed: true
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        passed: true
         comment: x spans the full data range, line at its data values, spans at their
           start/end values
+        passed: true
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        passed: true
         comment: Title in the mandated format; spans directly labelled, single series
           needs no legend
+        passed: true
     data_quality:
-      score: 15
       max: 15
+      score: 15
       items:
       - id: DQ-01
         name: Feature Coverage
         score: 6
         max: 6
-        passed: true
         comment: Shows a vertical period span and a horizontal threshold band over
-          a series that visibly reacts inside the span
+          a series that reacts inside the span
+        passed: true
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        passed: true
         comment: Monthly sales through the 2008 recession with a target band, plausible
           and neutral
+        passed: true
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
+        comment: Sales about 85-165 thousand $; recession Dec 2007-Jun 2009 matches
+          the NBER dates; no Check values in the spec
         passed: true
-        comment: Sales 85-165 thousand $, recession Dec 2007-Jun 2009 matches the
-          real NBER dates; no Check values in the spec
     code_quality:
-      score: 10
       max: 10
+      score: 10
       items:
       - id: CQ-01
         name: KISS Structure
         score: 3
         max: 3
-        passed: true
         comment: Linear top-to-bottom script, no functions or classes
+        passed: true
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        passed: true
         comment: np.random.seed(42)
+        passed: true
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        passed: true
         comment: All imports used
+        passed: true
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
+        comment: Appropriate complexity, no fake UI
         passed: true
-        comment: Straightforward explicit span calls; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        passed: true
         comment: Saves plot-{THEME}.png, current API
+        passed: true
     library_mastery:
-      score: 4
       max: 10
+      score: 4
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
         comment: 'sns.set_theme(rc=...), sns.lineplot and sns.despine with matplotlib
           span primitives: the default, nothing beyond'
+        passed: false
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
         comment: Nothing beyond what the library prompt mandates; seaborn has no span
           API
+        passed: false
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 16670
-    code: no_visible_improvement
-    note: '#16670 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-04T20:12:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
