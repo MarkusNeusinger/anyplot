@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
-Library: plotly 6.9.0 | Python 3.13.14
-Quality: pending | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-04
 """
 
 import os
