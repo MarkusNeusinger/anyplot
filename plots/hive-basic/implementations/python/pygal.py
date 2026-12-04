@@ -1,7 +1,7 @@
 """ anyplot.ai
 hive-basic: Basic Hive Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-12
+Quality: 82/100 | Updated: 2026-12-04
 """
 
 import math
@@ -23,84 +23,72 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your tables' column names
-MODULE = "Module"  # role: nodes
-GROUP = "Module type"  # role: axis_attribute
-DEGREE = "Degree (dependencies)"  # role: extra
-SOURCE = "Source module"  # role: edges
-TARGET = "Target module"  # role: extra
+SOURCE = "Source module"  # role: source
+SOURCE_GROUP = "Source type"  # role: source_group
+TARGET = "Target module"  # role: target
+TARGET_GROUP = "Target type"  # role: target_group
+MODULE = "Module"
+GROUP = "Module type"
+DEGREE = "Degree"
 
-# Data: replace this block with your own tables, for example df = pd.read_csv("edges.csv")
-# Software module dependency network: nodes sit on one axis per module type
-nodes = pd.DataFrame(
-    [
-        ("kernel", "Core", 8),
-        ("config", "Core", 6),
-        ("database", "Core", 7),
-        ("auth", "Core", 5),
-        ("cache", "Core", 4),
-        ("logger", "Core", 6),
-        ("events", "Core", 5),
-        ("helpers", "Utility", 5),
-        ("validators", "Utility", 4),
-        ("formatters", "Utility", 3),
-        ("parsers", "Utility", 4),
-        ("converters", "Utility", 3),
-        ("crypto", "Utility", 4),
-        ("compress", "Utility", 2),
-        ("rest_api", "Interface", 6),
-        ("graphql", "Interface", 5),
-        ("websocket", "Interface", 4),
-        ("cli", "Interface", 3),
-        ("admin_ui", "Interface", 4),
-        ("public_ui", "Interface", 5),
-    ],
-    columns=[MODULE, GROUP, DEGREE],
-)
-df = pd.DataFrame(
-    [
-        ("kernel", "config"),
-        ("kernel", "database"),
-        ("kernel", "auth"),
-        ("config", "cache"),
-        ("config", "logger"),
-        ("database", "cache"),
-        ("database", "logger"),
-        ("auth", "events"),
-        ("kernel", "helpers"),
-        ("config", "validators"),
-        ("database", "parsers"),
-        ("auth", "crypto"),
-        ("cache", "formatters"),
-        ("logger", "formatters"),
-        ("events", "helpers"),
-        ("kernel", "rest_api"),
-        ("kernel", "graphql"),
-        ("database", "rest_api"),
-        ("database", "graphql"),
-        ("auth", "rest_api"),
-        ("auth", "websocket"),
-        ("logger", "cli"),
-        ("helpers", "validators"),
-        ("validators", "parsers"),
-        ("formatters", "converters"),
-        ("parsers", "converters"),
-        ("crypto", "compress"),
-        ("helpers", "rest_api"),
-        ("helpers", "public_ui"),
-        ("validators", "rest_api"),
-        ("validators", "graphql"),
-        ("formatters", "cli"),
-        ("parsers", "graphql"),
-        ("crypto", "websocket"),
-        ("rest_api", "admin_ui"),
-        ("rest_api", "public_ui"),
-        ("graphql", "public_ui"),
-        ("websocket", "admin_ui"),
-    ],
-    columns=[SOURCE, TARGET],
-)
+# Data: replace this block with your own table, for example df = pd.read_csv("edges.csv")
+# Software module dependency network: one row per dependency, nodes sit on one axis per module type
+module_type = {
+    **dict.fromkeys(["kernel", "config", "database", "auth", "cache", "logger", "events"], "Core"),
+    **dict.fromkeys(["helpers", "validators", "formatters", "parsers", "converters", "crypto", "compress"], "Utility"),
+    **dict.fromkeys(["rest_api", "graphql", "websocket", "cli", "admin_ui", "public_ui"], "Interface"),
+}
+edges = [
+    ("kernel", "config"),
+    ("kernel", "database"),
+    ("kernel", "auth"),
+    ("config", "cache"),
+    ("config", "logger"),
+    ("database", "cache"),
+    ("database", "logger"),
+    ("auth", "events"),
+    ("kernel", "helpers"),
+    ("config", "validators"),
+    ("database", "parsers"),
+    ("auth", "crypto"),
+    ("cache", "formatters"),
+    ("logger", "formatters"),
+    ("events", "helpers"),
+    ("kernel", "rest_api"),
+    ("kernel", "graphql"),
+    ("database", "rest_api"),
+    ("database", "graphql"),
+    ("auth", "rest_api"),
+    ("auth", "websocket"),
+    ("logger", "cli"),
+    ("helpers", "validators"),
+    ("validators", "parsers"),
+    ("formatters", "converters"),
+    ("parsers", "converters"),
+    ("crypto", "compress"),
+    ("helpers", "rest_api"),
+    ("helpers", "public_ui"),
+    ("validators", "rest_api"),
+    ("validators", "graphql"),
+    ("formatters", "cli"),
+    ("parsers", "graphql"),
+    ("crypto", "websocket"),
+    ("rest_api", "admin_ui"),
+    ("rest_api", "public_ui"),
+    ("graphql", "public_ui"),
+    ("websocket", "admin_ui"),
+]
+df = pd.DataFrame(edges, columns=[SOURCE, TARGET])
+df[SOURCE_GROUP] = df[SOURCE].map(module_type)
+df[TARGET_GROUP] = df[TARGET].map(module_type)
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
+nodes = pd.concat(
+    [
+        df[[SOURCE, SOURCE_GROUP]].set_axis([MODULE, GROUP], axis=1),
+        df[[TARGET, TARGET_GROUP]].set_axis([MODULE, GROUP], axis=1),
+    ]
+).drop_duplicates(MODULE)
 groups = nodes[GROUP].unique().tolist()
 n_axes = len(groups)
 axis_angles = [2 * math.pi * i / n_axes - math.pi / 2 for i in range(n_axes)]
@@ -108,7 +96,9 @@ center = 5.0
 inner_radius = 1.2
 outer_radius = 4.0
 
-# Position along each axis follows degree: highest degree nearest the center
+# Position along each axis follows degree, counted from the edges: highest degree nearest the center
+degree = pd.concat([df[SOURCE], df[TARGET]]).value_counts()
+nodes[DEGREE] = nodes[MODULE].map(degree)
 ranked = nodes.sort_values(DEGREE, ascending=False, kind="stable")
 rank = ranked.groupby(GROUP, sort=False).cumcount()
 span = ranked.groupby(GROUP, sort=False)[MODULE].transform("size").clip(lower=2) - 1
@@ -119,6 +109,7 @@ positions = {
     for name, group, radius in zip(ranked[MODULE], ranked[GROUP], ranked["radius"], strict=False)
 }
 group_of = dict(zip(nodes[MODULE], nodes[GROUP], strict=False))
+axis_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_axes)]
 
 custom_style = Style(
     background=PAGE_BG,
@@ -127,10 +118,7 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=tuple(
-        [INK_SOFT] * n_axes
-        + [IMPRINT_PALETTE[i] + "55" for i in range(n_axes)]
-        + [IMPRINT_PALETTE[i] for i in range(n_axes)]
-        + [IMPRINT_PALETTE[i] for i in range(n_axes)]
+        [INK_SOFT] * n_axes + [color + "55" for color in axis_colors] + axis_colors + axis_colors + axis_colors
     ),
     title_font_size=66,
     label_font_size=44,
@@ -138,7 +126,7 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=40,
     value_label_font_size=34,
-    value_colors=tuple([INK] * (4 * n_axes)),
+    value_colors=tuple([INK] * (5 * n_axes)),
     stroke_width=3,
 )
 
@@ -147,7 +135,7 @@ chart = pygal.XY(
     height=2400,
     style=custom_style,
     title="hive-basic · python · pygal · anyplot.ai",
-    x_title=f"Distance from center = {DEGREE.split(' (')[0].lower()}, highest nearest",
+    x_title=f"Distance from center = {DEGREE.lower()}, highest nearest",
     show_legend=True,
     legend_at_bottom=True,
     show_x_guides=False,
@@ -160,6 +148,8 @@ chart = pygal.XY(
     xrange=(0, 10),
     print_labels=True,
     print_values=False,
+    # the caption under the plot is a note: node-label size, not title size
+    css=["file://style.css", "file://graph.css", "inline:.title:not(.plot_title) {font-size: 34px !important}"],
 )
 
 # Straight radial axes from a common center
@@ -178,35 +168,67 @@ for angle in axis_angles:
 # Edges as Bezier curves pulled toward the center, grouped by source axis
 edge_points = {group: [] for group in groups}
 for src, tgt in zip(df[SOURCE], df[TARGET], strict=False):
+    src_group, tgt_group = group_of.get(src), group_of.get(tgt)
+    if src_group == tgt_group:
+        continue  # the basic variant draws links between axes only
     src_x, src_y = positions[src]
     tgt_x, tgt_y = positions[tgt]
-    pull = 0.75 if group_of[src] == group_of[tgt] else 0.35
+    pull = 0.35
     ctrl_x = center + pull * ((src_x + tgt_x) / 2 - center)
     ctrl_y = center + pull * ((src_y + tgt_y) / 2 - center)
     for step in range(26):
         t = step / 25
-        edge_points[group_of[src]].append(
+        edge_points[src_group].append(
             (
                 (1 - t) ** 2 * src_x + 2 * (1 - t) * t * ctrl_x + t**2 * tgt_x,
                 (1 - t) ** 2 * src_y + 2 * (1 - t) * t * ctrl_y + t**2 * tgt_y,
             )
         )
-    edge_points[group_of[src]].append(None)
+    edge_points[src_group].append(None)
 
 for group in groups:
     chart.add(None, edge_points[group], show_dots=False, fill=False, stroke_style={"width": 2, "linecap": "round"})
 
-# Nodes per axis, labelled with the first four letters of the module name
+# Nodes per axis
 for group in groups:
     members = nodes.loc[nodes[GROUP] == group, MODULE]
-    chart.add(group, [{"value": positions[name], "label": name[:4].upper()} for name in members], stroke=False)
+    chart.add(group, [positions[name] for name in members], stroke=False)
+
+# Node names (first four letters) beside each axis, clear of the axis line
+label_offset = 0.32
+for group in groups:
+    angle = angle_of[group]
+    side = 1 if math.cos(angle) < 0.1 else -1  # labels go on the outer side of each axis
+    members = nodes.loc[nodes[GROUP] == group, MODULE]
+    chart.add(
+        None,
+        [
+            {
+                "value": (
+                    positions[name][0] - side * label_offset * math.sin(angle),
+                    positions[name][1] + side * label_offset * math.cos(angle),
+                ),
+                "label": name[:4].upper(),
+                "color": "transparent",
+            }
+            for name in members
+        ],
+        stroke=False,
+        dots_size=1,
+    )
 
 # Axis names at the outer end of each axis, in the axis color
 label_radius = outer_radius + 0.8
 for group, angle in zip(groups, axis_angles, strict=False):
     chart.add(
         None,
-        [{"value": (center + label_radius * math.cos(angle), center + label_radius * math.sin(angle)), "label": group}],
+        [
+            {
+                "value": (center + label_radius * math.cos(angle), center + label_radius * math.sin(angle)),
+                "label": group,
+                "color": "transparent",
+            }
+        ],
         stroke=False,
         dots_size=1,
     )
