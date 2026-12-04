@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sunburst-basic: Basic Sunburst Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-04
@@ -95,25 +95,46 @@ rings = [  # innermost first: (names, values, colors, label fontsize)
 ]
 
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-ax = fig.add_axes((0.02, 0.02, 0.96, 0.89))
-hole = 0.24
-ring_width = (1 - hole) / len(rings)
-unit_pt = RING_WIDTH_PT / ring_width
+ax = fig.add_axes((0.055, 0.03, 0.89, 0.89), projection="polar")
+ax.set_theta_zero_location("N")
+ax.set_theta_direction(-1)
+ax.set_axis_off()
+
+hole = 0.75  # radial units; each ring is one unit wide
+ax.set_rorigin(-hole)
+ax.set_ylim(0, len(rings))
+unit_pt = fig.get_figheight() * 72 * 0.89 / 2 / (hole + len(rings))
+
+# Outer ring first: each ring is a seaborn histplot whose bin edges are the cumulative
+# value shares of its nodes, so bar width is the angle; the bar height reaches the ring's outer edge
+for level in reversed(range(len(rings))):
+    names, values, colors, size = rings[level]
+    edges = np.concatenate([[0], np.cumsum(values)]) / values.sum() * 2 * np.pi
+    mids_theta = (edges[:-1] + edges[1:]) / 2
+    ring_df = pd.DataFrame({"theta": mids_theta, "node": range(len(values)), "reach": float(level + 1)})
+    sns.histplot(
+        data=ring_df,
+        x="theta",
+        weights="reach",
+        hue="node",
+        palette=dict(enumerate(colors)),
+        bins=edges.tolist(),
+        multiple="layer",
+        legend=False,
+        edgecolor=PAGE_BG,
+        linewidth=2,
+        alpha=1,
+        ax=ax,
+    )
+ax.set_ylim(0, len(rings))
+ax.set_rorigin(-hole)
 
 for level, (names, values, colors, size) in enumerate(rings):
-    outer = hole + (level + 1) * ring_width
-    wedges, _ = ax.pie(
-        values,
-        radius=outer,
-        colors=colors,
-        startangle=90,
-        counterclock=False,
-        wedgeprops={"width": ring_width, "edgecolor": PAGE_BG, "linewidth": 2},
-    )
-    r_mid = outer - ring_width / 2
-    for wedge, name, color in zip(wedges, names, colors, strict=True):
-        ang = (wedge.theta1 + wedge.theta2) / 2
-        arc_pt = np.radians(wedge.theta2 - wedge.theta1) * r_mid * unit_pt
+    edges = np.concatenate([[0], np.cumsum(values)]) / values.sum() * 360
+    r_mid = level + 0.5
+    for lo, hi, name, color in zip(edges[:-1], edges[1:], names, colors, strict=True):
+        ang = 90 - (lo + hi) / 2  # screen angle of the wedge middle, counter-clockwise from east
+        arc_pt = np.radians(hi - lo) * (hole + r_mid) * unit_pt
         text = name.rstrip("/")
         text_pt = 0.62 * size * len(text)  # bold text width estimate
         # Tangential if the word fits along the arc, radial if it fits across the ring, else no label
@@ -124,8 +145,8 @@ for level, (names, values, colors, size) in enumerate(rings):
         else:
             continue
         ax.text(
-            r_mid * np.cos(np.radians(ang)),
-            r_mid * np.sin(np.radians(ang)),
+            np.radians((lo + hi) / 2),
+            r_mid,
             text,
             ha="center",
             va="center",
@@ -136,10 +157,7 @@ for level, (names, values, colors, size) in enumerate(rings):
             color=label_ink(color),
         )
 
-ax.text(0, 0, f"{df[VALUE].sum()} MB", ha="center", va="center", fontsize=13, fontweight="bold", color=INK)
-ax.set_aspect("equal")
-ax.set_xlim(-1.02, 1.02)
-ax.set_ylim(-1.02, 1.02)
+ax.text(0, -hole, f"{df[VALUE].sum()} MB", ha="center", va="center", fontsize=13, fontweight="bold", color=INK)
 
 fig.suptitle("sunburst-basic · python · seaborn · anyplot.ai", fontsize=14, fontweight="bold", y=0.965, color=INK)
 
