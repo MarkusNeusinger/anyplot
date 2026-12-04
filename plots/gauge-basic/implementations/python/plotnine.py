@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Created: 2026-12-02
@@ -57,17 +57,17 @@ OUTER_RADIUS = 1.00
 VALUE = "Current Sales"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
-THRESHOLD = "Zone threshold"  # role: thresholds
+THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
-# one row per zone boundary; the value and range repeat on each row
-df = pd.DataFrame({VALUE: [72, 72], MIN_VALUE: [0, 0], MAX_VALUE: [100, 100], THRESHOLD: [30, 70]})
+# one row: the value, its range and one column per zone boundary
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
 
 # Plot: reads only df and the constants above
 value = df[VALUE].iloc[0]
 min_value = df[MIN_VALUE].iloc[0]
 max_value = df[MAX_VALUE].iloc[0]
-thresholds = sorted(df[THRESHOLD].dropna().tolist())
+thresholds = sorted(df[THRESHOLDS].iloc[0].dropna().tolist())
 inner_radius = INNER_RADIUS
 outer_radius = OUTER_RADIUS
 start_angle = np.pi
