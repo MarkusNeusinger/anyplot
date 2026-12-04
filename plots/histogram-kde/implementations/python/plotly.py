@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 84/100 | Updated: 2026-08-05
@@ -7,6 +7,7 @@ Quality: 84/100 | Updated: 2026-08-05
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from scipy import stats
 
@@ -19,12 +20,16 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.12)" if THEME == "light" else "rgba(240,239,232,0.12)"
 
-BRAND = "#009E73"  # Imprint palette position 1 — first series
-KDE_COLOR = "#C475FD"  # Imprint palette position 2
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]  # Imprint palette position 1 — first series
+KDE_COLOR = IMPRINT_PALETTE[1]  # Imprint palette position 2
 # Fill is a touch stronger on dark so it doesn't read as pure background there
 KDE_FILL = "rgba(196,117,253,0.12)" if THEME == "light" else "rgba(196,117,253,0.22)"
 
-# Data - Stock returns simulation with realistic distribution
+RETURN = "Daily Return (%)"  # role: values
+DENSITY = "Density"  # axis title of the density scale
+
+# Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
 np.random.seed(42)
 # Mix of normal returns with slight negative skew (typical for stock returns)
 returns = np.concatenate(
@@ -36,6 +41,10 @@ returns = np.concatenate(
 )
 # Shuffle to mix
 np.random.shuffle(returns)
+df = pd.DataFrame({RETURN: returns})
+
+# Plot
+returns = df[RETURN].dropna().to_numpy()
 
 # Calculate KDE (plotly has no built-in KDE, so scipy provides the smooth curve)
 kde = stats.gaussian_kde(returns)
@@ -46,13 +55,13 @@ y_kde = kde(x_kde)
 fig = go.Figure()
 
 # Native histogram trace (density-normalized) instead of manual np.histogram
-# binning, edge matches page background for subtle bar separation
+# binning; adjacent bins touch (no edge, bargap 0)
 fig.add_trace(
     go.Histogram(
         x=returns,
         histnorm="probability density",
         nbinsx=35,
-        marker={"color": BRAND, "opacity": 0.5, "line": {"color": PAGE_BG, "width": 1}},
+        marker={"color": BRAND, "opacity": 0.5, "line": {"width": 0}},
         name="Histogram",
         hovertemplate="Return: %{x:.2f}%<br>Density: %{y:.3f}<extra></extra>",
     )
@@ -82,7 +91,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Daily Return (%)", "font": {"size": 12, "color": INK}},
+        "title": {"text": RETURN, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": True,
@@ -96,7 +105,7 @@ fig.update_layout(
         "spikesnap": "cursor",
     },
     yaxis={
-        "title": {"text": "Density", "font": {"size": 12, "color": INK}},
+        "title": {"text": DENSITY, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -114,7 +123,7 @@ fig.update_layout(
         "borderwidth": 0,
     },
     margin={"l": 90, "r": 50, "t": 90, "b": 70},
-    bargap=0.05,
+    bargap=0,
     hovermode="x unified",
 )
 
