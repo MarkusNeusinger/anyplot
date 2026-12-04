@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-impurity-comparison: Gini Impurity vs Entropy Comparison
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 82/100 | Updated: 2026-05-29
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-04
 """
 
 import os
@@ -24,30 +24,27 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
-p = np.linspace(0, 1, 500)
+# Columns: set these to your table's column names
+PROB = "Probability (p)"  # role: p
+IMPURITY = "Impurity"  # role: extra
+CRITERION = "Splitting criterion"  # role: extra
 
+# Data: replace this block with your own table, for example df = pd.read_csv("impurity.csv")
+p = np.linspace(0, 1, 501)
 gini = 2 * p * (1 - p)
-gini_normalized = gini / gini.max()
-
-# Entropy with edge-case handling (0 * log2(0) → 0 by convention)
+# Entropy with edge-case handling (0 * log2(0) -> 0 by convention); a binary entropy peaks at 1
+inner = (p > 0) & (p < 1)
 entropy = np.zeros_like(p)
-mask = (p > 0) & (p < 1)
-entropy[mask] = -p[mask] * np.log2(p[mask]) - (1 - p[mask]) * np.log2(1 - p[mask])
-entropy_normalized = entropy / entropy.max()
-
-# Long-format DataFrame — enables seaborn's idiomatic hue+style palette mapping
-GINI_LABEL = "Gini: 2p(1−p)"
-ENTROPY_LABEL = "Entropy: −p log₂p − (1−p) log₂(1−p)"
-
+entropy[inner] = -p[inner] * np.log2(p[inner]) - (1 - p[inner]) * np.log2(1 - p[inner])
 df = pd.DataFrame(
     {
-        "p": np.concatenate([p, p]),
-        "Impurity": np.concatenate([gini_normalized, entropy_normalized]),
-        "Criterion": [GINI_LABEL] * len(p) + [ENTROPY_LABEL] * len(p),
+        PROB: np.concatenate([p, p]),
+        IMPURITY: np.concatenate([gini, entropy]),
+        CRITERION: ["Gini: 2p(1−p)"] * len(p) + ["Entropy: −p log₂p − (1−p) log₂(1−p)"] * len(p),
     }
 )
 
+# Plot
 # Canvas: landscape 3200×1800 px (8 × 400 = 3200, 4.5 × 400 = 1800)
 # Do NOT pass bbox_inches='tight' to savefig — see prompts/library/seaborn.md "Canvas"
 sns.set_theme(
@@ -69,76 +66,54 @@ sns.set_theme(
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
-color_gini = IMPRINT_PALETTE[0]  # #009E73 — first series (Gini)
-color_entropy = IMPRINT_PALETTE[1]  # #C475FD — second series (Entropy)
+criteria = list(df[CRITERION].unique())
+colors = dict(zip(criteria, IMPRINT_PALETTE, strict=False))
+wide = df.pivot_table(index=PROB, columns=CRITERION, values=IMPURITY, sort=False)
 
-# Shaded region between the two curves to highlight their divergence
-ax.fill_between(p, gini_normalized, entropy_normalized, alpha=0.08, color=color_gini, zorder=1)
-
-# Seaborn hue+style mapping — idiomatic multi-series approach using seaborn's
-# palette dispatch and automatic dash-cycle differentiation
-sns.lineplot(
-    data=df,
-    x="p",
-    y="Impurity",
-    hue="Criterion",
-    style="Criterion",
-    palette={GINI_LABEL: color_gini, ENTROPY_LABEL: color_entropy},
-    linewidth=2.5,
-    ax=ax,
+# Shaded region between the two curves to show where the criteria differ
+ax.fill_between(
+    wide.index, wide[criteria[0]], wide[criteria[1]], alpha=0.12, color=colors[criteria[0]], linewidth=0, zorder=1
 )
 
-# Subtle y-axis-only grid for readability (spec recommends a light grid)
-ax.yaxis.grid(True, alpha=0.12, linewidth=0.8)
+# hue+style on one column: seaborn merges color and dash into one legend handle
+sns.lineplot(data=df, x=PROB, y=IMPURITY, hue=CRITERION, style=CRITERION, palette=colors, linewidth=2.5, ax=ax)
 
-# Annotation: max divergence between the two curves
-divergence = np.abs(entropy_normalized - gini_normalized)
-max_div_idx = np.argmax(divergence)
-mid_y = (gini_normalized[max_div_idx] + entropy_normalized[max_div_idx]) / 2
-
-ax.annotate(
-    "Max divergence",
-    xy=(p[max_div_idx], mid_y),
-    xytext=(p[max_div_idx] + 0.07, mid_y + 0.09),
-    fontsize=9,
-    fontstyle="italic",
-    color=INK_SOFT,
-    arrowprops={"arrowstyle": "->", "color": INK_SOFT, "lw": 1.2},
+# Peak of each curve, found from the data (both sit at the same p)
+peak_p = wide[criteria[1]].idxmax()
+ax.plot(
+    [peak_p, peak_p],
+    [wide.loc[peak_p, criteria[0]], wide.loc[peak_p, criteria[1]]],
+    "o",
+    color=INK,
+    markersize=5,
+    zorder=5,
 )
-
-# Annotation: both curves peak at p = 0.5
-ax.plot(0.5, 1.0, "o", color=INK, markersize=5, zorder=5)
 ax.annotate(
-    "Max impurity\np = 0.5",
-    xy=(0.5, 1.0),
-    xytext=(0.34, 0.77),
+    f"Max impurity\nat p = {peak_p:.1f}",
+    xy=(peak_p, wide.loc[peak_p, criteria[1]]),
+    xytext=(peak_p - 0.3, wide[criteria[1]].max() - 0.04),
     fontsize=9,
     color=INK,
-    arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 1.2, "connectionstyle": "arc3,rad=0.15"},
+    va="center",
+    arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 1.2},
     bbox={"boxstyle": "round,pad=0.4", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.92, "lw": 0.8},
 )
 
-# Labels and title
-ax.set_xlabel("Probability (p)", fontsize=10, labelpad=8)
-ax.set_ylabel("Impurity (normalized)", fontsize=10, labelpad=8)
+# Light y-only grid, labels and title
+ax.yaxis.grid(True, alpha=0.12, linewidth=0.8)
+ax.set_xlabel(PROB, fontsize=10, labelpad=8)
+ax.set_ylabel(IMPURITY, fontsize=10, labelpad=8)
 ax.set_title("line-impurity-comparison · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=14)
 ax.tick_params(axis="both", labelsize=8)
-ax.set_xlim(0, 1)
+ax.set_xlim(df[PROB].min(), df[PROB].max())
 ax.set_ylim(-0.02, 1.1)
-
 sns.despine(ax=ax, top=True, right=True)
 
-# Legend — seaborn auto-generates merged hue+style handles
+# Legend below the arches, clear of both curves
 legend = ax.legend(
-    title="Splitting Criterion",
-    title_fontsize=8,
-    fontsize=8,
-    loc="upper right",
-    framealpha=0.95,
-    fancybox=False,
-    borderpad=0.8,
+    title=CRITERION, title_fontsize=8, fontsize=8, loc="lower center", framealpha=0.95, fancybox=False, borderpad=0.8
 )
 legend.get_frame().set_linewidth(0.8)
 
-fig.tight_layout()
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
