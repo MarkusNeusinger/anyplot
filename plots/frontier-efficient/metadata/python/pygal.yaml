@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: frontier-efficient
 created: '2026-01-08T21:54:32Z'
-updated: '2026-12-03T23:57:52Z'
+updated: '2026-12-04T00:04:20Z'
 generated_by: claude-sonnet
-workflow_run: 47231259001
+workflow_run: 47232236511
 issue: 3342
 language_version: 3.14.10
 library_version: 3.1.3
@@ -15,41 +15,40 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-
 quality_score: 85
 review:
   strengths:
-  - Efficient frontier solved exactly per target return with scipy.optimize.minimize
-    (SLSQP, long-only, fully invested), so the curve is smooth and the minimum-variance
-    portfolio is its leftmost point
-  - Minimum variance (purple) and maximum Sharpe (cyan) marked with 24 px dots and
-    labelled with their key numbers; the frontier in ochre stands apart from the green-blue
-    cloud
+  - Efficient frontier solved per target return with scipy.optimize.minimize (SLSQP,
+    long-only, fully invested), so the curve is smooth, runs along the upper-left
+    edge of the cloud and its leftmost point is the minimum-variance portfolio
+  - 'Sharpe terciles colored with three steps of the theme''s SEQ_MARKS ramp through
+    the library prompt''s ramp_color helper: green to deep blue to dark violet on
+    light, olive to green to pale blue on dark, the high-Sharpe tercile standing out
+    against the frontier in both themes'
+  - Minimum variance (purple) and maximum Sharpe (cyan) marked with 24 px dots, told
+    apart by color and labelled in the legend with their key numbers (12.2 % risk,
+    Sharpe 0.70)
   - 'Idiomatic pygal: one XY chart whose per-series stroke, dots_size and stroke_style
-    options give scatter, line and marker layers; formatters drive percent ticks and
-    HTML tooltips'
-  - 'Clean theme adaptation: chrome and grid flip via guide_stroke_color tokens, data
-    colors identical, all text readable in both renders'
+    options give scatter, line and marker layers; x_value_formatter and value_formatter
+    drive percent ticks and the HTML tooltips'
+  - 'Theme chrome threaded through Style tokens: backgrounds, text and guides flip,
+    all text readable in both renders'
   weaknesses:
-  - 'VQ-07 (both): the ordered Sharpe terciles are colored #009E73, a hand-blended
-    midpoint #227D8B and #4467A3, the same in both themes, instead of three steps
-    of the imprint_seq marks ramp with the render theme''s stops → sample SEQ_MARKS
-    of the theme at three positions (for example with ramp_color). Likely cause: seq_start/seq_mid/seq_end
-    built from IMPRINT_PALETTE[0] and [2].'
   - 'Suggestion: a capital market line from the 2 % risk-free rate through the maximum
     Sharpe portfolio, which the Notes allow, would show why that point is the tangency
     portfolio.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'frontier-efficient · python · pygal · anyplot.ai' centred, about 60 % of the width; axis titles 'Risk (standard deviation)' and 'Expected return'; percent ticks 12-28 % (x) and 8-18 % (y); subtle dotted grey grid; two-row, three-column bottom legend. All dark text, readable.
-      Data: about 400 random portfolios in three Sharpe terciles (#009E73 green, teal midpoint, #4467A3 blue), the blue tercile hugging the frontier; efficient frontier as a thick ochre #BD8233 curve along the upper-left edge from 12.2 % to 29 % risk; Minimum variance as a large purple dot at (12.2 %, 9.4 %); Maximum Sharpe as a large cyan dot on the frontier at about (14.5 %, 12.1 %). First series is #009E73.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title 'frontier-efficient · python · pygal · anyplot.ai' centred at about 60 % of the width; axis titles 'Risk (standard deviation)' and 'Expected return'; percent ticks 12-28 % (x) and 8-18 % (y); subtle dotted grey grid; two-row, three-column bottom legend. All dark text, readable.
+      Data: about 400 random portfolios in three Sharpe terciles colored with steps of the light SEQ_MARKS ramp (#009E73 green for the lowest, a deep teal-blue middle, dark violet #351E45 for the highest, which hugs the frontier); efficient frontier as a thick ochre #BD8233 curve along the upper-left edge from 12.2 % to about 29 % risk; Minimum variance as a large purple #C475FD dot at (12.2 %, 9.4 %), the frontier's leftmost point; Maximum Sharpe as a large cyan #2ABCCD dot on the frontier at about (14.5 %, 12.1 %). First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light text, all readable; grid in muted light grey dotted lines, subtle but visible; no dark-on-dark.
-      Data: identical colors and positions to the light render; frontier, purple and cyan markers clearly visible.
+      Chrome: title, axis titles, ticks and legend in light text, all readable; muted light-grey dotted grid, subtle but visible; no dark-on-dark.
+      Data: frontier ochre, purple and cyan markers identical to the light render; the Sharpe terciles take the dark SEQ_MARKS stops (olive low, brand-green/teal middle, pale blue-lavender high), so the high-Sharpe band stands out brightest against the dark page, as an ordered ramp should.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,7 +64,7 @@ review:
         max: 6
         passed: true
         comment: No text collisions; the cloud overlaps only in its dense core, which
-          C6 permits
+          the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,7 +78,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue steps plus distinct key-marker hues; no red-green-only
+        comment: Ordered lightness steps plus distinct key-marker hues; no red-green-only
           signal
       - id: VQ-05
         name: Layout & Canvas
@@ -87,23 +86,22 @@ review:
         max: 4
         passed: true
         comment: Landscape canvas used well, title about 60 % of the width, balanced
-          axis titles, legend in three aligned columns, nothing cut off
+          axis titles, three-column legend, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Risk (standard deviation)'' and ''Expected return'' with percent
-          ticks on both axes'
+          ticks'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Frontier ochre, key markers purple and cyan, backgrounds and grid
-          theme-correct; but the ordered Sharpe terciles take a hand-blended #009E73-#4467A3
-          two-stop ramp identical in both themes instead of steps of the imprint_seq
-          marks ramp with the theme''s stops (defect line)'
+        passed: true
+        comment: 'Sharpe terciles take three steps of the theme''s SEQ_MARKS ramp;
+          frontier ochre, key markers purple and cyan, first series #009E73; backgrounds
+          theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -120,8 +118,7 @@ review:
         max: 6
         passed: false
         comment: Axis ranges padded 4 % around the data instead of pygal's zero-anchored
-          default, and a three-column bottom legend that aligns the six entries in
-          two rows
+          default, and a three-column bottom legend aligning six entries in two rows
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -144,7 +141,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Risk on x, return on y; thick distinct frontier along the upper-left
+        comment: Risk on x, return on y (C1); thick ochre frontier along the upper-left
           edge (C2); Sharpe coloring explained in the legend (C3); minimum variance
           at the frontier's leftmost point and maximum Sharpe on the frontier, told
           apart by color (C4); optional CML not drawn (C5 n/a)
@@ -154,7 +151,7 @@ review:
         max: 3
         passed: true
         comment: Every portfolio at its own risk/return; frontier solved per target
-          return with SLSQP, smooth and monotone above the minimum-variance point
+          return, monotone above the minimum-variance point; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -197,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script in the adaptable-code zones, no functions or classes
+        comment: Flat script; the only function is the library prompt's ramp_color
+          helper, which CQ-01 does not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, pygal, Style and scipy minimize all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -225,16 +223,16 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
           3 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: pygal.XY with a theme Style, per-series stroke/dots_size overrides,
-          x_value_formatter and value_formatter
+        comment: 'pygal.XY with a theme Style and formatters: the default idiomatic
+          level'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -246,14 +244,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T23:54:33Z'
+  rendered_at: '2026-12-04T00:01:19Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - layer-composition
-  - hover-tooltips
-  - html-export
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
@@ -261,4 +257,4 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
