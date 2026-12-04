@@ -484,7 +484,16 @@ colat = 90.0 - df[DEC].to_numpy(float)
 mag = df[MAGNITUDE].to_numpy(float)
 sizes = star_size(mag)
 brightness = np.clip((MAG_FAINT - mag) / (MAG_FAINT - MAG_BRIGHT), 0.0, 1.0)
-star_colors = imprint_seq(brightness)
+
+
+def star_color(b):
+    """Light: the Imprint ramp by brightness; dark: pale ink stars on the night sky, size alone carries magnitude."""
+    if THEME == "light":
+        return imprint_seq(b)
+    return np.tile(to_rgba(INK), (np.size(b), 1)).reshape(np.shape(b) + (4,))
+
+
+star_colors = star_color(brightness)
 position = {name: i for i, name in enumerate(df[STAR_ID])}
 
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
@@ -578,6 +587,11 @@ fixed_c = [star_in[np.isfinite(star_in).all(axis=1)]]
 fixed_h = [np.repeat(star_half[np.isfinite(star_in).all(axis=1), None], 2, axis=1)]
 fixed_c.append(np.array([[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] for b in tick_boxes]) / fig.dpi)
 fixed_h.append(np.array([[b.width, b.height] for b in tick_boxes]) / fig.dpi / 2.0 + 0.01)
+# the ecliptic curve is an obstacle too: names keep clear of it
+ecl_in = ax.transData.transform(np.column_stack([ecl_ra, ecl_r])[::4]) / fig.dpi
+ecl_in = ecl_in[np.isfinite(ecl_in).all(axis=1)]
+fixed_c.append(ecl_in)
+fixed_h.append(np.full(ecl_in.shape, 0.045))
 
 # Names of the brightest stars: the first of eight spots around the star that is free
 name_style = {"fontsize": 8, "color": INK, "zorder": 5}
@@ -663,7 +677,7 @@ size_legend = ax.legend(
             [0],
             marker="o",
             color="none",
-            markerfacecolor=imprint_seq((MAG_FAINT - m) / (MAG_FAINT - MAG_BRIGHT)),
+            markerfacecolor=star_color((MAG_FAINT - m) / (MAG_FAINT - MAG_BRIGHT)),
             markeredgecolor=PAGE_BG,
             markeredgewidth=0.3,
             markersize=np.sqrt(star_size(m)),
