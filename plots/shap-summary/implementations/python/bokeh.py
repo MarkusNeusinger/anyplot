@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -58,10 +58,6 @@ names = [
     "Garage Size",
     "Year Built",
 ]
-shap_matrix = np.random.normal(0, 1, (n_samples, len(names)))
-shap_matrix[:, 0] *= 1.5
-shap_matrix[:, 1] *= 1.2
-shap_matrix[:, 5] *= 0.8
 value_matrix = np.column_stack(
     [
         np.random.normal(mean, sd, n_samples)
@@ -79,6 +75,12 @@ value_matrix = np.column_stack(
         ]
     ]
 )
+# SHAP value = effect of the standardized feature value plus model noise
+# (sign: high value raises the price, negative for age and distance; distance is non-linear)
+z = (value_matrix - value_matrix.mean(axis=0)) / value_matrix.std(axis=0)
+effect = z * np.array([1.5, -1.1, 0.5, 0.6, 0.0, 0.7, 0.8, 0.25, 0.3, 0.2])
+effect[:, 4] = -0.8 * (z[:, 4] ** 2 - 1)
+shap_matrix = effect + np.random.normal(0, 0.35, (n_samples, len(names)))
 df = pd.DataFrame(
     {FEATURE: np.repeat(names, n_samples), SHAP: shap_matrix.T.ravel(), FEATURE_VALUE: value_matrix.T.ravel()}
 )
@@ -195,6 +197,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
