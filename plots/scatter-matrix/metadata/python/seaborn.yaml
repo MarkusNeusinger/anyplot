@@ -16,27 +16,28 @@ quality_score: 84
 review:
   strengths:
   - A single sns.pairplot call with vars=, hue= and diag_kind='kde' builds the full
-    symmetric 4x4 matrix with shared row/column axes
-  - sns.move_legend places one legend for the whole grid below the matrix, clear of
-    every cell
+    symmetric 4x4 matrix with shared row x/column y axes, so points trace across the
+    grid
+  - sns.move_legend places one framed legend for the whole grid below the matrix,
+    clear of every cell
   - MaxNLocator(3) keeps tick labels sparse so neighboring cells never collide
   - Small translucent points (s=14, alpha 0.7, thin page-colored edge) show each cloud's
-    shape; common_norm=False keeps every segment's KDE readable
-  - Exact 2400x2400 canvas and theme-adaptive chrome; Imprint colors identical in
-    both renders
+    shape; common_norm=False in diag_kws keeps every segment's KDE readable
+  - Exact 2400x2400 canvas with theme-adaptive chrome via set_theme rc; Imprint colors
+    identical in both renders
   weaknesses:
-  - 'Suggestion: tighten the legend''s column spacing (columnspacing) so the box does
-    not span nearly half the canvas width.'
+  - 'Suggestion: tighten the legend''s column spacing (columnspacing) so the box spans
+    less of the canvas width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas
-      Chrome: title 'scatter-matrix · python · seaborn · anyplot.ai' in dark ink at the top; variable names (Annual Return (%), Volatility (%), P/E Ratio, Dividend Yield (%)) along the left and bottom edges at 9 pt in dark ink; sparse tick labels (2-3 per axis) at 7 pt in soft ink; subtle grid; framed 'Segment' legend (Growth/Value/Dividend) centered below the grid. All text readable.
+      Chrome: title "scatter-matrix · python · seaborn · anyplot.ai" in dark ink at the top; variable names Annual Return (%), Volatility (%), P/E Ratio, Dividend Yield (%) along the left and bottom edges at 9 pt; sparse tick labels (2-3 per axis) at 7 pt in soft ink; subtle grid; framed "Segment" legend (Growth / Value / Dividend) centered below the grid. All text readable.
       Data: 4x4 matrix, filled per-segment KDEs on the diagonal, scatters off-diagonal; Growth #009E73 first, Value #C475FD, Dividend #4467A3; small translucent points with a thin page-colored edge
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles and legend text in light ink, ticks in light soft ink, spines light; no dark-on-dark text; legend box on the elevated #242420 surface
+      Chrome: title, axis titles and legend text in light ink, tick labels in light soft ink, spines light; no dark-on-dark text; legend box on the elevated #242420 surface
       Data: categorical colors identical to the light render; Dividend blue is lower-contrast on the dark page but clearly visible; brand green reads well
       Legibility verdict: PASS
   criteria_checklist:
@@ -49,51 +50,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (ticks 7 pt, axis titles 9 pt, legend 8
-          pt, title 11 pt); all text clearly readable in both themes and well-proportioned
-          for the small cells
+        comment: Font sizes set (ticks 7, axis titles 9, legend 8, title 11 pt); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; neighboring axis titles and tick labels stay
-          clear, the legend sits below the grid clear of every cell
+        comment: No text collisions; legend below the grid clear of every cell
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 points at s=14, alpha 0.7 with a thin page-colored edge show
-          each cloud's shape; 1.2 pt KDE outlines visible; legend dots visible in
-          both themes
+        comment: 120 points at s=14, alpha 0.7 with thin page-colored edge; KDE outlines
+          and legend dots visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/purple/blue are CVD-distinguishable; no red-green signal
+        comment: Imprint green/purple/blue CVD-distinguishable; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 square canvas (gate passed); the 4x4 grid fills the
-          canvas with title and legend, nothing overflows
+        comment: Exact 2400x2400 canvas (gate passed); grid, title and legend fill
+          it, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Readable variable names with units: Annual Return (%), Volatility
-          (%), P/E Ratio, Dividend Yield (%)'
+        comment: Readable variable names with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in canonical order (#009E73 first), identical
-          in both renders; #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
+        comment: 'Imprint positions 1-3 in order, #009E73 first, identical in both
+          renders; correct backgrounds'
     design_excellence:
       score: 8
       max: 20
@@ -128,30 +125,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct scatter plot matrix: 4x4 grid, scatter off-diagonal, KDE
-          on the diagonal'
+        comment: Correct 4x4 scatter matrix, KDE diagonal
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and C1-C4 met: KDE diagonal, scatters, names on
-          left/bottom edges, sparse ticks, small translucent points, one legend, symmetric
-          matrix with shared column x / row y ranges'
+        comment: All Notes bullets and C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each column shares its x range and each row its y range; all data
-          visible; marks at their values
+        comment: Shared column x / row y ranges; all data visible; marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-matrix · python · seaborn · anyplot.ai' correct; one
-          legend 'Segment' with Growth/Value/Dividend
+        comment: Title format correct; one 'Segment' legend for the grid
     data_quality:
       score: 15
       max: 15
@@ -161,21 +154,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Positive and negative correlations, clustered segments, skewed distributions
-          on the diagonal
+        comment: Positive and negative correlations, clustered segments, skewed diagonal
+          distributions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral equity-segment metrics (Growth/Value/Dividend)
+        comment: Plausible, neutral equity-segment metrics; Growth/Value/Dividend
+          labels match their return, volatility, P/E and yield profiles
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Returns 5-45 %, volatility 8-31 %, P/E 12-45, yield 0.5-7.5 % are
-          sensible; spec has no Check values
+        comment: Returns 5-45 %, volatility 8-31 %, P/E 12-45, yield 0.5-7.5 % sensible;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -209,8 +203,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'; current
-          API
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
       score: 6
       max: 10
@@ -220,20 +213,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Beyond the plain pairplot: sns.move_legend for one figure legend
-          below the grid, vars= with column constants, common_norm=False in diag_kws
-          so each segment''s KDE keeps its own shape'
+        comment: 'Beyond the plain pairplot: sns.move_legend for one figure legend,
+          vars= with column constants, common_norm=False in diag_kws'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: pairplot's figure-level PairGrid with hue-aware KDE diagonal and
-          shared row/column axes in a single call
+          shared axes in one call
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   rendered_at: '2026-12-03T14:25:50Z'
+  last_kept:
+    pr: 17766
+    code: regression
+    note: '#17766 was kept because the review found it worse than the live version
+      here: Middle segment renamed from ''Value'' to ''Core'' while its data keeps
+      the lowest P/E and moderate return, so the label no longer matches its profile
+      (legend, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

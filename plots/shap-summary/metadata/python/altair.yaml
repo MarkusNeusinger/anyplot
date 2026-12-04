@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: shap-summary
 created: '2025-12-31T05:53:37Z'
-updated: '2026-11-21T16:26:59Z'
+updated: '2026-12-04T09:40:23Z'
 generated_by: claude-sonnet
-workflow_run: 44923980268
+workflow_run: 47307478202
 issue: 2923
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,49 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/altair/plot-dark.html
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - 'Uses the Imprint diverging ramp (#4467A3 -> page color -> #AE3030) with domainMid
-    0.5 and a framed color bar marking 0.0 and 1.0, theme-correct in both renders'
-  - 'All four characteristic properties met: rows sorted by mean |SHAP| from the data,
-    one dot per sample in its own row, blue-to-red coloring, dashed zero rule in INK_SOFT'
-  - 'Idiomatic Altair: layered zero rule + scatter, yOffset jitter from transform_calculate,
-    escaped field names with explicit type= and title='
+  - Rows sorted by mean |SHAP| computed from the data, most important at the top,
+    with each feature label centred on its dot cluster
+  - Seeded numpy jitter fed to Altair's native yOffset channel keeps every dot inside
+    its own row and identical across both themes
+  - Blue-to-red Imprint poles with domainMid 0.5 and a framed 'Feature Value' color
+    bar marking 0.0 and 1.0, theme-correct chrome in both renders
+  - Dashed INK_SOFT zero rule drawn under the dots, visible in both themes
   - Native tooltips with feature, SHAP value and feature value in the HTML output
-  - PAD-only save lands exactly on 3200x1800 in both themes
+  - autosize fit at 800x450 lands exactly on 3200x1800 and uses the canvas fully
   weaknesses:
-  - 'VQ-05 (both): the jitter offsets each row from the band''s top edge, so every
-    feature label sits at the bottom edge of its dot cluster and the top row''s dots
-    rise above the y-axis domain toward the title → centre the jitter on the band
-    so labels align with their clusters. Likely cause: yOffset with a quantitative
-    scale range [-12, 12] on a band y scale (use a band-centred y, e.g. alt.Y(...,
-    scale=alt.Scale(paddingInner=...)) with yOffset range [0, bandwidth], or a point
-    scale).'
-  - 'SC-01 (both): dot size by |SHAP| and opacity by importance rank are derived channels
-    the spec does not ask for (x already shows |SHAP|, row order already shows rank)
-    → drop both and use one fixed size and opacity. Likely cause: size=alt.Size(''Abs
-    SHAP:Q'') and opacity=alt.Opacity(''Importance rank:Q'').'
-  - 'CQ-02 (both): the vertical jitter comes from Vega''s unseeded random(), so the
-    dot layout differs between the light and dark renders and between runs → compute
-    the jitter in pandas with the seeded numpy generator. Likely cause: transform_calculate(jitter=''random()
-    * 2 - 1'').'
-  - 'CQ-04 (code): IMPRINT_PALETTE is defined but never used, and the ''Abs SHAP''
-    and ''Importance rank'' helper columns exist only for the unrequested channels
-    → delete them. Likely cause: leftover constants from the template.'
-  - 'Suggestion: a slightly tighter row gap would let the top features'' spread read
-    larger.'
+  - 'VQ-07 (both): the diverging ramp''s midpoint is the page color (#FAF8F1 light,
+    #1A1A17 dark), the fields midpoint, so mid-scale dots fade to near-white on the
+    light page and near-black on the dark page and stay visible only through their
+    outline → the marks midpoint grey #6B6A63 (light) / #686762 (dark). Likely cause:
+    IMPRINT_DIV = [''#4467A3'', PAGE_BG, ''#AE3030''].'
+  - 'Suggestion: a slightly tighter band padding would give the top features'' spread
+    more vertical room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800, chart centred with page-color padding.
-      Chrome: title 'shap-summary · python · altair · anyplot.ai' in dark ink; x title 'SHAP Value (Impact on Model Output)'; ten feature names on the left (Account Age (months) at top ... Support Tickets at bottom); ticks -0.8..0.8; subtle vertical grid; framed 'Feature Value' color bar 0.0-1.0 on the right. All text readable.
-      Data: ~300 jittered dots per row, blue (#4467A3) for low feature values through off-white to red (#AE3030) for high, thin INK_SOFT outlines; dashed INK_SOFT zero rule. Rows narrow from +/-0.8 at the top to a tight clump at the bottom. Feature labels sit at the bottom of their clusters; top row reaches above the axis domain.
+      Background: warm off-white #FAF8F1, 3200x1800, chart fills the canvas (autosize fit).
+      Chrome: title 'shap-summary · python · altair · anyplot.ai' in dark ink; x title 'SHAP Value (Impact on Model Output)'; ten feature names left (Account Age (months) top ... Support Tickets bottom), each centred on its row; ticks -0.8..0.8; subtle vertical grid; framed 'Feature Value' color bar 0.0/0.5/1.0 on the right. All text readable.
+      Data: 300 jittered dots per row at one size, blue #4467A3 (low) through near-white to red #AE3030 (high) with thin INK_SOFT outline; dashed zero rule. Rows narrow from +/-0.8 at the top to a tight clump at the bottom. Mid-scale dots are near-white and read through their outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis title in light ink, tick and feature labels in light grey, legend on elevated #242420 with light text; no dark-on-dark text.
-      Data: same blue and red poles; the ramp midpoint flips to the page color as imprint_div prescribes, so mid-scale dots appear as outlined rings and stay visible; light dashed zero rule. Jitter positions differ from the light render (unseeded random()).
+      Chrome: title and axis title in light ink, ticks and feature names light grey, legend on elevated #242420 with light text; no dark-on-dark text.
+      Data: same blue and red poles and identical dot layout to the light render; the ramp midpoint flips to the page color, so mid-scale dots are near-black and visible only as outlined rings; light dashed zero rule.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,8 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis title 12, ticks/feature labels 10, legend 10/11 (x4
-          scale); all readable in both themes
+        comment: Title 16, axis title 12, ticks and feature names 10, legend 11/10
+          at scale 4; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,36 +67,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 300 dots per row with thin INK_SOFT outline; mid-scale dots stay
-          visible via the outline in dark; color-bar gradient visible
+        comment: 300 dots per row at size 14, opacity 0.75 with a thin INK_SOFT outline
+          suit the density; color bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red diverging ramp, CVD-safe, no red-green
+        comment: Blue-to-red diverging ramp, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Jitter is centred on the band's top edge, so each feature label sits
-          at the bottom of its cluster and the top row rises above the y-axis domain
-          (defect line)
+        passed: true
+        comment: Chart fits 800x450 with autosize fit; jitter sits inside each band
+          so every feature label is centred on its cluster; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Descriptive x title 'SHAP Value (Impact on Model Output)', readable
-          feature names
+          feature names with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_div (#4467A3 -> page -> #AE3030) with theme-adaptive midpoint;
-          correct backgrounds; chrome flips correctly'
+        passed: false
+        comment: 'Diverging ramp uses the fields midpoint (page color) on marks instead
+          of the marks midpoint grey #6B6A63 / #686762 (defect line); backgrounds
+          and chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -117,54 +105,54 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, explicit sizes, framed legend;
           nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Subtle grid and removed ticks meet the baseline; no further refinement
+        passed: false
+        comment: Subtle grid, removed y ticks meet the baseline; no further refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Importance ordering is what the Notes prescribe; no hierarchy chosen
           beyond that
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct SHAP beeswarm, but size by |SHAP| and opacity by importance
-          rank are derived channels the spec does not ask for (defect line)
+        passed: true
+        comment: Correct SHAP beeswarm with no unasked encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: C1 sorted rows, C2 one dot per sample with in-row jitter, C3 blue-to-red
-          with color bar 0.0-1.0, C4 dashed zero line - all met
+          with a color bar 0.0-1.0 and mid dots visible through their outline, C4
+          dashed zero rule; all Notes met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: SHAP on x, features on y, color by feature value; vertical jitter
-          is layout only (spec Notes)
+          is layout only (Notes); x axis covers -0.8..0.8
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'shap-summary · python · altair · anyplot.ai'; legend 'Feature
-          Value' reads for a reader
+        comment: Title 'shap-summary · python · altair · anyplot.ai'; color bar titled
+          'Feature Value'
     data_quality:
       score: 15
       max: 15
@@ -174,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 features from wide to tight clumps, both directions of effect
+        comment: 10 features from wide spreads to tight clumps, effects in both directions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral credit/account risk model features
+        comment: Neutral account/credit risk model features with units
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible SHAP magnitudes (+/-0.8) and normalised feature values;
-          no Check values in spec
+        comment: Plausible SHAP magnitudes (about +/-0.8) and normalised feature values;
+          no Check values in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,14 +185,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script, no functions; six adaptable zones
       - id: CQ-02
         name: Reproducibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Data seeded, but the jitter uses Vega's unseeded random() so dot
-          positions differ between renders (defect line)
+        passed: true
+        comment: np.random.seed(42) drives data and jitter; light and dark renders
+          share the dot layout
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,17 +201,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE constant and two helper columns feeding the
-          unrequested size/opacity channels (defect line)
+        passed: true
+        comment: Appropriate complexity; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (padded to 3200x1800) and .html; current API
+        comment: Saves plot-{THEME}.png (padded to 3200x1800) and plot-{THEME}.html;
+          current Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -232,19 +220,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Layered chart with yOffset jitter driven by transform_calculate,
-          escaped fields with type=/title=, configure_* theming
+        passed: false
+        comment: 'Raised: native yOffset channel with a [0,1] quantitative scale spreads
+          dots inside the band without a manual offset; layered rule + circle; escaped
+          fields with type=/title='
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Vega expression jitter plus native tooltips in the HTML output
+        passed: false
+        comment: 'Raised: domainMid on the color scale and native tooltips in the
+          HTML output'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-21T16:23:09Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-04T09:36:44Z'
 impl_tags:
   dependencies:
   - pillow
@@ -255,11 +245,9 @@ impl_tags:
   - hover-tooltips
   patterns:
   - data-generation
-  dataprep:
+  - matrix-construction
   - groupby-aggregation
-  - wide-to-long
+  dataprep: []
   styling:
-  - custom-colormap
-  - edge-highlighting
   - alpha-blending
-  - grid-styling
+  - edge-highlighting
