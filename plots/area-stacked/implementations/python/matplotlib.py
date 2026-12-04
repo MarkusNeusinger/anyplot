@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked: Stacked Area Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -23,8 +23,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 MONTH = "Month"  # role: x
-SECTORS = ["Industrial", "Commercial", "Residential", "Transportation"]  # role: y
-UNIT_LABEL = "Electricity Consumption (GWh)"  # role: extra
+SECTOR = "Sector"  # role: category
+CONSUMPTION = ["Electricity Consumption (GWh)"]  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("consumption.csv")
 # Monthly grid electricity consumption by sector over 3 years (GWh). Each sector
@@ -37,18 +37,22 @@ industrial = 4200 + 15 * t + 60 * np.sin(2 * np.pi * t / 12 + np.pi) + np.random
 commercial = 2900 + 18 * t + 280 * np.sin(2 * np.pi * t / 12) + np.random.normal(0, 45, n_months)
 residential = 2500 + 10 * t + 520 * np.cos(2 * np.pi * t / 12) + np.random.normal(0, 60, n_months)
 transportation = 1100 + 22 * t + 130 * np.sin(2 * np.pi * (t - 3) / 12) + np.random.normal(0, 25, n_months)
+values = {
+    "Industrial": np.maximum(industrial, 3500),
+    "Commercial": np.maximum(commercial, 2000),
+    "Residential": np.maximum(residential, 1500),
+    "Transportation": np.maximum(transportation, 700),
+}
 df = pd.DataFrame(
     {
-        MONTH: months,
-        SECTORS[0]: np.maximum(industrial, 3500),
-        SECTORS[1]: np.maximum(commercial, 2000),
-        SECTORS[2]: np.maximum(residential, 1500),
-        SECTORS[3]: np.maximum(transportation, 700),
+        MONTH: np.tile(months, len(values)),
+        SECTOR: np.repeat(list(values), n_months),
+        CONSUMPTION[0]: np.concatenate(list(values.values())),
     }
 )
 
 # Plot: reads only df and the constants above
-table = df.set_index(MONTH)[SECTORS]
+table = df.pivot(index=MONTH, columns=SECTOR, values=CONSUMPTION[0])[df[SECTOR].unique()]
 total = table.sum(axis=1)
 top = total.max()
 
@@ -80,7 +84,7 @@ ax.annotate(
 ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
 ax.set_xlabel(MONTH, fontsize=10, color=INK)
-ax.set_ylabel(UNIT_LABEL, fontsize=10, color=INK)
+ax.set_ylabel(CONSUMPTION[0], fontsize=10, color=INK)
 ax.set_title("area-stacked · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
