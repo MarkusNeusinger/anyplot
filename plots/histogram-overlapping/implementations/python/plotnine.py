@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: plotnine 0.15.8 | Python 3.13.15
 Quality: 85/100 | Updated: 2026-08-18
@@ -19,16 +19,21 @@ import pandas as pd  # noqa: E402
 import plotnine as pn  # noqa: E402
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Response times (ms) for three user groups
+# Columns: set these to your table's column names
+RESPONSE_TIME = "Response Time (ms)"  # role: values
+USER_GROUP = "User Group"  # role: group
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response_times.csv")
 np.random.seed(42)
 
 # New users: higher response times, more spread
@@ -40,20 +45,20 @@ regular_users = np.random.normal(loc=320, scale=80, size=200)
 # Power users: faster response times, tighter distribution
 power_users = np.random.normal(loc=220, scale=50, size=180)
 
-# Combine into a DataFrame, ordering groups fastest-to-slowest (Power -> Regular -> New)
-# so the legend and palette assignment tell the response-time story at a glance.
+# Groups run fastest to slowest (Power -> Regular -> New) so the legend tells the response-time story
 df = pd.DataFrame(
     {
-        "response_time": np.concatenate([power_users, regular_users, new_users]),
-        "user_group": (
+        RESPONSE_TIME: np.concatenate([power_users, regular_users, new_users]),
+        USER_GROUP: (
             ["Power Users"] * len(power_users) + ["Regular Users"] * len(regular_users) + ["New Users"] * len(new_users)
         ),
     }
 )
-group_order = ["Power Users", "Regular Users", "New Users"]
-df["user_group"] = pd.Categorical(df["user_group"], categories=group_order, ordered=True)
 
-# Theme-adaptive elements — L-shaped frame (axis lines, no panel border), y-axis-only grid
+# Plot
+groups = df[USER_GROUP].unique().tolist()
+
+# Theme-adaptive elements: L-shaped frame (axis lines, no panel border), y-axis-only grid
 anyplot_theme = pn.theme(
     plot_background=pn.element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=pn.element_rect(fill=PAGE_BG, color=None),
@@ -65,27 +70,22 @@ anyplot_theme = pn.theme(
     axis_line_x=pn.element_line(color=INK_SOFT, size=0.8),
     axis_line_y=pn.element_line(color=INK_SOFT, size=0.8),
     plot_title=pn.element_text(color=INK, size=12, face="bold"),
-    legend_background=pn.element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.8),
+    legend_background=pn.element_rect(fill=ELEVATED_BG, color="none"),
+    legend_key=pn.element_rect(fill=ELEVATED_BG, color="none"),
     legend_text=pn.element_text(color=INK_SOFT, size=8),
     legend_title=pn.element_text(color=INK, size=9),
+    legend_box_margin=8,
     figure_size=(8, 4.5),
     text=pn.element_text(size=7, family="sans"),
 )
 
-# Plot — per-group edge colors (instead of a uniform background edge) keep each
-# distribution separable even inside the triple-overlap zone.
+# Per-group edge colors keep each distribution separable inside the triple-overlap zone
 plot = (
-    pn.ggplot(df, pn.aes(x="response_time", fill="user_group", color="user_group"))
+    pn.ggplot(df, pn.aes(x=RESPONSE_TIME, fill=USER_GROUP, color=USER_GROUP))
     + pn.geom_histogram(alpha=0.6, bins=30, position="identity", size=0.6)
-    + pn.scale_fill_manual(values=IMPRINT)
-    + pn.scale_color_manual(values=IMPRINT)
-    + pn.labs(
-        x="Response Time (ms)",
-        y="Frequency",
-        title="histogram-overlapping · python · plotnine · anyplot.ai",
-        fill="User Group",
-        color="User Group",
-    )
+    + pn.scale_fill_manual(values=IMPRINT_PALETTE, limits=groups)
+    + pn.scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
+    + pn.labs(y="Frequency", title="histogram-overlapping · python · plotnine · anyplot.ai")
     + pn.theme_minimal()
     + anyplot_theme
     + pn.guides(color=pn.guide_legend(override_aes={"alpha": 1}))
