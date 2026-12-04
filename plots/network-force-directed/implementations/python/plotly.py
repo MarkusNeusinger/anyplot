@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-02
+Quality: 88/100 | Updated: 2026-12-04
 """
 
 import os
@@ -24,9 +24,11 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
-NODE = "Node"  # role: nodes
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_TEAM = "Source team"  # role: source_group
+TARGET_TEAM = "Target team"  # role: target_group
+NODE = "Node"  # role: extra
 TEAM = "Teams"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
@@ -35,7 +37,7 @@ np.random.seed(42)
 team_names = ["Engineering", "Marketing", "Sales"]
 team_sizes = [18, 17, 15]
 bounds = np.cumsum([0, *team_sizes])
-nodes = pd.DataFrame({NODE: np.arange(bounds[-1]), TEAM: np.repeat(team_names, team_sizes)})
+team_by_node = np.repeat(team_names, team_sizes)
 
 # Intra-team edges (dense within-team connections), then sparse cross-team bridges
 edge_pairs = []
@@ -46,15 +48,22 @@ for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):
                 edge_pairs.append((i, j))
 edge_pairs += [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
 df = pd.DataFrame(edge_pairs, columns=[SOURCE, TARGET])
+df[SOURCE_TEAM] = team_by_node[df[SOURCE]]
+df[TARGET_TEAM] = team_by_node[df[TARGET]]
 
 # Plot
+ends = pd.concat(
+    [df[[SOURCE, SOURCE_TEAM]].set_axis([NODE, TEAM], axis=1), df[[TARGET, TARGET_TEAM]].set_axis([NODE, TEAM], axis=1)]
+)
+nodes = ends.drop_duplicates(NODE).sort_values(NODE).reset_index(drop=True)
 n = len(nodes)
 team_names = list(dict.fromkeys(nodes[TEAM]))
-team_of = dict(zip(nodes[NODE], nodes[TEAM], strict=True))
-is_bridge = df[SOURCE].map(team_of) != df[TARGET].map(team_of)
+is_bridge = df[SOURCE_TEAM] != df[TARGET_TEAM]
 edges_intra = list(zip(df.loc[~is_bridge, SOURCE], df.loc[~is_bridge, TARGET], strict=True))
 edges_bridge = list(zip(df.loc[is_bridge, SOURCE], df.loc[is_bridge, TARGET], strict=True))
 all_edges = list(zip(df[SOURCE], df[TARGET], strict=True))
+row_of = {node: row for row, node in enumerate(nodes[NODE])}
+edge_rows = [(row_of[s], row_of[t]) for s, t in all_edges]
 
 # Force-directed layout: Fruchterman-Reingold algorithm
 positions = np.random.rand(n, 2) * 2 - 1
@@ -71,7 +80,7 @@ for iteration in range(200):
             displacement[i] += repulsive_force
             displacement[j] -= repulsive_force
 
-    for src, tgt in all_edges:
+    for src, tgt in edge_rows:
         diff = positions[src] - positions[tgt]
         dist = max(np.linalg.norm(diff), 0.01)
         attractive_force = (dist * dist / k) * (diff / dist)
@@ -153,7 +162,7 @@ for comm_idx, comm_name in enumerate(team_names):
             mode="markers",
             marker={
                 "size": sizes,
-                "color": IMPRINT_PALETTE[comm_idx],
+                "color": IMPRINT_PALETTE[comm_idx % len(IMPRINT_PALETTE)],
                 "line": {"width": 2, "color": PAGE_BG},
                 "opacity": 0.92,
             },
@@ -169,7 +178,11 @@ n_chars = len(title_str)
 ratio = 67 / n_chars if n_chars > 67 else 1.0
 title_fontsize = max(round(16 * ratio), 11)
 
+# Points sampled along every edge, so a label box can avoid covering a link
+edge_samples = np.array([pos[s] + t * (pos[e] - pos[s]) for s, e in all_edges for t in np.linspace(0, 1, 40)])
+
 hub_annotations = []
+placed_boxes = []
 for comm_name in team_names:
     top_node = max(nodes.loc[nodes[TEAM] == comm_name, NODE], key=lambda nid: degrees[nid])
     x, y = pos[top_node]
@@ -184,9 +197,24 @@ for comm_name in team_names:
         covers_node = np.any(
             (np.abs(positions[:, 0] - cx) < half_w + 0.03) & (np.abs(positions[:, 1] - cy) < half_h + 0.03)
         )
+        covers_edge = np.any(
+            (np.abs(edge_samples[:, 0] - cx) < half_w + 0.01) & (np.abs(edge_samples[:, 1] - cy) < half_h + 0.01)
+        )
         inside = half_w - 0.04 < cx < 1.04 - half_w and half_h - 0.04 < cy < 1.04 - half_h
-        if inside and not covers_node and np.hypot((dx) * 0.6, dy) > 0.07:
+        covers_legend = cx + half_w > 0.76 and cy - half_h < 0.24  # legend sits bottom-right
+        covers_label = any(
+            abs(cx - px) < 2 * half_w + 0.02 and abs(cy - py) < 2 * half_h + 0.02 for px, py in placed_boxes
+        )
+        if (
+            inside
+            and not covers_node
+            and not covers_edge
+            and not covers_legend
+            and not covers_label
+            and np.hypot((dx) * 0.6, dy) > 0.07
+        ):
             break
+    placed_boxes.append((cx, cy))
     hub_annotations.append(
         {
             "x": x,
