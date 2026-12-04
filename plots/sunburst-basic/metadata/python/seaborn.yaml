@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: sunburst-basic
 created: '2025-12-23T21:57:04Z'
-updated: '2026-12-04T21:01:30Z'
+updated: '2026-12-04T21:11:00Z'
 generated_by: claude-sonnet
-workflow_run: 47423360806
+workflow_run: 47424679486
 issue: 821
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,24 +12,20 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - Three concentric rings, directories innermost, with each child wedge inside its
-    parent's angular span and angles proportional to MB
+  - Three concentric rings, directories innermost, each child wedge inside its parent's
+    angular span and angles proportional to MB
+  - 'seaborn draws the rings: sns.histplot on a polar axis, with the cumulative value
+    shares as bin edges and hue per node, so the library takes the values as data'
   - 'Branch-coherent Imprint coloring from #009E73, with seaborn light_palette tints
     of each branch hue in the outer rings and page-colored separators in both themes'
   - A fits-in-wedge test picks tangential or radial orientation per segment and skips
     labels that would not fit, so every label stays inside its own wedge
   - Label ink chosen from each fill's luminance keeps text readable on pale tints
     and saturated fills alike
-  - 'Linear, adaptable script: column constants, one tidy df, groupby aggregation
-    per ring'
   weaknesses:
-  - 'LM-01, LM-02 (code): seaborn draws none of the data: every ring is matplotlib
-    `ax.pie` (lines 103-112), seaborn supplies only `set_theme` and `light_palette`,
-    and seaborn has no call that takes a hierarchy or wedge values as data. Likely
-    cause: seaborn has no sunburst or pie function.'
   - 'Suggestion: the mid-ring ''reference'' segment (15 MB) is unlabelled while its
     sibling ''guides'' carries a radial label; a shorter radial fit could label it
     too.'
@@ -37,13 +33,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
       Chrome: bold title 'sunburst-basic · python · seaborn · anyplot.ai' in dark ink at the top, '351 MB' bold in the center hole; no axes or grid. All readable.
-      Data: three-ring sunburst filling the canvas: inner ring src (#009E73), assets (#C475FD), tests (#4467A3), docs (#BD8233); middle and outer rings in lighter tints of each branch hue, separated by 2 px page-colored lines. Bold directory labels and child labels (components, services, utils, images, fonts, integration, unit, guides; widgets, forms, api-client, auth, helpers, photos, icons, serif, sans, e2e, api, api) each sit inside their own wedge, oriented along the arc or radially; thin segments (validators, reference, changelog, tutorials, getting-started, tests' components/services) are unlabelled. Label ink flips between dark and light by fill luminance.
+      Data: three-ring sunburst filling the canvas: inner ring src (#009E73), assets (#C475FD), tests (#4467A3), docs (#BD8233); middle and outer rings in tints of each branch hue, separated by 2 px page-colored lines. Bold directory labels and child labels (components, services, utils, images, fonts, integration, unit, guides; widgets, forms, api-client, auth, helpers, photos, icons, serif, sans, e2e, api, api) each sit inside their own wedge, along the arc or radially; thin segments (validators, reference, changelog, tutorials, getting-started, the tests components/services leaves) are unlabelled. Label ink flips between dark and light by fill luminance.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and center total in light ink; no dark-on-dark text.
-      Data: wedge fills identical to the light render; separators flip to the dark page color; label inks unchanged, readable on their fills.
+      Data: wedge fills identical to the light render; separators flip to the dark page color; label inks unchanged and readable on their fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,8 +51,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 14, ring labels 14/11/10, center 13); every
-          label readable on its fill in both themes via luminance-chosen ink
+        comment: Explicit sizes (title 14, ring labels 14/11/10 pt, center total 13);
+          every label readable on its fill in both themes, ink chosen per fill luminance
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,8 +65,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 16 leaves, 10 subdirectories and 4 directories visible with page-colored
-          separators
+        comment: All 4 directories, 10 subdirectories and 16 leaf folders visible,
+          separated by 2 px page-colored lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,22 +79,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, sunburst fills it with a balanced margin,
-          nothing cut off
+        comment: Square 2400x2400 canvas, the sunburst fills it with a balanced margin
+          under the title, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: N/A for axes (none by design); mandated title and center total with
-          its unit
+          its unit (MB)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint in canonical order from #009E73 (src, assets, tests, docs);
-          tints of the branch hue; backgrounds #FAF8F1 / #1A1A17'
+          children in light_palette tints of their branch hue; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -107,23 +104,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: Typographic hierarchy decided per ring (bold 14 pt directories, 11
-          pt and 10 pt children) and orientation chosen per wedge (tangential or radial)
+          pt and 10 pt children) and label ink chosen per fill luminance
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: A fits-in-wedge test keeps every label inside its segment; 2 px page-colored
-          separators and a generous hole give clean ring separation
+        passed: true
+        comment: A fits-in-wedge test picks tangential or radial orientation per segment
+          and keeps every label inside its wedge
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Bold inner labels give a clear inside-out reading order, anchored
-          by the repository total in the hole
+        comment: Bold inner labels give an inside-out reading order, anchored by the
+          repository total in the hole
     spec_compliance:
       score: 15
       max: 15
@@ -139,15 +136,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: three rings innermost first, children nested, branch-consistent
-          color, major segments labelled inside their wedges, no axes or extras'
+        comment: 'C1-C5 met: three rings innermost first and separated, children nested
+          in their parents'' spans, branch-consistent color, major segments labelled
+          inside their wedges, no axes, grid or extras'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Angles proportional to MB; every child inside its parent's span (same
-          startangle and order per ring)
+          start and order per ring)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three levels, 4/10/16 nodes, a wide value range shows proportional
-          angles
+        comment: Three levels with 4/10/16 nodes and a wide value range show proportional
+          angles and nesting
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,7 +175,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Folder sizes 3-48 MB, 351 MB total: sensible for a repository'
+        comment: 'Folder sizes 3-48 MB, 351 MB total: sensible for a repository; the
+          center total equals the sum of the leaves'
     code_quality:
       score: 10
       max: 10
@@ -212,36 +211,41 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches
+        comment: Saves plot-{THEME}.png at dpi 400
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: the rings are matplotlib ax.pie; seaborn
-          supplies only set_theme and light_palette (defect line)'
+        passed: true
+        comment: 'seaborn draws the rings: each ring is sns.histplot with the cumulative
+          value shares as bin edges and hue per node on a polar axis (lines 110-128);
+          a workaround more than an idiom, so the default'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: The file draws the data; the route gives 0
+        comment: 'Nothing beyond the default: light_palette tints and set_theme are
+          the baseline'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T20:57:40Z'
-  drawn_by_file: unused
+  rendered_at: '2026-12-04T21:08:00Z'
 impl_tags:
   dependencies: []
   techniques:
+  - polar-projection
   - annotations
   patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
   - groupby-aggregation
-  dataprep: []
+  - cumulative-sum
   styling:
-  - minimal-chrome
+  - publication-ready
   - edge-highlighting
