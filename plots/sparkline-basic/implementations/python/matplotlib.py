@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -21,6 +21,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint position 1 — the line, ALWAYS first series
 LOW = "#AE3030"  # Imprint position 5 — marks each series minimum
 HIGH = "#4467A3"  # Imprint position 3 — marks each series maximum
+LAST = "#C475FD"  # Imprint position 2 — marks each series' latest point
 
 # Column names, written once
 DAY = "Day"  # role: extra
@@ -72,9 +73,10 @@ for ax, (name, rows) in zip(axes, metrics, strict=True):
 
     # Highlight the extremes and the latest point
     i_min, i_max = int(values.argmin()), int(values.argmax())
-    ax.scatter(i_min, values[i_min], s=22, color=LOW, zorder=5)
-    ax.scatter(i_max, values[i_max], s=22, color=HIGH, zorder=5)
-    ax.scatter(x[-1], values[-1], s=28, color=BRAND, zorder=6)
+    # The larger last-point dot sits underneath, so a min or max on the last point stays visible as its core
+    ax.scatter(x[-1], values[-1], s=64, color=LAST, zorder=5)
+    ax.scatter(i_min, values[i_min], s=22, color=LOW, zorder=6)
+    ax.scatter(i_max, values[i_max], s=22, color=HIGH, zorder=6)
 
     # Strip all chart chrome — pure sparkline
     ax.set_xticks([])
