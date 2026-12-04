@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -25,7 +25,6 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette (continuous marks ramp for the temperature color, stops per theme)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 SEQ_MARKS = (
     [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
@@ -63,9 +62,12 @@ n_cycles = int(cycle_idx.max()) + 1
 outer_r = BASE_R + SPACING * n_cycles
 label_r = outer_r + 0.55
 domain_max = label_r + 0.6
-VIEW_H, VIEW_W = 540, 640  # square plot area plus a free column on the right for the color bar
+VIEW_W, VIEW_H = (
+    580,
+    548,
+)  # size of the view inside the 600 x 600 fitted chart; sets the x range so the spiral stays circular
 axis_scale = alt.Scale(domain=[-domain_max, domain_max])
-x_scale = alt.Scale(domain=[-domain_max, -domain_max + 2 * domain_max * VIEW_W / VIEW_H])
+x_scale = alt.Scale(domain=[-domain_max * VIEW_W / VIEW_H, domain_max * VIEW_W / VIEW_H])
 
 # Radial grid lines and labels: one per month, at the month's first day
 month_starts = pd.date_range("2021-01-01", periods=12, freq="MS")
@@ -118,17 +120,16 @@ spiral_chart = (
         color=alt.Color(
             TEMP.translate(ESCAPE),
             type="quantitative",
-            title=["Temperature", "(°C)"],
+            title="Temp. (°C)",
             scale=temp_scale,
             legend=alt.Legend(
                 values=ticks,
                 titleFontSize=15,
                 labelFontSize=14,
-                gradientLength=170,
+                gradientLength=95,
                 gradientThickness=16,
-                orient="none",
-                legendX=VIEW_H + 20,
-                legendY=120,
+                orient="bottom-right",
+                direction="horizontal",
                 padding=8,
                 titleColor=INK,
                 labelColor=INK_SOFT,
@@ -164,12 +165,13 @@ cycle_labels_chart = (
     )
 )
 
-# The view stays square so the spiral stays circular; the saved PNG is centered on the 2400 x 2400 canvas below
+# The chart fits the 600 x 600 canvas; the x range matches the view's aspect so the spiral stays circular
 chart = (
     alt.layer(grid_chart, spiral_chart, month_labels_chart, cycle_labels_chart)
     .properties(
-        width=VIEW_W,
-        height=VIEW_H,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         padding=10,
         background=PAGE_BG,
         title=alt.TitleParams(
