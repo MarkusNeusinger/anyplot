@@ -30,8 +30,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; carto-positron base map of Manhattan, Hudson County, western Queens and Brooklyn fills the area below the title
-      Chrome: title 'NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai' in dark ink, centered; colorbar 'Avg Fare ($)' with $15-$40 ticks in an elevated box at the right; OSM/CARTO attribution at the bottom right; all readable
-      Data: about 190 equal pointy-top hexagons with shared edges over Manhattan, Long Island City/Williamsburg and Downtown Brooklyn, opacity 0.75 with dark outlines; the light imprint_seq field stops run pale mint to brand green #009E73 to deep blue to dark violet; high-fare cells (Midtown west/Upper West Side, East Village/Williamsburg) dark blue-violet, low-fare cells (north Manhattan, Queens side, Brooklyn) pale mint; base-map streets and labels show through
+      Chrome: title 'NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai' in dark ink, centered; colorbar 'Avg Fare ($)' with $15-$40 ticks in an elevated box with a dark border at the right; OSM/CARTO attribution at the bottom right; all readable
+      Data: about 190 equal pointy-top hexagons with shared edges over Manhattan, Long Island City/Williamsburg and Downtown Brooklyn, opacity 0.75 with dark outlines; the light imprint_seq field stops run pale mint to brand green #009E73 to deep blue to dark violet; high-fare cells (Midtown west, East Village/Williamsburg) dark blue-violet, low-fare cells (upper Manhattan, Queens side, Brooklyn) pale mint; base-map streets and labels show through
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -63,8 +63,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hexagons with 1.5 px theme-adapted outlines are clear in both themes;
-          colorbar visible
+        comment: About 190 hexagons with 1.5 px theme-adapted outlines clear in both
+          themes; colorbar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -159,7 +159,7 @@ review:
         max: 6
         passed: true
         comment: Per-cluster fare levels give a visible spatial pattern at a balanced
-          cell size (C2), with gaps and dark/pale cells
+          ~0.3 km cell size (C2), with gaps and dark/pale cells
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,7 +173,7 @@ review:
         max: 4
         passed: true
         comment: NYC coordinates (~40.75N, -73.97W), fares $12-45 per cluster with
-          lognormal spread; no Check values in the spec
+          lognormal spread, colorbar $15-$40; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,7 +218,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'px.choropleth_map over a GeoJSON FeatureCollection keyed by feature
           id from a tidy aggregated frame, map_style tiles per theme: idiomatic plotly
           express'
@@ -234,9 +234,9 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
   rendered_at: '2026-11-27T16:50:15Z'
   last_kept:
-    pr: 18005
+    pr: 18347
     code: no_visible_improvement
-    note: '#18005 was kept because the review saw no visible improvement over the
+    note: '#18347 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
