@@ -15,33 +15,33 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart
 quality_score: 85
 review:
   strengths:
-  - 'Fixed Z1-Z5 order on a zero-based, untruncated time axis with conventional zone
-    colors: muted anchor for Z1, Imprint blue/green/ochre/red for Z2-Z5'
-  - Two-line x ticks carry zone code, name and bpm boundary, clear of the duration
-    labels above the bars
-  - Duration plus share-of-session labels above every bar, with a subtitle framing
+  - 'Fixed Z1-Z5 order on a zero-based, untruncated time axis with the conventional
+    zone colors: the theme-adaptive muted anchor for Z1, Imprint blue, green, ochre
+    and red for Z2-Z5'
+  - Two-line x ticks via scale_x_discrete(labels=dict) carry zone code, name and bpm
+    boundary, clear of the duration labels above the bars
+  - Every bar labeled with duration and share of the session, with a subtitle framing
     the 60-minute tempo run
-  - layer_tooltips() with .title()/.line() gives a structured hover card in the HTML
-    output
+  - layer_tooltips().title().line() gives a structured hover card in the HTML output
   - Theme tokens threaded through all chrome; both renders readable
   weaknesses:
   - 'DE-02 (both): the panel is boxed on all four sides, though a bar chart needs
-    no enclosed panel -> the L-shaped frame (top and right borders removed). Likely
+    no enclosed panel → the L-shaped frame (top and right borders removed). Likely
     cause: panel_background=element_rect(fill=PAGE_BG) without size=0 draws lets-plot''s
     default stroke.'
   - 'Suggestion: a slightly heavier weight on the dominant Z2 duration label could
     give the chart a focal point without adding a layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas; the panel is enclosed by a dark box on all four sides.
-      Chrome: title "bar-heart-rate-zones · python · letsplot · anyplot.ai" in dark ink, subtitle "60-minute tempo run · training intensity distribution" in soft ink, y title "Time (minutes)", ticks 0-25, two-line x ticks with zone code, name and bpm range. All readable; subtle horizontal grid.
-      Data: five bars Z1-Z5 from zero: Z1 8 min muted grey #6B6A63, Z2 22 min blue #4467A3, Z3 15 min green #009E73, Z4 12 min ochre #BD8233, Z5 3 min red #AE3030, thin dark outlines; labels "8 min · 13%" ... "3 min · 5%" above each bar.
+      Background: warm off-white #FAF8F1 across canvas and panel; the panel is enclosed by a dark box on all four sides.
+      Chrome: title "bar-heart-rate-zones · python · letsplot · anyplot.ai" in dark ink top-left, subtitle "60-minute tempo run · training intensity distribution" in soft ink, y title "Time (minutes)", y ticks 0-25 in steps of 5, two-line x ticks "Z1 Recovery / < 114 bpm" ... "Z5 Maximum / > 171 bpm". Subtle horizontal grid. All readable.
+      Data: five bars from zero in Z1-Z5 order: Z1 8 min muted grey #6B6A63, Z2 22 min blue #4467A3, Z3 15 min green #009E73, Z4 12 min ochre #BD8233, Z5 3 min red #AE3030, thin dark outlines; labels "8 min · 13%", "22 min · 37%", "15 min · 25%", "12 min · 20%", "3 min · 5%" above the bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; the panel is enclosed by a grey four-sided box.
-      Chrome: title, subtitle, axis title, ticks and bar labels in light ink; no dark-on-dark; grid subtle but visible.
-      Data: Z2-Z5 identical to light; Z1 takes the dark value of the theme-adaptive muted anchor (#A8A79F); light-grey bar outlines keep the red Z5 bar distinct from the page.
+      Chrome: title, subtitle, axis title, ticks and bar labels in light ink; no dark-on-dark text; grid subtle but visible.
+      Data: Z2-Z5 identical to the light render; Z1 takes the dark value of the theme-adaptive muted anchor (#A8A79F); light-grey bar outlines keep the red Z5 bar distinct from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -222,8 +222,8 @@ review:
         max: 5
         passed: true
         comment: geom_bar(stat='identity') with fill mapped to the zone + scale_fill_manual,
-          scale_x_discrete(labels=dict) for the two-line ticks, theme_classic + theme
-          overrides
+          ordered Categorical for axis order, scale_x_discrete(labels=dict) for the
+          two-line ticks, theme_classic + theme overrides
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -235,9 +235,9 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 18281
+    pr: 18555
     code: no_defect_improvement
-    note: '#18281 was kept because none of its visible changes fixed a defect the
+    note: '#18555 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
