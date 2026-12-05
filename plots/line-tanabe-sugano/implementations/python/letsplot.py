@@ -1,7 +1,7 @@
 """anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
