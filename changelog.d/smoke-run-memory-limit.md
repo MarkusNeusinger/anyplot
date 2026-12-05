@@ -11,4 +11,4 @@
   and target group, are renamed and extended together, so a network's groups
   no longer pass the eight colors in the larger table. A renamed column title
   that contains a word of the example's categories no longer counts as a
-  stale label.
+  stale label. (#18674)
