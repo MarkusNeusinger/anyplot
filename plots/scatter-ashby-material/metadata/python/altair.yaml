@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-dark.html
-quality_score: 78
+quality_score: 77
 review:
   strengths:
   - Padded scipy ConvexHull envelopes in log space with basis-closed smoothing enclose
@@ -24,11 +24,14 @@ review:
   - Two parallel dashed E/ρ guide lines, lighter than the regions and labeled with
     their index
   weaknesses:
-  - 'VQ-01, VQ-02, SC-02 (both): the Metals label is green text on the green Metals
-    fill among Metals points and cannot be read, nearly invisible in the dark render
-    (C3); the Polymers and Elastomers labels also touch points of their family → place
-    each label beside its envelope on the page surface. Likely cause: labels at the
+  - 'VQ-01, SC-02 (both): the Metals label is green text on the green Metals fill
+    among Metals points and cannot be read, nearly invisible in the dark render (C3)
+    → place it beside its envelope on the page surface. Likely cause: labels at the
     family''s log centroid with label_nudge offsets.'
+  - 'VQ-02 (both): the Polymers label overlaps a Polymers point near (1,000, 1.5)
+    and the Elastomers label touches a point near (1,200, 0.013) → set each label
+    clear of its family''s points. Likely cause: hand-tuned label_nudge offsets from
+    the centroid.'
   - 'VQ-05 (both): the drawing sits inside a padded frame with empty bands of about
     100 px above the title and 80 px below the x-axis title (display scale) → let
     the chart fill the canvas. Likely cause: fixed width=620, height=320 view padded
@@ -38,11 +41,14 @@ review:
     (about 1,740 kg/m³) both land between 2,700 and 8,900 kg/m³ → give each named
     material its handbook density and modulus. Likely cause: 10 ** np.random.uniform(...)
     per material in the Data block.'
+  - 'CQ-03 (code): altair, numpy, pandas and scipy are loaded through importlib.import_module
+    after rewriting sys.path (lines 7–19) → plain import statements. Likely cause:
+    a workaround for a script name shadowing the package.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; the drawing sits in a padded frame with empty bands above the title and below the x-axis title
       Chrome: title and subtitle in dark ink; axis titles 'Density (kg/m³)' and 'Young’s Modulus (GPa)'; log ticks 10–20,000 and 0.001–1,000 readable; legend 'Material Family' at right
-      Data: six smoothed envelopes in Imprint order with ringed points enclosing their families; the Metals label sits inside the green Metals cloud, green on green and hard to read; Polymers and Elastomers labels touch their own points; two dashed E/ρ guides with italic labels
+      Data: six smoothed envelopes in Imprint order with ringed points; the Metals label sits inside the green Metals cloud, green on green and unreadable; Polymers and Elastomers labels touch their own points; two dashed E/ρ guides with italic labels
       Legibility verdict: FAIL (Metals label unreadable on its fill)
 
     Dark render (plot-dark.png):
@@ -67,8 +73,8 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: The Metals label runs under Metals points; the Polymers and Elastomers
-          labels touch points of their own family (defect line)
+        comment: Metals label under Metals points; Polymers and Elastomers labels
+          touch points of their family (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -87,8 +93,8 @@ review:
         score: 3
         max: 4
         passed: true
-        comment: Fixed view padded up to the canvas leaves empty bands above the title
-          and below the x-axis title (defect line)
+        comment: Fixed 620x320 view padded up to the canvas leaves empty bands above
+          the title and below the x-axis title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -177,7 +183,7 @@ review:
         passed: true
         comment: Family ranges plausible; no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -194,10 +200,11 @@ review:
         comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: All imports used
+        comment: Libraries loaded through importlib after rewriting sys.path (defect
+          line)
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -225,19 +232,17 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: selection_point pointerover with alt.condition, basis-closed envelopes,
-          fillOpacity channel
+        comment: selection_point pointerover with alt.condition, fillOpacity channel
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
   last_kept:
-    pr: 18149
+    pr: 18470
     code: regression
-    note: '#18149 was kept because the review found it worse than the live version
-      here: Several points now lie outside their own family envelope (C2): Tungsten
-      Carbide and Boron Carbide above Ceramics, Tungsten beyond the Metals tip, PTFE
-      right of Polymers, Wood-Polymer a decade below Co. Keep these as the live version
-      has them.'
+    note: '#18470 was kept because the review found it worse than the live version
+      here: The E/ρ = 0.01 guide line is gone while its label remains, so the label
+      names a line that is not drawn (C4) (right half of the plot below the E/ρ =
+      0.1 line, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - scipy
