@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-12-05
@@ -34,6 +34,9 @@ sns.set_theme(
         "text.color": INK,
         "xtick.color": INK_SOFT,
         "ytick.color": INK_SOFT,
+        # mplot3d reads its grid style from rcParams only, so the alpha rides in the hex
+        "grid.color": INK_SOFT + "33",
+        "grid.linewidth": 0.6,
     },
 )
 
@@ -44,7 +47,6 @@ ELEVATION = "Terrain Elevation (m)"  # role: z
 
 # Data - terrain ripple surface (24x24 keeps the mesh legible at the central peak),
 # one row per grid point
-np.random.seed(42)
 x = np.linspace(-5, 5, 24)
 y = np.linspace(-5, 5, 24)
 X, Y = np.meshgrid(x, y)
@@ -78,7 +80,7 @@ ax.tick_params(axis="z", labelsize=10, colors=INK_SOFT)
 
 # Perspective: elevation angle emphasizes surface topology
 ax.view_init(elev=25, azim=45)
-ax.grid(True, alpha=0.08, linewidth=0.6, color=INK_SOFT)
+ax.grid(True)
 
 # Pane styling: minimize edges for cleaner appearance
 ax.xaxis.pane.set_facecolor(PAGE_BG)
