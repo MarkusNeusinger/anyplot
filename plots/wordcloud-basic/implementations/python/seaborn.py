@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wordcloud-basic: Basic Word Cloud
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-12-05
@@ -7,9 +7,11 @@ Quality: 76/100 | Updated: 2026-12-05
 import os
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib import font_manager
+from matplotlib.textpath import TextPath
+from wordcloud import WordCloud
 
 
 # Theme tokens
@@ -93,77 +95,57 @@ word_frequencies = {
 }
 df = pd.DataFrame(list(word_frequencies.items()), columns=[SKILL, MENTIONS])
 
-# Plot — collision-aware spiral placement (checks each word's real rendered
-# bounding box against every word already placed, instead of a fixed spiral
-# offset that lets neighbors overlap)
-
-# Sort largest-frequency-first so big words claim the center before small ones fill the gaps
-ranked = df.sort_values(MENTIONS, ascending=False, kind="stable")
-words = ranked[SKILL].tolist()
-frequencies = ranked[MENTIONS].to_numpy(dtype=float)
-
-min_freq, max_freq = frequencies.min(), frequencies.max()
-font_sizes = 8 + (frequencies - min_freq) / (max_freq - min_freq) * 22
-
+# Plot — wordcloud computes the layout (font size and free position per word);
+# matplotlib draws each placed word with the very font file the layout measured,
+# so the drawn words keep the layout's gaps.
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+fig.subplots_adjust(left=0.01, right=0.99, bottom=0.02, top=0.9)
 ax.set_facecolor(PAGE_BG)
-
-x_half, y_half = 1.0, 0.5625
-ax.set_xlim(-x_half, x_half)
-ax.set_ylim(-y_half, y_half)
 ax.axis("off")
 
-fig.canvas.draw()
-renderer = fig.canvas.get_renderer()
-inv = ax.transData.inverted()
+# Lay out at half the axes' pixel size for speed, then scale back up
+layout_scale = 2
+ax_box = ax.get_window_extent()
+cloud_w, cloud_h = int(ax_box.width / layout_scale), int(ax_box.height / layout_scale)
+font_path = font_manager.findfont(font_manager.FontProperties(family="sans-serif", weight="bold"))
+px_to_pt = layout_scale * 72 / fig.dpi
 
+# Word sizes run from 40 pt for the most frequent word down to a readable 7 pt floor;
+# a low relative_scaling keeps the 90x frequency range inside that band
+# A word without a frequency has no size, so the layout skips it
+counted = df.dropna(subset=[SKILL, MENTIONS])
+frequencies = dict(zip(counted[SKILL].astype(str), counted[MENTIONS].astype(float), strict=True))
+cloud = WordCloud(
+    width=cloud_w,
+    height=cloud_h,
+    font_path=font_path,
+    prefer_horizontal=1.0,
+    relative_scaling=0.3,
+    max_font_size=round(40 / px_to_pt),
+    min_font_size=round(7 / px_to_pt),
+    margin=18,
+    max_words=len(frequencies),
+    random_state=7,
+).generate_from_frequencies(frequencies)
 
-def half_extent_data(word, fontsize):
-    probe = ax.text(0, 0, word, fontsize=fontsize, fontweight="bold", ha="center", va="center", alpha=0)
-    bbox = probe.get_window_extent(renderer=renderer)
-    probe.remove()
-    (x0, y0), (x1, y1) = inv.transform([(bbox.x0, bbox.y0), (bbox.x1, bbox.y1)])
-    return (x1 - x0) / 2, (y1 - y0) / 2
+ax.set_xlim(0, cloud_w)
+ax.set_ylim(cloud_h, 0)
+word_font = font_manager.FontProperties(fname=font_path)
 
-
-def collides(x, y, hw, hh, pad, boxes):
-    x0, y0, x1, y1 = x - hw - pad, y - hh - pad, x + hw + pad, y + hh + pad
-    for bx0, by0, bx1, by1 in boxes:
-        if x0 < bx1 and x1 > bx0 and y0 < by1 and y1 > by0:
-            return True
-    return False
-
-
-golden_angle = np.pi * (3 - np.sqrt(5))
-max_steps = 900
-# Normalized radius up to sqrt(2) so the spiral (scaled independently per axis
-# below) reaches the canvas corners instead of tracing an inscribed ellipse.
-spiral_scale = np.sqrt(2) / np.sqrt(max_steps)
-placed_boxes = []
-pad = 0.005
-
-for idx, (word, target_fontsize) in enumerate(zip(words, font_sizes, strict=True)):
-    color = IMPRINT_PALETTE[idx % len(IMPRINT_PALETTE)]
-    fontsize = target_fontsize
-    # A word that can't find a free spot at its target size shrinks and
-    # retries, instead of falling back to a fixed spot where it would
-    # stack on top of whatever was already placed there.
-    for _shrink_attempt in range(6):
-        hw, hh = half_extent_data(word, fontsize)
-        x, y, found = 0.0, 0.0, False
-        for step in range(max_steps):
-            angle = step * golden_angle
-            norm_radius = spiral_scale * np.sqrt(step)
-            cand_x = np.clip(norm_radius * np.cos(angle) * x_half, -x_half + hw, x_half - hw)
-            cand_y = np.clip(norm_radius * np.sin(angle) * y_half, -y_half + hh, y_half - hh)
-            if not collides(cand_x, cand_y, hw, hh, pad, placed_boxes):
-                x, y, found = cand_x, cand_y, True
-                break
-        if found:
-            break
-        fontsize *= 0.82
-    placed_boxes.append((x - hw, y - hh, x + hw, y + hh))
-    ax.text(x, y, word, fontsize=fontsize, fontweight="bold", ha="center", va="center", color=color)
+# layout_ is largest-first, so the palette cycles by frequency rank from brand green
+for rank, ((word, _), font_size, (row, col), _, _) in enumerate(cloud.layout_):
+    # wordcloud puts the top of the word's ink at the layout row, so the baseline
+    # sits lower by the height the ink rises above it
+    ink_top = TextPath((0, 0), word, size=font_size, prop=word_font).get_extents().y1
+    ax.text(
+        col,
+        row + ink_top,
+        word,
+        fontproperties=font_manager.FontProperties(fname=font_path, size=font_size * px_to_pt),
+        ha="left",
+        va="baseline",
+        color=IMPRINT_PALETTE[rank % len(IMPRINT_PALETTE)],
+    )
 
 ax.set_title(
     "wordcloud-basic · python · seaborn · anyplot.ai",
