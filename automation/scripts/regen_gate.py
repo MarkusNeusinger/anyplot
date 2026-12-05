@@ -85,7 +85,12 @@ replaces the keeps ``no_visible_improvement``, ``no_defect_improvement``,
 ``below_tolerance`` (the tolerance never applies to it) and
 ``criterion_below`` (its own floor is the technical items), and with
 ``--review-skipped`` it merges before the score checks; both merges carry the
-code ``adapt_identity``. The *adapt regression* -- a predecessor that passes
+code ``adapt_identity``. Where the renders differ, the *form path*
+(``adapt_form_problem``) carries the same conversion like a carrier: with no
+carrier, the two records' fail and pass alone still carry, as long as the
+data scenario and the encodings stay unchanged and the line bound holds;
+then the tolerance and the criterion floor apply as to any merge, and the
+merge carries the code ``adapt_form``. The *adapt regression* -- a predecessor that passes
 and a new source that fails -- turns any merge into keep
 (``adapt_regression``). The gate reads the records impl-review writes and the
 render pair impl-generate stages (``--adapt-new``, ``--adapt-prev``,
@@ -255,6 +260,7 @@ REASON_CODES = (
     "readiness_regression",
     "merge",
     "adapt_identity",
+    "adapt_form",
     "script_crashed",
 )
 
@@ -947,6 +953,9 @@ def header_score(text: str) -> int | None:
 # impl-generate, which renders both sources in one runner and writes one
 # ``core.render_identity.RenderIdentity.to_dict()`` per theme.
 ADAPT_IDENTITY = "adapt_identity"
+# The form path's merge (``adapt_form_problem``): a conversion the review saw
+# no visible improvement in, carried by the code alone.
+ADAPT_FORM = "adapt_form"
 ADAPT_REGRESSION = "adapt_regression"
 # ``v`` of the adapt records and of the pair record.
 ADAPT_RECORD_VERSION = 1
@@ -1475,6 +1484,51 @@ def adapt_route_text(adapt: AdaptAssessment) -> str:
         f"{prev.get('smoke') or 'n/a'}) and the new source passes it; the renders differ in "
         f"{_percent(identity.get('light'))} (light) and {_percent(identity.get('dark'))} (dark) of their pixels, "
         f"within {_percent(IDENTITY_BOUND)}; {_score_text(adapt.prev_lines)} → {_score_text(adapt.new_lines)} lines"
+    )
+
+
+def adapt_form_gain(adapt: AdaptAssessment | None) -> bool:
+    """Two valid records say the predecessor fails the adaptability check and the new source passes it.
+
+    The claim of the form path (``adapt_form_problem``). It is no gain while
+    the adapt route counts: that merge keeps its own code and floor.
+    """
+    if adapt is None or adapt.prev is None or adapt.new is None or adapt.counted:
+        return False
+    return adapt.prev["status"] == "fail" and adapt.new["status"] == "pass"
+
+
+def adapt_form_problem(adapt: AdaptAssessment, result: GateResult) -> str | None:
+    """Why a form gain does not carry, or None when the form path carries.
+
+    Better code is an improvement even when the picture stays the same
+    (``docs/decisions/2026-12-04-better-code-counts-as-an-improvement.md``):
+    with no carrier, a regeneration that converts a predecessor failing the
+    adaptability check into a source that passes it, static check and smoke
+    run, still carries. Where the adapt route proves the picture unchanged
+    by render identity, this path leaves the picture to the review, which
+    found no regression before the path is asked. So the picture must stay
+    the same story: the data scenario unchanged and no encoding added, on
+    any spec, as on the readiness path. The route's line bound holds too, so
+    a conversion cannot double the file. The tolerance and the criterion
+    floor apply to the path as to any merge.
+    """
+    if result.scenario_changed or result.encodings_added:
+        return "the data scenario changed or encodings were added"
+    if adapt.prev_lines is None or adapt.new_lines is None:
+        return "the gate did not read both sources"
+    if not within_line_bound(adapt.prev_lines, adapt.new_lines):
+        return f"{adapt.prev_lines} → {adapt.new_lines} lines, over the bound of max(1.25 × prev, prev + {ADAPT_LINE_SLACK})"
+    return None
+
+
+def adapt_form_text(adapt: AdaptAssessment) -> str:
+    """What the form path rests on: both sides' checks and the line counts."""
+    prev, new = adapt.prev or {}, adapt.new or {}
+    return (
+        f"the predecessor fails the adaptability check (static {prev.get('static') or 'n/a'}, smoke "
+        f"{prev.get('smoke') or 'n/a'}) and the new source passes it (static {new.get('static') or 'n/a'}, smoke "
+        f"{new.get('smoke') or 'n/a'}); {_score_text(adapt.prev_lines)} → {_score_text(adapt.new_lines)} lines"
     )
 
 
@@ -2769,19 +2823,27 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     ready = readiness_gain(inp.readiness) and ready_why is None
     if ready_why:
         code_note += f" (readiness path: not counted — {ready_why})"
+    # The form path: with no carrier, a conversion to the adaptable-code
+    # convention still carries, once the gate has read it from both records
+    # (``adapt_form_problem``). The tolerance and the floor below apply to it
+    # as to any merge.
+    form_why = adapt_form_problem(adapt, result) if adapt is not None and adapt_form_gain(adapt) else None
+    form = adapt_form_gain(adapt) and form_why is None
+    if form_why:
+        code_note += f" (form path: not counted — {form_why})"
     # The native route: a chart the library draws replaces one the file draws
     # itself. It carries on its own, and the criterion floor does not hold.
     native = native_route(inp)
     if native:
         note += f" (the live file draws its data itself, {native}, so the criterion floor does not hold)"
 
-    if not visible and not code_counted and not ready and not native:
+    if not visible and not code_counted and not ready and not native and not form:
         detail = " (every improvement needs a non-empty where_visible)" if counted or not (cited or obsolete) else ""
         result.code = "no_visible_improvement"
         result.reason = f"no visible improvement{detail}{note}{code_note}"
         return _adapt_instead(result, adapt)
 
-    if not carriers and not code_counted and not ready and not native:
+    if not carriers and not code_counted and not ready and not native and not form:
         kinds = [
             (sum(1 for i in visible if i["basis"] == basis), label)
             for basis, label in (
@@ -2837,6 +2899,12 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
         result.reason = (
             f"native route: the library draws the new version, no carrier, no regressions, "
             f"new score {inp.score} >= re-scored predecessor {prev_rescored} - 1{note}"
+        )
+    elif form and not ready and adapt is not None:
+        result.code = ADAPT_FORM
+        result.reason = (
+            f"form path: {adapt_form_text(adapt)}, no carrier, no regressions, the data scenario and the "
+            f"encodings unchanged, new score {inp.score} >= re-scored predecessor {prev_rescored} - 1{note}"
         )
     else:
         result.reason = (
@@ -3404,7 +3472,7 @@ def render_summary(result: GateResult, prev_stored: str, score: int | None) -> s
     if result.prev_lines is not None and result.new_lines is not None:
         lines += ["", f"**Code size:** {result.prev_lines} → {result.new_lines} lines"]
     adapt = result.adapt
-    if adapt is not None and (adapt.requested or result.code in (ADAPT_IDENTITY, ADAPT_REGRESSION)):
+    if adapt is not None and (adapt.requested or result.code in (ADAPT_IDENTITY, ADAPT_FORM, ADAPT_REGRESSION)):
         lines += ["", adapt_summary_line(adapt)]
     # Only with a verdict, so a caller without the readiness check prints the old block.
     if result.readiness.status != READINESS_MISSING:
@@ -3482,7 +3550,7 @@ WRITEBACK_CODES = ("opened", "unchanged", "no_rescore", "invalid", "stale", "fai
 # of the same pair may follow, judged by this same gate against the then-live
 # file:
 #
-# - ``repair`` -- the gate merged (code ``merge`` or ``adapt_identity``) and
+# - ``repair`` -- the gate merged (``REPAIR_CODES``: ``merge``, ``adapt_identity`` or ``adapt_form``) and
 #   the review that ran still names at least one defect line; impl-merge
 #   dispatches it once the winner is live, so the follow-up reads the winner's
 #   review the normal way. A merge without a review has no defect lines.
@@ -3500,7 +3568,7 @@ FOLLOW_UP_KINDS = (FOLLOW_UP_REPAIR, FOLLOW_UP_RETRY)
 FOLLOW_UP_NONE = "none"
 FOLLOW_UP_TRIGGERS = (*FOLLOW_UP_KINDS, FOLLOW_UP_NONE)
 # The merges a repair round may follow.
-REPAIR_CODES = frozenset({"merge", ADAPT_IDENTITY})
+REPAIR_CODES = frozenset({"merge", ADAPT_IDENTITY, ADAPT_FORM})
 # The regression note's limits: at most this many regressions, each cut to
 # NOTE_ITEM_LIMIT characters, the whole note to NOTE_LIMIT.
 NOTE_ITEMS = 3
@@ -3540,7 +3608,7 @@ def follow_up_trigger(verdict: Any, code: Any, defect_lines: Any, follow_up_of: 
     """The follow-up a gate decision triggers: ``repair``, ``retry`` or ``none``.
 
     A follow-up never triggers another. ``repair`` needs a merge
-    (``REPAIR_CODES``: the adapt route's ``adapt_identity`` included) whose
+    (``REPAIR_CODES``: the adapt route's ``adapt_identity`` and the form path's ``adapt_form`` included) whose
     review named at least one defect line, so a merge without a review, which
     has no defect lines, never triggers one; ``retry`` needs a keep for a
     regression (code ``regression``). Anything missing or malformed triggers

@@ -8,7 +8,7 @@ file that is live by then (``docs/workflows/overview.md``, "Follow-up
 regenerations"; the two decisions are in ``docs/decisions/``):
 
 - ``repair`` (a repair round): the gate merged the regeneration (code
-  ``merge`` or ``adapt_identity``) and the review that ran still names at
+  ``merge``, ``adapt_identity`` or ``adapt_form``) and the review that ran still names at
   least one defect line. impl-merge dispatches the follow-up after the merge
   and the promotion. The winner is then live, so the follow-up reads the
   winner's review the normal way and its defect lines reach the generator as
