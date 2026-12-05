@@ -76,6 +76,14 @@ for (let di = 26; di < N_DISPLAY; di++) {
     chikou.push({ i: di - 26, v: candles[di].c });
 }
 
+// Trading calendar: business days (Mon-Fri) from the first displayed candle, extended
+// across the 26 forecast periods so the cloud's future stretch also carries dates
+const tradingDates = [];
+for (let d = new Date(Date.UTC(2024, 0, 2)); tradingDates.length <= N_DISPLAY + 26; d = new Date(d.getTime() + 864e5)) {
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) tradingDates.push(d);
+}
+const fmtDate = d3.utcFormat("%b %d, %Y");
+
 // Scales — x covers display range plus 26 future cloud periods
 const X_TOTAL = N_DISPLAY + 26;
 const x = d3.scaleLinear().domain([0, X_TOTAL]).range([0, iw]);
@@ -207,7 +215,7 @@ g.append("text")
 
 // Axes
 const xAxisG = g.append("g").attr("transform", `translate(0,${ih})`).call(
-    d3.axisBottom(x).ticks(8).tickFormat(d => `${Math.round(d)}`)
+    d3.axisBottom(x).tickValues(d3.range(0, X_TOTAL, 25)).tickFormat(d => fmtDate(tradingDates[d]))
 );
 xAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxisG.selectAll("line").attr("stroke", t.grid);
@@ -225,13 +233,13 @@ g.append("text")
     .attr("x", iw / 2).attr("y", ih + 48)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft).style("font-size", "15px")
-    .text("Trading Period");
+    .text("Trading Date (business days)");
 
 g.append("text")
     .attr("transform", `translate(${-margin.left + 18},${ih / 2}) rotate(-90)`)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft).style("font-size", "15px")
-    .text("Price ($)");
+    .text("NVTX share price ($)");
 
 // Legend
 const legendItems = [
