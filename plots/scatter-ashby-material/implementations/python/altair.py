@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 70/100 | Updated: 2026-12-05
+Quality: 84/100 | Updated: 2026-12-05
 """
 
 import importlib
