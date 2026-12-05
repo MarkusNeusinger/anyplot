@@ -2,122 +2,100 @@ library: letsplot
 language: python
 specification_id: windbarb-basic
 created: '2026-01-11T09:31:26Z'
-updated: '2026-05-19T07:11:12Z'
+updated: '2026-12-05T05:56:00Z'
 generated_by: claude-sonnet
-workflow_run: 26080874478
+workflow_run: 47485596997
 issue: 3694
-language_version: 3.13.13
-library_version: 4.9.0
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/letsplot/plot-dark.html
-quality_score: 66
+quality_score: 83
 review:
   strengths:
-  - 'Barb geometry correct: upwind staffs, pennants, full and half barbs on one side
-    adding up to the speed'
-  - Calm stations drawn as open rings without a staff
-  - Barbs spaced so neighbours stay clear of each other
-  - Theme tokens applied to the chrome; both renders readable
+  - 'Barb geometry correct: staffs point upwind, pennants, full and half barbs on
+    one side add up to the speed (54 kt = pennant + half barb)'
+  - Staff and feather lengths derive from the station spacing, so neighbours stay
+    clear and every feather is countable
+  - Pennants drawn in a single geom_polygon via aes(group=...) and all staffs/feathers
+    in a single geom_segment layer
+  - Canonical 3200x1800 canvas painted in the page colour through a one-panel gggrid;
+    theme tokens correct in both renders
+  - Subtitle key decodes the notation, including the calm circle
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800×2700, not one of the canonical 3200×1800 / 2400×2400
-    sizes, and coord_fixed leaves transparent bands at both sides → ggsize(800, 450)
-    with scale=4 inside a one-panel gggrid that carries the page colour. Likely cause:
-    ggsize(1600, 900) with scale=3 and no gggrid wrap.'
-  - 'SC-01 (both): barbs are coloured by a derived speed category (Light/Moderate/Strong)
-    with a ''Wind Speed'' legend, an encoding the -basic spec does not ask for → draw
-    every barb in #009E73 and drop the legend. Likely cause: a speed-category colour
-    mapping on the barb layers.'
-  - 'SC-01 (both): a ''~54 kts (pennant)'' callout floats above the two pennant stations,
-    a callout the -basic spec excludes → remove it. Likely cause: a text annotation
-    layer.'
-  - 'VQ-07 (both): the ordered speed categories use green, amber and vermillion instead
-    of ordered steps of one Imprint ramp, and the side bands are not #FAF8F1 / #1A1A17
-    → removing the derived colour channel and painting the full canvas resolves it.
-    Likely cause: a manual colour scale over the categories and the unwrapped coord_fixed
-    plot.'
-  - 'DQ-02, DQ-03 (both): the station grid spans 0–140 °E and 0–100 °N, so the top
-    row sits at 100 °N, beyond the pole, and a 140°-wide grid is not a plausible surface-station
-    network → place the grid in a real region at a plausible extent (for example 35–60
-    °N). Likely cause: np.linspace(0, 140, n_x) and np.linspace(0, 100, n_y).'
-  - 'VQ-03 (both): feathers are 2.5 units long on 8-unit staffs over a 180-unit axis,
-    so half barbs are only a few px and hard to count → feathers at about 0.4 of the
-    staff length (+0.8 × current). Likely cause: barb_tick_length = 2.5.'
-  - 'VQ-01 (both): the notation subtitle and the legend text read small beside the
-    tick labels → bring them to the tick-label size (about +3 pt at the 1600-wide
-    base). Likely cause: default subtitle and legend text sizes on a 1600×900 base.'
-  - 'CQ-04 (code): a separate geom_polygon layer is added per pennant in a loop (lines
-    147–149) → one geom_polygon over a single pennant DataFrame with aes(group=pennant_id).
-    Likely cause: pennants stored as per-triangle dicts.'
+  - 'Suggestion: the station dot drawn at every observation also sits inside the calm
+    circles; leaving it out of the calm stations would show the calm mark as a bare
+    open circle.'
   - 'Suggestion: lets-plot tooltips on the staff layer could show speed and direction
     per station in the HTML output.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 panel on a 4800x2700 canvas, with bands at both sides outside the fixed-aspect plot
-      Chrome: title 'windbarb-basic · python · letsplot · anyplot.ai', small subtitle key 'Half barb = 5 kts | full barb = 10 kts | pennant (triangle) = 50 kts', axis titles Longitude (°E) / Latitude (°N), dark ticks, subtle grid, 'Wind Speed' legend on the right; all readable
-      Data: 8x6 station grid over 0-140 °E × 0-100 °N; barbs coloured by speed category (Light #009E73, Moderate amber, Strong vermillion); short feathers; two pennant stations at (80,40)/(100,40); two open calm rings; a '~54 kts (pennant)' callout above the pennant stations
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas
+      Chrome: title 'windbarb-basic · python · letsplot · anyplot.ai', grey subtitle key 'Half barb = 5 kt | full barb = 10 kt | pennant (triangle) = 50 kt | open circle = calm', axis titles Longitude (°E) / Latitude (°N), dark grey ticks 0–45 and 35–60, subtle grid with lines on every station row/column, left and bottom axis lines; all readable
+      Data: 10x6 grid of #009E73 barbs with station dots; staffs point upwind; half and full barbs on one side; two filled pennant barbs at (20,45) and (25,45); calm stations at (0,35), (45,35), (30,45) as open circles with the station dot inside, no staff
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 panel, same side bands
-      Chrome: title, subtitle, axis titles, ticks, legend and callout in light ink, all readable; no dark-on-dark
-      Data: same category colours as the light render; only chrome flips
+      Background: warm near-black #1A1A17 across the whole canvas
+      Chrome: title, axis titles in light ink, subtitle and ticks in soft light grey, subtle dark grid; no dark-on-dark
+      Data: identical #009E73 barbs, pennants and calm circles as the light render; only chrome flips
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis titles and ticks readable in both themes; the notation
-          subtitle and the legend text read small beside the tick labels (defect line)
+        passed: true
+        comment: Title 16, subtitle 11, axis titles 12, ticks 10 (scale 4); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Barbs stay clear of each other; no text collisions
+        comment: No text collisions; barbs stay clear of each other and of the calm
+          circles
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Feathers short against the staffs, half barbs only a few px long
-          (defect line)
+        passed: true
+        comment: Staffs at 1.0 line width with feathers at 0.39 of the staff; half
+          barbs, full barbs and the two pennants are countable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Speed is also readable from the feathers; green/amber/vermillion
-          distinguishable
+        comment: Single green series on both surfaces; speed is read from feather
+          counts, not colour
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not a canonical size, with transparent bands at
-          both sides (defect line)
+        passed: true
+        comment: 3200x1800 canvas fully painted in the page colour via the one-panel
+          gggrid; panel fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°E) / Latitude (°N)
+        comment: Longitude (°E) / Latitude (°N) with units
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Ordered speed categories in green/amber/vermillion instead of one
-          Imprint ramp; side bands not in the page colour (defect line)
+        passed: true
+        comment: 'All barbs #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -125,52 +103,54 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Grid ticks every 5° fall exactly on the station rows and columns,
+          so each staff starts on a grid crossing — a grid density chosen for this
+          chart
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Hierarchy comes only from an unasked colour channel and callout,
-          which earn no credit
+        comment: Data displayed evenly; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Barb plot with a derived speed-category colour channel and a '~54
-          kts (pennant)' callout on a -basic spec (defect lines)
+        passed: true
+        comment: Standard barb plot, single colour, no added encodings or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Upwind staffs, 5/10/50 notation on one side, calm rings without staff,
-          notation key in the subtitle, barbs kept apart
+        comment: Upwind staffs, 5/10/50 kt notation on one side, calm open circles
+          without staff, barbs spaced apart, notation key in the subtitle
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Staffs anchored at each station; axes cover all barbs
+        comment: Staffs anchored at each station; axes cover all barbs with small
+          expansion
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels readable
+        comment: Title in the mandated format; no legend needed — the subtitle decodes
+          the notation
     data_quality:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,23 +158,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Calm, half, full and pennant barbs all shown
+        comment: Calm, half barb, full barbs and pennant (54 kt) all present
       - id: DQ-02
         name: Realistic Context
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: A 0-140°E × 0-100°N grid is not a plausible station network (defect
-          line)
+        passed: true
+        comment: Plausible 10x6 station grid over Europe/Near East, 0–45 °E × 35–60
+          °N
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: 54 kt stations draw one pennant + one half barb; calm stations
-          no staff. The top row sits at 100°N, beyond the pole (defect line)'
+        passed: true
+        comment: 'Checked: 54 kt stations (u=45, v=30) draw one pennant + one half
+          barb; calm stations (0.7 kt) draw a circle and no staff; other speeds about
+          5–25 kt'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,13 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat Imports → Data → Plot → Save; loops in the plot block, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -217,16 +198,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: One geom_polygon layer appended per pennant in a loop (defect line)
+        passed: true
+        comment: Barb geometry computed once into two DataFrames; pennants in one
+          geom_polygon with group
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and .html with ggsave
     library_mastery:
       score: 4
       max: 10
@@ -236,24 +218,18 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Layered geoms, coord_fixed, theme system; standard
+        comment: Layered geom_segment / geom_polygon(group) / geom_point, coord_fixed,
+          theme system — standard grammar-of-graphics use
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond the mandated HTML export
+        comment: Nothing beyond the gggrid canvas wrap the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  last_kept:
-    pr: 17519
-    code: regression
-    note: '#17519 was kept because the review found it worse than the live version
-      here: Barbs no longer stay clear of their neighbours (C4): staffs at 0.75 of
-      the station spacing cross the next station''s barb, and the feathers tangle
-      where they meet ((-5°,35°N)/(0°,35°N) and (10°,40°N)/(. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-05T05:51:59Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -261,7 +237,6 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  - matrix-construction
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling
