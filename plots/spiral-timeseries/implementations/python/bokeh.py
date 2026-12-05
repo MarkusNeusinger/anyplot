@@ -1,12 +1,14 @@
-""" anyplot.ai
+"""anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: bokeh 3.9.2 | Python 3.13.15
 Quality: 80/100 | Updated: 2026-08-18
 """
 
+import math
 import os
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 
@@ -25,7 +27,7 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
 
-# Theme
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -33,77 +35,109 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-
-# Imprint sequential colormap (brand green -> blue) for continuous, single-polarity
-# (magnitude) data — temperature here is an intensity value, not a signed deviation,
-# so imprint_seq is the correct choice over imprint_div.
-def _lerp_hex(c0, c1, t):
-    r0, g0, b0 = (int(c0[i : i + 2], 16) for i in (1, 3, 5))
-    r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
-    r, g, b = (int(round(a + (b - a) * t)) for a, b in ((r0, r1), (g0, g1), (b0, b1)))
-    return f"#{r:02X}{g:02X}{b:02X}"
-
-
-IMPRINT_SEQ256 = [_lerp_hex("#009E73", "#4467A3", t / 255.0) for t in range(256)]
-
-# Data — daily average temperatures (synthetic) for a temperate city, 2019–2023
-np.random.seed(42)
-dates = pd.date_range("2019-01-01", "2023-12-31", freq="D")
-n = len(dates)
-day_of_year = dates.day_of_year.values.astype(float)
-year_offset = (dates.year.values - 2019).astype(float)
-
-# Seasonal sinusoidal pattern with slight warming trend and noise
-temperature = (
-    12.0 + 14.0 * np.sin(2 * np.pi * (day_of_year - 80) / 365) + 0.3 * year_offset + np.random.normal(0, 2.5, n)
+# Imprint palette (categorical order) and the sequential ramp for marks
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 )
 
-# Per-year mean temperature — surfaces the multi-year warming trend as a number
-# alongside each year label, rather than leaving it to be inferred from color alone.
-year_avg_temp = [float(temperature[dates.year == yr].mean()) for yr in range(2019, 2024)]
-warming_delta = year_avg_temp[-1] - year_avg_temp[0]
 
-# Archimedean spiral: r grows linearly with θ; one year ≈ one full revolution
-days_elapsed = (dates - dates[0]).days.values.astype(float)
-num_rev = 5.0
-theta = 2 * np.pi * days_elapsed / 365.25  # continuous accumulated angle
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
+
+IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
+
+# Constants
+PERIOD_DAYS = {"year": 365.25}  # days in one revolution, by cycle period
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+TEMP = "Temperature (°C)"  # role: value
+CYCLE = "Cycle period"  # role: cycle_period
+
+# Data: replace this block with your own table, for example df = pd.read_csv("temperature.csv")
+# Daily average temperatures (synthetic) for a temperate city, 2019–2023
+np.random.seed(42)
+dates = pd.date_range("2019-01-01", "2023-12-31", freq="D")
+day_of_year = dates.day_of_year.values.astype(float)
+year_offset = (dates.year.values - 2019).astype(float)
+# Seasonal sinusoid with a slight warming trend and noise
+temperature = (
+    12.0
+    + 14.0 * np.sin(2 * np.pi * (day_of_year - 80) / 365)
+    + 0.3 * year_offset
+    + np.random.normal(0, 2.5, len(dates))
+)
+df = pd.DataFrame({DATE: dates, TEMP: temperature, CYCLE: "year"})
+
+# Plot: reads only df and the constants above
+cycle_days = PERIOD_DAYS.get(str(df[CYCLE].iloc[0]), 365.25)
+start = df[DATE].min()
+start_cycle = pd.Timestamp(year=start.year, month=1, day=1)
+
+# Warming trend: mean of the last cycle minus mean of the first
+by_year = df.groupby(df[DATE].dt.year, sort=False)[TEMP].mean()
+warming_delta = by_year.iloc[-1] - by_year.iloc[0]
+
+# Archimedean spiral: r grows linearly with the accumulated angle, one revolution per cycle
+days_elapsed = (df[DATE] - start).dt.days.to_numpy(dtype=float)
+theta = 2 * np.pi * days_elapsed / cycle_days
+num_rev = theta.max() / (2 * np.pi)
 inner_r = 150.0
 outer_r = 640.0
-r = inner_r + (outer_r - inner_r) * theta / (num_rev * 2 * np.pi)
+gap = (outer_r - inner_r) / num_rev  # radial spacing between revolutions
+r = inner_r + (outer_r - inner_r) * theta / theta.max()
 
-# Cartesian coordinates — start at 12 o'clock (top), advance clockwise
+# Cartesian coordinates: start at 12 o'clock, advance clockwise
 phi0 = np.pi / 2
 x = r * np.cos(phi0 - theta)
 y = r * np.sin(phi0 - theta)
 
-# Segment endpoints + midpoint temperatures for color mapping
-x0, y0, x1, y1 = x[:-1], y[:-1], x[1:], y[1:]
-seg_temp = (temperature[:-1] + temperature[1:]) / 2
-date_strs = dates[:-1].strftime("%Y-%m-%d").tolist()
-source = ColumnDataSource({"x0": x0, "y0": y0, "x1": x1, "y1": y1, "temp": seg_temp, "date": date_strs})
+# One segment per pair of consecutive observations, colored by its mean temperature
+segments = pd.DataFrame(
+    {
+        "x0": x[:-1],
+        "y0": y[:-1],
+        "x1": x[1:],
+        "y1": y[1:],
+        DATE: df[DATE].iloc[:-1].dt.strftime("%Y-%m-%d").to_numpy(),
+        TEMP: ((df[TEMP].iloc[:-1].to_numpy() + df[TEMP].iloc[1:].to_numpy()) / 2),
+    }
+)
+source = ColumnDataSource(segments)
+mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=float(df[TEMP].min()), high=float(df[TEMP].max()))
 
-# Color mapper (Imprint sequential ramp for continuous temperature values)
-t_min, t_max = float(temperature.min()), float(temperature.max())
-mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=t_min, high=t_max)
-
-# Figure
+# Equal data scales on both axes: a square frame over a symmetric range
+view = outer_r * 1.27
+FRAME = 2060
 p = figure(
     width=2400,
     height=2400,
+    frame_width=FRAME,
+    frame_height=FRAME,
     title="spiral-timeseries · python · bokeh · anyplot.ai",
     toolbar_location=None,
-    x_range=(-820, 820),
-    y_range=(-820, 820),
+    x_range=(-view, view),
+    y_range=(-view, view),
+    min_border_left=40,
+    min_border_right=40,
+    min_border_top=50,
+    min_border_bottom=30,
 )
 
-# Month radial dividers and labels (one per month, at fixed angular positions)
-month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-# Days elapsed since Jan 1 for each month's start (0-indexed, non-leap)
-month_day_offsets = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
-
-for doy_offset, mname in zip(month_day_offsets, month_names, strict=True):
-    ang = phi0 - 2 * np.pi * doy_offset / 365.25
+# Radial dividers and rim labels: one per month, at the month's angular position
+months = pd.date_range(start_cycle, periods=12, freq="MS")
+for month in months:
+    ang = phi0 - 2 * np.pi * (month - start_cycle).days / cycle_days
     r_inner_line = inner_r * 0.82
     r_outer_line = outer_r * 1.07
     p.line(
@@ -119,7 +153,7 @@ for doy_offset, mname in zip(month_day_offsets, month_names, strict=True):
         Label(
             x=label_r * np.cos(ang),
             y=label_r * np.sin(ang),
-            text=mname,
+            text=month.strftime("%b"),
             text_align="center",
             text_baseline="middle",
             text_color=INK_MUTED,
@@ -127,19 +161,18 @@ for doy_offset, mname in zip(month_day_offsets, month_names, strict=True):
         )
     )
 
-# Outer boundary ring — annotates the final revolution's edge more prominently
+# Outer boundary ring
 p.circle(x=0, y=0, radius=outer_r * 1.02, fill_color=None, line_color=INK_SOFT, line_alpha=0.35, line_width=2.5)
 
-# Year labels — right-anchored just left of the Jan 1 divider (x=0), vertically
-# centered on each revolution's starting radius for a cleaner, less cramped read
-# than the previous fixed x=65 offset.
-for yi in range(5):
-    yr_r = inner_r + (outer_r - inner_r) * yi / num_rev
+# Cycle labels: right-anchored left of the first spoke, centered in the gap between the
+# arc that starts the cycle and the one before it, so no arc runs behind the text
+for k in range(math.ceil(num_rev - 1e-6)):
+    cycle_start_r = inner_r + gap * k
     p.add_layout(
         Label(
             x=-22,
-            y=yr_r,
-            text=str(2019 + yi),
+            y=cycle_start_r - gap / 2,
+            text=str((start_cycle + pd.DateOffset(years=k)).year),
             text_align="right",
             text_baseline="middle",
             text_color=INK,
@@ -148,15 +181,12 @@ for yi in range(5):
         )
     )
 
-# Trend callout — the spiral's empty center hole (r < inner_r) is otherwise
-# unused, so it becomes a compact summary of the multi-year warming trend.
-# This gives the reader an explicit number for the trend the color ramp only
-# implies, without disturbing the month grid or year-label ring.
+# Warming trend in the spiral's empty center
 p.add_layout(
     Label(
         x=0,
-        y=16,
-        text=f"+{warming_delta:.1f}°C",
+        y=14,
+        text=f"{warming_delta:+.1f}°C",
         text_align="center",
         text_baseline="bottom",
         text_color=INK,
@@ -166,25 +196,16 @@ p.add_layout(
 )
 p.add_layout(
     Label(
-        x=0,
-        y=8,
-        text="warming, 2019 → 2023",
-        text_align="center",
-        text_baseline="top",
-        text_color=INK_MUTED,
-        text_font_size="18pt",
+        x=0, y=6, text="warming", text_align="center", text_baseline="top", text_color=INK_MUTED, text_font_size="34pt"
     )
 )
 
 # Spiral segments colored by temperature
 seg_renderer = p.segment(
-    x0="x0", y0="y0", x1="x1", y1="y1", line_color={"field": "temp", "transform": mapper}, line_width=9, source=source
+    x0="x0", y0="y0", x1="x1", y1="y1", line_color={"field": TEMP, "transform": mapper}, line_width=9, source=source
 )
 
-# Hover halo — a CustomJS-driven bokeh-native touch: an initially empty glyph
-# source that the HoverTool's JS callback repositions onto the hovered segment,
-# ringing it in the page's ink color. More distinctive than a bare tooltip since
-# it reinforces exactly which point on the spiral the tooltip refers to.
+# Hover halo: a CustomJS callback moves this initially empty glyph onto the hovered segment
 halo_source = ColumnDataSource({"x": [], "y": []})
 p.scatter(
     x="x",
@@ -200,7 +221,7 @@ p.scatter(
 
 hover = HoverTool(
     renderers=[seg_renderer],
-    tooltips=[("Date", "@date"), ("Temperature", "@temp{0.1f} °C")],
+    tooltips=[(DATE, f"@{{{DATE}}}"), (TEMP, f"@{{{TEMP}}}{{0.1f}}")],
     line_policy="interp",
     callback=CustomJS(
         args={"seg_source": source, "halo_source": halo_source},
@@ -218,14 +239,13 @@ hover = HoverTool(
 )
 p.add_tools(hover)
 
-# Color bar — larger than the previous regen (40x600 on a 3600px canvas read as
-# tiny); at 50x650 against the new 2400px canvas it reads as a clear, legible key.
+# Color bar
 color_bar = ColorBar(
     color_mapper=mapper,
-    title="Temperature (°C)",
-    title_text_font_size="30pt",
+    title=TEMP,
+    title_text_font_size="34pt",
     title_text_color=INK_SOFT,
-    major_label_text_font_size="26pt",
+    major_label_text_font_size="34pt",
     major_label_text_color=INK_SOFT,
     background_fill_color=ELEVATED_BG,
     bar_line_color=INK_SOFT,
@@ -267,11 +287,13 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-# Pin the viewport exactly via CDP — headless Chrome's --window-size sets the
-# OUTER window and still reserves a phantom title-bar height, so innerHeight
-# (and thus the screenshot) would otherwise come out short of H.
+# Pin the viewport exactly: headless --window-size sets the outer window
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
