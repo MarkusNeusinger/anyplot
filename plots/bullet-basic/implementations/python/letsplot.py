@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-27
@@ -18,6 +18,7 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"  # INK at 15 %
 
 # Imprint palette: the single measure-bar color is position 1
 BRAND = "#009E73"
@@ -33,10 +34,8 @@ BAND_COLORS = (
 METRIC = "Metric"  # role: label
 ACTUAL = "Actual"  # role: actual
 TARGET = "Target"  # role: target
-POOR = "Poor limit"  # role: extra
-SATISFACTORY = "Satisfactory limit"  # role: extra
-GOOD = "Good limit"  # role: ranges
-RANGES = [POOR, SATISFACTORY, GOOD]
+RANGES = ["Poor limit", "Satisfactory limit", "Good limit"]  # role: range_
+POOR, SATISFACTORY, GOOD = RANGES
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpis.csv")
 df = pd.DataFrame(
@@ -140,9 +139,9 @@ plot = (
         legend_position="none",
         panel_grid_major_y=element_blank(),
         panel_grid_minor=element_blank(),
-        panel_grid_major_x=element_line(size=0.3, color=INK_SOFT),
+        panel_grid_major_x=element_line(size=0.3, color=GRID),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
     )
     + ggsize(800, 450)
 )
