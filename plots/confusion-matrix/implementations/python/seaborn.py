@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -9,7 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import LinearSegmentedColormap, to_rgb
 
 
 # Theme tokens
@@ -19,9 +19,6 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Sequential Imprint colormap for single-polarity count data
 SEQ_FIELDS = (
     [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
@@ -29,6 +26,18 @@ SEQ_FIELDS = (
     else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
+
+# Constants
+# Cell labels take whichever of these has the higher WCAG contrast against the cell's fill
+LABEL_DARK = "#1A1A17"
+LABEL_LIGHT = "#FFFFFF"
+
+
+def luminance(color):
+    """WCAG relative luminance of a matplotlib color."""
+    channels = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(color)]
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
 
 sns.set_theme(
     style="ticks",
@@ -106,6 +115,12 @@ sns.heatmap(
     ax=ax,
 )
 
+# seaborn's own label color switch picks white on the mid-light teal cells of the dark ramp; choose by contrast
+for text, fill in zip(ax.texts, ax.collections[0].get_facecolors(), strict=True):
+    fill_lum = luminance(fill)
+    dark_contrast = (fill_lum + 0.05) / (luminance(LABEL_DARK) + 0.05)
+    light_contrast = (luminance(LABEL_LIGHT) + 0.05) / (fill_lum + 0.05)
+    text.set_color(LABEL_DARK if dark_contrast >= light_contrast else LABEL_LIGHT)
 
 cbar = ax.collections[0].colorbar
 cbar.ax.tick_params(labelsize=9, colors=INK_SOFT)
