@@ -264,6 +264,8 @@ The panel found four false-positive classes, each needing a unit test before a r
 
 Unit and percentage domains (0 to 1, 0 to 100, 0 to 360), category words that occur in prose ("Total", "Other"), and coincidental counts need tests too. A rule binds only at 90 % precision on a 30-line sample; below that it stays an advisory hint.
 
+For R (`plots/*/implementations/r/ggplot2.R`), `agents/anyplot/code/profiles/r/form.py` runs the static checks over tree-sitter's R syntax tree. It returns the Python checker's `Record`, so the status, the rule classes and the JSON fields are the same, and its report prints the same tables for the one R library (`uv run --extra agents python -m agents.anyplot.code.profiles.r.form report plots`). It runs only as that report: the pipeline, the regeneration gate, and the generator rule are unchanged.
+
 ### Perturbation smoke run
 
 The static checker tests proxies. A file can pass every rule and still break on other data: a fixed `bar_width = 0.25` overlaps neighboring clusters with five groups, and indexing the second-largest bar raises on a single group. The smoke run tests the property itself, so it is the real test.
