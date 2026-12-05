@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-12-05
@@ -46,7 +46,19 @@ IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#9
 # Label offsets (x, y) in decades for the classic Ashby families, clear of the crowded upper right:
 # Ceramics well above the Metals cluster, Metals right and slightly down, Composites below both.
 # A family not listed here is labeled at its centroid.
-LABEL_NUDGES = {"Ceramics": (-0.20, 0.42), "Metals": (0.28, -0.22), "Composites": (-0.15, -0.42), "Foams": (-0.15, 0.0)}
+# Polymers and Elastomers sit beside their narrow regions, in the empty space to the right.
+LABEL_NUDGES = {
+    "Ceramics": (-0.20, 0.42),
+    "Metals": (0.15, -0.76),
+    "Composites": (-0.30, -0.42),
+    "Foams": (-0.15, 0.0),
+    "Polymers": (0.42, 0.0),
+    "Elastomers": (0.45, 0.0),
+}
+
+# E/ρ guide lines: index value (GPa·m³/kg) → density (kg/m³) where its label ends.
+# The label sits above the line, right-aligned on it, in an empty stretch of the chart.
+GUIDE_INDEX_LABEL_X = {0.001: 750.0, 0.1: 40.0, 10: 40.0}
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
@@ -99,14 +111,20 @@ df[FAMILY] = pd.Categorical(df[FAMILY], categories=family_order, ordered=True)
 df_labels[FAMILY] = pd.Categorical(df_labels[FAMILY], categories=family_order, ordered=True)
 
 # E/ρ performance index guide lines: log10(E) = log10(ρ) + log10(C), slope=1 in log-log space
-guide_intercepts = [np.log10(c) for c in [0.001, 0.1, 10]]
+guide_intercepts = [np.log10(c) for c in GUIDE_INDEX_LABEL_X]
 guide_labels_df = pd.DataFrame(
     {
-        DENSITY: [18.0, 18.0, 18.0],
-        MODULUS: [18 * 0.001, 18 * 0.1, 18 * 10],
-        "label": ["E/ρ = 0.001", "E/ρ = 0.1", "E/ρ = 10"],
+        DENSITY: list(GUIDE_INDEX_LABEL_X.values()),
+        MODULUS: [c * x for c, x in GUIDE_INDEX_LABEL_X.items()],
+        "label": [f"E/ρ = {c:g}" for c in GUIDE_INDEX_LABEL_X],
     }
 )
+
+# A tick at every decade, with a margin of one decade for the ellipses and plain labels
+x_log = np.log10(df[DENSITY].dropna())
+y_log = np.log10(df[MODULUS].dropna())
+x_breaks = [10.0**k for k in range(int(np.floor(x_log.min())) - 1, int(np.ceil(x_log.max())) + 2)]
+y_breaks = [10.0**k for k in range(int(np.floor(y_log.min())) - 1, int(np.ceil(y_log.max())) + 2)]
 
 title = "scatter-ashby-material · python · plotnine · anyplot.ai"
 
@@ -119,10 +137,10 @@ plot = (
     + geom_text(
         guide_labels_df,
         aes(x=DENSITY, y=MODULUS, label="label"),
-        size=2.5,
+        size=7,
         color=INK_MUTED,
         fontstyle="italic",
-        ha="left",
+        ha="right",
         va="bottom",
         show_legend=False,
     )
@@ -138,14 +156,14 @@ plot = (
     )
     # Scatter points
     + geom_point(aes(color=FAMILY), size=2.5, alpha=0.8, stroke=0.3)
-    + scale_x_log10()
-    + scale_y_log10()
+    + scale_x_log10(breaks=x_breaks, labels=lambda v: [f"{b:g}" for b in v])
+    + scale_y_log10(breaks=y_breaks, labels=lambda v: [f"{b:g}" for b in v])
     + scale_color_manual(values=palette, name=FAMILY)
     + scale_fill_manual(values=palette)
     + labs(x=DENSITY, y=MODULUS, title=title, subtitle="Density vs. stiffness · E/ρ performance index lines")
     # Family name labels at nudged centroids
     + geom_text(
-        df_labels, aes(x=DENSITY, y=MODULUS, label=FAMILY), size=3.5, fontweight="bold", color=INK, show_legend=False
+        df_labels, aes(x=DENSITY, y=MODULUS, label=FAMILY), size=8.5, fontweight="bold", color=INK, show_legend=False
     )
     + guides(color=guide_legend(override_aes={"size": 3, "alpha": 1}), fill="none")
     + theme_minimal()
@@ -158,8 +176,8 @@ plot = (
         legend_title=element_text(size=8, weight="bold", color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.3),
-        legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         panel_grid_minor=element_blank(),
         panel_grid_major=element_line(color=INK, size=0.2, alpha=0.12),
         panel_background=element_rect(fill=PAGE_BG),
