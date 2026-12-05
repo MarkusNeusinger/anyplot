@@ -4,10 +4,12 @@ Library: pygal 3.1.0 | Python 3.13.13
 Quality: 80/100 | Updated: 2026-06-03
 """
 
+import math
 import os
 import sys
 
 import numpy as np
+import pandas as pd
 from scipy import signal
 
 
@@ -220,7 +222,24 @@ class MelSpectrogramChart(Graph):
         self._box.ymax = n_mels
 
 
-# Data
+# Constants
+NOTE_LETTERS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+
+
+def note_name(freq_hz):
+    """The equal-tempered note nearest freq_hz (A4 = 440 Hz), such as "C4"."""
+    semitone = round(12 * math.log2(freq_hz / 440.0)) + 57  # semitones above C0
+    return f"{NOTE_LETTERS[semitone % 12]}{semitone // 12}"
+
+
+# Columns: set these to your table's column names
+AMPLITUDE = "Amplitude"  # role: audio_signal
+SAMPLE_RATE = "Sample rate (Hz)"  # role: sample_rate
+N_MELS = "Mel bands"  # role: n_mels
+PITCH = "Note pitch (Hz)"  # role: extra
+
+# Data: replace this block with your own recording, for example df = pd.read_csv("audio.csv"),
+# one row per audio sample with the sample rate and the mel band count repeated on every row
 np.random.seed(42)
 
 sample_rate = 22050
@@ -228,10 +247,10 @@ duration = 3.0
 t = np.linspace(0, duration, int(sample_rate * duration), endpoint=False)
 
 # C-major arpeggio: C4 → E4 → G4 → C5 → G4 → E4 (ascending then descending)
-note_names = ["C4", "E4", "G4", "C5", "G4", "E4"]
 note_freqs = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6]
 note_duration = duration / len(note_freqs)
 audio_signal = np.zeros_like(t)
+pitch = np.zeros_like(t)
 
 for idx, freq in enumerate(note_freqs):
     start = int(idx * note_duration * sample_rate)
@@ -241,13 +260,20 @@ for idx, freq in enumerate(note_freqs):
     audio_signal[start:end] += envelope * np.sin(2 * np.pi * freq * note_t)
     audio_signal[start:end] += 0.5 * envelope * np.sin(2 * np.pi * 2 * freq * note_t)
     audio_signal[start:end] += 0.25 * envelope * np.sin(2 * np.pi * 3 * freq * note_t)
+    pitch[start:end] = freq
 
 audio_signal += 0.02 * np.random.randn(len(t))
+
+df = pd.DataFrame({AMPLITUDE: audio_signal, SAMPLE_RATE: sample_rate, N_MELS: 128, PITCH: pitch})
+
+# Plot: the mel spectrogram and the note annotations are computed from df
+audio_signal = df[AMPLITUDE].to_numpy(dtype=float)
+sample_rate = float(df[SAMPLE_RATE].iloc[0])
 
 # Mel spectrogram computation (manual filterbank — no librosa dependency)
 n_fft = 2048
 hop_length = 512
-n_mels_count = 128
+n_mels_count = int(df[N_MELS].iloc[0])
 fmax = sample_rate / 2.0
 mel_min = 2595.0 * np.log10(1.0 + 0 / 700.0)
 mel_max = 2595.0 * np.log10(1.0 + fmax / 700.0)
@@ -293,12 +319,19 @@ for f in tick_freqs_hz:
         mel_tick_positions.append(norm_pos)
         mel_tick_labels.append(f)
 
-# Note onset annotations for storytelling
+# Note onset annotations for storytelling: one at each change of pitch, just after the onset,
+# named by the nearest equal-tempered note
+pitch = df[PITCH].to_numpy(dtype=float)
+onsets = np.flatnonzero(np.r_[True, pitch[1:] != pitch[:-1]])
+note_ends = np.r_[onsets[1:], len(pitch)]
 annotations = []
-for idx, (name, freq) in enumerate(zip(note_names, note_freqs, strict=True)):
-    time_frac = (idx * note_duration + note_duration * 0.08) / duration
+for start, end in zip(onsets, note_ends, strict=True):
+    freq = pitch[start]
+    if not np.isfinite(freq) or freq <= 0:
+        continue
+    time_frac = (start + (end - start) * 0.08) / len(pitch)
     freq_norm = 2595.0 * np.log10(1.0 + freq / 700.0) / mel_max
-    annotations.append((name, freq_norm, time_frac))
+    annotations.append((note_name(freq), freq_norm, time_frac))
 
 # Imprint sequential colormap: #4467A3 (low dB) → #009E73 (high dB)
 imprint_seq = ["#4467A3", "#009E73"]
