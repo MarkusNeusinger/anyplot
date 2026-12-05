@@ -46,11 +46,11 @@ EDGE_COLOR = "#1A1A17" if THEME == "light" else "#F0EFE8"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: edges
-TARGET = "Target"  # role: extra
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
 WEIGHT = "Weight"  # role: weight
-SOURCE_TEAM = "Source team"  # role: extra
-TARGET_TEAM = "Target team"  # role: extra
+SOURCE_TEAM = "Source team"  # role: source_group
+TARGET_TEAM = "Target team"  # role: target_group
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("friendships.csv")
 # 50-node social network with 3 communities; one row per friendship
@@ -118,14 +118,16 @@ X, Y, X_END, Y_END = "x", "y", "x_end", "y_end"
 EDGE_SIZE, EDGE_ALPHA, NODE_SIZE, CONNECTIONS = "edge_size", "edge_alpha", "node_size", "Connections"
 TEAM = "Team"
 
+# Edge width and opacity follow weights on a 0 to 1 scale; weights on a larger scale are divided by the largest
+weight = df[WEIGHT].to_numpy() / max(1.0, df[WEIGHT].max())
 edges = pd.DataFrame(
     {
         X: positions[src, 0],
         Y: positions[src, 1],
         X_END: positions[tgt, 0],
         Y_END: positions[tgt, 1],
-        EDGE_SIZE: 0.3 + df[WEIGHT].to_numpy() * 0.9,
-        EDGE_ALPHA: 0.15 + df[WEIGHT].to_numpy() * 0.35,
+        EDGE_SIZE: 0.3 + weight * 0.9,
+        EDGE_ALPHA: 0.15 + weight * 0.35,
     }
 )
 degrees = np.bincount(np.concatenate([src, tgt]), minlength=n)
