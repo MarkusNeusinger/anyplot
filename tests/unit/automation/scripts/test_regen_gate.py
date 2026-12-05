@@ -3937,6 +3937,145 @@ class TestFormPath:
         assert validate_record(record) == []
 
 
+def _request_inp(score: int | None = 85, regen: Any = _FILE, **overrides: Any) -> GateInput:
+    """A change request the review confirms applied, on a predecessor that already passes the
+    adaptability check, with renders inside the identity bound and no improvement the review counted."""
+    adapt = overrides.pop("adapt", None) or _adapt(prev="pass")
+    payload = _regen(improvements=[], change_request_applied=True) if regen is _FILE else regen
+    return _adapt_inp(score, payload, adapt=adapt, **{"change_request_present": True, **overrides})
+
+
+def _stale_pair() -> dict:
+    """A pair rendered from another new source than the one the record checked."""
+    pair = _pair()
+    pair["new"] = {**pair["new"], "code_sha256": "0c0c0c"}
+    return pair
+
+
+class TestChangeRequestPath:
+    """A change only the code shows carries when a change request asked for it and the renders are the same."""
+
+    def test_no_visible_improvement_becomes_change_request_identity(self):
+        result = decide(_request_inp())
+        assert result.adapt is not None and (result.adapt.why, result.adapt.counted) == ("prev_passes", False)
+        assert (result.verdict, result.code) == (MERGE, "change_request_identity")
+        assert result.reason.startswith(
+            "change-request path: the review confirms the change request applied, and the renders differ in "
+            "0.11 % (light) and 0.09 % (dark) of their pixels, within 0.50 %; 100 → 110 lines, no carrier"
+        )
+
+    def test_no_defect_improvement_becomes_change_request_identity(self):
+        suggestion = [{"ref": "P1", "rule": "DE-02", "what": "fonts aligned", "where_visible": "both renders"}]
+        result = decide(_request_inp(regen=_regen(improvements=suggestion, change_request_applied=True)))
+        assert (result.verdict, result.code) == (MERGE, "change_request_identity")
+
+    @pytest.mark.parametrize(("present", "applied"), [(False, True), (True, None), (True, False)])
+    def test_only_a_request_the_review_confirms_counts(self, present, applied):
+        regen = _regen(improvements=[], change_request_applied=applied)
+        result = decide(_request_inp(regen=regen, change_request_present=present))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "change-request path" not in result.reason
+
+    @pytest.mark.parametrize(
+        ("adapt", "why"),
+        [
+            (_adapt(prev="pass", pair=_DIFFERENT), "both themes' renders differ in more than 0.50 %"),
+            (_adapt(prev="pass", pair=_pair(light=_identity(0.006))), "the light renders differ in more than"),
+            (_adapt(prev="pass", pair=_pair(dark=_identity(0.001, new_size=(3200, 1801)))), "differ in size"),
+            (_adapt(prev="pass", pair=_stale_pair()), "made from other source versions"),
+            (_adapt(prev="pass", pair=_pair(status="error")), "a render of the pair failed"),
+            (_adapt(prev="pass", pair=None), "the render pair from impl-generate is missing"),
+            (_adapt(prev="pass", new=None), "an adaptability record is missing"),
+            (_adapt(prev=_adapt_record("prev", "pass", spec="scatter-basic")), "malformed or names another pair"),
+            (_adapt(prev="pass", language="r"), "only Python implementations"),
+        ],
+        ids=["identity-both", "identity-light", "size", "stale", "pair-error", "no-pair", "no-record", "foreign", "r"],
+    )
+    def test_renders_not_shown_the_same_keep(self, adapt, why):
+        """A visible change needs a carrier as before, and nothing missing or stale counts as the same."""
+        result = decide(_request_inp(adapt=adapt))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "(change-request path: not counted — the renders are not shown the same: " in result.reason
+        assert why in result.reason
+
+    @pytest.mark.parametrize(
+        "regen",
+        [
+            _regen(improvements=[], change_request_applied=True, scenario_changed=True),
+            _regen(improvements=[], change_request_applied=True, encodings_added=["size by revenue"]),
+        ],
+    )
+    def test_a_changed_story_keeps(self, regen):
+        result = decide(_request_inp(regen=regen))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "(change-request path: not counted — the data scenario changed or encodings were added)" in result.reason
+
+    def test_a_file_grown_over_the_line_bound_keeps(self):
+        grown = "".join(f"value_{i} = {i}\n" for i in range(126))
+        result = decide(_request_inp(new_source=grown))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "(change-request path: not counted — 100 → 126 lines, over the bound" in result.reason
+
+    def test_unread_sources_keep(self):
+        result = decide(_request_inp(prev_source=None))
+        assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
+        assert "(change-request path: not counted — the gate did not read both sources)" in result.reason
+
+    def test_the_floor_holds_without_the_lift_when_the_path_alone_carries(self):
+        """The renders are the same, so the request asked for nothing a criterion's loss could pay for."""
+        checklist = {**NEW_CHECKLIST, "DE-01": CRITERIA["DE-01"] - 1}
+        result = decide(_request_inp(new_checklist=checklist))
+        assert (result.verdict, result.code) == (KEEP, "criterion_below")
+        assert "DE-01" in result.reason
+
+    def test_the_lift_is_unchanged_beside_a_carrier(self):
+        checklist = {**NEW_CHECKLIST, "DE-01": CRITERIA["DE-01"] - 1}
+        result = decide(_request_inp(regen=_regen(change_request_applied=True), new_checklist=checklist))
+        assert (result.verdict, result.code) == (MERGE, "merge")
+
+    def test_the_tolerance_applies(self):
+        result = decide(_request_inp(score=83))
+        assert (result.verdict, result.code) == (KEEP, "below_tolerance")
+
+    def test_a_regression_keeps_first(self):
+        regressions = [{"what": "legend lost", "where_visible": "both renders"}]
+        regen = _regen(improvements=[], change_request_applied=True, regressions=regressions)
+        assert decide(_request_inp(regen=regen)).code == "regression"
+
+    def test_the_adapt_regression_still_keeps(self):
+        result = decide(_request_inp(adapt=_adapt(prev="pass", new="fail")))
+        assert (result.verdict, result.code) == (KEEP, "adapt_regression")
+        assert result.reason.endswith("(without it: change_request_identity)")
+
+    def test_the_identity_route_keeps_its_code(self):
+        result = decide(_request_inp(adapt=_adapt()))
+        assert (result.verdict, result.code) == (MERGE, "adapt_identity")
+
+    def test_the_form_path_keeps_its_code(self):
+        """A conversion whose renders differ carries on the form path; the request adds nothing to it."""
+        result = decide(_request_inp(adapt=_adapt(pair=_DIFFERENT)))
+        assert (result.verdict, result.code) == (MERGE, "adapt_form")
+
+    def test_a_carrier_merge_keeps_its_code(self):
+        result = decide(_request_inp(regen=_regen(change_request_applied=True)))
+        assert (result.verdict, result.code) == (MERGE, "merge")
+
+    def test_the_merge_is_a_repair_code(self):
+        assert "change_request_identity" in REASON_CODES and "change_request_identity" in gate_module.REPAIR_CODES
+        assert gate_module.follow_up_trigger(MERGE, "change_request_identity", 1, None) == "repair"
+
+    def test_the_summary_shows_the_adapt_line(self):
+        summary = render_summary(decide(_request_inp()), "83", 85)
+        assert "**Adapt route:** not counted (prev_passes)" in summary
+        assert "**Reason:** change-request path:" in summary
+
+    def test_the_record_carries_the_code(self):
+        result = decide(_request_inp())
+        record = build_record(result, spec_id=ADAPT_SPEC, library=ADAPT_LIB, score=85, prev_stored=83)
+        assert record["code"] == "change_request_identity" and record["verdict"] == MERGE
+        assert validate_record(record) == []
+
+
 class TestAdaptOverruled:
     """A route that held before the review and that the review's floor turned off (``regen:adapt-overruled``)."""
 
