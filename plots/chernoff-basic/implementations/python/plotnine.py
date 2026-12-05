@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -124,7 +124,7 @@ plot = (
     + geom_polygon(whites, aes(x="x", y="y", group="group"), fill=ELEVATED_BG, color=INK_SOFT, size=0.4)
     + geom_polygon(pupils, aes(x="x", y="y", group="group"), fill=INK_SOFT, color=INK_SOFT, size=0.2)
     + geom_path(lines, aes(x="x", y="y", group="group"), color=INK_SOFT, size=0.6, lineend="round")
-    + facet_wrap([MODEL], ncol=3)
+    + facet_wrap([MODEL], ncol=len(models))
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=classes)
     + coord_fixed(ratio=1)
     + labs(
