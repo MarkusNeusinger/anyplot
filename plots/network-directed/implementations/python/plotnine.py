@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -120,8 +120,12 @@ for row, tier in enumerate(present_tiers):
         positions[module_id] = (float(x), float(y))
 
 # Labels sit to the right of their node, and to the left when every neighbour lies to the right.
+# A module that imports nothing only receives arrows, so its label goes below it, clear of every edge.
 label_side = {}
 for node, (nx, _) in positions.items():
+    if node not in set(df[SOURCE]):
+        label_side[node] = 0
+        continue
     others = [positions[t][0] for s, t in zip(df[SOURCE], df[TARGET], strict=True) if s == node]
     others += [positions[s][0] for s, t in zip(df[SOURCE], df[TARGET], strict=True) if t == node]
     right = sum(o > nx + 1e-9 for o in others)
@@ -205,6 +209,16 @@ plot = (
         nudge_x=-0.022,
         ha="right",
         va="center",
+    )
+    + geom_text(
+        data=node_df[node_df[SIDE] == 0],
+        mapping=aes(x=X, y=Y, label=NODE),
+        color=INK,
+        size=8,
+        fontweight="bold",
+        nudge_y=-0.05,
+        ha="center",
+        va="top",
     )
     + scale_color_manual(values=tier_colors, name=TIER)
     + coord_cartesian(xlim=(-0.03, 1.03), ylim=(0.0, 1.0))
