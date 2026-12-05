@@ -1,7 +1,7 @@
 """ anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-05
+Quality: 84/100 | Updated: 2026-12-05
 """
 
 import os
@@ -51,6 +51,7 @@ HALF_KNOTS = 5
 STAFF_SHARE = 0.46  # staff length as a share of the station spacing, so neighbours stay clear
 FEATHER_SHARE = 0.39  # full barb length as a share of the staff
 GAP_SHARE = 0.13  # distance between feathers along the staff, as a share of the staff
+PANEL_ASPECT = 2.1  # width / height of the space the 800 x 450 canvas leaves for the panel
 
 # Columns: set these to your table's column names
 LON = "Longitude (°E)"  # role: x
@@ -71,7 +72,10 @@ df = pd.DataFrame({LON: lon, LAT: lat, U: u, V: v})
 
 # Plot: reads only df and the constants above
 speed = np.hypot(df[U], df[V]).to_numpy()
-spacing = min(np.ptp(df[axis].unique()) / max(df[axis].nunique() - 1, 1) for axis in (LON, LAT))
+# Station spacing from the axes that have more than one station position (1 for a single station)
+spacing = min(
+    (np.ptp(df[axis].unique()) / (df[axis].nunique() - 1) for axis in (LON, LAT) if df[axis].nunique() > 1), default=1.0
+)
 STAFF_LENGTH = STAFF_SHARE * spacing
 FEATHER_LENGTH = FEATHER_SHARE * STAFF_LENGTH
 FEATHER_GAP = GAP_SHARE * STAFF_LENGTH
@@ -82,7 +86,9 @@ segments = []
 pennants = []
 for i in np.flatnonzero(speed >= CALM_KNOTS):
     cos_a, sin_a = np.cos(angle[i]), np.sin(angle[i])
-    perp_cos, perp_sin = np.cos(angle[i] + np.pi / 2), np.sin(angle[i] + np.pi / 2)
+    # Feathers on the left of the staff looking downwind, as in the Northern Hemisphere:
+    # the north side for a westerly wind, the west side for a southerly one
+    perp_cos, perp_sin = np.cos(angle[i] - np.pi / 2), np.sin(angle[i] - np.pi / 2)
     x0, y0 = df[LON].iat[i], df[LAT].iat[i]
 
     # Staff
@@ -116,7 +122,15 @@ segment_df = pd.DataFrame(segments, columns=["x", "y", "xend", "yend"])
 pennant_df = pd.DataFrame(pennants, columns=["pennant", "x", "y"])
 pennant_df["pennant"] = pennant_df["pennant"].astype(str)
 calm_df = pd.DataFrame({"x": df[LON][speed < CALM_KNOTS], "y": df[LAT][speed < CALM_KNOTS]})
-station_df = pd.DataFrame({"x": df[LON], "y": df[LAT]})
+station_df = pd.DataFrame({"x": df[LON][speed >= CALM_KNOTS], "y": df[LAT][speed >= CALM_KNOTS]})
+
+# A map fills the panel through its span: widen the x range around the data until the
+# equal-axis panel has the shape of the space the landscape canvas leaves for it
+margin = STAFF_LENGTH * 1.3
+ylim = (df[LAT].min() - margin, df[LAT].max() + margin)
+x_center = (df[LON].min() + df[LON].max()) / 2
+x_half = max((df[LON].max() - df[LON].min()) / 2 + margin, PANEL_ASPECT * (ylim[1] - ylim[0]) / 2)
+xlim = (x_center - x_half, x_center + x_half)
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -144,9 +158,9 @@ plot = (
         title="windbarb-basic · python · letsplot · anyplot.ai",
         subtitle="Half barb = 5 kt  |  full barb = 10 kt  |  pennant (triangle) = 50 kt  |  open circle = calm",
     )
-    + coord_fixed(ratio=1)
-    + scale_x_continuous(expand=[0.04, 0])
-    + scale_y_continuous(expand=[0.06, 0])
+    + coord_fixed(ratio=1, xlim=xlim, ylim=ylim)
+    + scale_x_continuous(expand=[0, 0])
+    + scale_y_continuous(expand=[0, 0])
 )
 
 # The one-panel grid paints the whole canvas with the page colour around the fixed-aspect panel
