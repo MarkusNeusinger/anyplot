@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-05
@@ -54,7 +54,7 @@ ZONE_CENTERS = {
     "B": (-0.85, -0.55),
     "C": (0.85, -0.55),
     "AB": (-0.54, 0.24),
-    "AC": (0.50, 0.32),
+    "AC": (0.52, 0.22),
     "BC": (0.00, -0.58),
     "ABC": (0.00, 0.00),
     OUTSIDE: (-1.25, 1.20),
@@ -162,19 +162,11 @@ sns.scatterplot(
     ax=ax,
 )
 
-# Style the seaborn legend: deduplicate hue+size entries, position in upper-right whitespace
-handles, labels = ax.get_legend_handles_labels()
-seen, h_dedup, l_dedup = set(), [], []
-for h, lbl in zip(handles, labels, strict=False):
-    if lbl not in seen:
-        seen.add(lbl)
-        h_dedup.append(h)
-        l_dedup.append(lbl)
-ax.legend(
-    h_dedup,
-    l_dedup,
+# Restyle seaborn's merged hue+size legend and park it in the upper-right whitespace
+sns.move_legend(
+    ax,
+    "upper right",
     title=DEPTH,
-    loc="upper right",
     fontsize=9,
     title_fontsize=9,
     framealpha=1.0,
