@@ -2,70 +2,55 @@ library: plotly
 language: python
 specification_id: timeline-basic
 created: '2025-12-29T22:47:16Z'
-updated: '2026-05-11T05:42:42Z'
-generated_by: claude-haiku
-workflow_run: 25652255711
+updated: '2026-12-05T05:20:07Z'
+generated_by: claude-sonnet
+workflow_run: 47482739550
 issue: 2443
-python_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/plotly/plot-dark.html
-quality_score: 63
+quality_score: 83
 review:
   strengths:
-  - Labels alternate above and below a drawn timeline line, tied to markers by dotted
-    connectors
-  - Theme tokens threaded through all chrome; both renders readable
-  - Hover template with customdata shows the event name and full date in the HTML
+  - Markers sit at their real dates on a native plotly date axis (type='date', dtick='M12',
+    tickformat='%Y'), so the clusters (Nov 2020 – Mar 2021, Nov 2021 – Mar 2022) and
+    the long 2022–2023 gap read correctly
+  - Labels alternate above and below the axis and stagger over two connector heights,
+    so none of the nine bold event names collide
+  - Each label pairs a bold event name with a regular 'Mon YYYY' date line, a clear
+    two-level text hierarchy
+  - Six categories get six distinct Imprint positions in canonical order, named in
+    a boxed horizontal legend
+  - Theme tokens threaded through every chrome element; both renders fully readable
+  - One go.Scatter trace per category with customdata hovertemplate shows event name
+    and full date in the HTML
   weaknesses:
-  - 'SC-03, SC-02, DQ-01 (both): the nine markers sit at integer positions 0-8, evenly
-    spaced, so a 4-month gap looks like a 14-month gap and the clusters and gaps of
-    the dates vanish (C1) → plot each marker at its datetime on a date x-axis. Likely
-    cause: df[''x_pos''] = range(len(df)) used as x.'
-  - 'SC-02, SC-04 (both): six categories share four colors - Market and Growth both
-    #009E73, Recovery and Correction both #C475FD - so the legend cannot tell them
-    apart (C4) → one Imprint position per category in order. Likely cause: the colors
-    dict reusing IMPRINT[0] and IMPRINT[1].'
-  - 'SC-04 (both): the title reads ''timeline-basic · plotly · anyplot.ai'' without
-    the language segment → ''timeline-basic · python · plotly · anyplot.ai''. Likely
-    cause: the title text.'
-  - 'VQ-05 (both): canvas is 4800x2700 instead of 3200x1800 (+1600 x +900 px), with
-    wide empty bands above and below the labels → 3200x1800. Likely cause: write_image(width=1600,
-    height=900, scale=3).'
-  - 'VQ-02 (both): the dotted connectors run through every date label (''Dec 2018'',
-    ''Jul 2019'', ...) → end the connector short of the label or set the date with
-    the event name. Likely cause: date annotations at y=±0.15 on connectors spanning
-    0 to ±0.4.'
   - 'DQ-02 (both): real market events carry wrong or invented dates (''Bank Crisis
-    Resolved'' on 2023-03-10, the day the bank failure began; ''AI Boom Peaks'', ''Bull
-    Run Begins'') and the categories Market / Growth / Expansion / Recovery overlap
-    → a self-contained fictional milestone set with distinct categories. Likely cause:
-    the date / event / category lists.'
-  - 'CQ-04 (code): tickvals [0, 2, 4, 6, 8] with hand-typed ticktext duplicate the
-    dates, and the palette comments name Okabe-Ito colors the hex values are not →
-    let a datetime x-axis derive the ticks; fix the comments. Likely cause: the index-based
-    x axis.'
-  - 'LM-01 (code): integer x positions with typed tick labels bypass plotly''s native
-    date axis → pass the datetimes as x and format with tickformat. Likely cause:
-    the x_pos column.'
-  - 'Suggestion: a canvas-filling layout would bring the labels closer to the line.'
+    Resolved'' on 2023-03-10, the day the bank failure began; ''AI Boom Peaks'' in
+    Jan 2024; ''Bull Run Begins'' in Jul 2019), and the categories Market / Growth
+    / Expansion / Recovery overlap in meaning → replace the scenario with a self-contained
+    milestone set (for example a fictional software project''s phases) with distinct
+    categories. Likely cause: the DATE / EVENT / CATEGORY lists in the data block.'
+  - 'Suggestion: tightening the y range a little would close the empty bands between
+    the legend and the upper labels and between the lower labels and the axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 4800x2700.
-      Chrome: title 'timeline-basic · plotly · anyplot.ai' (no language segment), x-axis title 'Economic Timeline (2018-2024)', five typed date ticks, boxed horizontal legend at top with six categories; all dark text, readable.
-      Data: nine markers evenly spaced on a drawn horizontal line, dotted connectors to event names alternating above and below; the date labels sit on the connectors and are struck through. Market and Growth both #009E73, Recovery and Correction both #C475FD, Crisis #4467A3, Expansion #BD8233.
+      Background: warm off-white #FAF8F1; canvas 3200x1800.
+      Chrome: title 'timeline-basic · python · plotly · anyplot.ai' centered in dark ink; boxed horizontal legend below it with six categories; x-axis titled 'Date' with year ticks 2019–2024 and subtle vertical year gridlines; all text dark and readable.
+      Data: nine markers on a thick dark-grey horizontal line at their real dates (uneven spacing), dotted connectors of two heights to bold event names with 'Mon YYYY' underneath, alternating above and below. Colors: Market #009E73 (first), Crisis #C475FD, Recovery #4467A3, Expansion #BD8233, Correction #AE3030, Growth #2ABCCD. No label collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis title, ticks and legend in light text; no dark-on-dark.
-      Data: identical positions and colors to the light render; connectors in light grey.
+      Chrome: title, legend text, axis title and ticks in light ink; legend box on the elevated dark surface; no dark-on-dark text.
+      Data: identical marker positions and categorical colors to the light render; axis line and connectors in light grey; #009E73 clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,69 +58,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28, axis title 22, ticks 16, event labels 18, date labels 14
-          at 1600x900; readable in both themes
+        comment: Title 16, axis title 12, ticks/legend/labels 10 at scale 4 — at the
+          style-guide reference; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Dotted connectors run straight through every date label (defect line)
+        passed: true
+        comment: Alternating sides plus two stem heights keep all nine labels clear
+          of each other and of the connectors
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers size 14 with page-colored outline, clearly visible
+        comment: Size-11 markers with page-colored outline on a 3 px axis line; legend
+          glyphs match the markers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Every event labelled; color not the only signal
+        comment: Every event is labelled, color is not the only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700 instead of 3200x1800, wide empty bands above and
-          below the labels (defect line)
+        passed: true
+        comment: 3200x1800; drawing fills the width, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x-axis titled 'Economic Timeline (2018-2024)'
+        comment: x-axis titled 'Date'; year ticks self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint hues, first #009E73, correct backgrounds in both themes'
+        comment: 'Imprint positions 1–6 in canonical order, first #009E73; correct
+          backgrounds in both themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline
+        passed: false
+        comment: Bold event name over regular date line gives each label a decided
+          typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Spine and grid rules met, nothing beyond
+        passed: false
+        comment: Two-tier stem heights chosen so adjacent same-side labels clear each
+          other; year-only gridlines
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Default
+        passed: false
+        comment: 'Default: events displayed, no focal point chosen'
     spec_compliance:
-      score: 8
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,54 +132,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal event timeline with markers, connectors and labels
+        comment: Horizontal event timeline with markers, connectors and labels; no
+          excluded additions
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: C1 missed (markers evenly spaced) and C4 missed (two categories share
-          each of two colors) (defect lines)
+        passed: true
+        comment: C1 date positions, C2 alternating labels with connectors, C3 year
+          ticks, C4 one color per category in a legend — all met
       - id: SC-03
         name: Data Mapping
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: Markers at integer index positions 0-8, not at their dates (defect
-          line)
+        passed: true
+        comment: Markers at their datetimes; range padded 9% from the data
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment; legend entries share colors (defect
-          lines)
+        passed: true
+        comment: Mandated title; six distinct legend entries matching the markers
     data_quality:
-      score: 10
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Even spacing hides the clusters and gaps of the event dates (defect
-          line)
+        passed: true
+        comment: Uneven spacing, clusters, categories and both label sides all shown
       - id: DQ-02
         name: Realistic Context
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Real market events with wrong or invented dates, overlapping category
-          names (defect line)
+        comment: Real market events with wrong or invented dates and overlapping categories
+          (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Nine events over five years, sensible scale
+        comment: Nine events over five years, year-level ticks suit the scale
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -198,58 +185,52 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: 'Flat script: imports, tokens, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-typed tickvals/ticktext duplicate the dates; palette comments
-          name wrong colors (defect line)
+        passed: true
+        comment: Ticks derived by the date axis; nothing redundant
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and .html at 800x450 scale 4
     library_mastery:
-      score: 3
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 4
         max: 5
-        passed: true
-        comment: Integer x positions with typed tick labels bypass plotly's date axis
-          (defect line)
+        passed: false
+        comment: Native date axis with type='date', dtick='M12', tickformat='%Y';
+          one trace per category for the legend
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: 'Default: customdata hover only'
+        passed: false
+        comment: 'Default: customdata hovertemplate only'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 17490
-    code: regression
-    note: '#17490 was kept because the review found it worse than the live version
-      here: data scenario replaced on a -basic spec (data and labels of both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-05T05:16:41Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,8 +238,9 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
+  - columns-constants
   dataprep: []
   styling:
-  - publication-ready
+  - theme-adaptive
+  - minimal-chrome

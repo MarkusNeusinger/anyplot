@@ -2,105 +2,91 @@ library: pygal
 language: python
 specification_id: sunburst-basic
 created: '2026-05-04T22:56:10Z'
-updated: '2026-07-26T05:24:10Z'
+updated: '2026-12-05T05:16:45Z'
 generated_by: claude-sonnet
-workflow_run: 30187416978
+workflow_run: 47482355564
 issue: 821
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/python/pygal/plot-dark.html
-quality_score: 66
+quality_score: 79
 review:
   strengths:
-  - Multi-series Pie dual mode gives a genuine two-level sunburst with proportional
+  - 'Opaque Imprint fills (Technology #009E73) identical in light and dark; team arcs
+    are tints of their department hue'
+  - Multi-series Pie dual-ring mode gives a genuine two-level sunburst with proportional
     angles and children inside their parent spans
-  - Children are tints of their department hue, and a stroke line separates the two
-    rings
-  - Major team segments are given labels, with team names as native tooltips in the
-    HTML
-  - Neutral, realistic budget data with department totals derived from team values
+  - Label color follows the theme via value_colors and pygal's css option, with team
+    names as native tooltips in the HTML
+  - Large disk uses the square canvas well; neutral, realistic budget data in a replaceable
+    DataFrame block
   weaknesses:
-  - 'VQ-01 (dark): ''Backend Engineering'' and ''Frontend Engineering'' are black
-    text mostly on the #1A1A17 page outside the disk (contrast about 1.2:1), and the
-    black department labels sit on dimmed translucent fills → light text, or every
-    label kept on an opaque wedge with a contrasting colour. Likely cause: pygal''s
-    fixed black label fill beyond the disk; the injected CSS halo does not apply.'
-  - 'VQ-02 (both): ''IT Support'', ''Finance'' and ''Sales'' straddle the line between
-    the inner and outer ring, ''Marketing'' straddles the Marketing/Technology boundary,
-    and ''Backend Engineering'' crosses the outer edge of the disk → each label clear
-    of ring and wedge boundaries (0 px overlap). Likely cause: pygal''s outer-arc
-    label radius with label_font_size=56 on a thin outer ring.'
-  - 'VQ-05 (both): margin=380 shrinks the disk to about 65 % of the canvas width with
-    wide empty bands above and below, while ''Frontend Engineering'' runs to within
-    about 20 px of the right edge → a larger disk with every label inside it. Likely
-    cause: margin=380 and labels placed outside the disk.'
-  - 'VQ-07 (both): fills are translucent, so Technology reads as a washed mint (light)
-    and a dark teal (dark) instead of #009E73 and the categorical colours differ between
-    the renders → opaque fills, identical in both themes. Likely cause: Style without
-    opacity=''1''.'
-  - 'SC-02 (both): ''Backend Engineering'' and ''Frontend Engineering'' sit outside
-    their own segments and ''Marketing'' leaves its wedge, against labels within their
-    own segment (C4) → labels inside their arcs. Likely cause: pygal''s label radius
-    beyond the thin outer ring.'
-  - 'CQ-04 (code): lines 107-118 inject a CSS halo into the SVG with svg.replace,
-    and neither render shows the halo → delete the injection. Likely cause: the injected
-    rule does not take effect in the cairosvg rasterisation.'
-  - 'Suggestion: a slightly wider outer ring would give the team labels more room.'
+  - 'VQ-01 (dark): the light #F0EFE8 labels sit on the pale lilac Business wedge and
+    the tinted Sales/Finance arcs at about 2:1 contrast and read faint → a label color
+    that follows its fill (dark text on light fills), or a halo. Likely cause: value_colors=(INK,)*8
+    sets one theme ink for every label regardless of fill.'
+  - 'VQ-02, SC-02 (both): ''Backend Engineering'', ''Sales'' and ''Finance'' straddle
+    the inner/outer ring boundary, and ''Frontend Engineering'' and ''IT Support''
+    run past the outer disk edge onto the page, so they are not within their own segment
+    (C4) → each label inside its arc (0 px overlap with ring boundaries). Likely cause:
+    pygal''s outer-arc label radius with 40 px text on a thin outer ring (a wider
+    outer ring or shorter team labels).'
+  - 'Suggestion: thin page-colored separators between rings and segments would sharpen
+    the ring boundary beyond the 10 % tint steps.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title in dark ink, readable. No axes.
-      Data: two-level sunburst drawn translucent (washed green, lilac, blue, ochre) with a thin outer team ring in lighter tints, disk shrunk to about two thirds of the canvas. Department labels and team labels (Backend Engineering, Frontend Engineering, IT Support, Finance, Sales) in black; 'IT Support', 'Finance' and 'Sales' straddle the ring boundary, 'Marketing' straddles the Marketing/Technology boundary, Backend and Frontend Engineering sit largely outside the disk, Frontend reaching about 20 px from the right edge.
-      Legibility verdict: PASS (crowded but readable)
+      Chrome: title in dark ink, readable; no axes, no legend.
+      Data: two-level sunburst filling most of the square canvas: opaque department wedges (Technology #009E73, Business #C475FD, Operations #4467A3, Marketing #BD8233) with a thin outer ring of lighter tints per team. Dark labels: department names inside the wedges, team names Backend/Frontend Engineering, Sales, Finance, IT Support on the outer ring; several straddle the ring boundary, Frontend Engineering and IT Support cross the disk edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, readable. 'Backend Engineering' and 'Frontend Engineering' are black text on the near-black page and cannot be read; the black department labels sit on dimmed fills with low contrast.
-      Data: translucent fills look darker than in the light render (Technology a dark teal), so the colours differ between themes.
-      Legibility verdict: FAIL (two team labels dark-on-dark)
+      Chrome: title in light ink, readable.
+      Data: identical opaque fills to the light render. Labels in light ink; readable on green, blue and ochre, faint on the pale lilac Business wedge and the Sales/Finance tints. No dark-on-dark text.
+      Legibility verdict: PASS (some labels low contrast on lilac)
   criteria_checklist:
     visual_quality:
-      score: 15
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 6
         max: 8
         passed: false
-        comment: 'Dark render: ''Backend Engineering'' and ''Frontend Engineering''
-          are black text on the #1A1A17 page and cannot be read; on-wedge black labels
-          sit on dimmed fills (defect line)'
+        comment: 'Light: dark labels readable on every fill. Dark: light labels on
+          the pale lilac Business wedge and the tinted Sales/Finance arcs have low
+          contrast (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: '''IT Support'', ''Finance'' and ''Sales'' straddle the ring boundary,
-          ''Marketing'' straddles the Marketing/Technology boundary, ''Backend Engineering''
-          crosses the disk edge (defect line)'
+        comment: '''Backend Engineering'', ''Sales'' and ''Finance'' straddle the
+          inner/outer ring boundary; ''Frontend Engineering'' and ''IT Support'' cross
+          the disk edge (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wedges and thin outer ring visible; thin outer segments permitted
+        comment: Opaque wedges and outer arcs clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues and tints; no red-green-only signal
+        comment: Imprint hues with tints; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Disk shrunk by margin=380 leaves wide empty bands, while 'Frontend
-          Engineering' runs to about 20 px from the right edge (defect line)
+        passed: true
+        comment: Disk fills the square canvas well; all labels inside the frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,11 +95,11 @@ review:
         comment: 'N/A: no axes; title correct'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Translucent fills: Technology reads washed mint in light and dark
-          teal in dark, so categorical colours differ between themes (defect line)'
+        passed: true
+        comment: 'Opaque Imprint fills, Technology #009E73, identical in both themes;
+          correct backgrounds'
     design_excellence:
       score: 8
       max: 20
@@ -129,7 +115,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Default ring stroke, nothing beyond
+        comment: Nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,7 +123,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,20 +131,20 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Two-level sunburst
+        comment: Two-level sunburst, no unasked additions
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: '''Backend Engineering'' and ''Frontend Engineering'' sit outside
-          their segments and ''Marketing'' leaves its wedge (C4) (defect line)'
+        comment: 'C4 missed: several team labels sit across their segment''s boundary
+          or outside the disk (defect line); C1-C3, C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angles proportional at both levels, children inside parent spans
+        comment: Angles proportional at both levels; children inside parent spans
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,7 +160,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two levels, 12 leaves, varied sizes
+        comment: Two levels, 12 leaves of varied size
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,9 +172,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plausible thousand-USD budgets; department totals from team values
+        comment: Plausible thousand-USD budgets; department totals derived from team
+          values (no Check values in the spec)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,68 +183,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script
+        comment: Top-to-bottom script; short tint helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, re, cairosvg, pygal, Style all used
+        comment: os, cairosvg, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: CSS halo injected into the SVG with svg.replace (lines 107-118) has
-          no visible effect (defect line)
+        passed: true
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via cairosvg and plot-{THEME}.html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: 'Default: Style and Pie API; SVG string patched and rasterised by
-          hand'
+        comment: Per-datapoint value dicts (color, label, tooltip) and pygal's own
+          css option instead of patching the SVG
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Multi-series Pie dual mode as a two-level sunburst with per-datapoint
-          label/tooltip dicts
+        comment: Multi-series Pie dual-ring mode as a two-level sunburst with native
+          per-team tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 18220
-    code: regression
-    note: '#18220 was kept because the review found it worse than the live version
-      here: Team-level labels dropped entirely: the major team segments (Sales, Finance,
-      IT Support, and Backend/Frontend Engineering) that the predecessor labelled
-      are now unlabelled in the PNG (outer ring, both. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T05:13:26Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
