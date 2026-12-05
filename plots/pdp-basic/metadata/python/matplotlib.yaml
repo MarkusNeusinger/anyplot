@@ -2,62 +2,51 @@ library: matplotlib
 language: python
 specification_id: pdp-basic
 created: '2025-12-31T05:34:35Z'
-updated: '2026-05-15T22:34:13Z'
-generated_by: claude-haiku
-workflow_run: 25944430345
+updated: '2026-12-05T03:46:23Z'
+generated_by: claude-sonnet
+workflow_run: 47474552364
 issue: 2922
-python_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 68
+quality_score: 83
 review:
   strengths:
-  - sklearn partial_dependence(kind='both') gives the PD line and ICE curves straight
-    from the fitted model
+  - sklearn partial_dependence(kind='individual', percentiles=(0, 1)) computes the
+    ICE curves over the full sample range, and the PD line is their mean
+  - One LineCollection draws all 100 ICE curves as a single artist behind the band
+    and the PD line
+  - The rug is pinned in axes fractions with ax.get_xaxis_transform() and drawn in
+    neutral ink, clear of the curve
   - 'Theme tokens threaded through all chrome: both renders readable, data colors
     identical'
-  - PD line is clearly the strongest mark, band and ICE lines lighter and behind it
+  - Exact 3200x1800 canvas with style-guide font sizes, every layer keyed in the legend
   weaknesses:
-  - 'VQ-05 (both): canvas is 4766x2670 instead of 3200x1800 (+1566 × +870 px), and
-    the PD curve spans only x -1.57..1.53 of an axis running -2.8..3.3 → figsize=(8,
-    4.5), dpi=400, no bbox_inches=''tight'', and a grid over the full observed range.
-    Likely cause: figsize=(16, 9), savefig(dpi=300, bbox_inches=''tight'') and partial_dependence''s
-    default percentiles=(0.05, 0.95).'
-  - 'SC-04 (both): title ''pdp-basic · matplotlib · anyplot.ai'' lacks the language
-    segment → ''pdp-basic · python · matplotlib · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'SC-04 (both): the ICE curves have no legend entry, so the faint lines inside
-    the band are unexplained → a key for the ICE curves. Likely cause: the ICE plot
-    calls carry no label.'
-  - 'VQ-07 (both): the rug is drawn in #AE3030, the semantic red anchor, which has
-    no bad/loss role here → INK_SOFT or a non-semantic tone. Likely cause: ACCENT
-    = ''#AE3030''.'
-  - 'VQ-03 (both): ICE lines at alpha 0.08 almost vanish inside the 0.2-alpha band,
-    worst on dark → ICE alpha about 0.15–0.2. Likely cause: alpha=0.08 in the ICE
-    loop.'
-  - 'DQ-02 (both): make_regression data labelled only ''Feature Value'' and ''Predicted
-    Value'' reads as an abstract example → a named feature and target from a plausible
-    model. Likely cause: synthetic data with generic labels.'
-  - 'VQ-06 (both): the x axis title ''Feature Value'' is generic and carries no unit
-    → a named feature with its unit. Likely cause: set_xlabel(''Feature Value'').'
+  - 'DQ-02 (both): make_regression data labelled ''Feature 0 (standardized value)''
+    and ''Predicted target (model units)'' reads as an abstract example → a named
+    feature and target from a plausible model (e.g. house size in m² against predicted
+    price). Likely cause: synthetic make_regression data with generic column names.'
+  - 'Suggestion: the 30 % legend headroom leaves the 400–600 band mostly empty; a
+    legend placed outside the axes or a tighter headroom would give the curves more
+    height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 4766x2670 (off the canonical canvas).
-      Chrome: title 'pdp-basic · matplotlib · anyplot.ai' (no language segment); x label 'Feature Value', y label 'Partial Dependence (Predicted Value)'; ticks -2..3 and -300..400; subtle full grid; top/right spines removed; legend upper left (95% Confidence Interval, Partial Dependence, Data Distribution).
-      Data: thick #009E73 PD line rising from about -28 to +40 over x -1.57..1.53, light green band and very faint ICE lines; red #AE3030 rug ticks across -2.7..3.1, so the curve covers only the middle half of the x axis.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'pdp-basic · python · matplotlib · anyplot.ai', x label 'Feature 0 (standardized value)', y label 'Partial dependence (average predicted target)', ticks -2..2 and -200..600 in dark ink; subtle grid; top/right spines removed; framed legend upper left keys ICE, band, PD line and rug. All readable.
+      Data: 100 thin #009E73 ICE curves at alpha 0.18, a light green mean ± 1.96 SD band, a thick #009E73 PD line rising stepwise from about -35 to +45 over the full x range -2.3..2.1; grey rug ticks at the bottom of the axes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels and ticks in light ink; no dark-on-dark text; legend on a dark elevated frame.
-      Data: identical green line, band and ICE and red rug; ICE lines almost invisible, rug legend glyph faint.
+      Chrome: title, axis titles and ticks in light ink; legend on a dark elevated frame with light text; no dark-on-dark text.
+      Data: identical #009E73 ICE curves, band and PD line; the PD line stays the strongest mark; rug in light grey ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,49 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24, labels 20, ticks 16 pt on the large canvas; all text readable
-          in both themes
+        comment: Title 12, labels 10, ticks and legend 8 pt at the style-guide sizes;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the legend sits above the highest ICE curve
+        comment: No text collisions; the legend sits in the headroom above the highest
+          ICE curve
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: PD line, band and rug visible, but the ICE curves at alpha 0.08 nearly
-          vanish inside the band, worst on dark (defect line)
+        passed: true
+        comment: PD line at 3 px dominates; ICE lines at alpha 0.18 and the band stay
+          visible in both themes; rug ticks clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green curve layers and a red rug; no red-green contrast carries meaning
+        comment: Single green hue in layered alphas plus a neutral ink rug; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4766x2670 instead of 3200x1800, and the PD curve fills only
-          the middle half of the x axis (defect line)
+        passed: true
+        comment: 3200x1800 canvas; curve spans the full x axis; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''Feature Value'' is generic and has no unit (defect line)'
+        passed: true
+        comment: '''Feature 0 (standardized value)'' and ''Partial dependence (average
+          predicted target)'' with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Brand green PD and correct backgrounds, but the rug uses the red
-          anchor #AE3030 with no bad/loss role (defect line)'
+        passed: true
+        comment: 'Imprint #009E73 for all PD layers, rug in INK_SOFT, #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -118,18 +109,19 @@ review:
         comment: The style-guide baseline and nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Rug placed in axes fractions with get_xaxis_transform and in neutral
+          ink so it never competes with the curve; legend given its own headroom
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond what C2 already asks
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,30 +129,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct PDP; ICE lines, band and rug are offered by the spec
+        comment: PDP with ICE lines, band and rug, all offered by the spec; one feature,
+          one model
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 PD line, C2 band and ICE behind it, C3 y axis reads as average
-          prediction, C4 rug as short ticks, C5 one feature
+        comment: C1 prominent PD line on the grid, C2 band and ICE lighter and behind,
+          C3 y axis says average prediction, C4 rug as short ticks clear of the curve,
+          C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: PD at its grid values; axes show the curve and every observed value
-          in the rug
+        comment: PD at its grid values, grid over the full sample range (percentiles
+          0..1), all data shown
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment, and the ICE curves have no legend
-          entry (defect lines)
+        passed: true
+        comment: Title 'pdp-basic · python · matplotlib · anyplot.ai'; legend keys
+          ICE, band, PD and rug
     data_quality:
-      score: 11
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -168,21 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rising PD with tree-model steps, ICE spread and crossings, data distribution
+        comment: Rising PD with tree-model steps, crossing ICE curves, a variance
+          band and the observed distribution
       - id: DQ-02
         name: Realistic Context
-        score: 1
+        score: 3
         max: 5
         passed: false
-        comment: 'make_regression data labelled only ''Feature Value'' and ''Predicted
-          Value'': abstract (defect line)'
+        comment: 'make_regression data labelled ''Feature 0'' and ''model units'':
+          abstract (defect line)'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values consistent with the computed model; no domain and no Check
-          values to verify against
+        comment: Values fall out of the fitted model; no Check values to verify
     code_quality:
       score: 10
       max: 10
@@ -192,13 +186,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script, imports → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: random_state=42 and np.random.seed(42)
+        comment: np.random.seed(42) and random_state=42
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,49 +204,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: sklearn partial_dependence(kind='both') computes PD and ICE
+        comment: sklearn partial_dependence computes the ICE curves; LineCollection
+          draws them in one artist
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; current API (canvas size scored under VQ-05)
+        comment: Saves plot-{THEME}.png, no bbox_inches='tight', current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Axes methods, fill_between and a scatter rug; the rug y is read from
-          get_ylim at draw time
+        comment: Axes API, one LineCollection for 100 ICE curves via add_collection,
+          fill_between band
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: fill_between and marker='|' are generic
+        comment: Blended transform ax.get_xaxis_transform() pins the rug in axes fractions
+          while x stays in data units
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 17416
-    code: criterion_below
-    note: '#17416 was kept because it scored below the live version''s re-score on
-      these criteria: DQ-03 3 < 4: Checked: living area axis runs from about 3 to
-      163 m² (line 41, 100 + 30·z); the 3–20 m² end is not a house (defect line).
-      Prices 100–700k plausible; no Check values in the spec. Do not score lower than
-      the live version on them.'
+  rendered_at: '2026-12-05T03:42:53Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
-  - annotations
+  - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - long-to-wide
+  - regression
   styling:
   - alpha-blending
+  - publication-ready
   - grid-styling
