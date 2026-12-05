@@ -29,21 +29,21 @@ review:
     sides, four spines where the plot type needs none → no panel border, only the
     axis line. Likely cause: panel_background=element_rect(fill=PAGE_BG) without size=0.'
   - 'Suggestion: the mean-value labels (an annotation the spec does not request) sit
-    on the green subseries lines, e.g. 6.2°C, 17.3°C, 11.9°C; dropping them or placing
-    them above each group''s data would clear the lines.'
+    on the green subseries lines, e.g. 6.2°C, 17.3°C, 11.9°C; dropping them would
+    clear the lines.'
   - 'Suggestion: lets-plot tooltips on the subseries (year and temperature) would
     add value in the HTML output.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, but the panel is enclosed by a dark grey border on all four sides.
-      Chrome: title top-left in dark ink; 'Temperature (°C)' and 'Month' axis titles and ticks readable; subtle grid.
-      Data: 12 month groups Jan–Dec in calendar order, thin #009E73 30-year subseries, thick near-black mean segments per group, grey dividers; small grey mean labels sit just above the mean lines, on top of the green lines.
+      Background: warm off-white #FAF8F1; the panel is enclosed by a dark grey border on all four sides.
+      Chrome: title top-left in dark ink; 'Temperature (°C)' and 'Month' axis titles and tick labels readable; subtle grid.
+      Data: 12 month groups Jan-Dec in calendar order, thin #009E73 30-year subseries, thick near-black mean segments per group, grey vertical dividers; small grey mean labels sit just above the mean lines, partly on the green lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with a grey four-sided panel border.
+      Background: warm near-black #1A1A17; a grey four-sided panel border.
       Chrome: title, axis titles and ticks in light tokens, readable; no dark-on-dark text.
-      Data: green subseries identical to light; mean segments near-white; mean labels light grey.
+      Data: green subseries identical to light; mean segments near-white; dividers light grey; mean labels light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,23 +55,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis titles 12 pt, ticks 10 pt, mean labels 3.5 mm (~10
-          pt); readable in both themes
+        comment: Title 16, axis titles 12, ticks 10, mean labels 3.5 (~10 pt); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text collision; the unrequested mean labels sitting on
-          the data lines are a polish point of an annotation the spec does not request
-          (suggestion)
+        comment: No text-on-text collision; the mean labels resting on the subseries
+          lines belong to an annotation the spec does not request (suggestion only)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 360 points as 0.9-width green lines, mean segments 1.5 in INK, subtle
-          dividers; no legend needed
+          dividers; single series, no legend needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); 12 groups fill the width, nothing
-          cut off or overflowing
+        comment: Canvas 3200x1800 on both renders; 12 groups fill the width, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -176,8 +175,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Jan ~-0.5 °C, Jul ~22 °C, ~1.3 °C warming over 30 years; plausible;
-          no Check values in the spec
+        comment: Jan about -0.5 °C, Jul about 22 °C, about 1.3 °C warming over 30
+          years; plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -205,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; pandas groupby/agg/cumcount compute positions
+        comment: Appropriate complexity; pandas groupby/mean/cumcount compute positions
           and means
       - id: CQ-05
         name: Output & API
@@ -223,8 +222,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Standard grammar: group aesthetic, geom_segment, scale_x_continuous
-          breaks/labels; the default'
+        comment: 'Standard grammar: group aesthetic, geom_segment for means and dividers,
+          scale_x_continuous breaks/labels at group centers; the default'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,9 +234,9 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 18046
+    pr: 18373
     code: no_defect_improvement
-    note: '#18046 was kept because none of its visible changes fixed a defect the
+    note: '#18373 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
