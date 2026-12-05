@@ -41,38 +41,54 @@ sns.set_theme(
 # Columns
 DOSE = "Dose Group"  # role: x
 REDUCTION = "Symptom Reduction (%)"  # role: y
+STD_DEV = "Standard Deviation (%)"  # role: error
 
-# Data: clinical trial, symptom reduction (%) by dose group (n=30 per group)
+# Data: clinical trial, mean symptom reduction (%) and its standard deviation per dose group,
+# each from n=30 simulated patients; replace with your own table, for example df = pd.read_csv("trial.csv")
 np.random.seed(42)
 categories = ["Control", "Placebo", "10 mg", "25 mg", "50 mg", "100 mg"]
 means = [45.2, 46.8, 52.3, 57.4, 61.3, 58.9]
 stds = [4.5, 5.1, 6.2, 4.9, 5.8, 7.1]
 n_per_group = 30
 
-df = pd.DataFrame(
+patients = pd.DataFrame(
     [
         {DOSE: cat, REDUCTION: value}
         for cat, mu, sigma in zip(categories, means, stds, strict=True)
         for value in np.random.normal(mu, sigma, n_per_group)
     ]
 )
+by_group = patients.groupby(DOSE, sort=False)[REDUCTION]
+df = pd.DataFrame({REDUCTION: by_group.mean(), STD_DEV: by_group.std()}).reset_index()
 
 # Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
-# One marker per group at the sample mean, with a +/- 1 SD whisker and caps drawn through it
+# One marker per group at its mean
 sns.pointplot(
     data=df,
     x=DOSE,
     y=REDUCTION,
-    errorbar="sd",
+    errorbar=None,
     linestyle="none",
     marker="o",
     markersize=9,
-    capsize=0.18,
     color=IMPRINT_PALETTE[0],
-    err_kws={"linewidth": 2.0},
     ax=ax,
+)
+
+# A +/- 1 SD whisker with caps through each marker, from the precomputed error column; the
+# category axis keeps the limits pointplot set instead of rescaling to the whiskers
+ax.autoscale(enable=False, axis="x")
+ax.errorbar(
+    np.arange(len(df)),
+    df[REDUCTION],
+    yerr=df[STD_DEV],
+    fmt="none",
+    ecolor=IMPRINT_PALETTE[0],
+    elinewidth=2.0,
+    capsize=8.75,
+    capthick=2.0,
 )
 
 ax.set_title("errorbar-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
