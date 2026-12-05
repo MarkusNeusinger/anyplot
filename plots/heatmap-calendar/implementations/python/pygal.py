@@ -1,20 +1,19 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 72/100 | Updated: 2026-12-05
 """
 
+import math
 import os
 import sys
-import xml.etree.ElementTree as ET
-from datetime import timedelta
+from itertools import pairwise
 
 
 # This file is named pygal.py, so `import pygal` would resolve to it; drop the
 # script's own directory from sys.path so the installed pygal package wins.
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
 
-import cairosvg  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
@@ -26,10 +25,32 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+BRAND = "#009E73"
+
+# Imprint sequential ramp for colored cells that fill the plot, per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+N_BINS = 4  # activity levels above zero in the color key
+MONTH_ROW_HEIGHT = 0.45  # height of the month-label row above the grid, in cell rows
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
@@ -41,59 +62,61 @@ np.random.seed(42)
 dates = pd.date_range("2025-01-01", "2025-12-31", freq="D")
 base = np.random.choice([0, 0, 1, 2, 3], size=len(dates), p=[0.30, 0.20, 0.25, 0.15, 0.10])
 spikes = np.random.randint(5, 15, size=len(dates))
-commits = np.where(dates.weekday >= 5, 0, base)
+commits = np.where(dates.day_of_week >= 5, 0, base)
 commits = np.where(np.random.random(len(dates)) < 0.05, spikes, commits)
 commits = np.where(np.random.random(len(dates)) < 0.25, 0, commits)
 df = pd.DataFrame({DATE: dates, COMMITS: commits})
 
 # Plot: reads only df and the constants above
-calendar_days = df.copy()
-calendar_days[DATE] = pd.to_datetime(calendar_days[DATE])
-calendar_days = calendar_days.sort_values(DATE)
-day_dates = [day.to_pydatetime() for day in calendar_days[DATE]]
-weekdays = np.array([d.weekday() for d in day_dates])
-values = calendar_days[COMMITS].to_numpy(dtype=float, na_value=np.nan)
-start_date = day_dates[0]
+days = pd.to_datetime(df[DATE]).dt.normalize()
+daily = df[COMMITS].groupby(days).sum(min_count=1)
+# Every calendar day from the first Monday to the last Sunday; days outside the data stay NaN (empty cells)
+first_day, last_day = daily.index.min(), daily.index.max()
+grid_start = first_day - pd.Timedelta(days=first_day.weekday())
+grid_end = last_day + pd.Timedelta(days=6 - last_day.weekday())
+calendar = pd.DataFrame({DATE: pd.date_range(grid_start, grid_end, freq="D")})
+calendar["value"] = calendar[DATE].map(daily).astype(float)
+calendar["week"] = (calendar[DATE] - grid_start).dt.days // 7
+calendar["weekday"] = calendar[DATE].dt.day_of_week
+n_weeks = int(calendar["week"].max()) + 1
 measure = COMMITS.lower()
 
-active = values[values > 0]
-lo, hi = int(active.min()), int(active.max())
+# Non-overlapping value bins above zero, each colored by its midpoint on the ramp
+hi = float(np.nanmax(calendar["value"]))
+edges = np.linspace(0.0, max(hi, 1e-9), N_BINS + 1)
+integral = bool(np.all(np.mod(calendar["value"].dropna(), 1) == 0))
+if integral:
+    bin_labels = [
+        f"{math.floor(a) + 1}-{math.floor(b)}" if math.floor(b) > math.floor(a) + 1 else f"{math.floor(b)}"
+        for a, b in pairwise(edges)
+    ]
+else:
+    bin_labels = [f"{a:.3g}-{b:.3g}" for a, b in pairwise(edges)]
+# The lowest level starts at 0.3 on the ramp so it stays clear of the neutral zero-day cells in both themes
+BIN_COLORS = [ramp_color(SEQ_FIELDS, 0.3 + 0.7 * i / max(N_BINS - 1, 1)) for i in range(N_BINS)]
 
-# Imprint sequential colormap (brand green → blue) split into 4 activity bins
-N_BINS = 4
-brand_rgb = np.array([0x00, 0x9E, 0x73])
-blue_rgb = np.array([0x44, 0x67, 0xA3])
-bin_rgb = np.round(brand_rgb + (blue_rgb - brand_rgb) * np.linspace(0, 1, N_BINS)[:, None]).astype(int)
-BIN_COLORS = [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in bin_rgb]
-
-# No-activity cells get a subtle neutral tint (blend of page background + muted ink)
+# Zero days: a neutral tint between page and muted ink, distinct from the lowest bin and from missing days
 bg_rgb = np.array([int(PAGE_BG[i : i + 2], 16) for i in (1, 3, 5)])
 muted_rgb = np.array([int(INK_MUTED[i : i + 2], 16) for i in (1, 3, 5)])
-empty_rgb = np.round(bg_rgb + (muted_rgb - bg_rgb) * 0.30).astype(int)
-EMPTY_COLOR = f"#{empty_rgb[0]:02X}{empty_rgb[1]:02X}{empty_rgb[2]:02X}"
+EMPTY_COLOR = "#" + "".join(f"{c:02X}" for c in np.round(bg_rgb + (muted_rgb - bg_rgb) * 0.28).astype(int))
 
-bin_idx = np.clip(((values - lo) / max(hi - lo, 1) * N_BINS).astype(int), 0, N_BINS - 1)
-cell_colors = [BIN_COLORS[b] if v > 0 else EMPTY_COLOR for v, b in zip(values, bin_idx, strict=True)]
+values = calendar["value"].to_numpy()
+bin_idx = np.clip(np.searchsorted(edges, values, side="left") - 1, 0, N_BINS - 1)
+calendar["color"] = [
+    "transparent" if not np.isfinite(v) else EMPTY_COLOR if v <= 0 else BIN_COLORS[b]
+    for v, b in zip(values, bin_idx, strict=True)
+]
 
-# Week column per day (Monday-start) + first week each month appears in
-first_monday = start_date - timedelta(days=start_date.weekday())
-week_idx = np.array([(d - first_monday).days // 7 for d in day_dates])
-n_weeks = int(week_idx.max()) + 1
-
-month_starts = {}
-for d, w in zip(day_dates, week_idx, strict=True):
-    if d.day <= 7:
-        month_starts.setdefault((d.year, d.month), w)
-
-# Longest streak of consecutive active days via run-length grouping
-active_flag = (values > 0).astype(int)
-group_id = np.cumsum(np.diff(active_flag, prepend=0) != 0)
-run_lengths = np.bincount(group_id[active_flag == 1])
-longest_streak = int(run_lengths.max()) if run_lengths.size else 0
-
-# Title with required language token (48 chars < 67-char baseline → default fontsize)
-title = "heatmap-calendar · python · pygal · anyplot.ai"
-title_font_size = 66
+# Month labels on the week column where each month's first day falls
+month_firsts = calendar[(calendar[DATE].dt.day == 1) & calendar["value"].notna()]
+week_labels = [""] * n_weeks
+for day, week in zip(month_firsts[DATE], month_firsts["week"], strict=True):
+    week_labels[week] = day.strftime("%b")
+if not month_firsts.empty and month_firsts[DATE].dt.year.nunique() > 1:
+    for day, week in zip(month_firsts[DATE], month_firsts["week"], strict=True):
+        if day.month == 1:
+            week_labels[week] = day.strftime("%b %Y")
+N_ROWS = len(WEEKDAY_LABELS) + 1  # seven weekday rows plus the month-label row on top
 
 custom_style = Style(
     background=PAGE_BG,
@@ -101,232 +124,78 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=("#009E73",),
-    title_font_size=title_font_size,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    # one slot per weekday row and the month row (their cells carry their own colors),
+    # then the swatches of the color key
+    colors=(BRAND,) * N_ROWS + (EMPTY_COLOR, *BIN_COLORS),
+    value_colors=(INK,) * N_ROWS,
+    opacity="1",
+    opacity_hover="0.75",
+    title_font_size=66,
+    label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
+    value_font_size=44,
+    tooltip_font_size=36,
     font_family="DejaVu Sans, Arial, sans-serif",
 )
 
-# Landscape canvas — canonical 3200×1800 for the wide 53-week grid
-CANVAS_W, CANVAS_H = 3200, 1800
-
-chart = pygal.Bar(
-    width=CANVAS_W,
-    height=CANVAS_H,
+chart = pygal.StackedBar(
+    width=3200,
+    height=1800,
     style=custom_style,
-    title=title,
-    show_legend=False,
+    title="heatmap-calendar · python · pygal · anyplot.ai",
+    y_labels=[{"value": len(WEEKDAY_LABELS) - i - 0.5, "label": day} for i, day in enumerate(WEEKDAY_LABELS)],
+    range=(0, N_ROWS - 1 + MONTH_ROW_HEIGHT),
+    print_values=True,
+    print_zeroes=False,
     show_x_labels=False,
-    show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    margin=40,
-    margin_top=150,
-    no_data_text="",
+    legend_at_bottom=True,
+    legend_at_bottom_columns=N_BINS + 1,
+    legend_box_size=56,
+    margin=60,
+    spacing=30,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        f"inline:.rect.reactive {{ stroke: {PAGE_BG}; stroke-width: 7px; }}.axis .line {{ stroke: none !important; }}",
+    ],
 )
 
-# No data added — pygal renders title + background; render_tree() gives the SVG to extend
-svg_root = chart.render_tree()
-
-SVG_NS = "{http://www.w3.org/2000/svg}"
-for plot_group in list(svg_root.iter(f"{SVG_NS}g")):
-    cls = plot_group.attrib.get("class", "")
-    if cls.startswith("plot"):
-        plot_group.clear()
-        plot_group.set("class", cls)
-
-# Grid geometry — cell size is width-constrained by n_weeks columns
-LEFT, RIGHT = 190, 70
-avail_w = CANVAS_W - LEFT - RIGHT
-gap_ratio = 0.16
-cell = avail_w / (n_weeks + (n_weeks - 1) * gap_ratio)
-gap = cell * gap_ratio
-grid_w = n_weeks * cell + (n_weeks - 1) * gap
-grid_h = 7 * cell + 6 * gap
-
-fs = max(40, int(cell * 0.62))
-fs_legend = max(36, int(cell * 0.56))
-fs_stats = max(44, int(cell * 0.62))
-legend_cell = cell * 1.5
-
-# Vertically center the whole block (month row + grid + legend + stats) in the
-# space below the chart's own title, so the previous title-to-grid gap collapses
-# into an even top/bottom margin instead of one lopsided empty band.
-month_row_h = cell * 1.05
-legend_block_h = cell * 1.3 + legend_cell + fs_legend * 1.1
-stats_block_h = cell * 1.0 + fs_stats * 1.35 * 2
-block_h = month_row_h + grid_h + legend_block_h + stats_block_h
-
-TOP, BOTTOM = 190, 60
-vpad = max(30, (CANVAS_H - TOP - BOTTOM - block_h) / 2)
-
-x0 = LEFT + (avail_w - grid_w) / 2
-y0 = TOP + vpad + month_row_h
-
-calendar = ET.SubElement(svg_root, "g", {"class": "calendar-heatmap"})
-FONT = "DejaVu Sans, Arial, sans-serif"
-
-# Weekday labels
-for i, label in enumerate(WEEKDAY_LABELS):
-    node = ET.SubElement(
-        calendar,
-        "text",
-        {
-            "x": str(x0 - gap * 2),
-            "y": str(y0 + i * (cell + gap) + cell * 0.72),
-            "text-anchor": "end",
-            "fill": INK,
-            "style": f"font-size:{fs}px;font-weight:bold;font-family:{FONT};",
-        },
+# Rows stack bottom-up: Sunday first, Monday on top; the hover text lives in each cell's label
+for wd in reversed(range(len(WEEKDAY_LABELS))):
+    row = calendar[calendar["weekday"] == wd].sort_values("week")
+    chart.add(
+        None,
+        [
+            {
+                "value": 1,
+                "color": color,
+                "label": f"{day:%a %b %d, %Y}: " + (f"{v:g} {measure}" if np.isfinite(v) else "no data"),
+                "formatter": lambda _: "",
+            }
+            for day, v, color in zip(row[DATE], row["value"], row["color"], strict=True)
+        ],
     )
-    node.text = label
 
-# Calendar cells
-for w, wd, color, day, n in zip(week_idx, weekdays, cell_colors, day_dates, values, strict=True):
-    x = x0 + w * (cell + gap)
-    y = y0 + wd * (cell + gap)
-    cell_rect = ET.SubElement(
-        calendar,
-        "rect",
-        {
-            "x": str(x),
-            "y": str(y),
-            "width": str(cell),
-            "height": str(cell),
-            "rx": str(cell * 0.14),
-            "ry": str(cell * 0.14),
-            "fill": color,
-        },
-    )
-    # pygal's reactive tooltip JS targets its own chart markup, not hand-drawn
-    # SVG; a native <title> child gives every cell a browser hover tooltip.
-    tooltip_node = ET.SubElement(cell_rect, "title")
-    tooltip_node.text = f"{day.strftime('%b %d, %Y')}: {n:.0f} {measure}"
-
-# Month labels (skip any that would collide with the right edge)
-right_bound = x0 + grid_w - cell * 2.2
-for (_, month), w in month_starts.items():
-    mx = x0 + w * (cell + gap)
-    if mx > right_bound:
-        continue
-    node = ET.SubElement(
-        calendar,
-        "text",
-        {
-            "x": str(mx),
-            "y": str(y0 - gap * 2.2),
-            "fill": INK,
-            "style": f"font-size:{fs}px;font-weight:bold;font-family:{FONT};",
-        },
-    )
-    node.text = MONTH_LABELS[month - 1]
-
-# Color scale legend
-legend_gap = cell * 0.35
-legend_colors = [EMPTY_COLOR, *BIN_COLORS]
-edges = [round(lo + i * (hi - lo) / N_BINS) for i in range(N_BINS + 1)]
-legend_labels = ["0"] + [f"{edges[i]}-{edges[i + 1]}" if i < N_BINS - 1 else f"{edges[i]}+" for i in range(N_BINS)]
-lw_total = len(legend_colors) * legend_cell + (len(legend_colors) - 1) * legend_gap
-lx = x0 + grid_w / 2 - lw_total / 2
-ly = y0 + grid_h + cell * 1.3
-
-less_node = ET.SubElement(
-    calendar,
-    "text",
-    {
-        "x": str(lx - legend_gap * 2),
-        "y": str(ly + legend_cell * 0.7),
-        "text-anchor": "end",
-        "fill": INK,
-        "style": f"font-size:{fs_legend}px;font-weight:bold;font-family:{FONT};",
-    },
+# Month row on top of the grid: no fill, pygal prints the month name over the week it begins in
+chart.add(
+    None,
+    [
+        {"value": MONTH_ROW_HEIGHT, "color": "transparent", "label": label, "formatter": lambda _, m=label: m}
+        for label in week_labels
+    ],
 )
-less_node.text = "Less"
 
-more_node = ET.SubElement(
-    calendar,
-    "text",
-    {
-        "x": str(lx + len(legend_colors) * (legend_cell + legend_gap)),
-        "y": str(ly + legend_cell * 0.7),
-        "text-anchor": "start",
-        "fill": INK,
-        "style": f"font-size:{fs_legend}px;font-weight:bold;font-family:{FONT};",
-    },
-)
-more_node.text = "More"
-
-for i, (color, label) in enumerate(zip(legend_colors, legend_labels, strict=True)):
-    bx = lx + i * (legend_cell + legend_gap)
-    ET.SubElement(
-        calendar,
-        "rect",
-        {
-            "x": str(bx),
-            "y": str(ly),
-            "width": str(legend_cell),
-            "height": str(legend_cell),
-            "rx": str(legend_cell * 0.14),
-            "ry": str(legend_cell * 0.14),
-            "fill": color,
-        },
-    )
-    label_node = ET.SubElement(
-        calendar,
-        "text",
-        {
-            "x": str(bx + legend_cell / 2),
-            "y": str(ly + legend_cell + fs_legend * 0.9),
-            "text-anchor": "middle",
-            "fill": INK_MUTED,
-            "style": f"font-size:{max(38, int(fs_legend * 0.78))}px;font-family:{FONT};",
-        },
-    )
-    label_node.text = label
-
-# Summary statistics
-total = np.nansum(values)
-n_active_days = int((values > 0).sum())
-avg_per_active_day = total / max(n_active_days, 1)
-cx = x0 + grid_w / 2
-stats_y = ly + legend_cell + fs_legend + cell * 1.1
-
-headline_node = ET.SubElement(
-    calendar,
-    "text",
-    {
-        "x": str(cx),
-        "y": str(stats_y),
-        "text-anchor": "middle",
-        "fill": INK,
-        "style": f"font-size:{fs_stats}px;font-weight:bold;font-family:{FONT};",
-    },
-)
-headline_node.text = f"{total:.0f} {measure} · {n_active_days} active days"
-
-detail_node = ET.SubElement(
-    calendar,
-    "text",
-    {
-        "x": str(cx),
-        "y": str(stats_y + fs_stats * 1.35),
-        "text-anchor": "middle",
-        "fill": INK_MUTED,
-        "style": f"font-size:{int(fs_stats * 0.82)}px;font-family:{FONT};",
-    },
-)
-detail_node.text = f"Longest streak: {longest_streak} days · {avg_per_active_day:.1f} {measure}/active day"
+# Color key: pygal's own legend, one entry per level, using the swatch colors from the Style
+chart.add(f"0 {measure}", [])
+for label in bin_labels:
+    chart.add(label, [])
 
 # Save
-svg_bytes = ET.tostring(svg_root, xml_declaration=True, encoding="utf-8")
-cairosvg.svg2png(bytestring=svg_bytes, write_to=f"plot-{THEME}.png", output_width=CANVAS_W, output_height=CANVAS_H)
-
-html_page = (
-    f'<!DOCTYPE html><html><head><meta charset="utf-8">'
-    f"<title>heatmap-calendar · python · pygal · anyplot.ai</title></head>"
-    f'<body style="margin:0;background:{PAGE_BG};display:flex;'
-    f'justify-content:center;align-items:center;min-height:100vh;">'
-    f"{svg_bytes.decode('utf-8')}"
-    f"</body></html>"
-)
-with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
-    f.write(html_page)
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
