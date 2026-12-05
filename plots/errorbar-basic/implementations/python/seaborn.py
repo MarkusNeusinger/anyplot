@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 errorbar-basic: Basic Error Bar Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-05
@@ -64,7 +64,7 @@ df = pd.DataFrame({REDUCTION: by_group.mean(), STD_DEV: by_group.std()}).reset_i
 # Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
-# One marker per group at its mean
+# One marker per group at its mean, ringed in the page color so it sits on top of its whisker
 sns.pointplot(
     data=df,
     x=DOSE,
@@ -72,8 +72,11 @@ sns.pointplot(
     errorbar=None,
     linestyle="none",
     marker="o",
-    markersize=9,
+    markersize=10,
+    markeredgecolor=PAGE_BG,
+    markeredgewidth=1.5,
     color=IMPRINT_PALETTE[0],
+    zorder=3,
     ax=ax,
 )
 
@@ -89,6 +92,7 @@ ax.errorbar(
     elinewidth=2.0,
     capsize=8.75,
     capthick=2.0,
+    zorder=2,
 )
 
 ax.set_title("errorbar-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
