@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 
 
@@ -36,9 +37,22 @@ sns.set_theme(
     },
 )
 
-# Data: Monthly rainfall (mm) showing seasonal patterns
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-rainfall = [89, 72, 95, 112, 135, 168, 142, 125, 98, 76, 82, 91]
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: category
+RAINFALL = "Rainfall (mm)"  # role: value
+
+# Data: monthly rainfall (mm) showing seasonal patterns; replace with your own table,
+# for example df = pd.read_csv("rainfall.csv")
+df = pd.DataFrame(
+    {
+        MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        RAINFALL: [89, 72, 95, 112, 135, 168, 142, 125, 98, 76, 82, 91],
+    }
+)
+
+# Plot: reads only df and the constants above
+months = df[MONTH].tolist()
+rainfall = df[RAINFALL].tolist()
 
 # Calculate angles - start at top (12 o'clock position)
 n_categories = len(months)
@@ -76,9 +90,9 @@ max_val = max(rainfall)
 ax.set_ylim(0, max_val * 1.15)
 ax.set_yticks([50, 100, 150])
 ax.set_yticklabels(["", "100 mm", "150 mm"], fontsize=9, color=INK_SOFT)
-# Placed in the angular gap between the Jun/Jul bars (bottom of the chart, away from
-# the title and the Dec/Jan boundary) so the halo box no longer sits on top of bar fill.
-gap_angle = angles[5] + (2 * np.pi / n_categories) / 2
+# Placed in the angular gap nearest the bottom of the chart (between Jun and Jul for twelve
+# months), away from the title and the first/last boundary, so the halo box sits on no bar fill.
+gap_angle = angles[(n_categories - 1) // 2] + (2 * np.pi / n_categories) / 2
 ax.text(
     gap_angle,
     50,
