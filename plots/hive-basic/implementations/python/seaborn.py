@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -108,13 +108,14 @@ n_groups = len(groups)
 axis_angles = {g: np.pi / 2 + 2 * np.pi * i / n_groups for i, g in enumerate(groups)}
 axis_colors = {g: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, g in enumerate(groups)}
 
-# Position along each axis: degree (edges per node, counted from df) scaled within its group
+# Position along each axis: rank of the degree (edges per node, counted from df) within its group
 nodes = nodes.copy()
 edge_ends = pd.concat([df[SOURCE], df[TARGET]])
 nodes[DEGREE] = nodes[NODE].map(edge_ends.value_counts()).fillna(0).astype(int)
-group_min = nodes.groupby(GROUP)[DEGREE].transform("min")
-group_span = (nodes.groupby(GROUP)[DEGREE].transform("max") - group_min).replace(0, np.nan)
-nodes["radius"] = (0.3 + 0.7 * (nodes[DEGREE] - group_min) / group_span).fillna(0.65)
+# Ties in degree are ordered by first appearance, so every node keeps its own spot on the axis
+rank = nodes.groupby(GROUP)[DEGREE].rank(method="first") - 1
+group_size = nodes.groupby(GROUP)[DEGREE].transform("size")
+nodes["radius"] = (0.2 + 0.8 * rank / (group_size - 1).replace(0, np.nan)).fillna(0.6)
 nodes["angle"] = nodes[GROUP].map(axis_angles)
 nodes["x"] = nodes["radius"] * np.cos(nodes["angle"])
 nodes["y"] = nodes["radius"] * np.sin(nodes["angle"])
@@ -204,7 +205,7 @@ legend_handles = [
 ]
 ax.legend(
     handles=legend_handles,
-    title=f"Distance from center = {DEGREE.lower()}",
+    title=f"Distance from center = rank by {DEGREE.lower()}",
     loc="lower center",
     fontsize=8,
     title_fontsize=8,
