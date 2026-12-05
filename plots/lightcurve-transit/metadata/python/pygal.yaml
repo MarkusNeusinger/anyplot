@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:19:22Z'
-updated: '2026-12-05T20:56:02Z'
+updated: '2026-12-05T21:02:29Z'
 generated_by: claude-opus-5-5
 adopted_from: b0ee9cc1644c7d56590ddeead603a6d026a63f33 (b0ee9cc1644c7d56590ddeead603a6d026a63f33)
 workflow_run: 47567894969
@@ -13,59 +13,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurv
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 87
 review:
   strengths:
-  - Phase-folded light curve with a flat baseline at 1.0 and the transit dip going
-    downward on a relative-flux axis, clear in both themes
-  - In-transit observations drawn in Imprint position 2 at a larger dot size give
-    the dip a focal point that stands out from the green baseline scatter
-  - Every observation carries a per-point tooltip label (phase, flux ± error) through
-    pygal's dict values, with x/y value formatters for the HTML view
-  - 'Theme tokens are threaded through pygal''s Style (background, plot_background,
-    foreground, foreground_subtle), so chrome flips correctly between #FAF8F1 and
-    #1A1A17'
+  - Phase-folded light curve with the dip going downward on a relative-flux axis;
+    flat model baseline at 1.0 and a smooth model curve through ingress, bottom and
+    egress, as the spec's characteristic bullets ask
+  - Error bars drawn natively as one pygal XY series of ±1σ segments broken by None
+    with allow_interruptions=True, thin INK_SOFT at 50 % opacity so the points and
+    the dip stay visible through them
+  - 'Clear visual hierarchy: a heavy 9 px model line over light error bars, with in-transit
+    points enlarged in lavender to draw the eye to the dip'
+  - 'Theme tokens threaded through the pygal Style: both renders read cleanly, Imprint
+    colors identical across themes'
+  - Per-point tooltip labels (phase, flux ± error) give real value in the HTML output
+  - Plot block reads only df and the column constants, folding time by period, so
+    the user's own table drops in
   weaknesses:
-  - 'SC-02 (both): there are no error bars; only unconnected ±1σ endpoint dots for
-    every third point (67 of 200), which the spec''s ''error bar on each data point''
-    bullet does not meet → one vertical bar per observation from flux−err to flux+err
-    in a light INK_SOFT stroke. Likely cause: the ''Measurement Error'' series is
-    a dots-only series (stroke=False) sampled with range(0, len(obs), 3); draw the
-    bars as one stroked XY series with a None break between bars (allow_interruptions=True)
-    over every point.'
-  - 'SC-02 (both): the model curve is visibly kinked at ingress and egress (straight
-    segments near phase 0.44, 0.47, 0.55, 0.56) and comes to a sharp point at the
-    bottom, not the smooth curve the Notes ask for → draw it from the dense 500-point
-    model grid. Likely cause: model_points uses the 200 randomly spaced observation
-    phases instead of model_phase/model_flux_curve.'
-  - 'VQ-03 (both): the 2 px ±1σ dots are scattered across the plot without a link
-    to their data point and read as stray noise points rather than uncertainties →
-    bars attached to each point (see the SC-02 line). Likely cause: dots_size=2 on
-    a stroke=False series.'
-  - 'VQ-03 (dark): the transit model line in #4467A3 at its thin rendered width is
-    dim against #1A1A17 and hard to follow through the dip → a heavier stroke so it
-    stays distinct from the points in both themes. Likely cause: stroke_width=5 at
-    pygal''s 3200 px canvas renders thin; a per-series stroke_style={''width'': ...}
-    is not set.'
-  - 'Suggestion: format the y ticks with a fixed number of decimals so ''1'' reads
-    as ''1.000'' beside ''1.002''.'
-  - 'Suggestion: a legend with a single row of four entries would tighten the large
-    gap between the two legend columns.'
+  - 'DQ-02 (both): the transit model is a Gaussian dip (sigma = duration/3.5) with
+    no flat bottom and no sharp ingress/egress, so the ''transit'' reads as an absorption
+    line rather than the limb-darkened box-like transit the spec''s example names
+    → a limb-darkened trapezoid/box model (flat-ish bottom with quadratic limb-darkening
+    curvature, ingress and egress of a few percent of the period). Likely cause: model_flux_curve
+    = 1 - depth * exp(-0.5 * ((phase - center)/sigma)**2).'
+  - 'Suggestion: give the y ticks a uniform decimal count (the baseline tick reads
+    ''1'' beside ''1.002''), e.g. y_labels at fixed steps formatted with three decimals.'
+  - 'Suggestion: enlarge the legend swatches (legend_box_size) so they balance the
+    44-size legend text.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title "lightcurve-transit · python · pygal · anyplot.ai" centered at top in dark ink; y-axis title "Relative Flux" (rotated), x-axis title "Orbital Phase"; y ticks 0.986–1.01, x ticks 0.00–1.00; dotted horizontal grid subtle; all text dark on light and readable. Legend at bottom in two columns: Out-of-Transit, In-Transit (dip), Transit Model, Measurement Error (±1σ).
-      Data: ~200 green (#009E73) baseline points scattered around 1.0; purple (#C475FD) larger in-transit points forming the dip near phase 0.5 down to ~0.987; blue (#4467A3) thin model line flat at 1.0 and dipping to 0.990, visibly polygonal at ingress/egress; tiny grey dots (±1σ endpoints for every third point) scattered without connecting bars.
+      Chrome: title "lightcurve-transit · python · pygal · anyplot.ai" centered at top (~60 % width), y title "Relative Flux", x title "Orbital Phase", y ticks 0.986–1.01, x ticks 0.00–1.00, dashed subtle horizontal guides; all dark text clearly readable. Legend at bottom in two columns (Out-of-Transit, In-Transit (dip), Measurement Error (±1σ), Transit Model).
+      Data: ~170 small brand-green #009E73 out-of-transit points scattered around 1.0, ~25 larger lavender #C475FD in-transit points forming the dip at phase 0.5 down to ~0.987, thin grey ±1σ error bars on every point, heavy blue #4467A3 model line flat at 1.0 dipping to 0.990 at phase 0.50.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; grid dotted and subtle.
-      Data: green, purple and blue identical to the light render; the error dots switch to light grey INK_SOFT. The thin blue model line is dim against the dark background.
+      Chrome: title, axis titles, ticks and legend text in light ink, all clearly readable; no dark-on-dark text; guides subtle but visible.
+      Data: identical green, lavender and blue to the light render; error bars in the lighter INK_SOFT token stay visible but recessive.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,70 +62,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly; all text readable in both themes
+        comment: Explicit sizes; title, axis titles, ticks and legend readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend clear of the plot
+        comment: No text collisions; baseline overlap of points/error bars is permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: ±1σ dots read as stray noise points; thin model line dim in dark
-          (defect lines)
+        passed: true
+        comment: Points sized for 200 obs, in-transit points enlarged, error bars
+          light, model line prominent; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple plus size difference; CVD-safe
+        comment: Green/lavender/blue distinct, transit status also coded by marker
+          size
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas, nothing clipped
+        comment: Plot fills the 3200x1800 canvas, nothing cut off, balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Relative Flux / Orbital Phase, both unitless quantities
+        comment: Relative Flux (dimensionless) and Orbital Phase
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, correct backgrounds in both
-          themes'
+        comment: 'First series #009E73, then Imprint #C475FD and #4467A3; correct
+          backgrounds in both themes'
     design_excellence:
-      score: 9
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline
+        passed: true
+        comment: 'Deliberate weight hierarchy: 9 px model, 2 px half-opacity error
+          bars, two point sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: In-transit points colored and enlarged as a focal point on the dip,
-          a choice beyond the Notes
+        comment: Error bars tuned via inline CSS to recede; x guides off, y guides
+          only
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: In-transit points highlighted in lavender and enlarged as a focal
+          point the Notes did not prescribe
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,28 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Phase-folded light curve with model overlay
+        comment: Phase-folded light curve with error bars and model overlay
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: No error bars (only endpoint dots for every third point); model curve
-          not smooth (defect lines)
+        passed: true
+        comment: 'Relative flux, dip downward, error bars on each point, smooth model
+          curve, phase folding: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values; axes fitted to data
+        comment: Marks at their values, axes fitted to the data, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend entries readable
+        comment: Mandated title; legend names every series
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -173,20 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Baseline, ingress, bottom, egress and scatter all shown
+        comment: Baseline, ingress, bottom, egress, scatter and uncertainties all
+          shown
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Simulated Kepler-style exoplanet transit
+        comment: Plausible Kepler-style transit, but the Gaussian dip shape is not
+          a transit shape (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1% depth at phase 0.5 (model bottom 0.990 read off the axis), 0.15-0.3%
-          errors, 200 points within the spec range
+        comment: '1 % depth, 0.15–0.3 % errors, 200 points: sensible; no Check values
+          in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Imports, data, plot, save top to bottom; no functions beyond formatter
+          lambdas
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,47 +211,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; PchipInterpolator gives a shape-preserving
+          model curve
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html, current pygal API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: pygal.XY with Style and per-series options
+        comment: pygal.XY with allow_interruptions and None breaks for error bars,
+          Style object, value formatters
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point dict values with custom tooltip labels and value formatters
-          for the interactive SVG
-  verdict: REJECTED
+        comment: Per-point tooltip labels and inline CSS injection to style individual
+          series
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T20:53:23Z'
+  rendered_at: '2026-12-05T20:59:34Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - error-bars
   - layer-composition
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - column-constants
+  - iteration-over-groups
   dataprep:
-  - phase-folding
   - interpolation
+  - normalization
   styling:
   - publication-ready
-  - minimal-chrome
+  - alpha-blending
