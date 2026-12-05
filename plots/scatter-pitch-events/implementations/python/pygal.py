@@ -15,6 +15,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.realpath(p) != os.path.realpath(_here)]
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -40,35 +41,8 @@ IMPRINT_EVENTS = (
     "#99B314",  # Intercept ✗ — lime
 )
 
-# Data — synthetic match events on a FIFA 105 m × 68 m pitch
-np.random.seed(42)
-
-n_passes = 35
-n_shots = 12
-n_tackles = 18
-n_interceptions = 14
-
-pass_x = np.random.uniform(10, 95, n_passes)
-pass_y = np.random.uniform(5, 63, n_passes)
-pass_end_x = np.clip(pass_x + np.random.uniform(-15, 25, n_passes), 0, 105)
-pass_end_y = np.clip(pass_y + np.random.normal(0, 10, n_passes), 0, 68)
-pass_outcome = np.random.choice(["successful", "unsuccessful"], n_passes, p=[0.75, 0.25])
-
-shot_x = np.random.uniform(70, 104, n_shots)
-shot_y = np.random.uniform(18, 50, n_shots)
-shot_end_x = np.full(n_shots, 105.0)
-shot_end_y = np.random.uniform(28, 40, n_shots)
-shot_outcome = np.random.choice(["successful", "unsuccessful"], n_shots, p=[0.35, 0.65])
-
-tackle_x = np.random.uniform(15, 85, n_tackles)
-tackle_y = np.random.uniform(5, 63, n_tackles)
-tackle_outcome = np.random.choice(["successful", "unsuccessful"], n_tackles, p=[0.6, 0.4])
-
-interception_x = np.random.uniform(20, 80, n_interceptions)
-interception_y = np.random.uniform(8, 60, n_interceptions)
-interception_outcome = np.random.choice(["successful", "unsuccessful"], n_interceptions, p=[0.7, 0.3])
-
-# Pitch markings — FIFA standard coordinates
+# Constants
+# Pitch markings — FIFA standard coordinates, the same pitch for any match
 pitch_outline = [(0, 0), (105, 0), (105, 68), (0, 68), (0, 0)]
 halfway_line = [(52.5, 0), (52.5, 68)]
 left_penalty = [(0, 13.84), (16.5, 13.84), (16.5, 54.16), (0, 54.16)]
@@ -100,6 +74,97 @@ goal_y_max = 34 + 3.66  # 37.66
 left_goal_post = [(-2.4, goal_y_min), (0, goal_y_min), (0, goal_y_max), (-2.4, goal_y_max), (-2.4, goal_y_min)]
 right_goal_post = [(107.4, goal_y_min), (105, goal_y_min), (105, goal_y_max), (107.4, goal_y_max), (107.4, goal_y_min)]
 
+# Outcome order within each event type: the successful series first
+OUTCOMES = ["successful", "unsuccessful"]
+
+# Legend name, hover label, dot size and line style per (event type, outcome) of the spec;
+# any other event type falls back to its own name. A label with "to_end" shows the end position.
+EVENT_STYLE = {
+    ("pass", "successful"): {
+        "name": "Pass ✓",
+        "label": "Pass",
+        "to_end": True,
+        "dots_size": 7,
+        "stroke_style": {"width": 2, "linecap": "round", "opacity": "0.85"},
+    },
+    ("pass", "unsuccessful"): {
+        "name": "Pass ✗",
+        "label": "Pass ✗",
+        "to_end": True,
+        "dots_size": 7,
+        "stroke_style": {"width": 2, "linecap": "round", "dasharray": "8,6", "opacity": "0.75"},
+    },
+    ("shot", "successful"): {
+        "name": "Shot ✓ (goal)",
+        "label": "⚽ Goal!",
+        "dots_size": 22,
+        "stroke_style": {"width": 7, "linecap": "round", "opacity": "0.65"},
+    },
+    ("shot", "unsuccessful"): {
+        "name": "Shot ✗",
+        "label": "Shot missed",
+        "dots_size": 14,
+        "stroke_style": {"width": 5, "linecap": "round", "dasharray": "6,4", "opacity": "0.65"},
+    },
+    ("tackle", "successful"): {"name": "Tackle ✓", "label": "Tackle won", "dots_size": 18},
+    ("tackle", "unsuccessful"): {"name": "Tackle ✗", "label": "Tackle lost", "dots_size": 12},
+    ("interception", "successful"): {"name": "Intercept ✓", "label": "Interception", "dots_size": 16},
+    ("interception", "unsuccessful"): {"name": "Intercept ✗", "label": "Intercept missed", "dots_size": 11},
+}
+DEFAULT_STROKE = {"width": 3, "linecap": "round", "opacity": "0.75"}
+
+# Columns: set these to your table's column names
+X = "Pitch x (m)"  # role: x
+Y = "Pitch y (m)"  # role: y
+EVENT = "Event type"  # role: event_type
+OUTCOME = "Outcome"  # role: outcome
+END_X = "End x (m)"  # role: end_x
+END_Y = "End y (m)"  # role: end_y
+
+# Data: replace this block with your own events, for example df = pd.read_csv("match_events.csv")
+# Synthetic match events on a FIFA 105 m × 68 m pitch; tackles and interceptions have no end position
+np.random.seed(42)
+
+n_passes = 35
+n_shots = 12
+n_tackles = 18
+n_interceptions = 14
+
+pass_x = np.random.uniform(10, 95, n_passes)
+pass_y = np.random.uniform(5, 63, n_passes)
+pass_end_x = np.clip(pass_x + np.random.uniform(-15, 25, n_passes), 0, 105)
+pass_end_y = np.clip(pass_y + np.random.normal(0, 10, n_passes), 0, 68)
+pass_outcome = np.random.choice(["successful", "unsuccessful"], n_passes, p=[0.75, 0.25])
+
+shot_x = np.random.uniform(70, 104, n_shots)
+shot_y = np.random.uniform(18, 50, n_shots)
+shot_end_x = np.full(n_shots, 105.0)
+shot_end_y = np.random.uniform(28, 40, n_shots)
+shot_outcome = np.random.choice(["successful", "unsuccessful"], n_shots, p=[0.35, 0.65])
+
+tackle_x = np.random.uniform(15, 85, n_tackles)
+tackle_y = np.random.uniform(5, 63, n_tackles)
+tackle_outcome = np.random.choice(["successful", "unsuccessful"], n_tackles, p=[0.6, 0.4])
+
+interception_x = np.random.uniform(20, 80, n_interceptions)
+interception_y = np.random.uniform(8, 60, n_interceptions)
+interception_outcome = np.random.choice(["successful", "unsuccessful"], n_interceptions, p=[0.7, 0.3])
+
+df = pd.concat(
+    [
+        pd.DataFrame(
+            {X: pass_x, Y: pass_y, EVENT: "pass", OUTCOME: pass_outcome, END_X: pass_end_x, END_Y: pass_end_y}
+        ),
+        pd.DataFrame(
+            {X: shot_x, Y: shot_y, EVENT: "shot", OUTCOME: shot_outcome, END_X: shot_end_x, END_Y: shot_end_y}
+        ),
+        pd.DataFrame({X: tackle_x, Y: tackle_y, EVENT: "tackle", OUTCOME: tackle_outcome}),
+        pd.DataFrame({X: interception_x, Y: interception_y, EVENT: "interception", OUTCOME: interception_outcome}),
+    ],
+    ignore_index=True,
+)
+
+# Plot: event series are grouped from df by event type and outcome
 # Style — 16 white pitch-marking colors + 8 Imprint event colors
 PITCH_LINE = "#ffffffcc"
 COLORS = tuple([PITCH_LINE] * 16) + IMPRINT_EVENTS
@@ -198,105 +263,43 @@ chart.add(
     stroke_style={"width": 5, "linecap": "round", "linejoin": "round"},
 )
 
-# Passes as directional line segments (pygal None-break technique)
-pass_succ_mask = pass_outcome == "successful"
-pass_succ_lines = []
-for sx, sy, ex, ey in zip(
-    pass_x[pass_succ_mask], pass_y[pass_succ_mask], pass_end_x[pass_succ_mask], pass_end_y[pass_succ_mask], strict=True
-):
-    pass_succ_lines.append({"value": (float(sx), float(sy)), "label": f"Pass → ({float(ex):.0f}, {float(ey):.0f})"})
-    pass_succ_lines.append((float(ex), float(ey)))
-    pass_succ_lines.append(None)
-chart.add(
-    "Pass ✓",
-    pass_succ_lines,
-    stroke=True,
-    show_dots=True,
-    dots_size=7,
-    stroke_style={"width": 2, "linecap": "round", "opacity": "0.85"},
+# Event series: one per event type (data order) and outcome (OUTCOMES order). A group with
+# end positions draws each event as a directional line (pygal None-break technique), any
+# other group as scatter dots.
+outcome_order = sorted(
+    df[OUTCOME].dropna().unique(), key=lambda o: OUTCOMES.index(o) if o in OUTCOMES else len(OUTCOMES)
 )
-
-pass_fail_mask = ~pass_succ_mask
-pass_fail_lines = []
-for sx, sy, ex, ey in zip(
-    pass_x[pass_fail_mask], pass_y[pass_fail_mask], pass_end_x[pass_fail_mask], pass_end_y[pass_fail_mask], strict=True
-):
-    pass_fail_lines.append({"value": (float(sx), float(sy)), "label": f"Pass ✗ → ({float(ex):.0f}, {float(ey):.0f})"})
-    pass_fail_lines.append((float(ex), float(ey)))
-    pass_fail_lines.append(None)
-chart.add(
-    "Pass ✗",
-    pass_fail_lines,
-    stroke=True,
-    show_dots=True,
-    dots_size=7,
-    stroke_style={"width": 2, "linecap": "round", "dasharray": "8,6", "opacity": "0.75"},
-)
-
-# Shots as directional lines (prominent — key events)
-shot_succ_mask = shot_outcome == "successful"
-shot_succ_lines = []
-for sx, sy, ex, ey in zip(
-    shot_x[shot_succ_mask], shot_y[shot_succ_mask], shot_end_x[shot_succ_mask], shot_end_y[shot_succ_mask], strict=True
-):
-    shot_succ_lines.append({"value": (float(sx), float(sy)), "label": "⚽ Goal!"})
-    shot_succ_lines.append((float(ex), float(ey)))
-    shot_succ_lines.append(None)
-chart.add(
-    "Shot ✓ (goal)",
-    shot_succ_lines,
-    stroke=True,
-    show_dots=True,
-    dots_size=22,
-    stroke_style={"width": 7, "linecap": "round", "opacity": "0.65"},
-)
-
-shot_fail_mask = ~shot_succ_mask
-shot_fail_lines = []
-for sx, sy, ex, ey in zip(
-    shot_x[shot_fail_mask], shot_y[shot_fail_mask], shot_end_x[shot_fail_mask], shot_end_y[shot_fail_mask], strict=True
-):
-    shot_fail_lines.append({"value": (float(sx), float(sy)), "label": "Shot missed"})
-    shot_fail_lines.append((float(ex), float(ey)))
-    shot_fail_lines.append(None)
-chart.add(
-    "Shot ✗",
-    shot_fail_lines,
-    stroke=True,
-    show_dots=True,
-    dots_size=14,
-    stroke_style={"width": 5, "linecap": "round", "dasharray": "6,4", "opacity": "0.65"},
-)
-
-# Tackles as scatter dots
-tackle_succ_mask = tackle_outcome == "successful"
-tackle_succ_pts = [
-    {"value": (float(x), float(y)), "label": "Tackle won"}
-    for x, y in zip(tackle_x[tackle_succ_mask], tackle_y[tackle_succ_mask], strict=True)
-]
-chart.add("Tackle ✓", tackle_succ_pts, stroke=False, dots_size=18)
-
-tackle_fail_mask = ~tackle_succ_mask
-tackle_fail_pts = [
-    {"value": (float(x), float(y)), "label": "Tackle lost"}
-    for x, y in zip(tackle_x[tackle_fail_mask], tackle_y[tackle_fail_mask], strict=True)
-]
-chart.add("Tackle ✗", tackle_fail_pts, stroke=False, dots_size=12)
-
-# Interceptions as scatter dots
-int_succ_mask = interception_outcome == "successful"
-int_succ_pts = [
-    {"value": (float(x), float(y)), "label": "Interception"}
-    for x, y in zip(interception_x[int_succ_mask], interception_y[int_succ_mask], strict=True)
-]
-chart.add("Intercept ✓", int_succ_pts, stroke=False, dots_size=16)
-
-int_fail_mask = ~int_succ_mask
-int_fail_pts = [
-    {"value": (float(x), float(y)), "label": "Intercept missed"}
-    for x, y in zip(interception_x[int_fail_mask], interception_y[int_fail_mask], strict=True)
-]
-chart.add("Intercept ✗", int_fail_pts, stroke=False, dots_size=11)
+for event in df[EVENT].dropna().unique():
+    for outcome in outcome_order:
+        group = df[(df[EVENT] == event) & (df[OUTCOME] == outcome)]
+        if group.empty:
+            continue
+        style = EVENT_STYLE.get(
+            (event, outcome), {"name": f"{event} ({outcome})", "label": str(event), "dots_size": 12}
+        )
+        if group[END_X].notna().any():
+            lines = []
+            for sx, sy, ex, ey in zip(
+                group[X].tolist(), group[Y].tolist(), group[END_X].tolist(), group[END_Y].tolist(), strict=True
+            ):
+                label = f"{style['label']} → ({ex:.0f}, {ey:.0f})" if style.get("to_end") else style["label"]
+                lines.append({"value": (sx, sy), "label": label})
+                lines.append((ex, ey))
+                lines.append(None)
+            chart.add(
+                style["name"],
+                lines,
+                stroke=True,
+                show_dots=True,
+                dots_size=style["dots_size"],
+                stroke_style=style.get("stroke_style", DEFAULT_STROKE),
+            )
+        else:
+            points = [
+                {"value": (x, y), "label": style["label"]}
+                for x, y in zip(group[X].tolist(), group[Y].tolist(), strict=True)
+            ]
+            chart.add(style["name"], points, stroke=False, dots_size=style["dots_size"])
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
