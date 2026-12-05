@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-05
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os

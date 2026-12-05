@@ -2,7 +2,7 @@ library: seaborn
 language: python
 specification_id: confusion-matrix
 created: '2025-12-26T17:36:54Z'
-updated: '2026-12-05T14:43:24Z'
+updated: '2026-12-05T14:48:27Z'
 generated_by: claude-opus-5-5
 adopted_from: dba975ce560f556a86975ca267bceeec42469e4a (dba975ce560f556a86975ca267bceeec42469e4a)
 workflow_run: 47531699306
@@ -13,48 +13,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/confusion
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - sns.heatmap with annot=True, square=True and cbar_kws produces the annotated square
-    grid and the labelled 'Count' color bar from the library's own heatmap API, with
-    no hand-drawn cells
-  - pd.crosstab over pd.Categorical columns with dropna=False keeps both axes in one
-    shared class order, including any class never predicted, so the correct predictions
-    fall on one diagonal
-  - Uses imprint_seq with the theme-specific field stops (mint to violet on light,
-    olive to pale blue on dark), so diagonal cells stand out in both themes
-  - Page-colored 1.5 pt cell separators (linecolor=PAGE_BG) make each cell its own
-    tile in both themes
-  - The plant-disease scenario includes an imbalanced rare class (Mosaic Virus) and
-    a mirrored Leaf Rust/Blight confusion (21/24), so the off-diagonal cells carry
-    a real diagnostic story
+  - 'Cell labels pick dark or white ink by WCAG contrast against each cell''s fill,
+    so every count reads in both themes: white on the dark-violet and deep-blue diagonal
+    in light, dark ink on the pale-blue diagonal in dark'
+  - imprint_seq with the fields stops of each theme (mint → green → blue → violet
+    on light, olive → green → pale blue on dark), so the diagonal stands out from
+    the page in both renders
+  - Page-colored 1.5 px cell gaps (linewidths with linecolor=PAGE_BG) separate the
+    cells cleanly and flip with the theme
+  - The confusion matrix is computed with pd.crosstab on categoricals that share one
+    class order, so both axes list the classes in the same order and a never-predicted
+    class keeps its zero row and column
+  - Plant-disease classifier scenario with an imbalanced rare class (Mosaic Virus)
+    and a mirrored Leaf Rust / Blight confusion that shows as the two strongest off-diagonal
+    cells
   weaknesses:
-  - 'VQ-01 (dark): the white bold labels on the mid-teal diagonal cells ''131'' (fill
-    about #59B8B0) and ''118'' (about #3DB09D) reach only about 2.4:1 and 2.7:1 contrast,
-    while dark ink would give about 6.4:1 and 5.7:1 → at least 4.5:1 by drawing these
-    labels in dark ink. Likely cause: seaborn''s built-in annotation color switch
-    (luminance threshold about 0.41) picks white for these mid-light fills on the
-    dark ramp; set each annotation''s color after plotting by comparing the contrast
-    of INK-dark and white against the cell''s facecolor.'
-  - 'CQ-04 (code): IMPRINT_PALETTE (the 8-color categorical list, line 22) is defined
-    but never used, because the plot uses only the continuous imprint_seq ramp → delete
-    the line. Likely cause: the template''s palette block was kept when only the sequential
-    ramp was needed.'
-  - 'Suggestion: an outline on the diagonal cells (the optional highlight the Notes
-    allow) would mark the correct predictions without changing cell colors.'
+  - 'VQ-05 (both): square=True fits the matrix into a subplot box taller than it is
+    wide, so the drawing leaves an empty band of about 12 % of the canvas height above
+    the title and another below the x-axis title, while the matrix spans only about
+    58 % of the canvas width → widen the subplot box until it is about as wide as
+    it is tall, so the matrix grows and the bands close. Likely cause: fig.subplots_adjust(left=0.22,
+    right=0.93, top=0.92, bottom=0.17) with the colorbar taking width from a box already
+    narrower than tall.'
+  - 'Suggestion: seaborn.utils.relative_luminance could replace the hand-written luminance
+    helper.'
+  - 'Suggestion: the rotated x tick labels could stay horizontal if the matrix grows
+    wide enough for ''Mosaic Virus'' to fit its column.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: the title "confusion-matrix · python · seaborn · anyplot.ai" spans about 66% of the width; the axis titles "Predicted Label" (x) and "True Label" (y) and the class tick labels (x labels rotated 30°) are dark INK/INK_SOFT; the color bar is labelled "Count" with ticks from 25 to 175. All text is readable.
-      Data: 5x5 annotated grid (Healthy, Leaf Rust, Blight, Mildew, Mosaic Virus, in the same order on both axes) in imprint_seq field stops: pale mint for low counts, teal and deep blue on the diagonal, dark violet for 184. Bold labels are dark on mint cells and white on dark cells, and all are readable. Page-colored separators split the cells.
+      Chrome: title "confusion-matrix · python · seaborn · anyplot.ai" in dark ink centered above the matrix; "True Label" y-axis title and "Predicted Label" x-axis title in dark ink; class tick labels (Healthy, Leaf Rust, Blight, Mildew, Mosaic Virus) in soft dark grey, x labels rotated 30°; colorbar on the right titled "Count" with ticks 25–175. All readable.
+      Data: 5x5 heatmap in imprint_seq fields stops: off-diagonal low counts pale mint, Leaf Rust/Blight confusion (21, 24) a little greener, diagonal deep teal (87), deep blue (118, 131, 142) and dark violet (184). Bold counts in every cell, dark ink on mint, white on the dark diagonal cells. Page-colored gaps between cells. Empty bands above the title and below the x-axis title.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title, axis titles and color bar label are light INK, and the tick labels are light grey INK_SOFT. There is no dark-on-dark text in the chrome.
-      Data: the same grid with the dark field stops of the continuous ramp: dark olive for low counts, green/teal in the middle, pale blue for 184. Labels are white on olive cells and dark on 184 and 142, but '131' and '118' are white on mid-teal at about 2.4–2.7:1, readable but weak.
-      Legibility verdict: PASS (two diagonal labels have low contrast; see the VQ-01 weakness)
+      Chrome: title, axis titles and "Count" in light ink; tick labels and colorbar ticks in light grey. No dark-on-dark text.
+      Data: same matrix with the dark fields stops of imprint_seq: off-diagonal cells dark olive with white counts, Leaf Rust/Blight confusion a darker green, diagonal brand green (87), light teal (118, 131, 142) and pale blue (184) with dark counts. Continuous ramp correctly uses the dark stops; cell gaps are page-colored.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -62,76 +61,76 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes are explicit and well proportioned; in the dark render,
-          white labels on the mid-teal cells 131 and 118 have only about 2.4–2.7:1
-          contrast (defect line)
+        comment: All sizes set (title 12, axis titles 11, ticks 9, cell counts 11
+          bold, colorbar 9/10); readable in both themes, cell ink chosen by contrast
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; the rotated x labels are clear of each other
+        comment: No text collisions; rotated x labels clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large square cells, and the separators are visible in both themes
+        comment: Cells, gaps, counts and colorbar clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: The sequential ramp changes in lightness and hue, so it is CVD-safe
+        comment: Sequential ramp changes in lightness and hue; counts carry the values;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: The square grid and color bar fill the square canvas well, and nothing
-          is clipped
+        passed: false
+        comment: Empty bands above the title and below the x-axis title; the matrix
+          could be larger (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: True Label / Predicted Label as the spec asks, and the color bar
-          shows 'Count'
+        comment: True Label / Predicted Label as the spec asks; colorbar titled Count;
+          counts have no unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq with the field stops for each theme; the backgrounds
-          are correct
+        comment: 'imprint_seq with the theme''s fields stops; backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Bold cell annotations over a lighter chrome hierarchy; the title
-          is sized from its length
+        passed: false
+        comment: 'Beyond baseline: bold counts with per-cell contrast-chosen ink,
+          page-colored cell gaps, colorbar shrunk to the matrix height'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Page-colored 1.5 pt cell separators, anchored 30° rotation of the
-          x labels, and a tuned shrink and pad for the color bar
+        passed: false
+        comment: Page-colored 1.5 px gaps, colorbar outline in INK_SOFT aligned to
+          the matrix, label pads chosen; outer whitespace not tuned
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The data has a deliberate focal confusion (Leaf Rust/Blight 21/24)
-          and a rare class that shows the imbalance
+        passed: false
+        comment: Data chosen to show a mirrored Leaf Rust / Blight confusion and a
+          rare class, which the ramp surfaces as the strongest off-diagonal cells
     spec_compliance:
       score: 15
       max: 15
@@ -141,28 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Annotated confusion-matrix heatmap
+        comment: Confusion matrix heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Axis titles, annotated cells, sequential colormap, color bar and
-          a shared class order are all present; raw counts are named on the color
-          bar; the optional diagonal highlight is not drawn
+        comment: Axis titles as asked, every cell annotated, sequential colormap,
+          colorbar; raw counts named by the colorbar; optional diagonal highlight
+          not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: True labels on y and predicted on x, with the color bar covering
-          the full data range
+        comment: True on y, predicted on x, same class order on both axes, diagonal
+          top-left to bottom-right; colorbar ticks at round values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title is in the mandated format, and the color bar is labelled
+        comment: Title in the mandated format; colorbar labelled Count
     data_quality:
       score: 15
       max: 15
@@ -172,23 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: A strong diagonal, a systematic off-diagonal confusion, near-zero
-          cells and class imbalance
+        comment: Strong diagonal, a systematic confusion pair, near-zero cells and
+          an imbalanced rare class
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A plant-disease leaf-photo classifier, plausible and neutral
+        comment: Plant disease classifier on leaf photos, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Test set of 806 photos with per-class counts of 102–199; the spec
-          has no Check values; the counts in the render match the data matrix
+        comment: 'Checked: the cell counts match the photos_per_pair rows (e.g. 184,
+          131/21, 24/118) and the comments (Mildew read as Healthy 9 times); class
+          totals 102–199 plausible for a test set'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,13 +196,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom with no functions
+        comment: Top to bottom; one short luminance helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded counts
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,47 +211,49 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE constant (defect line)
+        passed: true
+        comment: crosstab on shared categoricals; the contrast loop is a few lines
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 2400x2400, without bbox_inches
+        comment: Saves plot-{THEME}.png at 2400x2400, no bbox_inches tight
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: sns.heatmap with annot/fmt/square/cbar_kws/annot_kws and set_theme
-          rc for the chrome; pd.crosstab feeds it directly
+        passed: false
+        comment: sns.heatmap on a labelled crosstab DataFrame with annot/fmt/square/cbar_kws/annot_kws
+          and set_theme rc tokens
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: Seaborn heatmap's automatic per-cell annotation color, plus square=True
-          and linecolor cell separation
-  verdict: REJECTED
+        passed: false
+        comment: sns.heatmap with annotations is what the Notes ask for; nothing beyond
+          it
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-05T14:40:29Z'
+  rendered_at: '2026-12-05T14:45:29Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
+  - custom-colormap
   patterns:
   - data-generation
-  dataprep:
-  - aggregation
+  - explicit-figure
+  - long-to-wide
+  dataprep: []
   styling:
-  - custom-colormap
+  - minimal-chrome
   - publication-ready
