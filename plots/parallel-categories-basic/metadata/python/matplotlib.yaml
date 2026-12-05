@@ -2,130 +2,118 @@ library: matplotlib
 language: python
 specification_id: parallel-categories-basic
 created: '2025-12-30T00:04:38Z'
-updated: '2026-05-13T17:11:42Z'
-generated_by: claude-haiku
-workflow_run: 25813781940
+updated: '2026-12-05T03:42:55Z'
+generated_by: claude-sonnet
+workflow_run: 47474162431
 issue: 2501
-python_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 58
+quality_score: 85
 review:
   strengths:
-  - Cubic Bezier ribbons built from matplotlib.path.Path CURVE4 codes and drawn as
+  - Ribbons drawn as cubic Bezier matplotlib.path.Path objects (CURVE4 codes) through
     PathPatch
-  - Segment lengths are proportional to category shares on every axis
-  - 'Imprint palette in canonical order with #009E73 first; data colors identical
-    across themes'
+  - One global scale ties ribbon widths to segment lengths on every axis, so each
+    ribbon's width is its exact session count
+  - 'Channel color kept across both gaps: second-gap flows are split by channel and
+    stacked in channel order within every segment'
+  - Theme tokens threaded through title, dimension names, segment labels, segment
+    fills and the legend frame and title; both renders read cleanly
+  - Data drawn conditionally (category depends on channel, outcome on category), so
+    the ribbons show real co-occurrence
   weaknesses:
-  - 'VQ-01, VQ-07 (dark): the legend title ''Channel'' renders near-black on the #242420
-    legend frame and cannot be read → INK text (#F0EFE8). Likely cause: the legend
-    title color is never set (leg.get_title().set_color(INK) missing).'
-  - 'VQ-05 (both): canvas is 2997x2667, neither 3200x1800 nor 2400x2400, with a wide
-    empty band between the title and the dimension names → 3200x1800 (+203 × −867
-    px). Likely cause: figsize=(16, 9) at dpi 300 with set_aspect(''equal'') and bbox_inches=''tight''.'
-  - 'VQ-02 (both): the legend box covers the lower right corner of the Purchased segment,
-    and the ''Electronics'' and ''Abandoned'' labels overrun their box edges → legend
-    clear of the segments, labels inside the boxes. Likely cause: loc=''lower right''
-    with bbox_to_anchor=(1.12, 0) and fontsize=14 labels on dim_width=0.08 boxes.'
-  - 'SC-02 (both): C3 missed: between Category and Outcome the ribbons do not keep
-    the Channel colors (Mobile blue never reaches the Outcome axis) → split second-gap
-    ribbons by channel and color each by its channel. Likely cause: second-gap flows
-    grouped by (Category, Outcome) only.'
-  - 'SC-03 (both): second-gap ribbons take the modal channel of their left category,
-    so whole flows are drawn in a color most of their observations do not have → color
-    by the observations'' own channel. Likely cause: `df[df[dim1] == cat1][''Channel''].mode()`.'
-  - 'SC-04 (both): title ''parallel-categories-basic · matplotlib · anyplot.ai'' lacks
-    the language segment → ''parallel-categories-basic · python · matplotlib · anyplot.ai''.
-    Likely cause: the title string.'
-  - 'DQ-01 (both): Channel, Category and Outcome are drawn independently, so every
-    ribbon splits in the same proportions and the plot shows no co-occurrence pattern
-    → draw later dimensions conditionally on earlier ones. Likely cause: three independent
-    np.random.choice calls.'
-  - 'CQ-04 (code): line 41 comments ''Okabe-Ito palette for channel colors'' above
-    Imprint colors → name the palette Imprint. Likely cause: a stale comment.'
+  - 'Suggestion: segment labels at 8 pt could carry the category''s session count
+    in a smaller second line, so segment shares read without estimating lengths.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1; canvas 2997x2667.
-      Chrome: title 'parallel-categories-basic · matplotlib · anyplot.ai' in dark ink at the top left; a wide empty band separates it from the bold dimension names Channel, Category, Outcome. Outlined elevated boxes with bold dark category labels; 'Electronics' and 'Abandoned' spill past their box edges. A framed legend titled Channel sits at the lower right and covers the lower right corner of the Purchased box.
-      Data: translucent Bezier ribbons, Online #009E73, Store #C475FD, Mobile #4467A3. Between Category and Outcome nearly every ribbon is green or lilac: the Mobile blue never reaches the Outcome axis.
+      Background: warm off-white #FAF8F1; canvas 3200x1800.
+      Chrome: title 'parallel-categories-basic · python · matplotlib · anyplot.ai' centered in dark ink; bold dimension names Channel, Category, Outcome above three axes; category segments as #FFFDF6 boxes with #4A4A44 outlines and bold dark labels (Online/Store/Mobile, Electronics/Clothing/Home/Sports, Purchased/Returned/Abandoned), each label inside its box; framed legend 'Channel' centered below the plot. All text readable.
+      Data: translucent Bezier ribbons colored by Channel - Online #009E73, Store #C475FD, Mobile #4467A3 - in both gaps; widths proportional to counts, Purchased the largest outcome segment.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17.
-      Chrome: title, dimension names and category labels in light ink; the legend entries are light, but the legend title 'Channel' renders black on the dark legend frame and is nearly invisible.
-      Data: ribbon colors identical to the light render; only the chrome flipped.
-      Legibility verdict: FAIL (legend title dark-on-dark)
+      Background: warm near-black #1A1A17.
+      Chrome: title, dimension names and segment labels in light ink on #242420 segment boxes with light grey outlines; legend title and entries light on the dark frame. No dark-on-dark text.
+      Data: the same three Imprint hues as the light render (alpha blending against the dark page darkens their look; legend swatches match); layout identical.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 14
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: Legend title 'Channel' renders near-black on the dark legend frame
-          and cannot be read (defect line)
+        passed: true
+        comment: Title 13 pt, dimension names 11 pt bold, segment labels 8 pt bold,
+          legend 9/10 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Legend covers the Purchased box corner; 'Electronics' and 'Abandoned'
-          overrun their boxes (defect line)
+        passed: true
+        comment: No text collisions; every category label sits inside its segment,
+          legend below the axes clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbons at alpha 0.6 visible in both themes; legend swatches match
+        comment: Ribbons at alpha 0.65 with a thin page-colored edge visible in both
+          themes; legend swatches carry the same alpha and match the ribbons
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-3, CVD-distinguishable
+        comment: Imprint positions 1-3 (green, lilac, blue) are CVD-distinguishable;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 2997x2667, neither canonical size, with a wide empty band
-          under the title (defect line)
+        passed: true
+        comment: 3200x1800; the three axes span the canvas width with balanced margins,
+          legend centered below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Dimension names are reader text
+        comment: Dimension names Channel, Category, Outcome are reader text; no numeric
+          axis needed
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Data colors Imprint with #009E73 first, but one dark-on-dark chrome
-          element (defect line)'
+        passed: true
+        comment: '#009E73 first, Imprint canonical order; backgrounds #FAF8F1 / #1A1A17;
+          chrome flips correctly'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it
+        passed: true
+        comment: Three-level typographic hierarchy (medium title, bold dimension headers,
+          bold segment labels) and elevated-surface segments with INK_SOFT outlines,
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Baseline; nothing refined beyond it
+        passed: true
+        comment: Ribbons stacked within each segment in channel order so the colors
+          arrive grouped, with thin PAGE_BG ribbon edges separating neighbors; consistent
+          gaps from one global scale
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,7 +121,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,52 +129,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Parallel categories with ribbons
+        comment: Parallel categories with width-proportional ribbons; no unasked layer
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: Channel colors are not kept across the second gap (defect
-          line)'
+        passed: true
+        comment: 'C1 named axes with proportional labelled segments, C2 proportional
+          ribbons, C3 Channel color kept across both gaps with a legend, C4 natural
+          order, C5 no extra layers: all met'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Second-gap ribbons take the left category's modal channel color,
-          misattributing observations (defect line)
+        passed: true
+        comment: 'One global scale: ribbon widths and segment lengths match on every
+          axis; each ribbon carries the observations'' own channel'
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line)
+        passed: true
+        comment: Title 'parallel-categories-basic · python · matplotlib · anyplot.ai';
+          legend titled Channel with the three channels
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Independently drawn dimensions show no co-occurrence pattern (defect
-          line)
+        passed: true
+        comment: Category depends on channel and outcome on category, so ribbons split
+          unevenly and show co-occurrence
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Retail purchase flow, plausible and neutral
+        comment: 'Retail sessions: acquisition channel, product category, purchase
+          outcome; plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; 500 sessions with plausible shares
+        comment: No Check values in the spec; 500 sessions, 3/4/3 levels, plausible
+          return and abandonment shares
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -194,31 +186,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: 'Flat script: tokens, constants, Data, Plot, Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, mpatches, plt, np, pd, Path all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Comment calls the Imprint colors an Okabe-Ito palette (defect line)
+        passed: true
+        comment: groupby + cumsum offsets compute the stacking; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; current API
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'
     library_mastery:
       score: 5
       max: 10
@@ -227,36 +219,32 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Standard Axes patches and legend usage
+        passed: true
+        comment: 'Axes patches, fig.legend with Patch handles, fig.subplots_adjust:
+          standard matplotlib usage'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Cubic Bezier ribbons via matplotlib.path.Path CURVE4 codes and PathPatch
+        passed: true
+        comment: Ribbons as cubic Bezier Path objects (CURVE4 codes) drawn through
+          PathPatch, matplotlib's own path machinery
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 17409
-    code: regression
-    note: '#17409 was kept because the review found it worse than the live version
-      here: Category order within each axis is now set by frequency (value_counts)
-      instead of the predecessor''s fixed layout order, so position repeats the counts
-      (C4 lost; Outcome reads Purchased, Abandoned, Ret. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T03:39:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
   - patches
   - custom-legend
-  - explicit-figure
+  - annotations
   patterns:
   - data-generation
+  - groupby-aggregation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
   - alpha-blending
-  - minimal-chrome
