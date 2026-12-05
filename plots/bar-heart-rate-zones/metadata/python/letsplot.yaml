@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - 'Fixed Z1→Z5 order on a zero-based, untruncated time axis with conventional zone
-    colors: muted anchor for Z1, Imprint blue/green/ochre/red for Z2–Z5'
+  - 'Fixed Z1-Z5 order on a zero-based, untruncated time axis with conventional zone
+    colors: muted anchor for Z1, Imprint blue/green/ochre/red for Z2-Z5'
   - Two-line x ticks carry zone code, name and bpm boundary, clear of the duration
     labels above the bars
   - Duration plus share-of-session labels above every bar, with a subtitle framing
@@ -26,7 +26,7 @@ review:
   - Theme tokens threaded through all chrome; both renders readable
   weaknesses:
   - 'DE-02 (both): the panel is boxed on all four sides, though a bar chart needs
-    no enclosed panel → the L-shaped frame (top and right borders removed). Likely
+    no enclosed panel -> the L-shaped frame (top and right borders removed). Likely
     cause: panel_background=element_rect(fill=PAGE_BG) without size=0 draws lets-plot''s
     default stroke.'
   - 'Suggestion: a slightly heavier weight on the dominant Z2 duration label could
@@ -34,14 +34,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas; the panel is enclosed by a dark box on all four sides.
-      Chrome: title "bar-heart-rate-zones · python · letsplot · anyplot.ai" in dark ink, subtitle "60-minute tempo run · training intensity distribution" in soft ink, y title "Time (minutes)", ticks 0–25, two-line x ticks with zone code, name and bpm range. All readable; subtle horizontal grid.
-      Data: five bars Z1→Z5 from zero: Z1 8 min muted grey #6B6A63, Z2 22 min blue #4467A3, Z3 15 min green #009E73, Z4 12 min ochre #BD8233, Z5 3 min red #AE3030, thin dark outlines; labels "8 min · 13%" … "3 min · 5%" above each bar.
+      Chrome: title "bar-heart-rate-zones · python · letsplot · anyplot.ai" in dark ink, subtitle "60-minute tempo run · training intensity distribution" in soft ink, y title "Time (minutes)", ticks 0-25, two-line x ticks with zone code, name and bpm range. All readable; subtle horizontal grid.
+      Data: five bars Z1-Z5 from zero: Z1 8 min muted grey #6B6A63, Z2 22 min blue #4467A3, Z3 15 min green #009E73, Z4 12 min ochre #BD8233, Z5 3 min red #AE3030, thin dark outlines; labels "8 min · 13%" ... "3 min · 5%" above each bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; the panel is enclosed by a grey four-sided box.
       Chrome: title, subtitle, axis title, ticks and bar labels in light ink; no dark-on-dark; grid subtle but visible.
-      Data: Z2–Z5 identical to light; Z1 takes the dark value of the theme-adaptive muted anchor (#A8A79F); bar outlines light grey keep the red Z5 bar distinct from the page.
+      Data: Z2-Z5 identical to light; Z1 takes the dark value of the theme-adaptive muted anchor (#A8A79F); light-grey bar outlines keep the red Z5 bar distinct from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,14 +54,14 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 16, axis title 12, ticks 10, subtitle 10, bar
-          labels geom_text size 4 ≈ 11 pt); all text readable in both themes
+          labels geom_text size 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: duration labels sit clear above the bars, HR ranges
-          on the two-line ticks'
+        comment: 'No collisions: duration labels sit clear above the bars, bpm ranges
+          on the second tick line'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -74,30 +74,30 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Grey/blue/green/ochre/red with distinct lightness; zones also named
-          on the ticks, so hue is never the only signal
+        comment: Grey/blue/green/ochre/red with distinct lightness; every zone also
+          named on its tick, so hue is never the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, balanced margins, nothing clipped
+        comment: 3200x1800, plot fills the canvas with balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time (minutes)'' with unit; x identified by descriptive tick labels'
+        comment: '''Time (minutes)'' with unit; x identified by descriptive zone ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Z1 uses the theme-adaptive muted anchor (#6B6A63 / #A8A79F); Z2–Z5
-          Imprint members by semantic exception (#4467A3, #009E73, #BD8233, #AE3030),
-          identical in both themes; chrome correct'
+        comment: 'Z1 the theme-adaptive muted anchor (#6B6A63 / #A8A79F); Z2-Z5 Imprint
+          #4467A3, #009E73, #BD8233, #AE3030 by semantic exception, identical in both
+          themes; chrome correct'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -106,23 +106,22 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: title/subtitle hierarchy carrying the session context,
-          two-line ticks stacking code + name over the bpm range in a lighter second
-          line'
+          two-line ticks stacking code + name over the bpm range'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 0
         max: 6
-        passed: true
+        passed: false
         comment: 'Short of the baseline: the panel is boxed on all four sides where
-          a bar chart needs no enclosed panel (defect line); the y-only grid and bar
-          outlines are otherwise decided'
+          a bar chart needs no enclosed panel (defect line)'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Share-of-session percentage beside each duration lets the reader
-          read the intensity split at once; no further focal point
+        comment: Share-of-session percentage beside each duration, chosen beyond the
+          Notes, lets the reader read the intensity split at once; no further focal
+          point
     spec_compliance:
       score: 15
       max: 15
@@ -138,22 +137,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Conventional zone colors, fixed Z1→Z5 order, duration labels, HR
-          ranges on ticks, zone names (C1–C4 met)
+        comment: Conventional zone colors, fixed Z1-Z5 order, duration labels, bpm
+          ranges on ticks, zone names (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Zones on x, minutes on y, zero baseline, untruncated axis with round
-          ticks 0–25
+          ticks 0-25
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in required format; legend correctly omitted since ticks name
-          every zone
+        comment: Title in required format; legend correctly omitted since the ticks
+          name every zone
     data_quality:
       score: 15
       max: 15
@@ -163,7 +162,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All five zones with uneven durations and HR boundaries
+        comment: All five zones with uneven durations and bpm boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,7 +175,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: durations 8/22/15/12/3 sum to 60 min; shares 13/37/25/20/5
-          % read off the labels match; bpm zones contiguous and plausible'
+          % on the labels match; bpm zones contiguous and plausible (no Check values
+          in the spec)'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → columns → data → plot → save, no functions
+        comment: Imports -> tokens -> data -> plot -> save at top level, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,7 +221,7 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_bar(stat='identity') with fill mapped to the zone and scale_fill_manual,
+        comment: geom_bar(stat='identity') with fill mapped to the zone + scale_fill_manual,
           scale_x_discrete(labels=dict) for the two-line ticks, theme_classic + theme
           overrides
       - id: LM-02
@@ -229,15 +229,15 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips().title().line() structured hover card in the HTML
-          output is lets-plot specific
+        comment: layer_tooltips().title().line() hover card written for the values
+          the chart shows (duration, share, bpm range) in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 17875
+    pr: 18281
     code: no_defect_improvement
-    note: '#17875 was kept because none of its visible changes fixed a defect the
+    note: '#18281 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
