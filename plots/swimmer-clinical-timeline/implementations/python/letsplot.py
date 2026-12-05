@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -42,8 +42,8 @@ EVENT_SHAPES = {PARTIAL: 17, COMPLETE: 8, PROGRESSION: 18, ONGOING: 32}  # trian
 PATIENT = "Patient"  # role: patient_id
 DURATION = "Time on Study (Weeks)"  # role: duration
 ARM = "Treatment Arm"  # role: group
-EVENT_TYPE = "Clinical Event"  # role: events
-EVENT_TIME = "Event time (weeks)"  # role: extra
+EVENT_TYPE = "Clinical Event"  # role: event_type
+EVENT_TIME = "Event time (weeks)"  # role: event_time
 
 # Data: replace this block with your own table, one row per patient event (a patient without events has one row, event empty)
 np.random.seed(42)
@@ -103,7 +103,7 @@ cr_patients = patients[patients[PATIENT].isin(events.loc[events[EVENT_TYPE] == C
 best = cr_patients.sort_values(DURATION, ascending=False).iloc[0] if len(cr_patients) else None
 
 arms = sorted(patients[ARM].dropna().unique())
-event_types = [e for e in EVENT_COLORS if e in set(events[EVENT_TYPE])]
+event_types = [e for e in EVENT_COLORS if e != ONGOING and e in set(events[EVENT_TYPE])]
 
 title = "swimmer-clinical-timeline · python · letsplot · anyplot.ai"
 
@@ -158,14 +158,18 @@ plot = (
     + ggsize(800, 450)
 )
 
-# Ongoing arrows share the event colour scale, so "Ongoing" appears in the legend
+# Ongoing arrows get their own legend entry (a segment key with the arrow's colour), apart from the point events
 if len(ongoing) > 0:
-    plot = plot + geom_segment(
-        aes(x=EVENT_TIME, xend=X_END, y=Y_POS, yend=Y_POS, color=EVENT_TYPE),
-        data=ongoing,
-        size=1.5,
-        arrow=arrow(type="closed", angle=20, length=6),
-        key_glyph="segment",
+    plot = (
+        plot
+        + geom_segment(
+            aes(x=EVENT_TIME, xend=X_END, y=Y_POS, yend=Y_POS, linetype=EVENT_TYPE),
+            data=ongoing,
+            color=EVENT_COLORS[ONGOING],
+            size=1.5,
+            arrow=arrow(type="closed", angle=20, length=6),
+        )
+        + scale_linetype_manual(name="Status", values={ONGOING: "solid"}, labels={ONGOING: "Ongoing (on treatment)"})
     )
 
 # Callout on the longest-lasting complete responder
