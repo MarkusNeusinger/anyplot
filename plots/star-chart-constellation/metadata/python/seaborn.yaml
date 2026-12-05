@@ -12,27 +12,29 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 73
+quality_score: 70
 review:
   strengths:
-  - RA runs right-to-left as on the sky, so constellations are not mirrored; real
+  - RA runs right to left as on the sky, so constellations are not mirrored; real
     catalogue positions and magnitudes
-  - Grid, Milky Way band and dashed ecliptic stay fainter than stars and stick lines
+  - Grid, Milky Way band and dashed ecliptic stay fainter than the stars and stick
+    lines
   - sns.scatterplot with hue and hue_norm maps magnitude; sns.set_theme rc threads
-    theme tokens through the chrome
+    the theme tokens through the chrome
   weaknesses:
   - 'SC-02 (both): the chart is an equirectangular RA/Dec rectangle, not the stereographic
     or azimuthal equidistant projection with a circular sky boundary that C1 asks
     for → an azimuthal projection about a celestial pole inside a circular boundary.
     Likely cause: RA and Dec plotted directly on x and y.'
-  - 'SC-02 (dark): constellation stars are teal/blue, not white or pale yellow on
-    the dark sky as C2 asks → pale stars in the dark theme. Likely cause: the same
+  - 'SC-02 (dark): constellation stars are teal and blue, not white or pale yellow
+    on the dark sky as C2 asks → pale stars in the dark theme. Likely cause: the same
     green-blue ramp in both themes.'
-  - 'VQ-02 (both): "Auriga" is largely hidden behind the "Gemini" label and "Orion"
-    sits over Rigel''s marker → every constellation name clear of other labels and
-    bright stars. Likely cause: hand-set label_offsets for Aur, Gem and Ori.'
-  - 'VQ-03 (both): constellation markers up to s=430 merge in Canis Major, Ursa Major
-    and Cassiopeia and hide their stick lines → about s=150 at the bright end (−280).
+  - 'VQ-02 (both): "Auriga" is largely hidden behind the "Gemini" label, "Orion" sits
+    over Rigel''s marker and "Lyra" over Vega''s → every constellation name clear
+    of other labels and bright stars. Likely cause: hand-set label_offsets for Aur,
+    Gem, Ori and Lyr.'
+  - 'VQ-03 (both): constellation markers up to s=430 merge in Canis Major, Orion and
+    Cassiopeia and hide their stick lines → about s=150 at the bright end (−280).
     Likely cause: np.interp(..., [430, 14]).'
   - 'VQ-05 (both): "Cassiopeia" and "Andromeda" run past the right edge of the axes
     into the colour bar → keep labels inside the axes. Likely cause: centroid labels
@@ -41,10 +43,10 @@ review:
     in both themes, instead of imprint_seq with the theme''s marks stops → the SEQ_MARKS
     stops per theme. Likely cause: LinearSegmentedColormap.from_list("imprint_seq",
     ["#009E73", "#4467A3"]).'
-  - 'SC-03 (both): size uses two magnitude scales: a mag-3.5 field star gets s=40
-    while a mag-3.5 constellation star gets about s=135 → one inverted size scale
-    for all stars. Likely cause: the separate np.interp over [3.5, 5.5] for field
-    stars.'
+  - 'SC-03 (both): size uses two magnitude scales: a magnitude-3.5 field star gets
+    s=40 while a magnitude-3.5 constellation star gets about s=135 → one inverted
+    size scale for all stars. Likely cause: the separate np.interp over [3.5, 5.5]
+    for field stars.'
   - 'DQ-01 (both): 15 constellations, below the spec''s 20-30 → at least 5 more constellations
     (+5). Likely cause: the stars dictionary.'
   - 'DQ-03 (both): the ecliptic is 6h out of phase, reaching +23.4° at 12h instead
@@ -54,12 +56,12 @@ review:
     Major, while the real band crosses Cassiopeia, Cygnus and Sagittarius → the galactic
     plane from the north galactic pole (192.86°, +27.13°). Likely cause: 25 * np.sin(np.radians(mw_ra
     * 15 - 80)) + 5.'
-  - 'Suggestion: pass size="mag" with sizes= and size_norm to sns.scatterplot instead
+  - 'Suggestion: pass size="mag" with sizes= and size_norm= to sns.scatterplot instead
     of a precomputed s array.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; no pure white.
-      Chrome: title, muted subtitle "Equirectangular RA–Dec chart", axis titles, RA ticks 24h-0h, Dec ticks -45° to +75°, magnitude colour bar; all dark ink and readable.
+      Chrome: title, muted subtitle "Equirectangular RA–Dec chart", axis titles, RA ticks 24h-0h, Dec ticks −45° to +75°, vertical magnitude colour bar; all dark ink and readable.
       Data: rectangular RA/Dec chart; constellation stars in a green-to-blue ramp with markers up to s=430, grey field stars, grey stick lines, faint grey sinusoidal band and dashed amber ecliptic peaking near 12h. "Auriga" largely hidden behind "Gemini"; "Cassiopeia" and "Andromeda" reach the colour bar.
       Legibility verdict: PASS
 
@@ -70,7 +72,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 23
       max: 30
       items:
       - id: VQ-01
@@ -81,18 +83,18 @@ review:
         comment: Ticks 9 pt, axis titles 11 pt, names 8-9 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: '"Auriga" largely hidden behind "Gemini"; "Orion" over Rigel''s marker
-          (defect line)'
+        comment: Auriga largely hidden behind Gemini; Orion and Lyra names over star
+          markers (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 4
         max: 6
         passed: false
-        comment: Constellation markers up to s=430 merge in Canis Major, Ursa Major
-          and Cassiopeia and hide their stick lines (defect line)
+        comment: Markers up to s=430 merge in Canis Major, Orion and Cassiopeia and
+          hide their stick lines (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -104,8 +106,8 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: '"Cassiopeia" and "Andromeda" run out of the axes against the colour
-          bar (defect line)'
+        comment: Cassiopeia and Andromeda run out of the axes against the colour bar
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -142,10 +144,10 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Raised: only stars brighter than mag 1 named, a bright-star focal
-          layer'
+        comment: 'Raised: only stars brighter than magnitude 1 named, a bright-star
+          focal layer'
     spec_compliance:
-      score: 12
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -156,12 +158,12 @@ review:
         comment: Star chart with constellation stick figures
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 1
         max: 4
         passed: false
-        comment: Equirectangular rectangle instead of the azimuthal projection with
-          circular boundary (C1); dark-theme stars teal/blue, not white or pale yellow
-          (C2) (defect lines)
+        comment: Equirectangular rectangle instead of a projection with circular boundary
+          (C1); dark-theme stars teal/blue, not white or pale yellow (C2) (defect
+          lines)
       - id: SC-03
         name: Data Mapping
         score: 2
@@ -175,12 +177,12 @@ review:
         passed: true
         comment: Mandated title; colour bar keys magnitude
     data_quality:
-      score: 12
+      score: 11
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
         passed: false
         comment: 15 constellations, below the spec's 20-30 (defect line)
@@ -195,9 +197,9 @@ review:
         score: 2
         max: 4
         passed: false
-        comment: Checked Sirius -1.46 at 6.75h; the ecliptic peaks at 12h instead
-          of 6h and the Milky Way band peaks near Leo instead of crossing Cygnus and
-          Cassiopeia (defect lines)
+        comment: Checked Sirius −1.46 at 6.75h; the ecliptic peaks at 12h instead
+          of 6h and the Milky Way band crosses Leo instead of Cygnus and Cassiopeia
+          (defect lines)
     code_quality:
       score: 10
       max: 10
@@ -252,12 +254,13 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   last_kept:
-    pr: 17792
-    code: criterion_below
-    note: '#17792 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-01 2 < 3: place() at line 489 is a 27-line helper holding
-      the label drawing and search (defect line). Do not score lower than the live
-      version on them.'
+    pr: 18503
+    code: regression
+    note: '#18503 was kept because the review found it worse than the live version
+      here: Constellation names Boötes, Taurus and Lyra, readable in the predecessor,
+      are now hidden under the Arcturus, Aldebaran and Vega star labels; Scorpius,
+      Cygnus/Aquila and Canis Minor names also newly co. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
