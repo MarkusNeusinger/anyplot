@@ -17,7 +17,6 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
 # Imprint palette
 IMPRINT_PALETTE <- c(
@@ -57,21 +56,23 @@ tenkan_sen    <- (roll_high(high_prices, 9)  + roll_low(low_prices, 9))  / 2
 kijun_sen     <- (roll_high(high_prices, 26) + roll_low(low_prices, 26)) / 2
 span_a_raw    <- (tenkan_sen + kijun_sen) / 2
 span_b_raw    <- (roll_high(high_prices, 52) + roll_low(low_prices, 52)) / 2
-senkou_span_a <- c(rep(NA, 26), span_a_raw)[seq_len(n)]
-senkou_span_b <- c(rep(NA, 26), span_b_raw)[seq_len(n)]
-chikou_span   <- c(close_prices[27:n], rep(NA, 26))
+
+# The spans are plotted 26 periods ahead, so the time axis runs 26 trading days past the last candle
+future_dates <- seq.Date(max(dates) + 1, by = "day", length.out = 40)
+future_dates <- future_dates[!weekdays(future_dates) %in% c("Saturday", "Sunday")][1:26]
+pad          <- function(x) c(x, rep(NA, 26))
 
 df <- data.frame(
-    date          = dates,
-    open          = open_prices,
-    high          = high_prices,
-    low           = low_prices,
-    close         = close_prices,
-    tenkan_sen    = tenkan_sen,
-    kijun_sen     = kijun_sen,
-    senkou_span_a = senkou_span_a,
-    senkou_span_b = senkou_span_b,
-    chikou_span   = chikou_span
+    date          = c(dates, future_dates),
+    open          = pad(open_prices),
+    high          = pad(high_prices),
+    low           = pad(low_prices),
+    close         = pad(close_prices),
+    tenkan_sen    = pad(tenkan_sen),
+    kijun_sen     = pad(kijun_sen),
+    senkou_span_a = c(rep(NA, 26), span_a_raw),
+    senkou_span_b = c(rep(NA, 26), span_b_raw),
+    chikou_span   = c(close_prices[27:n], rep(NA, 52))
 )
 
 df$up     <- df$close >= df$open
@@ -163,7 +164,7 @@ p <- ggplot(df, aes(x = date)) +
     # Candlestick wicks — color mapped for correct coloring, excluded from legend
     geom_segment(
         aes(xend = date, y = low, yend = high, color = up_chr),
-        linewidth = 0.4
+        linewidth = 0.4, na.rm = TRUE
     ) +
 
     # Candlestick bodies — fill mapped for correct coloring, excluded from legend
@@ -173,7 +174,7 @@ p <- ggplot(df, aes(x = date)) +
             ymin = pmin(open, close), ymax = pmax(open, close),
             fill = up_chr
         ),
-        color = NA
+        color = NA, na.rm = TRUE
     ) +
 
     # Tenkan-sen + Kijun-sen (thick solid momentum lines)
@@ -237,7 +238,7 @@ p <- ggplot(df, aes(x = date)) +
     theme(
         plot.background   = element_rect(fill = PAGE_BG,    color = PAGE_BG),
         panel.background  = element_rect(fill = PAGE_BG,    color = NA),
-        panel.grid.major  = element_line(color = INK_MUTED, linewidth = 0.2),
+        panel.grid.major  = element_line(color = alpha(INK, 0.15), linewidth = 0.3),
         panel.grid.minor  = element_blank(),
         panel.border      = element_blank(),
         axis.title.y      = element_text(color = INK,      size = 10),
@@ -248,7 +249,7 @@ p <- ggplot(df, aes(x = date)) +
         plot.title        = element_text(color = INK, size = title_fs, face = "bold",
                                          margin = margin(b = 8)),
         plot.margin       = margin(12, 16, 10, 12),
-        legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
+        legend.background = element_rect(fill = ELEVATED_BG, color = NA),
         legend.text       = element_text(color = INK_SOFT, size = 8),
         legend.title      = element_text(color = INK,      size = 9, face = "bold"),
         legend.key.size   = unit(1.0, "lines"),
