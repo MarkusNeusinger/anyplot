@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -26,24 +26,37 @@ FEATURES = "Feature Completeness"  # role: y
 PRODUCT = "Product"  # role: label
 
 # Data: replace this block with your own table, for example df = pd.read_csv("products.csv")
-df = pd.DataFrame(
-    {
-        PRICE: [2.1, 3.5, 4.2, 1.8, 3.9, 2.7, 4.6, 1.2, 3.3, 4.8],
-        FEATURES: [3.2, 2.8, 4.1, 4.5, 1.9, 3.7, 3.3, 2.1, 4.8, 2.5],
-        PRODUCT: [
-            "Budget Start-up Kit",
-            "Standard Pro",
-            "Premium Suite",
-            "Full Enterprise",
-            "Lite Essentials",
-            "Growth Package",
-            "Elite Plus",
-            "Basic Tier",
-            "Advanced Max",
-            "Performance Edge",
-        ],
-    }
-)
+PRODUCTS = [
+    ("Budget Start-up Kit", 2.1, 3.2),
+    ("Standard Pro", 3.5, 2.8),
+    ("Premium Suite", 4.2, 4.1),
+    ("Full Enterprise", 1.8, 4.5),
+    ("Lite Essentials", 3.9, 1.9),
+    ("Growth Package", 2.7, 3.7),
+    ("Elite Plus", 4.6, 3.3),
+    ("Basic Tier", 1.2, 2.1),
+    ("Advanced Max", 3.3, 4.8),
+    ("Performance Edge", 4.8, 2.5),
+    ("Starter", 1.5, 1.4),
+    ("Team Plan", 2.4, 2.4),
+    ("Solo Lite", 2.9, 1.5),
+    ("Scale Up", 3.1, 3.5),
+    ("Pro Max", 4.4, 4.7),
+    ("Value Pack", 1.1, 3.0),
+    ("Core Bundle", 3.0, 2.2),
+    ("Edge Plus", 4.1, 2.9),
+    ("Ultra Suite", 2.2, 4.9),
+    ("Nano Plan", 1.6, 2.8),
+    ("Studio", 3.7, 3.9),
+    ("Enterprise Max", 4.9, 4.2),
+    ("Economy", 2.0, 1.1),
+    ("Plus Tier", 2.6, 4.3),
+    ("Flex Plan", 3.6, 1.2),
+    ("Prime", 4.0, 3.6),
+    ("Compact Kit", 1.3, 3.8),
+    ("Deluxe Pack", 4.7, 1.6),
+]
+df = pd.DataFrame(PRODUCTS, columns=[PRODUCT, PRICE, FEATURES])
 
 # Plot
 custom_style = Style(
@@ -60,7 +73,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=0,  # pygal offsets every printed label by this many px from its point
-    value_label_font_size=48,
+    value_label_font_size=40,
     value_colors=(INK,),
     stroke_width=2.5,
     opacity="1",
