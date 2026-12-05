@@ -27,13 +27,13 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint categorical palette — first data series always #009E73
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
-SOURCE = "Source protein"  # role: edges
-TARGET = "Target protein"  # role: extra
-MODULE = "Functional module"  # role: nodes
-TARGET_MODULE = "Target module"  # role: extra
+SOURCE = "Source protein"  # role: source
+TARGET = "Target protein"  # role: target
+MODULE = "Functional module"  # role: source_group
+TARGET_MODULE = "Target module"  # role: target_group
 BRIDGE = "Cross-module"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("interactions.csv")
@@ -67,6 +67,9 @@ module_by_node.update(zip(linked_rows[TARGET].astype(int), linked_rows[TARGET_MO
 module_names = list(dict.fromkeys(module_by_node[p] for p in sorted(module_by_node)))
 n = len(module_by_node)
 nodes = [{"id": p, "module": module_names.index(module_by_node[p])} for p in sorted(module_by_node)]
+# Node ids are labels, not positions: the layout arrays are indexed by each node's place in `nodes`
+index_of = {node["id"]: i for i, node in enumerate(nodes)}
+edge_index = [(index_of[s], index_of[t]) for s, t in edges]
 
 # Force-directed layout (Fruchterman-Reingold) with a weak pull towards the centre
 positions = np.random.rand(n, 2) * 2 - 1
@@ -87,7 +90,7 @@ for iteration in range(iterations):
             displacement[j] -= repulsive_force
 
     # Attractive forces along edges
-    for src, tgt in edges:
+    for src, tgt in edge_index:
         diff = positions[src] - positions[tgt]
         dist = max(np.linalg.norm(diff), 0.01)
         attractive_force = (dist * dist / k) * (diff / dist)
@@ -116,7 +119,7 @@ for src, tgt in edges:
     degrees[tgt] += 1
 
 # Style — module series use Imprint positions 1-3; intra edges use INK_MUTED; bridge edges use Imprint[3]
-module_colors = tuple(IMPRINT[i] for i in range(len(module_names)))
+module_colors = tuple(IMPRINT[i % len(IMPRINT)] for i in range(len(module_names)))
 BRIDGE_COLOR = IMPRINT[3]  # #BD8233 amber — visually distinct cross-module connector
 series_colors = (*module_colors, INK_MUTED, BRIDGE_COLOR)  # nodes first → Metabolism gets #009E73
 
