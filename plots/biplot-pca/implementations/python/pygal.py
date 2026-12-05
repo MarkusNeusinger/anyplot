@@ -1,7 +1,7 @@
 """ anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-22
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
@@ -33,12 +33,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 CULTIVAR = "Cultivar"  # role: labels
-ALCOHOL = "Alcohol (%)"  # role: features
-MALIC_ACID = "Malic acid (g/L)"  # role: extra
-FLAVANOIDS = "Flavanoids"  # role: extra
-COLOR = "Color intensity"  # role: extra
-PROLINE = "Proline (mg/L)"  # role: extra
-FEATURES = [ALCOHOL, MALIC_ACID, FLAVANOIDS, COLOR, PROLINE]
+FEATURES = ["Alcohol (%)", "Malic acid (g/L)", "Flavanoids", "Color intensity", "Proline (mg/L)"]  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("wines.csv")
 wine = load_wine(as_frame=True)
@@ -60,6 +55,17 @@ variance_explained = pca.explained_variance_ratio_ * 100
 # One common factor scales all arrows so they sit alongside the scores
 score_extent = np.abs(scores).max()
 loading_scale = score_extent * 0.85 / np.abs(loadings).max()
+tips = loadings * loading_scale
+# Tip labels sit on a point just beyond each arrowhead so they clear its barbs
+# (pygal sets a label below and right of its point, so upward tips lift theirs a little)
+label_points = tips * (1 + 0.07 * score_extent / np.hypot(tips[:, 0], tips[:, 1]))[:, None]
+label_points[:, 1] += 0.05 * score_extent * (tips[:, 1] > 0)
+
+# Axis ranges with room around the scores, the arrow tips and their labels
+extent_pts = np.vstack([scores, label_points])
+pad = 0.12 * score_extent
+x_range = (float(extent_pts[:, 0].min() - pad), float(extent_pts[:, 0].max() + pad))
+y_range = (float(extent_pts[:, 1].min() - pad), float(extent_pts[:, 1].max() + pad))
 
 title = "biplot-pca · python · pygal · anyplot.ai"
 
@@ -72,7 +78,9 @@ custom_style = Style(
     colors=tuple(IMPRINT_PALETTE),
     title_font_size=66,
     label_font_size=52,
-    major_label_font_size=44,
+    major_label_font_size=52,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     legend_font_size=44,
     value_font_size=40,
     value_label_font_size=40,
@@ -99,6 +107,9 @@ chart = pygal.XY(
     explicit_size=True,
     print_values=False,
     print_labels=True,
+    allow_interruptions=True,
+    xrange=x_range,
+    range=y_range,
 )
 
 # Observation scores, one series per cultivar
@@ -108,7 +119,8 @@ for group in groups:
 
 # Loading vectors: a line from the origin to the tip with a two-stroke head, named at the tip
 for i, feature in enumerate(FEATURES):
-    tip_x, tip_y = (float(v) for v in loadings[i] * loading_scale)
+    tip_x, tip_y = (float(v) for v in tips[i])
+    lab_x, lab_y = (float(v) for v in label_points[i])
     length = np.hypot(tip_x, tip_y)
     ux, uy = tip_x / length, tip_y / length
     px, py = -uy, ux
@@ -117,11 +129,13 @@ for i, feature in enumerate(FEATURES):
     bx, by = tip_x - ux * head_len, tip_y - uy * head_len
     arrow = [
         (0.0, 0.0),
-        {"value": (tip_x, tip_y), "label": feature.split(" (")[0]},
+        (tip_x, tip_y),
         (float(bx + px * head_wid), float(by + py * head_wid)),
         (tip_x, tip_y),
         (float(bx - px * head_wid), float(by - py * head_wid)),
         (tip_x, tip_y),
+        None,
+        {"value": (lab_x, lab_y), "label": feature.split(" (")[0], "node": {"r": 0}},
     ]
     chart.add(
         feature,
