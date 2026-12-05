@@ -12,35 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-para
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
   - coord_fixed on both panels keeps the spiral's turns round and the Lissajous proportions
     true
   - Formula axis titles tell the reader exactly which equations are drawn
-  - gggrid composes the two panels under one ggtitle and ggsize
-  - layer_tooltips with a formatted t line gives the HTML a readable parameter readout
   - Closed Lissajous gets only a start circle; the open spiral gets a start circle
     and an end triangle on its true last point
+  - layer_tooltips with a formatted t line gives the HTML a readable parameter readout;
+    gggrid composes the two panels under one ggtitle
   weaknesses:
-  - 'VQ-07 (both): the t gradient is a two-stop #009E73 → #4467A3 ramp, identical
-    in both themes, not imprint_seq → the marks stops of each theme ((0, #009E73),
-    (0.687, #024582), (1, #351E45) on light; (0, #6F7E20), (0.21, #009E73), (1, #CDD9FF)
-    on dark) sampled with ramp_color into scale_color_gradientn. Likely cause: scale_color_gradient(low=GRAD_LOW,
-    high=GRAD_HIGH).'
+  - 'VQ-07 (both): the t gradient is a two-stop #009E73 → #4467A3 ramp at alpha 0.9,
+    identical in both themes, not imprint_seq → the opaque marks stops of each theme
+    ((0, #009E73), (0.687, #024582), (1, #351E45) on light; (0, #6F7E20), (0.21, #009E73),
+    (1, #CDD9FF) on dark) sampled with ramp_color into scale_color_gradientn. Likely
+    cause: scale_color_gradient(low=GRAD_LOW, high=GRAD_HIGH) and geom_path(alpha=0.9).'
   - 'Suggestion: one tidy df with column constants instead of per-curve DataFrames
     would make the file adaptable to a user''s table.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'line-parametric · python · letsplot · anyplot.ai' top left; bold panel titles 'Lissajous Figure · 3:2 frequency ratio, closed' and 'Archimedean Spiral · expanding outward'; formula axis titles x(t) = sin(3t), y(t) = sin(2t), x(t) = t·cos(t), y(t) = t·sin(t); ticks and colorbar labels in INK_SOFT; subtle solid grid; colorbars 't (rad)'. All readable.
-      Data: Lissajous and two-turn Archimedean spiral as 1000-point paths with equal aspect, colored by t with a two-stop #009E73 → #4467A3 gradient; green start circles, blue end triangle at the spiral's last point (12.57, 0).
+      Chrome: bold title 'line-parametric · python · letsplot · anyplot.ai' top left; bold panel titles 'Lissajous Figure · 3:2 frequency ratio, closed' and 'Archimedean Spiral · expanding outward'; formula axis titles; ticks and colorbar labels in INK_SOFT; subtle grid; colorbars 't (rad)' on an elevated box. All readable.
+      Data: Lissajous and two-turn Archimedean spiral as 1000-point paths with equal aspect, colored by t with a two-stop #009E73 → #4467A3 gradient at alpha 0.9; green start circles, blue end triangle at the spiral's last point (12.57, 0).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, panel and axis titles in light ink, ticks and colorbar labels light grey; grid subtle; colorbar boxes on #242420. No dark-on-dark text.
-      Data: the same two-stop #009E73 → #4467A3 gradient as the light render, unchanged for the dark theme; curves and markers visible.
+      Data: the same two-stop #009E73 → #4467A3 gradient as the light render, not the dark theme's ramp stops; curves and markers visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,8 +65,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 1000-point paths at size 1.5 render smooth and clear; start circle
-          and end triangle visible in both themes
+        comment: 1000-point paths at size 1.5 render smooth; start circle and end
+          triangle visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -78,8 +78,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, two balanced square-aspect panels; the margins
-          left by coord_fixed are permitted (C6)
+        comment: 3200x1800 canvas, two balanced equal-aspect panels; the margins left
+          by coord_fixed are permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,31 +92,32 @@ review:
         max: 2
         passed: false
         comment: 'Continuous t uses a two-stop #009E73→#4467A3 ramp identical in both
-          themes, not the imprint_seq marks stops (defect line)'
+          themes at alpha 0.9, not the imprint_seq marks stops (defect line)'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'The style-guide baseline: explicit type hierarchy and theme tokens,
-          nothing beyond'
+        comment: 'Three-level type hierarchy beyond the baseline: bold overall title,
+          bold panel titles that name each curve''s character, formula axis titles'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Ticks and axis lines removed, subtle grid: the baseline'
+        comment: End triangle colored with the ramp's end color so marker and gradient
+          read as one; closed curve carries no redundant end marker
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Panel subtitles name the curves' character ('3:2 frequency ratio,
-          closed', 'expanding outward'); no further hierarchy chosen
+        comment: Panel subtitles ('3:2 frequency ratio, closed', 'expanding outward')
+          frame what to look for in each curve
     spec_compliance:
       score: 15
       max: 15
@@ -133,14 +134,14 @@ review:
         max: 4
         passed: true
         comment: 'C1-C5 met: smooth 1000-point paths, coord_fixed on both panels,
-          t gradient with colorbar ''t (rad)'', both curves labelled by panel title,
-          start circle on both, end triangle on the spiral''s true last point'
+          t gradient with colorbar ''t (rad)'', curves labelled by panel title, start
+          circle on both, end triangle on the spiral''s true last point'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x and y mapped directly, axes fitted to each curve, ticks readable
+        comment: x and y mapped directly, axes fitted to each curve, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,8 +171,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked Lissajous range [-1, 1] on both axes and spiral end at (4π,
-          0) ≈ (12.57, 0) on the axes; no Check values line in the spec
+        comment: Checked Lissajous range [-1, 1] on both axes and the spiral end at
+          (4π, 0) ≈ (12.57, 0) on the axes; no Check values line in the spec
     code_quality:
       score: 10
       max: 10
@@ -181,8 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save top to bottom, no functions or classes
-          (the adaptability check's lines are not CQ-01 deductions)
+        comment: Imports → Data → Plot → Save top to bottom; no entry-point function
+          or class
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,31 +209,31 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with ggsave
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: geom_path with a mapped continuous color, per-layer data= for the
+          start/end geom_point, coord_fixed, a reusable theme object
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: geom_path + gradient scale + coord_fixed grammar, the default
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: false
-        comment: gggrid composition and layer_tooltips with a formatted t line in
-          the HTML
+        comment: layer_tooltips().line().format() gives a formatted t readout in the
+          HTML; gggrid composes the panels under one ggtitle
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   last_kept:
-    pr: 17379
-    code: criterion_below
-    note: '#17379 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 1 < 2: gggrid composition under one ggtitle; nothing further.
-      Do not score lower than the live version on them.'
+    pr: 18381
+    code: readiness_regression
+    note: '#18381 was kept because the agent chat''s validator refused its source
+      for security:banned-attribute, which it does not refuse the live version for.'
 impl_tags:
   dependencies: []
   techniques:
