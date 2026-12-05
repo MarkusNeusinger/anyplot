@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-05
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Arrow, ColumnDataSource, HoverTool, Label, NormalHead, Range1d
+from bokeh.models import Arrow, ColumnDataSource, HoverTool, Label, LabelSet, Legend, LegendItem, NormalHead, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -28,13 +28,13 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-# Spectral region of a transition: (upper wavelength bound in nm, Imprint color), shortest first
-SPECTRAL_COLORS = [
-    (400, IMPRINT_PALETTE[1]),  # ultraviolet
-    (450, IMPRINT_PALETTE[1]),  # violet, the lighter Imprint violet stays legible on the dark page
-    (495, IMPRINT_PALETTE[2]),  # blue
-    (700, IMPRINT_PALETTE[4]),  # red end of the visible range
-    (float("inf"), IMPRINT_PALETTE[3]),  # infrared
+# Spectral region of a transition: (upper wavelength bound in nm, region name, Imprint color), shortest first
+SPECTRAL_REGIONS = [
+    (400, "Ultraviolet", IMPRINT_PALETTE[6]),
+    (450, "Violet", IMPRINT_PALETTE[1]),
+    (495, "Blue", IMPRINT_PALETTE[2]),
+    (700, "Red", IMPRINT_PALETTE[4]),  # red end of the visible range
+    (float("inf"), "Infrared", IMPRINT_PALETTE[3]),
 ]
 TICK_STEPS = [0.5, 1.0, 5.0, 10.0]  # round energies (eV) marked on the compressed axis, besides the lowest levels
 IONIZATION_ENERGY = 0.0  # energy of the free electron (eV)
@@ -97,7 +97,7 @@ transitions = df[df[TRANSITION_TO].isin(levels["level"])]
 levels["vy"] = -np.sqrt(np.abs(levels["energy"] - IONIZATION_ENERGY))
 vy_of = dict(zip(levels["level"], levels["vy"], strict=True))
 span = -levels["vy"].min()
-y_low, y_high = levels["vy"].min() - 0.08 * span, 0.22 * span
+y_low, y_high = levels["vy"].min() - 0.05 * span, 0.12 * span
 
 # Horizontal layout: the first series sits left of the level lines, the others to their right
 level_x0, level_x1 = -1.5, 1.5
@@ -139,7 +139,7 @@ p = figure(
     x_range=Range1d(x_min, x_max),
     y_range=Range1d(y_low, y_high),
     toolbar_location=None,
-    min_border_bottom=100,
+    min_border_bottom=40,
     min_border_left=180,
     min_border_top=110,
     min_border_right=50,
@@ -179,7 +179,7 @@ for level, e, vy in zip(levels["level"], levels["energy"], levels["vy"], strict=
             x=level_x1 + 0.15,
             y=vy,
             text=f"{level}  ({e:.2f} eV)",
-            text_font_size="22pt",
+            text_font_size="30pt",
             text_color=INK_SOFT,
             text_baseline="middle",
         )
@@ -190,60 +190,101 @@ p.segment(x0=[x_min], y0=[0.0], x1=[x_max], y1=[0.0], line_width=3, line_color=I
 p.add_layout(
     Label(
         x=level_x1 + 0.15,
-        y=0.03 * span,
+        y=-0.02 * span,
         text=f"Ionization ({IONIZATION_ENERGY:g} eV)",
-        text_font_size="22pt",
+        text_font_size="28pt",
         text_color=INK_MUTED,
+        text_baseline="top",
     )
 )
 
-# Transition arrows colored by spectral region, labeled with their wavelength
-for series_name, group in transitions.groupby(SERIES, sort=False):
-    x_start = x_cursor[series_name]
-    on_left = series_name == series_names[0]
-    first_color = None
-    arrows = zip(group[LEVEL], group[TRANSITION_TO], group[LINE], group[WAVELENGTH], strict=True)
-    for i, (level, target, line, wavelength) in enumerate(arrows):
-        color = next((c for bound, c in SPECTRAL_COLORS if wavelength < bound), INK_MUTED)
-        first_color = first_color or color
-        y_from, y_to = vy_of[level], vy_of[target]
-        x_pos = x_start + i * arrow_spacing
-        p.add_layout(
-            Arrow(
-                end=NormalHead(size=22, fill_color=color, line_color=color),
-                x_start=x_pos,
-                y_start=y_from,
-                x_end=x_pos,
-                y_end=y_to,
-                line_color=color,
-                line_width=4,
-            )
-        )
-        p.add_layout(
-            Label(
-                x=x_pos,
-                y=(y_from + y_to) / 2,
-                text=f"{line} {wavelength:g} nm",
-                text_font_size="20pt",
-                text_color=color,
-                text_align="center",
-                text_baseline="bottom",
-                angle=np.pi / 2,
-                x_offset=-8,
-            )
-        )
-    centre = x_start + (len(group) - 1) / 2 * arrow_spacing
+# Transitions: one row per arrow, x from its series column, colored by spectral region
+arrows = transitions.copy()
+arrows["x"] = [
+    x_cursor[s] + i * arrow_spacing
+    for s, i in zip(arrows[SERIES], arrows.groupby(SERIES, sort=False).cumcount(), strict=True)
+]
+arrows["y0"] = arrows[LEVEL].map(vy_of)
+arrows["y1"] = arrows[TRANSITION_TO].map(vy_of)
+regions = [next(((n, c) for b, n, c in SPECTRAL_REGIONS if w < b), ("Unknown", INK_MUTED)) for w in arrows[WAVELENGTH]]
+arrows["region"], arrows["color"] = [r[0] for r in regions], [r[1] for r in regions]
+arrows["text"] = [f"{line} {w:g} nm" for line, w in zip(arrows[LINE], arrows[WAVELENGTH], strict=True)]
+
+# Wavelength label in the larger free gap next to the arrow's target level: inside the arrow
+# (toward its source) or just past its head, so the label never crosses another level's guide
+level_vy = list(levels["vy"])
+label_y = []
+for y_from, y_to in zip(arrows["y0"], arrows["y1"], strict=True):
+    k, step = level_vy.index(y_to), 1 if y_from > y_to else -1
+    inside = level_vy[k + step]
+    edge = y_low if step == 1 else IONIZATION_ENERGY
+    outside = level_vy[k - step] if 0 <= k - step < len(level_vy) else edge
+    label_y.append((y_to + (inside if abs(inside - y_to) > abs(outside - y_to) else outside)) / 2)
+arrows["label_y"] = label_y
+
+# Sorted by wavelength so the region key reads from ultraviolet to infrared
+arrow_source = ColumnDataSource(
+    arrows.sort_values(WAVELENGTH)[["x", "y0", "y1", "region", "color", "text", LINE, WAVELENGTH, SERIES]]
+)
+shafts = p.segment(x0="x", y0="y0", x1="x", y1="y1", source=arrow_source, line_color="color", line_width=5)
+p.add_layout(
+    Arrow(
+        end=NormalHead(size=26, fill_color="color", line_color="color"),
+        source=arrow_source,
+        x_start="x",
+        y_start="y0",
+        x_end="x",
+        y_end="y1",
+        line_alpha=0,
+    )
+)
+p.add_tools(
+    HoverTool(
+        renderers=[shafts],
+        tooltips=[
+            (SERIES, f"@{{{SERIES}}}"),
+            (LINE, f"@{{{LINE}}}"),
+            (WAVELENGTH, f"@{{{WAVELENGTH}}}"),
+            ("Region", "@region"),
+        ],
+    )
+)
+p.add_layout(
+    LabelSet(
+        x="x",
+        y="label_y",
+        text="text",
+        source=ColumnDataSource(arrows[["x", "label_y", "text", "color"]]),
+        text_font_size="28pt",
+        text_color="color",
+        text_align="center",
+        text_baseline="bottom",
+        angle=np.pi / 2,
+        x_offset=-10,
+    )
+)
+
+# Series headers above their arrow columns, in ink: the arrows carry the region colors
+for series_name, group in arrows.groupby(SERIES, sort=False):
     p.add_layout(
         Label(
-            x=centre,
-            y=0.157 * span,
+            x=group["x"].mean(),
+            y=0.035 * span,
             text=f"{series_name} series",
-            text_font_size="26pt",
+            text_font_size="30pt",
             text_font_style="bold",
-            text_color=first_color,
+            text_color=INK,
             text_align="center",
         )
     )
+
+# Key for the spectral-region colors beside the diagram, one entry per region from short to long wavelength
+region_rows = arrow_source.data["region"]
+key_items = [
+    LegendItem(label=region, renderers=[shafts], index=list(region_rows).index(region))
+    for region in dict.fromkeys(region_rows)
+]
+p.add_layout(Legend(items=key_items, title="Spectral region"), "right")
 
 # Style (theme-adaptive chrome)
 p.title.text_font_size = "50pt"
@@ -262,6 +303,19 @@ p.xgrid.visible = False
 p.ygrid.grid_line_alpha = 0.15
 p.ygrid.grid_line_color = INK
 p.ygrid.grid_line_width = 1
+
+p.legend.label_text_font_size = "30pt"
+p.legend.title_text_font_size = "30pt"
+p.legend.title_text_font_style = "bold"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 50
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 24
+p.legend.background_fill_color = PAGE_BG
+p.legend.border_line_color = None
+p.legend.label_text_color = INK_SOFT
+p.legend.title_text_color = INK
 
 p.outline_line_color = None
 p.background_fill_color = PAGE_BG
