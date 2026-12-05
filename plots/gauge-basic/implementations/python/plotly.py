@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -22,23 +22,24 @@ ZONE_LOW = "#AE3030"
 ZONE_MID = "#DDCC77"
 ZONE_HIGH = "#009E73"
 
-# Constants
-THRESHOLDS = [30, 70]  # zone boundaries: red up to 30, amber up to 70, green above
-
 # Columns: set these to your table's column names
 VALUE = "Sales target achieved (%)"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
+THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
-df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100]})
+# Zone boundaries: red up to 30, amber up to 70, green above
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
 
 # Plot
 value = df[VALUE].iloc[0]
 low = df[MIN_VALUE].iloc[0]
 high = df[MAX_VALUE].iloc[0]
-cuts = [low, *THRESHOLDS, high]
-zone_colors = [ZONE_LOW, ZONE_MID, ZONE_HIGH]
+bounds = df[THRESHOLDS].iloc[0].dropna().tolist()  # a missing boundary is no boundary
+cuts = [low, *bounds, high]
+# Red below the first boundary, green above the last, amber in every zone between
+zone_colors = [ZONE_LOW, *[ZONE_MID] * (len(bounds) - 1), ZONE_HIGH]
 
 fig = go.Figure(
     go.Indicator(
@@ -71,7 +72,7 @@ fig = go.Figure(
             "steps": [{"range": [cuts[i], cuts[i + 1]], "color": zone_colors[i]} for i in range(len(cuts) - 1)],
             "threshold": {"line": {"color": INK, "width": 4}, "thickness": 0.95, "value": value},
         },
-        domain={"x": [0.05, 0.95], "y": [0.05, 0.85]},
+        domain={"x": [0, 1], "y": [0, 0.87]},
     )
 )
 
@@ -80,7 +81,7 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font={"family": "Arial", "color": INK},
     autosize=False,
-    margin={"l": 40, "r": 40, "t": 70, "b": 40},
+    margin={"l": 40, "r": 40, "t": 20, "b": 10},
 )
 
 # Save
