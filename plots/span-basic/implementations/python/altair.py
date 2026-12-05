@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 span-basic: Basic Span Plot (Highlighted Region)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -41,6 +41,9 @@ WARNING_LOW = 85  # lower edge of the warning zone, in price units
 WARNING_HIGH = 95  # upper edge of the warning zone, in price units
 
 # Columns: set these to your table's column names
+START = "Start"  # role: start
+END = "End"  # role: end
+DIRECTION = "Direction"  # role: direction
 DATE = "Date"  # role: extra
 PRICE = "Stock Price ($)"  # role: extra
 
@@ -51,7 +54,14 @@ prices = [100.0]
 for i in range(1, 36):
     drift = -0.01 if 12 <= i < 24 else 0.008
     prices.append(prices[-1] * (1 + drift + np.random.randn() * 0.03))
-df = pd.DataFrame({DATE: dates, PRICE: prices})
+span_rows = pd.DataFrame(
+    {
+        START: pd.Series([dates[len(dates) // 3], WARNING_LOW], dtype=object),
+        END: pd.Series([dates[-1], WARNING_HIGH], dtype=object),
+        DIRECTION: ["vertical", "horizontal"],
+    }
+)
+df = pd.concat([pd.DataFrame({DATE: dates, PRICE: prices}), span_rows], ignore_index=True)
 
 # Plot
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
@@ -59,15 +69,17 @@ date_field = DATE.translate(ESCAPE)
 price_field = PRICE.translate(ESCAPE)
 
 # Vertical span: from the first date of the dip to the last date of the data
-recession_start = df[DATE].iloc[len(df) // 3]
-recession_end = df[DATE].max()
+series = df.dropna(subset=[DATE])
+spans = df.dropna(subset=[START])
+recession_start, recession_end = spans[START].iloc[0], spans[END].iloc[0]
+warning_low, warning_high = spans[START].iloc[1], spans[END].iloc[1]
 recession_middle = recession_start + (recession_end - recession_start) / 2
 
-price_lo = min(df[PRICE].min(), WARNING_LOW) * 0.9
-price_hi = df[PRICE].max() * 1.05
+price_lo = min(series[PRICE].min(), warning_low) * 0.9
+price_hi = series[PRICE].max() * 1.05
 price_scale = alt.Scale(domain=[price_lo, price_hi], nice=False)
 label_top = price_hi - 0.04 * (price_hi - price_lo)
-warning_middle = (WARNING_LOW + WARNING_HIGH) / 2
+warning_middle = (warning_low + warning_high) / 2
 
 x_enc = alt.X(
     date_field,
@@ -83,8 +95,8 @@ tooltip = [
     alt.Tooltip(price_field, type="quantitative", title=PRICE, format=".2f"),
 ]
 
-line = alt.Chart(df).mark_line(strokeWidth=3, color=BRAND).encode(x=x_enc, y=y_enc, tooltip=tooltip)
-points = alt.Chart(df).mark_point(size=90, color=BRAND, filled=True).encode(x=x_enc, y=y_enc, tooltip=tooltip)
+line = alt.Chart(series).mark_line(strokeWidth=3, color=BRAND).encode(x=x_enc, y=y_enc, tooltip=tooltip)
+points = alt.Chart(series).mark_point(size=90, color=BRAND, filled=True).encode(x=x_enc, y=y_enc, tooltip=tooltip)
 
 # Spans and their edge lines and labels
 recession = pd.DataFrame({"start": [recession_start], "end": [recession_end]})
@@ -97,14 +109,14 @@ recession_edges = (
     .encode(x=alt.X("edge:T"))
 )
 
-warning = pd.DataFrame({"low": [WARNING_LOW], "high": [WARNING_HIGH]})
+warning = pd.DataFrame({"low": [warning_low], "high": [warning_high]})
 horizontal_span = (
     alt.Chart(warning)
     .mark_rect(opacity=0.2, color=WARNING_COLOR)
     .encode(y=alt.Y("low:Q", scale=price_scale), y2=alt.Y2("high:Q"))
 )
 warning_edges = (
-    alt.Chart(pd.DataFrame({"edge": [WARNING_LOW, WARNING_HIGH]}))
+    alt.Chart(pd.DataFrame({"edge": [warning_low, warning_high]}))
     .mark_rule(strokeWidth=2, strokeDash=[6, 4], color=WARNING_COLOR)
     .encode(y=alt.Y("edge:Q", scale=price_scale))
 )
@@ -115,7 +127,7 @@ recession_label = (
     .encode(x="x:T", y=alt.Y("y:Q", scale=price_scale), text="text:N")
 )
 warning_label = (
-    alt.Chart(pd.DataFrame({"x": [df[DATE].min()], "y": [warning_middle], "text": ["Warning Zone"]}))
+    alt.Chart(pd.DataFrame({"x": [series[DATE].min()], "y": [warning_middle], "text": ["Warning Zone"]}))
     .mark_text(fontSize=11, fontWeight="bold", color=WARNING_LABEL_COLOR, align="left", dx=8)
     .encode(x="x:T", y=alt.Y("y:Q", scale=price_scale), text="text:N")
 )
