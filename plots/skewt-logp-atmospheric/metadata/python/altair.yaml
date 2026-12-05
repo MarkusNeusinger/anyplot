@@ -2,70 +2,49 @@ library: altair
 language: python
 specification_id: skewt-logp-atmospheric
 created: '2026-01-17T09:28:57Z'
-updated: '2026-05-21T00:23:40Z'
+updated: '2026-12-05T04:42:44Z'
 generated_by: claude-sonnet
-workflow_run: 26196320155
+workflow_run: 47479313302
 issue: 3802
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/altair/plot-dark.html
-quality_score: 72
+quality_score: 84
 review:
   strengths:
-  - Log pressure axis inverted with 1000 hPa at the bottom
-  - All four reference families present, each in its own Imprint color and dash pattern,
-    lighter than the profiles
-  - Theme tokens threaded through title, axes and grid; both renders readable
-  - Vega-Lite tooltips on the profile lines in the HTML output
+  - Inverted log pressure axis with ticks at the standard levels 1000, 850, 700, 500,
+    400, 300, 200, 100 hPa
+  - All four reference families in their own Imprint color and dash pattern, thin
+    and at 0.5 opacity behind the 3.5 px profiles
+  - Moist adiabats integrated from the pseudo-adiabatic lapse rate and mixing-ratio
+    lines from the inverted Bolton formula, stopped at 600 hPa
+  - Color and strokeDash encodings share one field, so Vega-Lite merges them into
+    a single legend with stroke samples
+  - order encoding on pressure joins the sounding levels from the surface upward;
+    tooltips report the real temperature
   weaknesses:
-  - 'SC-03 (both): the temperature and dewpoint lines join the levels in x order,
-    not pressure order, so above 400 hPa the temperature trace jumps to 100 hPa and
-    zigzags back down through 150, 300, 200 and 250 hPa → connect the levels from
-    the surface upward. Likely cause: mark_line sorts by x without an order encoding
-    on pressure.'
-  - 'SC-04 (both): no legend, so the six colors and dash styles have no key → one
-    legend naming each element type. Likely cause: the profile layer''s legend is
-    lost when the layers share the color scale with legend=None.'
-  - 'VQ-05 (both): the chart occupies only the central part of the 3200x1800 canvas
-    with wide empty margins, and the reference lines overflow the plot frame → width=800,
-    height=450 with autosize fit, lines kept inside the view. Likely cause: width=540,
-    height=300 without autosize; mark_line without clip=True.'
-  - 'VQ-02 (both): reference lines run left of the y-axis through the pressure tick
-    labels (200, 300, 600, 900) → keep them inside the view. Likely cause: mark_line
-    without clip=True.'
-  - 'SC-02 (both): isotherms rise at about 56° from horizontal, not the 45° the Notes
-    ask for → about 45°. Likely cause: skew_factor=40 not matched to the view''s aspect
-    ratio.'
-  - 'DQ-01 (both): the sounding has 11 levels, below the 20-100 vertical levels the
-    spec''s Data asks for → at least 20 levels (+9 or more). Likely cause: the 11-element
-    pressure array.'
-  - 'DQ-03 (both): the moist adiabats are drawn as theta_e*(p/1000)**0.23, a power
-    law nearly parallel to the dry adiabats, not the saturated lapse rate → integrate
-    the pseudo-adiabatic lapse rate. Likely cause: the theta_e loop''s power law.'
-  - 'CQ-04 (code): lines 52-96 pre-filter every reference point against x_domain and
-    carry guards that never fire (e > 0.1, denom != 0, -100 < td < 50), plus an unused
-    np.random.seed(42) → mark_line(clip=True) and plain vectorised frames; drop the
-    seed. Likely cause: a workaround for layout inflation that clip=True replaces.'
-  - 'Suggestion: add the real temperature and dewpoint values to the tooltip, since
-    the x field is the skewed position.'
+  - 'Suggestion: drop the vertical x grid (axis grid=False on x), since vertical lines
+    at the temperature ticks read as unskewed isotherms beside the real skewed ones.'
+  - 'Suggestion: a little more right padding inside the legend frame; "Moist adiabat"
+    nearly touches its border.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title "skewt-logp-atmospheric · python · altair · anyplot.ai" in dark ink; y-axis "Pressure (hPa)" inverted log ticks 100-1,000; x-axis "Temperature (°C, skewed)" -40 to 60; subtle grid; no legend. All text readable. The chart occupies only the central part of the canvas with wide empty margins.
-      Data: Temperature solid green #009E73 and Dewpoint dashed purple #C475FD with markers at 11 levels; above 400 hPa both traces zigzag because the points are joined in x order. Blue dashed isotherms at about 56°, amber dry adiabats, red dashed moist adiabats, cyan dotted mixing-ratio lines at 0.4 opacity; reference lines spill past the frame on the left (into the tick-label gutter) and the right.
+      Background: warm off-white #FAF8F1, 3200x1800, chart fills the canvas with a legend on the right.
+      Chrome: title "skewt-logp-atmospheric · python · altair · anyplot.ai" in dark ink; y-axis "Pressure (hPa)" inverted log with ticks 100-1000; x-axis "Temperature (°C)" -35 to 45; subtle grid; framed legend with six entries. All text readable.
+      Data: Temperature solid green #009E73 and Dewpoint dashed purple #C475FD with markers at 31 levels, dewpoint left of temperature throughout; blue dashed isotherms at about 42-45°, ochre solid dry adiabats, red dashed moist adiabats curving toward the dry ones aloft, cyan dotted mixing-ratio lines up to 600 hPa, all thin and translucent and clipped to the view.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels in light ink; no dark-on-dark text; no legend.
-      Data: same categorical colors as the light render; same zigzag profiles and reference-line overflow.
+      Chrome: title, axis titles, tick labels and legend labels in light ink; legend on #242420 with a light frame; no dark-on-dark text.
+      Data: identical categorical colors to the light render; reference lines dimmer but still visible; profiles prominent.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,45 +52,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; all text readable in both themes
+        comment: Title 16, axis titles 12, ticks 10, legend 11 set explicitly; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Reference lines run left of the y-axis through the pressure tick-label
-          gutter (defect line)
+        passed: true
+        comment: No text collisions; reference lines clipped to the view
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Profiles prominent; reference lines subtle but visible in both themes
+        comment: Profiles 3.5 px with 31 level markers; reference families thin at
+          0.5 opacity, visible in both themes; legend stroke samples match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Profiles told apart by color and dash; CVD-safe
+        comment: Profiles told apart by hue and dash; reference families by hue and
+          dash pattern
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Chart sits small in the centre with wide empty margins; reference
-          lines overflow the plot frame (defect line)
+        passed: true
+        comment: autosize fit fills 3200x1800; legend sits beside the view
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: Temperature (°C), Pressure (hPa)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-6 in order; correct theme backgrounds
+        comment: 'Imprint positions 1-6 in order, Temperature #009E73; theme-correct
+          backgrounds and chrome'
     design_excellence:
       score: 8
       max: 20
@@ -120,22 +101,24 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Style-guide baseline
+        passed: true
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: Baseline; the vertical grid at the temperature ticks competes with
+          the skewed isotherms
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: No hierarchy beyond the Notes
+        passed: true
+        comment: Profile-over-reference hierarchy is what the spec asks for; no emphasis
+          chosen beyond it
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,50 +129,53 @@ review:
         comment: Skew-T log-P diagram
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Isotherms rise at about 56°, not the 45° the Notes ask for (defect
-          line)
+        passed: true
+        comment: Inverted log pressure axis, isotherms skewed about 42-45°, dry/moist
+          adiabats and mixing-ratio lines, solid temperature and dashed dewpoint;
+          wind barbs optional and not drawn
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Profiles joined in x order, so above 400 hPa both traces zigzag through
-          the levels (defect line)
+        passed: true
+        comment: Levels joined in pressure order; x domain fitted to the profiles;
+          pressure ticks at standard levels
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; no legend for six colors and dash styles (defect line)
+        passed: true
+        comment: Mandated title; one merged color+dash legend for all six line types
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Both profiles and all four reference families; only 11 levels, below
-          the spec's 20-100 (defect line)
+        passed: true
+        comment: 31 levels from 1000 to 100 hPa, moist boundary layer, tropopause
+          near 250 hPa, isothermal stratosphere
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible sounding
+        comment: Plausible mid-latitude summer radiosonde sounding
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: 1000 hPa temperature at 25; dry adiabats from theta*(p/1000)^0.286;
-          moist adiabats are a power law, not the saturated lapse rate (defect line)'
+        passed: true
+        comment: 'Checked: surface 25/18 °C, 1000-500 hPa lapse about 7 K/km, tropopause
+          -55 °C; dry adiabats via Poisson with Rd/cp; moist adiabats integrated from
+          the pseudo-adiabatic lapse rate; mixing-ratio lines from inverted Bolton;
+          dewpoint capped at T-0.5'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,13 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom; one short skew_x helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: default_rng(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,45 +198,38 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Per-point x-domain pre-filter and dead guards where mark_line(clip=True)
-          suffices; unused np.random.seed (defect line)
+        passed: true
+        comment: Vectorised reference families; clip=True instead of pre-filtering
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html, Altair 6 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Layered chart with detail channel and shared scales; legend lost
-          in the layering
+        passed: true
+        comment: Layered chart with shared resolved scales, detail channel for each
+          reference line, order encoding on pressure, log scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Vega-Lite tooltips on the profile lines in the HTML output
+        passed: true
+        comment: Vega-Lite merges the color and strokeDash encodings into one legend
+          with stroke symbols; tooltips with real temperature in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 18189
-    code: criterion_below
-    note: '#18189 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-03 5 < 6: Profiles prominent with markers at the 11 levels;
-      the legend''s Temperature and Dewpoint swatches are drawn at the 0.45 reference-line
-      opacity and do not match the full-strength profiles (. Do not score lower than
-      the live version on them.'
+  rendered_at: '2026-12-05T04:38:57Z'
 impl_tags:
   dependencies:
   - pillow
@@ -260,7 +239,6 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
