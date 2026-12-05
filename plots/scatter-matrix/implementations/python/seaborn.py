@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -23,7 +23,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-VARIABLES = ["Annual Return (%)", "Volatility (%)", "P/E Ratio", "Dividend Yield (%)"]  # role: variables
+VARIABLES = ["Annual Return (%)", "Volatility (%)", "P/E Ratio", "Dividend Yield (%)"]  # role: variable_
 SEGMENT = "Segment"  # role: group
 
 # Data: replace this block with your own table, for example df = pd.read_csv("stocks.csv")
