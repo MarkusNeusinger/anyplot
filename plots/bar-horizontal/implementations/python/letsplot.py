@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-horizontal: Horizontal Bar Chart
 Library: letsplot 4.11.0 | Python 3.13.14
 Quality: 87/100 | Updated: 2026-08-05
@@ -21,27 +21,36 @@ RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 HIGHLIGHT = "#4467A3"  # Imprint palette position 3 — draws the eye to the leader
 
-# Data - programming language popularity survey (sorted ascending for easy ranking)
-data = pd.DataFrame(
+# Column names, typed once
+LEADER = "is_leader"
+VALUE_LABEL = "value_label"
+LANGUAGE = "language"  # role: category
+DEVELOPERS = "developers"  # role: value
+
+# Data
+# programming language popularity survey (sorted ascending for easy ranking)
+df = pd.DataFrame(
     {
-        "language": ["Rust", "Go", "C", "PHP", "C++", "C#", "TypeScript", "Java", "Python", "JavaScript"],
-        "developers": [11.76, 13.24, 19.34, 20.87, 22.55, 29.81, 34.83, 35.35, 49.28, 65.36],
+        LANGUAGE: ["Rust", "Go", "C", "PHP", "C++", "C#", "TypeScript", "Java", "Python", "JavaScript"],
+        DEVELOPERS: [11.76, 13.24, 19.34, 20.87, 22.55, 29.81, 34.83, 35.35, 49.28, 65.36],
     }
 )
-data["language"] = pd.Categorical(data["language"], categories=data["language"].tolist(), ordered=True)
-data["is_leader"] = data["language"] == data.loc[data["developers"].idxmax(), "language"]
-data["value_label"] = data["developers"].map(lambda v: f"{v:.1f}%")
 
-# Plot — single-color bars with the top language highlighted, value labels at bar ends
+# Plot
+# single-color bars with the top language highlighted, value labels at bar ends
+df[LANGUAGE] = pd.Categorical(df[LANGUAGE], categories=df[LANGUAGE].tolist(), ordered=True)
+df[LEADER] = df[DEVELOPERS] == df[DEVELOPERS].max()
+df[VALUE_LABEL] = df[DEVELOPERS].map(lambda v: f"{v:.1f}%")
+
 # tooltips: lets-plot-distinctive interactive labels surfaced in the HTML export
-bar_tooltips = layer_tooltips().line("@language").line("@value_label")
+bar_tooltips = layer_tooltips().line(f"@{LANGUAGE}").line(f"@{VALUE_LABEL}")
 
 plot = (
-    ggplot(data, aes(x="developers", y="language", fill="is_leader"))
+    ggplot(df, aes(x=DEVELOPERS, y=LANGUAGE, fill=LEADER))
     + geom_bar(stat="identity", width=0.65, alpha=0.9, show_legend=False, color=PAGE_BG, tooltips=bar_tooltips)
-    + geom_text(aes(label="value_label"), hjust="left", nudge_x=1.5, size=4.2, color=INK_SOFT)
+    + geom_text(aes(label=VALUE_LABEL), hjust="left", nudge_x=1.5, size=4.2, color=INK_SOFT)
     + scale_fill_manual(values=[BRAND, HIGHLIGHT])
-    + scale_x_continuous(limits=[0, 75], expand=[0, 0])
+    + scale_x_continuous(limits=[0, df[DEVELOPERS].max() * 1.1475], expand=[0, 0])
     + labs(
         x="Developers Using Language (%)",
         y="Programming Language",
