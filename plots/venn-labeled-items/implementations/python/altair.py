@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -42,36 +42,36 @@ PADDING = 10
 RADIUS = 140.0
 LINE_HEIGHT = 18.0
 
-# Columns: set these to your table's column names
-CIRCLES = "Category"  # role: circles
-CIRCLE_NAME = "Category"  # role: name
-ITEMS = "Item"  # role: items
-ITEM_LABEL = "Item"  # role: label
-ZONE = "Zone"  # role: zone
+# Columns: set these to your table's column names; each circle column is named after its circle
+ITEM = "Item"  # role: item
+CIRCLE_A = "Overhyped"  # role: circle_a
+CIRCLE_B = "Actually Useful"  # role: circle_b
+CIRCLE_C = "Secretly Loved"  # role: circle_c
 
 # Data: replace this block with your own table, for example df = pd.read_csv("items.csv").
-# The first rows name the circles (Category set), the others are items with their zone.
+# One row per item, one boolean column per circle: whether the item belongs to it.
+_items = [
+    ("NFTs", "A"),
+    ("Metaverse", "A"),
+    ("Spreadsheets", "B"),
+    ("USB Hubs", "B"),
+    ("Bubble Wrap", "C"),
+    ("Karaoke", "C"),
+    ("ChatGPT", "AB"),
+    ("Smartphones", "AB"),
+    ("Vinyl Records", "AC"),
+    ("Avocado Toast", "AC"),
+    ("Google Maps", "BC"),
+    ("Crocs", "BC"),
+    ("Sourdough", "ABC"),
+    ("Coffee", "ABC"),
+]
 df = pd.DataFrame(
     {
-        CIRCLES: ["Overhyped", "Actually Useful", "Secretly Loved"] + [None] * 14,
-        ITEMS: [None] * 3
-        + [
-            "NFTs",
-            "Metaverse",
-            "Spreadsheets",
-            "USB Hubs",
-            "Bubble Wrap",
-            "Karaoke",
-            "ChatGPT",
-            "Smartphones",
-            "Vinyl Records",
-            "Avocado Toast",
-            "Google Maps",
-            "Crocs",
-            "Sourdough",
-            "Coffee",
-        ],
-        ZONE: [None] * 3 + ["A", "A", "B", "B", "C", "C", "AB", "AB", "AC", "AC", "BC", "BC", "ABC", "ABC"],
+        ITEM: [name for name, _ in _items],
+        CIRCLE_A: ["A" in zone for _, zone in _items],
+        CIRCLE_B: ["B" in zone for _, zone in _items],
+        CIRCLE_C: ["C" in zone for _, zone in _items],
     }
 )
 
@@ -79,7 +79,8 @@ df = pd.DataFrame(
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 view_w = CANVAS - 2 * PADDING
 view_h = view_w - 60  # the title block takes about 60 units of the height
-circles = df.dropna(subset=[CIRCLES])[[CIRCLES]].reset_index(drop=True)
+circle_cols = [CIRCLE_A, CIRCLE_B, CIRCLE_C]
+circles = pd.DataFrame({"name": circle_cols})
 n_circles = len(circles)
 
 # Circle centres on a ring around the origin: first circle lower left, second lower right, last on top.
@@ -103,15 +104,17 @@ circles["label_align"] = [
 circles["label_base"] = ["top" if math.sin(math.radians(a)) < 0 else "bottom" for a in label_angles]
 
 # Item positions: stacked around the middle of their zone, in the order of df
+member = df[circle_cols].fillna(False).astype(bool)
+zones = member.apply(lambda r: "".join(chr(65 + i) for i, on in enumerate(r) if on), axis=1)
 rows = []
-for zone, group in df.dropna(subset=[ZONE]).groupby(ZONE, sort=False):
+for zone, group in df.groupby(zones, sort=False):
     angle, dist = ZONE_LAYOUT.get(zone, ZONE_LAYOUT["outside"])
     zone_x = dist * RADIUS * math.cos(math.radians(angle))
     zone_y = dist * RADIUS * math.sin(math.radians(angle))
     n = len(group)
-    for idx, item in enumerate(group[ITEMS]):
-        rows.append({ITEMS: item, "x": zone_x, "y": zone_y + ((n - 1) / 2 - idx) * LINE_HEIGHT})
-items = pd.DataFrame(rows, columns=[ITEMS, "x", "y"])
+    for idx, item in enumerate(group[ITEM]):
+        rows.append({ITEM: item, "x": zone_x, "y": zone_y + ((n - 1) / 2 - idx) * LINE_HEIGHT})
+items = pd.DataFrame(rows, columns=[ITEM, "x", "y"])
 
 # Centre the diagram, category names included, in the space below the title
 drop = 0.25 * RADIUS
@@ -144,7 +147,7 @@ for _, circ in circles.iterrows():
     category_labels.append(
         alt.Chart(pd.DataFrame([{"x": circ["label_x"], "y": circ["label_y"]}]))
         .mark_text(
-            text=circ[CIRCLES],
+            text=circ["name"],
             fontSize=15,
             fontWeight="bold",
             fontStyle="italic",
@@ -159,7 +162,7 @@ for _, circ in circles.iterrows():
 item_labels = (
     alt.Chart(items)
     .mark_text(fontSize=12, color=INK, fontWeight="normal")
-    .encode(x=x_enc, y=y_enc, text=alt.Text(ITEMS.translate(ESCAPE), type="nominal"))
+    .encode(x=x_enc, y=y_enc, text=alt.Text(ITEM.translate(ESCAPE), type="nominal"))
 )
 
 chart = (
