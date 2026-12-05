@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-03
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import os
@@ -38,9 +38,21 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants: what a genome browser view means, whatever the locus
-KIND = {"genes": "gene", "coverage": "area", "variants": "lollipop", "regulatory": "blocks"}  # track -> drawing
-HEIGHT = {"gene": 380, "area": 525, "lollipop": 460, "blocks": 420}  # px per drawing kind, sums to the canvas
-AXIS_TITLE = {"area": "Read Depth", "lollipop": "Quality Score"}
+GENE_KIND, AREA_KIND, LOLLIPOP_KIND, BLOCKS_KIND = "gene", "area", "lollipop", "blocks"  # drawing kinds
+KIND = {
+    "genes": GENE_KIND,
+    "coverage": AREA_KIND,
+    "variants": LOLLIPOP_KIND,
+    "regulatory": BLOCKS_KIND,
+}  # track -> drawing
+HEIGHT = {
+    GENE_KIND: 380,
+    AREA_KIND: 525,
+    LOLLIPOP_KIND: 460,
+    BLOCKS_KIND: 420,
+}  # px per drawing kind, sums to the canvas
+AXIS_TITLE = {AREA_KIND: "Read Depth", LOLLIPOP_KIND: "Quality Score"}
+STRAND_ANGLE = {"+": -np.pi / 2, "-": np.pi / 2}  # triangle rotation per strand
 FEATURE_COLOR = {
     "exon": IMPRINT_PALETTE[2],
     "UTR": IMPRINT_PALETTE[5],
@@ -173,10 +185,10 @@ BL, BR = 240, 60  # min_border_left / right: y-axis label + tick labels at 42pt 
 panels = []
 exon_rows = df[df[FEATURE_TYPE] == EXON]
 for k, track in enumerate(tracks):
-    kind = KIND.get(track, "blocks")
+    kind = KIND.get(track, BLOCKS_KIND)
     rows = df[df[TRACK] == track]
     is_first, is_last = k == 0, k == len(tracks) - 1
-    scale = (CANVAS_H - 15 * (len(tracks) - 1)) / sum(HEIGHT[KIND.get(t, "blocks")] for t in tracks)
+    scale = (CANVAS_H - 15 * (len(tracks) - 1)) / sum(HEIGHT[KIND.get(t, BLOCKS_KIND)] for t in tracks)
     p = figure(
         width=CANVAS_W,
         height=round(HEIGHT[kind] * scale),
@@ -191,7 +203,7 @@ for k, track in enumerate(tracks):
     )
     track_label_y = None
 
-    if kind == "gene":
+    if kind == GENE_KIND:
         p.y_range = Range1d(-1.8, 2.6)
         track_label_y = 1.5
         backbone = rows[rows[FEATURE_TYPE] == GENE_BODY]
@@ -226,7 +238,7 @@ for k, track in enumerate(tracks):
                 x=xs,
                 y=0,
                 size=16,
-                angle=-np.pi / 2 if g[STRAND] == "+" else np.pi / 2,
+                angle=STRAND_ANGLE[g[STRAND]],
                 marker="triangle",
                 fill_color=INK_MUTED,
                 line_color=None,
@@ -246,7 +258,7 @@ for k, track in enumerate(tracks):
 
     else:
         value_top = rows[VALUE].max() * 1.1 if rows[VALUE].notna().any() else 1.0
-        if kind in ("area", "lollipop"):
+        if kind in (AREA_KIND, LOLLIPOP_KIND):
             p.y_range = Range1d(0, value_top)
             track_label_y = value_top * 0.88
             # Subtle exon position shading ties this track to the gene structure
@@ -277,7 +289,7 @@ for k, track in enumerate(tracks):
             p.yaxis.visible = False
             p.ygrid.grid_line_color = None
 
-        if kind == "area":
+        if kind == AREA_KIND:
             src = ColumnDataSource(
                 {
                     "x": rows[START],
@@ -290,7 +302,7 @@ for k, track in enumerate(tracks):
             p.line(x="x", y="y", source=src, line_color=IMPRINT_PALETTE[0], line_width=2.5, alpha=0.9)
             p.add_tools(HoverTool(tooltips=[("Position", "@pos_fmt"), ("Depth", "@depth_fmt×")], mode="vline"))
 
-        elif kind == "lollipop":
+        elif kind == LOLLIPOP_KIND:
             p.segment(x0=rows[START], y0=0, x1=rows[START], y1=rows[VALUE], line_color=INK_MUTED, line_width=2)
             for i, (ftype, group) in enumerate(rows.groupby(FEATURE_TYPE, sort=False)):
                 marker, size = MARKER.get(ftype, ("circle", 22))
@@ -354,7 +366,7 @@ for k, track in enumerate(tracks):
             p.legend.background_fill_color = ELEVATED_BG
             p.legend.border_line_color = INK_SOFT
             p.legend.location = "top_right"
-            if kind == "blocks":
+            if kind == BLOCKS_KIND:
                 p.legend.orientation = "horizontal"
 
     # Track label on the left of the panel
