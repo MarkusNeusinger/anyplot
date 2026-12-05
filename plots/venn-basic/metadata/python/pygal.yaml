@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: venn-basic
 created: '2025-12-29T23:29:36Z'
-updated: '2026-12-05T21:15:05Z'
+updated: '2026-12-05T21:19:41Z'
 generated_by: claude-opus-5-5
 adopted_from: ca3c16bea5b3995fbbc549296a73b8567a9c8596 (ca3c16bea5b3995fbbc549296a73b8567a9c8596)
 workflow_run: 47569686280
@@ -13,38 +13,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - Exclusive region counts computed by inclusion-exclusion from the inclusive table
-    rows; all seven (143, 88, 63, 52, 27, 22, 18) are correct
-  - 'Truly area-proportional layout: radii from sqrt(size) and centre distances solved
-    from each pairwise overlap area'
-  - Region counts placed at each region's deepest interior point, so every label sits
-    well inside its region
-  - Circles drawn by pygal itself as filled XY series with separate outline series;
-    labels use native per-point dict labels with print_labels
-  - 'Theme tokens threaded through Style: identical Imprint colors in both renders,
-    readable ink on every blend in light and dark'
+  - All seven region counts are derived correctly by inclusion-exclusion from the
+    inclusive table (143/88/63/52/27/22/18) and sit inside their regions
+  - Circle areas are proportional to set sizes and pairwise distances are solved from
+    the pairwise overlap areas, so overlaps follow the data
+  - Circles are pygal's own filled XY series with separate unfilled outline series,
+    so overlaps read as blends with crisp edges in both themes
+  - Labels use pygal's native per-point {'value', 'label'} dicts with print_labels=True;
+    the HTML output keeps pygal's tooltips
+  - Theme tokens threaded through Style, text readable on every fill in both renders
   weaknesses:
-  - 'CQ-01 (code): line 166 `def build(xr, yr)` holds the whole chart (the XY config
-    and all four chart.add series) and is called twice for a probe pass → move its
-    body to the top level, cell by cell, and set the final xrange/range and label
-    offsets on the chart object before the last render. Likely cause: a builder function
-    wrapping the plot to support the two-pass equal-unit sizing.'
-  - 'Suggestion: the 80-step bisection in center_distance (lines 88-97) could be `scipy.optimize.brentq(lambda
-    d: lens_area(d, r1, r2) - overlap, abs(r1 - r2), r1 + r2)`.'
+  - 'CQ-04 (code): the 80-step hand-written bisection in center_distance (lines 92-100)
+    solves a 1-D root that scipy.optimize.brentq(lambda d: lens_area(d, r1, r2) -
+    overlap, abs(r1 - r2), r1 + r2) computes → replace the loop with that call. Likely
+    cause: root finding written out instead of using SciPy.'
+  - 'Suggestion: the first render plus regex parse of the plot rect to equalise units
+    is fragile; a fixed margin with known plot area would be simpler to read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: title "venn-basic · python · pygal · anyplot.ai" in dark ink at top (~67% width); set labels "Weekly Digest (240)", "Product Updates (180)" above their circles and "Community Forum (130)" below its circle, all dark ink and readable; no axes or grid (by design).
-      Data: three translucent circles — #009E73 green (largest, left), #C475FD purple (right), #4467A3 blue (bottom) — with solid outlines in their own colors; overlaps read as blends. Exclusive counts 143, 88, 63, 52, 27, 22, 18 sit centred in their regions, dark ink readable on every fill.
+      Background: warm off-white #FAF8F1
+      Chrome: title "venn-basic · python · pygal · anyplot.ai" and set labels with totals in dark ink, all readable; no axes or grid
+      Data: three translucent circles with full-opacity outlines - Weekly Digest #009E73 (first series), Product Updates #C475FD, Community Forum #4467A3; exclusive counts 143, 88, 63, 52, 27, 22, 18 centred in their regions
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title and set labels in light ink #F0EFE8, all readable; no dark-on-dark text.
-      Data: same three Imprint colors and outlines as the light render, blends darker on the dark page; counts in light ink, readable on every region including the deep green and navy fills.
+      Background: warm near-black #1A1A17
+      Chrome: title, set labels and counts in light ink #F0EFE8, readable on page and on every fill; no dark-on-dark
+      Data: identical Imprint hues and opacity as light render, blended over the dark page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,74 +54,67 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, set names and region counts 56 source px, all crisp in
-          both themes; counts readable on every blended fill
+        comment: Title, set labels and region counts readable in both themes and on
+          every fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; set names clear of circles and of each other
+        comment: No text collisions; labels clear of each other and of outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles at opacity 0.45 with 5 px outlines in their own color, every
-          region visible
+        comment: Translucent fills with full-opacity outlines; all regions visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / purple / blue are CVD-distinct; ink text on light blends
-          and light text on dark blends keep contrast
+        comment: Green/purple/blue distinguishable, counts as text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400; the diagram fills the canvas with balanced margins,
-          nothing clipped
+        comment: Square 2400x2400, diagram centred and fills the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (hidden by design); set labels are readable names with
-          totals
+        comment: N/A axes; set labels are descriptive with totals
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73, #C475FD, #4467A3 in canonical order, identical
-          in both renders; #FAF8F1 / #1A1A17 backgrounds'
+        comment: Imprint positions 1-3 in order, correct backgrounds in both themes
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Set totals folded into the set labels as a clear second level beside
-          the exclusive counts; consistent type hierarchy
+        passed: true
+        comment: Full-opacity outlines over translucent fills; set totals in labels
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Outlines drawn as separate unfilled series so no fill baseline is
-          stroked; equal x/y units so circles stay round; counts at each region's
-          deepest point
+        passed: true
+        comment: Counts at the deepest point of each region; names placed clear of
+          circles
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
+        passed: true
+        comment: Inclusive totals beside names relate exclusive counts to set sizes
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +124,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-set area-proportional Venn diagram, no unasked layers
+        comment: Proportional three-set Venn, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All characteristic bullets met: labels outside circles, every region
-          present, exclusive counts inside regions, proportional areas, translucent
-          distinct colors'
+        comment: Exclusive counts in every region, translucent distinct colors, set
+          labels outside circles, area proportional
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radii from sqrt(size), pairwise distances solved from the overlap
-          areas; positions are layout, not data
+        comment: Areas follow set sizes; pairwise overlaps solved from data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend hidden, each circle directly labelled
+        comment: Mandated title; direct set labels replace a legend
     data_quality:
       score: 15
       max: 15
@@ -164,31 +153,30 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 7 regions present, including the triple overlap
+        comment: All 7 regions including triple overlap
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Newsletter/forum audience overlap: plausible and neutral'
+        comment: Survey of subscriptions to three communication channels, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked exclusive counts by inclusion-exclusion: 143, 88, 63, 52,
-          27, 22, 18 all correct and computed, not placed'
+        comment: 'Checked inclusion-exclusion: 143, 88, 63, 52, 27, 22, 18 all correct
+          from the inclusive table'
     code_quality:
-      score: 7
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: build(xr, yr) at line 166 holds the whole chart (all series and config)
-          and is called twice (defect line)
+        passed: true
+        comment: Top-to-bottom; short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,17 +191,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Geometry (lens area, region anchors) is justified; the short bisection
-          is at most a suggestion
+        comment: Hand-written bisection replaceable by scipy.optimize.brentq (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
+        comment: plot-{THEME}.png and .html, pygal 3 API
     library_mastery:
       score: 5
       max: 10
@@ -222,29 +210,29 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: pygal.XY with fill series and Style tokens; the probe render parsed
-          with regex to read the plot rect is a workaround
+        passed: true
+        comment: XY series via chart.add and Style; render-twice regex workaround
+          for equal axes is not idiomatic
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point dict values with 'label' plus print_labels for native region
-          and set labels on zero-size dots; opacity_hover gives circle highlighting
-          in the HTML
-  verdict: REJECTED
+        comment: Per-point label dicts with print_labels, fill baseline via zero=
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T21:12:11Z'
+  rendered_at: '2026-12-05T21:17:00Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - annotations
   - html-export
+  - layer-composition
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
