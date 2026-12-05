@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-05
@@ -36,8 +36,8 @@ RA_STEP_H = 2  # one meridian and one rim label every 2 hours of right ascension
 SKY_EDGE_DEC = -48.0  # declination of the circular sky boundary
 RIM_LABEL_GAP = 11.0  # distance of the RA hour labels beyond the sky boundary
 MERIDIAN_START = 22.0  # meridians start this far from the pole, clear of the Dec labels
-NAME_CHAR_W, NAME_H = 4.1, 7.6  # approximate size of an italic name in projected degrees, per character and tall
-NAME_PAD, NAME_STEP, NAME_MAX_OFFSET = 4.5, 1.0, 26.0  # clearance around a name, search step, farthest search
+NAME_CHAR_W, NAME_H = 5.0, 8.0  # approximate size of an italic name in projected degrees, per character and tall
+NAME_PAD, NAME_STEP, NAME_MAX_OFFSET = 3.0, 1.5, 45.0  # clearance around a name, search step, farthest search
 CONSTELLATION_NAMES = {
     "Ori": "Orion",
     "UMa": "Ursa Major",
@@ -519,11 +519,11 @@ STAR_COLOR = BRAND if THEME == "light" else INK
 
 
 # Azimuthal equidistant projection centred on the North Celestial Pole: the angular distance
-# from the pole is the radius, right ascension the bearing. RA grows counterclockwise, as the
-# sky looks from the ground, so no constellation is mirrored.
+# from the pole is the radius, right ascension the bearing. RA grows clockwise from 0h at the
+# top (6h on the right), as the sky looks facing the pole, so no constellation is mirrored.
 def sky_xy(ra_hours, dec):
     rho = 90.0 - np.asarray(dec, dtype=float)
-    bearing = -np.radians(np.asarray(ra_hours, dtype=float) * 15.0)
+    bearing = np.radians(np.asarray(ra_hours, dtype=float) * 15.0)
     return rho * np.sin(bearing), rho * np.cos(bearing)
 
 
@@ -586,7 +586,7 @@ df_declab = pd.DataFrame({PX: dec_x, PY: dec_y, LABEL: [f"{d}°" for d in DEC_RI
 df_ralab = pd.DataFrame({PX: rim_label_x, PY: rim_label_y, LABEL: [f"{h}h" for h in ra_hours]})
 
 # Constellation names: each name sits as near the centroid of its figure as it can without
-# touching a star, another name or the sky boundary; candidate spots grow outward in 8 directions
+# touching a star, another name or the sky boundary; candidate spots grow outward in 16 directions
 seg_t = np.linspace(0, 1, 12)[:, None]
 seg_x = (df_edges[PX].to_numpy() + seg_t * (df_edges[PX_END] - df_edges[PX]).to_numpy()).ravel()
 seg_y = (df_edges[PY].to_numpy() + seg_t * (df_edges[PY_END] - df_edges[PY]).to_numpy()).ravel()
@@ -601,7 +601,7 @@ for abbr, grp in named.groupby(CONSTELLATION):
     spots = [(cx, cy)] + [
         (cx + t * np.cos(a), cy + t * np.sin(a))
         for t in np.arange(NAME_STEP, NAME_MAX_OFFSET, NAME_STEP)
-        for a in np.radians(np.arange(0, 360, 45) + np.degrees(np.arctan2(cy, cx)))
+        for a in np.radians(np.arange(0, 360, 22.5) + np.degrees(np.arctan2(cy, cx)))
     ]
     # Cost of a spot: stars and line samples under the name, plus a heavy penalty for hitting
     # another name or leaving the disc; the cheapest spot wins, the nearest to the centroid on ties
@@ -610,9 +610,9 @@ for abbr, grp in named.groupby(CONSTELLATION):
         n_hits = (
             (np.abs(star_xy[:, 0] - x) < half_w + NAME_PAD) & (np.abs(star_xy[:, 1] - y) < half_h + NAME_PAD)
         ).sum()
-        on_name = any(abs(x - bx) < half_w + bw and abs(y - by) < half_h + bh for bx, by, bw, bh in name_boxes)
+        on_name = any(abs(x - bx) < half_w + bw + 2 and abs(y - by) < half_h + bh + 2 for bx, by, bw, bh in name_boxes)
         in_disc = np.hypot(abs(x) + half_w, abs(y) + half_h) < r_bound - 4
-        costs.append(100 * n_hits + np.hypot(x - cx, y - cy) + 1e6 * on_name + 1e6 * (not in_disc))
+        costs.append(1e4 * n_hits + np.hypot(x - cx, y - cy) + 1e6 * on_name + 1e6 * (not in_disc))
     x, y = spots[int(np.argmin(costs))]
     name_boxes.append((x, y, half_w, half_h))
     name_rows.append({PX: x, PY: y, NAME: name})
