@@ -22,23 +22,24 @@ ZONE_LOW = "#AE3030"
 ZONE_MID = "#DDCC77"
 ZONE_HIGH = "#009E73"
 
-# Constants
-THRESHOLDS = [30, 70]  # zone boundaries: red up to 30, amber up to 70, green above
-
 # Columns: set these to your table's column names
 VALUE = "Sales target achieved (%)"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
+THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
-df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100]})
+# Zone boundaries: red up to 30, amber up to 70, green above
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
 
 # Plot
 value = df[VALUE].iloc[0]
 low = df[MIN_VALUE].iloc[0]
 high = df[MAX_VALUE].iloc[0]
-cuts = [low, *THRESHOLDS, high]
-zone_colors = [ZONE_LOW, ZONE_MID, ZONE_HIGH]
+bounds = df[THRESHOLDS].iloc[0].dropna().tolist()  # a missing boundary is no boundary
+cuts = [low, *bounds, high]
+# Red below the first boundary, green above the last, amber in every zone between
+zone_colors = [ZONE_LOW, *[ZONE_MID] * (len(bounds) - 1), ZONE_HIGH]
 
 fig = go.Figure(
     go.Indicator(
