@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -66,9 +66,9 @@ DEPTH_SIZES = {"no circle": 55, "1 circle": 75, "2 circles": 110, "3 circles": 1
 DEPTH_PALETTE = {label: to_hex(imprint_seq(step / (len(DEPTH_LABELS) - 1))) for step, label in enumerate(DEPTH_LABELS)}
 
 # Columns: set these to your table's column names
-LABEL = "Item"  # role: label
-ZONE = "Zone"  # role: zone
-CIRCLE = "Circle"  # role: name
+LABEL = "Item"  # role: item
+ZONE = "Zone"  # role: extra
+CIRCLE = "Circle"  # role: extra
 X = "x"  # role: extra
 Y = "y"  # role: extra
 DEPTH = "Overlap depth"  # role: extra
@@ -155,27 +155,21 @@ sns.scatterplot(
     ax=ax,
 )
 
-# Style the seaborn legend: deduplicate hue+size entries, position in upper-right whitespace
-handles, labels = ax.get_legend_handles_labels()
-seen, h_dedup, l_dedup = set(), [], []
-for h, lbl in zip(handles, labels, strict=False):
-    if lbl not in seen:
-        seen.add(lbl)
-        h_dedup.append(h)
-        l_dedup.append(lbl)
-ax.legend(
-    h_dedup,
-    l_dedup,
-    title=DEPTH,
-    loc="upper right",
-    fontsize=9,
-    title_fontsize=9,
-    framealpha=1.0,
-    facecolor=ELEVATED_BG,
-    edgecolor=INK_SOFT,
-    borderpad=0.6,
-)
-ax.get_legend().get_frame().set_linewidth(0.5)
+# Restyle seaborn's own legend (hue and size share one variable, so it holds one entry per level)
+if ax.get_legend() is not None:  # seaborn adds none when only one depth level is present
+    sns.move_legend(
+        ax,
+        "upper right",
+        title=DEPTH,
+        fontsize=9,
+        title_fontsize=9,
+        frameon=True,
+        framealpha=1.0,
+        facecolor=ELEVATED_BG,
+        edgecolor=INK_SOFT,
+        borderpad=0.6,
+    )
+    ax.get_legend().get_frame().set_linewidth(0.5)
 
 # Category labels on each circle's outer side, away from the diagram's center
 label_style = {"fontsize": 12, "fontweight": "bold", "clip_on": False}
