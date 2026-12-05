@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import os
@@ -46,11 +46,10 @@ sns.set_theme(
 )
 
 VALUE = "y(t)"  # role: value
-VALUE_LAGGED = "y(t+1)"  # role: extra
+LAG = "Lag order"  # role: lag
 TIME_INDEX = "Time Index"  # role: extra
 
-# Data: replace this block with your own series, for example values = pd.read_csv("series.csv")["value"].to_numpy()
-LAG = 1  # lag order k of the example (the VALUE_LAGGED title names it)
+# Data: replace this block with your own series, for example df = pd.read_csv("series.csv") with the VALUE and LAG columns
 np.random.seed(42)
 n = 1500
 phi = 0.9
@@ -60,15 +59,18 @@ values[0] = noise[0]
 for t in range(1, n):
     values[t] = phi * values[t - 1] + noise[t]
 
-df = pd.DataFrame({VALUE: values[:-LAG], VALUE_LAGGED: values[LAG:]})
-df[TIME_INDEX] = np.arange(len(df))
+df = pd.DataFrame({VALUE: values, LAG: 1})  # lag order k of the example, any positive integer works
 
 # Plot
-r = df[VALUE].corr(df[VALUE_LAGGED])
+k = max(1, min(int(df[LAG].iloc[0]), len(df) // 2))  # keep at least half of the series paired
+VALUE_LAGGED = f"y(t+{k})"
+pairs = pd.DataFrame({VALUE: df[VALUE].to_numpy()[:-k], VALUE_LAGGED: df[VALUE].to_numpy()[k:]})
+pairs[TIME_INDEX] = np.arange(len(pairs))
+r = pairs[VALUE].corr(pairs[VALUE_LAGGED])
 
 # Both axes show the same variable: one shared range fitted to the data
-lo = min(df[VALUE].min(), df[VALUE_LAGGED].min())
-hi = max(df[VALUE].max(), df[VALUE_LAGGED].max())
+lo = min(pairs[VALUE].min(), pairs[VALUE_LAGGED].min())
+hi = max(pairs[VALUE].max(), pairs[VALUE_LAGGED].max())
 pad = (hi - lo) * 0.04
 lims = (lo - pad, hi + pad)
 
@@ -77,18 +79,18 @@ fig.patch.set_facecolor(PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Density contours separate the dense core from the sparse tails
-sns.kdeplot(data=df, x=VALUE, y=VALUE_LAGGED, levels=4, color=INK_SOFT, linewidths=0.8, alpha=0.45, ax=ax, zorder=1)
+sns.kdeplot(data=pairs, x=VALUE, y=VALUE_LAGGED, levels=4, color=INK_SOFT, linewidths=0.8, alpha=0.45, ax=ax, zorder=1)
 
 # Diagonal reference line (y = x)
 ax.plot(lims, lims, color=INK_SOFT, linewidth=1.5, linestyle="--", alpha=0.65, zorder=2)
 
 # Points coloured by time index
-norm = plt.Normalize(df[TIME_INDEX].min(), df[TIME_INDEX].max())
+norm = plt.Normalize(pairs[TIME_INDEX].min(), pairs[TIME_INDEX].max())
 sm = plt.cm.ScalarMappable(cmap=imprint_seq, norm=norm)
 sm.set_array([])
 
 sns.scatterplot(
-    data=df,
+    data=pairs,
     x=VALUE,
     y=VALUE_LAGGED,
     hue=TIME_INDEX,
