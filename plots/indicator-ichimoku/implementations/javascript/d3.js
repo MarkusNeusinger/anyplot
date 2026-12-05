@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-08
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-05
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -209,14 +209,14 @@ g.append("text")
 const xAxisG = g.append("g").attr("transform", `translate(0,${ih})`).call(
     d3.axisBottom(x).ticks(8).tickFormat(d => `${Math.round(d)}`)
 );
-xAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+xAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxisG.selectAll("line").attr("stroke", t.grid);
 xAxisG.select(".domain").attr("stroke", t.inkSoft);
 
 const yAxisG = g.append("g").call(
     d3.axisLeft(y).ticks(6).tickFormat(d => `$${d.toFixed(0)}`)
 );
-yAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+yAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxisG.selectAll("line").attr("stroke", t.grid);
 yAxisG.select(".domain").attr("stroke", t.inkSoft);
 
@@ -266,7 +266,7 @@ legendItems.forEach((item, i) => {
     }
     lg.append("text")
         .attr("x", 28).attr("y", ly + 5)
-        .attr("fill", t.inkSoft).style("font-size", "13px")
+        .attr("fill", t.inkSoft).style("font-size", "14px")
         .text(item.label);
 });
 
