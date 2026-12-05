@@ -47,6 +47,7 @@ sns.set_theme(
 # Constants — the standard symmetric three-circle layout and its zone vocabulary
 RADIUS = 0.85
 CIRCLE_CENTERS = [(0.00, 0.55), (-0.476, -0.275), (0.476, -0.275)]
+CIRCLE_LETTERS = "ABC"  # a zone is named by the letters of the circles it lies in
 OUTSIDE = "outside"
 ZONE_CENTERS = {
     "A": (0.00, 0.93),
@@ -65,47 +66,53 @@ DEPTH_SIZES = {"no circle": 55, "1 circle": 75, "2 circles": 110, "3 circles": 1
 # Ordered levels take evenly spaced steps of the Imprint marks ramp, low to high
 DEPTH_PALETTE = {label: to_hex(imprint_seq(step / (len(DEPTH_LABELS) - 1))) for step, label in enumerate(DEPTH_LABELS)}
 
-# Columns: set these to your table's column names
-LABEL = "Item"  # role: label
-ZONE = "Zone"  # role: zone
-CIRCLE = "Circle"  # role: name
+# Columns: set these to your table's column names; each circle column's name is its label
+ITEM = "Item"  # role: item
+OVERHYPED = "Overhyped"  # role: circle_a
+USEFUL = "Actually Useful"  # role: circle_b
+LOVED = "Secretly Loved"  # role: circle_c
+ZONE = "Zone"  # role: extra
 X = "x"  # role: extra
 Y = "y"  # role: extra
 DEPTH = "Overlap depth"  # role: extra
 
-# Data: replace this block with your own table. Rows with a circle name define the circles in
-# order (their zone is A, B, C); rows with an item label place that item in one of the zones.
+# Data: replace this block with your own table, one row per item and one True/False column
+# per circle; an item in no circle sits outside them.
 df = pd.DataFrame(
     [
-        (None, "A", "Overhyped"),
-        (None, "B", "Actually Useful"),
-        (None, "C", "Secretly Loved"),
-        ("NFTs", "A", None),
-        ("Metaverse", "A", None),
-        ("Web3", "A", None),
-        ("Spreadsheets", "B", None),
-        ("Calculators", "B", None),
-        ("Sticky Notes", "B", None),
-        ("Karaoke", "C", None),
-        ("Instant Noodles", "C", None),
-        ("Crypto", "AB", None),
-        ("ChatGPT", "AB", None),
-        ("TikTok", "AC", None),
-        ("Oat Milk", "AC", None),
-        ("IKEA Meatballs", "BC", None),
-        ("Google Maps", "BC", None),
-        ("Sourdough", "ABC", None),
-        ("Jury Duty", OUTSIDE, None),
+        ("NFTs", True, False, False),
+        ("Metaverse", True, False, False),
+        ("Web3", True, False, False),
+        ("Spreadsheets", False, True, False),
+        ("Calculators", False, True, False),
+        ("Sticky Notes", False, True, False),
+        ("Karaoke", False, False, True),
+        ("Instant Noodles", False, False, True),
+        ("Crypto", True, True, False),
+        ("ChatGPT", True, True, False),
+        ("TikTok", True, False, True),
+        ("Oat Milk", True, False, True),
+        ("IKEA Meatballs", False, True, True),
+        ("Google Maps", False, True, True),
+        ("Sourdough", True, True, True),
+        ("Jury Duty", False, False, False),
     ],
-    columns=[LABEL, ZONE, CIRCLE],
+    columns=[ITEM, OVERHYPED, USEFUL, LOVED],
 )
 
 # Plot: reads only df and the constants above
-circles = df[df[CIRCLE].notna()].reset_index(drop=True)
-items = df[df[LABEL].notna()].copy()
+circles = [OVERHYPED, USEFUL, LOVED]
+items = df.copy()
+
+# Zone of each item: the letters of the circles it belongs to, or outside for none
+membership = items[circles].fillna(False).astype(bool)
+items[ZONE] = [
+    "".join(letter for letter, inside in zip(CIRCLE_LETTERS, row, strict=True) if inside) or OUTSIDE
+    for row in membership.itertuples(index=False)
+]
 
 # Stack the labels of each zone around the zone's center; depth = number of circles in the zone
-n_in_zone = items.groupby(ZONE)[LABEL].transform("count")
+n_in_zone = items.groupby(ZONE)[ITEM].transform("size")
 rank_in_zone = items.groupby(ZONE).cumcount()
 items[X] = items[ZONE].map(lambda z: ZONE_CENTERS.get(z, ZONE_CENTERS[OUTSIDE])[0])
 items[Y] = (
@@ -179,14 +186,14 @@ ax.get_legend().get_frame().set_linewidth(0.5)
 
 # Category labels on each circle's outer side, away from the diagram's center
 label_style = {"fontsize": 12, "fontweight": "bold", "clip_on": False}
-for i, row in circles.iloc[: len(CIRCLE_CENTERS)].iterrows():
+for i, name in enumerate(circles[: len(CIRCLE_CENTERS)]):
     cx, cy = CIRCLE_CENTERS[i]
     color = IMPRINT_PALETTE[i]
     if i == 0:
-        ax.text(cx, cy + RADIUS + 0.10, row[CIRCLE], ha="center", va="bottom", color=color, **label_style)
+        ax.text(cx, cy + RADIUS + 0.10, name, ha="center", va="bottom", color=color, **label_style)
     else:
         side = 1 if cx > 0 else -1
-        ax.text(side * 1.30, cy - 0.80, row[CIRCLE], ha="center", va="top", color=color, **label_style)
+        ax.text(side * 1.30, cy - 0.80, name, ha="center", va="top", color=color, **label_style)
 
 # Item labels placed slightly above their dot markers
 for _, row in items.iterrows():
@@ -195,7 +202,7 @@ for _, row in items.iterrows():
     ax.text(
         row[X],
         row[Y] + LABEL_OFFSET,
-        row[LABEL],
+        row[ITEM],
         ha="center",
         va="bottom",
         fontsize=10,
