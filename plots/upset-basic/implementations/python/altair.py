@@ -1,7 +1,7 @@
 """ anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -28,6 +28,25 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]
+
+# Imprint sequential ramp for marks (position, hex), picked per theme; the ordered Degree levels take steps of it
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def imprint_seq(t):
+    """Hex color at position t (0-1) on the piecewise-linear Imprint sequential marks ramp."""
+    (p0, c0), (p1, c1) = next(pair for pair in zip(SEQ_MARKS, SEQ_MARKS[1:], strict=False) if t <= pair[1][0])
+    f = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(a[i : i + 2], 16) * (1 - f) + int(b[i : i + 2], 16) * f):02x}"
+        for a, b in [(c0[1:], c1[1:])]
+        for i in (0, 2, 4)
+    )
+
 
 # Columns: set these to your table's column names
 ELEMENT = "Gene"  # role: element
@@ -115,14 +134,17 @@ COL_W = 31
 MAIN_W = COL_W * n_cols
 SET_W = 120
 TITLE_EXTENT = 16  # the rotated count-axis title sits outside the axis extent and shifts the top panel right
-AXIS_EXTENT = 78  # the same left extent for the count axis and the set names keeps both panels aligned
+NAMES_EXTENT = 78  # room right of the set bars for the set names, between the bars and the matrix
+COUNT_EXTENT = 28  # tight extent of the count axis keeps its title next to its tick labels
 
 x_col = alt.X(f"{INTERSECTION}:O", axis=None, scale=alt.Scale(paddingInner=0.3, paddingOuter=0.15))
 row_scale = alt.Scale(domain=[-0.5, n_sets - 0.5], reverse=True, nice=False)
+degrees = sorted(combo_counts[DEGREE].unique().tolist())
+degree_colors = [imprint_seq((d - degrees[0]) / max(degrees[-1] - degrees[0], 1)) for d in degrees]
 degree_color = alt.Color(
     f"{DEGREE}:O",
     title=DEGREE,
-    scale=alt.Scale(domain=sorted(combo_counts[DEGREE].unique().tolist()), range=IMPRINT_PALETTE),
+    scale=alt.Scale(domain=degrees, range=degree_colors),
     legend=alt.Legend(orient="right", symbolSize=140, labelFontSize=11, titleFontSize=12, offset=4),
 )
 axis_style = {
@@ -144,7 +166,7 @@ bars = (
         y=alt.Y(
             f"{SIZE.translate(ESCAPE)}:Q",
             title=SIZE,
-            axis=alt.Axis(minExtent=AXIS_EXTENT, maxExtent=AXIS_EXTENT, tickCount=5, **axis_style),
+            axis=alt.Axis(minExtent=COUNT_EXTENT, maxExtent=COUNT_EXTENT, tickCount=5, **axis_style),
         ),
         tooltip=[alt.Tooltip("Label:N", title="Intersection"), alt.Tooltip(f"{SIZE.translate(ESCAPE)}:Q", title=SIZE)],
     )
@@ -163,8 +185,8 @@ row_axis = alt.Axis(
     domain=False,
     title=None,
     orient="right",
-    minExtent=AXIS_EXTENT,
-    maxExtent=AXIS_EXTENT,
+    minExtent=NAMES_EXTENT,
+    maxExtent=NAMES_EXTENT,
 )
 row_y = alt.Y(f"{ROW}:Q", scale=row_scale, axis=None)
 dots_chart = alt.Chart(dots)
@@ -212,7 +234,9 @@ spacer = (
     alt.Chart(pd.DataFrame({"x": [0]}))
     .mark_point(opacity=0)
     .encode(x=alt.X("x:Q", axis=None))
-    .properties(width=SET_W - TITLE_EXTENT, height=BAR_H, view=alt.ViewConfig(stroke=None))
+    .properties(
+        width=SET_W + NAMES_EXTENT - COUNT_EXTENT - TITLE_EXTENT, height=BAR_H, view=alt.ViewConfig(stroke=None)
+    )
 )
 
 title = "upset-basic · python · altair · anyplot.ai"
