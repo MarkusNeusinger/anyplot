@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import math
@@ -45,28 +45,29 @@ zone_colors_map = {"Low": "#AE3030", "Medium": "#DDCC77", "High": "#009E73"}
 
 # Constants
 ZONE_NAMES = ["Low", "Medium", "High"]  # one name per zone between the thresholds
-THRESHOLDS = [30, 70]  # zone boundaries between min and max
 SUBTITLE = "Sales Performance Score"
 
 # Columns: set these to your table's column names
 VALUE = "value"  # role: value
 MIN_VALUE = "min_value"  # role: min_value
 MAX_VALUE = "max_value"  # role: max_value
+THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("gauge.csv")
-df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100]})
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
 
 # Plot: reads only df and the constants above
 value = df[VALUE].iloc[0]
 min_value = df[MIN_VALUE].iloc[0]
 max_value = df[MAX_VALUE].iloc[0]
+thresholds = df[THRESHOLDS].iloc[0].tolist()  # zone boundaries between min and max, ascending
 
 # Gauge geometry parameters
 inner_radius = 0.5
 outer_radius = 1.0
 n_points = 50
 
-zone_boundaries = [min_value, *THRESHOLDS, max_value]
+zone_boundaries = [min_value, *thresholds, max_value]
 zone_names = ZONE_NAMES
 
 # Build arc polygon for each zone (semi-circle: 180° → 0°)
@@ -136,7 +137,7 @@ df_zone_labels = pd.DataFrame(df_zone_labels_rows)
 
 plot = (
     ggplot()
-    + geom_polygon(aes(x="x", y="y", fill="zone", group="zone"), data=df_polygons, color=PAGE_BG, size=0.75, alpha=0.92)
+    + geom_polygon(aes(x="x", y="y", fill="zone", group="zone"), data=df_polygons, color=PAGE_BG, size=0.75)
     + scale_fill_manual(values=zone_colors_map)
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_needle, color=INK, size=2.5)
     + geom_polygon(aes(x="x", y="y"), data=df_circle, fill=INK, color=INK)
