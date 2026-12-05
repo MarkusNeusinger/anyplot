@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-group
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Correct grouped layout: three bars per cluster from one shared zero baseline,
@@ -49,7 +49,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 19, axis titles 15, ticks/legend
+        comment: All sizes set explicitly (title 19, axis titles 15, ticks/legend
           12, value labels and callout 11); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
@@ -57,21 +57,22 @@ review:
         max: 6
         passed: true
         comment: No text collisions; the callout box sits in empty space right of
-          the Social Media cluster and its arrow ends beside the 224 label
+          the Social Media cluster, its arrow ends at the Mobile bar top beside the
+          224 label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 15 bars sized well for 5x3 data; value labels fit above their bars;
-          legend swatches match the bar colors in both themes
+          legend swatches match the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue distinguishable under CVD, good contrast on both
-          surfaces
+        comment: Green / lavender / blue distinguishable under CVD, good contrast
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -102,22 +103,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: callout on the elevated surface token with a soft-ink
-          border, clear 19/15/12/11 type hierarchy'
+        comment: 'Beyond baseline: clear 19/15/12/11 type hierarchy, legend and callout
+          on the elevated surface token with a soft-ink border'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: page-colored bar outlines separate adjacent bars,
-          x grid dropped for a y-only grid, legend placed horizontally above the plot
-          on an elevated fill'
+        comment: 'Beyond baseline: page-colored bar outlines separate adjacent bars;
+          horizontal legend above the plot keeps the data area free'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Focal point chosen by the implementation: callout on Social Media,
+        comment: 'Focal point the implementation chose: a callout on Social Media,
           the one source where mobile outpaces desktop (2.3x)'
     spec_compliance:
       score: 15
@@ -128,30 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Grouped bar chart via barmode='group'; not a -basic id, so the callout
-          is no variant creep
+        comment: Grouped bar chart via barmode='group'; not a -basic id
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors with legend (C3), consistent widths and wider gaps
-          between clusters (C2), categories ordered by total descending (C4), value
-          labels above bars (C5)
+        comment: C1 shared zero baseline, C2 clusters with wider gaps between than
+          within and constant group order, C3 distinct colors with legend, C4 categories
+          by total descending (796, 425, 378, 375, 253), C5 value labels above own
+          bars without collisions
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y from a shared zero baseline (C1); all bars
-          at their data values
+        comment: Category on x, value on y from zero; all bars at their data values;
+          y ticks every 100
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend entries Desktop/Mobile/Tablet
-          match the groups
+        comment: Title matches the mandated format; legend entries Desktop / Mobile
+          / Tablet match the groups
     data_quality:
       score: 15
       max: 15
@@ -175,8 +175,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Sessions in thousands plausible; checked the 2.3x callout: 224/96
-          = 2.33, matches the data'
+        comment: Sessions in thousands plausible; checked the callout ratio 224/96
+          = 2.33, shown as 2.3x
     code_quality:
       score: 10
       max: 10
@@ -198,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os and plotly.graph_objects, both used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -210,9 +210,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current write_image/write_html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current write_image
+          / write_html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -224,18 +225,18 @@ review:
           the library prompt''s pattern, nothing beyond'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: hovertemplate written for the shown values with hovermode='x unified'
           gives a per-source breakdown in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
   last_kept:
-    pr: 17868
+    pr: 18274
     code: no_visible_improvement
-    note: '#17868 was kept because the review saw no visible improvement over the
+    note: '#18274 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
