@@ -2,9 +2,10 @@ library: bokeh
 language: python
 specification_id: parliament-basic
 created: '2026-01-09T08:19:57Z'
-updated: '2026-12-04T08:53:24Z'
-generated_by: claude-sonnet
-workflow_run: 47299534538
+updated: '2026-12-05T14:37:44Z'
+generated_by: claude-opus-5-5
+adopted_from: bbf310384dc9a480ad176e63c782df5f479d344d (bbf310384dc9a480ad176e63c782df5f479d344d)
+workflow_run: 47530207469
 issue: 2499
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,110 +13,125 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parliamen
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Seats laid out by largest-remainder rounding over 10 concentric arcs and swept
-    by angle, so each party forms one contiguous wedge from left to right with the
-    stepped boundaries the spec expects
-  - Colors derived from IMPRINT_PALETTE in data order; page-colored outline rings
-    keep 400 seats crisp in both themes
-  - Majority threshold (201 of 400) is computed from the data, not typed
-  - Theme tokens thread through title, labels and background; both renders theme-correct
-    with no frame artifacts
+  - One p.scatter glyph over a single ColumnDataSource draws all 400 seats, and legend_field='label'
+    groups the legend by party straight from the source column in sweep order (idiomatic
+    bokeh, no per-party loop)
+  - Seats sorted by angle (np.lexsort) so every party forms one contiguous block sweeping
+    left to right across the 10 concentric arcs, with seats per arc proportional to
+    radius via largest-remainder rounding
+  - Square data units computed from the plot area so the arcs render as true semicircles;
+    uniform 36 px seats with a page-colored outline keep neighbouring seats crisp
+    in both themes
+  - Frameless three-column legend with party names and seat counts sits in the band
+    under the chamber; all six Imprint positions in canonical order, identical in
+    both themes
+  - Neutral invented party names (Harbor Union, Ember League, Quarry Alliance...)
+    and a correctly computed majority figure (201 of 400)
   weaknesses:
-  - 'Suggestion: bring the legend row closer to the chamber and narrow its slots to
-    the chamber width to close the empty band below the threshold label.'
-  - 'Suggestion: bokeh''s native Legend with legend_label on per-party glyphs could
-    replace the hand-built scatter+text legend.'
+  - 'VQ-01 (both): the majority threshold label is set at 26 pt, below the 34 pt reference
+    for the smallest text, and reads small beside the 34 pt legend labels → 34 pt
+    (+8 pt). Likely cause: p.text text_font_size="26pt".'
+  - 'VQ-05 (both): the chamber spans only about 57 % of the canvas width and an empty
+    band of about 270 px sits between the threshold label and the legend, so the drawing
+    underuses the canvas → enlarge the chamber (larger outer radius / tighter y_lo)
+    so the half circle fills more of the width and the legend sits closer under it.
+    Likely cause: y_lo=-0.9 reserving more space than the two legend rows need.'
+  - 'Suggestion: the majority threshold could be drawn as the radial line the Notes
+    allow, at the boundary of seat 201, with the label beside it clear of the seats.'
+  - 'Suggestion: a HoverTool on the seat glyph showing the party and seat count would
+    add value in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full canvas, no frame.
-      Chrome: bold dark title 'parliament-basic · python · bokeh · anyplot.ai' centered at top; bold dark 'Majority threshold: 201 of 400 seats' under the chamber; legend row of six dots with two-line labels (party / N seats) in soft dark ink. No axes or grid. All readable.
-      Data: 400 equal dots in 10 concentric semicircular arcs; six wedges left to right in green #009E73, purple, blue, ochre, red, cyan; each dot ringed in the page color.
+      Background: warm off-white #FAF8F1, no axes, no grid, no frame.
+      Chrome: bold centered title "parliament-basic · python · bokeh · anyplot.ai" in near-black ink; bold "Majority threshold: 201 of 400 seats" label centered under the chamber (small, 26 pt); two-row, three-column frameless legend in soft dark grey ink: "Harbor Union · 42 seats", "Ember League · 52 seats", "Quarry Alliance · 85 seats", "Meadow Circle · 58 seats", "Cinder Forum · 67 seats", "Willow Bloc · 96 seats". All text readable.
+      Data: 400 equal-size dots in 10 concentric semicircular arcs forming a half circle; contiguous party blocks left to right with stepped boundaries: #009E73 green (Harbor Union, lower left), #C475FD purple, #4467A3 blue, #BD8233 ochre (top centre), #AE3030 red, #2ABCCD cyan (right). First series is #009E73. Legend keys match the seat dots. Chamber spans ~57 % of width; empty band between threshold label and legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no frame.
-      Chrome: title and threshold label in light ink, legend labels in light soft grey; no dark-on-dark text.
-      Data: identical categorical colors and layout to the light render; all six hues stand out from the dark page.
+      Background: warm near-black #1A1A17.
+      Chrome: title and threshold label in light ink #F0EFE8, legend labels in light grey #B8B7B0; no dark-on-dark text anywhere.
+      Data: identical seat layout and identical categorical colors to the light render (green, purple, blue, ochre, red, cyan); all six colors stand out from the dark page, the blue #4467A3 slightly darker but clearly visible. Seat outlines use the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: Title 50pt, legend 24pt, threshold label 26pt bold; all readable
-          in both themes
+        comment: Title 50 pt and legend 34 pt readable in both themes; majority label
+          at 26 pt reads small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with seats or other text
+        comment: No text collisions; seats evenly spaced
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 400 seats at size 36 with page-colored outline rings, clearly visible;
-          legend swatches match the seat marks in both themes
+        comment: 400 seats at 36 px with page-colored outline; legend keys sized to
+          match the seats in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six Imprint hues distinguishable from neighbors and the page in both
-          themes
+        comment: Imprint colors distinct from neighbours and both pages; identity
+          carried by legend order and block position too
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 3200x1800 canvas, chamber centered and sized well, nothing cut off
+        comment: Chamber uses ~57 % of the width with an empty band above the legend
+          (defect line); nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: seat positions are layout, no axes; title in the mandated format'
+        comment: N/A for axes (layout plot); legend text is reader-facing
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-6 in data order, first #009E73; backgrounds
-          #FAF8F1 / #1A1A17, both renders theme-correct'
+        comment: 'Imprint positions 1-6 in canonical order, first #009E73; correct
+          backgrounds; chrome theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Clean, centered hierarchy at the style-guide baseline; nothing decided
-          beyond it
+        passed: true
+        comment: Centered bold title, seat outlines in the page color for crisp separation,
+          legend keys enlarged to the seat size
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Page-colored outline rings separate the seats crisply; otherwise
-          baseline spacing
+        passed: true
+        comment: Square data units computed so arcs are true semicircles; frameless
+          legend in a three-column grid under the chamber
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the allowed threshold label; no hierarchy chosen
-          beyond the Notes
+        comment: Composition displayed; the majority figure is the Notes' allowance,
+          no hierarchy chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -125,28 +141,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct semicircular parliament chart, single chamber, no extra layers
+        comment: Semicircular parliament seat chart, one dot per seat; only the allowed
+          majority element added
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Arcs left to right, one dot per seat, legend with names and seat
-          counts; C1, C2, C3 shown
+        comment: Arcs left to right, dots, legend with seat counts, contiguous blocks,
+          no axes or grid, single chamber
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seat counts per party match the data (400 total); each party one
-          contiguous wedge in data order
+        comment: Seat counts per party equal the data (400 total); positions are layout
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'parliament-basic · python · bokeh · anyplot.ai'; legend entries
-          'Harbor Union / 42 seats' read for a reader
+        comment: Correct title format; legend labels party · N seats
     data_quality:
       score: 15
       max: 15
@@ -156,22 +171,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six parties of different size (42-96) show the block structure and
-          stepped boundaries
+        comment: Six parties of varied size, stepped block boundaries, majority figure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional names from a neutral noun plus group word (Harbor Union,
-          Willow Bloc); no real party or country
+        comment: Clearly fictional chamber with neutral noun + group-word names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: seats sum to 400 and majority = 400//2+1 = 201 is computed,
-          matching the label'
+        comment: 400 seats within 50-700; checked majority = 400//2+1 = 201 computed,
+          matches label
     code_quality:
       score: 10
       max: 10
@@ -181,13 +194,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -199,42 +212,40 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Color column derived from IMPRINT_PALETTE; no dead code
+        comment: Compact vectorised layout with lexsort sweep
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
+        comment: plot-{THEME}.html and plot-{THEME}.png, current bokeh API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: ColumnDataSource with column-named glyph args (default); the legend
-          is hand-built from scatter+text rather than bokeh's Legend
+        passed: true
+        comment: Single ColumnDataSource with a color column driving one scatter glyph
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: legend_field auto-groups the legend from a source column; HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-04T08:50:36Z'
+  rendered_at: '2026-12-05T14:35:02Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - custom-legend
+  - annotations
+  - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
   - columndatasource
   dataprep: []
   styling:
