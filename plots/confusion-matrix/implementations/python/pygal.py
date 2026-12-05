@@ -1,15 +1,15 @@
 """ anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 75/100 | Updated: 2026-11-28
+Quality: 83/100 | Updated: 2026-12-05
 """
 
+import math
 import os
 from itertools import pairwise
 
-import numpy as np
 import pandas as pd
-from pygal.graph.graph import Graph
+import pygal
 from pygal.style import Style
 
 
@@ -17,239 +17,154 @@ from pygal.style import Style
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Imprint sequential ramp (single polarity), fields stops: colored cells fill the plot
-IMPRINT_SEQ = (
+# Imprint sequential ramp (single polarity), fields stops: the colored cells fill the plot
+SEQ_FIELDS = (
     [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
     else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
 
-# Columns: set these to your table's labels
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"  # a missing value draws nothing, never the low end
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+def text_on(color):
+    """Dark or white text, whichever contrasts more with the cell color."""
+    lin = [(int(color[i : i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)]
+    return "#1A1A17" if 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.3 else "#FFFFFF"
+
+
+# Constants
+COUNT = "Count"  # colour key title: every cell counts test samples
+
+# Columns: set these to your table's column names
 TRUE_LABEL = "True Label"  # role: true_labels
 PREDICTED_LABEL = "Predicted Label"  # role: predicted_labels
-CLASS_NAME = "Class"  # role: class_names
-COUNT = "Count"  # role: extra
 
-# Data: replace this block with your own matrix, for example df = pd.read_csv("matrix.csv", index_col=0)
-class_names = ["Positive", "Neutral", "Negative", "Mixed"]
+# Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
+# One row per test sample: its true class and the class the model predicted
+classes = ["Positive", "Neutral", "Negative", "Mixed"]
+counts = [[142, 12, 5, 8], [18, 98, 15, 22], [7, 9, 125, 11], [14, 28, 18, 89]]
 df = pd.DataFrame(
-    [[142, 12, 5, 8], [18, 98, 15, 22], [7, 9, 125, 11], [14, 28, 18, 89]],
-    index=pd.Index(class_names, name=CLASS_NAME),
-    columns=class_names,
+    [
+        (true, predicted)
+        for true, row in zip(classes, counts, strict=True)
+        for predicted, n in zip(classes, row, strict=True)
+        for _ in range(n)
+    ],
+    columns=[TRUE_LABEL, PREDICTED_LABEL],
 )
 
+# Plot: the matrix is counted from df; both axes list the classes in the order they first appear
+class_order = pd.concat([df[TRUE_LABEL], df[PREDICTED_LABEL]]).dropna().unique()
+matrix = pd.crosstab(
+    pd.Categorical(df[TRUE_LABEL], categories=class_order),
+    pd.Categorical(df[PREDICTED_LABEL], categories=class_order),
+    dropna=False,
+)
+n_classes = len(class_order)
+max_count = max(int(matrix.to_numpy().max()), 1)
 
-# Plot: pygal has no heatmap, so a custom Graph subclass draws the cells; it reads only df and the constants
-class ConfusionMatrixChart(Graph):
-    """Custom Confusion Matrix Chart for pygal - displays classification results."""
+# Colour key: round steps from 0 up to the largest count
+magnitude = 10 ** math.floor(math.log10(max_count / 4)) if max_count >= 4 else 1
+step = next(magnitude * k for k in (1, 2, 2.5, 5, 10) if max_count / (magnitude * k) <= 6)
+ticks = [step * k for k in range(int(max_count // step) + 1)]
 
-    def __init__(self, *args, **kwargs):
-        self.matrix = kwargs.pop("matrix")
-        self.colormap = kwargs.pop("colormap")
-        self.x_axis_title = kwargs.pop("x_axis_title")
-        self.y_axis_title = kwargs.pop("y_axis_title")
-        self.value_title = kwargs.pop("value_title")
-        super().__init__(*args, **kwargs)
-
-    def _interpolate_color(self, value, min_val, max_val):
-        """Blend the (position, hex) stops of the colormap linearly in sRGB."""
-        t = 1.0 if max_val == min_val else (value - min_val) / (max_val - min_val)
-        t = max(0.0, min(1.0, t))
-        (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(self.colormap) if t <= b[0])
-        share = (t - p0) / (p1 - p0)
-        return "#" + "".join(
-            f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02x}" for i in (1, 3, 5)
+# Every cell is a stacked bar segment of height 1, colored by its count; the diagonal
+# (correct predictions) gets an ink outline, the other cells a page-colored gap
+cell_text_css = []
+rows = []  # bottom to top: pygal stacks the first series at the bottom, so the first class sits on top
+for s, true_class in enumerate(reversed(matrix.index)):
+    cells = []
+    for j, predicted_class in enumerate(matrix.columns):
+        count = int(matrix.loc[true_class, predicted_class])
+        color = ramp_color(SEQ_FIELDS, count / max_count)
+        edge = INK if true_class == predicted_class else PAGE_BG
+        cells.append(
+            {
+                "value": 1,
+                "style": f"fill: {color}; stroke: {edge}",
+                "formatter": lambda _, c=count: str(c),
+                "label": f"{TRUE_LABEL}: {true_class} · {PREDICTED_LABEL}: {predicted_class}",
+            }
         )
-
-    @staticmethod
-    def _text_on(color):
-        """Dark or white text, whichever contrasts more with the cell color."""
-        lin = [(int(color[i : i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)]
-        luminance = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-        return "#1A1A17" if luminance > 0.3 else "#FFFFFF"
-
-    def _text(self, parent, text, x, y, size, fill, anchor="start", weight="normal"):
-        node = self.svg.node(parent, "text", x=x, y=y)
-        node.set("text-anchor", anchor)
-        node.set("fill", fill)
-        node.set("style", f"font-size:{size}px;font-weight:{weight};font-family:sans-serif")
-        node.text = text
-        return node
-
-    def _plot(self):
-        """Draw the confusion matrix."""
-        values = self.matrix.to_numpy(dtype=float, na_value=float("nan"))
-        n_rows, n_cols = values.shape
-        n_classes = max(n_rows, n_cols)
-        row_labels = [str(label) for label in self.matrix.index]
-        col_labels = [str(label) for label in self.matrix.columns]
-        min_val = float(np.nanmin(values))
-        max_val = float(np.nanmax(values))
-
-        plot_width = self.view.width
-        plot_height = self.view.height
-
-        label_margin_left = 340
-        label_margin_bottom = 290
-        label_margin_top = 20
-        label_margin_right = 200
-
-        available_width = plot_width - label_margin_left - label_margin_right
-        available_height = plot_height - label_margin_bottom - label_margin_top
-
-        cell_size = min(available_width, available_height) / n_classes * 0.92
-        gap = cell_size * 0.03
-        grid_size = n_classes * (cell_size + gap) - gap
-
-        x_offset = self.view.x(0) + label_margin_left + (available_width - grid_size) / 2
-        y_offset = self.view.y(n_classes) + label_margin_top + (available_height - grid_size) / 2
-
-        cm_group = self.svg.node(self.nodes["plot"], class_="confusion-matrix")
-
-        # Axis titles
-        y_title_x = x_offset - 290
-        y_title_y = y_offset + grid_size / 2
-        node = self._text(cm_group, self.y_axis_title, y_title_x, y_title_y, 56, INK, "middle", "bold")
-        node.set("transform", f"rotate(-90, {y_title_x}, {y_title_y})")
-        self._text(
-            cm_group, self.x_axis_title, x_offset + grid_size / 2, y_offset + grid_size + 250, 56, INK, "middle", "bold"
+        cell_text_css.append(
+            f".text-overlay .series.serie-{s} text.value:nth-child({j + 1}) {{ fill: {text_on(color)} !important; }}"
         )
+    rows.append(cells)
+cell_css = "\n".join(cell_text_css)
 
-        # Class labels: rows on the left, columns rotated below the grid
-        tick_size = min(44, int(cell_size * 0.3))
-        for i, label in enumerate(row_labels):
-            y = y_offset + i * (cell_size + gap) + cell_size / 2
-            self._text(cm_group, label, x_offset - 18, y + tick_size * 0.35, tick_size, INK, "end", "600")
-        for j, label in enumerate(col_labels):
-            x = x_offset + j * (cell_size + gap) + cell_size / 2
-            y = y_offset + grid_size + 28
-            node = self._text(cm_group, label, x, y, tick_size, INK, "start", "600")
-            node.set("transform", f"rotate(45, {x}, {y})")
+style = Style(
+    background=PAGE_BG,
+    plot_background=PAGE_BG,
+    foreground=INK,
+    foreground_strong=INK,
+    foreground_subtle=INK_MUTED,
+    # matrix rows first (their cells carry their own fill), then one swatch per colour-key step
+    colors=tuple(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_classes))
+    + tuple(ramp_color(SEQ_FIELDS, tick / max_count) for tick in ticks),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    opacity="1",
+    opacity_hover=".85",
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
+    stroke_width=9,
+    stroke_width_hover=9,
+    title_font_size=66,
+    label_font_size=48,
+    major_label_font_size=48,
+    legend_font_size=44,
+    value_font_size=60,
+    tooltip_font_size=36,
+    font_family="sans-serif",
+)
 
-        # Cells with counts; the diagonal (correct predictions) gets a heavier outline
-        value_size = min(52, int(cell_size * 0.3))
-        for i in range(n_rows):
-            for j in range(n_cols):
-                value = values[i][j]
-                if np.isnan(value):
-                    continue
-                color = self._interpolate_color(value, min_val, max_val)
-
-                x = x_offset + j * (cell_size + gap)
-                y = y_offset + i * (cell_size + gap)
-                on_diagonal = i == j
-
-                rect = self.svg.node(cm_group, "rect", x=x, y=y, width=cell_size, height=cell_size, rx=6, ry=6)
-                rect.set("fill", color)
-                rect.set("stroke", INK if on_diagonal else INK_SOFT)
-                rect.set("stroke-width", "5" if on_diagonal else "1.5")
-
-                self._text(
-                    cm_group,
-                    str(int(value)),
-                    x + cell_size / 2,
-                    y + cell_size / 2 + value_size * 0.35,
-                    value_size,
-                    self._text_on(color),
-                    "middle",
-                    "bold",
-                )
-
-        # Colorbar
-        colorbar_width = 40
-        colorbar_height = grid_size * 0.85
-        colorbar_x = x_offset + grid_size + 60
-        colorbar_y = y_offset + (grid_size - colorbar_height) / 2
-
-        n_segments = 50
-        segment_height = colorbar_height / n_segments
-        for seg_i in range(n_segments):
-            seg_value = min_val + (max_val - min_val) * (n_segments - 1 - seg_i) / (n_segments - 1)
-            self.svg.node(
-                cm_group,
-                "rect",
-                x=colorbar_x,
-                y=colorbar_y + seg_i * segment_height,
-                width=colorbar_width,
-                height=segment_height + 1,
-                fill=self._interpolate_color(seg_value, min_val, max_val),
-            )
-        self.svg.node(
-            cm_group,
-            "rect",
-            x=colorbar_x,
-            y=colorbar_y,
-            width=colorbar_width,
-            height=colorbar_height,
-            fill="none",
-            stroke=INK,
-            stroke_width="2",
-        )
-
-        cb_label_size = 44
-        tick_x = colorbar_x + colorbar_width + 10
-        for frac, value in ((0, max_val), (0.5, (min_val + max_val) / 2), (1, min_val)):
-            self._text(
-                cm_group,
-                str(int(value)),
-                tick_x,
-                colorbar_y + colorbar_height * frac + cb_label_size * 0.35,
-                cb_label_size,
-                INK,
-            )
-
-        self._text(
-            cm_group, self.value_title, colorbar_x + colorbar_width / 2, colorbar_y - 45, 44, INK, "middle", "bold"
-        )
-
-    def _compute(self):
-        """Compute the box for rendering."""
-        n_classes = max(self.matrix.shape)
-        self._box.xmin = 0
-        self._box.xmax = n_classes
-        self._box.ymin = 0
-        self._box.ymax = n_classes
-
-
-chart = ConfusionMatrixChart(
+chart = pygal.StackedBar(
     width=2400,
     height=2400,
-    style=Style(
-        background=PAGE_BG,
-        plot_background=PAGE_BG,
-        foreground=INK,
-        foreground_strong=INK,
-        foreground_subtle=INK_MUTED,
-        colors=tuple(IMPRINT_PALETTE),
-        title_font_size=66,
-        legend_font_size=34,
-        label_font_size=44,
-        major_label_font_size=44,
-        guide_stroke_color=INK_MUTED,
-        major_guide_stroke_color=INK_MUTED,
-        value_font_size=28,
-        font_family="sans-serif",
-    ),
+    style=style,
     title="confusion-matrix · python · pygal · anyplot.ai",
-    matrix=df,
-    colormap=IMPRINT_SEQ,
-    x_axis_title=PREDICTED_LABEL,
-    y_axis_title=TRUE_LABEL,
-    value_title=COUNT,
-    show_legend=False,
-    margin=80,
-    margin_top=40,
-    margin_bottom=70,
-    show_x_labels=False,
-    show_y_labels=False,
+    x_title=PREDICTED_LABEL,
+    y_title=TRUE_LABEL,
+    x_labels=[str(c) for c in matrix.columns],
+    y_labels=[{"value": n_classes - 1 - i + 0.5, "label": str(c)} for i, c in enumerate(matrix.index)],
+    range=(0, n_classes),
+    show_x_guides=False,
+    show_y_guides=False,
+    print_values=True,
+    print_zeroes=True,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=len(ticks),
+    legend_box_size=56,
+    truncate_legend=-1,
+    margin_top=50,
+    margin_bottom=50,
+    margin_left=60,
+    margin_right=100,
+    spacing=36,
+    css=["file://style.css", "file://graph.css", f"inline:{cell_css}"],
 )
-chart.add("", [0])
+# The matrix rows carry no legend entry (title None); the row names sit on the y axis
+for cells in rows:
+    chart.add(None, cells)
+# Colour key: one legend swatch per round count, the value scale of the cell colors
+for k, tick in enumerate(ticks):
+    chart.add(f" {COUNT} {tick:g}" if k == 0 else f" {tick:g}", [], formatter=lambda _: "")
 
 # Save
 chart.render_to_file(f"plot-{THEME}.svg")
