@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: root-locus-basic
 created: '2026-03-20T21:22:29Z'
-updated: '2026-12-05T04:11:42Z'
+updated: '2026-12-05T04:19:42Z'
 generated_by: claude-sonnet
-workflow_run: 47476510572
+workflow_run: 47477415589
 issue: 4414
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,54 +12,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'Every feature the Notes ask for is present: x markers at the open-loop poles
-    0, −1 and −3, three continuous branches with direction arrows, real-axis segments
-    on (−∞, −3] and [−1, 0], red diamonds at the imaginary-axis crossings ±j1.73,
-    ζ rays and ωn circles behind the locus, equal axis scaling via coord_fixed(ratio=1)'
-  - 'Mathematically sound data: poles from np.roots of s³+4s²+3s+K over 1600 gains
-    per branch; crossings interpolated to σ=0 give K=12.0 and ω=√3≈1.73, the textbook
-    values'
-  - 'Grid labels placed with care: each ωn label sits on its own circle in the lower
-    half between the real axis and the ζ=0.8 ray, and the ζ labels are offset beside
-    their rays at a legible 9 pt'
-  - 'Theme tokens threaded through all chrome; both renders readable with identical
-    Imprint branch colors (#009E73, #C475FD, #4467A3) and the semantic matte red for
-    the stability crossings'
-  - 'Idiomatic layered plotnine grammar: separate data frames per layer, coord_fixed,
-    scale_shape_manual feeding a ''Markers'' legend, guide_legend override_aes, mizani
-    custom_format and arrow() on geom_segment'
+  - 'Every feature the Notes ask for: x markers at the poles 0, −1, −3, three continuous
+    branches with arrows toward increasing gain, real-axis segments on (−∞, −3] and
+    [−1, 0], red diamonds at the imaginary-axis crossings, ζ rays and ωn circles behind
+    the locus, equal scaling via coord_fixed(ratio=1)'
+  - 'Mathematically sound data: np.roots of s³+4s²+3s+K over 1600 gains; crossings
+    interpolated to σ=0 give the textbook K=12.0 at ±j1.73'
+  - 'Grid labels placed with care: each ωn label on its own circle in the lower half,
+    ζ labels beside their rays, all in italic muted ink below the data in the hierarchy'
+  - Theme tokens threaded through all chrome; both renders readable with identical
+    Imprint branch colors and the semantic matte red for the stability crossings
+  - 'Idiomatic layered plotnine grammar: one data frame per layer, scale_shape_manual
+    into a ''Markers'' legend, guide_legend override_aes, mizani custom_format, arrow()
+    on geom_segment'
   weaknesses:
-  - 'VQ-03 (both): Branch 1 (#009E73), the first Imprint series, runs along the negative
-    real axis from −3 to the left edge underneath the geom_hline axis line and inside
-    the 2.0-wide grey real-axis band, so between σ≈−5.2 and −3 it reads as grey and
-    its green shows only in a short stub past −5.2 → Branch 1''s green visible along
-    its whole length (axis line and band beneath the branch, or the band narrower
-    than the branch). Likely cause: geom_hline(yintercept=0) added after geom_path,
-    plus the INK_SOFT real-axis geom_segment at size=2.0 wider than the 1.1 branch
-    line.'
-  - 'Suggestion: the dotted ωn=4 circle runs through the ζ=0.4 and ζ=0.8 labels; a
-    small radial offset would leave them on clean background.'
+  - 'VQ-03 (both): Branch 1 (#009E73) along the negative real axis sits inside the
+    INK_SOFT real-axis band, which at size 2.0 is about twice as wide as the 1.1 branch
+    line, so from σ≈−5.2 to −3 the first series reads as a grey bar with a green core
+    rather than a green branch → band no wider than the branch (or drawn lighter)
+    so Branch 1 reads green along its length. Likely cause: geom_segment(seg_df, size=2.0,
+    alpha=0.45) under geom_path(size=1.1).'
+  - 'DE-02 (both): the panel carries all four spines (panel_border) and the legend
+    a drawn INK_SOFT frame, where the style guide asks for an L-shaped frame and an
+    unframed legend → drop panel_border and the legend outline. Likely cause: panel_border=element_rect(color=INK_SOFT),
+    legend_background=element_rect(..., color=INK_SOFT).'
+  - 'Suggestion: the real-axis band ends at σ=−5.2 while the panel runs to about −5.6;
+    taking its left end from the expanded panel limit would carry it to the edge with
+    Branch 1.'
   - 'Suggestion: in the dark render the legend keys keep a darker square behind each
-    glyph on the #242420 legend panel; setting legend_key to the legend fill would
-    make the box read as one surface.'
+    glyph; legend_key on the legend fill would make the box one surface.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400×2400 square canvas; full dark-grey panel border
-      Chrome: bold dark title 'root-locus-basic · python · plotnine · anyplot.ai' centred at the top; 'Real Axis (σ)' and 'Imaginary Axis (jω)' in dark ink; grey ticks −5..2 and −4j..4j; framed legend on the right with 'Markers' (black x, Open-loop Pole) and 'Branch' (Branch 1–3 line swatches); all readable
-      Data: black x markers at σ=0, −1, −3; Branch 2 #C475FD from −1 and Branch 3 #4467A3 from 0 meet near σ≈−0.45 and leave the real axis into the lower and upper half-planes, crossing the imaginary axis at red #AE3030 diamonds (±j1.73) labelled 'K=12.0' in bold red; Branch 1 #009E73 runs left from −3 along the real axis but is mostly covered by the grey real-axis band and the axis line, its green visible only past σ≈−5.2; black chevron arrows show increasing gain; grey real-axis band on (−5.2, −3] and [−1, 0]; dashed ζ=0.2..0.8 rays and dotted ωn=1..4 circles behind the locus, ζ labels upper left, ωn labels on their circles lower left, all 9 pt italic muted ink; circles look circular
+      Background: warm off-white #FAF8F1, 2400×2400 square canvas, four-sided dark-grey panel border
+      Chrome: bold dark title 'root-locus-basic · python · plotnine · anyplot.ai' at the top (~75 % width); 'Real Axis (σ)' and 'Imaginary Axis (jω)' in dark ink; grey ticks −5..2 and −4j..4j; framed legend at the right with 'Markers' (black x, Open-loop Pole) and 'Branch' (Branch 1–3 swatches); all readable
+      Data: black x markers at σ=0, −1, −3; Branch 2 #C475FD from −1 and Branch 3 #4467A3 from 0 meet near σ≈−0.45 and leave into the lower and upper half-plane, crossing the imaginary axis at red #AE3030 diamonds (±j1.73) labelled 'K=12.0' in bold red; Branch 1 #009E73 runs left from −3 along the real axis inside the wider grey real-axis band, its green core unbroken above the axis line but haloed grey from −5.2 to −3; black chevron arrows on each branch; dashed ζ=0.2..0.8 rays and dotted ωn=1..4 circles behind the locus with italic muted labels; circles look circular
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, axis titles, ticks, panel border and axis lines in light ink; legend on #242420 with light text (keys keep a darker square behind each glyph); no dark-on-dark text
-      Data: branch colors identical to the light render; x markers and arrows in light ink; red diamonds and K=12.0 labels visible; grid rays and circles muted grey; Branch 1 green again largely hidden under the band and axis line
+      Data: branch colors identical to the light render; x markers and arrows in light ink; red diamonds and K=12.0 labels visible; grid rays and circles muted grey; Branch 1 again inside the grey band, green core unbroken
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -67,35 +66,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12, axis titles 10, ticks 8, in-plot ζ/ωn/K labels 9 pt; all
+        comment: Title 12 pt, axis titles 10, ticks 8, in-plot ζ/ωn/K labels 9; all
           readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: ωn labels on their own circles, ζ labels beside their rays, K labels
+        comment: ζ labels beside their rays, ωn labels on their circles, K labels
           clear of the diamonds
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 5
         max: 6
-        passed: false
-        comment: Branch 1's green is covered by the axis line and grey real-axis band
-          from −5.2 to −3 (defect line)
+        passed: true
+        comment: Branch 1's green core now runs unbroken above the axis line, but
+          the wider grey real-axis band still haloes it (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint branch colors CVD-safe; crossings differ by shape as well
+        comment: Imprint branch hues CVD-safe; crossings also differ by shape (diamond)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; equal-scaled panel fills the height, legend at the
-          right, nothing cut off
+        comment: Square 2400×2400 canvas; equal-scaled panel fills the height, legend
+          at the right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,31 +106,32 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Branches #009E73, #C475FD, #4467A3 in order; #AE3030 semantic for
-          the stability boundary; backgrounds correct in both themes'
+        comment: 'Branches #009E73, #C475FD, #4467A3 in order; #AE3030 for the stability
+          crossings; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline with italic muted grid labels; nothing decided
-          beyond it
+        passed: false
+        comment: 'Beyond baseline: italic muted ζ/ωn annotations kept a tier below
+          the data, bold matte-red critical-gain labels as the strongest in-plot text'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: ωn labels deliberately placed on their circles between the real axis
-          and the ζ=0.8 ray, ζ labels offset beside their rays
+        passed: false
+        comment: ωn labels placed on their circles between the real axis and the ζ=0.8
+          ray, ζ labels offset beside their rays; offset by the four-sided panel border
+          and framed legend (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Critical gain K=12.0 printed in bold red beside the crossing diamonds
           gives the stability limit a focal point
     spec_compliance:
@@ -143,21 +143,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard root locus of one system, no excluded layers
+        comment: Standard root locus of one system; no asymptotes, regions or extra
+          callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: x poles (no zeros in this system), continuous branches with arrows,
-          real-axis segments, crossing marks, ζ/ωn grid, equal scaling (C1-C5 met)
+        comment: x poles (system has no zeros), continuous branches with arrows toward
+          increasing K, real-axis segments, crossing diamonds, ζ rays and ωn circles
+          behind the locus, coord_fixed equal scaling
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real on x, imaginary on y, coord_fixed ratio 1; origin and imaginary
-          axis in view
+        comment: Real on x, imaginary on y, coord_fixed ratio 1, origin and imaginary
+          axis in view; marks at computed values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,8 +176,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Breakaway, complex branches, asymptotic run-off and stability crossings
-          all shown
+        comment: Real-axis branch, breakaway, complex pair, asymptotic run-off and
+          RHP crossing all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,8 +189,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: crossings at ±j1.73 (√3) with K=12.0, computed by interpolation
-          to σ=0; breakaway near σ≈−0.45; 1600 points per branch'
+        comment: 'Checked: crossings at ±j1.73 (√3) with K=12.0 from Routh, computed
+          by interpolation to σ=0; breakaway near σ≈−0.45 (root of 3s²+8s+3); 60°
+          asymptotes from −4/3'
     code_quality:
       score: 10
       max: 10
@@ -204,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic computation, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -216,14 +219,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Real-axis segments from sorted pole pairs (lines 114-117); np.roots
-          for the locus
+        comment: np.roots for the locus, segment intervals from sorted real features
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png with current plotnine API
     library_mastery:
       score: 6
       max: 10
@@ -233,31 +235,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layer-per-data-frame grammar, scale_shape_manual mapped into a named
-          legend, guide_legend override_aes
+        comment: Layer-per-data-frame grammar, scale_shape_manual feeding a named
+          legend, guide_legend override_aes, coord_fixed
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: mizani custom_format and arrow() on geom_segment
+        comment: mizani custom_format and arrow() on geom_segment; little beyond that
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-05T04:07:18Z'
+  rendered_at: '2026-12-05T04:15:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - interpolation
+  dataprep: []
   styling:
   - publication-ready
   - alpha-blending
-  - grid-styling

@@ -1,12 +1,13 @@
 """ anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 82/100 | Updated: 2026-06-02
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -19,78 +20,88 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint categorical palette — positions 1 and 2
-C1 = "#009E73"  # green  — 8th roots of unity
-C2 = "#C475FD"  # purple — inward geometric spiral
+# Imprint palette: green for the roots of unity, purple for the spiral
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: 8th roots of unity  ω = e^(2πi/8)
-n_roots = 8
-roots = [np.exp(2j * np.pi * k / n_roots) for k in range(n_roots)]
-root_labels_display = ["1", "ω", "i", "ω³", "−1", "ω⁵", "−i", "ω⁷"]
-root_labels_hover = [f"ω^{k}" for k in range(n_roots)]
-
-# Data: geometric spiral — repeated multiplication by z₀ = 0.88·e^(iπ/6)
-# Each step rotates 30° and contracts by factor 0.88; after 12 steps |z₀|¹² ≈ 0.20
-z0 = 0.88 * np.exp(1j * np.pi / 6)
-n_spiral = 12
-spiral_pts = [z0**k for k in range(n_spiral)]
+# Constants
+N_ROOTS = 8  # 8th roots of unity ω = e^(2πi/8)
+N_SPIRAL = 12  # powers z₀^0 … z₀^11
+SPIRAL_MODULUS = 0.88  # contraction per step
+SPIRAL_ANGLE = np.pi / 6  # rotation per step (30°)
+ROOT_GROUP = "8th roots of unity"
+SPIRAL_GROUP = "z₀ᵏ, z₀ = 0.88·e^(iπ/6)"
+ROOT_NAMES = ["1", "ω", "i", "ω³", "−1", "ω⁵", "−i", "ω⁷"]
+# Label sides (dx, dy) for the innermost spiral points, where radial placement collides
+CROWDED_SIDES = {1: (-1, -1), 2: (0, 1), 8: (-1, -1), 9: (0, -1), 10: (1, -1), 11: (1, 0)}
 
 
-# Helper: text anchor relative to angle on unit circle
-def root_anchor(k, n):
-    deg = 360 * k / n
-    if deg < 22.5 or deg >= 337.5:
-        return "left", 16, 0
-    elif deg < 67.5:
-        return "left", 10, 14
-    elif deg < 112.5:
-        return "center", 0, 18
-    elif deg < 157.5:
-        return "right", -10, 14
-    elif deg < 202.5:
-        return "right", -16, 0
-    elif deg < 247.5:
-        return "right", -10, -14
-    elif deg < 292.5:
-        return "center", 0, -18
-    else:
-        return "left", 10, -14
+# Helper: rectangular form a+bi with true minus signs
+def rect(re, im, sep=""):
+    re, im = round(re, 2) + 0.0, round(im, 2) + 0.0  # + 0.0 turns -0.0 into 0.0
+    return f"{re:.2f}".replace("-", "−") + sep + ("+" if im >= 0 else "−") + f"{abs(im):.2f}i"
+
+
+# Columns
+REAL = "Re(z)"  # role: real
+IMAGINARY = "Im(z)"  # role: imaginary
+LABEL = "label"  # role: label
+
+# Data
+roots = np.exp(2j * np.pi * np.arange(N_ROOTS) / N_ROOTS)
+spiral = (SPIRAL_MODULUS * np.exp(1j * SPIRAL_ANGLE)) ** np.arange(N_SPIRAL)
+z = np.concatenate([roots, spiral])
+df = pd.DataFrame({REAL: z.real, IMAGINARY: z.imag, LABEL: ROOT_NAMES + [f"z₀^{k}" for k in range(N_SPIRAL)]})
 
 
 # Plot
+LIMIT = df[[REAL, IMAGINARY]].abs().max().max() * 1.45
+pts = df.dropna(subset=[REAL, IMAGINARY]).copy()
+zs = pts[REAL] + 1j * pts[IMAGINARY]
+pts["modulus"] = zs.abs()
+pts["phase"] = np.degrees(np.angle(zs))
+# The first rows are the roots, the rest follow the spiral; power is the exponent within each series
+pts["is_root"] = pts.index < N_ROOTS
+pts["power"] = np.where(pts["is_root"], pts.index, pts.index - N_ROOTS)
+pts["group"] = np.where(pts["is_root"], ROOT_GROUP, SPIRAL_GROUP)
 fig = go.Figure()
 
 # Unit circle reference (dashed)
 theta_c = np.linspace(0, 2 * np.pi, 300)
 fig.add_trace(
     go.Scatter(
-        x=np.cos(theta_c).tolist(),
-        y=np.sin(theta_c).tolist(),
+        x=np.cos(theta_c),
+        y=np.sin(theta_c),
         mode="lines",
         line={"color": INK_MUTED, "width": 2, "dash": "dash"},
         name="Unit circle |z| = 1",
         hoverinfo="skip",
-        showlegend=True,
     )
 )
 
-# Spiral connecting path (dotted)
-fig.add_trace(
-    go.Scatter(
-        x=[z.real for z in spiral_pts],
-        y=[z.imag for z in spiral_pts],
-        mode="lines",
-        line={"color": C2, "width": 1.5, "dash": "dot"},
-        hoverinfo="skip",
-        showlegend=False,
-    )
-)
+groups = list(pts.groupby("group", sort=False))
+colors = {name: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, (name, _) in enumerate(groups)}
 
-# Vector arrows from origin to each 8th root
-for pt in roots:
+# Dotted connecting path through the spiral
+for name, rows in groups:
+    if name == ROOT_GROUP:
+        continue
+    fig.add_trace(
+        go.Scatter(
+            x=rows[REAL],
+            y=rows[IMAGINARY],
+            mode="lines",
+            line={"color": colors[name], "width": 1.5, "dash": "dot"},
+            hoverinfo="skip",
+            showlegend=False,
+        )
+    )
+
+# Vector arrow from the origin to every point
+for _, row in pts.iterrows():
+    is_root = row["is_root"]
     fig.add_annotation(
-        x=pt.real,
-        y=pt.imag,
+        x=row[REAL],
+        y=row[IMAGINARY],
         ax=0,
         ay=0,
         xref="x",
@@ -99,72 +110,70 @@ for pt in roots:
         ayref="y",
         showarrow=True,
         arrowhead=3,
-        arrowsize=1.2,
-        arrowwidth=2.2,
-        arrowcolor=C1,
-        opacity=0.65,
+        arrowsize=1.1 if is_root else 0.9,
+        arrowwidth=2.2 if is_root else 1.4,
+        arrowcolor=colors[row["group"]],
+        opacity=0.65 if is_root else 0.55,
     )
 
-# Root label annotations
-for k, (pt, label) in enumerate(zip(roots, root_labels_display, strict=True)):
-    xa, xs, ys = root_anchor(k, n_roots)
-    ya = "middle"
-    if ys > 0:
-        ya = "bottom"
-    elif ys < 0:
-        ya = "top"
+# Markers per group
+for name, rows in groups:
+    is_root = name == ROOT_GROUP
+    fig.add_trace(
+        go.Scatter(
+            x=rows[REAL],
+            y=rows[IMAGINARY],
+            mode="markers",
+            marker={
+                "size": 16 if is_root else [max(7, round(16 - k * 0.75)) for k in rows["power"]],
+                "color": colors[name],
+                "line": {"color": PAGE_BG, "width": 2.5 if is_root else 2},
+                "symbol": "circle" if is_root else "diamond",
+            },
+            name=name,
+            customdata=rows[[LABEL, "modulus", "phase"]],
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Re: %{x:.4f}<br>Im: %{y:.4f}<br>"
+                "|z| = %{customdata[1]:.4f}<br>"
+                "arg(z) = %{customdata[2]:.1f}°"
+                f"<extra>{name}</extra>"
+            ),
+        )
+    )
+
+# a+bi annotation beside every point, placed away from the origin and off the axes
+for _, row in pts.iterrows():
+    re, im = row[REAL], row[IMAGINARY]
+    is_root = row["is_root"]
+    if not is_root and row["power"] == 0:
+        continue  # z₀⁰ = 1 is the root "1", labelled once
+    ang = np.degrees(np.arctan2(im, re))
+    if min(abs(re), abs(im)) < 1e-9:
+        # on an axis: step off the zero line (above the real axis, right of the imaginary one)
+        dx, dy = (1, int(np.sign(im)) if is_root else 0) if abs(re) < 1e-9 else (int(np.sign(re)), 1)
+    else:
+        # radially away from the origin, centred where the direction is near vertical or horizontal
+        dx = 0 if abs(np.cos(np.radians(ang))) < 0.3 else int(np.sign(re))
+        dy = 0 if abs(np.sin(np.radians(ang))) < 0.3 else int(np.sign(im))
+    if not is_root and row["power"] in CROWDED_SIDES:
+        dx, dy = CROWDED_SIDES[row["power"]]
+    text = rect(re, im, "<br>")
+    if is_root:
+        text = f"<b>{row[LABEL]}</b><br>{rect(re, im)}"
     fig.add_annotation(
-        x=pt.real,
-        y=pt.imag,
-        text=f"<b>{label}</b>",
+        x=re,
+        y=im,
+        text=text,
         showarrow=False,
-        font={"size": 14, "color": C1},
-        xanchor=xa,
-        yanchor=ya,
-        xshift=xs,
-        yshift=ys,
+        font={"size": 12 if is_root else 10, "color": colors[row["group"]] if is_root else INK_SOFT},
+        xanchor={1: "left", -1: "right", 0: "center"}[dx],
+        yanchor={1: "bottom", -1: "top", 0: "middle"}[dy],
+        xshift=10 * dx,
+        yshift=10 * dy,
     )
 
-# Scatter trace: 8th roots of unity
-fig.add_trace(
-    go.Scatter(
-        x=[z.real for z in roots],
-        y=[z.imag for z in roots],
-        mode="markers",
-        marker={"size": 16, "color": C1, "line": {"color": PAGE_BG, "width": 2.5}, "symbol": "circle"},
-        name="8th roots of unity",
-        customdata=[[root_labels_hover[k], abs(roots[k]), np.degrees(np.angle(roots[k]))] for k in range(n_roots)],
-        hovertemplate=(
-            "<b>%{customdata[0]}</b><br>"
-            "Re: %{x:.4f}<br>Im: %{y:.4f}<br>"
-            "|z| = %{customdata[1]:.4f}<br>"
-            "arg(z) = %{customdata[2]:.1f}°"
-            "<extra>8th roots of unity</extra>"
-        ),
-    )
-)
-
-# Scatter trace: geometric spiral (marker size decreases to show convergence)
-spiral_sizes = [max(7, round(16 - k * 0.75)) for k in range(n_spiral)]
-fig.add_trace(
-    go.Scatter(
-        x=[z.real for z in spiral_pts],
-        y=[z.imag for z in spiral_pts],
-        mode="markers",
-        marker={"size": spiral_sizes, "color": C2, "line": {"color": PAGE_BG, "width": 2}, "symbol": "diamond"},
-        name="z₀ᵏ, z₀ = 0.88·e^(iπ/6)",
-        customdata=[[k, abs(spiral_pts[k]), np.degrees(np.angle(spiral_pts[k]))] for k in range(n_spiral)],
-        hovertemplate=(
-            "<b>z₀^%{customdata[0]}</b><br>"
-            "Re: %{x:.4f}<br>Im: %{y:.4f}<br>"
-            "|z₀ᵏ| = %{customdata[1]:.4f}<br>"
-            "arg = %{customdata[2]:.1f}°"
-            "<extra>Geometric spiral</extra>"
-        ),
-    )
-)
-
-# "r = 1" label at 120° on unit circle — clear of all data
+# "r = 1" label at 120° on unit circle
 fig.add_annotation(
     x=np.cos(np.radians(120)),
     y=np.sin(np.radians(120)),
@@ -195,7 +204,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Re(z)", "font": {"size": 12, "color": INK}},
+        "title": {"text": REAL, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "zeroline": True,
         "zerolinewidth": 2,
@@ -204,10 +213,10 @@ fig.update_layout(
         "linecolor": INK_SOFT,
         "showgrid": True,
         "dtick": 0.5,
-        "range": [-1.45, 1.45],
+        "range": [-LIMIT, LIMIT],
     },
     yaxis={
-        "title": {"text": "Im(z)", "font": {"size": 12, "color": INK}},
+        "title": {"text": IMAGINARY, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "zeroline": True,
         "zerolinewidth": 2,
@@ -218,7 +227,7 @@ fig.update_layout(
         "scaleanchor": "x",
         "scaleratio": 1,
         "dtick": 0.5,
-        "range": [-1.45, 1.45],
+        "range": [-LIMIT, LIMIT],
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
