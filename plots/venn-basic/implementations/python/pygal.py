@@ -25,36 +25,35 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-JOIN = " & "  # separates set names in a combination
 MIN_SETS = 2  # a third circle is placed only when the table has more sets than this
 CANVAS = 2400  # square canvas, in pixels
 
-# Columns: set these to your table's column names
-COMBINATION = "Subscribed to"  # role: set_labels
-RESPONDENTS = "Respondents (inclusive)"  # role: set_sizes
-SETS_COMBINED = "Lists combined"  # role: intersections
+# Columns: set these to your table's column names; each set column's name is the set's label
+DIGEST = "Weekly Digest"  # role: set_a
+UPDATES = "Product Updates"  # role: set_b
+FORUM = "Community Forum"  # role: set_c
+RESPONDENTS = "Respondents (inclusive)"  # role: size
 
 # Data: replace this block with your own table, for example df = pd.read_csv("overlaps.csv")
-# One row per combination of sets; the count is inclusive (a pair also counts the triple overlap).
+# One row per set and per overlap, flagging the sets it covers; the count is inclusive
+# (a pair also counts the triple overlap).
 df = pd.DataFrame(
     {
-        COMBINATION: [
-            "Weekly Digest",
-            "Product Updates",
-            "Community Forum",
-            "Weekly Digest & Product Updates",
-            "Weekly Digest & Community Forum",
-            "Product Updates & Community Forum",
-            "Weekly Digest & Product Updates & Community Forum",
-        ],
+        DIGEST: [True, False, False, True, True, False, True],
+        UPDATES: [False, True, False, True, False, True, True],
+        FORUM: [False, False, True, False, True, True, True],
         RESPONDENTS: [240, 180, 130, 70, 45, 40, 18],
-        SETS_COMBINED: [1, 1, 1, 2, 2, 2, 3],
     }
 )
 
 # Plot: reads only df and the constants above
-inclusive = {frozenset(name.split(JOIN)): size for name, size in zip(df[COMBINATION], df[RESPONDENTS], strict=True)}
-set_names = list(dict.fromkeys(df.loc[df[SETS_COMBINED] == df[SETS_COMBINED].min(), COMBINATION]))
+set_columns = [name for name in (DIGEST, UPDATES, FORUM) if name in df.columns]
+in_set = {name: df[name].fillna(False).astype(bool).tolist() for name in set_columns}
+inclusive = {
+    frozenset(name for name in set_columns if in_set[name][i]): size for i, size in enumerate(df[RESPONDENTS].tolist())
+}
+# A set gets a circle when the table holds its own row, the set's total size
+set_names = [name for name in set_columns if frozenset([name]) in inclusive]
 n_sets = len(set_names)
 
 # Exclusive count of every region by inclusion-exclusion over the inclusive sizes
@@ -104,7 +103,8 @@ dist = {
     for i, j in combinations(range(n_sets), 2)
 }
 centers = np.zeros((n_sets, 2))
-centers[1] = (dist[(0, 1)], 0.0)
+if n_sets > 1:
+    centers[1] = (dist[(0, 1)], 0.0)
 if n_sets > MIN_SETS:
     d01, d02, d12 = dist[(0, 1)], dist[(0, 2)], dist[(1, 2)]
     cx = (d01**2 + d02**2 - d12**2) / (2 * d01)
