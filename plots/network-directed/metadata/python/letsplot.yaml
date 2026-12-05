@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: network-directed
 created: '2025-12-30T23:57:51Z'
-updated: '2026-11-21T14:15:07Z'
+updated: '2026-12-05T03:12:04Z'
 generated_by: claude-sonnet
-workflow_run: 44912360833
+workflow_run: 47471041109
 issue: 2858
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Hierarchical layout computed from the edge list (longest-path layering), so dependencies
@@ -21,22 +21,21 @@ review:
     node border in both renders
   - geom_label with a page-coloured backing and label_size=0 keeps passing edges out
     of the node labels
+  - Node table derived from the edge list with source_group/target_group, as the spec's
+    Data describes, and scale_fill_manual limits keep the Imprint order independent
+    of table order
   - Node rings and all chrome come from theme tokens; Imprint colours identical across
     light and dark
   weaknesses:
-  - 'VQ-03 (both): the API→Database arrowhead lands exactly where the Cache→Logger
-    and HTTP Client→Config edges cross above Database, so the head merges into the
-    crossing and its direction is hard to read → a Database position or middle-layer
-    slot order that puts that crossing clear of the Database border, without placing
-    any node on another edge''s line. Likely cause: nodes[''slot''] from table order
-    (groupby(''layer'').cumcount()) centring Database under API.'
+  - 'Suggestion: give the legend keys the legend card''s fill (legend_key=element_rect(fill=ELEVATED_BG))
+    so the key column does not show as a separate strip on the card.'
   - 'Suggestion: slightly longer arrowheads (length 7 → 9) would read more clearly
     beside the 11-size nodes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, no grid, no panel frame (theme_void)
-      Chrome: bold title 'network-directed · python · letsplot · anyplot.ai' in dark ink; bold dark node labels under every node; legend 'Module type' on an elevated off-white card at the right; all readable
-      Data: 10 nodes in five layers (App/Utils, API centred, Auth/Cache/HTTP Client/Queue, Database centred under API, Config/Logger); Application #009E73, Core #C475FD, Infrastructure #4467A3, Utility #BD8233; 20 grey edges with closed arrowheads at target borders, converging on Config and Logger; the vertical API→Database head sits on the crossing of Cache→Logger and HTTP Client→Config
+      Chrome: bold title 'network-directed · python · letsplot · anyplot.ai' in dark ink (~54 % of the width); bold dark node labels under every node on page-coloured backings; legend 'Module type' on an elevated off-white card at the right; all readable
+      Data: 10 nodes in five layers (App/Utils; API; Auth, Cache, HTTP Client, Queue; Database, now sunk slightly below the crossing of Cache→Logger and HTTP Client→Config; Config/Logger). Application #009E73 (first series), Core #C475FD, Infrastructure #4467A3, Utility #BD8233; 20 thin grey edges with closed arrowheads ending at the target borders, gathering on Config and Logger
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -46,7 +45,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,8 +53,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt bold, bold node labels, legend 10/11 pt; all readable
-          in both themes
+        comment: Title 16 pt bold, bold node labels (size 5.5), legend 10/11 pt; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -65,23 +64,24 @@ review:
           geom_label backing
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The API→Database arrowhead lands on the crossing of Cache→Logger
-          and HTTP Client→Config and is hard to read (defect line)
+        comment: Every arrowhead readable at its target border; the API→Database head
+          now sits clear of the Cache→Logger / HTTP Client→Config crossing
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colours on the page, no red-green signal
+        comment: Imprint colours on the page, labels carry identity, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, graph and legend use the canvas, title about 54 % of the
+        comment: 3200x1800; graph and legend use the canvas, title about 54 % of the
           width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -105,8 +105,8 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes;
-          nothing beyond'
+        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes,
+          bold labels; nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -136,9 +136,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 arrowheads end at target borders, C2 one closed arrow style, C3
-          n/a, C4 hierarchical layout without axes or grid, C5 labels readable and
-          attached
+        comment: C1 closed arrowheads end at target borders, sized to the nodes; C2
+          one closed arrow style, uniform width; C3 n/a (no bidirectional pair); C4
+          hierarchical layout, no axes or grid, thin grey edges; C5 labels readable
+          and attached
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -233,26 +234,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-11-21T14:11:19Z'
-  last_kept:
-    pr: 17681
-    code: regression
-    note: '#17681 was kept because the review found it worse than the live version
-      here: App→Config edge now runs collinear through the API node on top of App→API
-      and API→Config, so it can no longer be seen and its arrowhead merges with API→Config''s
-      (C1 lost for that edge) (App–API–Config. Keep these as the live version has
-      them.'
+  rendered_at: '2026-12-05T03:08:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
   - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
+  - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
-  - edge-highlighting
