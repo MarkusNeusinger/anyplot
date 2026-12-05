@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-05
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
+from scipy.interpolate import PchipInterpolator
 
 
 # Theme tokens (Imprint palette — theme-adaptive chrome)
@@ -74,24 +75,24 @@ for i in range(len(obs)):
     else:
         out_transit_points.append(pt)
 
-# Error bar caps — sampled every 3rd point to reduce visual clutter (±1σ endpoint dots)
-err_cap_points = []
-for i in range(0, len(obs), 3):
+# Error bars: one vertical ±1σ segment per observation, separated by None breaks
+error_bar_points = []
+for i in range(len(obs)):
     x = round(float(phases[i]), 5)
-    err_cap_points.append(
-        {"value": (x, round(float(fluxes[i] - errors[i]), 6)), "label": f"φ={phases[i]:.3f}  σ={errors[i]:.4f}"}
-    )
-    err_cap_points.append(
-        {"value": (x, round(float(fluxes[i] + errors[i]), 6)), "label": f"φ={phases[i]:.3f}  σ={errors[i]:.4f}"}
-    )
+    label = f"φ={phases[i]:.3f}  σ={errors[i]:.4f}"
+    error_bar_points.append({"value": (x, round(float(fluxes[i] - errors[i]), 6)), "label": label})
+    error_bar_points.append({"value": (x, round(float(fluxes[i] + errors[i]), 6)), "label": label})
+    error_bar_points.append(None)
 
-# Model curve through every observation, in phase order
-model = obs.dropna(subset=[MODEL_FLUX])
+# Model curve: shape-preserving interpolation of the model values onto a dense phase grid
+model = obs.dropna(subset=[MODEL_FLUX]).drop_duplicates(subset=TIME)
+model_curve = PchipInterpolator(model[TIME].to_numpy(dtype=float), model[MODEL_FLUX].to_numpy(dtype=float))
+model_grid = np.linspace(model[TIME].min(), model[TIME].max(), 1000)
 model_points = [
-    (round(float(p), 5), round(float(m), 6)) for p, m in zip(model[TIME], model[MODEL_FLUX], strict=True)
+    (round(float(p), 5), round(float(m), 6)) for p, m in zip(model_grid, model_curve(model_grid), strict=True)
 ]
 
-# Style — Imprint palette, canonical order; error caps use INK_SOFT (secondary anchor)
+# Style — Imprint palette, canonical order; error bars use INK_SOFT (secondary anchor)
 title_str = "lightcurve-transit · python · pygal · anyplot.ai"
 n = len(title_str)
 default_title_fs = 66
@@ -103,7 +104,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=("#009E73", "#C475FD", "#4467A3", INK_SOFT),
+    colors=("#009E73", "#C475FD", INK_SOFT, "#4467A3"),
     title_font_size=title_fs,
     label_font_size=56,
     major_label_font_size=44,
@@ -137,6 +138,13 @@ chart = pygal.XY(
     tooltip_border_radius=8,
     x_value_formatter=lambda x: f"{x:.2f}",
     y_value_formatter=lambda y: f"{y:.4f}",
+    # The Style's .reactive stroke width outranks per-series stroke_style, so the bar and model widths go in as CSS
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.serie-2 .line{stroke-width:2px !important;stroke-opacity:.5 !important}"
+        ".serie-3 .line{stroke-width:9px !important;stroke-opacity:1 !important}",
+    ],
 )
 
 # Out-of-transit observations — Imprint position 1 (#009E73)
@@ -145,11 +153,11 @@ chart.add("Out-of-Transit", out_transit_points, stroke=False, dots_size=5)
 # In-transit observations — Imprint position 2 (#C475FD), larger for emphasis
 chart.add("In-Transit (dip)", in_transit_points, stroke=False, dots_size=8)
 
-# Best-fit transit model — Imprint position 3 (#4467A3), smooth line
-chart.add("Transit Model", model_points, stroke=True, show_dots=False, stroke_width=5)
+# Measurement error bars (±1σ) — thin INK_SOFT strokes, broken between observations
+chart.add("Measurement Error (±1σ)", error_bar_points, stroke=True, show_dots=False, allow_interruptions=True)
 
-# Measurement error bounds (±1σ) — INK_SOFT secondary; small dots, sampled for clarity
-chart.add("Measurement Error (±1σ)", err_cap_points, stroke=False, dots_size=2)
+# Best-fit transit model — Imprint position 3 (#4467A3), drawn last so it sits over the scatter
+chart.add("Transit Model", model_points, stroke=True, show_dots=False)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
