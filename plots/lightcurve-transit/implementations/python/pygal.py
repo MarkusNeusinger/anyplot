@@ -7,6 +7,7 @@ Quality: 78/100 | Updated: 2026-06-20
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -18,7 +19,18 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — simulated exoplanet transit (phase-folded, Kepler-style)
+# Constants
+TRANSIT_EDGE = np.exp(-4.5)  # in transit: the model dips by more than this share of its depth (3 sigma of a Gaussian)
+
+# Columns: set these to your table's column names
+TIME = "Time (phase)"  # role: time
+PERIOD = "Period"  # role: period
+FLUX = "Relative Flux"  # role: flux
+FLUX_ERR = "Flux error"  # role: flux_err
+MODEL_FLUX = "Model flux"  # role: model_flux
+
+# Data: replace this block with your own table, for example df = pd.read_csv("lightcurve.csv")
+# Simulated exoplanet transit (phase-folded, Kepler-style): time is already the phase, so the period is 1
 np.random.seed(42)
 
 n_points = 200
@@ -37,15 +49,25 @@ model_flux = np.interp(phase, model_phase, model_flux_curve)
 flux_err = np.random.uniform(0.0015, 0.003, n_points)
 flux = model_flux + np.random.normal(0, 1, n_points) * flux_err
 
-in_transit = np.abs(phase - transit_center) < 3 * sigma
+df = pd.DataFrame({TIME: phase, PERIOD: 1.0, FLUX: flux, FLUX_ERR: flux_err, MODEL_FLUX: model_flux})
+
+# Plot: fold time to orbital phase; reads only df and the constants above
+obs = df.copy()
+obs[TIME] = (obs[TIME] / obs[PERIOD]) % 1.0
+obs = obs.dropna(subset=[TIME, FLUX]).sort_values(TIME)
+dip = obs[MODEL_FLUX].max() - obs[MODEL_FLUX]
+in_transit = (dip > TRANSIT_EDGE * dip.max()).to_numpy()
+phases = obs[TIME].to_numpy(dtype=float)
+fluxes = obs[FLUX].to_numpy(dtype=float)
+errors = obs[FLUX_ERR].to_numpy(dtype=float)
 
 # Scatter data points split by transit status
 out_transit_points = []
 in_transit_points = []
-for i in range(n_points):
+for i in range(len(obs)):
     pt = {
-        "value": (round(float(phase[i]), 5), round(float(flux[i]), 6)),
-        "label": f"φ={phase[i]:.3f}  F={flux[i]:.4f}±{flux_err[i]:.4f}",
+        "value": (round(float(phases[i]), 5), round(float(fluxes[i]), 6)),
+        "label": f"φ={phases[i]:.3f}  F={fluxes[i]:.4f}±{errors[i]:.4f}",
     }
     if in_transit[i]:
         in_transit_points.append(pt)
@@ -54,18 +76,19 @@ for i in range(n_points):
 
 # Error bar caps — sampled every 3rd point to reduce visual clutter (±1σ endpoint dots)
 err_cap_points = []
-for i in range(0, n_points, 3):
-    x = round(float(phase[i]), 5)
+for i in range(0, len(obs), 3):
+    x = round(float(phases[i]), 5)
     err_cap_points.append(
-        {"value": (x, round(float(flux[i] - flux_err[i]), 6)), "label": f"φ={phase[i]:.3f}  σ={flux_err[i]:.4f}"}
+        {"value": (x, round(float(fluxes[i] - errors[i]), 6)), "label": f"φ={phases[i]:.3f}  σ={errors[i]:.4f}"}
     )
     err_cap_points.append(
-        {"value": (x, round(float(flux[i] + flux_err[i]), 6)), "label": f"φ={phase[i]:.3f}  σ={flux_err[i]:.4f}"}
+        {"value": (x, round(float(fluxes[i] + errors[i]), 6)), "label": f"φ={phases[i]:.3f}  σ={errors[i]:.4f}"}
     )
 
-# Dense model curve for smooth transit shape
+# Model curve through every observation, in phase order
+model = obs.dropna(subset=[MODEL_FLUX])
 model_points = [
-    (round(float(model_phase[i]), 5), round(float(model_flux_curve[i]), 6)) for i in range(len(model_phase))
+    (round(float(p), 5), round(float(m), 6)) for p, m in zip(model[TIME], model[MODEL_FLUX], strict=True)
 ]
 
 # Style — Imprint palette, canonical order; error caps use INK_SOFT (secondary anchor)
@@ -89,9 +112,9 @@ custom_style = Style(
     stroke_width=2.5,
 )
 
-# Plot
-flux_min = float(np.min(flux)) - 0.003
-flux_max = float(np.max(flux)) + 0.003
+# Chart: the flux axis spans the observations with a little headroom
+flux_min = float(np.nanmin(fluxes)) - 0.003
+flux_max = float(np.nanmax(fluxes)) + 0.003
 
 chart = pygal.XY(
     style=custom_style,
@@ -99,7 +122,7 @@ chart = pygal.XY(
     height=1800,
     title=title_str,
     x_title="Orbital Phase",
-    y_title="Relative Flux",
+    y_title=FLUX,
     show_x_guides=False,
     show_y_guides=True,
     dots_size=5,
