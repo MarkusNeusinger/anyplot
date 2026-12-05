@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 73/100 | Updated: 2026-12-05
+Quality: 77/100 | Updated: 2026-12-05
 """
 
 import sys
