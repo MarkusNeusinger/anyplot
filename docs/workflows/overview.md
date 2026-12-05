@@ -1410,6 +1410,16 @@ JSON, whose body records the previous quality. `impl-review.yml` keeps them
 under `$RUNNER_TEMP`. The previous review is handed over without its scores,
 but its own wording can still quote one.
 
+The sessions that write and review an implementation run in the foreground
+only: the Claude steps of `impl-generate` and `impl-repair` (first attempt and
+retry) and the review step of `impl-review` set
+`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, which removes `run_in_background`,
+and pass `--disallowedTools Monitor`. A headless session that started a
+background command or a Monitor watch and ended its turn to wait for it was cut
+off with nothing pushed (two generations in blocks 8 and 9 of the Python run).
+A long command such as the self-check runs in the foreground with its own
+timeout, as the generator prompt asks.
+
 The rule isn't a security boundary. Both settings files allow Bash without a
 rule, and a session that looks for the stored score can still find it, for
 example in the PR body.
