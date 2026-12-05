@@ -4,9 +4,12 @@ Library: pygal 3.1.3 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-07-25
 """
 
+import math
 import os
 import sys
 from itertools import permutations
+
+import pandas as pd
 
 
 # Pop script dir so this file (pygal.py) doesn't shadow the installed pygal package
@@ -74,35 +77,49 @@ DOMINANT_THRESHOLD = 20  # MLD (million liters per day)
 # ~2px flows vanished on mobile)
 MIN_RIBBON_PX = 48
 
-# Data — municipal water distribution, sources to end-use sectors (MLD)
-node_labels = [
-    "Mountain Reservoir",
-    "Groundwater Wells",
-    "River Intake",
-    "Desalination Plant",
-    "Residential",
-    "Agriculture",
-    "Industrial",
-    "Municipal",
-]
-N_SRC = 4  # first 4 are sources; rest are targets
+# The crossing-minimizing column order is searched exhaustively only up to this many
+# combinations of source and target orders; beyond it the columns keep the data's order
+MAX_ORDERINGS = 20_000
 
+# Columns: set these to your table's column names
+SOURCE = "Water source"  # role: source
+TARGET = "End-use sector"  # role: target
+FLOW = "Flow (MLD)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("water_flows.csv")
+# Municipal water distribution, sources to end-use sectors (MLD = million liters per day)
+df = pd.DataFrame(
+    [
+        ("Mountain Reservoir", "Residential", 28),
+        ("Mountain Reservoir", "Agriculture", 12),
+        ("Mountain Reservoir", "Municipal", 6),
+        ("Groundwater Wells", "Residential", 18),
+        ("Groundwater Wells", "Agriculture", 32),
+        ("Groundwater Wells", "Industrial", 9),
+        ("Groundwater Wells", "Municipal", 3),
+        ("River Intake", "Residential", 10),
+        ("River Intake", "Agriculture", 15),
+        ("River Intake", "Industrial", 22),
+        ("River Intake", "Municipal", 5),
+        ("Desalination Plant", "Residential", 14),
+        ("Desalination Plant", "Agriculture", 2),
+        ("Desalination Plant", "Industrial", 8),
+        ("Desalination Plant", "Municipal", 4),
+    ],
+    columns=[SOURCE, TARGET, FLOW],
+)
+
+# Plot: nodes, totals and the layout are derived from df
+# Sources form the left column in first-seen order; targets the right column
+src_labels = list(dict.fromkeys(df[SOURCE]))
+tgt_labels = list(dict.fromkeys(df[TARGET]))
+node_labels = src_labels + tgt_labels
+N_SRC = len(src_labels)
+src_index = {label: i for i, label in enumerate(src_labels)}
+tgt_index = {label: N_SRC + i for i, label in enumerate(tgt_labels)}
 flows = [
-    (0, 4, 28),  # Mountain Reservoir -> Residential  <- dominant
-    (0, 5, 12),  # Mountain Reservoir -> Agriculture
-    (0, 7, 6),  # Mountain Reservoir -> Municipal
-    (1, 4, 18),  # Groundwater Wells -> Residential
-    (1, 5, 32),  # Groundwater Wells -> Agriculture   <- dominant
-    (1, 6, 9),  # Groundwater Wells -> Industrial
-    (1, 7, 3),  # Groundwater Wells -> Municipal
-    (2, 4, 10),  # River Intake -> Residential
-    (2, 5, 15),  # River Intake -> Agriculture
-    (2, 6, 22),  # River Intake -> Industrial         <- dominant
-    (2, 7, 5),  # River Intake -> Municipal
-    (3, 4, 14),  # Desalination Plant -> Residential
-    (3, 5, 2),  # Desalination Plant -> Agriculture
-    (3, 6, 8),  # Desalination Plant -> Industrial
-    (3, 7, 4),  # Desalination Plant -> Municipal
+    (src_index[s], tgt_index[t], v)
+    for s, t, v in zip(df[SOURCE].tolist(), df[TARGET].tolist(), df[FLOW].tolist(), strict=True)
 ]
 
 # Compute per-node totals
@@ -133,10 +150,13 @@ def _count_crossings(src_perm, tgt_perm):
     return crossings
 
 
-src_order, tgt_order = min(
-    ((sp, tp) for sp in permutations(range(N_SRC)) for tp in permutations(tgt_indices)),
-    key=lambda pair: _count_crossings(*pair),
-)
+if math.factorial(N_SRC) * math.factorial(len(tgt_indices)) <= MAX_ORDERINGS:
+    src_order, tgt_order = min(
+        ((sp, tp) for sp in permutations(range(N_SRC)) for tp in permutations(tgt_indices)),
+        key=lambda pair: _count_crossings(*pair),
+    )
+else:
+    src_order, tgt_order = tuple(range(N_SRC)), tuple(tgt_indices)
 
 # Layout: vertical scale so the taller column fills available height, with
 # breathing room left top/bottom (previous review: whitespace too tight)
@@ -214,7 +234,7 @@ for i, (src, tgt, val) in enumerate(flows):
         f"L {x2:.1f},{y2b:.1f} "
         f"C {cx:.1f},{y2b:.1f} {cx:.1f},{y1b:.1f} {x1:.1f},{y1b:.1f} Z"
     )
-    c = PALETTE[src]  # color drawn from Style object palette
+    c = PALETTE[src % len(PALETTE)]  # color drawn from Style object palette
     r, g, b = int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
     alpha = ALPHA_DOMINANT if val >= DOMINANT_THRESHOLD else ALPHA_DEFAULT
     dominant = val >= DOMINANT_THRESHOLD
@@ -270,7 +290,7 @@ parts.append("</g>")
 # Nodes
 parts.append('<g id="nodes">')
 for i in range(len(node_labels)):
-    color = PALETTE[i] if i < N_SRC else INK_SOFT
+    color = PALETTE[i % len(PALETTE)] if i < N_SRC else INK_SOFT
     x = node_x[i]
     y0 = node_y0[i]
     h = node_y1[i] - node_y0[i]
