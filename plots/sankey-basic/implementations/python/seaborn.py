@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-12-05
+Quality: 80/100 | Updated: 2026-12-05
 """
 
 import os
