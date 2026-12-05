@@ -2,7 +2,7 @@ library: seaborn
 language: python
 specification_id: errorbar-basic
 created: '2025-12-23T13:03:10Z'
-updated: '2026-12-05T21:29:44Z'
+updated: '2026-12-05T21:36:08Z'
 generated_by: claude-opus-5-5
 adopted_from: a31fece791703c202d488fc3be1170becb073a8c (a31fece791703c202d488fc3be1170becb073a8c)
 workflow_run: 47571130916
@@ -13,41 +13,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - 'One #009E73 marker per dose group at its mean via sns.pointplot(linestyle="none"),
-    with a capped ±1 SD whisker through each, one cap width and line weight across
-    all six groups, as the spec''s characteristic section asks'
-  - 'Theme tokens threaded through sns.set_theme rc: warm #FAF8F1 / #1A1A17 surfaces,
-    INK titles and INK_SOFT ticks readable in both renders, identical data color in
-    both'
-  - Plausible clinical-trial scenario (Control, Placebo, 10–100 mg) whose means and
-    SDs are computed from n=30 simulated patients per group, with a dose response
-    that plateaus at 50–100 mg
-  - Value axis spans every whisker in full and does not start at zero, as the spec
-    permits; categorical x limits kept from pointplot by disabling x autoscale before
-    ax.errorbar
+  - The axis titles come straight from the column constants ('Dose Group', 'Symptom
+    Reduction (%)'), so the reader sees units and plain text, not raw identifiers
+  - Each mean marker is ringed in the page color (markeredgecolor=PAGE_BG) and drawn
+    above its whisker (zorder 3 over 2), so every marker reads as a point with whiskers
+    in both themes
+  - 'Uniform caps (capsize=8.75, capthick=2.0, elinewidth=2.0) and one Imprint green
+    #009E73 across all six groups, as the spec asks'
+  - The error column is computed from 30 simulated patients per group with a seeded
+    generator, and the table keeps the x / y / error shape the spec describes, so
+    a user can swap in their own summary table
+  - Theme tokens go through sns.set_theme rc, so chrome flips correctly while the
+    data color stays identical
   weaknesses:
-  - 'CQ-04 (code): lines 61–62 aggregate the simulated patients to mean and SD and
-    lines 80–92 redraw those SDs with ax.errorbar, about 15 lines that seaborn computes
-    from the raw table → `sns.pointplot(data=patients, x=DOSE, y=REDUCTION, errorbar="sd",
-    capsize=0.2, err_kws={"linewidth": 2})` (seaborn; its "sd" is the pandas ddof=1
-    std the file uses). Likely cause: the error column precomputed with groupby and
-    drawn by matplotlib instead of pointplot''s errorbar argument.'
-  - 'Suggestion: ordering Control and Placebo as a shared baseline before the doses
-    could be stated in the axis label, e.g. ''Dose Group (vs. Control/Placebo)''.'
+  - 'Suggestion: once the error column holds a standard deviation computed from raw
+    rows, sns.pointplot(data=patients, errorbar=''sd'', capsize=...) could draw the
+    whiskers in seaborn itself instead of ax.errorbar; keep the precomputed-column
+    route if the x / y / error table is meant to stay the input.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across figure and axes, not pure white.
-      Chrome: title "errorbar-basic · python · seaborn · anyplot.ai" in dark ink at top centre (~47 % width); y label "Symptom Reduction (%)" and x label "Dose Group" in dark ink; ticks (40–65, Control/Placebo/10 mg/25 mg/50 mg/100 mg) in INK_SOFT grey, all readable; top/right spines removed; subtle horizontal grid.
-      Data: six #009E73 circular markers at the group means (~44, 46, 52, 57, 61, 61) with green vertical ±1 SD whiskers and flat caps of equal width; markers sit at their values; whiskers fully inside the y range (≈40–68).
+      Background: warm off-white #FAF8F1 across the whole canvas, not pure white.
+      Chrome: the title "errorbar-basic · python · seaborn · anyplot.ai" is dark and centered, about 47 % of the width. The axis titles "Dose Group" and "Symptom Reduction (%)" are dark ink; the tick labels (Control, Placebo, 10 mg, 25 mg, 50 mg, 100 mg; 40–65) are soft dark grey. The left and bottom spines are visible, the top and right are removed, and the y grid is subtle.
+      Data: six #009E73 circular markers at the group means (about 44.3 to 60.9), each with a green ±1 SD whisker with flat caps of one width. The markers have a page-colored ring that separates them from the whisker. The y axis spans about 39–68, so every cap is fully inside it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis labels in light ink (#F0EFE8), ticks in light grey #B8B7B0, axis spines light grey; grid subtle but visible; no dark-on-dark text.
-      Data: identical #009E73 markers and whiskers at the same positions as the light render; brand green reads well on the dark surface.
+      Chrome: the title and axis titles are light ink #F0EFE8 and the tick labels are light grey #B8B7B0, all clearly readable. There is no dark-on-dark text. The spines are light grey and the grid lines are subtle but visible.
+      Data: the same #009E73 markers and whiskers as the light render, identical in color and position. The marker rings switch to the dark page color, and the green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,47 +55,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, labels 10 pt, ticks 8 pt per style guide; readable in
-          both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt as the library prompt
+          sets; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; whiskers of neighbours do not collide
+        comment: No text collisions; tick labels, axis titles and marks are all clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six sparse markers at markersize 9 with 2-pt whiskers and caps, prominent
-          in both themes
+        comment: Six sparse points at markersize 10 with page-colored ring; whiskers
+          2 px with clear caps in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series, high contrast on both surfaces
+        comment: Single green series, high contrast on both surfaces; no color-only
+          encoding
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well filled after tight_layout; balanced margins
+        comment: tight_layout fills the 3200x1800 canvas; balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Symptom Reduction (%)'' with unit, ''Dose Group'''
+        comment: '''Dose Group'' and ''Symptom Reduction (%)'', with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 single series; correct page colors in both themes'
+        comment: 'Single series in #009E73; backgrounds #FAF8F1 / #1A1A17; theme chrome
+          correct'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,20 +106,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline, nothing beyond it
+        comment: Style-guide baseline typography and hierarchy; nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: 'Beyond the spine/grid baseline: a page-colored marker ring that
+          knocks each marker out of its whisker, with the marker layered above the
+          whisker'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed with the dose order; no hierarchy chosen beyond the
-          Notes
+        passed: true
+        comment: Ordered dose groups show the dose-response, but there is no focal
+          point or hierarchy beyond displaying the data
     spec_compliance:
       score: 15
       max: 15
@@ -130,26 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Points with symmetric error bars, no unasked layers
+        comment: Points with symmetric error bars; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps, consistent widths, distinct marker on each bar, one
-          color; all 'A good version shows' bullets met
+        comment: 'Visible caps on every bar, one cap width and line weight, marker
+          on top of each whisker, single color: all Notes and ''A good version shows''
+          bullets met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their means; y axis spans every whisker; readable ticks
+        comment: Markers at their computed means on categorical positions 0-5; the
+          y axis spans every whisker in full
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; single series so no legend needed (N/A)
+        comment: Title in mandated format; single series, so no legend is needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -159,21 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six groups with varied error lengths and overlapping intervals
+        comment: Six groups with error bars of different lengths and overlapping intervals;
+          the full error-bar idea is shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral clinical-trial dose-response scenario
+        comment: Neutral clinical-trial dose groups with symptom reduction in %
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Reductions 44–61 % with SD 4–7 % plausible; no Check values in Notes
+        comment: Means 44-61 % with SD 4-7 % from n=30 per group are plausible; no
+          'Check values:' in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -181,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save, no functions
+        comment: Imports, data, plot and save run top to bottom with no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,20 +199,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, plt, np, pd, sns all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Lines 61–62 + 80–92 precompute and hand-draw SD whiskers that pointplot(errorbar='sd',
-          capsize=...) computes (defect line)
+        comment: Aggregation is a plain pandas groupby mean/std; no algorithm written
+          out by hand
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, current seaborn 0.13 API
+        comment: Saves plot-{THEME}.png, current seaborn 0.13 API (linestyle='none',
+          errorbar=None)
     library_mastery:
       score: 4
       max: 10
@@ -216,24 +223,26 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Default: axes-level pointplot with tidy df and column constants;
-          error bars delegated to matplotlib'
+        comment: sns.pointplot draws the markers from the tidy df and column constants;
+          whiskers via matplotlib ax.errorbar; default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
-  verdict: REJECTED
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-05T21:27:12Z'
+  rendered_at: '2026-12-05T21:33:24Z'
 impl_tags:
   dependencies: []
   techniques:
-  - error-bars
+  - layer-composition
   patterns:
   - data-generation
-  dataprep:
   - groupby-aggregation
-  styling: []
+  dataprep:
+  - aggregation
+  styling:
+  - publication-ready
