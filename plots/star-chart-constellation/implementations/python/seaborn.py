@@ -27,6 +27,33 @@ ANYPLOT_AMBER = "#DDCC77"  # warning/caution anchor — reused here for the Sun'
 # Imprint sequential cmap (single-polarity continuous: brand green -> blue) for magnitude
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
 
+# Constants — IAU constellation abbreviations and their names; any other abbreviation is shown as given
+CONSTELLATION_NAMES = {
+    "Ori": "Orion",
+    "UMa": "Ursa Major",
+    "Cas": "Cassiopeia",
+    "Leo": "Leo",
+    "Cyg": "Cygnus",
+    "Gem": "Gemini",
+    "Tau": "Taurus",
+    "Lyr": "Lyra",
+    "Aql": "Aquila",
+    "Sco": "Scorpius",
+    "Boo": "Boötes",
+    "Per": "Perseus",
+    "Aur": "Auriga",
+    "CMa": "Canis Major",
+    "And": "Andromeda",
+}
+
+# Columns: set these to your table's column names
+STAR = "Star"  # role: star_id
+RA = "Right Ascension (h)"  # role: ra
+DEC = "Declination (°)"  # role: dec
+MAGNITUDE = "Apparent magnitude"  # role: magnitude
+CONSTELLATION = "Constellation"  # role: constellation
+LINKS = "Links"  # role: links
+
 # Data - Major stars with RA (hours), Dec (degrees), apparent magnitude, IAU constellation
 np.random.seed(42)
 
@@ -125,13 +152,13 @@ stars = {
 }
 
 star_names = list(stars.keys())
-df = pd.DataFrame(
+named_stars = pd.DataFrame(
     {
-        "name": star_names,
-        "ra": [stars[s][0] for s in star_names],
-        "dec": [stars[s][1] for s in star_names],
-        "mag": [stars[s][2] for s in star_names],
-        "constellation": [stars[s][3] for s in star_names],
+        STAR: star_names,
+        RA: [stars[s][0] for s in star_names],
+        DEC: [stars[s][1] for s in star_names],
+        MAGNITUDE: [stars[s][2] for s in star_names],
+        CONSTELLATION: [stars[s][3] for s in star_names],
     }
 )
 
@@ -139,17 +166,16 @@ df = pd.DataFrame(
 n_bg = 200
 bg_df = pd.DataFrame(
     {
-        "name": [f"BG{i}" for i in range(n_bg)],
-        "ra": np.random.uniform(0, 24, n_bg),
-        "dec": np.random.uniform(-45, 70, n_bg),
-        "mag": np.random.uniform(3.5, 5.5, n_bg),
-        "constellation": "---",
+        STAR: [f"BG{i}" for i in range(n_bg)],
+        RA: np.random.uniform(0, 24, n_bg),
+        DEC: np.random.uniform(-45, 70, n_bg),
+        MAGNITUDE: np.random.uniform(3.5, 5.5, n_bg),
+        CONSTELLATION: "---",
     }
 )
-df = pd.concat([df, bg_df], ignore_index=True)
 
-# Constellation stick-figure edges (pairs of star names)
-edges = [
+# Constellation stick-figure lines (pairs of star names), each listed at its first star
+figure_lines = [
     ("Betelgeuse", "Bellatrix"),
     ("Bellatrix", "Mintaka"),
     ("Mintaka", "Alnilam"),
@@ -219,38 +245,40 @@ edges = [
     ("Alpheratz", "Mirach"),
     ("Mirach", "Almach"),
 ]
+links = {name: ";".join(s2 for s1, s2 in figure_lines if s1 == name) for name in star_names}
+named_stars[LINKS] = named_stars[STAR].map(links)
+bg_df[LINKS] = ""
+df = pd.concat([named_stars, bg_df], ignore_index=True)
+
+# Plot - seaborn handles the theming and the magnitude-mapped star field
+# Stick-figure edges from each star's links; a star on any line is a figure star,
+# every other star is part of the faint background field
+link_lists = df[LINKS].fillna("").astype(str).str.split(";")
+edges = [
+    (star, target.strip())
+    for star, targets in zip(df[STAR], link_lists, strict=True)
+    for target in targets
+    if target.strip()
+]
+named_mask = df[STAR].isin({star for edge in edges for star in edge})
 
 # Invert magnitude for sizing: brighter stars (lower mag) -> larger markers.
 # Named stars use the full size range; faint background stars stay small and subtle.
-named_mask = df["constellation"] != "---"
-mag_min, mag_max = df["mag"].min(), df["mag"].max()
-df["size"] = np.interp(df["mag"], [mag_min, mag_max], [430, 14])
-df.loc[~named_mask, "size"] = np.interp(df.loc[~named_mask, "mag"], [3.5, 5.5], [40, 8])
+mag_min, mag_max = df[MAGNITUDE].min(), df[MAGNITUDE].max()
+sizes = pd.Series(np.interp(df[MAGNITUDE], [mag_min, mag_max], [430, 14]), index=df.index)
+sizes[~named_mask] = np.interp(df.loc[~named_mask, MAGNITUDE], [3.5, 5.5], [40, 8])
+
+# seaborn skips a star without a position, so its size has to leave the size list with it
+located = df[[RA, DEC]].notna().all(axis=1)
+field_drawn = ~named_mask & located
+figure_drawn = named_mask & located
 
 # Star lookup for edges, in RA-hour / Dec-degree space
-star_lookup = df[named_mask].set_index("name")[["ra", "dec"]].to_dict("index")
+star_lookup = df[named_mask].set_index(STAR)[[RA, DEC]].to_dict("index")
 
 # Constellation label positions (centroid of each constellation's stars)
-constellation_names = {
-    "Ori": "Orion",
-    "UMa": "Ursa Major",
-    "Cas": "Cassiopeia",
-    "Leo": "Leo",
-    "Cyg": "Cygnus",
-    "Gem": "Gemini",
-    "Tau": "Taurus",
-    "Lyr": "Lyra",
-    "Aql": "Aquila",
-    "Sco": "Scorpius",
-    "Boo": "Boötes",
-    "Per": "Perseus",
-    "Aur": "Auriga",
-    "CMa": "Canis Major",
-    "And": "Andromeda",
-}
-centroids = df[named_mask].groupby("constellation")[["ra", "dec"]].mean()
+centroids = df[named_mask].groupby(CONSTELLATION)[[RA, DEC]].mean()
 
-# Plot - seaborn handles the theming and the magnitude-mapped star field
 sns.set_theme(
     style="ticks",
     context="notebook",
@@ -288,17 +316,17 @@ for dec_line in range(-45, 76, 15):
 # Constellation stick-figure lines (thin, semi-transparent) with a soft glow
 for s1, s2 in edges:
     if s1 in star_lookup and s2 in star_lookup:
-        x1, y1 = star_lookup[s1]["ra"], star_lookup[s1]["dec"]
-        x2, y2 = star_lookup[s2]["ra"], star_lookup[s2]["dec"]
+        x1, y1 = star_lookup[s1][RA], star_lookup[s1][DEC]
+        x2, y2 = star_lookup[s2][RA], star_lookup[s2][DEC]
         ax.plot([x1, x2], [y1, y2], color=INK_SOFT, linewidth=2.6, alpha=0.14, zorder=1)
         ax.plot([x1, x2], [y1, y2], color=INK_SOFT, linewidth=0.9, alpha=0.55, zorder=1)
 
 # Background field stars via seaborn
 sns.scatterplot(
-    data=df[~named_mask],
-    x="ra",
-    y="dec",
-    s=df.loc[~named_mask, "size"],
+    data=df[field_drawn],
+    x=RA,
+    y=DEC,
+    s=sizes[field_drawn],
     color=INK_MUTED,
     alpha=0.35,
     edgecolor="none",
@@ -309,13 +337,13 @@ sns.scatterplot(
 
 # Named constellation stars via seaborn — colour encodes apparent magnitude (Imprint sequential)
 sns.scatterplot(
-    data=df[named_mask],
-    x="ra",
-    y="dec",
-    hue="mag",
+    data=df[figure_drawn],
+    x=RA,
+    y=DEC,
+    hue=MAGNITUDE,
     palette=imprint_seq,
     hue_norm=(mag_min, mag_max),
-    s=df.loc[named_mask, "size"],
+    s=sizes[figure_drawn],
     edgecolor=PAGE_BG,
     linewidth=0.6,
     alpha=0.95,
@@ -328,7 +356,7 @@ sns.scatterplot(
 norm = Normalize(vmin=mag_min, vmax=mag_max)
 sm = ScalarMappable(cmap=imprint_seq, norm=norm)
 cbar = fig.colorbar(sm, ax=ax, fraction=0.024, pad=0.015)
-cbar.set_label("Apparent magnitude", fontsize=10, color=INK)
+cbar.set_label(MAGNITUDE, fontsize=10, color=INK)
 cbar.ax.invert_yaxis()
 cbar.ax.tick_params(labelsize=8, color=INK_SOFT, labelcolor=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
@@ -352,9 +380,9 @@ label_offsets = {
 for abbr, row in centroids.iterrows():
     dx, dy = label_offsets.get(abbr, (0, 4))
     ax.text(
-        row["ra"] + dx,
-        row["dec"] + dy,
-        constellation_names.get(abbr, abbr),
+        row[RA] + dx,
+        row[DEC] + dy,
+        CONSTELLATION_NAMES.get(abbr, abbr),
         fontsize=9,
         color=INK_SOFT,
         alpha=0.95,
@@ -367,7 +395,7 @@ for abbr, row in centroids.iterrows():
     )
 
 # Label the brightest stars (mag < 1.0)
-brightest = df[(df["mag"] < 1.0) & named_mask]
+brightest = df[(df[MAGNITUDE] < 1.0) & named_mask]
 star_label_offsets = {
     "Sirius": (-0.45, 4),
     "Vega": (0.4, 4),
@@ -379,11 +407,11 @@ star_label_offsets = {
     "Betelgeuse": (-0.35, -5),
 }
 for _, star in brightest.iterrows():
-    dx, dy = star_label_offsets.get(star["name"], (0.3, -3))
+    dx, dy = star_label_offsets.get(star[STAR], (0.3, -3))
     ax.text(
-        star["ra"] + dx,
-        star["dec"] + dy,
-        star["name"],
+        star[RA] + dx,
+        star[DEC] + dy,
+        star[STAR],
         fontsize=8,
         color=INK,
         alpha=0.9,
@@ -397,8 +425,8 @@ for _, star in brightest.iterrows():
 # Style — RA shown in hours (matches the hour-labelled ticks), Dec in degrees
 ax.set_xlim(24, 0)
 ax.set_ylim(-50, 72)
-ax.set_xlabel("Right Ascension (h)", fontsize=11, color=INK)
-ax.set_ylabel("Declination (°)", fontsize=11, color=INK)
+ax.set_xlabel(RA, fontsize=11, color=INK)
+ax.set_ylabel(DEC, fontsize=11, color=INK)
 ax.set_title(
     "star-chart-constellation · python · seaborn · anyplot.ai", fontsize=13, fontweight="medium", color=INK, pad=18
 )
