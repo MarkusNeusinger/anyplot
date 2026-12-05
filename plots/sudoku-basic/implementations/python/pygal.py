@@ -38,6 +38,7 @@ grid = [
     [0, 0, 0, 0, 8, 0, 0, 7, 9],
 ]
 
+# Plot: the board is drawn from grid
 # Title with required language token; 42 chars < 67-char baseline → font stays at default 66
 title = "sudoku-basic · python · pygal · anyplot.ai"
 title_font_size = 66
