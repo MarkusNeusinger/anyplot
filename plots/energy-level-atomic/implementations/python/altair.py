@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-05
@@ -115,7 +115,7 @@ y_scale = alt.Scale(type="symlog", constant=1, domain=[levels[ENERGY].min() * 1.
 y_axis = alt.Axis(
     titleFontSize=14, labelFontSize=11, titlePadding=10, values=levels[ENERGY].tolist(), format=".2f", gridOpacity=0.12
 )
-x_scale = alt.Scale(domain=[0, X_END + 2.5])
+x_scale = alt.Scale(domain=[X_START - 0.3, X_END + 1.0])
 
 # Layer 1: energy levels, thin so the colored arrows read as the primary story
 energy_lines = (
