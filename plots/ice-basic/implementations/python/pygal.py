@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 73/100 | Updated: 2026-12-05
+Quality: 84/100 | Updated: 2026-12-05
 """
 
 import importlib
