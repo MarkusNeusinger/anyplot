@@ -2,58 +2,48 @@ library: pygal
 language: python
 specification_id: pictogram-basic
 created: '2026-03-10T22:41:49Z'
-updated: '2026-06-03T14:17:00Z'
+updated: '2026-12-05T03:55:34Z'
 generated_by: claude-sonnet
-workflow_run: 26889498323
+workflow_run: 47474953984
 issue: 4674
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/pygal/plot-dark.html
-quality_score: 77
+quality_score: 85
 review:
   strengths:
-  - pygal.Dot draws the icon grid natively through chart.add, with value_formatter
-    feeding the HTML tooltips
+  - 'All five rows in one green #009E73 circle of one size and spacing, left-aligned,
+    so row length compares like bar length (C1, C4)'
+  - Partial icons drawn as a whole-icon outline with a core whose area equals the
+    fraction (radius × sqrt(share)), so 0.4 and 0.6 read as part of an icon (C3)
+  - Value axis, axis lines and guides removed so the icons alone carry the value,
+    with one legend entry stating '1 icon = 5k t'
+  - pygal.XY with per-datum node dicts (radius and SVG style) keeps every mark, partials
+    included, inside pygal's own drawing
   - 'Theme tokens threaded through Style: correct #FAF8F1/#1A1A17 surfaces and readable
     chrome in both renders'
-  - Deterministic, top-to-bottom code with no functions or classes
   weaknesses:
-  - 'VQ-03 (both): the legend swatches are small faded squares (28 px) while the marks
-    are large opaque circles, so the glyphs do not match the marks they explain →
-    legend glyphs with the marks'' shape and full opacity. Likely cause: pygal''s
-    default square legend boxes with legend_box_size=28.'
-  - 'SC-02 (both): the legend shows one swatch per fruit and the unit appears only
-    in the x-axis title, so no legend states the unit value with the icon the rows
-    use (C2) → one legend entry with the row icon reading ''1 icon = 5k t''. Likely
-    cause: one series per fruit and the unit kept in x_title.'
-  - 'SC-02 (both): the fractional remainders (Oranges 0.4, Bananas 0.6, Mangoes 0.6)
-    are drawn as smaller whole circles, which read as smaller icons, not part of one
-    (C3) → a full-size icon cut or partly filled in proportion to the fraction. Likely
-    cause: pygal.Dot sizes each dot by its value (row.append(remainder / icon_unit)).'
-  - 'SC-01 (both): each row has its own Imprint color (five colors), a color channel
-    the basic variant excludes (C4: one icon type and one color for every row) → all
-    rows in #009E73. Likely cause: one series per category with colors=IMPRINT_PALETTE
-    cycling.'
-  - 'SC-03 (both): partial-dot diameter scales linearly with the fraction, so the
-    Oranges 0.4 remainder shows about 16 % of a full icon''s area instead of 40 %
-    → a partial whose visible share equals the fraction. Likely cause: pygal.Dot radius
-    proportional to value.'
-  - 'Suggestion: the x-axis tick labels (5k…35k) restate what the icon count already
-    carries and could be dropped (show_x_labels=False).'
+  - 'VQ-03 (both): the legend glyph is a small ''●'' text character in the ink color
+    (dark on light, cream on dark) beside a 1 px swatch speck, not the large green
+    row icon it explains → a legend glyph filled #009E73 like the rows, without the
+    stray swatch speck. Likely cause: legend_box_size=1 with the icon typed into the
+    series title instead of drawn as the swatch.'
+  - 'Suggestion: the data block''s rows could carry a nullable value guard so missing
+    values do not raise in int(full).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Fruit Production · pictogram-basic · python · pygal · anyplot.ai' in dark ink, centered; category labels on the left with a thin muted axis line; x ticks 5k–35k; x title 'Thousands of tonnes · each dot = 5k t'; bottom legend of five small square swatches. All text readable.
-      Data: five rows of large circles — Apples 7 green #009E73, Oranges 4 lavender + a small partial, Bananas 3 blue + a small partial, Grapes 3 ochre, Mangoes 1 red + a small partial. Partials are smaller whole circles.
+      Chrome: centered title 'Fruit Production · pictogram-basic · python · pygal · anyplot.ai' in dark ink; category labels Apples, Oranges, Bananas, Grapes, Mangoes right-aligned on the left in dark ink; no value axis, axis lines or gridlines; bottom-left legend '● 1 icon = 5k t' in dark ink with a tiny swatch speck. All text readable.
+      Data: five rows of equal large #009E73 circles, left-aligned on one column grid: Apples 7, Oranges 4 plus a partial, Bananas 3 plus a partial, Grapes 3, Mangoes 1 plus a partial. Each partial is a full-size green outline ring with a smaller filled green core (area = remainder share).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, ticks and legend text in light ink #F0EFE8; no dark-on-dark text.
-      Data: dot colors identical to the light render; only chrome flipped.
+      Chrome: title, category labels and legend text in light ink #F0EFE8; no dark-on-dark text; legend glyph '●' in cream.
+      Data: icon color #009E73 identical to the light render; the partial rings' inner gap takes the dark page color. Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,99 +55,107 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, labels 56, ticks/legend 44 explicitly set; readable in
-          both themes
+        comment: Title 66, category labels 56, legend 52 set explicitly; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dots of adjacent rows nearly touch but stay distinct
+        comment: No text collisions; icons evenly spaced with clear gaps between rows
+          and columns
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Legend swatches are small faded squares that do not match the opaque
-          circular dots (defect line)
+        comment: Icons large and opaque, partial outline visible in both themes; the
+          legend glyph is a small ink-colored text dot plus a 1 px swatch speck, not
+          the green row icon (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors with good contrast; categories also named on the left
+        comment: Single green on both surfaces with good contrast; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The dot grid fills the canvas with balanced margins
+        comment: Icon grid fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x title 'Thousands of tonnes · each dot = 5k t' carries the unit
+        comment: Title descriptive; the unit (5k t per icon) is stated in the legend;
+          no value axis needed (C5)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order starting #009E73; backgrounds and chrome
-          theme-correct'
+        comment: 'All rows in #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: Clear three-step type hierarchy (66/56/52) and an isotype look stripped
+          to icons, labels and one unit key
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Guides off, left axis line kept — baseline
+        comment: Value axis, axis lines and guides all removed so the icons alone
+          carry the value; partial drawn as a whole-icon outline with a proportionally
+          filled core
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; descending order follows the spec example
+        comment: Data displayed in descending order, as in the spec example; no focal
+          point chosen beyond it
     spec_compliance:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: 'Each row in its own Imprint color: a color channel the basic variant
-          excludes (C4) (defect line)'
+        passed: true
+        comment: 'Correct pictogram: one icon type and one color for every row (C4),
+          no added layers'
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Misses C2 (no legend states the unit with the row icon) and C3 (remainders
-          drawn as smaller whole dots) (defect lines)
+        passed: true
+        comment: C1 left-aligned equal icons, C2 one legend entry '1 icon = 5k t'
+          with a circle glyph, C3 partial icons as outlined whole icons filled by
+          area share, category labels on the left
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Partial-dot diameter scales with the fraction, so 0.4 shows ~16 %
-          of an icon's area (defect line)
+        passed: true
+        comment: 'Counts match the data: 7, 4+0.4, 3+0.6, 3, 1+0.6 at 5 per icon;
+          partial fill radius = R*sqrt(share) so area equals the fraction'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in prefixed mandated format; legend labels match categories
+        comment: Title 'Fruit Production · pictogram-basic · python · pygal · anyplot.ai'
+          in the mandated format; legend states the unit
     data_quality:
       score: 15
       max: 15
@@ -167,19 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full icons, partials, an exact row and very different row lengths
+        comment: Full icons, three partial remainders, one exact row, very different
+          row lengths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fruit production in thousand tonnes, neutral
+        comment: Fruit production in thousand tonnes, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 35/22/18/15/8 kt at 5 kt per dot; no Check values in the spec
+        comment: 35/22/18/15/8 kt at 5 kt per icon; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -189,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Imports → constants → Data → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,19 +200,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: math, os, sys, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; per-datum node dicts instead of a custom
+          renderer
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html with the current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
       score: 6
       max: 10
@@ -223,32 +223,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: pygal.Dot fed through chart.add with Style and value_formatter —
-          idiomatic high-level pygal
+        comment: pygal.XY fed through chart.add with dict-shaped y_labels and per-datum
+          node overrides — idiomatic high-level pygal
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: pygal.Dot, a chart type few libraries have, with value_formatter
-          feeding the HTML tooltips
+        comment: Per-value 'node' dicts (radius and SVG style per datum) build the
+          partial icons inside pygal's own marks
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 18109
-    code: regression
-    note: '#18109 was kept because the review found it worse than the live version
-      here: Layout uses less of the canvas: an empty band of about 300 px below the
-      legend and rows ending at ~83 % of the width, where the predecessor filled the
-      canvas (bottom of the canvas, both renders). Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T03:51:57Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - html-export
-  patterns:
-  - iteration-over-groups
-  - matrix-construction
+  - hover-tooltips
+  patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
