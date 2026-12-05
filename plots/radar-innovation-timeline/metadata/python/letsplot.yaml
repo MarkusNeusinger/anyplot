@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: radar-innovation-timeline
 created: '2026-02-18T21:45:34Z'
-updated: '2026-12-05T04:19:48Z'
+updated: '2026-12-05T04:48:26Z'
 generated_by: claude-sonnet
-workflow_run: 47475717670
+workflow_run: 47478166723
 issue: 4301
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,78 +12,69 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-inn
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 88
 review:
   strengths:
-  - Whole 2400x2400 canvas carries the page color in both themes via the one-panel
-    gggrid wrapper
-  - Ring fills are one neutral ink tint that darkens outward, in ring order, with
-    thin 50 %-alpha boundaries in both themes
-  - Label declutter uses lets-plot's seeded geom_text_repel with short muted leaders;
-    markers stay at their positions
-  - layer_tooltips() gives each item its name, ring and sector in the interactive
+  - Item names now sit in lets-plot's seeded geom_label_repel boxes filled with the
+    page color, so ring arcs and spokes no longer cut through any name and every label
+    stays inside its own sector beside its marker in both themes
+  - Item names are drawn in INK on PAGE_BG boxes while the sector color lives on the
+    marker, so every name reads at full contrast on the graduated ring tints of both
+    renders
+  - Ring fills are one neutral ink tint graduated outward in ring order (Adopt innermost
+    to Hold outermost), with thin half-alpha boundaries and spokes, giving the far
+    horizon visibly more weight
+  - layer_tooltips() gives each marker its name, ring and sector in the interactive
     HTML
-  - 'Sector colors follow Imprint positions 1-4 (AI & ML = #009E73), identical across
-    themes'
+  - 'Sectors follow Imprint positions 1-4 (AI & ML = #009E73), identical across themes;
+    the one-panel gggrid wrapper paints the whole 2400x2400 canvas in the page color'
   weaknesses:
-  - 'VQ-02 (both): the ring arcs and sector spokes run straight through several item
-    names (''Ocean Cleanup AI'', ''Synthetic Biology'', ''Digital Twins (Bio)'', ''Biodegradable
-    PCBs'', ''Neuro-symbolic AI'') and ''LLM Agents'' almost abuts ''WebAssembly''
-    across the open gap → every name on a clear patch of its cell, at least a few
-    px from lines and other names. Likely cause: geom_text_repel with box_padding=0.9
-    pushes labels outward without knowing the structural lines; smaller padding or
-    labels anchored inside the cell.'
-  - 'SC-02 (both): C5 partly missed: the ''Carbon Tracking'' name sits near the centre
-    hole above the AI & ML / Infrastructure seam and ''mRNA Platforms'' sits in the
-    AI & ML sector, both on long leaders away from their markers → each name beside
-    its own marker inside its sector. Likely cause: the repel pass places labels in
-    whatever free space it finds, crossing sector spokes.'
-  - 'VQ-01 (dark): Sustainability item names in #4467A3 read dim on the dark render''s
-    grey outer ring fills (''Fusion Energy'', ''Biodegradable PCBs'') → item names
-    in a high-contrast ink (INK_SOFT) with the sector color carried by the marker,
-    or the sector color only on the leader. Likely cause: geom_text_repel color=SECTOR.'
-  - 'Suggestion: the legend''s key squares show a background different from the legend
-    box (darker squares in the dark render); matching legend_key to the legend background
-    would tidy it.'
+  - 'Suggestion: a few repelled names travel far on their leaders (''Neuro-symbolic
+    AI'' ends beside the Quantum ML marker, ''Service Mesh'' about 150 px from its
+    marker); a smaller box_padding or more max_iter could keep them closer.'
+  - 'Suggestion: the ring names float in the open gap above the arc; a faint arc segment
+    or tick at each ring''s radius next to its name would tie name and ring together
+    more directly.'
+  - 'Suggestion: the legend''s key squares carry a background slightly different from
+    the legend box; matching legend_key to the legend background would tidy it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, no strips.
-      Chrome: bold dark title at the top; bold dark sector headers (AI & ML, Biotech, Sustainability, Infrastructure) outside the 240-degree arc; boxed ring names Adopt/Trial/Assess/Hold stacked in the open top gap; legend 'Sector' at the bottom. All readable.
-      Data: four concentric rings with a neutral ink tint darkening outward and thin half-alpha boundaries and spokes; 24 markers in #009E73, #C475FD, #4467A3, #BD8233 by sector, each named in its sector color via repel with short grey leaders. Ring lines run through several names; 'Carbon Tracking' and 'mRNA Platforms' names sit in neighbouring cells.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, no white strips.
+      Chrome: bold dark title "radar-innovation-timeline · python · letsplot · anyplot.ai" at about 86 % of the width; bold dark sector headers AI & ML (left), Biotech and Sustainability (bottom), Infrastructure (right) outside the 240-degree arc; boxed ring names Adopt/Trial/Assess/Hold stacked in the open top gap at their ring radii; legend "Sector" at the bottom. All text readable.
+      Data: four concentric rings (Adopt innermost around a wider centre hole, Hold outermost) with a neutral ink tint darkening outward, thin half-alpha boundaries and spokes; 24 markers in #009E73, #C475FD, #4467A3, #BD8233 by sector, each inside its own ring and sector cell; every name in dark ink on a page-colored label box with a short grey leader, no line runs through a name. First series AI & ML is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the whole canvas.
-      Chrome: light title, headers, ring names and legend text; no dark-on-dark text. Ring boundaries thin and subtle.
-      Data: sector colors identical to the light render; ring tints are light-ink tints darkening outward. Sustainability-blue names read dim on the grey outer rings but remain legible.
+      Chrome: light title, sector headers, ring-name boxes and legend text; no dark-on-dark text anywhere.
+      Data: sector colors identical to the light render; ring tints are light-ink tints darkening outward; item names in light ink on dark page-colored boxes read clearly on every ring including the grey outer ones.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Explicit sizes (title 16 pt, item labels 4.5, headers 5 bold, legend
-          10/12); Sustainability-blue item names read dim on the dark render's grey
-          outer ring fills (defect line)
+        passed: true
+        comment: Explicit sizes (title 16, item labels 4.5, headers 5 bold, legend
+          10/12); every name in INK on a page-colored box, readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Ring arcs and spokes run through several item names; LLM Agents and
-          WebAssembly labels almost abut (defect line)
+        passed: true
+        comment: Label boxes keep every name clear of ring arcs, spokes, other names,
+          ring names and headers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24 markers at size 4 clearly visible; legend dots match the marks
-          in both themes
+        comment: 24 markers at size 4 clearly visible on every ring tint; legend dots
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -111,8 +102,7 @@ review:
         max: 2
         passed: true
         comment: 'Sectors in Imprint 1-4 (AI & ML #009E73), identical in both themes;
-          ring fills are one neutral ink tint in ring order; backgrounds #FAF8F1 /
-          #1A1A17'
+          ring fills one neutral ink tint in ring order; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -123,23 +113,23 @@ review:
         max: 8
         passed: false
         comment: 'Boxed bold ring names in the open gap, bold sector headers over
-          regular colored item names: a deliberate three-level type hierarchy'
+          regular item names: a deliberate three-level type hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Ring and spoke strokes thin at 50 % alpha in both themes, short muted
-          repel leaders
+        comment: Page-colored label boxes lift names off the ring lines; thin 50 %
+          strokes and short muted leaders
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Neutral ring tint darkens outward so the far horizon reads heavier
+        comment: Neutral ring tint graduated outward so the far horizon reads heavier
           at a glance
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,12 +141,12 @@ review:
           labeled items'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1-C4 met; C5 partly missed: ''Carbon Tracking'' and ''mRNA Platforms''
-          names are placed in the neighbouring cell, away from their markers (defect
-          line)'
+        passed: true
+        comment: 'C1-C5 met: 240-degree arc with ring names in the gap, labeled rings
+          with subtle fills, equal sectors with outer headers, legend, every name
+          beside its marker inside its own sector'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -185,7 +175,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral technology-radar items
+        comment: Plausible, neutral technology-radar items (LLM Agents, mRNA Platforms,
+          Green Cloud, WebAssembly)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -220,7 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Label declutter delegated to geom_text_repel; no hand-rolled algorithm
+        comment: Label declutter delegated to the library's repel geom; no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,7 +221,7 @@ review:
         comment: Saves plot-{THEME}.png at scale=4 and plot-{THEME}.html; current
           API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -238,28 +230,28 @@ review:
         max: 5
         passed: false
         comment: Layered grammar with data-frame geoms, scale_color_manual, theme_void
-          rebuild, geom_text_repel instead of manual declutter
+          rebuild, geom_label_repel instead of manual declutter
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: layer_tooltips() with name/ring/sector lines in the HTML and lets-plot's
-          seeded geom_text_repel
+          seeded geom_label_repel with fill and padding control
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-05T04:15:23Z'
+  rendered_at: '2026-12-05T04:44:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
