@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, Label, LabelSet, Range1d
 from bokeh.plotting import figure
@@ -37,7 +38,42 @@ GRID_LABEL = "#7A8398" if THEME == "light" else "#6E7C9E"
 CNAME_COLOR = "#5A6478" if THEME == "light" else "#9BA6BD"  # constellation names
 SNAME_COLOR = "#2A2A26" if THEME == "light" else "#D6DCE6"  # bright star names
 
-# Data
+# Constants
+BRIGHT_STAR_MAG = 1.0  # stars brighter than this (first magnitude) get a name label
+MAGNITUDE_STEPS = [0, 1, 2, 3, 4]  # magnitudes shown in the size legend
+# IAU abbreviation -> full constellation name; an abbreviation not listed is shown as it is
+IAU_NAMES = {
+    "Ori": "Orion",
+    "UMa": "Ursa Major",
+    "Cas": "Cassiopeia",
+    "Leo": "Leo",
+    "Cyg": "Cygnus",
+    "Sco": "Scorpius",
+    "Gem": "Gemini",
+    "Lyr": "Lyra",
+    "Aql": "Aquila",
+    "Tau": "Taurus",
+    "CMa": "Canis Major",
+    "Per": "Perseus",
+    "Aur": "Auriga",
+    "Boo": "Boötes",
+    "CrB": "Corona Bor.",
+    "And": "Andromeda",
+    "Peg": "Pegasus",
+    "Dra": "Draco",
+    "Her": "Hercules",
+}
+
+# Columns: set these to your table's column names
+STAR = "Star"  # role: star_id
+RA = "Right ascension (h)"  # role: ra
+DEC = "Declination (°)"  # role: dec
+MAGNITUDE = "Magnitude"  # role: magnitude
+CONSTELLATION = "Constellation"  # role: constellation
+LINKS = "Links"  # role: links
+
+# Data: bright stars of 19 constellations plus random background stars; replace this block with your own
+# star table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
 
 # Star catalog: (name, RA in hours, Dec in degrees, magnitude, constellation)
@@ -144,36 +180,6 @@ bg_mag = np.random.uniform(3.6, 5.4, n_bg)
 for i in range(n_bg):
     stars_data.append((f"BG{i}", bg_ra[i], bg_dec[i], bg_mag[i], ""))
 
-# Parse star data
-star_names = [s[0] for s in stars_data]
-ra_hours = np.array([s[1] for s in stars_data])
-dec_deg = np.array([s[2] for s in stars_data])
-magnitudes = np.array([s[3] for s in stars_data])
-constellations = [s[4] for s in stars_data]
-
-# Stereographic projection (north celestial pole centered)
-ra_rad = ra_hours * (2 * np.pi / 24)
-dec_rad = np.deg2rad(dec_deg)
-r = np.cos(dec_rad) / (1 + np.sin(dec_rad))
-proj_x = -r * np.cos(ra_rad)  # flip x so RA increases right-to-left (sky convention)
-proj_y = r * np.sin(ra_rad)
-
-# Invert magnitude to point size: brighter (lower mag) = bigger
-mag_min, mag_max = magnitudes.min(), magnitudes.max()
-size_min, size_max = 4, 40
-sizes = size_min + (size_max - size_min) * (mag_max - magnitudes) / (mag_max - mag_min)
-
-# Star tone by magnitude (brightest -> brightest tone for the theme)
-star_colors = []
-for m in magnitudes:
-    frac = (m - mag_min) / (mag_max - mag_min)
-    if frac < 0.3:
-        star_colors.append(STAR_BRIGHT)
-    elif frac < 0.6:
-        star_colors.append(STAR_MID)
-    else:
-        star_colors.append(STAR_DIM)
-
 # Constellation stick-figure edges (pairs of star names)
 edges = [
     ("Betelgeuse", "Bellatrix"),
@@ -237,9 +243,47 @@ edges = [
     ("Rasalgethi", "Kornephoros"),
 ]
 
+# Each stick-figure line is listed at its first star: the IDs it runs to, separated by ";"
+links = {}
+for s1_name, s2_name in edges:
+    links.setdefault(s1_name, []).append(s2_name)
+df = pd.DataFrame(
+    [(*star, ";".join(links.get(star[0], []))) for star in stars_data],
+    columns=[STAR, RA, DEC, MAGNITUDE, CONSTELLATION, LINKS],
+)
+
+# Plot: reads only df and the constants above
+star_names = df[STAR].astype(str).tolist()
+ra_hours = df[RA].to_numpy(dtype=float)
+dec_deg = df[DEC].to_numpy(dtype=float)
+magnitudes = df[MAGNITUDE].to_numpy(dtype=float)
+constellations = df[CONSTELLATION].fillna("").astype(str).tolist()
 name_to_idx = {name: i for i, name in enumerate(star_names)}
 
-# Plot — square canvas (sky projection has no preferred horizontal axis)
+# Stereographic projection (north celestial pole centered)
+ra_rad = ra_hours * (2 * np.pi / 24)
+dec_rad = np.deg2rad(dec_deg)
+r = np.cos(dec_rad) / (1 + np.sin(dec_rad))
+proj_x = -r * np.cos(ra_rad)  # flip x so RA increases right-to-left (sky convention)
+proj_y = r * np.sin(ra_rad)
+
+# Invert magnitude to point size: brighter (lower mag) = bigger
+mag_min, mag_max = np.nanmin(magnitudes), np.nanmax(magnitudes)
+size_min, size_max = 4, 40
+sizes = size_min + (size_max - size_min) * (mag_max - magnitudes) / (mag_max - mag_min)
+
+# Star tone by magnitude (brightest -> brightest tone for the theme)
+star_colors = []
+for m in magnitudes:
+    frac = (m - mag_min) / (mag_max - mag_min)
+    if frac < 0.3:
+        star_colors.append(STAR_BRIGHT)
+    elif frac < 0.6:
+        star_colors.append(STAR_MID)
+    else:
+        star_colors.append(STAR_DIM)
+
+# Figure — square canvas (sky projection has no preferred horizontal axis)
 title = "star-chart-constellation · python · bokeh · anyplot.ai"
 p = figure(
     width=2400,
@@ -248,7 +292,7 @@ p = figure(
     tools="pan,wheel_zoom,box_zoom,reset,hover",
     toolbar_location=None,  # bokeh's default toolbar shrinks the saved PNG below height=
     match_aspect=True,
-    tooltips=[("Star", "@name"), ("Magnitude", "@mag")],
+    tooltips=[(STAR, "@name"), (MAGNITUDE, "@mag")],
     min_border_left=40,
     min_border_right=40,
     min_border_top=100,
@@ -299,13 +343,20 @@ for ra_grid in range(0, 24, 3):
         )
         p.add_layout(ra_label)
 
-# Constellation stick-figure lines
-for s1_name, s2_name in edges:
-    if s1_name in name_to_idx and s2_name in name_to_idx:
-        i1, i2 = name_to_idx[s1_name], name_to_idx[s2_name]
-        p.line(
-            [proj_x[i1], proj_x[i2]], [proj_y[i1], proj_y[i2]], line_color=LINE_COLOR, line_alpha=0.5, line_width=2.5
-        )
+# Constellation stick-figure lines: from each star to every star its links name
+for i1, link_text in enumerate(df[LINKS]):
+    if not isinstance(link_text, str):
+        continue
+    for s2_name in link_text.split(";"):
+        if s2_name in name_to_idx:
+            i2 = name_to_idx[s2_name]
+            p.line(
+                [proj_x[i1], proj_x[i2]],
+                [proj_y[i1], proj_y[i2]],
+                line_color=LINE_COLOR,
+                line_alpha=0.5,
+                line_width=2.5,
+            )
 
 # Stars
 source = ColumnDataSource(
@@ -321,27 +372,6 @@ source = ColumnDataSource(
 p.scatter(x="x", y="y", size="size", color="color", alpha=0.92, line_color=None, source=source)
 
 # Constellation names near each group centroid
-constellation_full_names = {
-    "Ori": "Orion",
-    "UMa": "Ursa Major",
-    "Cas": "Cassiopeia",
-    "Leo": "Leo",
-    "Cyg": "Cygnus",
-    "Sco": "Scorpius",
-    "Gem": "Gemini",
-    "Lyr": "Lyra",
-    "Aql": "Aquila",
-    "Tau": "Taurus",
-    "CMa": "Canis Major",
-    "Per": "Perseus",
-    "Aur": "Auriga",
-    "Boo": "Boötes",
-    "CrB": "Corona Bor.",
-    "And": "Andromeda",
-    "Peg": "Pegasus",
-    "Dra": "Draco",
-    "Her": "Hercules",
-}
 # Per-constellation label offsets (px) to clear bright-star labels
 constellation_offsets = {
     "Aur": (-90, -40),  # clear Capella label
@@ -364,7 +394,7 @@ for c in constellation_set:
         continue
     label_x.append(cx)
     label_y.append(cy)
-    label_text.append(constellation_full_names.get(c, c))
+    label_text.append(IAU_NAMES.get(c, c))
     ox, oy = constellation_offsets.get(c, (0, -34))
     label_x_offset.append(ox)
     label_y_offset.append(oy)
@@ -386,7 +416,7 @@ constellation_labels = LabelSet(
 )
 p.add_layout(constellation_labels)
 
-# Bright named stars (mag < 1.0) — placed above their star, with a few overrides
+# Bright named stars (first magnitude) — placed above their star, with a few overrides
 bright_star_offsets = {
     "Capella": (0, 36),
     "Vega": (-18, 34),
@@ -399,7 +429,7 @@ bright_star_offsets = {
 bx, by, btext = [], [], []
 bxo, byo = [], []
 for i, (name, mag) in enumerate(zip(star_names, magnitudes, strict=False)):
-    if mag < 1.0 and not name.startswith("BG"):
+    if mag < BRIGHT_STAR_MAG:
         if abs(proj_x[i]) > view_range or abs(proj_y[i]) > view_range:
             continue
         bx.append(proj_x[i])
@@ -424,22 +454,22 @@ bright_labels = LabelSet(
 p.add_layout(bright_labels)
 
 # Magnitude scale legend (bottom-left)
-legend_mags = [0, 1, 2, 3, 4]
 legend_x_base = -1.42
 legend_y_base = -1.30
 p.add_layout(
     Label(
         x=legend_x_base - 0.02,
         y=legend_y_base + 0.12,
-        text="Magnitude",
+        text=MAGNITUDE,
         text_font_size="18pt",
         text_color=INK_SOFT,
         text_font_style="bold",
     )
 )
-for j, lm in enumerate(legend_mags):
+for j, lm in enumerate(MAGNITUDE_STEPS):
     lx = legend_x_base + j * 0.13
-    ls = size_min + (size_max - size_min) * (mag_max - lm) / (mag_max - mag_min)
+    # clipped to the size range, since a legend step can lie outside the data's magnitudes
+    ls = float(np.clip(size_min + (size_max - size_min) * (mag_max - lm) / (mag_max - mag_min), size_min, size_max))
     lc = STAR_BRIGHT if lm < 1.5 else STAR_MID if lm < 3 else STAR_DIM
     p.scatter([lx], [legend_y_base], size=ls, color=lc, alpha=0.92, line_color=None)
     p.add_layout(
