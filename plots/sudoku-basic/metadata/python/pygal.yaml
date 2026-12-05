@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: sudoku-basic
 created: '2025-12-23T12:24:56Z'
-updated: '2026-12-05T21:12:32Z'
+updated: '2026-12-05T21:21:51Z'
 generated_by: claude-opus-5-5
 adopted_from: ca3c16bea5b3995fbbc549296a73b8567a9c8596 (ca3c16bea5b3995fbbc549296a73b8567a9c8596)
 workflow_run: 47569481688
@@ -13,42 +13,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - 'Clear three-level line hierarchy: 2 px INK_SOFT cell lines, 10 px INK box dividers
-    and a 16 px outer border, so the cell and box weights are told apart easily in
-    both themes'
-  - Givens are bold, monochrome and centered with text-anchor middle plus dominant-baseline
-    central; every empty cell (0) is skipped and stays blank
-  - The givens are the well-known valid 30-clue puzzle, with no digit repeated in
-    any row, column or 3×3 box
-  - 'Theme tokens are applied throughout: the ink flips to #F0EFE8 on the #1A1A17
-    page, and a faint alternating box tint (#FFFDF6 / #242420) stays within what the
-    spec permits'
-  - Square 2400×2400 canvas with the grid centered under the mandated title and balanced
-    margins
+  - 'pygal draws the board itself: a StackedBar with one series per row and one unit-high
+    cell per column, the givens printed through print_values with a per-value formatter
+    that leaves empty cells blank'
+  - Three distinct line weights (2 px cell outlines, 10 px box lines, 16 px outer
+    border) make the 3×3 hierarchy obvious in both themes
+  - Square cells computed from the canvas and margins, digits optically centered in
+    every cell and bold at about 55 % of the cell height
+  - The classic valid puzzle (no repeated digit in any row, column or box) with the
+    permitted faint alternating box tint taken from theme tokens
+  - Per-value labels ('Row r, column c') give each cell a meaningful tooltip in the
+    interactive HTML
   weaknesses:
-  - 'LM-01 (code): pygal draws none of the data. The chart gets no series, and the
-    grid lines, box tints and all 30 givens are ET.SubElement nodes written into render_tree()''s
-    SVG (lines 102–222), then rasterized by cairosvg → hand the board to pygal, for
-    example a StackedBar with nine series of nine equal values (value 1, per-datum
-    color for the box tint, a formatter returning the digit or an empty string, print_values=True),
-    as the library prompt describes for a chessboard. Likely cause: an empty pygal.Bar
-    used only for the title and background.'
-  - 'Suggestion: the gap between the title and the top of the grid (about 130 px)
-    could be tightened a little, so the board sits higher on the canvas.'
+  - 'Suggestion: the bottom margin (110 px) is larger than the top one, so the board
+    sits slightly high on the square canvas; balancing the two would center it.'
+  - 'Suggestion: `chart._series_margin = 0` sets a private pygal attribute; a comment
+    names why, but a public route would be sturdier across pygal releases.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the grid alternates #FFFDF6 and page-colored 3×3 boxes in a faint checkerboard.
-      Chrome: title "sudoku-basic · python · pygal · anyplot.ai" centered at top in dark ink, about 57 % of the width, fully visible. There are no axes, ticks or legend, which the spec permits.
-      Data: 9×9 grid with thin grey (#4A4A44, 2 px) cell lines, thick near-black (#1A1A17, 10 px) box dividers and a 16 px outer border. 30 bold near-black givens are centered in their cells and every empty cell is blank. The design is monochrome; no categorical color applies.
+      Background: warm off-white #FAF8F1 around the board; alternating 3×3 boxes tinted #FFFDF6 / #FAF8F1 (faint, permitted).
+      Chrome: title "sudoku-basic · python · pygal · anyplot.ai" in dark ink at top center, about 57 % of the width; no axes, ticks or legend (permitted).
+      Data: 9×9 square cells, thin grey cell lines, thick near-black 3×3 box lines and a heavier outer border; 30 bold near-black givens centered in their cells; empty cells blank. Monochrome.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page with alternating #242420 box tint, faint but visible.
-      Chrome: title in light ink #F0EFE8, fully readable; no dark-on-dark text anywhere.
-      Data: the same grid with light cell lines (#B8B7B0), light thick box dividers and outer border, and the givens in light #F0EFE8 bold, all readable. The structure is identical to the light render; only ink and tints flip, as expected for a monochrome design.
+      Background: warm near-black #1A1A17; boxes alternate #242420 / #1A1A17.
+      Chrome: title in light ink, fully readable; no dark-on-dark text.
+      Data: same layout; thin light-grey cell lines, thick light box lines and border, givens in light ink #F0EFE8, all readable. Monochrome in both themes, ink flips with the theme as it should.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,47 +54,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title at 66 and bold givens at ~55% of cell height are readable in
-          both themes
+        comment: Title and bold digits explicitly sized, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Givens sit clear of all grid lines; nothing collides
+        comment: Digits clear of all grid lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin and thick lines both visible and distinct in both themes
+        comment: Thin and thick lines both visible and distinguishable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome, high contrast, no color signal
+        comment: Monochrome, high contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills the square canvas, centered, nothing cut off
+        comment: Board fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes for a puzzle grid (permitted); title correct'
+        comment: N/A for axes (permitted); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Monochrome as the spec asks; backgrounds #FAF8F1 / #1A1A17; theme-correct
-          ink'
+        comment: 'Monochrome as spec asks; backgrounds #FAF8F1 / #1A1A17; theme-correct
+          chrome'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,21 +101,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: A three-level weight hierarchy (2/10/16 px) with soft cell ink against
-          full-ink box lines goes beyond the spec's two weights
+        comment: Bold digits sized to the cell, three-weight line hierarchy with a
+          heavier outer border
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Square linecaps on the box dividers join the border cleanly; balanced,
-          centered margins
+        comment: Square cells derived from canvas and margins, digits optically centered,
+          square line caps at the joins
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Puzzle displayed; no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Puzzle displayed, no hierarchy beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -132,27 +125,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic 9×9 Sudoku grid; the faint alternating box tint is permitted
-          by the spec
+        comment: Correct basic Sudoku grid, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Thick box lines, thin cell lines, centered numbers, blank empties,
-          monochrome: all present'
+        comment: Thin/thick lines, centered digits, blank empties, monochrome; all
+          characteristic bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each given sits in its grid[row][col] cell
+        comment: Every given in its row and column
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend N/A
+        comment: Title format correct; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,19 +154,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Partially filled puzzle with givens and blanks across all boxes
+        comment: Partially filled puzzle, mix of givens and empties
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A real, classic solvable puzzle
+        comment: Classic real puzzle, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked rows, columns and boxes: no repeated digit; 30 givens'
+        comment: 'Checked rows, columns and boxes: no repeated digit; values 1-9'
     code_quality:
       score: 10
       max: 10
@@ -184,13 +176,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom; add_box_frame is the xml-filter callback pygal calls
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed grid, deterministic
+        comment: Deterministic grid
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -202,43 +194,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No dead code or fake UI
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png and plot-{THEME}.html
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: hand-written SVG nodes on an empty pygal
-          chart (defect line)'
+        passed: true
+        comment: StackedBar matrix with per-value dicts as the library prompt shows;
+          a private _series_margin write
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data; no pygal feature carries the board
-  verdict: REJECTED
+        comment: Per-value style/formatter/label dicts and add_xml_filter on pygal's
+          own SVG tree
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T21:09:57Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-05T21:19:02Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
-  - annotations
   - html-export
+  - hover-tooltips
+  - annotations
   patterns:
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready
