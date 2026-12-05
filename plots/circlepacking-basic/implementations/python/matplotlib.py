@@ -1,14 +1,17 @@
-""" anyplot.ai
+"""anyplot.ai
 circlepacking-basic: Circle Packing Chart
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 70/100 | Updated: 2026-05-11
 """
 
 import os
+from itertools import combinations
 
 import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
+from matplotlib.colors import to_rgba
 
 
 # Theme tokens
@@ -17,163 +20,184 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"
 
-# Set random seed for reproducibility
-np.random.seed(42)
+# Imprint palette: one position per hierarchy level, in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Hierarchical data: Company departments with team sizes
-hierarchy_data = [
-    ("Company", None, 0),
-    ("Engineering", "Company", 1),
-    ("Product", "Company", 1),
-    ("Operations", "Company", 1),
-    ("Sales", "Company", 1),
-    ("Frontend", "Engineering", 25),
-    ("Backend", "Engineering", 35),
-    ("DevOps", "Engineering", 15),
-    ("QA", "Engineering", 20),
-    ("Design", "Product", 18),
-    ("Research", "Product", 12),
-    ("PM", "Product", 8),
-    ("HR", "Operations", 10),
-    ("Finance", "Operations", 12),
-    ("Legal", "Operations", 6),
-    ("Admin", "Operations", 8),
-    ("North", "Sales", 22),
-    ("South", "Sales", 18),
-    ("Intl", "Sales", 28),
-]
+# Constants
+FILL_ALPHA = 0.8  # fill opacity of every circle; outlines stay opaque
+PAD = 0.05  # gap between a parent's rim and the cluster of its children, as a share of the cluster radius
+HEADROOM = 0.34  # extra room above the children of a parent, for its label, as a share of the cluster radius
+LEVEL_NAMES = ["Root", "Departments", "Teams"]  # legend entry per depth
 
-# Build node structure
-nodes = {}
-for name, parent, value in hierarchy_data:
-    nodes[name] = {"name": name, "parent": parent, "value": value, "children": []}
 
-# Link children to parents
-for name, node in nodes.items():
-    if node["parent"]:
-        nodes[node["parent"]]["children"].append(name)
+def pack_circles(radii):
+    """Place circles tangent to each other, as close to their centroid as possible; returns (n, 2) centers."""
+    radii = np.asarray(radii, dtype=float)
+    pos = np.zeros((len(radii), 2))
+    placed = []
+    for k in np.argsort(-radii):
+        r = radii[k]
+        if len(placed) == 1:
+            pos[k] = (radii[placed[0]] + r, 0.0)
+        elif placed:
+            weights = radii[placed] ** 2
+            centroid = (pos[placed] * weights[:, None]).sum(axis=0) / weights.sum()
+            best, best_score = None, np.inf
+            for a, b in combinations(placed, 2):
+                ra, rb = radii[a] + r, radii[b] + r
+                delta = pos[b] - pos[a]
+                d = np.hypot(*delta)
+                if d == 0 or d > ra + rb or d < abs(ra - rb):
+                    continue
+                t = (ra**2 - rb**2 + d**2) / (2 * d)
+                h = np.sqrt(max(ra**2 - t**2, 0.0))
+                mid = pos[a] + t * delta / d
+                for sign in (1, -1):
+                    cand = mid + sign * h * np.array([-delta[1], delta[0]]) / d
+                    gaps = np.hypot(*(pos[placed] - cand).T) - radii[placed] - r
+                    score = np.hypot(*(cand - centroid)) + r
+                    if gaps.min() >= -1e-9 and score < best_score:
+                        best, best_score = cand, score
+            pos[k] = best
+        placed.append(k)
+    return pos
 
-# Compute values for branch nodes
-for name in ["Engineering", "Product", "Operations", "Sales"]:
-    nodes[name]["value"] = sum(nodes[c]["value"] for c in nodes[name]["children"])
-nodes["Company"]["value"] = sum(nodes[c]["value"] for c in nodes["Company"]["children"])
 
-# Depth-based colors using Okabe-Ito palette
-depth_colors = {
-    0: BRAND,  # Root: brand green
-    1: "#C475FD",  # Departments: vermillion
-    2: "#4467A3",  # Teams: blue
-}
+def enclose(centers, radii, steps=400):
+    """Approximate smallest circle enclosing all circles; returns (center, radius)."""
+    c = centers.mean(axis=0)
+    for i in range(steps):
+        far = np.argmax(np.hypot(*(centers - c).T) + radii)
+        direction = centers[far] - c
+        norm = np.hypot(*direction)
+        if norm > 0:
+            c = c + (direction + direction / norm * radii[far]) / (i + 2)
+    return c, float(np.max(np.hypot(*(centers - c).T) + radii))
 
-# Circle packing layout
-circles = []
 
-# Root circle
-root_radius = 280
-circles.append({"name": "Company", "x": 0, "y": 0, "radius": root_radius, "depth": 0})
+# Columns: set these to your table's column names
+ID = "id"  # role: id
+PARENT = "parent"  # role: parent
+VALUE = "headcount"  # role: value
+LABEL = "label"  # role: label
 
-# Department positioning
-dept_names = ["Engineering", "Product", "Operations", "Sales"]
-dept_values = [nodes[d]["value"] for d in dept_names]
-total_dept = sum(dept_values)
+# Data: replace this block with your own hierarchy, for example df = pd.read_csv("tree.csv")
+df = pd.DataFrame(
+    {
+        ID: ["company", "eng", "product", "ops", "sales"]
+        + ["frontend", "backend", "devops", "qa"]
+        + ["design", "research", "pm"]
+        + ["hr", "finance", "legal", "admin"]
+        + ["north", "south", "intl"],
+        PARENT: [None] + ["company"] * 4 + ["eng"] * 4 + ["product"] * 3 + ["ops"] * 4 + ["sales"] * 3,
+        VALUE: [np.nan] * 5 + [25, 35, 15, 20, 18, 12, 8, 10, 12, 6, 8, 22, 18, 28],
+        LABEL: ["Company", "Engineering", "Product", "Operations", "Sales"]
+        + ["Frontend", "Backend", "DevOps", "QA"]
+        + ["Design", "Research", "PM"]
+        + ["HR", "Finance", "Legal", "Admin"]
+        + ["North", "South", "Intl"],
+    }
+)
 
-dept_ring_radius = root_radius * 0.52
-dept_angles = [np.pi * 0.75, np.pi * 0.25, -np.pi * 0.25, -np.pi * 0.75]
+# Plot: reads only df and the constants above
+tree = df
+while True:  # drop leaves without a value, and parents left without children
+    stray = tree[tree[VALUE].isna() & ~tree[ID].isin(tree[PARENT])]
+    if stray.empty:
+        break
+    tree = tree.drop(stray.index)
+tree = tree.reset_index(drop=True)
+ids = list(tree.index)  # rows are the nodes, so a repeated id stays a node of its own
+row_of = dict(zip(tree[ID][::-1], ids[::-1], strict=True))  # first row of each id
+parent_of = {i: row_of.get(p) if pd.notna(p) and row_of.get(p) != i else None for i, p in tree[PARENT].items()}
+depth = {}
+for node in ids:
+    d, cur = 0, node
+    while parent_of[cur] is not None:
+        cur, d = parent_of[cur], d + 1
+    depth[node] = d
+kids = {node: [c for c in ids if parent_of[c] == node] for node in [None, *ids]}
+top = kids[None][0] if len(kids[None]) == 1 else None  # several roots: an undrawn virtual root encloses them
+groups = ids + ([None] if top is None else [])
+leaf_value = tree[VALUE].to_dict()
+name_of = tree[LABEL].to_dict()
 
-dept_circles = {}
-for i, dept in enumerate(dept_names):
-    dept_radius = np.sqrt(dept_values[i] / total_dept) * root_radius * 0.42
-    dept_x = dept_ring_radius * np.cos(dept_angles[i])
-    dept_y = dept_ring_radius * np.sin(dept_angles[i])
-    circles.append({"name": dept, "x": dept_x, "y": dept_y, "radius": dept_radius, "depth": 1})
-    dept_circles[dept] = {"x": dept_x, "y": dept_y, "radius": dept_radius}
-
-# Team positioning within each department
-for dept in dept_names:
-    children = nodes[dept]["children"]
-    if not children:
+# Bottom-up: a leaf's area is proportional to its value; a parent encloses its packed children
+radius, offset = {}, {}
+for node in ids:
+    if not kids[node]:
+        radius[node] = float(np.sqrt(leaf_value[node]))
+for node in sorted(groups, key=lambda n: 1 if n is None else -depth[n]):
+    if not kids[node]:
         continue
+    r_kids = np.array([radius[k] for k in kids[node]])
+    centers = pack_circles(r_kids)
+    c, r_cluster = enclose(centers, r_kids)
+    shift = np.array([0.0, HEADROOM * r_cluster])
+    radius[node] = r_cluster * (1 + PAD) + shift[1]
+    for k, p in zip(kids[node], centers, strict=True):
+        offset[k] = p - c - shift
 
-    parent = dept_circles[dept]
-    child_values = [nodes[c]["value"] for c in children]
-    total_child = sum(child_values)
-    n_children = len(children)
+# Top-down: absolute centers
+center = {top: np.zeros(2)}
+for node in sorted(ids, key=lambda n: depth[n]):
+    if node in offset:
+        center[node] = center[parent_of[node]] + offset[node]
 
-    child_ring_radius = parent["radius"] * 0.55
-    angle_step = 2 * np.pi / n_children
-    start_angle = np.pi / 2
+extent = radius.get(top, 1.0) * 1.04
 
-    for j, child in enumerate(children):
-        child_radius = np.sqrt(child_values[j] / total_child) * parent["radius"] * 0.40
-        angle = start_angle + j * angle_step
-        child_x = parent["x"] + child_ring_radius * np.cos(angle)
-        child_y = parent["y"] + child_ring_radius * np.sin(angle)
-
-        # Ensure child stays within parent boundary
-        dist_to_parent_center = np.sqrt((child_x - parent["x"]) ** 2 + (child_y - parent["y"]) ** 2)
-        max_dist = parent["radius"] - child_radius - 3
-        if dist_to_parent_center + child_radius > parent["radius"] - 2:
-            scale = max_dist / dist_to_parent_center
-            child_x = parent["x"] + (child_x - parent["x"]) * scale
-            child_y = parent["y"] + (child_y - parent["y"]) * scale
-
-        circles.append({"name": child, "x": child_x, "y": child_y, "radius": child_radius, "depth": 2})
-
-# Create figure (square format for symmetric visualization)
-fig, ax = plt.subplots(figsize=(12, 12), facecolor=PAGE_BG)
+fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
+fig.subplots_adjust(left=0.03, right=0.97, top=0.91, bottom=0.10)
+ax.set_aspect("equal")
+ax.set_xlim(-extent, extent)
+ax.set_ylim(-extent, extent)
+ax.axis("off")
+px_per_unit = fig.get_size_inches()[0] * fig.dpi * 0.94 / (2 * extent)
 
-# Draw circles from largest to smallest
-circles_sorted = sorted(circles, key=lambda c: -c["radius"])
-
-for circle in circles_sorted:
-    color = depth_colors.get(circle["depth"], INK_MUTED)
-
-    circ = patches.Circle(
-        (circle["x"], circle["y"]), circle["radius"], facecolor=color, edgecolor=INK_SOFT, linewidth=2.5, alpha=0.8
+for node in sorted(ids, key=lambda n: depth[n]):
+    x, y = center[node]
+    ax.add_patch(
+        patches.Circle(
+            (x, y),
+            radius[node],
+            facecolor=to_rgba(IMPRINT_PALETTE[depth[node]], FILL_ALPHA),
+            edgecolor=INK_SOFT,
+            linewidth=1.0,
+        )
     )
-    ax.add_patch(circ)
-
-    # Add labels for circles that are large enough
-    if circle["radius"] > 20:
-        fontsize = min(18, max(11, circle["radius"] * 0.25))
+    if kids[node]:
+        # Parent label sits in the headroom band above its children
+        r_cluster = (radius[node] - HEADROOM * 0) / (1 + PAD + HEADROOM)
         ax.text(
-            circle["x"],
-            circle["y"],
-            circle["name"],
+            x,
+            y + radius[node] - 1.1 * HEADROOM * r_cluster,
+            name_of[node],
             ha="center",
             va="center",
-            fontsize=fontsize,
+            fontsize=9 if depth[node] == 0 else 7,
             fontweight="bold",
             color=INK,
         )
+    else:
+        fontsize = 7
+        text_width = len(name_of[node]) * 0.6 * fontsize * fig.dpi / 72
+        if text_width <= 1.6 * radius[node] * px_per_unit:
+            ax.text(x, y, name_of[node], ha="center", va="center", fontsize=fontsize, color=INK)
 
-# Set equal aspect ratio and limits
-ax.set_aspect("equal")
-padding = root_radius * 0.15
-ax.set_xlim(-root_radius - padding, root_radius + padding)
-ax.set_ylim(-root_radius - padding, root_radius + padding)
+ax.set_title("circlepacking-basic · python · matplotlib · anyplot.ai", fontsize=13, fontweight="bold", color=INK, pad=8)
 
-# Remove axes for cleaner visualization
-ax.axis("off")
-
-# Title
-ax.set_title("circlepacking-basic · matplotlib · anyplot.ai", fontsize=24, fontweight="bold", pad=20, color=INK)
-
-# Legend
 legend_elements = [
-    patches.Patch(facecolor=depth_colors[0], edgecolor=INK_SOFT, alpha=0.8, label="Company (Root)"),
-    patches.Patch(facecolor=depth_colors[1], edgecolor=INK_SOFT, alpha=0.8, label="Departments"),
-    patches.Patch(facecolor=depth_colors[2], edgecolor=INK_SOFT, alpha=0.8, label="Teams"),
+    patches.Patch(facecolor=to_rgba(IMPRINT_PALETTE[i], FILL_ALPHA), edgecolor=INK_SOFT, label=name)
+    for i, name in enumerate(LEVEL_NAMES)
 ]
-leg = ax.legend(handles=legend_elements, loc="upper right", fontsize=16, framealpha=0.95)
+leg = fig.legend(
+    handles=legend_elements, loc="lower center", ncol=3, fontsize=8, frameon=True, bbox_to_anchor=(0.5, 0.02)
+)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 for text in leg.get_texts():
     text.set_color(INK_SOFT)
 
-plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
