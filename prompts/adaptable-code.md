@@ -156,3 +156,5 @@ R, Julia and JavaScript use the same zones with their own comment syntax:
 | JavaScript | `// Data`, `// Plot` | `const QUARTER = "Quarter";  // role: category` | `const data`, an array of records, one object per row keyed by the constants |
 
 The rules for the plot code apply unchanged: colors per category from the palette, labels and limits from the data, callout targets from a rule. Each library prompt's "Data block" section shows the idiom. No checker runs on these languages yet, so the convention applies to new files; on a regeneration it is no reason to rewrite working data code.
+
+For R, a static form check (`agents/anyplot/code/profiles/r/form.py`) now exists, but only as a catalogue report: no generation or regeneration runs it, so the sentence above still holds for R.
