@@ -1,7 +1,7 @@
 """anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-05
+Quality: pending | Updated: 2026-12-05
 """
 
 import os
