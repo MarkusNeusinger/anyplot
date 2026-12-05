@@ -2,129 +2,126 @@ library: pygal
 language: python
 specification_id: icicle-basic
 created: '2025-12-30T21:52:27Z'
-updated: '2026-05-13T23:00:39Z'
-generated_by: claude-haiku
-workflow_run: 25830901202
+updated: '2026-12-05T02:05:55Z'
+generated_by: claude-sonnet
+workflow_run: 47464723582
 issue: 2497
-python_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/pygal/plot-dark.html
-quality_score: 60
+quality_score: 83
 review:
   strengths:
-  - Correct top-to-bottom icicle with value-proportional widths and children within
-    their parents
-  - 'Color by hierarchy level starting at #009E73, identical across renders'
+  - 'pygal draws the icicle itself: HorizontalStackedBar with one series per node,
+    each a dict value in its level''s row, so widths are exact headcount sums'
+  - Label ink chosen per fill through Style value_colors (dark on green, purple and
+    ochre, light on the blue department row), readable in both themes
+  - Labels hidden by a measured width test instead of truncated, so small Operations
+    teams stay clean slivers
+  - 'Theme chrome fully threaded: #FAF8F1/#1A1A17 pages, level names and title in
+    theme ink, separators in the page color'
+  - HTML output keeps pygal tooltips naming each node
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700 → 3200x1800 (-1600 x -900). Likely cause: WIDTH
-    = 4800, HEIGHT = 2700.'
-  - 'VQ-07 (both): page background renders pure white instead of #FAF8F1 / #1A1A17,
-    so the dark render is wrong-theme → the theme''s page color. Likely cause: the
-    svg style background-color, which cairosvg ignores.'
-  - 'VQ-01 (both): title 28 px, node labels 14-22 px and level names 16 px read small
-    on the 4800x2700 canvas, and in the dark render the title and level names are
-    light ink on white and cannot be read → 66 px title, 44 px labels on a real dark
-    page. Likely cause: hard-coded font sizes and the missing page background.'
-  - 'VQ-04 (dark): near-white node labels on the #C475FD and #BD8233 fills have weak
-    contrast → dark or light ink per fill. Likely cause: every node label uses fill=INK.'
-  - 'SC-04 (both): title ''icicle-basic · pygal · anyplot.ai'' lacks the language
-    segment → ''icicle-basic · python · pygal · anyplot.ai''. Likely cause: the title
-    string.'
-  - 'SC-02 (both): small nodes get truncated labels ''Recrui..'' and ''Pa..'' instead
-    of none (C4) → hide labels that do not fit. Likely cause: truncation with ''..''
-    when px_width > 70.'
-  - 'CQ-04 (code): custom_style is built ''for metadata extraction'' and never used
-    → remove it or let it drive the chart. Likely cause: leftover Style block.'
-  - 'LM-01 (code): the file draws the data, an SVG built with ElementTree (rect and
-    text nodes) and rendered by cairosvg, and no pygal chart takes the values → pygal.HorizontalStackedBar
-    with one series per node via chart.add. Likely cause: the hand-built SVG renderer.'
+  - 'VQ-01 (both): node labels inside the rectangles render at 30 px, below the 44
+    px tick-label reference, and read small beside the 44 px level names → 40-44 px
+    (+10 to +14 px), letting the width test hide the few labels that then no longer
+    fit. Likely cause: value_font_size=30 and char_px = 0.6 * 30.'
+  - 'Suggestion: the four unlabeled Operations teams could be identified by abbreviating
+    none but sizing labels to the row, e.g. a slightly narrower label font for the
+    team row only.'
   image_description: |-
     Light render (plot-light.png):
-      Background: pure white across the 4800x2700 canvas, not #FAF8F1.
-      Chrome: title 'icicle-basic · pygal · anyplot.ai' at about 28 px, tiny on this canvas; level names Company/Division/Department/Team at 16 px on the right edge, barely legible.
-      Data: four rows by level - root #009E73, divisions #C475FD, departments #4467A3, teams #BD8233; widths proportional to headcount, white 2 px borders. Dark node labels at 14-22 px on every block; 'Recrui..' and 'Pa..' truncated.
-      Legibility verdict: FAIL (all text far below the size references)
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: title 'icicle-basic · python · pygal · anyplot.ai' at 66 px in dark ink, about half the width; level names Company/Division/Department/Team at 44 px in dark ink in the left gutter. No axis or grid.
+      Data: four rows separated by gutters - TechCorp in #009E73 spanning the row, Engineering/Operations/Sales in #C475FD, seven departments in #4467A3, fourteen teams in #BD8233; widths proportional to summed headcount; 3 px page-colored separators. Node labels at 30 px: dark ink on green, purple and ochre, light ink on blue. Recruiting, Payroll, Accounting and Planning are unlabeled because their labels do not fit.
+      Legibility verdict: PASS (node labels small but readable)
 
     Dark render (plot-dark.png):
-      Background: still pure white; the dark page color never reaches the PNG.
-      Chrome: title (light green) and level names in light ink on white, light-on-light and essentially unreadable.
-      Data: fills identical to the light render; borders near-black; node labels near-white, weak on the purple and ochre fills.
-      Legibility verdict: FAIL (title and level names light on white)
+      Background: warm near-black #1A1A17.
+      Chrome: title and level names in light ink, clearly readable; no dark-on-dark text.
+      Data: fills identical to the light render; separators now near-black page color; node-label ink identical per fill (dark on green/purple/ochre, light on blue), readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 15
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 7
         max: 8
         passed: false
-        comment: Title 28 px and labels 14-22 px on 4800x2700; dark render title and
-          level names light ink on white, unreadable
+        comment: Title (66 px) and level names (44 px) read well in both themes; node
+          labels at 30 px read small beside them (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions; labels are only printed where they fit their
+          rectangle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All rectangles visible
+        comment: All 25 rectangles visible with page-colored separators in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Near-white labels on purple and ochre in the dark render are weak
+        comment: 'Per-fill label ink: dark on green/purple/ochre, light on blue; level
+          is also encoded by row position'
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not a canonical size
+        passed: true
+        comment: 3200x1800, drawing fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Level names describe the rows
+        comment: Rows named Company/Division/Department/Team; no value axis, as C5
+          asks
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Pure white background in both renders; dark render wrong-theme
+        passed: true
+        comment: 'Levels in Imprint order starting #009E73; #FAF8F1 and #1A1A17 pages;
+          identical fills in both renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Baseline
+        passed: false
+        comment: 'Style-guide baseline: Imprint levels, theme tokens, explicit sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Baseline
+        comment: Rows separated by even gutters and siblings by 3 px page-colored
+          knock-out borders instead of ink strokes; level names aligned in the left
+          gutter
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy beyond the Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,25 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct top-to-bottom icicle
+        comment: Top-to-bottom icicle, no additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C4: truncated labels ''Recrui..'' and ''Pa..'' instead of none'
+        comment: C1 rows per level, C2 proportional widths, C3 color by level, C4
+          labels only where they fit, C5 no axis/grid — all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Proportional widths, children within parents
+        comment: Widths sum bottom-up from team headcounts; children lie within parent
+          extents
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title lacks the python segment
+        comment: Title 'icicle-basic · python · pygal · anyplot.ai'; color by level
+          keyed by the row names (no legend needed)
     data_quality:
       score: 15
       max: 15
@@ -160,21 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four levels, uneven branches
+        comment: Four levels, uneven branch sizes, labeled and unlabeled small nodes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral fictional org chart
+        comment: Neutral fictional organization with plausible division/department/team
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Headcounts 15-70
+        comment: Team headcounts 15-70, total 650; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -182,13 +183,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions
+        comment: Linear Imports → Data → Plot → Save; lambdas only passed to pygal
+          as formatters
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -197,49 +199,49 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: custom_style built and never used
+        comment: Tree walk and bottom-up sum are short and have no library call to
+          replace them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html via render_to_png/render
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: hand-built SVG via ElementTree and cairosvg'
+        comment: 'pygal draws the data: HorizontalStackedBar, one series per node
+          via chart.add with dict values carrying label and formatter, plus Style
+          value_colors for per-fill label ink'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: The file draws the data
+        comment: Nothing beyond what the library prompt describes; HTML tooltips name
+          each node
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 17365
-    code: regression
-    note: '#17365 was kept because the review found it worse than the live version
-      here: Leaf row lost labels: Services, Mobile, Infrastructure, Accounting, Planning
-      and EMEA Enterprise were labeled in the predecessor and are now blank blocks
-      (Team row, both renders). Keep these as the live version has them.'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-05T02:02:22Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
-  styling: []
+  - iteration-over-groups
+  dataprep:
+  - cumulative-sum
+  styling:
+  - minimal-chrome
