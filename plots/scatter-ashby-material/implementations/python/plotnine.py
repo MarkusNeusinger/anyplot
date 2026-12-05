@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 76/100 | Updated: 2026-12-05
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os

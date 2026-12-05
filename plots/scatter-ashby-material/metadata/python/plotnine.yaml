@@ -2,7 +2,7 @@ library: plotnine
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T14:59:54Z'
-updated: '2026-12-05T22:19:46Z'
+updated: '2026-12-05T22:26:00Z'
 generated_by: claude-opus-5-5
 adopted_from: fd47781dd0f825ef9326ef2d98c596aeabe86ae6 (fd47781dd0f825ef9326ef2d98c596aeabe86ae6)
 workflow_run: 47575771225
@@ -13,143 +13,124 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 85
 review:
   strengths:
-  - Family regions come from stat_ellipse(geom='polygon', level=0.90) per family,
-    so the envelopes are computed from the data by plotnine's own stat, with a 0.12
-    alpha fill and a thin outline that keeps the points and the overlapping Ceramics/Metals
-    regions visible in both themes
-  - 'Both axes on scale_x_log10/scale_y_log10 with descriptive titles and units: ''Density
-    (kg/m³)'' and "Young''s Modulus (GPa)"'
-  - E/ρ guide lines drawn correctly as parallel slope-1 lines on the log-log axes,
-    dashed and lighter than the regions, behind the data
-  - 'Imprint palette in canonical order with Metals (first family) in #009E73, identical
-    across themes; chrome fully theme-adaptive'
-  - 'Realistic materials scenario: six classic Ashby families with plausible density
-    and modulus ranges (foams 25–300 kg/m³, elastomers 0.001–0.1 GPa, ceramics 150–450
-    GPa)'
-  - Legend keys enlarged and made opaque via guides(color=guide_legend(override_aes=...)),
-    with the redundant fill legend suppressed
+  - stat_ellipse(geom='polygon', level=0.90) draws each family's envelope from the
+    grammar's own statistics layer, so every region is computed from its points, with
+    a thin INK_SOFT outline that keeps overlapping Ceramics/Metals regions and their
+    points distinguishable in both themes
+  - 'Log10 scales with a tick at every decade and plain labels (1000, 0.001), and
+    axis titles with units: Density (kg/m³), Young''s Modulus (GPa)'
+  - Family labels in bold INK placed in the empty space beside each region (Polymers,
+    Elastomers to the right; Composites to the left; Ceramics above), each attributable
+    to one region
+  - E/ρ guide lines as parallel slope-1 dashed lines in muted ink at alpha 0.5, labelled
+    in italic, clearly lighter than the family regions
+  - 'Theme tokens threaded through every chrome element; Imprint palette in canonical
+    order starting with #009E73, identical across the two renders'
   weaknesses:
-  - 'VQ-01, SC-02 (both): the six family labels are drawn at about 3.5 pt and the
-    three E/ρ guide labels at about 2.5 pt (italic, muted grey), far below the 8 pt
-    tick-label reference; the family names read small beside the 10 pt axis titles
-    and the guide labels are barely legible in either theme, so ''each family region
-    should have a clear text label'' and the labeled guide lines are not met → family
-    labels about 8–9 pt (+5 pt), guide labels about 7 pt (+4.5 pt). Likely cause:
-    geom_text(size=3.5) and geom_text(size=2.5) — plotnine''s geom_text size is a
-    font size in points, not mm.'
-  - 'VQ-02 (both): the ''Polymers'' label sits on top of several Polymers markers
-    near (1000 kg/m³, 0.8 GPa), and the ''Elastomers'' label touches the markers around
-    it → place each label in a clear part of its region or beside it. Likely cause:
-    labels at the family centroid with no nudge for Polymers and Elastomers in LABEL_NUDGES.'
-  - 'SC-03 (both): the y axis is labelled only every second decade (0.01, 1, 100)
-    over a range spanning about 0.001–1000 GPa, and the x axis uses scientific ''1e2'',
-    ''1e3'', ''1e4'' labels → a tick at every decade with plain or compact labels
-    (0.001 … 1000; 100, 1000, 10000). Likely cause: scale_x_log10() / scale_y_log10()
-    with default breaks and labels.'
-  - 'DE-02 (both): the legend has a drawn INK_SOFT frame and its keys sit on page-colored
-    tiles that show as squares on the elevated legend fill (most visible in the dark
-    render), against the library prompt''s ''no frame, keys on the legend''s own fill''
-    → legend_background with color=''none'', legend_key fill ELEVATED_BG and color=''none''.
-    Likely cause: legend_background=element_rect(..., color=INK_SOFT) and legend_key=element_rect(fill=PAGE_BG).'
-  - 'Suggestion: draw the three E/ρ guide lines with one geom_abline layer mapped
-    from a small data frame of intercepts instead of three copied calls.'
-  - 'Suggestion: add the unit of the index to the guide labels (E/ρ in GPa·m³/kg)
-    so the constant reads as a quantity.'
+  - 'DQ-02 (both): Foams modulus is drawn independently of density (uniform random
+    in each range), so the Foams envelope tilts downward from upper left to lower
+    right, while real foam stiffness rises with density (E ∝ ρ²) → generate log-modulus
+    correlated with log-density inside each family so envelopes tilt the way the material
+    class does. Likely cause: the two independent np.random.uniform draws per family.'
+  - 'CQ-04 (code): three identical geom_abline layers differ only in intercept (lines
+    139–141) → one geom_abline(intercept=guide_intercepts, slope=1, …), which takes
+    a list. Likely cause: one layer written per guide index.'
+  - 'Suggestion: the E/ρ labels could carry their unit (GPa·m³/kg) so the index values
+    read as quantities.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and panel; legend box on the slightly lighter elevated fill with a thin grey frame.
-      Chrome: bold near-black title "scatter-ashby-material · python · plotnine · anyplot.ai" (~70 % of width), grey subtitle, axis titles "Density (kg/m³)" and "Young's Modulus (GPa)", tick labels 1e2/1e3/1e4 and 0.01/1/100, left and bottom axis lines only, faint major grid. All readable; the family labels (~3.5 pt) and the italic E/ρ guide labels (~2.5 pt) are very small.
-      Data: 131 points in six families on log-log axes — Metals #009E73, Ceramics #C475FD, Polymers #4467A3, Composites #BD8233, Elastomers #AE3030, Foams #2ABCCD — each inside a translucent 90 % ellipse with a thin dark outline; Ceramics overlaps Metals in the upper right; three dashed grey slope-1 E/ρ guide lines run behind the data.
-      Legibility verdict: PASS (with undersized family and guide labels noted as defects)
+      Background: warm off-white #FAF8F1 across plot and panel; legend box on the slightly elevated #FFFDF6.
+      Chrome: bold dark title "scatter-ashby-material · python · plotnine · anyplot.ai" (~72% width), grey subtitle, axis titles "Density (kg/m³)" and "Young's Modulus (GPa)", decade tick labels 100/1000/10000 and 0.001–1000 in soft dark ink, faint major grid, left/bottom axis lines only. All readable.
+      Data: 131 points in six families — Metals #009E73 (first), Ceramics #C475FD, Polymers #4467A3, Composites #BD8233, Elastomers #AE3030, Foams #2ABCCD — each under a translucent 90% ellipse with a thin dark outline; Ceramics overlaps the Metals envelope at the upper right with both sets of points visible. Bold family labels beside each region. Three dashed grey E/ρ lines (0.001, 0.1, 10) with italic labels run behind the data. Legend "Material Family" on the right.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend on the #242420 elevated fill with a grey frame and visible darker key tiles.
-      Chrome: title, axis titles and tick labels in light ink, subtitle in soft grey; no dark-on-dark text. Family labels render in light ink, still very small; guide labels faint.
-      Data: categorical colors identical to the light render; ellipse fills read as dark tinted regions with light outlines; points clearly visible; brand green Metals visible.
-      Legibility verdict: PASS (same undersized labels as light)
+      Background: warm near-black #1A1A17; legend box on #242420.
+      Chrome: title, subtitle, axis titles and tick labels in light ink; family labels in near-white bold; guide-line labels in muted light grey; ellipse outlines light grey. No dark-on-dark text.
+      Data: categorical colors identical to the light render; ellipse fills read as darker tints but every region and its points stay visible; brand green Metals clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
-        passed: false
-        comment: Theme text sizes set explicitly and readable in both themes, but
-          family labels (~3.5 pt) and guide labels (~2.5 pt) are far below the 8 pt
-          reference (defect line)
+        passed: true
+        comment: Explicit sizes (title 12, axes 10, ticks 8, labels 8.5/7 pt); all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''Polymers'' label sits on its markers; ''Elastomers'' touches points
-          (defect line). Ceramics/Metals overlap is permitted by the spec'
+        passed: true
+        comment: No text collisions; Ceramics/Metals region overlap is permitted and
+          points stay visible
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 131 points at size 2.5, alpha 0.8, appropriate for the density; region
-          fills and outlines visible; legend glyphs visible in both themes
+        comment: 131 points at size 2.5, alpha 0.8; legend glyphs enlarged via override_aes
+          and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues, regions separated by position and outlines;
-          no red-green-only signal
+        comment: Families also told apart by position and direct labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; legend close to the panel; empty
-          upper-left is permitted by the spec
+        comment: 3200x1800, panel fills the canvas, legend right, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Density (kg/m³), Young's Modulus (GPa)
+        comment: Property names with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, Metals #009E73, backgrounds #FAF8F1/#1A1A17,
-          chrome theme-correct'
+        comment: 'Imprint canonical order, first #009E73; correct backgrounds in both
+          themes'
     design_excellence:
-      score: 7
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline with a subtitle; nothing decided beyond it
+        passed: true
+        comment: 'Clear typographic hierarchy beyond baseline: bold ink family labels,
+          italic muted index labels, a subtitle naming the index'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 4
         max: 6
-        passed: false
-        comment: Spines and grid meet the baseline, but the framed legend with page-colored
-          key tiles falls short of the library prompt's legend chrome (defect line)
+        passed: true
+        comment: Labels placed in whitespace beside their regions, minor grid removed
+          with a gridline per decade, thin neutral envelope outlines, elevated legend
+          panel
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed with the optional guide lines; no hierarchy or focal
-          point chosen beyond the Notes
+        passed: true
+        comment: Data displayed with the optional index lines the Notes allow; no
+          focal point chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -157,31 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Log-log scatter with family bubble regions: correct Ashby chart'
+        comment: Log-log scatter with family bubble regions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Log axes, colored regions, axis units, distinct colors and guide
-          lines present; family labels and guide-line labels are not clear (shared
-          defect line with VQ-01)
+        passed: true
+        comment: Log axes with units, colored envelopes, a label per family, distinct
+          colors, optional E/ρ lines parallel and lighter
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Marks at their values, axes fitted; y ticks only every second decade
-          and x ticks in '1e2' notation (defect line)
+        passed: true
+        comment: Points at their values; decade ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend 'Material Family' with readable
-          entries; guide lines labeled
+        comment: Mandated title; legend with readable title and family names
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -189,27 +167,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six families of very different extent, an overlapping pair (Ceramics/Metals),
-          separated classes and guide lines crossing several families
+        comment: Six families spanning five decades of density and six of modulus,
+          overlapping and separated regions
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Classic density vs. Young's modulus engineering chart with real family
-          names
+        comment: Classic density/modulus chart with plausible ranges, but foam modulus
+          is uncorrelated with density (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked family ranges in the data code (lines 63–70) and on the
-          axes: foams 25–300 kg/m³ at 0.001–0.3 GPa, metals 2700–8900 kg/m³ at 45–400
-          GPa, elastomers 0.001–0.1 GPa; guide lines E/ρ = 0.001, 0.1, 10 placed at
-          slope 1 with intercept log10(C), which matches the label positions (18,
-          18·C)'
+        comment: 'Ranges checked: metals 2700–8900 kg/m³ / 45–400 GPa, elastomers
+          0.001–0.1 GPa, foams 25–300 kg/m³ — all plausible'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -217,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, Imports → Data → Plot → Save, no functions
+        comment: Linear Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -229,21 +204,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every imported name is used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity; three copied geom_abline calls are a suggestion
-          only
+        comment: Three geom_abline layers where one with an intercept list suffices
+          (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8×4.5 in) with the current
-          API
+        comment: plot-{THEME}.png at 8x4.5 in, dpi 400
     library_mastery:
       score: 6
       max: 10
@@ -252,29 +226,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Grammar-of-graphics layering with stat_ellipse computing the envelopes
-          from the data, scale_*_log10, and guides(override_aes) for the legend keys
+        passed: true
+        comment: Grammar layering, scale_x/y_log10 with breaks and label callables,
+          guides(override_aes) for the legend
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: stat_ellipse(geom='polygon') as a ggplot-family stat that derives
-          the regions; otherwise generic usage
-  verdict: REJECTED
+        passed: true
+        comment: stat_ellipse with geom='polygon' computes the family envelopes as
+          a statistical layer
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-05T22:16:14Z'
+  rendered_at: '2026-12-05T22:23:06Z'
 impl_tags:
   dependencies: []
   techniques:
+  - log-scale
   - annotations
-  - layer-composition
+  - reference-lines
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - confidence-ellipse
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
