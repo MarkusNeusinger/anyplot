@@ -2,100 +2,100 @@ library: pygal
 language: python
 specification_id: bar-3d-categorical
 created: '2026-05-15T08:35:52Z'
-updated: '2026-05-15T08:57:39Z'
+updated: '2026-12-04T23:59:53Z'
 generated_by: claude-sonnet
-workflow_run: 25908295021
+workflow_run: 47450378757
 issue: 5248
-python_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/pygal/plot-dark.html
-quality_score: 65
+quality_score: 77
 review:
   strengths:
-  - Imprint palette in canonical order with brand green first and theme-correct chrome
-    in both renders
-  - Plausible, neutral factorial-trial scenario with realistic wheat yields
-  - Native pygal HTML output with hover tooltips
+  - Imprint palette in canonical order with brand green first; theme-correct chrome
+    and readable text in both renders
+  - Canonical 3200x1800 canvas with the library prompt's font sizes, filling the canvas
+    with balanced margins
+  - Plausible, neutral factorial-trial scenario (wheat varieties x fertilizer treatments)
+    with realistic yields
+  - Column-role constants and a tidy df pivoted into pygal series; native HTML output
+    with hover tooltips
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700, not a canonical size → 3200x1800 (-1600 x
-    -900 px). Likely cause: pygal.Bar(width=4800, height=2700).'
-  - 'VQ-01 (both): ticks 16 px, axis titles 18 px, legend 16 px and title 28 px read
-    small, far below the library prompt''s 44/44/44/66 → those sizes (+28 to +38 px).
-    Likely cause: the Style font sizes.'
-  - 'SC-04 (both): title lacks the language segment → ''… · bar-3d-categorical · python
-    · pygal · anyplot.ai''. Likely cause: the title string.'
   - 'SC-01, SC-02 (both): a flat 2D grouped bar chart with Treatment as a color dodge,
-    not 3D bars on a Variety x Treatment base-plane grid in an elevated oblique view
-    (C2) → both categories as base-plane axes with bars rising from their cells. Likely
-    cause: plain pygal.Bar().'
-  - 'CQ-04 (code): lines 7-20 remove and re-insert sys.path[0] around noqa-suppressed
-    imports, with no effect on the render → plain imports. Likely cause: a local name-collision
-    workaround left in.'
+    not bars rising from the cells of a Variety x Treatment base-plane grid in an
+    elevated oblique view (C2, C3) → both categories as base-plane axes with bars
+    rising from their cells, seen at about 30° elevation and 45° azimuth. Likely cause:
+    plain pygal.Bar() with one series per treatment.'
+  - 'SC-04 (both): the title reads ''Crop Yield by Variety & Treatment ·bar-3d-categorical''
+    with no space after the separator → '' · bar-3d-categorical''. Likely cause: the
+    title string literal.'
   - 'Suggestion: value labels on the 20 bar tops, which the Notes allow for small
     grids.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, but the canvas is 4800x2700.
-      Chrome: title 'Crop Yield by Variety & Treatment · bar-3d-categorical · pygal · anyplot.ai' small at the top; axis titles 'Yield (kg / hectare)' and 'Crop Variety', ticks 0-4000 and Aster…Ember, and a top-left legend, all tiny for the canvas; dotted y grid visible. Dark text on light.
-      Data: flat 2D grouped bar chart, five variety groups of four bars (Control #009E73, Nitrogen+ #C475FD, Phosphorus+ #4467A3, NPK Blend #BD8233); no 3D projection, no base-plane grid.
-      Legibility verdict: PASS (undersized text)
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: title 'Crop Yield by Variety & Treatment ·bar-3d-categorical · python · pygal · anyplot.ai' (no space after the first separator) across ~83% of the width; y title 'Yield (kg / hectare)', x title 'Crop variety', ticks 0-4000 and Aster...Ember, legend at top left; all dark text, readable; dotted muted y grid.
+      Data: flat 2D grouped bar chart, five variety groups of four bars: Control #009E73, Nitrogen+ #C475FD, Phosphorus+ #4467A3, NPK Blend #BD8233; bars start at 0; no 3D projection, no base-plane grid.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light text and ticks at the same tiny sizes; grid faint but visible; no dark-on-dark.
-      Data: same four Imprint colors, blended darker by pygal's fill opacity.
-      Legibility verdict: PASS (undersized text)
+      Chrome: same layout with light text and ticks; grid muted but visible; no dark-on-dark.
+      Data: same four Imprint colors in the same order (pygal's fill opacity blends them darker on the dark page).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 21
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 3
+        score: 8
         max: 8
-        passed: false
-        comment: Ticks 16 px, axis titles 18 px, legend 16 px and title 28 px on a
-          4800x2700 canvas read small (defect line)
+        passed: true
+        comment: Title ~44 px, ticks/legend 44 px, axis titles 44 px on 3200x1800;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars large and clear; legend swatches match
+        comment: 20 bars large and clear; legend swatches match the bar fills in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-4 CVD-distinguishable
+        comment: Imprint positions 1-4 distinguishable for CVD; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not a canonical size (defect line)
+        passed: true
+        comment: Canvas 3200x1800; plot fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Units on the y-axis, descriptive x-axis
+        comment: '''Yield (kg / hectare)'' with units, ''Crop variety'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint order with brand green first, backgrounds and chrome theme-correct
+        comment: 'Imprint in canonical order, #009E73 first; #FAF8F1 / #1A1A17 backgrounds;
+          chrome flips correctly'
     design_excellence:
       score: 8
       max: 20
@@ -105,13 +105,13 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Baseline grid and spacing
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -119,34 +119,36 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen
     spec_compliance:
-      score: 8
+      score: 10
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: Flat 2D grouped bar chart, a related but different form from 3D bars
-          on a base-plane grid (defect line)
+          on a categorical base-plane grid (defect line)
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 2
         max: 4
         passed: false
-        comment: 'C2 missed: no oblique view, no base-plane grid (defect line)'
+        comment: 'C2 and C3 missed: no elevated oblique view, no base-plane grid with
+          both categorical axes (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero at their values, readable ticks
+        comment: Bars from zero at their values, readable 1000-step ticks
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Title lacks the 'python' segment (defect line)
+        comment: Title separator before the spec id lacks its leading space ('·bar-3d-categorical')
+          (defect line); legend labels match
     data_quality:
       score: 15
       max: 15
@@ -156,21 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5x4 grid with varied heights
+        comment: 5x4 grid with varied heights across both factors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Crop variety x fertilizer trial, neutral
+        comment: Wheat variety x fertilizer factorial trial, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible wheat yields; no Check values
+        comment: Yields 2640-4480 kg/ha plausible for wheat; no Check values in the
+          spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -178,13 +181,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script
+        comment: 'Linear: imports, tokens, constants, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -193,17 +196,16 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: sys.path removal and re-insertion around noqa-suppressed imports
-          (defect line)
+        passed: true
+        comment: Appropriate complexity; pivot_table feeds pygal lists
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
       score: 4
       max: 10
@@ -223,19 +225,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 17250
-    code: regression
-    note: '#17250 was kept because the review found it worse than the live version
-      here: Bar values no longer read off the value axis: rear rows are lifted by
-      up to 2,016 kg/ha against flat y ticks and guides, so three of four rows read
-      too high (SC-03 3 → 1) (y-axis guides across the rea. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-04T23:56:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep: []
-  styling: []
+  dataprep:
+  - pivot-table
+  styling:
+  - publication-ready
