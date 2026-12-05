@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: indicator-ichimoku
 created: '2026-06-08T01:56:53Z'
-updated: '2026-12-05T02:48:26Z'
+updated: '2026-12-05T02:54:15Z'
 generated_by: claude-sonnet
-workflow_run: 47469168689
+workflow_run: 47469777395
 issue: 4669
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,38 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - All five Ichimoku components computed from the standard 9/26/52 windows over 52
-    lookback periods, with Senkou spans shifted +26 into an empty forecast stretch
-    and the Chikou Span shifted -26 so it ends at period 173
+    lookback periods, Senkou spans shifted +26 into an empty forecast stretch and
+    the Chikou Span shifted -26 so it ends well before the last candle
   - Kumo built from d3.area segments split at interpolated Span A/B crossings, so
     the green/red tint switches exactly where the spans cross
   - 'Idiomatic d3: selection.join data joins for wicks and bodies, d3.line/d3.area
-    generators, axis generators and an SVG clipPath'
-  - 'Clear line hierarchy: solid Tenkan/Kijun/Chikou in Imprint positions 2-4, dashed
+    generators, axis generators, an SVG clipPath and d3.utcFormat date ticks'
+  - 'Clear line hierarchy: solid Tenkan/Kijun/Chikou on Imprint positions 2-4, dashed
     translucent span edges, legend labels carrying the 9/26 periods'
   - All chrome drawn from ANYPLOT_TOKENS; both renders theme-correct with identical
     data colors
   weaknesses:
-  - 'DQ-02 (both): the price series is an unnamed instrument plotted against anonymous
-    period indices 0-225 (''Trading Period'') → name a plausible fictional ticker
-    in the y label and use trading dates on the x axis (d3.scaleUtc with business
-    days). Likely cause: integer x domain and the generic ''Price ($)'' label.'
   - 'Suggestion: pHigh/pLow could read d3.max/d3.min over raw.slice(...) instead of
     hand loops.'
+  - 'Suggestion: a d3.timeFormat with shorter labels (''%b %d'') and the year only
+    on the first tick would lighten the x axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title "indicator-ichimoku · javascript · d3 · anyplot.ai" in dark ink (~45% of width); axis titles "Trading Period" and "Price ($)" and 14px tick labels ($145-$170, 0-220) in inkSoft; subtle horizontal grid; 9-entry legend in the right margin; dashed vertical divider at period 200 with italic "Forecast →". All readable.
-      Data: 200 candles in #009E73 (up) and #AE3030 (down) with wicks; Tenkan-sen lavender, Kijun-sen blue (thicker), Chikou ochre ending at ~173; green cloud left and right, red cloud ~110-160, switching tint at crossings, continuing to 226 beyond the last candle; dashed green/red span edges.
+      Chrome: bold title "indicator-ichimoku · javascript · d3 · anyplot.ai" in dark ink; axis titles "Trading Date (business days)" and "NVTX share price ($)"; 14px y ticks $145-$170 and x date ticks "Jan 02, 2024" … "Nov 12, 2024" every 25 business days; subtle horizontal grid; 9-entry legend in the right margin; dashed divider at the last candle with italic "Forecast →". All readable, no clipping.
+      Data: 200 candles in #009E73 (up) / #AE3030 (down) with wicks; Tenkan-sen lavender, Kijun-sen blue (thicker), Chikou ochre ending around Sep 2024; green cloud early and late, red cloud from late May to early Aug, switching tint at crossings and continuing to Nov 12 past the last candle; dashed green/red span edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, axis titles, ticks, legend and "Forecast →" in light inkSoft; grid subtle dark grey. No dark-on-dark text.
-      Data: identical categorical colors to light (green/red candles, lavender/blue/ochre lines); cloud fills at 0.22 opacity read as deep green/maroon; brand green visible; span edges dimmer but visible.
+      Chrome: title in light ink; axis titles, date ticks, legend and "Forecast →" in light inkSoft; grid subtle dark grey. No dark-on-dark text.
+      Data: categorical colors identical to the light render; cloud fills at 0.22 opacity read as deep green / maroon with candles showing through; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,42 +53,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 22px, axis titles 15px, tick labels and legend 14px: at the
-          d3 references, readable in both themes'
+        comment: Title 22px, axis titles 15px, tick and legend labels 14px; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the right margin; line/candle
-          overlap is native to the overlay and hides nothing
+        comment: No text collisions; date tick labels spaced clear of each other;
+          legend in the right margin; line/candle overlap is native to the overlay
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 200 thin candles with wicks visible; five lines distinct; legend
-          glyphs match marks in both themes
+        comment: 200 candles with wicks visible; five lines distinct; legend glyphs
+          match their marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Spec-mandated green/red differ clearly in lightness; Span lines add
-          dashing as a second cue
+        comment: Spec-mandated green/red differ in lightness; span edges add dashing
+          as a second cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas with the legend in a fitted
-          right margin; nothing cut off
+        comment: No canvas-gate file; plot fills the canvas with a fitted right-margin
+          legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Price ($)'' with unit, ''Trading Period'''
+        comment: '''NVTX share price ($)'' with unit; ''Trading Date (business days)''
+          with dated ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -107,22 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate line hierarchy (Kijun 2px over Tenkan 1.5px, dashed translucent
-          span edges over solid lines), legend labels carrying the 9/26 periods
+        comment: 'Deliberate line hierarchy: Kijun 2px over Tenkan 1.5px, dashed translucent
+          span edges under solid lines, legend labels carrying the 9/26 periods'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Span boundaries drawn dashed at reduced opacity so the cloud edge
-          reads without competing with the candles; candles clipped to the plot area
+        comment: Span boundaries dashed at reduced opacity so the cloud edge reads
+          without competing with the candles; candles clipped to the plot area
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Dashed 'Forecast →' divider separates price history from the projected
-          cloud, steering the eye to the forward Kumo
+          cloud and steers the eye to the forward Kumo
     spec_compliance:
       score: 15
       max: 15
@@ -138,15 +137,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: green/red candles, tinted cloud switching at crossings,
-          spans +26, Chikou -26 ending at period 173, distinct Tenkan/Kijun'
+        comment: 'C1-C5 met: green/red candles with wicks, cloud tint switching at
+          crossings, spans +26 beyond the last candle, Chikou -26 ending before the
+          last candle, distinct Tenkan/Kijun'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All marks at their computed values; x domain covers 200 periods +
-          26 forecast; y fitted to all series
+        comment: All marks at their computed values; x covers 200 periods + 26 forecast;
+          y fitted to all series
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -154,7 +154,7 @@ review:
         passed: true
         comment: Mandated title; legend keys every candle color, line and cloud tint
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -166,18 +166,19 @@ review:
           uptrend, reversal and range phases
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible price action, but an unnamed instrument on anonymous period
-          indices (defect line)
+        comment: Fictional ticker NVTX on a business-day calendar (Jan-Nov 2024) with
+          plausible daily price action
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices $144-170 with 1-4.5 intraday ranges; indicators computed from
-          the 9/26/52 windows over 52 lookback periods (no Check values in Notes)
+        comment: Prices $144-170 with 1-4.5 daily ranges; Tenkan/Kijun/Span B computed
+          from 9/26/52 windows over 52 lookback periods (code checked); no Check values
+          in Notes
     code_quality:
       score: 10
       max: 10
@@ -206,14 +207,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; crossover interpolation needed for the tint
-          switch
+        comment: Appropriate complexity; crossover interpolation is needed for the
+          exact tint switch
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, D7 API, no transitions
+        comment: Mount-node contract, d3 v7 API, no transitions
     library_mastery:
       score: 6
       max: 10
@@ -229,26 +230,27 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: d3.area with y0/y1 per cloud segment builds the Kumo directly from
-          span pairs
+          the span pairs
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
-  rendered_at: '2026-12-05T02:45:05Z'
+  rendered_at: '2026-12-05T02:51:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
   - annotations
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - rolling-window
-  - interpolation
+  - time-series
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
