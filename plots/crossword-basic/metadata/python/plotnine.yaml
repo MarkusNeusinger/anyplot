@@ -12,39 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/crossword
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/crossword-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 81
 review:
   strengths:
   - 'Idiomatic plotnine composition: geom_tile with a dict-valued scale_fill_manual,
-    a geom_text layer with inherit_aes=False and corner justification, coord_fixed(ratio=1)'
-  - Numbering computed from the grid itself and the black pattern mirrored in code,
-    so symmetry and numbers stay correct by construction
-  - Pure white entry cells and near-black blocking cells identical in both themes
-    while the chrome flips
+    a geom_text number layer with inherit_aes=False and corner justification, coord_fixed(ratio=1)
+    for square cells'
+  - Black pattern mirrored in code and clue numbers computed from the grid, so 180-degree
+    symmetry and reading-order numbering hold by construction
+  - White cells and black blocks identical in both themes while only the chrome flips
   weaknesses:
-  - 'SC-02 (both): the top-right 3x4 block of entry cells (rows 1-3, columns 12-15)
+  - 'DQ-01 (both): the top-right 3x4 block of entry cells (rows 1-3, columns 12-15)
     is sealed off by the black cells of column 11 and the black bar in row 4, and
     its 180-degree mirror at the bottom left likewise, so the entry cells form three
-    separate areas instead of one (C4) → one connected area (drop (2, 10) from black_positions;
-    the mirror follows). Likely cause: black_positions entries (0, 10), (1, 10), (2,
-    10) together with (3, 11)-(3, 14).'
-  - 'CQ-04 (code): the subtitle string in labs() hard-codes ''79 numbered positions''
-    instead of deriving the count from numbers_df, so it goes stale whenever the grid
-    changes → f"180° rotational symmetry · {len(numbers_df)} numbered positions".
-    Likely cause: the literal subtitle.'
-  - 'Suggestion: the grid has several 2-letter entries, which newspaper grids avoid;
+    separate areas (150 + 2x12 cells) instead of one (C4) → one connected area (drop
+    (2, 10) from black_positions; the mirror follows). Likely cause: black_positions
+    entries (0, 10), (1, 10), (2, 10) together with (3, 11)-(3, 14).'
+  - 'Suggestion: the grid has several two-letter entries, which newspaper grids avoid;
     a black pattern with only 3+ letter words would feel more authentic.'
+  - 'Suggestion: the labs() subtitle hard-codes ''79 numbered positions''; derive
+    it from len(numbers_df) or drop it, since the basic grid needs no subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page, correct light surface; square canvas.
-      Chrome: title 'crossword-basic · python · plotnine · anyplot.ai' in regular-weight dark text (~65 % width); no subtitle, axes, ticks or legend. All readable.
-      Data: 15x15 grid nearly filling the canvas: pure white entry cells, solid near-black blocking cells, uniform dark-gray grid lines; dark-gray clue numbers 1-79 in the top-left corner of each word-start cell, rising in reading order. Pattern is 180-degree symmetric, but the top-right and bottom-left 3x4 corner blocks are sealed off by black cells.
+      Background: warm off-white #FAF8F1 page, correct light surface; square 2400x2400 canvas.
+      Chrome: title 'crossword-basic · python · plotnine · anyplot.ai' in dark regular-weight text, about 65 % of the width; no subtitle, axes, ticks or legend. All readable.
+      Data: 15x15 grid nearly filling the canvas: white entry cells, solid near-black blocking cells, uniform dark-gray grid lines; dark-gray clue numbers 1-79 in the top-left corner of each word-start cell, rising in reading order. Pattern is 180-degree symmetric, but the top-right and bottom-left 3x4 corner blocks are sealed off by black cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page, correct dark surface.
       Chrome: title in light text, clearly readable; no dark-on-dark text.
-      Data: same grid with pure white entry cells and near-black blocking cells framed by light-gray grid lines; dark-gray numbers on white cells, fully readable. Cell colors identical to the light render; only chrome flips.
+      Data: same grid with white entry cells and near-black blocking cells framed by light-gray grid lines; dark-gray numbers on white cells, fully readable. Cell colors identical to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,7 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Regular-weight title and 6 pt clue numbers readable in both themes
+        comment: Title at 13 pt and the clue numbers set explicitly; all text readable
+          in both themes (numbers are dark on the white cells in both)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,8 +68,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Black cells, entry cells, grid lines and all 79 numbers clearly visible
-          in both renders
+        comment: Black cells, white entry cells, grid lines and every clue number
+          clearly visible in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; grid fills nearly the full width with tight but unclipped
-          margins; title ~65 % width
+        comment: Square 2400x2400 canvas; the grid fills nearly the full width with
+          tight but unclipped margins; title about 65 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,9 +97,10 @@ review:
         max: 2
         passed: true
         comment: 'Monochrome design the spec asks for, no categorical series; backgrounds
-          #FAF8F1 / #1A1A17 correct; chrome flips with the theme'
+          #FAF8F1 / #1A1A17 correct; chrome (title, frame, grid lines) flips with
+          the theme'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -108,15 +108,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: plain-weight title, monochrome cells; nothing
-          beyond it'
+        comment: 'Style-guide baseline: plain title, monochrome cells; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Grid fills the panel with zero expansion inside a thin INK_SOFT frame;
-          numbers inset identically in every corner
+        comment: 'The spine/grid baseline met: grid fills the panel with zero expansion
+          inside a thin INK_SOFT frame; nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -125,7 +125,7 @@ review:
         comment: Data displayed; no hierarchy chosen beyond the Notes (a -basic spec
           excludes highlights)
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,13 +137,11 @@ review:
           starts; no unasked layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square white cells, uniform grid lines, 180-degree symmetry, numbers
-          in reading order (C1-C3) - but the top-right 3x4 block and its bottom-left
-          mirror are sealed off, so the entry cells form three areas instead of one
-          (C4, defect line)
+        passed: true
+        comment: Notes bullets C1-C3 and C5 met in the plotting code; the connectivity
+          gap (C4) sits in the data generation and is scored under DQ-01
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,18 +156,19 @@ review:
         max: 3
         passed: true
         comment: Title matches 'crossword-basic · python · plotnine · anyplot.ai';
-          legend correctly hidden (N/A)
+          legend correctly hidden (N/A, monochrome cell types)
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: 'Shows all aspects: blocking and entry cells, 79 numbered starts,
-          rotational symmetry, 15x15 size'
+        passed: false
+        comment: The black pattern seals the top-right 3x4 block and its bottom-left
+          mirror off from the rest, so the entry cells form three areas instead of
+          one (C4, defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,10 +180,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 15x15 with 51 black cells and 79 numbered starts, normal newspaper
-          range; spec has no Check values
+        comment: 15x15 in the spec's 10-15 range, normal black-cell density; the spec
+          has no Check values; checked symmetry and numbering (1-79) by recomputing
+          the grid
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat zones: imports, constants, data, plot, save; no functions or
-          classes'
+        comment: 'Flat zones: imports, theme tokens, data, plot, save; no functions
+          or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,17 +208,18 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The subtitle in labs() hard-codes '79 numbered positions' instead
-          of deriving it from numbers_df (defect line)
+        passed: true
+        comment: Numbering computed and symmetry mirrored in short loops; nothing
+          a named shorter form replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with the current plotnine API
+        comment: Saves plot-{THEME}.png with the current plotnine API (plot.save,
+          dpi=400, 6x6 in)
     library_mastery:
       score: 5
       max: 10
@@ -228,9 +229,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: geom_tile + dict-valued scale_fill_manual, a second geom_text layer
-          with inherit_aes=False and ha/va corner justification, coord_fixed(ratio=1),
-          zero-expand scales
+        comment: 'Beyond the baseline: geom_tile with a dict-valued scale_fill_manual,
+          a second geom_text layer with its own data and inherit_aes=False plus ha/va
+          corner justification, coord_fixed(ratio=1) with zero-expand break-less scales'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -241,12 +242,10 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
   last_kept:
-    pr: 17302
-    code: regression
-    note: '#17302 was kept because the review found it worse than the live version
-      here: Entry cells in the light render are now a cream tint (#F5F3EC) that nearly
-      matches the page instead of white (C1) (all entry cells, light render). Keep
-      these as the live version has them.'
+    pr: 18312
+    code: no_defect_improvement
+    note: '#18312 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
