@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-12-05
@@ -46,6 +46,20 @@ sns.set_theme(
         "legend.edgecolor": INK_SOFT,
     },
 )
+
+# Constants
+# Performance index E/ρ (GPa per kg/m³) held constant along each guide line
+GUIDE_RATIOS = [0.001, 0.01, 0.1]
+# Side of its region on which each classic Ashby family is labelled; other families go above
+LABEL_SIDE = {
+    "Metals": "below",
+    "Ceramics": "above",
+    "Composites": "left",
+    "Polymers": "right",
+    "Elastomers": "right",
+    "Foams": "right",
+    "Natural Materials": "left",
+}
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
@@ -174,46 +188,44 @@ for family, props in families.items():
 df = pd.DataFrame(rows)
 
 # Plot: reads only df and the constants above
-df["log_density"] = np.log10(df[DENSITY])
-df["log_modulus"] = np.log10(df[MODULUS])
-
-family_order = list(df[FAMILY].unique())
+family_order = list(df[FAMILY].dropna().unique())
 palette = {family: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, family in enumerate(family_order)}
+region_alpha = 0.18 if THEME == "light" else 0.30
 
 # Canvas — landscape 3200×1800 px (figsize=(8, 4.5) × dpi=400, no bbox_inches="tight")
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# KDE envelopes — seaborn's idiomatic family-region feature (operates in log-space)
-sns.kdeplot(
-    data=df,
-    x="log_density",
-    y="log_modulus",
-    hue=FAMILY,
-    hue_order=family_order,
-    palette=palette,
-    levels=2,
-    thresh=0.3,
-    fill=True,
-    alpha=0.12,
-    linewidths=0,
-    ax=ax,
-    legend=False,
-    zorder=1,
-    common_norm=False,
-)
+# Family regions: a filled bivariate KDE per family, estimated in log space, cut low
+# enough (thresh) and smoothed wide enough (bw_adjust) to enclose every point
+kde_args = {
+    "data": df,
+    "x": DENSITY,
+    "y": MODULUS,
+    "hue": FAMILY,
+    "hue_order": family_order,
+    "palette": palette,
+    "log_scale": True,
+    "common_norm": False,
+    "bw_adjust": 1.1,
+    "thresh": 0.03,
+    "legend": False,
+    "ax": ax,
+}
+sns.kdeplot(**kde_args, levels=2, fill=True, alpha=region_alpha, zorder=1)
+sns.kdeplot(**kde_args, levels=1, linewidths=0.9, alpha=0.8, zorder=2)
 
-# Scatter points
+# Material points, family encoded by color and marker shape
 sns.scatterplot(
     data=df,
-    x="log_density",
-    y="log_modulus",
+    x=DENSITY,
+    y=MODULUS,
     hue=FAMILY,
     hue_order=family_order,
     palette=palette,
     style=FAMILY,
     s=60,
-    alpha=0.75,
+    alpha=0.85,
     edgecolor=PAGE_BG,
     linewidth=0.4,
     ax=ax,
@@ -221,108 +233,78 @@ sns.scatterplot(
     zorder=3,
 )
 
-# Performance index guide lines E/ρ = const — ratios 0.01, 1, 100 (Ashby chart signature)
-log_d_range = np.linspace(np.log10(10), np.log10(20000), 200)
-guide_indices = [(0.01, "E/ρ=0.01"), (1.0, "E/ρ=1"), (100.0, "E/ρ=100")]
-for ratio, label in guide_indices:
-    log_m_line = np.log10(ratio) + log_d_range
-    mask = (log_m_line >= np.log10(5e-4)) & (log_m_line <= np.log10(1000))
-    if mask.sum() > 0:
-        ax.plot(
-            log_d_range[mask], log_m_line[mask], color=INK_MUTED, linewidth=0.7, linestyle="--", alpha=0.5, zorder=0
-        )
-        vis_d = log_d_range[mask]
-        vis_m = log_m_line[mask]
-        if len(vis_d) > 10:
-            idx = int(len(vis_d) * 0.12)
-            ax.text(
-                vis_d[idx],
-                vis_m[idx] + 0.1,
-                label,
-                fontsize=6,
-                color=INK_MUTED,
-                fontstyle="italic",
-                rotation=30,
-                ha="center",
-                va="bottom",
-                zorder=0,
-            )
-
-# Lightweight & stiff directional annotation
-ax.annotate(
-    "Lightweight\n& Stiff ↗",
-    xy=(np.log10(200), np.log10(80)),
-    fontsize=6,
-    fontstyle="italic",
-    color=INK_SOFT,
-    ha="center",
-    va="center",
-    zorder=4,
-    bbox={
-        "boxstyle": "round,pad=0.4",
-        "facecolor": ELEVATED_BG,
-        "alpha": 0.85,
-        "edgecolor": INK_SOFT,
-        "linewidth": 0.5,
-    },
-)
-
-# Family labels near cluster centroids
-label_offsets = {
-    "Metals": (0.3, 0.35),
-    "Ceramics": (-0.4, 0.35),
-    "Composites": (-0.35, -0.35),
-    "Polymers": (0.2, 0.0),
-    "Elastomers": (0.0, 0.0),
-    "Foams": (0.0, 0.0),
-    "Natural Materials": (-0.2, 0.2),
-}
-
-for family in family_order:
-    subset = df[df[FAMILY] == family]
-    color = palette[family]
-    centroid_log_d = subset["log_density"].mean()
-    centroid_log_m = subset["log_modulus"].mean()
-    offset = label_offsets.get(family, (0, 0))
-    label_log_d = centroid_log_d + offset[0]
-    label_log_m = centroid_log_m + offset[1]
-    ax.annotate(
-        family,
-        xy=(centroid_log_d, centroid_log_m),
-        xytext=(label_log_d, label_log_m),
-        fontsize=7,
-        fontweight="bold",
-        color=color,
-        ha="center",
-        va="center",
-        zorder=5,
-        bbox={
-            "boxstyle": "round,pad=0.3",
-            "facecolor": ELEVATED_BG,
-            "alpha": 0.9,
-            "edgecolor": color,
-            "linewidth": 0.5,
-        },
-        arrowprops={"arrowstyle": "-", "color": color, "alpha": 0.5, "linewidth": 0.8} if offset != (0, 0) else None,
-    )
-
-# Custom tick labels showing real values on log-transformed axes
-density_ticks = [10, 100, 1000, 10000]
-modulus_ticks = [0.001, 0.01, 0.1, 1, 10, 100]
-ax.set_xticks([np.log10(v) for v in density_ticks])
-ax.set_xticklabels([str(v) for v in density_ticks])
-ax.set_yticks([np.log10(v) for v in modulus_ticks])
-ax.set_yticklabels([str(v) for v in modulus_ticks])
+# Axis limits: half a decade beyond the data on each side
+x_lo, x_hi = df[DENSITY].min() / 3, df[DENSITY].max() * 3
+y_lo, y_hi = df[MODULUS].min() / 3, df[MODULUS].max() * 3
+ax.set(xlim=(x_lo, x_hi), ylim=(y_lo, y_hi))
 
 ax.set_xlabel(DENSITY, fontsize=10, color=INK)
 ax.set_ylabel(MODULUS, fontsize=10, color=INK)
 ax.set_title("scatter-ashby-material · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-
-ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
-ax.xaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
-
+ax.grid(True, which="major", alpha=0.15, linewidth=0.6, color=INK)
 sns.despine(ax=ax)
+
+# Fill the canvas; the in-axes labels below are placed after the layout is final
+plt.tight_layout()
+
+# On-screen angle of a unit-slope line, so the guide labels follow their lines
+(px0, py0), (px1, py1) = ax.transData.transform([(x_lo, y_lo), (x_lo * 10, y_lo * 10)])
+guide_angle = np.degrees(np.arctan2(py1 - py0, px1 - px0))
+
+# Guide lines of constant E/ρ: straight and parallel on log-log axes
+for ratio in GUIDE_RATIOS:
+    d_start, d_end = max(x_lo, y_lo / ratio), min(x_hi, y_hi / ratio)
+    if d_start >= d_end:
+        continue
+    ax.plot([d_start, d_end], [ratio * d_start, ratio * d_end], color=INK_MUTED, lw=0.8, ls="--", alpha=0.6, zorder=0)
+    label_d = d_start * (d_end / d_start) ** 0.15
+    ax.annotate(
+        f"E/ρ = {ratio:g}",
+        xy=(label_d, ratio * label_d),
+        xytext=(-4, 4),
+        textcoords="offset points",
+        fontsize=8,
+        fontstyle="italic",
+        color=INK_MUTED,
+        rotation=guide_angle,
+        rotation_mode="anchor",
+        ha="right",
+        va="bottom",
+        zorder=0,
+    )
+
+# Family labels beside their regions, anchored at the family's outermost point on that side
+# per side: density quantile, modulus quantile, offset in points, text alignment
+side_layout = {
+    "above": (0.5, 1.0, 0, 12, "center", "bottom"),
+    "below": (0.5, 0.0, 0, -12, "center", "top"),
+    "left": (0.0, 0.5, -12, 0, "right", "center"),
+    "right": (1.0, 0.5, 12, 0, "left", "center"),
+}
+for family in family_order:
+    subset = df[df[FAMILY] == family]
+    q_d, q_m, dx, dy, ha, va = side_layout[LABEL_SIDE.get(family, "above")]
+    anchor_d, anchor_m = subset[DENSITY].quantile(q_d), subset[MODULUS].quantile(q_m)
+    ax.annotate(
+        family,
+        xy=(anchor_d, anchor_m),
+        xytext=(dx, dy),
+        textcoords="offset points",
+        fontsize=8,
+        fontweight="bold",
+        color=palette[family],
+        ha=ha,
+        va=va,
+        zorder=5,
+        bbox={
+            "boxstyle": "round,pad=0.3",
+            "facecolor": ELEVATED_BG,
+            "alpha": 0.9,
+            "edgecolor": palette[family],
+            "lw": 0.6,
+        },
+    )
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
