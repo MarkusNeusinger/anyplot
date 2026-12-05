@@ -1,7 +1,7 @@
 """ anyplot.ai
 donut-basic: Basic Donut Chart
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 84/100 | Updated: 2026-06-25
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -14,6 +14,7 @@ import sys
 sys.path.pop(0)
 
 import cairosvg  # noqa: E402
+import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
@@ -25,13 +26,46 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — first series is always brand green
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+# Imprint palette: all eight positions, one per category in order
+IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data — model portfolio allocation (USD thousands)
-categories = ["US Stocks", "Intl Stocks", "Bonds", "Real Estate", "Cash"]
-values = [450, 200, 200, 80, 70]
-total = sum(values)
+# Inks a segment label can take: the fills stay the same in both themes, so do these
+INK_ON_LIGHT_FILL = "#1A1A17"
+INK_ON_DARK_FILL = "#F0EFE8"
+
+
+def luminance(color):
+    """Relative luminance of a hex color."""
+    r, g, b = [
+        c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+        for c in (int(color[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    ]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+# Columns: set these to your table's column names
+ASSET_CLASS = "Asset class"  # role: category
+ALLOCATION = "Allocation (USD thousand)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("portfolio.csv")
+df = pd.DataFrame(
+    {ASSET_CLASS: ["US Stocks", "Intl Stocks", "Bonds", "Real Estate", "Cash"], ALLOCATION: [450, 200, 200, 80, 70]}
+)
+
+# Plot
+categories = df[ASSET_CLASS].tolist()
+values = df[ALLOCATION].tolist()
+total = df[ALLOCATION].sum()
+
+# Label ink follows each segment's fill, whichever of the two inks reads better on it
+fills = IMPRINT_PALETTE[: len(categories)]
+label_inks = [
+    INK_ON_LIGHT_FILL
+    if (luminance(f) + 0.05) / (luminance(INK_ON_LIGHT_FILL) + 0.05)
+    >= (luminance(INK_ON_DARK_FILL) + 0.05) / (luminance(f) + 0.05)
+    else INK_ON_DARK_FILL
+    for f in fills
+]
 
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
 
@@ -46,7 +80,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT,
+    colors=IMPRINT_PALETTE,
     font_family=font,
     title_font_family=font,
     label_font_family=font,
@@ -55,12 +89,12 @@ custom_style = Style(
     tooltip_font_family=font,
     value_font_family=font,
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     tooltip_font_size=36,
     value_font_size=44,
-    value_colors=[INK] * len(categories),
+    value_colors=label_inks,
     opacity=1,
     opacity_hover=0.85,
     transition="200ms ease-in",
