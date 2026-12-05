@@ -15,15 +15,15 @@ preview_html_dark: null
 quality_score: 82
 review:
   strengths:
-  - Filled arrowheads land at the target node rim through shrinkA/shrinkB tied to
-    the marker radius, in both themes
+  - sns.scatterplot with hue and the Imprint palette draws the nodes; FancyArrowPatch
+    shrinkA/shrinkB tied to the marker radius lands every filled arrowhead at the
+    target node rim in both themes
   - Top-down hierarchical layout puts app at the top and utility sinks at the bottom,
     so the import flow reads downward
   - Edge width encodes import weight by one linear rule, explained by a two-sample
     legend
-  - Node label ink chosen per fill by contrast, so every label reads on every hue
-  - 'Imprint palette in canonical order from #009E73 with correct theme chrome in
-    both renders'
+  - Node label ink chosen per fill by WCAG contrast, so every label reads on every
+    hue
   weaknesses:
   - 'VQ-02 (both): the api→log edge runs beneath the db node (api, db and log are
     nearly collinear) and reappears beside the db→log edge, so it reads as a second
@@ -32,18 +32,18 @@ review:
     X/Y positions putting db on the api→log line.'
   - 'VQ-05 (both): the network occupies only the right two thirds of the 3200x1800
     canvas and the lower-left quarter below the legend is empty, so nodes and labels
-    are drawn smaller than the canvas allows → widen the graph to the full canvas
-    width with the legend in a corner band (about +30 % graph width). Likely cause:
-    ax.set_xlim starting at nodes[X].min() - 0.5 to make room for the upper-left legend.'
-  - 'CQ-01 (code): line 85 `def label_color()` holds a nested `def luminance()`, a
-    function defined inside a function → compute the label ink at the top level (for
-    example a per-group dict) without nesting. Likely cause: the contrast helper written
+    are drawn smaller than the canvas allows → spread the graph across the full width
+    with the legend in a band or corner (about +30 % graph width). Likely cause: ax.set_xlim
+    starting at nodes[X].min() - 0.5 to make room for the upper-left legend.'
+  - 'CQ-01 (code): line 117 `def label_color()` holds a nested `def luminance()`,
+    a function defined inside a function → define luminance at the top level and compute
+    the label ink per group without nesting. Likely cause: the contrast helper written
     as a closure.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid; 3200x1800 canvas.
       Chrome: title 'network-directed · python · seaborn · anyplot.ai' in dark ink at top centre; legend 'Module type / import weight' upper left in a bordered off-white box (Core/Data/Services/Utils circles, Import weight 1/5 line samples). All readable.
-      Data: 11 nodes in a top-down hierarchy (app at top, model/mware at bottom) in the right two thirds of the canvas: core #009E73, data #C475FD, services #4467A3, utils #BD8233. 19 grey curved edges with filled arrowheads at the node rims, width by weight. Bold labels, light on blue, dark on the other fills. The api→log edge passes beneath the db node and reads as a second db→log edge. The lower-left quarter below the legend is empty.
+      Data: 11 nodes in a top-down hierarchy in the right two thirds of the canvas: core #009E73, data #C475FD, services #4467A3, utils #BD8233. 19 grey curved edges with filled arrowheads at the node rims, width by weight. Bold labels, light on blue, dark on the other fills. The api→log edge passes beneath the db node and reappears beside the db→log edge. The lower-left quarter below the legend is empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -62,7 +62,7 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, legend 8/9 pt, bold 7.5 pt node labels with ink chosen
-          per fill by contrast; all readable in both themes
+          per fill by contrast; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
@@ -75,8 +75,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 11 nodes, 19 edges with visible filled arrowheads at the rims; legend
-          circles and line samples match the marks in both themes
+        comment: 11 nodes, 19 edges with visible filled arrowheads at the node rims;
+          legend circles and line samples match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,14 +90,14 @@ review:
         max: 4
         passed: false
         comment: 3200x1800 canvas; the graph sits in the right two thirds and the
-          lower-left quarter below the legend stays empty, so the network is drawn
-          smaller than the canvas allows (defect line)
+          lower-left quarter below the legend is empty, so the network is drawn smaller
+          than the canvas allows (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes off for a layout-positioned network; title in mandated
+        comment: 'N/A: axes off for a layout-positioned network; title in the mandated
           format'
       - id: VQ-07
         name: Palette Compliance
@@ -115,22 +115,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised from 4: node-label ink chosen per fill by luminance (light
-          on blue, dark on green/purple/ochre), a consistent label hierarchy'
+        comment: 'Raised from 4: node-label ink chosen per fill by WCAG luminance
+          (light on blue, dark on green/purple/ochre), bold labels set inside the
+          nodes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Raised from 2: page-colored node outlines and translucent edges;
-          legend given its own margin instead of covering nodes'
+        comment: 'Raised from 2: page-colored node outlines and translucent edges
+          that tuck under the nodes; legend kept off the data'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: 'Raised from 2: top-down hierarchical layout puts app at the top
-          and utility sinks at the bottom, so the import flow reads downward'
+          and the utility sinks at the bottom, so the import flow reads downward'
     spec_compliance:
       score: 15
       max: 15
@@ -147,14 +148,15 @@ review:
         max: 4
         passed: true
         comment: Filled arrowheads at target borders (C1), one arrow style with linear
-          weight width (C2), no bidirectional pair (C3 N/A), hierarchical layout,
-          no axes, thin light edges (C4), labels inside nodes clear of edges (C5)
+          weight width (C2), no bidirectional pair in the data (C3 N/A), hierarchical
+          layout with no axes and thin light edges (C4), labels inside nodes clear
+          of edges (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 11 nodes and 19 edges drawn source→target; layout-positioned
+        comment: All 11 nodes and 19 edges drawn source to target; layout-positioned
           type
       - id: SC-04
         name: Title & Legend
@@ -185,8 +187,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 11 nodes within the 10-50 range, import weights 1-5; no Check values
-          in the spec
+        comment: 11 nodes within the 10-50 range, import weights 1-5; the spec has
+          no Check values
     code_quality:
       score: 9
       max: 10
@@ -215,7 +217,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; native FancyArrowPatch shrinkA/shrinkB
+        comment: Appropriate complexity; native FancyArrowPatch shrinkA/shrinkB for
+          rim-anchored arrowheads
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,8 +234,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: sns.set_theme rc and sns.scatterplot with hue/palette;
-          edges in matplotlib'
+        comment: 'Default: sns.set_theme rc and sns.scatterplot with hue/palette for
+          the nodes; edges are matplotlib patches'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -244,14 +247,12 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   rendered_at: '2026-11-21T14:01:58Z'
   last_kept:
-    pr: 17687
+    pr: 18418
     code: regression
-    note: '#17687 was kept because the review found it worse than the live version
-      here: Two edges now run beneath unrelated nodes (router→valid under log, mware→log
-      under router), showing false log→valid and router→log imports — one more than
-      the predecessor''s single api→log under db (ri; The top-down hierarchy that
-      made the import flow readable is replaced by a circular layout whose 19 chords
-      cross the centre (whole graph, both renders). Keep these as the live version
+    note: '#18418 was kept because the review found it worse than the live version
+      here: The cache→config edge, clear of every node before, now runs beneath the
+      api node and reads as an api→config import (the predecessor''s api→log-under-db
+      overlap is gone, but the same defect moved to thi. Keep these as the live version
       has them.'
 impl_tags:
   dependencies: []
