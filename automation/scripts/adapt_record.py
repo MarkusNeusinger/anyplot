@@ -3,17 +3,17 @@
 
 Standard library only. ``impl-review.yml`` "Adaptability check (record-only)"
 runs it from the copy it takes at its own ref (``$RUNNER_TEMP/regen-tools/``),
-once per side of a Python pair:
+once per side of a Python or R pair:
 
-- ``new``: the PR head's implementation. Always, for a Python library.
+- ``new``: the PR head's implementation. Always, for a checked library.
 - ``prev``: the predecessor from ``origin/main``. A regeneration only.
 
 Each side combines two inputs into one JSON record
 (``docs/concepts/adaptable-code.md``, "The checks"):
 
-- ``static``: what the checker mirror (``adaptability_check.py check --out``)
-  wrote, verbatim, plus its exit code. When the mirror exits 2 or writes
-  nothing, it is ``{"status": "error", "exit": N}``.
+- ``static``: what the static checker (``adaptability_check.py check --out`` or
+  R's ``form.py check --out``) wrote, verbatim, plus its exit code. When the
+  checker exits 2 or writes nothing, it is ``{"status": "error", "exit": N}``.
 - ``smoke``: the perturbation smoke run impl-generate staged
   (``core.smoke_run run``, ``new-smoke.json`` or ``prev-smoke.json``), trimmed
   to its status, reason and failures. A missing or unreadable file is
@@ -56,8 +56,9 @@ does not follow from them. Everything else is diagnostics for the regen-pair
 artifact and the weekly review.
 
 ``code_sha256`` is byte for byte the function of ``core.smoke_run``: the
-SHA-256 of the source without its leading docstring header, which the
-workflows rewrite (``Quality:``, ``Updated:``). A unit test pins the two.
+SHA-256 of the source without its leading header (a Python docstring or a
+leading block of R ``#'`` lines), which the workflows rewrite (``Quality:``,
+``Updated:``). A unit test pins the two.
 
 Every value the notice prints is reduced to a token first: the smoke results
 come from the generation runner, where a model session had a shell.
@@ -111,12 +112,26 @@ NONE = "-"
 
 
 def code_sha256(text: str) -> str:
-    """The SHA-256 of the source without its leading docstring header (core.smoke_run's rule)."""
-    body = text.lstrip()
-    if body.startswith('"""'):
-        end = body.find('"""', 3)
-        if end != -1:
-            body = body[end + 3 :]
+    """SHA-256 of a source without its leading Python docstring or R ``#'`` header.
+
+    Workflows rewrite ``Quality:`` and ``Updated:`` in the header; ``core.smoke_run``
+    and ``adapt_record.py`` keep byte-for-byte identical copies, pinned by a test.
+    """
+    if text.startswith("#'"):
+        pos = 0
+        while text.startswith("#'", pos):
+            newline = text.find("\n", pos)
+            if newline == -1:
+                pos = len(text)
+                break
+            pos = newline + 1
+        body = text[pos:].lstrip()
+    else:
+        body = text.lstrip()
+        if body.startswith('"""'):
+            end = body.find('"""', 3)
+            if end != -1:
+                body = body[end + 3 :]
     return hashlib.sha256(body.strip().encode("utf-8")).hexdigest()
 
 
