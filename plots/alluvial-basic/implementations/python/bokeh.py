@@ -32,6 +32,7 @@ TO_POINT = "To"  # role: extra
 SOURCE = "Party at start"  # role: category
 TARGET = "Party at end"  # role: extra
 FLOW = "Voters (millions)"  # role: flow
+VALUE = "Party size at start (millions)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
 transitions = {
@@ -85,17 +86,19 @@ df = pd.DataFrame(
         for src, dst, value in rows
     ]
 )
+# Each row also carries the size of its start party at its start time: the sum of that party's outflows
+df[VALUE] = df.groupby([FROM_POINT, SOURCE])[FLOW].transform("sum")
 
 # Plot: reads only df and the constants above
 time_points = list(dict.fromkeys(df[FROM_POINT])) + [df[TO_POINT].iloc[-1]]
 categories = list(dict.fromkeys(pd.concat([df[SOURCE], df[TARGET]])))
 colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
 
-# Block heights: outflow at the first time point, inflow everywhere else
+# Block heights: the stated category size at the first time point, inflow everywhere else
 node_heights = []
 for t_idx, point in enumerate(time_points):
     if t_idx == 0:
-        sizes = df[df[FROM_POINT] == point].groupby(SOURCE)[FLOW].sum()
+        sizes = df[df[FROM_POINT] == point].groupby(SOURCE)[VALUE].first()
     else:
         sizes = df[df[TO_POINT] == point].groupby(TARGET)[FLOW].sum()
     node_heights.append({cat: float(sizes.get(cat, 0)) for cat in categories})
