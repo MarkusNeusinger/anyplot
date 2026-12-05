@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-30
@@ -88,7 +88,7 @@ df = pd.DataFrame(
                 "2024-02-23",
                 "2024-02-02",
                 "2024-02-16",
-                "2024-02-16",
+                "2024-02-09",
                 "2024-02-23",
                 "2024-04-12",
                 "2024-03-08",
