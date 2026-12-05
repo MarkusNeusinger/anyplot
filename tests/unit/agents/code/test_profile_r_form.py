@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from agents.anyplot.code.profiles.r.form import check, check_source, format_report, main, run_report
+from agents.anyplot.code.profiles.r.form import R_CHECKER_VERSION, check, check_source, format_report, main, run_report
 from agents.anyplot.code.profiles.r.regions import find_regions
+from core.adaptability import CHECKER_VERSION
 from core.defects import DEFECT_RE
 from core.palette import IMPRINT
 from core.spec_roles import MAP_SPECS, Shape, parse_roles
@@ -104,6 +105,13 @@ class TestSkeletons:
         assert record.constants == {"category": "QUARTER", "group": "PRODUCT_LINE", "value": "SALES"}
         assert record.color_role == "group"
         assert record.block is not None
+
+    def test_records_carry_the_r_checker_version_not_python_s(self) -> None:
+        excluded = check_source("library(ggplot2)\n", sorted(MAP_SPECS)[0], roles=[])
+        records = [check_r(r_source()), check_r("x <- (\n"), excluded]
+        assert [record.status for record in records] == ["pass", "fail", "excluded"]
+        assert {record.to_dict()["version"] for record in records} == {R_CHECKER_VERSION}
+        assert R_CHECKER_VERSION != CHECKER_VERSION
 
     def test_single_series_scatter_skeleton_with_first_palette_color_passes(self) -> None:
         code = (

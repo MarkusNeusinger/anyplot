@@ -124,6 +124,9 @@ from .regions import HEX_COLOR, IMPRINT_NAMES, LEFT_ASSIGNMENTS, SAVE_NAMES, Reg
 
 
 LIBRARY = "ggplot2"
+R_CHECKER_VERSION = 1
+"""Stamped into every R record instead of the Python checker's version, so the two evolve apart; bump it when
+an R rule changes what a file gets."""
 REPO_ROOT = Path(__file__).resolve().parents[5]
 PLOTS_DIR = REPO_ROOT / "plots"
 
@@ -371,7 +374,13 @@ def check_source(
         resolved_shape = shape if shape is not None else spec_shape(spec_id, resolved_roles)
 
     color = color_role(resolved_roles)
-    record = Record(shape=resolved_shape, color_role=color.name if color else None, block=None, constants={})
+    record = Record(
+        shape=resolved_shape,
+        color_role=color.name if color else None,
+        block=None,
+        constants={},
+        version=R_CHECKER_VERSION,
+    )
     if resolved_shape == "excluded":
         return record
 
