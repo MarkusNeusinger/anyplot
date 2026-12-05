@@ -1,7 +1,7 @@
 """ anyplot.ai
 chord-basic: Basic Chord Diagram
-Library: altair 6.2.1 | Python 3.13.13
-Quality: 84/100 | Updated: 2026-06-17
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
@@ -20,39 +20,49 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data - Migration flows between continents (thousands of people, bidirectional)
-flows_data = [
-    {"source": "Europe", "target": "North America", "value": 45},
-    {"source": "North America", "target": "Europe", "value": 30},
-    {"source": "Europe", "target": "Asia", "value": 25},
-    {"source": "Asia", "target": "Europe", "value": 35},
-    {"source": "Asia", "target": "North America", "value": 40},
-    {"source": "North America", "target": "Asia", "value": 20},
-    {"source": "Africa", "target": "Europe", "value": 55},
-    {"source": "Europe", "target": "Africa", "value": 15},
-    {"source": "Africa", "target": "North America", "value": 25},
-    {"source": "South America", "target": "North America", "value": 50},
-    {"source": "North America", "target": "South America", "value": 18},
-    {"source": "South America", "target": "Europe", "value": 22},
-    {"source": "Oceania", "target": "Asia", "value": 30},
-    {"source": "Asia", "target": "Oceania", "value": 25},
-    {"source": "Oceania", "target": "Europe", "value": 12},
-]
+# Imprint palette: all eight positions, one per entity in order of first appearance
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-df = pd.DataFrame(flows_data)
+# Columns: set these to your table's column names
+ORIGIN = "From"  # role: source
+DESTINATION = "To"  # role: target
+FLOW = "Flow (thousands)"  # role: value
 
-# Internal layout domain (square). Mapped to a small Altair view + padded to 2400x2400.
+# Data: replace this block with your own edge list, for example df = pd.read_csv("migration.csv")
+# Migration flows between continents (thousands of people, bidirectional), one row per directed flow
+df = pd.DataFrame(
+    [
+        ("Europe", "North America", 45),
+        ("North America", "Europe", 30),
+        ("Europe", "Asia", 25),
+        ("Asia", "Europe", 35),
+        ("Asia", "North America", 40),
+        ("North America", "Asia", 20),
+        ("Africa", "Europe", 55),
+        ("Europe", "Africa", 15),
+        ("Africa", "North America", 25),
+        ("South America", "North America", 50),
+        ("North America", "South America", 18),
+        ("South America", "Europe", 22),
+        ("Oceania", "Asia", 30),
+        ("Asia", "Oceania", 25),
+        ("Oceania", "Europe", 12),
+    ],
+    columns=[ORIGIN, DESTINATION, FLOW],
+)
+
+# Plot: reads only df and the constants above
+# Internal layout domain in data units; the scales below map it onto the view
 W, H = 1200, 1200
-CX, CY = W / 2, H / 2 + 20
+CX, CY = W / 2, H / 2 + 50  # raised so the space above the ring matches the space under the bottom label
 R_OUTER, R_INNER, R_CHORD = 440, 410, 398
 
-# Entity ordering and Imprint palette (canonical order 1->6, colorblind-safe)
-entities = ["Europe", "North America", "Asia", "Africa", "South America", "Oceania"]
-colors = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
-color_scale = alt.Scale(domain=entities, range=colors)
+# Entity ordering: first appearance over the flows, one palette position each
+entities = list(dict.fromkeys(df[[ORIGIN, DESTINATION]].to_numpy().ravel()))
+color_scale = alt.Scale(domain=entities, range=IMPRINT_PALETTE)
 
 # Compute entity totals and angular positions
-entity_totals = {e: df[df["source"] == e]["value"].sum() + df[df["target"] == e]["value"].sum() for e in entities}
+entity_totals = {e: df[df[ORIGIN] == e][FLOW].sum() + df[df[DESTINATION] == e][FLOW].sum() for e in entities}
 total_flow = sum(entity_totals.values())
 gap = 0.04
 available_angle = 2 * np.pi - gap * len(entities)
@@ -81,12 +91,9 @@ source_off = {}
 target_off = {}
 for e in entities:
     start, _, arc_len = entity_arcs[e]
-    frac = df[df["source"] == e]["value"].sum() / entity_totals[e] if entity_totals[e] > 0 else 0.5
+    frac = df[df[ORIGIN] == e][FLOW].sum() / entity_totals[e] if entity_totals[e] > 0 else 0.5
     source_off[e] = start
     target_off[e] = start + frac * arc_len
-
-# Visual hierarchy: top 30% of flows are "major"
-value_threshold = df["value"].quantile(0.7)
 
 # Build chord polygons with quadratic bezier curves
 N_BEZ = 35
@@ -94,7 +101,7 @@ chords_rows = []
 center = np.array([CX, CY])
 
 for _, row in df.iterrows():
-    src, tgt, val = row["source"], row["target"], row["value"]
+    src, tgt, val = row[ORIGIN], row[DESTINATION], row[FLOW]
     _, _, s_len = entity_arcs[src]
     _, _, t_len = entity_arcs[tgt]
 
@@ -124,7 +131,6 @@ for _, row in df.iterrows():
     pts = np.vstack([arc_s, bez_1, arc_t, bez_2])
 
     chord_id = f"{src}->{tgt}"
-    is_major = val >= value_threshold
     for i in range(len(pts)):
         chords_rows.append(
             {
@@ -135,7 +141,6 @@ for _, row in df.iterrows():
                 "x": pts[i, 0],
                 "y": pts[i, 1],
                 "order": i,
-                "major": is_major,
                 "flow_label": f"{src} → {tgt}: {int(val)}k",
             }
         )
@@ -161,8 +166,11 @@ for e in entities:
 
 labels_df = pd.DataFrame(labels_rows)
 
-# Shared scales
-x_scale = alt.Scale(domain=[0, W])
+# Canvas: the whole chart fits 600x600 (2400x2400 at scale 4). The title takes height
+# from the view, so the x domain is widened by the view's aspect to keep the circle round.
+CANVAS, PAD, TITLE_BLOCK = 600, 10, 60
+view_aspect = (CANVAS - 2 * PAD) / (CANVAS - 2 * PAD - TITLE_BLOCK)
+x_scale = alt.Scale(domain=[CX - W / 2 * view_aspect, CX + W / 2 * view_aspect])
 y_scale = alt.Scale(domain=[0, H])
 
 # Interactive selection: hover over a chord to highlight it
@@ -181,33 +189,23 @@ arcs_layer = (
     )
 )
 
-# Chord encoding with interactive hover highlighting
-chord_base_encode = {
-    "x": alt.X("x:Q", scale=x_scale, axis=None),
-    "y": alt.Y("y:Q", scale=y_scale, axis=None),
-    "color": alt.Color("source:N", scale=color_scale, legend=None),
-    "detail": "chord_id:N",
-    "order": "order:Q",
-    "tooltip": [
-        alt.Tooltip("source:N", title="From"),
-        alt.Tooltip("target:N", title="To"),
-        alt.Tooltip("value:Q", title="Flow (thousands)"),
-    ],
-}
-
-# Major chords (dominant flows) - higher opacity, highlighted on hover
-major_chords = (
-    alt.Chart(chords_df[chords_df["major"]])
+# Chords: one layer at one opacity; in the HTML the chord under the pointer brightens
+chords_layer = (
+    alt.Chart(chords_df)
     .mark_line(filled=True, strokeWidth=0)
-    .encode(**chord_base_encode, opacity=alt.condition(hover, alt.value(0.85), alt.value(0.6)))
-    .add_params(hover)
-)
-
-# Minor chords - lower opacity, but kept legible against the surface
-minor_chords = (
-    alt.Chart(chords_df[~chords_df["major"]])
-    .mark_line(filled=True, strokeWidth=0)
-    .encode(**chord_base_encode, opacity=alt.condition(hover, alt.value(0.7), alt.value(0.45)))
+    .encode(
+        x=alt.X("x:Q", scale=x_scale, axis=None),
+        y=alt.Y("y:Q", scale=y_scale, axis=None),
+        color=alt.Color("source:N", scale=color_scale, legend=None),
+        detail="chord_id:N",
+        order="order:Q",
+        opacity=alt.condition(hover, alt.value(0.75), alt.value(0.55)),
+        tooltip=[
+            alt.Tooltip("source:N", title=ORIGIN),
+            alt.Tooltip("target:N", title=DESTINATION),
+            alt.Tooltip("value:Q", title=FLOW),
+        ],
+    )
     .add_params(hover)
 )
 
@@ -250,48 +248,21 @@ totals_right = (
     .encode(**total_enc)
 )
 
-# Top-flow callout (top-left corner)
-top2 = df.nlargest(2, "value")
-annot_rows = []
-for i, (_, r) in enumerate(top2.iterrows()):
-    annot_rows.append({"x": 40, "y": H - 60 - i * 26, "text": f"{r['source']} → {r['target']}: {r['value']}k"})
-
-annot_df = pd.DataFrame(annot_rows)
-annot_title = (
-    alt.Chart(pd.DataFrame([{"x": 40, "y": H - 28, "text": "Top Flows"}]))
-    .mark_text(fontSize=16, fontWeight="bold", align="left", color=INK)
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
-)
-center_annot = (
-    alt.Chart(annot_df)
-    .mark_text(fontSize=14, align="left", color=INK_SOFT)
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
-)
-
 # Direct color-coded labeling replaces a detached legend: each region name is
 # printed in its own entity color next to its arc (see labels_left/right above),
 # which is the color key — cleaner than a redundant separate legend box.
 
 # Compose all layers
 chart = (
-    alt.layer(
-        minor_chords,
-        major_chords,
-        arcs_layer,
-        labels_left,
-        labels_right,
-        totals_left,
-        totals_right,
-        annot_title,
-        center_annot,
-    )
+    alt.layer(chords_layer, arcs_layer, labels_left, labels_right, totals_left, totals_right)
     .properties(
-        width=535,
-        height=535,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        width=CANVAS,
+        height=CANVAS,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=PAD,
         title=alt.Title(
             text="chord-basic · python · altair · anyplot.ai",
-            subtitle="Migration between continents — dominant corridors highlighted",
+            subtitle="Migration between continents",
             fontSize=22,
             subtitleFontSize=13,
             color=INK,
@@ -303,19 +274,16 @@ chart = (
     .configure(background=PAGE_BG, view=alt.ViewConfig(strokeWidth=0, stroke=None, fill=PAGE_BG))
 )
 
-# Save PNG (square target 2400x2400), then PAD-only to exact target. Never crop.
+# Save PNG (square target 2400x2400)
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
 TW, TH = 2400, 2400
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    # Scale an overshoot down as a whole (never crop), then centre the chart on the target canvas with PAGE_BG.
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
