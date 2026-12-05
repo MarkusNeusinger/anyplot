@@ -367,7 +367,9 @@ def _more_categories(
         values = _domain_values(table, domain)
         if not values or len(values) >= MAX_GROUPS:
             continue
-        last, label = values[-1], f"{NEW_LABEL} {domain[0]}"
+        # the first column's last value, so the first column (a link's source) gains the new value for sure
+        first = _domain_values(table, domain[:1])
+        last, label = (first or values)[-1], f"{NEW_LABEL} {domain[0]}"
         for name in domain:
             if isinstance(table[name].dtype, pd.CategoricalDtype):
                 table[name] = table[name].astype(object)  # a new label is no category of the old dtype

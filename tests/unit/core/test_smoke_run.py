@@ -477,6 +477,16 @@ class TestHelpers:
         time.sleep(1.5)
         assert not marker.exists()  # the grandchild died with the group
 
+    @pytest.mark.skipif(not Path("/proc").is_dir(), reason="the session is read from /proc")
+    def test_the_kill_reaches_a_process_that_left_the_group(self, tmp_path: Path) -> None:
+        marker = tmp_path / "survived"
+        child = f"import os, time, pathlib; os.setpgid(0, 0); time.sleep(1); pathlib.Path({str(marker)!r}).touch()"
+        code = f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {child!r}]); time.sleep(30)"
+        execution = execute([sys.executable, "-c", code], tmp_path, execution_env("light"), timeout=0.5)
+        assert execution.timed_out
+        time.sleep(1.5)
+        assert not marker.exists()  # its own process group, same session: still killed
+
     @pytest.mark.skipif(not Path("/proc/self/smaps_rollup").is_file(), reason="memory is measured through /proc")
     def test_the_memory_limit_stops_an_execution(self, tmp_path: Path) -> None:
         code = "import time; block = bytearray(400 * 1024 * 1024); time.sleep(30)"
@@ -509,6 +519,8 @@ class TestHelpers:
         process(42, "chrome (renderer) x", 41, 200 * 1024)  # a name with spaces and parentheses
         process(43, "bash", 7, 900 * 1024)  # another session
         (tmp_path / "44").mkdir()  # a process that ended between the listing and the read
+        process(45, "python", 41, 0)
+        (tmp_path / "45" / "smaps_rollup").write_text("Rss: 8 kB\nPss:", encoding="utf-8")  # cut off mid-read
         assert smoke_run.session_memory_mb(41, tmp_path) == 500
         assert smoke_run.session_memory_mb(41, tmp_path / "missing") is None
 

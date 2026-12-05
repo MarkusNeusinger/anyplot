@@ -249,14 +249,38 @@ class Execution:
         return None
 
 
+_PROC = Path("/proc")
+
+
+def _session_entries(session: int, proc: Path = _PROC) -> list[Path]:
+    """The `/proc` entries of the processes in `session`; none where `/proc` is missing (not Linux)."""
+    if not proc.is_dir():
+        return []
+    entries: list[Path] = []
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text(encoding="utf-8", errors="replace")
+            # the process name may hold spaces and parentheses; the fields after its last ")" are fixed
+            if int(stat[stat.rindex(")") + 2 :].split()[3]) == session:
+                entries.append(entry)
+        except OSError, ValueError, IndexError:
+            continue  # the process ended between the listing and the read
+    return entries
+
+
 def _kill_group(pid: int) -> None:
+    """Kill the execution's process group, then any process of its session that left the group."""
     try:
         os.killpg(pid, signal.SIGKILL)
     except ProcessLookupError, PermissionError:
         pass
-
-
-_PROC = Path("/proc")
+    for entry in _session_entries(pid):
+        try:
+            os.kill(int(entry.name), signal.SIGKILL)
+        except ProcessLookupError, PermissionError:
+            pass
 
 
 def session_memory_mb(session: int, proc: Path = _PROC) -> int | None:
@@ -268,22 +292,13 @@ def session_memory_mb(session: int, proc: Path = _PROC) -> int | None:
     if not (proc / "self" / "smaps_rollup").is_file():
         return None
     total_kb = 0
-    for entry in proc.iterdir():
-        if not entry.name.isdigit():
-            continue
+    for entry in _session_entries(session, proc):
         try:
-            stat = (entry / "stat").read_text(encoding="utf-8", errors="replace")
-            # the process name may hold spaces and parentheses; the fields after its last ")" are fixed
-            fields = stat[stat.rindex(")") + 2 :].split()
-            if int(fields[3]) != session:
-                continue
             rollup = (entry / "smaps_rollup").read_text(encoding="utf-8", errors="replace")
+            pss = next((line for line in rollup.splitlines() if line.startswith("Pss:")), None)
+            total_kb += int(pss.split()[1]) if pss is not None else 0
         except OSError, ValueError, IndexError:
-            continue  # the process ended between the listing and the read, or is not ours to read
-        for line in rollup.splitlines():
-            if line.startswith("Pss:"):
-                total_kb += int(line.split()[1])
-                break
+            continue  # the process ended mid-read, or is not ours to read
     return total_kb // 1024
 
 

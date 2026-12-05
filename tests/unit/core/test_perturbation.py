@@ -241,6 +241,10 @@ class TestSharedValues:
         table = more["more_categories"].df
         teams = set(table["From team"]) | set(table["To team"])
         assert teams == {"Core", "Tools", "Web", "Added From team"}
+        # a value only the second column holds is never the one replaced: the first column gains the new value
+        only_target = edges.assign(**{"To team": ["Core", "Tools", "Web", "Core", "Data"]})
+        grown = {i.name: i for i in perturbations(only_target, EDGE_COLUMNS, EDGE_ROLES, "table", "source_group")}
+        assert "Added From team" in set(grown["more_categories"].df["From team"])
         # seven teams across the pair: one more makes eight, where a value per column would have made nine
         crowded = edges.assign(**{"From team": [f"T{i}" for i in range(5)], "To team": [f"T{i}" for i in range(2, 7)]})
         grown = {i.name: i for i in perturbations(crowded, EDGE_COLUMNS, EDGE_ROLES, "table", "source_group")}
