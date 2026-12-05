@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamline-basic: Basic Streamline Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
@@ -109,6 +109,7 @@ anyplot_theme = theme(
     axis_text=element_text(size=8, color=INK_SOFT),
     axis_line=element_line(color=INK_SOFT),
     plot_title=element_text(size=12, color=INK),
+    legend_position="bottom",
     legend_background=element_rect(fill=PAGE_BG, color="none"),
     legend_key=element_rect(fill=PAGE_BG, color="none"),
     legend_text=element_text(size=8, color=INK_SOFT),
