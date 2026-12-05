@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 network-basic: Basic Network Graph
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-05
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import os
