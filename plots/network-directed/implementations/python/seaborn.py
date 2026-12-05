@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -70,7 +70,7 @@ nodes = pd.DataFrame(
             "data",
             "services",
         ],
-        X: [0.50, 0.18, 0.50, 0.82, 0.28, 0.72, 0.15, 0.50, 0.85, 0.32, 0.68],
+        X: [0.66, 0.06, 0.37, 0.77, 0.40, 0.95, 0.05, 0.65, 0.95, 0.12, 0.70],
         Y: [0.88, 0.70, 0.68, 0.70, 0.45, 0.45, 0.22, 0.22, 0.22, 0.05, 0.05],
     }
 )
@@ -114,16 +114,19 @@ def edge_width(weight):
     return 0.7 + 0.35 * weight
 
 
-def label_color(fill):
-    """Pick the node label color (dark or light) with the higher contrast on the fill."""
+def luminance(color):
+    """Relative luminance of a color (WCAG)."""
+    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(color))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
-    def luminance(color):
-        r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(color))
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
-    lum = luminance(fill)
-    dark, light = "#1A1A17", "#FAF8F1"
-    return dark if (lum + 0.05) / (luminance(dark) + 0.05) > (luminance(light) + 0.05) / (lum + 0.05) else light
+DARK_INK, LIGHT_INK = "#1A1A17", "#FAF8F1"
+label_colors = {
+    g: DARK_INK
+    if (luminance(c) + 0.05) / (luminance(DARK_INK) + 0.05) > (luminance(LIGHT_INK) + 0.05) / (luminance(c) + 0.05)
+    else LIGHT_INK
+    for g, c in group_colors.items()
+}
 
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -163,15 +166,7 @@ sns.scatterplot(
 
 for module, group, x, y in nodes[[MODULE, GROUP, X, Y]].itertuples(index=False):
     ax.text(
-        x,
-        y,
-        module,
-        ha="center",
-        va="center",
-        fontsize=7.5,
-        fontweight="bold",
-        color=label_color(group_colors[group]),
-        zorder=3,
+        x, y, module, ha="center", va="center", fontsize=7.5, fontweight="bold", color=label_colors[group], zorder=3
     )
 
 # Legend: node groups, then the weakest and strongest edge
@@ -193,7 +188,8 @@ legend_handles += [
 ]
 ax.legend(
     handles=legend_handles,
-    loc="upper left",
+    loc="lower center",
+    ncol=6,
     fontsize=8,
     title=f"{GROUP} / {WEIGHT.lower()}",
     title_fontsize=9,
@@ -206,8 +202,8 @@ ax.legend(
 
 # Style
 ax.set_title("network-directed · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
-ax.set_xlim(nodes[X].min() - 0.5, nodes[X].max() + 0.17)
-ax.set_ylim(nodes[Y].min() - 0.13, nodes[Y].max() + 0.1)
+ax.set_xlim(nodes[X].min() - 0.07, nodes[X].max() + 0.07)
+ax.set_ylim(nodes[Y].min() - 0.27, nodes[Y].max() + 0.1)
 ax.axis("off")
 
 fig.subplots_adjust(left=0.02, right=0.98, bottom=0.02, top=0.92)
