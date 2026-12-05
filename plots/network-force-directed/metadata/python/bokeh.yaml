@@ -15,9 +15,9 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-f
 quality_score: 80
 review:
   strengths:
-  - Seeded Fruchterman-Reingold layout gives a clearly irregular three-community structure
-    with peripheral nodes and dense cores
-  - 'Edge hierarchy: faint within-team edges stay below the nodes while amber dashed
+  - Seeded Fruchterman-Reingold layout shows an irregular three-team structure with
+    dense cores, bridges and peripheral nodes, spread across the full canvas
+  - 'Edge hierarchy: faint intra-team edges stay below the nodes while amber dashed
     bridges make cross-team links legible'
   - Imprint palette in order with correct backgrounds in both themes
   - ColumnDataSource per community with field-driven size and a HoverTool scoped to
@@ -34,13 +34,12 @@ review:
     Likely cause: the legend draws the field-sized scatter glyph; glyph_height/glyph_width
     alone do not scale it.'
   - 'SC-02 (both): node size scales with degree but no legend or caption says so (spec
-    C4) → a size key or caption naming degree. Likely cause: only the team colour
-    has a legend entry.'
-  - 'SC-02 (both): the hub labels sit on neighbouring nodes (''Top Hub'' on a Sales
-    node about 80 px above the ringed hub, an Engineering ''Hub'' on the node above
-    its hub), so they read as labels of the wrong nodes (spec C5) → place each label
-    next to its own hub, clear of others. Likely cause: the fixed y offset of 0.045
-    above each hub.'
+    C4) → a size caption naming degree. Likely cause: only the team colour has a legend
+    entry.'
+  - 'SC-02 (both): the hub labels sit on neighbouring nodes and read ''Hub'' / ''Top
+    Hub'' instead of the node''s name, so they mark the wrong nodes (spec C5, Data:
+    each node labeled with its name) → label each hub with its name next to its own
+    node. Likely cause: the fixed y offset of 0.045 and the generic label text.'
   - 'SC-04 (both): the amber dashed edges and the amber ring must be told apart but
     have no key or label → legend entries for cross-team links and the top hub. Likely
     cause: the bridge segment and ring glyphs have no legend_label.'
@@ -49,14 +48,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: bold dark title centred top; legend top-left on an elevated panel, 'Teams' with Engineering/Marketing/Sales and tiny ~8 px dot keys; small bold hub labels at 24pt: 'Top Hub' about 50 px above the ringed Sales hub, on top of another Sales node; 'Hub' twice in the Engineering cluster, one sitting on a node. Readable but small.
-      Data: Sales #4467A3 top-centre, Marketing #C475FD lower-left, Engineering #009E73 right; faint grey intra-team edges, amber dashed bridges, amber ring on the top hub; node size by degree with no caption.
+      Chrome: bold dark title centred top; legend top left on an elevated panel titled 'Teams' with Engineering / Marketing / Sales and ~8 px dot keys; bold 24pt hub labels: 'Top Hub' over a Sales node above the ringed hub, two 'Hub' labels in the Engineering cluster, one on a node. Readable but small.
+      Data: Sales #4467A3 top centre, Marketing #C475FD lower left, Engineering #009E73 right; faint grey intra-team edges, amber dashed bridges, amber ring on the top hub; node size by degree with no caption. Network spread over the full canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with a faint thin frame line around the plot area.
       Chrome: title, legend and hub labels in light ink; no dark-on-dark text.
-      Data: node colours identical to light; amber bridges and ring visible; brand green clear.
+      Data: node colours identical to the light render; amber bridges and ring visible; brand green clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -89,26 +88,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues CVD-safe; bridge edges carry dash style as well as amber
+        comment: Imprint hues CVD-safe; bridges carry a dash pattern as well as amber
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the canvas; nothing cut off
+        comment: Network spread across the full frame; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes on a network; title present'
+        comment: 'N/A: no axes on a force layout; title present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering #009E73, Marketing #C475FD, Sales #4467A3; amber anchor
-          for bridges; correct backgrounds'
+        comment: 'Engineering #009E73, Marketing #C475FD, Sales #4467A3 in Imprint
+          order; amber for bridges; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -118,22 +117,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate edge hierarchy: faint within-team edges against amber
-          dashed bridges; page-coloured node outlines; elevated legend'
+        comment: Deliberate edge hierarchy (faint grey intra-team edges vs amber dashed
+          bridges), page-coloured node outlines, elevated legend panel
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine/grid baseline met; label placement collides with nodes, nothing
-          beyond the baseline
+        comment: Spine/grid baseline met; labels collide with nodes, nothing beyond
+          the baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chosen focal point: amber ring + ''Top Hub'' on the best-connected
-          node; bridges lead the eye between teams'
+        comment: 'Chosen focal point: amber ring plus ''Top Hub'' on the best-connected
+          node; amber bridges lead the eye between teams'
     spec_compliance:
       score: 12
       max: 15
@@ -149,9 +148,9 @@ review:
         score: 2
         max: 4
         passed: true
-        comment: 'C4 missed: node size encodes degree with no legend or caption; C5
-          partly: hub labels sit on neighbouring nodes instead of their hubs (defect
-          lines)'
+        comment: 'C4 missed: node size encodes degree with no caption; C5 partly:
+          hub labels sit on neighbouring nodes and say ''Hub'' rather than a name
+          (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,8 +162,8 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Title and team legend correct; amber dashed bridge edges and the
-          ring have no key (defect line)
+        comment: Team legend correct; amber dashed bridges and the amber ring have
+          no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -174,20 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Communities, hubs, bridges, peripheral nodes, degree variation all
-          shown
+        comment: Communities, hubs, bridges, peripheral nodes and degree variation
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Company teams social network, neutral and plausible
+        comment: Company teams network (Engineering, Marketing, Sales), neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50 nodes, 18/17/15 teams, 8 bridges; no Check values in spec
+        comment: 50 nodes in teams of 18/17/15, 8 bridges, within the spec's 20-200
+          range; no Check values in spec
     code_quality:
       score: 10
       max: 10
@@ -197,13 +198,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Imports, constants, data block, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42) for data, LAYOUT_SEED for layout
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,13 +216,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Layout written out, but no available package computes it
+        comment: Layout written out with Python double loops; no available package
+          computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -231,24 +233,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource per community, field-driven scatter size, legend_label,
+        comment: ColumnDataSource per community, field-driven size, legend_label,
           scoped HoverTool
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool with per-node team/id/degree tooltips in the HTML
+        comment: HoverTool with per-node team / id / degree tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
   last_kept:
-    pr: 17692
-    code: criterion_below
-    note: '#17692 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Legend built in a one-element loop over [(team_items,
-      ''Teams'', ''top_right'')] (defect line); hand-written layout is fine since
-      networkx is not available. Do not score lower than the live version on them.'
+    pr: 18422
+    code: regression
+    note: '#18422 was kept because the review found it worse than the live version
+      here: The network now uses only the left ~70 % of the frame, leaving the bottom-right
+      area empty, where the predecessor spread across the full canvas (whole canvas,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - selenium
