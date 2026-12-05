@@ -2,7 +2,7 @@ library: matplotlib
 language: python
 specification_id: spectrogram-mel
 created: '2026-03-11T19:38:18Z'
-updated: '2026-12-05T22:08:41Z'
+updated: '2026-12-05T22:14:15Z'
 generated_by: claude-opus-5-5
 adopted_from: c805ae33d24dbbfa731a5e1ac3e5b737ca49ae7d (c805ae33d24dbbfa731a5e1ac3e5b737ca49ae7d)
 workflow_run: 47574735719
@@ -13,52 +13,54 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 83
 review:
   strengths:
-  - 'Computes a genuine mel spectrogram from a synthesized signal: Hann-windowed STFT
-    with n_fft=2048 and hop_length=512, a 128-band triangular mel filter bank, and
-    power converted to dB relative to the maximum, all as the spec''s Notes ask'
-  - The y axis is a true mel axis (band index) with Hz tick labels at 64, 128, 256,
-    512, 1k, 2k, 4k and 8k, so octaves visibly compress toward the top
-  - 'The synthetic signal shows every feature a mel spectrogram should: a vibrato
-    melody with three harmonics, percussive broadband onsets every 0.5 s, and a rising
-    tone in the second half, all standing out against a -80 dB floor'
-  - 'Theme tokens reach every chrome element (title, axis labels, ticks, color bar
-    ticks and outline): both renders read cleanly'
-  - Color bar labeled 'Power (dB)' with round ticks from 0 to -80 using true minus
-    signs, with a fixed Normalize(vmin=-80, vmax=0)
+  - 'Uses imprint_seq with the fields stops per theme: a mint floor on light and an
+    olive floor on dark recede, while loud energy reaches the dark (light) or pale
+    (dark) end, so harmonics and onsets stand out in both renders'
+  - Mel axis labelled at octave steps (64 … 8k Hz) placed at the matching mel bands,
+    so the compression of high frequencies reads directly off the axis
+  - pcolormesh with shading='nearest', a fixed Normalize(-80, 0) on max-referenced
+    dB and rasterized=True keeps contiguous cells and a light output
+  - Color bar ticks with typographic minus signs and a thin INK_SOFT outline; all
+    chrome threaded through theme tokens
+  - The synthetic signal combines a harmonic stack, broadband percussive onsets and
+    a rising tone, so every typical mel-spectrogram feature is visible
   weaknesses:
-  - 'VQ-07 (both): the field uses a custom two-stop ramp #4467A3 → #009E73 that is
-    the same in both themes, not imprint_seq → the fields stops per theme: light (0,
-    #66E2B2), (0.369, #009E73), (0.803, #024582), (1, #351E45); dark (0, #404C02),
-    (0.487, #009E73), (1, #CDD9FF). Likely cause: LinearSegmentedColormap.from_list("imprint_seq",
-    ["#4467A3", "#009E73"]) at line 34 instead of SEQ_FIELDS chosen by THEME.'
-  - 'SC-02 (both): shading="gouraud" blends the cells into smooth gradients, so the
-    mel bands and frames no longer read as contiguous rows and columns tiling the
-    image (characteristic bullet 3) → flat cells. Likely cause: pcolormesh(..., shading="gouraud")
-    at line 133; use shading="nearest" (or "auto").'
-  - 'Suggestion: the ''speech band'' and ''harmonic region'' dashed lines are an annotation
-    layer the spec does not ask for, and ''harmonic region'' at 1 kHz is misleading
-    because the harmonics span the whole axis. Drop both lines and their labels.'
-  - 'Suggestion: lines 83-90 could use scipy.signal.stft or spectrogram with a 2048-sample
-    Hann window and 1536-sample overlap instead of the hand-written frame loop. Separately,
-    INK_MUTED is defined but never used.'
+  - 'VQ-02 (both): the ''speech band'' label box (at ~300 Hz, 0.05-0.75 s) covers
+    the fundamental''s arc and the 0.45 s onset, and the ''harmonic region'' box covers
+    the same onset column → no text box over the spectrogram cells. Likely cause:
+    the two ax.text calls with ELEVATED_BG boxes at time_axis[-1] * 0.02, lines 171-190;
+    the labelled lines do not describe the synthetic signal, so removing both lines
+    and labels is the fix.'
+  - 'DQ-03 (both): the melody, coded as 220 ± 80 Hz (140-300 Hz), sweeps from ~0 Hz
+    up to ~800 Hz in the render (fundamental touches the bottom band near 0.9 s, 2.6
+    s and 3.4 s), and the rise coded as 500 → 2000 Hz ends near 3.5 kHz (+1.5 kHz)
+    → the fundamental within 140-300 Hz and the rise ending at 2 kHz. Likely cause:
+    np.sin(2 * np.pi * f(t) * t) with a time-varying f, whose instantaneous frequency
+    is f + t·f''; integrate the phase instead, phase = 2 * np.pi * np.cumsum(f) /
+    sample_rate (lines 55-58 and 69-72).'
+  - 'CQ-04 (code): lines 88-95 write out a framed, Hann-windowed FFT loop that scipy.signal.spectrogram(audio_signal,
+    fs=sample_rate, window=''hann'', nperseg=2048, noverlap=2048-512, mode=''psd'')
+    or scipy.signal.stft computes → use the call. Likely cause: manual STFT loop over
+    n_frames.'
+  - 'Suggestion: drop the unused INK_MUTED token.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page, 3200x1800 landscape.
-      Chrome: title "spectrogram-mel · python · matplotlib · anyplot.ai" in dark ink at about 52 % of the width; "Time (s)" and "Frequency (Hz)" axis titles in dark ink; ticks 0.0-3.5 s and 64/128/256/512/1k/2k/4k/8k Hz in INK_SOFT; color bar "Power (dB)" with ticks 0 to -80. All text readable. Spines removed, no grid over the field.
-      Data: a mel spectrogram field colored by a custom blue (#4467A3, -80 dB) to green (#009E73, 0 dB) ramp. Green vibrato arcs with three harmonics, vertical broadband onset stripes every 0.5 s, and a rising tone from about 2 to 3.5 kHz after 2 s. Gouraud shading smooths the cells into gradients. Two dashed INK_SOFT reference lines at about 300 Hz and 1 kHz carry the labels "speech band" and "harmonic region" on translucent light boxes.
+      Background: warm off-white #FAF8F1 page around the mesh.
+      Chrome: title "spectrogram-mel · python · matplotlib · anyplot.ai" in dark ink, ~52 % of the width; axis titles "Time (s)" and "Frequency (Hz)" and the color bar label "Power (dB)" readable; y ticks 64, 128, 256, 512, 1k, 2k, 4k, 8k at mel-spaced positions (crowding toward the bottom, as mel spacing implies); x ticks 0.0-3.5; color bar 0 to −80 with typographic minus. No spines, no grid. All text readable.
+      Data: imprint_seq fields ramp: mint (#66E2B2) quiet floor, through #009E73 and blue to deep purple at 0 dB. Three harmonic arcs swing up and down (touching the bottom band near 0.9, 2.6 and 3.4 s), eight vertical teal onset columns every 0.5 s, and a rising tone from ~2 kHz at 2 s to ~3.5 kHz at 3.9 s. Two dashed INK_SOFT reference lines at ~300 Hz and 1 kHz with boxed labels "speech band" and "harmonic region"; the speech-band box sits on the fundamental's arc and the 0.45 s onset.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page.
-      Chrome: title and axis titles in light ink, tick labels and color bar ticks in light grey #B8B7B0, color bar outline light. No dark-on-dark text. The annotation boxes are dark (#242420) with light text, readable.
-      Data: the field uses exactly the same blue-to-green ramp as the light render, so no dark-theme stops are applied, contrary to imprint_seq. Brand green is clearly visible. The data features are identical to the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, ticks and color bar ticks in INK_SOFT; all readable, no dark-on-dark text.
+      Data: same layout; imprint_seq dark fields stops: olive (#404C02) floor, #009E73 mid, pale blue (#CDD9FF) for the loudest cells, the theme's own stops for a continuous field. Harmonics and chirp glow pale, onsets green. Label boxes in #242420 with light text, same overlap with the arc and onset as on light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,73 +68,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 12/10/8 pt sizes. All text readable in both themes.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt as the library prompt
+          sets them; INK/INK_SOFT tokens keep all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No text collisions. The 64 and 128 ticks are close but separate.
+        comment: The 'speech band' label box sits on the fundamental's curve and the
+          0.45 s onset, the 'harmonic region' box on the 0.45 s onset (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Harmonic arcs, onsets and the sweep are clearly visible against the
-          floor.
+        comment: Harmonic arcs, onsets and the chirp stand out clearly against the
+          floor in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: A blue-to-green hue shift stays distinguishable under CVD. The ramp
-          choice itself is scored in VQ-07.
+        comment: Single-hue-path lightness ramp; readable without hue discrimination
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Field and color bar use the landscape canvas well. Nothing clipped.
+        comment: 3200x1800 in both renders; mesh and color bar fill the canvas with
+          balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s), Frequency (Hz), Power (dB).
+        comment: '''Time (s)'', ''Frequency (Hz)'', ''Power (dB)'' with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Custom #4467A3→#009E73 ramp, identical in both themes, instead of
-          imprint_seq with the fields stops per theme (defect line). Backgrounds are
-          correct.'
+        passed: true
+        comment: 'imprint_seq with the fields stops of each theme; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it.
+        passed: true
+        comment: 'Typographic minus signs on the color bar ticks, compact ''k'' Hz
+          labels at octave steps, thin INK_SOFT color bar outline: decided typography
+          beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: 'Spines removed and the color bar outline thinned: the baseline,
-          nothing beyond it.'
+        passed: true
+        comment: Octave-spaced y ticks and a tight color bar (pad 0.02, aspect 30)
+          chosen for this chart; frameless field
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The only focal device is an unrequested annotation layer ('speech
-          band', 'harmonic region'), which earns no credit.
+        comment: Default; the two labelled reference lines name bands that do not
+          describe the synthetic signal and earn no credit
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,30 +145,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Mel spectrogram, correct.
+        comment: Mel-spectrogram as a pcolormesh field
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: dB scale, color bar in dB, time in seconds, and a mel axis with Hz
-          labels are all present. Gouraud shading loses the contiguous band and frame
-          tiling (defect line).
+        passed: true
+        comment: dB scale, sequential ramp, dB color bar, time in s, mel-spaced y
+          with Hz labels, n_fft 2048 / hop 512 / 128 mels, synthesized audio; contiguous
+          tiling and visible harmonics/onsets
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, mel bands on y, axes fit the data, and the y and color
-          bar ticks are readable.
+        comment: Cells at their frame and band; Hz ticks at the bands nearest each
+          value; color bar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format. The color bar serves as the key.
+        comment: Mandated title; single field, legend N/A; color bar labelled in dB
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,24 +176,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Harmonics, onsets, a frequency sweep, and mel compression at high
-          frequencies are all shown.
+        comment: Harmonic stack, percussive broadband onsets, a rising tone and quiet
+          high bands show the mel compression
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A synthesized melody with percussion, as the spec suggests. Neutral
-          content.
+        comment: Synthesized melody with harmonics and percussion, as the spec asks;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 22050 Hz for 4 s, n_fft=2048, hop=512, 128 mels, dB relative to the
-          maximum with an 80 dB range. No Check values in the Notes.
+        comment: 'Checked the sweep ranges against the code: the melody, meant to
+          vary 140-300 Hz, swings 0-~800 Hz and the 500-2000 Hz rise ends near 3.5
+          kHz (defect line)'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -196,65 +202,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, data, plot and save run top to bottom. The only function
-          is a FuncFormatter lambda.
+        comment: 'Flat script: imports, data, compute, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: The mel filter bank has no available call (librosa is not installed).
-          The 8-line STFT loop is a handful of lines (suggestion only).
+        passed: false
+        comment: Hand-written STFT loop, lines 88-95, that scipy.signal.spectrogram
+          computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with the current API.
+        comment: plot-{THEME}.png, no bbox_inches
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'pcolormesh, fig.colorbar, and Normalize: standard idioms at the
-          default.'
+        comment: Axes API, pcolormesh with shading='nearest' and an explicit Normalize,
+          fig.colorbar with set_ticks, FuncFormatter for the time axis
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates.
-  verdict: REJECTED
+        comment: rasterized=True on the mesh and a LinearSegmentedColormap from the
+          ramp stops
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-05T22:05:41Z'
+  rendered_at: '2026-12-05T22:10:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
   - annotations
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
+  - explicit-figure
   dataprep:
-  - fft
+  - time-series
   - normalization
   styling:
   - custom-colormap
+  - minimal-chrome
