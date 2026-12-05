@@ -2,138 +2,126 @@ library: seaborn
 language: python
 specification_id: wordcloud-basic
 created: '2025-12-24T09:53:14Z'
-updated: '2026-08-04T23:07:05Z'
-generated_by: claude-sonnet
-workflow_run: 30957641704
+updated: '2026-12-05T22:07:20Z'
+generated_by: claude-opus-5-5
+adopted_from: 88eddf90ee59c65492b0461c9b17df0126d34eae (88eddf90ee59c65492b0461c9b17df0126d34eae)
+workflow_run: 47573297082
 issue: 1012
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 80
 review:
   strengths:
-  - 'Fixed the attempt-1 SC-02 weakness: generic descriptive terms (cloud, testing,
-    agile, security, analytics, backend, frontend) are now lowercased while brand/product
-    names and acronyms (Python, AWS, SQL, CICD) correctly keep their established casing'
-  - 'Fixed the attempt-1 LM-01 weakness by earning real seaborn API surface: sns.color_palette()
-    now derives/validates the Imprint hex list, and sns.set_context("notebook", font_scale=1.0)
-    now drives the title font size instead of a bare literal'
-  - Custom collision-aware spiral placement algorithm uses real rendered text bounding
-    boxes to guarantee zero overlaps across all 50 words in both renders
-  - Canvas is exactly 3200x1800 (figsize=(8, 4.5), dpi=400, no bbox_inches='tight')
-    - no drift from the mandated landscape target
-  - 'Imprint palette correctly applied: highest-frequency word (Python) anchored to
-    #009E73, data colors pixel-identical between light/dark renders - only chrome
-    flips'
-  - Fully deterministic output - golden-angle spiral needs no random seed
-  - Realistic, neutral dataset (developer-survey tech-skill mentions) with a plausible
-    frequency range (2-180)
+  - All 50 words placed with clear gaps (margin=18) and none cut off at the canvas
+    edge, in both renders
+  - Word size grows with respondent count from a 40 pt top word down to a readable
+    7 pt floor; relative_scaling=0.3 keeps the 90x frequency range legible
+  - Baseline correction from the TextPath ink extent keeps the drawn words on the
+    exact positions wordcloud measured, so the layout's gaps survive the redraw
+  - 'Preprocessed vocabulary: generic terms lowercase, acronyms and product names
+    in their usual case, no stop words or duplicate spellings'
+  - 'Theme chrome is threaded through tokens: #FAF8F1 / #1A1A17 page and INK title,
+    with identical Imprint word colors in both renders'
   weaknesses:
-  - The core word-placement logic (sizing, spiral positioning, ax.text() rendering)
-    is still raw matplotlib - seaborn has no word-cloud primitive, so this is an inherent
-    ceiling for this spec/library combination, not a fresh regression, but LM-02 stays
-    low since sns.color_palette()/sns.set_context() are generic utility calls rather
-    than a distinctive seaborn feature
-  - Color assignment is still a flat round-robin cycle through the 8-hue palette (idx
-    % 8) rather than encoding any real signal - acceptable since the spec allows decorative
-    color, but a missed data-storytelling opportunity (e.g. grouping by tech category)
-  - Two helper functions (half_extent_data, collides) still depart from the flat-script
-    KISS pattern typical of these implementations - justified by the collision-avoidance
-    algorithm's needs, but adds structure beyond a simple script
-  - Smallest words (Istio, Pulumi, dbt, Airflow) sit near the 8pt floor - legible
-    at full 3200x1800 resolution but marginal once scaled down to a ~400px mobile
-    preview
+  - 'LM-01 (code): seaborn draws none of the data. wordcloud computes the layout and
+    the file draws every word itself with ax.text (lines 129-138); sns is used only
+    for set_theme and color_palette. seaborn has no call that takes word-frequency
+    data and draws a word cloud, so this route earns no Library Mastery points. Likely
+    cause: the plot type has no seaborn mark.'
+  - 'Suggestion: write CICD in its usual form, CI/CD, as the spec''s preprocessing
+    note asks for acronyms.'
+  - 'Suggestion: a color mapping by skill category (language, cloud, database), with
+    a key, would let color carry information instead of cycling by rank.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark. Correct.
-      Chrome: Title "wordcloud-basic · python · seaborn · anyplot.ai" in dark ink, centered top, clearly legible. No axes/ticks/grid/legend (correctly omitted - word cloud needs none).
-      Data: 50 words arranged in a roughly circular/organic silhouette via spiral placement; size scales with frequency - "Python", "JavaScript", "React", "Docker", "AWS", "Linux" are largest and centrally placed, "Istio", "Pulumi", "dbt", "Airflow" are smallest at the periphery. Colors cycle through the 8-hue Imprint palette; "Python" (highest frequency) is #009E73 green. Generic terms (cloud, testing, agile, security, analytics, backend, frontend) are lowercased; brand/acronym names (Python, AWS, SQL, CICD, JavaScript) keep established casing. No visible overlaps or edge clipping.
-      Legibility verdict: PASS - all text clearly readable against the light background.
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: title "wordcloud-basic · python · seaborn · anyplot.ai" in dark ink, centred at the top, about 50 % of the width, fully readable.
+      Data: 50 bold sans-serif tech-skill words fill the canvas edge to edge, all horizontal; Python (brand green #009E73), JavaScript, React, Docker, AWS are the largest, down to Istio, dbt and Pulumi at about 7 pt. Colors cycle the eight Imprint hues by frequency rank, starting at #009E73. No word touches or covers another; no word is cut off.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light. Correct.
-      Chrome: Title flips to light ink, stays clearly legible against the dark surface.
-      Data: Identical word set, sizes, and spiral positions as the light render - colors are pixel-identical for every word (Python teal-green, JavaScript light purple, Docker brown/amber, AWS red, etc.), confirming only chrome flipped, not data colors.
-      Legibility verdict: PASS - no dark-on-dark issues found; every word has strong contrast against the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink #F0EFE8, readable; no dark-on-dark text.
+      Data: identical layout and identical Imprint word colors to the light render; the darker hues (#4467A3 blue, #954477 plum, #AE3030 red) are a little lower in contrast on the dark page but every word, including the 7 pt ones, stays readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes scaled 8-30pt by frequency, readable in both
-          themes; smallest words are legible but tight at mobile scale
+        comment: Title and all words readable in both themes; smallest words at the
+          7 pt floor
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Collision-aware placement checks real bounding boxes; zero overlaps
-          in either render
+        comment: No word touches or covers another; visible gaps between all neighbours
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Density-appropriate sizing for 50 words; smallest terms are small
-          but still distinguishable
+        comment: All 50 words visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast on both surfaces, color is decorative only (words self-label)
+        comment: Color is decorative; size and text carry the data, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, generous margins, nothing clipped, canvas exactly
-          3200x1800
+        comment: Cloud fills the canvas below the title, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed (N/A, credited), title correctly formatted
+        comment: 'N/A: word cloud has no axes; mandated title present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette cycled correctly, most-prominent word = #009E73,
-          backgrounds correct both themes, data colors identical across renders'
+        comment: 'Imprint hues in canonical order starting #009E73, correct theme
+          backgrounds'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom spiral collision algorithm produces a polished, professional
-          word-cloud silhouette, clearly above generic-default effort
+        passed: false
+        comment: Bold weight chosen for the words and a compact medium-weight title
+          give a clear typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Fully de-chromed (axis off, no spines/grid), generous whitespace
+        passed: false
+        comment: Uniform gaps via margin=18 and an ink-based baseline correction so
+          drawn words keep the measured spacing
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear hierarchy via size = frequency, largest terms draw the eye
-          to center
+        passed: false
+        comment: Size carries the ranking; colors cycle by rank and build no further
+          hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -143,66 +131,65 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implements word-cloud with size-encodes-frequency
+        comment: Basic word cloud, no added layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Word+frequency mapped to size correctly; generic terms now lowercased
-          per spec preprocessing note, brand names correctly kept as-is
+        comment: Size by frequency, layout-placed words without axes, preprocessed
+          text, decorative color, basic variant only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency-to-size mapping correct, all 50 words placed and visible
+        comment: Layout-positioned type; sizes monotone with frequency
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format, no legend needed
+        comment: Correct title format; decorative color needs no key (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 50 words (within 20-200 typical range) fill the canvas via spiral
-          placement
+        comment: 50 words with a 90x frequency range show the full size gradient
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Developer-survey tech-skill mention counts, plausible and neutral
+        comment: Developer-survey skill mentions, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequency range 2-180 is a sensible respondent-count scale
+        comment: Respondent counts 2-180 are plausible for a survey; no Check values
+          in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two helper functions needed by the placement algorithm, departs from
-          flat-script norm
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, no random seed dependency
+        comment: random_state=7, fixed data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,42 +201,43 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity proportionate to the collision-avoidance problem, no fake
-          UI
+        comment: Layout delegated to wordcloud; drawing loop is short
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 5
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: 'Fixed from attempt 1: now uses sns.color_palette() to derive/validate
-          the Imprint palette and sns.set_context() to drive font scaling, in addition
-          to sns.set_theme(); core word placement remains raw matplotlib since seaborn
-          has no word-cloud primitive'
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: sns.color_palette()/sns.set_context() are generic utility calls,
-          not a feature distinctive to seaborn specifically
+        comment: 'The file draws the data: words drawn with ax.text from wordcloud''s
+          layout; seaborn only sets theme and palette (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: 'The file draws the data: no seaborn feature shows the data'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-05T22:04:49Z'
+  drawn_by_file: unused
 impl_tags:
-  dependencies: []
+  dependencies:
+  - wordcloud
   techniques:
   - annotations
   patterns:
-  - explicit-figure
-  dataprep:
-  - normalization
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
