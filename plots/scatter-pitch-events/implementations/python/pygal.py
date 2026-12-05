@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-12-05
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import math
