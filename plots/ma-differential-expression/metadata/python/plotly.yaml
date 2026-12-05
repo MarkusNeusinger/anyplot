@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: ma-differential-expression
 created: '2026-03-20T10:39:17Z'
-updated: '2026-12-05T02:48:57Z'
+updated: '2026-12-05T02:57:27Z'
 generated_by: claude-sonnet
-workflow_run: 47468966739
+workflow_run: 47469824272
 issue: 4420
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,49 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Real LOESS via statsmodels lowess(frac=0.2) gives a smooth curve that follows
-    the local mean of M across the whole expression range
+  - Real LOESS via statsmodels lowess(frac=0.2) follows the local mean of M across
+    the whole expression range
   - 'Clear visual hierarchy: ~13,800 non-significant genes at size 3 / opacity 0.15
     read as a density band, while significant genes in Imprint #009E73 at size 6 with
     a page-colored outline sit on top of it'
+  - All three legend glyphs are clearly visible in both themes, including the 'Not
+    significant' gray dot on the dark page
   - Horizontal legend above the plot area keeps the data region free; the eight gene
     labels are staggered so no box collides with another or with the legend
-  - 'Threshold labels in INK_SOFT anchored to the x domain edge read in both themes
-    while the amber #DDCC77 caution anchor stays on the dashed lines'
+  - Threshold labels in INK_SOFT anchored to the x-domain edge read in both themes,
+    with the amber caution anchor on the dashed lines
   - Theme tokens threaded through title, ticks, legend, annotations and grid; no dark-on-dark
     text; data colors identical across themes
   - 'Native plotly idioms: go.Scatter traces, add_hline reference lines, x-domain-anchored
-    annotations, legend itemsizing=''constant'', per-trace hovertemplate with <extra>
-    for the HTML view'
-  - Linear, seeded script with role-mapped column constants and every import used
+    annotations, per-trace hovertemplate with <extra> for the HTML view'
   weaknesses:
-  - 'VQ-03 (dark): the ''Not significant'' legend glyph inherits the trace''s opacity
-    0.15 and renders as a near-invisible dark-gray dot on #1A1A17 → a glyph clearly
-    visible against the page, e.g. a less transparent legend symbol for that trace.
-    Likely cause: marker opacity 0.15 on the non-significant trace carried into the
-    legend.'
   - 'Suggestion: draw the dotted M = 0 reference line below the LOESS trace (layer=''below'')
     so the blue curve is not dotted over where they coincide.'
-  - 'Suggestion: tighten the x range to the data (about −1 to 20) so the empty strip
+  - 'Suggestion: tighten the x range to the data (about -1 to 20) so the empty strip
     left of A = 0 does not widen the left margin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: centred dark title 'ma-differential-expression · python · plotly · anyplot.ai'; horizontal legend above the plot (Not significant, Significant (padj < 0.05), LOESS trend); axis titles 'Mean Expression (A)' and 'Log2 Fold Change (M)' in ink, ticks in soft ink; subtle horizontal grid at ±5; left axis line. '2-fold up' / '2-fold down' in soft ink at the right edge. All text readable.
-      Data: ~13,800 gray non-significant genes at small size and low opacity form a translucent density band around M = 0 that widens at low expression; ~1,200 green #009E73 significant genes above and below; dotted ink line at M = 0, amber dashed lines at ±1 across the full width; blue LOESS curve on 0 under the dotted line; eight gene labels (IL6, TNF, TP53 above; VEGFA, MYC, BRCA1, EGFR, STAT3 below) with arrows, no collisions. The 'Not significant' legend glyph is a pale gray dot, faint but visible.
+      Chrome: centred dark title 'ma-differential-expression · python · plotly · anyplot.ai'; horizontal legend above the plot (Not significant, Significant (padj < 0.05), LOESS trend); axis titles 'Mean Expression (A)' and 'Log2 Fold Change (M)' in ink, ticks in soft ink; subtle horizontal grid at ±5; left axis line; '2-fold up' / '2-fold down' in soft ink at the right edge. All text readable.
+      Data: ~13,800 gray non-significant genes at small size and low opacity form a density band around M = 0 that widens at low expression; ~1,200 green #009E73 significant genes above and below; dotted ink line at M = 0, amber dashed lines at ±1 across the full width; blue LOESS curve on 0 under the dotted line; eight gene labels (IL6, TNF, TP53 above; VEGFA, MYC, BRCA1, EGFR, STAT3 below) with arrows, no collisions. The 'Not significant' legend glyph is a solid mid-gray dot, clearly visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title, axis titles, ticks, legend text and threshold labels in light ink; label boxes #242420 with light text; no dark-on-dark text.
-      Data: green #009E73 and blue #4467A3 identical to the light render; gray band in the light muted token reads as density; amber dashed thresholds and the light dotted zero line visible through the points. The 'Not significant' legend glyph is a dark-gray dot barely visible on the background.
-      Legibility verdict: PASS (legend glyph faint, see weakness)
+      Data: green #009E73 and blue #4467A3 identical to the light render; gray band in the light muted token reads as density; amber dashed thresholds and the light dotted zero line visible through the points. The 'Not significant' legend glyph is a light-gray dot, clearly visible on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,35 +57,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes at the plotly reference (16/12/10/11); all text readable in
-          both themes
+        comment: Sizes at the plotly reference (title 16, axis titles 12, ticks 10,
+          threshold labels 11, gene labels 10); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Gene labels staggered with no collisions; legend outside the data
-          area; threshold labels on clear page
+        comment: Gene labels staggered with arrows, no collisions with each other,
+          the legend or tick labels; threshold labels on clear page; data overlap
+          in the band is permitted (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Density-adapted markers (gray size 3 / 0.15, green size 6 / 0.65);
-          the 'Not significant' legend glyph is near-invisible on the dark page (defect
-          line)
+        comment: Density-adapted markers (gray size 3 / opacity 0.15, green size 6
+          / 0.65 with page outline); all three legend glyphs clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs gray plus size difference; no red-green sole signal
+        comment: Green vs gray plus a size difference; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot area uses the canvas; nothing cut off
+        comment: 3200x1800; plot area fills the canvas; nothing cut off; balanced
+          axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +99,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Significant #009E73, muted gray, Imprint blue curve, amber semantic
-          anchor for caution thresholds; correct backgrounds'
+        comment: 'Significant genes #009E73, muted gray for non-significant, Imprint
+          blue LOESS, amber anchor on the caution thresholds; #FAF8F1 / #1A1A17 backgrounds;
+          theme-correct chrome'
     design_excellence:
       score: 11
       max: 20
@@ -113,23 +111,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate size/opacity hierarchy between gray band and green genes;
-          soft-ink threshold labels and boxed gene labels in a consistent typographic
+        comment: Deliberate size/opacity hierarchy between the gray band and the green
+          genes; boxed gene labels on the elevated token form a consistent typographic
           tier
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Legend moved into a horizontal row above the plot, threshold labels
-          anchored to the domain edge, only a y grid at ±5
+        passed: true
+        comment: Horizontal legend row above the plot, threshold labels anchored to
+          the x-domain edge, only a sparse y grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Gray recedes so the significant genes and the eight most extreme
-          named genes become the focal point
+        passed: true
+        comment: Gray recedes so the significant genes and the named extremes form
+          the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -145,15 +143,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Significant color vs gray, M=0 line, dashed ±1, real LOESS, alpha,
-          a few top genes labelled; C1-C5 met
+        comment: Distinct color vs gray, M=0 line, dashed +-1 thresholds, real LOESS,
+          transparency, a few top genes labelled; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point at its A/M values; labels move, points stay; axes cover
-          the data
+        comment: Every point at its A/M values; labels move via arrows, points stay;
+          axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,14 +174,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 15,000-gene RNA-seq DE result with real gene symbols
+        comment: 15,000-gene RNA-seq DE result with gene symbols; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: A about 0-20 log expression, M within about ±7, thresholds at ±1
-          (log2 2-fold); no Check values in the spec
+        comment: A about 0-20 log expression, M within about +-7, thresholds at +-1
+          (log2 of a 2-fold change); the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -211,7 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: lowess call instead of a hand-rolled smoother; appropriate complexity
+        comment: statsmodels lowess instead of a hand-rolled smoother; appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,7 +226,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: graph_objects traces, add_hline, x-domain annotations, layout dicts
+        comment: graph_objects Scatter traces, add_hline reference lines, x-domain-anchored
+          annotations with arrows, layout dicts
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -237,19 +237,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-05T02:45:04Z'
+  rendered_at: '2026-12-05T02:54:21Z'
 impl_tags:
   dependencies:
   - statsmodels
   techniques:
   - annotations
-  - hover-tooltips
+  - reference-lines
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
-  - regression
+  - loess-smoothing
   styling:
   - alpha-blending
-  - edge-highlighting
-  - minimal-chrome
+  - publication-ready

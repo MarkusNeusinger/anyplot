@@ -2,108 +2,107 @@ library: pygal
 language: python
 specification_id: manhattan-gwas
 created: '2025-12-31T05:37:41Z'
-updated: '2026-05-15T03:44:18Z'
-generated_by: claude-haiku
-workflow_run: 25898709547
+updated: '2026-12-05T02:56:47Z'
+generated_by: claude-sonnet
+workflow_run: 47469377669
 issue: 2925
-python_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/pygal/plot-dark.html
-quality_score: 67
+quality_score: 82
 review:
   strengths:
-  - Cumulative genome axis with centred chromosome labels
-  - Alternating Imprint colours with highlighted genome-wide hits and per-point tooltips
-    in the HTML
-  - Theme tokens threaded through Style; both renders theme-correct
+  - Cumulative genome axis built with groupby/cumsum, chromosome numbers centred under
+    their regions via x_labels value/label dicts
+  - 'Threshold lines as two-point pygal series with stroke_style dasharray: dashed
+    amber genome-wide line above a red suggestive line'
+  - Per-point tooltips (chromosome, Mb, -log10 p) in the interactive HTML
+  - Theme tokens threaded through Style; both renders theme-correct with identical
+    data colours
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700 → 3200x1800 (-1600 x -900). Likely cause: pygal.XY(width=4800,
-    height=2700).'
-  - 'VQ-01 (both): title at 28 px, ticks at 18 px and legend at 16 px read tiny on
-    the 4800 px canvas → the library prompt''s 66/44/44 px on 3200x1800. Likely cause:
-    the Style font sizes.'
-  - 'SC-04 (both): the title ''manhattan-gwas · pygal · anyplot.ai'' lacks the language
-    segment → ''manhattan-gwas · python · pygal · anyplot.ai''. Likely cause: the
-    title string.'
-  - 'SC-02 (both): the threshold lines render as rows of 2 px dots instead of dashed
-    lines (C4) → a two-point line with stroke_style dasharray. Likely cause: 200-point
-    series with show_dots=True.'
-  - 'LM-01 (code): the thresholds are faked from 200 dotted points (lines 189-202)
-    instead of pygal''s stroked series → two points per line with stroke=True, show_dots=False
-    and stroke_style. Likely cause: the threshold series construction.'
-  - 'DQ-02 (both): suggestive draws reach p = 1e-8, so hits appear above 7.3 on nearly
-    every chromosome, with an empty band between -log10 p 3.5 and 5 → draw the signal
-    SNPs from one continuous range. Likely cause: 10 ** (-np.random.uniform(5, 8,
-    ...)).'
-  - 'CQ-04 (code): threshold lines built from 200 interpolated points (lines 189-202)
-    and a hand-written nearest-midpoint loop (lines 145-162) → two-point series and
-    x_labels dicts. Likely cause: list-based label and line construction.'
-  - 'Suggestion: x_labels as value/label dicts would drop format_x_label.'
+  - 'VQ-01 (both): tick labels at 36 px and legend at 40 px sit below the library
+    prompt''s 44 px → 44 px (+8 px ticks, +4 px legend). Likely cause: Style label_font_size=36,
+    major_label_font_size=36, legend_font_size=40.'
+  - 'VQ-03 (both): the ~20 genome-wide hits share the 3.5 px dots of the 11,000-point
+    band, so the sparse #4467A3 hits read as faint specks, worst on the dark surface
+    → give the hits series its own larger dots (about 7-8, +4). Likely cause: one
+    chart-level dots_size=3.5 and no dots_size on chart.add(''Genome-wide hits'',
+    ...).'
+  - 'SC-04 (both): threshold legend entries read ''p = 5e-08'' and ''p = 1e-05'',
+    raw e-notation that does not say which threshold is which → ''Genome-wide (p =
+    5×10⁻⁸)'' and ''Suggestive (p = 1×10⁻⁵)''. Likely cause: f''p = {GENOME_WIDE_P:.0e}''
+    labels.'
+  - 'Suggestion: the five legend entries spread across the full width with wide gaps;
+    fewer legend columns would group them closer to the plot.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 4800x2700.
-      Chrome: small title 'manhattan-gwas · pygal · anyplot.ai'; tiny tick labels, axis titles and legend; dotted grey y guides; chromosome labels 1-22 centred and separated.
-      Data: odd chromosomes #009E73, even #C475FD, hits #4467A3; dotted ochre line at 7.3 and dotted red line at 5 built from rows of dots; dense band below 2.5, empty gap at 3.5-5, peaks up to 15 on chr 6, 11 and 16 and hits just above 7.3 on most chromosomes.
-      Legibility verdict: PASS, but the text is very small
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'manhattan-gwas · python · pygal · anyplot.ai' centred at top; axis titles 'Chromosome' and '−log₁₀(p-value)' large and dark; y ticks 0-16, chromosome labels 1-22 centred under each block (19-22 tight but separate); dotted grey y guides; legend row at the bottom. All text readable.
+      Data: odd chromosomes #009E73, even #C475FD, genome-wide hits #4467A3 (small dots); dashed amber line at 7.3 and dashed red line at 5 across the genome; dense band below ~2, scattered weak signals up to ~6.8, hits on chr 6, 11 and 16 up to ~14.7.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout in light ink; readable, no dark-on-dark text, but small.
-      Data: identical categorical colours to the light render.
-      Legibility verdict: PASS, but the text is very small
+      Chrome: same layout in light ink; title, axis titles, ticks and legend clearly readable, no dark-on-dark text; guides subtle.
+      Data: categorical colours identical to the light render; the blue hits are low-contrast specks on the dark surface but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 21
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 3
+        score: 7
         max: 8
         passed: false
-        comment: Title 28, ticks 18, legend 16 px on a 4800 px canvas read tiny in
-          the full-size render (defect line)
+        comment: Readable in both themes; tick labels at 36 px and legend at 40 px
+          sit below the library prompt's 44 px (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; chromosome labels 19-22 clearly separated
+        comment: No text collisions; chromosome labels 19-22 tight but separate
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Dots sized for density; hits and legend swatches visible
+        passed: false
+        comment: Small dots suit the 11,000-point band, but the ~20 genome-wide hits
+          share the same 3.5 px dots and read as faint specks, especially on dark
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple alternation plus blue hits; CVD-safe
+        comment: Green/purple alternation, blue hits, amber/red thresholds; CVD-safe
+          and also separated by height
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not a canonical size (defect line)
+        passed: true
+        comment: 3200x1800, plot fills the canvas, legend row below the axis title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: '''Chromosome'' and ''−log₁₀(p-value)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, correct backgrounds'
+        comment: 'First series #009E73, Imprint order, #FAF8F1 / #1A1A17 backgrounds,
+          identical data colours in both themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -114,10 +113,11 @@ review:
         comment: The style-guide baseline, nothing beyond
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: x guides switched off so the alternating blocks carry the chromosome
+          boundaries; only the y guides stay
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -125,7 +125,7 @@ review:
         passed: false
         comment: Highlight colour the Notes allow; no further hierarchy
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,28 +133,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Manhattan plot
+        comment: Manhattan plot on a cumulative genome axis
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Threshold lines drawn as rows of 2 px dots, not dashed lines (C4)
-          (defect line)
+        passed: true
+        comment: 'C1-C5 met: cumulative layout, centred chromosome labels, alternating
+          colours, dashed genome-wide line above a distinguishable suggestive line,
+          hits standing out'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at cumulative bp position and -log10 p
+        comment: Each SNP at offset + bp position and its -log10 p; no jitter; y range
+          fitted to 16
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Title lacks the language segment 'python' (defect line)
+        comment: Title correct; threshold legend entries read 'p = 5e-08' / 'p = 1e-05'
+          without naming the thresholds (defect line)
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,22 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Band, suggestive and genome-wide hits shown
+        comment: Dense null band, sub-threshold signals, three loci above 7.3
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Suggestive draws up to 1e-8 put hits above 7.3 on nearly every chromosome,
-          with an empty band at 3.5-5 (defect line)
+        passed: true
+        comment: Simulated GWAS on human chromosome lengths; hits only on three chromosomes,
+          weak signals continuous below threshold
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: thresholds at 7.3 and 5; realistic chromosome lengths'
+        comment: 'Checked: genome-wide line at 7.3 = -log10(5e-8), suggestive at 5
+          = -log10(1e-5), both computed; chromosome lengths realistic'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -185,13 +189,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; format_x_label is a short helper above its first use
+        comment: Imports → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -200,11 +204,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 200-point threshold lines and a hand-written nearest-midpoint loop
-          (defect line)
+        passed: true
+        comment: Cumulative offsets via groupby/cumsum; two-point threshold series
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,40 +215,36 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 3
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: pygal.XY with Style, per-series stroke_style dasharray for the thresholds,
+          x_labels as value/label dicts at the chromosome midpoints
+      - id: LM-02
+        name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: XY and Style, but the threshold lines are built from 200 dotted points
-          instead of a two-point stroked series (defect line)
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
-        max: 5
-        passed: false
-        comment: Per-point tooltip labels in the HTML
+        comment: Per-point tooltip labels (chromosome, Mb, -log10 p) in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 17387
-    code: regression
-    note: '#17387 was kept because the review found it worse than the live version
-      here: Chromosome labels 21 and 22 now run together as ''2122'' (9 px apart);
-      before they were clearly separated (x-axis labels at the right end, both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-05T02:52:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
+  - log-transform
   styling:
   - publication-ready
