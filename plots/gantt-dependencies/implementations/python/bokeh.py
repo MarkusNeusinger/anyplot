@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -16,7 +16,7 @@ sys.path = [p for p in sys.path if p not in ("", _this)]
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import BoxAnnotation, ColumnDataSource, HoverTool, LabelSet, Legend, LegendItem
+from bokeh.models import Arrow, BoxAnnotation, ColumnDataSource, HoverTool, LabelSet, Legend, LegendItem, NormalHead
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -32,34 +32,42 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint categorical palette — positions 1-4 for 4 project phases
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Constants
+DEPENDENCY_NAMES = {"FS": "Finish-to-start", "SS": "Start-to-start", "FF": "Finish-to-finish", "SF": "Start-to-finish"}
+DEPENDENCY_DASH = {"FS": "solid", "SS": "dashed", "FF": "dotted", "SF": "dashdot"}
+# Per type: (link leaves the predecessor's start, link enters the successor's start)
+DEPENDENCY_ENDS = {"FS": (False, True), "SS": (True, True), "FF": (False, False), "SF": (True, False)}
+DEFAULT_DEPENDENCY = "FS"  # the spec's default when a type is not given
+
 # Columns: set these to your table's column names
 TASK = "task"  # role: task
 START = "start"  # role: start
 END = "end"  # role: end
 GROUP = "group"  # role: group
 DEPENDS_ON = "depends_on"  # role: depends_on
+DEPENDENCY_TYPES = "dependency_types"  # role: dependency_types
 
 # Data: replace this block with your own table, for example df = pd.read_csv("project.csv")
 df = pd.DataFrame(
     [
         # Requirements phase
-        ("Requirements Gathering", "2026-01-06", "2026-01-10", "Requirements", ""),
-        ("Stakeholder Review", "2026-01-13", "2026-01-15", "Requirements", "Requirements Gathering"),
-        ("Requirements Sign-off", "2026-01-16", "2026-01-17", "Requirements", "Stakeholder Review"),
+        ("Requirements Gathering", "2026-01-06", "2026-01-10", "Requirements", "", ""),
+        ("Stakeholder Review", "2026-01-13", "2026-01-15", "Requirements", "Requirements Gathering", "FS"),
+        ("Requirements Sign-off", "2026-01-16", "2026-01-17", "Requirements", "Stakeholder Review", "FS"),
         # Design phase
-        ("System Architecture", "2026-01-20", "2026-01-24", "Design", "Requirements Sign-off"),
-        ("Database Design", "2026-01-27", "2026-01-30", "Design", "System Architecture"),
-        ("UI/UX Design", "2026-01-27", "2026-01-31", "Design", "System Architecture"),
+        ("System Architecture", "2026-01-20", "2026-01-24", "Design", "Requirements Sign-off", "FS"),
+        ("Database Design", "2026-01-27", "2026-01-30", "Design", "System Architecture", "FS"),
+        ("UI/UX Design", "2026-01-28", "2026-01-31", "Design", "Database Design", "SS"),
         # Development phase
-        ("Backend Core", "2026-02-03", "2026-02-14", "Development", "Database Design"),
-        ("Frontend Core", "2026-02-03", "2026-02-12", "Development", "UI/UX Design"),
-        ("API Integration", "2026-02-17", "2026-02-21", "Development", "Backend Core; Frontend Core"),
+        ("Backend Core", "2026-02-03", "2026-02-14", "Development", "Database Design", "FS"),
+        ("Frontend Core", "2026-02-03", "2026-02-12", "Development", "UI/UX Design", "FS"),
+        ("API Integration", "2026-02-17", "2026-02-21", "Development", "Backend Core; Frontend Core", "FS; FS"),
         # Testing phase
-        ("Unit Testing", "2026-02-17", "2026-02-21", "Testing", "Backend Core"),
-        ("Integration Testing", "2026-02-24", "2026-02-28", "Testing", "API Integration; Unit Testing"),
-        ("User Acceptance", "2026-03-03", "2026-03-07", "Testing", "Integration Testing"),
+        ("Unit Testing", "2026-02-17", "2026-02-21", "Testing", "Backend Core", "FS"),
+        ("Integration Testing", "2026-02-24", "2026-02-28", "Testing", "API Integration; Unit Testing", "FS; FS"),
+        ("User Acceptance", "2026-03-03", "2026-03-07", "Testing", "Integration Testing", "FS"),
     ],
-    columns=[TASK, START, END, GROUP, DEPENDS_ON],
+    columns=[TASK, START, END, GROUP, DEPENDS_ON, DEPENDENCY_TYPES],
 )
 df[START] = pd.to_datetime(df[START])
 df[END] = pd.to_datetime(df[END])
@@ -74,16 +82,29 @@ deps_of = {
     for task, cell in zip(df[TASK], df[DEPENDS_ON], strict=True)
 }
 
-# Critical path — forward/backward pass through the dependency graph
+# Dependency type per predecessor, in the same order; a missing column, cell or entry means finish-to-start
+type_cells = df[DEPENDENCY_TYPES] if DEPENDENCY_TYPES in df.columns else [None] * len(df)
+types_of = {}
+for task, cell in zip(df[TASK], type_cells, strict=True):
+    raw = [kind.strip().upper() for kind in cell.split(";")] if isinstance(cell, str) else []
+    types_of[task] = [
+        raw[i] if i < len(raw) and raw[i] in DEPENDENCY_NAMES else DEFAULT_DEPENDENCY for i in range(len(deps_of[task]))
+    ]
+fs_deps_of = {
+    task: [dep for dep, kind in zip(deps_of[task], types_of[task], strict=True) if kind == DEFAULT_DEPENDENCY]
+    for task in deps_of
+}
+
+# Critical path — forward/backward pass through the finish-to-start chain
 successors = {name: [] for name in df[TASK]}
 for _, row in df.iterrows():
-    for dep in deps_of[row[TASK]]:
+    for dep in fs_deps_of[row[TASK]]:
         if dep in successors:
             successors[dep].append(row[TASK])
 
 lp_to = {}
 for _, row in df.iterrows():
-    known = [lp_to[dep] for dep in deps_of[row[TASK]] if dep in lp_to]
+    known = [lp_to[dep] for dep in fs_deps_of[row[TASK]] if dep in lp_to]
     lp_to[row[TASK]] = (max(known) if known else 0) + row["duration"]
 
 lp_from = {}
@@ -198,7 +219,7 @@ for group in groups:
         gstarts.append(row[START].strftime("%b %d, %Y"))
         gends.append(row[END].strftime("%b %d, %Y"))
         gdurations.append(f"{row['duration']} days")
-        deps = deps_of[row[TASK]]
+        deps = [f"{dep} ({kind})" for dep, kind in zip(deps_of[row[TASK]], types_of[row[TASK]], strict=True)]
         gdeps.append(", ".join(deps) if deps else "None")
         gcrit.append("★ Critical Path" if row[TASK] in critical_tasks else "")
     gsrc = ColumnDataSource(
@@ -235,58 +256,124 @@ for _, row in df.iterrows():
         src = ColumnDataSource(data={"y": [y], "left": [row[START]], "right": [row[END]]})
         p.hbar(y="y", left="left", right="right", height=0.54, fill_alpha=0, line_color=INK, line_width=5, source=src)
 
-# Dependency arrows — improved visibility for non-critical (theme-adaptive INK_SOFT)
-crit_arrow_xs, crit_arrow_ys = [], []
-norm_arrow_xs, norm_arrow_ys = [], []
-crit_head_xs, crit_head_ys = [], []
-norm_head_xs, norm_head_ys = [], []
+# X range — the left padding holds the row labels
+x_min = df[START].min() - pd.Timedelta(days=18)
+x_max = df[END].max() + pd.Timedelta(days=2)
+p.x_range.start = x_min
+p.x_range.end = x_max
 
-for _, row in df.iterrows():
-    task_name = row[TASK]
-    task_y = y_positions[task_name]
-    task_start_ms = row[START].value / 1e6
-    is_task_critical = task_name in critical_tasks
+# Dependency connectors — elbow routes whose vertical leg avoids other bars, arrowheads and legs
+DAY_MS = 24 * 60 * 60 * 1000
+HEAD_PX = 26
+px_per_ms = (3200 - 120) / ((x_max - x_min).value / 1e6)
+head_ms = HEAD_PX / px_per_ms
+STUB_MS = 0.4 * DAY_MS  # first leg leaving a bar edge
+APPROACH_MS = 1.7 * head_ms  # last leg into a bar edge, longer than its arrowhead
+CLEAR_MS = 0.2 * DAY_MS  # distance a vertical leg keeps from bars and arrowheads
+EDGE_DY = 0.14  # non-FS links attach off the row centre, so they never share a segment with an FS link
 
-    for dep_name in deps_of[task_name]:
-        if dep_name in row_of:
-            dep_row = df.iloc[row_of[dep_name]]
-            dep_end_ms = dep_row[END].value / 1e6
-            dep_y = y_positions[dep_name]
-            is_crit_dep = is_task_critical and dep_name in critical_tasks
+start_ms = {t: s.value / 1e6 for t, s in zip(df[TASK], df[START], strict=True)}
+end_ms = {t: e.value / 1e6 for t, e in zip(df[TASK], df[END], strict=True)}
+bar_span = {y_positions[t]: (start_ms[t], end_ms[t]) for t in df[TASK]}
+bar_span.update({group_y[g]: (s["first"].value / 1e6, s["last"].value / 1e6) for g, s in group_spans.items()})
 
-            h_offset = 1.0 * 24 * 60 * 60 * 1000
-            if task_y != dep_y:
-                mid_x = dep_end_ms + h_offset
-                xs = [dep_end_ms, mid_x, mid_x, task_start_ms]
-                ys = [dep_y, dep_y, task_y, task_y]
-            else:
-                xs = [dep_end_ms, task_start_ms]
-                ys = [dep_y, task_y]
+links = []
+for succ in df[TASK]:
+    for pred, kind in zip(deps_of[succ], types_of[succ], strict=True):
+        if pred not in row_of:
+            continue
+        yp, ys = y_positions[pred], y_positions[succ]
+        side = 1 if ys >= yp else -1
+        is_fs = kind == DEFAULT_DEPENDENCY
+        from_start, to_start = DEPENDENCY_ENDS[kind]
+        dy = 0.0 if is_fs else EDGE_DY
+        links.append(
+            {
+                "key": "critical" if is_fs and pred in critical_tasks and succ in critical_tasks else kind,
+                "out_x": start_ms[pred] if from_start else end_ms[pred],
+                "out_dir": -1 if from_start else 1,
+                "in_x": start_ms[succ] if to_start else end_ms[succ],
+                "in_dir": 1 if to_start else -1,
+                "y0": yp + side * dy,
+                "y1": ys - side * dy,
+                "gap_y": ys - side * 0.5,
+            }
+        )
 
-            arrow_size = 3.5 * 24 * 60 * 60 * 1000
-            hxs = [task_start_ms - arrow_size, task_start_ms, task_start_ms - arrow_size]
-            hys = [task_y - 0.18, task_y, task_y + 0.18]
+heads = [
+    (
+        lk["y1"],
+        min(lk["in_x"], lk["in_x"] - lk["in_dir"] * head_ms),
+        max(lk["in_x"], lk["in_x"] - lk["in_dir"] * head_ms),
+    )
+    for lk in links
+]
+legs = []
 
-            if is_crit_dep:
-                crit_arrow_xs.append(xs)
-                crit_arrow_ys.append(ys)
-                crit_head_xs.append(hxs)
-                crit_head_ys.append(hys)
-            else:
-                norm_arrow_xs.append(xs)
-                norm_arrow_ys.append(ys)
-                norm_head_xs.append(hxs)
-                norm_head_ys.append(hys)
 
-dep_renderer = None
-if norm_arrow_xs:
-    dep_renderer = p.multi_line(xs=norm_arrow_xs, ys=norm_arrow_ys, line_color=INK_SOFT, line_width=3, line_alpha=0.8)
-    p.patches(xs=norm_head_xs, ys=norm_head_ys, fill_color=INK_SOFT, fill_alpha=0.8, line_color=INK_SOFT, line_width=1)
+def leg_hits(x, ya, yb):
+    lo, hi = min(ya, yb), max(ya, yb)
+    hits = sum(1 for r, (left, right) in bar_span.items() if lo < r < hi and left - CLEAR_MS <= x <= right + CLEAR_MS)
+    hits += sum(1 for hy, hl, hr in heads if lo - 0.2 <= hy <= hi + 0.2 and hl - CLEAR_MS <= x <= hr + CLEAR_MS)
+    hits += sum(1 for lx, la, lb in legs if la < hi + 0.2 and lb > lo - 0.2 and abs(lx - x) < 0.45 * DAY_MS)
+    return hits
 
-crit_dep_renderer = None
-if crit_arrow_xs:
-    crit_dep_renderer = p.multi_line(xs=crit_arrow_xs, ys=crit_arrow_ys, line_color=INK, line_width=4, line_alpha=0.9)
-    p.patches(xs=crit_head_xs, ys=crit_head_ys, fill_color=INK, fill_alpha=0.9, line_color=INK, line_width=1)
+
+routes = {}
+for lk in links:
+    out_x, in_x, y0, y1 = lk["out_x"], lk["in_x"], lk["y0"], lk["y1"]
+    lows = [out_x + STUB_MS] if lk["out_dir"] == 1 else []
+    highs = [out_x - STUB_MS] if lk["out_dir"] == -1 else []
+    (highs if lk["in_dir"] == 1 else lows).append(in_x - lk["in_dir"] * APPROACH_MS)
+    lo = max(lows) if lows else min(highs) - 3 * DAY_MS
+    hi = min(highs) if highs else max(lows) + 3 * DAY_MS
+    if lo <= hi:
+        # One vertical leg: try candidates from the successor side outward, keep the one that hits least
+        steps = int((hi - lo) / (0.25 * DAY_MS)) + 1
+        candidates = [hi - i * (hi - lo) / max(steps - 1, 1) for i in range(steps)]
+        if lk["in_dir"] == -1:
+            candidates.reverse()
+        x = min(candidates, key=lambda c: leg_hits(c, y0, y1))
+        xs, ys = [out_x, x, x], [y0, y0, y1]
+        legs.append((x, min(y0, y1), max(y0, y1)))
+    else:
+        # No room between the edges: step out, run along the gap above the successor row, step back in
+        a, b = out_x + lk["out_dir"] * STUB_MS, in_x - lk["in_dir"] * APPROACH_MS
+        xs, ys = [out_x, a, a, b, b], [y0, y0, lk["gap_y"], lk["gap_y"], y1]
+        legs += [(a, min(y0, lk["gap_y"]), max(y0, lk["gap_y"])), (b, min(y1, lk["gap_y"]), max(y1, lk["gap_y"]))]
+    route = routes.setdefault(lk["key"], {"xs": [], "ys": [], "x0": [], "y0": [], "x1": [], "y1": []})
+    route["xs"].append(xs)
+    route["ys"].append(ys)
+    route["x0"].append(xs[-1])
+    route["y0"].append(y1)
+    route["x1"].append(in_x)
+    route["y1"].append(y1)
+
+# One renderer per style: the legs as a multi_line, the last leg as a bokeh Arrow with a NormalHead
+link_renderers = {}
+for key in ["critical", *DEPENDENCY_NAMES]:
+    if key not in routes:
+        continue
+    color, width, alpha = (INK, 4, 0.95) if key == "critical" else (INK_SOFT, 3, 0.85)
+    dash = "solid" if key == "critical" else DEPENDENCY_DASH[key]
+    route = routes[key]
+    link_renderers[key] = p.multi_line(
+        xs=route["xs"], ys=route["ys"], line_color=color, line_width=width, line_alpha=alpha, line_dash=dash
+    )
+    p.add_layout(
+        Arrow(
+            end=NormalHead(size=HEAD_PX, fill_color=color, line_color=color, fill_alpha=alpha, line_alpha=alpha),
+            x_start="x0",
+            y_start="y0",
+            x_end="x1",
+            y_end="y1",
+            source=ColumnDataSource(data={k: route[k] for k in ("x0", "y0", "x1", "y1")}),
+            line_color=color,
+            line_width=width,
+            line_alpha=alpha,
+            line_dash=dash,
+        )
+    )
 
 # Custom y-axis labels via LabelSet (reduced left padding: 12 days vs previous 14)
 group_label_ys, group_label_texts = [], []
@@ -335,20 +422,13 @@ p.add_layout(
     )
 )
 
-# X range — 12-day left padding (reduced from 14) to minimise unused canvas space
-x_min = df[START].min() - pd.Timedelta(days=18)
-x_max = df[END].max() + pd.Timedelta(days=2)
-p.x_range.start = x_min
-p.x_range.end = x_max
-
 # Legend — use full-opacity task-bar renderers so swatches show full-saturation phase colors
 legend_items = []
 for group in groups:
     legend_items.append(LegendItem(label=group, renderers=[group_task_renderers[group]]))
-if dep_renderer:
-    legend_items.append(LegendItem(label="Dependency", renderers=[dep_renderer]))
-if crit_dep_renderer:
-    legend_items.append(LegendItem(label="Critical Path", renderers=[crit_dep_renderer]))
+for key, renderer in link_renderers.items():
+    label = "Critical path" if key == "critical" else DEPENDENCY_NAMES[key]
+    legend_items.append(LegendItem(label=label, renderers=[renderer]))
 
 legend = Legend(
     items=legend_items,
