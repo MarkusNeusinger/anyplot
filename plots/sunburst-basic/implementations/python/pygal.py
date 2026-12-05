@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sunburst-basic: Basic Sunburst Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-05
@@ -30,6 +30,21 @@ TINT_STEP = (
 def tint(hex_color, share):
     """Mix a hex color with white; share 0 keeps the color."""
     return "#" + "".join(f"{round(int(hex_color[i : i + 2], 16) * (1 - share) + 255 * share):02X}" for i in (1, 3, 5))
+
+
+def label_ink(fill):
+    """The darker or lighter ink, whichever contrasts more with the fill."""
+
+    def luminance(hex_color):
+        lin = [(int(hex_color[i : i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+    lum = luminance(fill)
+    return (
+        "#1A1A17"
+        if (lum + 0.05) / (luminance("#1A1A17") + 0.05) > (luminance("#F0EFE8") + 0.05) / (lum + 0.05)
+        else "#F0EFE8"
+    )
 
 
 # Columns: set these to your table's column names
@@ -72,7 +87,7 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=tuple(IMPRINT_PALETTE),
-    value_colors=(INK,) * len(IMPRINT_PALETTE),
+    value_colors=tuple(label_ink(c) for c in IMPRINT_PALETTE),
     opacity="1",
     opacity_hover="1",
     title_font_size=66,
@@ -101,7 +116,7 @@ for i, (dept, group) in enumerate(df.groupby(DEPARTMENT, sort=False)):
     group = group.sort_values(BUDGET, ascending=False)
     base = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     points = [
-        {"value": row[BUDGET], "color": tint(base, TINT_STEP * (k + 1)), "label": row[TEAM], "tooltip": row[TEAM]}
+        {"value": row[BUDGET], "color": tint(base, TINT_STEP * (k + 1)), "label": "", "tooltip": row[TEAM]}
         for k, (_, row) in enumerate(group.iterrows())
     ]
     points[-1]["label"] = dept
