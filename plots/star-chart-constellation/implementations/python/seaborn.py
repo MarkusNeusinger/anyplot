@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 73/100 | Updated: 2026-06-17
@@ -12,7 +12,10 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.cm import ScalarMappable
+from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap, Normalize
+from matplotlib.patches import Circle, PathPatch
+from matplotlib.path import Path
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -22,15 +25,79 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-ANYPLOT_AMBER = "#DDCC77"  # warning/caution anchor — reused here for the Sun's ecliptic path
+ANYPLOT_AMBER = "#DDCC77"  # warning/caution anchor, reused for the Sun's ecliptic path
 
-# Imprint sequential cmap (single-polarity continuous: brand green -> blue) for magnitude
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint palette, canonical order (the sky chart colours by magnitude, so the ramp below carries the stars)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Major stars with RA (hours), Dec (degrees), apparent magnitude, IAU constellation
+# Imprint sequential ramp for marks (stars are points on the page): bright stars sit at the high end,
+# which is dark violet on the light page and pale blue on the dark page
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
+
+# Constants
+SKY_EDGE_DEC = -50  # declination of the circular sky boundary (degrees)
+RA_STEP = 2  # right ascension grid spacing (hours)
+DEC_STEP = 15  # declination grid spacing (degrees)
+DEC_LABEL_RA = 9  # meridian (hours) that carries the declination tick labels
+SIZE_AT_BRIGHTEST = 120  # marker area of the brightest star (points squared)
+SIZE_DECAY = 0.2  # decades of marker area lost per magnitude
+NGP_RA, NGP_DEC, GAL_L_NCP = 192.85948, 27.12825, 122.93192  # galactic frame (degrees)
+MW_HALF_WIDTH = 11  # half-width of the Milky Way band (galactic latitude, degrees)
+OBLIQUITY = 23.44  # tilt of the ecliptic (degrees)
+CONSTELLATION_NAMES = {
+    "Ori": "Orion",
+    "UMa": "Ursa Major",
+    "UMi": "Ursa Minor",
+    "Cas": "Cassiopeia",
+    "Cep": "Cepheus",
+    "Leo": "Leo",
+    "Vir": "Virgo",
+    "Cyg": "Cygnus",
+    "Gem": "Gemini",
+    "Tau": "Taurus",
+    "Lyr": "Lyra",
+    "Aql": "Aquila",
+    "Sco": "Scorpius",
+    "Sgr": "Sagittarius",
+    "Boo": "Boötes",
+    "Her": "Hercules",
+    "Dra": "Draco",
+    "Per": "Perseus",
+    "Aur": "Auriga",
+    "CMa": "Canis Major",
+    "CMi": "Canis Minor",
+    "And": "Andromeda",
+    "Peg": "Pegasus",
+    "Ari": "Aries",
+}
+
+
+def project(ra_hours, dec_deg):
+    """Azimuthal equidistant sky projection about the north celestial pole, seen from inside the sphere:
+    radius is the angular distance from the pole, right ascension runs clockwise with 12h at the top."""
+    radius = 90 - np.asarray(dec_deg, dtype=float)
+    angle = np.radians(90 - (np.asarray(ra_hours, dtype=float) - 12) * 15)
+    return radius * np.cos(angle), radius * np.sin(angle)
+
+
+# Columns: set these to your table's column names
+STAR = "Star"  # role: star_id
+RA = "Right Ascension (h)"  # role: ra
+DEC = "Declination (°)"  # role: dec
+MAG = "Apparent magnitude"  # role: magnitude
+CONSTELLATION = "Constellation"  # role: constellation
+LINKS = "Links"  # role: links
+
+# Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
 
-stars = {
+# name: (RA hours, Dec degrees, apparent magnitude, IAU constellation)
+catalogue = {
     # Orion
     "Betelgeuse": (5.92, 7.41, 0.42, "Ori"),
     "Rigel": (5.24, -8.20, 0.13, "Ori"),
@@ -47,12 +114,26 @@ stars = {
     "Alioth": (12.90, 55.96, 1.77, "UMa"),
     "Mizar": (13.40, 54.93, 2.27, "UMa"),
     "Alkaid": (13.79, 49.31, 1.86, "UMa"),
+    # Ursa Minor
+    "Polaris": (2.53, 89.26, 1.98, "UMi"),
+    "Yildun": (17.54, 86.59, 4.35, "UMi"),
+    "Epsilon UMi": (16.77, 82.04, 4.21, "UMi"),
+    "Zeta UMi": (15.74, 77.79, 4.29, "UMi"),
+    "Eta UMi": (16.29, 75.76, 4.95, "UMi"),
+    "Pherkad": (15.35, 71.83, 3.00, "UMi"),
+    "Kochab": (14.85, 74.16, 2.08, "UMi"),
     # Cassiopeia
     "Schedar": (0.68, 56.54, 2.23, "Cas"),
     "Caph": (0.15, 59.15, 2.27, "Cas"),
     "Gamma Cas": (0.95, 60.72, 2.47, "Cas"),
     "Ruchbah": (1.36, 60.24, 2.68, "Cas"),
     "Segin": (1.91, 63.67, 3.37, "Cas"),
+    # Cepheus
+    "Alderamin": (21.31, 62.59, 2.45, "Cep"),
+    "Alfirk": (21.48, 70.56, 3.23, "Cep"),
+    "Errai": (23.66, 77.63, 3.21, "Cep"),
+    "Iota Cep": (22.83, 66.20, 3.52, "Cep"),
+    "Zeta Cep": (22.18, 58.20, 3.35, "Cep"),
     # Leo
     "Regulus": (10.14, 11.97, 1.35, "Leo"),
     "Denebola": (11.82, 14.57, 2.14, "Leo"),
@@ -60,6 +141,12 @@ stars = {
     "Zosma": (11.24, 20.52, 2.56, "Leo"),
     "Chertan": (11.24, 15.43, 3.34, "Leo"),
     "Eta Leo": (10.12, 16.76, 3.52, "Leo"),
+    # Virgo
+    "Spica": (13.42, -11.16, 0.97, "Vir"),
+    "Porrima": (12.69, -1.45, 2.74, "Vir"),
+    "Vindemiatrix": (13.04, 10.96, 2.83, "Vir"),
+    "Heze": (13.58, -0.60, 3.37, "Vir"),
+    "Zavijava": (11.84, 1.76, 3.59, "Vir"),
     # Cygnus
     "Deneb": (20.69, 45.28, 1.25, "Cyg"),
     "Sadr": (20.37, 40.26, 2.23, "Cyg"),
@@ -96,11 +183,36 @@ stars = {
     "Graffias": (16.09, -19.81, 2.62, "Sco"),
     "Epsilon Sco": (16.84, -34.29, 2.29, "Sco"),
     "Mu1 Sco": (16.86, -38.05, 3.04, "Sco"),
+    # Sagittarius (the Teapot)
+    "Kaus Australis": (18.40, -34.38, 1.85, "Sgr"),
+    "Nunki": (18.92, -26.30, 2.05, "Sgr"),
+    "Ascella": (19.04, -29.88, 2.60, "Sgr"),
+    "Kaus Media": (18.35, -29.83, 2.70, "Sgr"),
+    "Kaus Borealis": (18.47, -25.42, 2.81, "Sgr"),
+    "Alnasl": (18.10, -30.42, 2.99, "Sgr"),
+    "Phi Sgr": (18.76, -26.99, 3.17, "Sgr"),
+    "Tau Sgr": (19.12, -27.67, 3.32, "Sgr"),
     # Bootes
     "Arcturus": (14.26, 19.18, -0.05, "Boo"),
     "Izar": (14.75, 27.07, 2.37, "Boo"),
     "Muphrid": (13.91, 18.40, 2.68, "Boo"),
     "Nekkar": (15.03, 40.39, 3.50, "Boo"),
+    # Hercules
+    "Kornephoros": (16.50, 21.49, 2.77, "Her"),
+    "Zeta Her": (16.69, 31.60, 2.81, "Her"),
+    "Pi Her": (17.25, 36.81, 3.16, "Her"),
+    "Eta Her": (16.71, 38.92, 3.53, "Her"),
+    "Epsilon Her": (17.00, 30.93, 3.92, "Her"),
+    "Sarin": (17.25, 24.84, 3.14, "Her"),
+    "Rasalgethi": (17.24, 14.39, 3.31, "Her"),
+    # Draco
+    "Eltanin": (17.94, 51.49, 2.23, "Dra"),
+    "Rastaban": (17.51, 52.30, 2.79, "Dra"),
+    "Grumium": (17.89, 56.87, 3.75, "Dra"),
+    "Aldhibah": (17.15, 65.71, 3.17, "Dra"),
+    "Altais": (19.21, 67.66, 3.07, "Dra"),
+    "Edasich": (15.41, 58.97, 3.29, "Dra"),
+    "Thuban": (14.07, 64.38, 3.65, "Dra"),
     # Perseus
     "Mirfak": (3.41, 49.86, 1.79, "Per"),
     "Algol": (3.14, 40.96, 2.12, "Per"),
@@ -118,37 +230,25 @@ stars = {
     "Wezen": (7.14, -26.39, 1.84, "CMa"),
     "Mirzam": (6.38, -17.96, 1.98, "CMa"),
     "Aludra": (7.40, -29.30, 2.45, "CMa"),
+    # Canis Minor
+    "Procyon": (7.66, 5.22, 0.34, "CMi"),
+    "Gomeisa": (7.45, 8.29, 2.89, "CMi"),
     # Andromeda
     "Alpheratz": (0.14, 29.09, 2.06, "And"),
     "Mirach": (1.16, 35.62, 2.05, "And"),
     "Almach": (2.06, 42.33, 2.17, "And"),
+    # Pegasus (the Great Square borrows Alpheratz from Andromeda)
+    "Markab": (23.08, 15.21, 2.49, "Peg"),
+    "Scheat": (23.06, 28.08, 2.42, "Peg"),
+    "Algenib": (0.22, 15.18, 2.83, "Peg"),
+    "Enif": (21.74, 9.88, 2.39, "Peg"),
+    # Aries
+    "Hamal": (2.12, 23.46, 2.00, "Ari"),
+    "Sheratan": (1.91, 20.81, 2.64, "Ari"),
+    "Mesarthim": (1.89, 19.29, 3.88, "Ari"),
 }
 
-star_names = list(stars.keys())
-df = pd.DataFrame(
-    {
-        "name": star_names,
-        "ra": [stars[s][0] for s in star_names],
-        "dec": [stars[s][1] for s in star_names],
-        "mag": [stars[s][2] for s in star_names],
-        "constellation": [stars[s][3] for s in star_names],
-    }
-)
-
-# Add ~200 fainter background stars (mag <= 5.5 keeps the chart uncluttered)
-n_bg = 200
-bg_df = pd.DataFrame(
-    {
-        "name": [f"BG{i}" for i in range(n_bg)],
-        "ra": np.random.uniform(0, 24, n_bg),
-        "dec": np.random.uniform(-45, 70, n_bg),
-        "mag": np.random.uniform(3.5, 5.5, n_bg),
-        "constellation": "---",
-    }
-)
-df = pd.concat([df, bg_df], ignore_index=True)
-
-# Constellation stick-figure edges (pairs of star names)
+# Constellation stick-figure lines (pairs of star names)
 edges = [
     ("Betelgeuse", "Bellatrix"),
     ("Bellatrix", "Mintaka"),
@@ -165,16 +265,33 @@ edges = [
     ("Alioth", "Mizar"),
     ("Mizar", "Alkaid"),
     ("Megrez", "Dubhe"),
+    ("Polaris", "Yildun"),
+    ("Yildun", "Epsilon UMi"),
+    ("Epsilon UMi", "Zeta UMi"),
+    ("Zeta UMi", "Eta UMi"),
+    ("Eta UMi", "Pherkad"),
+    ("Pherkad", "Kochab"),
+    ("Kochab", "Zeta UMi"),
     ("Caph", "Schedar"),
     ("Schedar", "Gamma Cas"),
     ("Gamma Cas", "Ruchbah"),
     ("Ruchbah", "Segin"),
+    ("Alderamin", "Alfirk"),
+    ("Alfirk", "Errai"),
+    ("Errai", "Iota Cep"),
+    ("Iota Cep", "Alderamin"),
+    ("Alderamin", "Zeta Cep"),
+    ("Zeta Cep", "Iota Cep"),
     ("Regulus", "Eta Leo"),
     ("Eta Leo", "Algieba"),
     ("Algieba", "Zosma"),
     ("Zosma", "Denebola"),
     ("Regulus", "Chertan"),
     ("Chertan", "Denebola"),
+    ("Zavijava", "Porrima"),
+    ("Porrima", "Vindemiatrix"),
+    ("Porrima", "Heze"),
+    ("Heze", "Spica"),
     ("Deneb", "Sadr"),
     ("Sadr", "Gienah Cyg"),
     ("Sadr", "Delta Cyg"),
@@ -201,9 +318,32 @@ edges = [
     ("Epsilon Sco", "Mu1 Sco"),
     ("Mu1 Sco", "Shaula"),
     ("Shaula", "Sargas"),
+    ("Alnasl", "Kaus Australis"),
+    ("Kaus Australis", "Kaus Media"),
+    ("Kaus Media", "Alnasl"),
+    ("Kaus Media", "Kaus Borealis"),
+    ("Kaus Borealis", "Phi Sgr"),
+    ("Phi Sgr", "Nunki"),
+    ("Nunki", "Tau Sgr"),
+    ("Tau Sgr", "Ascella"),
+    ("Ascella", "Kaus Australis"),
     ("Arcturus", "Izar"),
     ("Arcturus", "Muphrid"),
     ("Izar", "Nekkar"),
+    ("Zeta Her", "Eta Her"),
+    ("Eta Her", "Pi Her"),
+    ("Pi Her", "Epsilon Her"),
+    ("Epsilon Her", "Zeta Her"),
+    ("Zeta Her", "Kornephoros"),
+    ("Epsilon Her", "Sarin"),
+    ("Sarin", "Rasalgethi"),
+    ("Thuban", "Edasich"),
+    ("Edasich", "Aldhibah"),
+    ("Aldhibah", "Altais"),
+    ("Altais", "Eltanin"),
+    ("Eltanin", "Rastaban"),
+    ("Rastaban", "Grumium"),
+    ("Grumium", "Eltanin"),
     ("Mirfak", "Delta Per"),
     ("Mirfak", "Epsilon Per"),
     ("Epsilon Per", "Zeta Per"),
@@ -216,41 +356,58 @@ edges = [
     ("Sirius", "Adhara"),
     ("Adhara", "Wezen"),
     ("Wezen", "Aludra"),
+    ("Procyon", "Gomeisa"),
     ("Alpheratz", "Mirach"),
     ("Mirach", "Almach"),
+    ("Markab", "Scheat"),
+    ("Scheat", "Alpheratz"),
+    ("Alpheratz", "Algenib"),
+    ("Algenib", "Markab"),
+    ("Markab", "Enif"),
+    ("Hamal", "Sheratan"),
+    ("Sheratan", "Mesarthim"),
 ]
+links = {name: ";".join(b for a, b in edges if a == name) for name in catalogue}
 
-# Invert magnitude for sizing: brighter stars (lower mag) -> larger markers.
-# Named stars use the full size range; faint background stars stay small and subtle.
-named_mask = df["constellation"] != "---"
-mag_min, mag_max = df["mag"].min(), df["mag"].max()
-df["size"] = np.interp(df["mag"], [mag_min, mag_max], [430, 14])
-df.loc[~named_mask, "size"] = np.interp(df.loc[~named_mask, "mag"], [3.5, 5.5], [40, 8])
+# Faint field stars that belong to no figure: uniform over the charted sky, magnitude 3.5 to 5.0
+n_field = 260
+field_dec = np.degrees(np.arcsin(np.random.uniform(np.sin(np.radians(SKY_EDGE_DEC)), 1, n_field)))
+field = pd.DataFrame(
+    {
+        STAR: [f"Field {i + 1}" for i in range(n_field)],
+        RA: np.random.uniform(0, 24, n_field),
+        DEC: field_dec,
+        MAG: np.random.uniform(3.5, 5.0, n_field),
+        CONSTELLATION: "",
+        LINKS: "",
+    }
+)
+named = pd.DataFrame(
+    {
+        STAR: list(catalogue),
+        RA: [v[0] for v in catalogue.values()],
+        DEC: [v[1] for v in catalogue.values()],
+        MAG: [v[2] for v in catalogue.values()],
+        CONSTELLATION: [v[3] for v in catalogue.values()],
+        LINKS: [links[name] for name in catalogue],
+    }
+)
+df = pd.concat([named, field], ignore_index=True)
 
-# Star lookup for edges, in RA-hour / Dec-degree space
-star_lookup = df[named_mask].set_index("name")[["ra", "dec"]].to_dict("index")
+# Plot: reads only df and the constants above
+rim = 90 - SKY_EDGE_DEC
+plottable = df.dropna(subset=[RA, DEC, MAG])  # a star without a position or magnitude cannot be placed
+x_sky, y_sky = project(plottable[RA], plottable[DEC])
+mag_min, mag_max = plottable[MAG].min(), plottable[MAG].max()
+# One size scale for every star: area falls by SIZE_DECAY decades per magnitude
+stars = plottable.assign(
+    x=x_sky,
+    y=y_sky,
+    area=SIZE_AT_BRIGHTEST * 10 ** (-SIZE_DECAY * (plottable[MAG] - mag_min)),
+    fig=plottable[CONSTELLATION].fillna("") != "",
+)
+star_cmap = imprint_seq.reversed()  # low magnitude (bright) maps to the high end of the ramp
 
-# Constellation label positions (centroid of each constellation's stars)
-constellation_names = {
-    "Ori": "Orion",
-    "UMa": "Ursa Major",
-    "Cas": "Cassiopeia",
-    "Leo": "Leo",
-    "Cyg": "Cygnus",
-    "Gem": "Gemini",
-    "Tau": "Taurus",
-    "Lyr": "Lyra",
-    "Aql": "Aquila",
-    "Sco": "Scorpius",
-    "Boo": "Boötes",
-    "Per": "Perseus",
-    "Aur": "Auriga",
-    "CMa": "Canis Major",
-    "And": "Andromeda",
-}
-centroids = df[named_mask].groupby("constellation")[["ra", "dec"]].mean()
-
-# Plot - seaborn handles the theming and the magnitude-mapped star field
 sns.set_theme(
     style="ticks",
     context="notebook",
@@ -260,166 +417,182 @@ sns.set_theme(
         "axes.edgecolor": INK_SOFT,
         "axes.labelcolor": INK,
         "text.color": INK,
-        "xtick.color": INK_SOFT,
-        "ytick.color": INK_SOFT,
         "font.family": "sans-serif",
     },
 )
 
-fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
+fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
+fig.subplots_adjust(left=0.01, right=0.99, bottom=0.01, top=0.9)
+ax.set_aspect("equal")
+ax.axis("off")
+reach = rim * 1.1
+ax.set_xlim(-reach, reach)
+ax.set_ylim(-reach, reach)
 
-# Milky Way band as a faint filled region (approximate galactic plane)
-mw_ra = np.linspace(0, 24, 200)
-mw_center_dec = 25 * np.sin(np.radians(mw_ra * 15 - 80)) + 5
-mw_width = 18
-ax.fill_between(mw_ra, mw_center_dec - mw_width, mw_center_dec + mw_width, color=INK_MUTED, alpha=0.10, zorder=0)
+# Sky disc with its circular boundary
+sky = Circle((0, 0), rim, facecolor=ELEVATED_BG, edgecolor=INK_SOFT, linewidth=1.2, zorder=0)
+ax.add_patch(sky)
 
-# Ecliptic (the Sun's apparent path) as a dashed amber curve
-ecl_ra = np.linspace(0, 24, 300)
-ecl_dec = 23.44 * np.sin(np.radians(ecl_ra * 15 - 90))
-ax.plot(ecl_ra, ecl_dec, color=ANYPLOT_AMBER, linewidth=1.1, linestyle="--", alpha=0.6, zorder=1)
+# Milky Way: a faint ring around the galactic plane (|b| < MW_HALF_WIDTH), clipped to the disc
+gal_l = np.radians(np.linspace(0, 360, 721))
+ngp_dec, ngp_ra = np.radians(NGP_DEC), np.radians(NGP_RA)
 
-# Subtle RA/Dec coordinate grid
-for ra_line in range(0, 25, 2):
-    ax.axvline(x=ra_line, color=INK, linewidth=0.4, alpha=0.10, zorder=0)
-for dec_line in range(-45, 76, 15):
-    ax.axhline(y=dec_line, color=INK, linewidth=0.4, alpha=0.10, zorder=0)
 
-# Constellation stick-figure lines (thin, semi-transparent) with a soft glow
-for s1, s2 in edges:
-    if s1 in star_lookup and s2 in star_lookup:
-        x1, y1 = star_lookup[s1]["ra"], star_lookup[s1]["dec"]
-        x2, y2 = star_lookup[s2]["ra"], star_lookup[s2]["dec"]
-        ax.plot([x1, x2], [y1, y2], color=INK_SOFT, linewidth=2.6, alpha=0.14, zorder=1)
-        ax.plot([x1, x2], [y1, y2], color=INK_SOFT, linewidth=0.9, alpha=0.55, zorder=1)
+def galactic_edge(lat_deg):
+    lat = np.radians(lat_deg)
+    d_l = np.radians(GAL_L_NCP) - gal_l
+    sin_dec = np.sin(lat) * np.sin(ngp_dec) + np.cos(lat) * np.cos(ngp_dec) * np.cos(d_l)
+    ra = ngp_ra + np.arctan2(
+        np.cos(lat) * np.sin(d_l), np.cos(ngp_dec) * np.sin(lat) - np.sin(ngp_dec) * np.cos(lat) * np.cos(d_l)
+    )
+    ra_h = (np.degrees(ra) / 15) % 24
+    order = np.argsort(ra_h)
+    return project(ra_h[order], np.degrees(np.arcsin(sin_dec))[order])
 
-# Background field stars via seaborn
-sns.scatterplot(
-    data=df[~named_mask],
-    x="ra",
-    y="dec",
-    s=df.loc[~named_mask, "size"],
-    color=INK_MUTED,
-    alpha=0.35,
-    edgecolor="none",
-    legend=False,
-    ax=ax,
-    zorder=2,
+
+outer_x, outer_y = galactic_edge(-MW_HALF_WIDTH)
+inner_x, inner_y = galactic_edge(MW_HALF_WIDTH)
+ring = np.vstack([np.column_stack([outer_x, outer_y]), np.column_stack([inner_x, inner_y])[::-1]])
+codes = np.full(len(ring), Path.LINETO)
+codes[0] = codes[len(outer_x)] = Path.MOVETO
+band = PathPatch(Path(ring, codes), facecolor=INK_MUTED, edgecolor="none", alpha=0.16, zorder=0.5)
+ax.add_patch(band)
+band.set_clip_path(sky)
+
+# Coordinate grid in the same projection: one ring per DEC_STEP, one spoke per RA_STEP
+for dec_ring in np.arange(90 - DEC_STEP, SKY_EDGE_DEC, -DEC_STEP):
+    ax.add_patch(Circle((0, 0), 90 - dec_ring, fill=False, edgecolor=INK, linewidth=0.5, alpha=0.14, zorder=0.6))
+for ra_spoke in np.arange(0, 24, RA_STEP):
+    spoke_x, spoke_y = project([ra_spoke, ra_spoke], [90, SKY_EDGE_DEC])
+    ax.plot(spoke_x, spoke_y, color=INK, linewidth=0.5, alpha=0.14, zorder=0.6)
+    tick_x, tick_y = project([ra_spoke, ra_spoke], [SKY_EDGE_DEC, SKY_EDGE_DEC - 4])
+    ax.plot(tick_x, tick_y, color=INK_SOFT, linewidth=0.8, zorder=0.6)
+    label_x, label_y = project(ra_spoke, SKY_EDGE_DEC - 11)
+    ax.text(label_x, label_y, f"{ra_spoke}h", fontsize=9, color=INK_SOFT, ha="center", va="center")
+
+# Declination tick labels along one meridian, sitting on small page-coloured plates
+for dec_ring in np.arange(90 - DEC_STEP, SKY_EDGE_DEC, -DEC_STEP):
+    label_x, label_y = project(DEC_LABEL_RA, dec_ring)
+    ax.text(
+        label_x,
+        label_y,
+        f"{dec_ring:+.0f}°".replace("-", "−"),
+        fontsize=8,
+        color=INK_SOFT,
+        ha="center",
+        va="center",
+        bbox={"facecolor": ELEVATED_BG, "edgecolor": "none", "pad": 1.0},
+        zorder=0.7,
+    )
+
+# Ecliptic: the Sun's apparent path, dashed amber
+ecl_lon = np.radians(np.linspace(0, 360, 721))
+ecl_dec = np.degrees(np.arcsin(np.sin(np.radians(OBLIQUITY)) * np.sin(ecl_lon)))
+ecl_ra = (np.degrees(np.arctan2(np.cos(np.radians(OBLIQUITY)) * np.sin(ecl_lon), np.cos(ecl_lon))) / 15) % 24
+ecl_order = np.argsort(ecl_ra)
+ecl_x, ecl_y = project(ecl_ra[ecl_order], ecl_dec[ecl_order])
+ax.plot(
+    np.append(ecl_x, ecl_x[0]),
+    np.append(ecl_y, ecl_y[0]),
+    color=ANYPLOT_AMBER,
+    linewidth=1.4,
+    linestyle="--",
+    zorder=0.8,
 )
 
-# Named constellation stars via seaborn — colour encodes apparent magnitude (Imprint sequential)
+# Constellation stick figures: thin, semi-transparent, ending on their stars
+position = stars.set_index(STAR)[["x", "y"]]
+segments = [
+    [position.loc[name].to_numpy(), position.loc[target].to_numpy()]
+    for name, link_text in zip(stars[STAR], stars[LINKS].fillna(""), strict=True)
+    for target in link_text.split(";")
+    if target in position.index
+]
+ax.add_collection(LineCollection(segments, colors=INK_SOFT, linewidths=0.9, alpha=0.55, zorder=1))
+
+# Every star on one magnitude scale; colour and area both follow brightness
 sns.scatterplot(
-    data=df[named_mask],
-    x="ra",
-    y="dec",
-    hue="mag",
-    palette=imprint_seq,
+    data=stars,
+    x="x",
+    y="y",
+    hue=MAG,
+    palette=star_cmap,
     hue_norm=(mag_min, mag_max),
-    s=df.loc[named_mask, "size"],
-    edgecolor=PAGE_BG,
-    linewidth=0.6,
-    alpha=0.95,
+    s=stars["area"],
+    edgecolor=ELEVATED_BG,
+    linewidth=0.3,
     legend=False,
     ax=ax,
     zorder=3,
 )
 
-# Magnitude colourbar (brighter stars sit at the top)
-norm = Normalize(vmin=mag_min, vmax=mag_max)
-sm = ScalarMappable(cmap=imprint_seq, norm=norm)
-cbar = fig.colorbar(sm, ax=ax, fraction=0.024, pad=0.015)
-cbar.set_label("Apparent magnitude", fontsize=10, color=INK)
-cbar.ax.invert_yaxis()
-cbar.ax.tick_params(labelsize=8, color=INK_SOFT, labelcolor=INK_SOFT)
+# Magnitude colour bar in the empty lower-right corner of the square canvas
+cax = ax.inset_axes([0.78, 0.09, 0.21, 0.014])
+cbar = fig.colorbar(ScalarMappable(cmap=star_cmap, norm=Normalize(mag_min, mag_max)), cax=cax, orientation="horizontal")
+cbar.ax.invert_xaxis()
+cbar.set_ticks(np.arange(np.ceil(mag_min), mag_max, 2))
+cbar.set_label(MAG, fontsize=8, color=INK)
+cbar.ax.tick_params(labelsize=8, color=INK_SOFT, labelcolor=INK_SOFT, length=2)
 cbar.outline.set_edgecolor(INK_SOFT)
 cbar.outline.set_linewidth(0.5)
 
-# Constellation name labels near each centroid
-text_stroke = [pe.withStroke(linewidth=2.5, foreground=PAGE_BG)]
-label_offsets = {
-    "CMa": (0, -10),
-    "Lyr": (-1.1, 6),
-    "Aql": (0, -8),
-    "Sco": (0, -9),
-    "Aur": (1.1, -11),
-    "Per": (0.5, 10),
-    "Ori": (-1.2, -12),
-    "Tau": (-0.9, -6),
-    "Gem": (0, 7),
-    "And": (0, 6),
-    "Boo": (0, 7),
-}
-for abbr, row in centroids.iterrows():
-    dx, dy = label_offsets.get(abbr, (0, 4))
+# Constellation names near the centroid of each figure's stars
+halo = [pe.withStroke(linewidth=2.5, foreground=ELEVATED_BG)]
+figure_stars = stars[stars["fig"]]
+centroids = figure_stars.groupby(CONSTELLATION)[["x", "y"]].mean()
+for abbr, centre in centroids.iterrows():
+    members = figure_stars[figure_stars[CONSTELLATION] == abbr]
+    spread = np.hypot(members["x"] - centre["x"], members["y"] - centre["y"]).max()
+    away = centre.to_numpy() / max(np.hypot(centre["x"], centre["y"]), 1e-9)
     ax.text(
-        row["ra"] + dx,
-        row["dec"] + dy,
-        constellation_names.get(abbr, abbr),
-        fontsize=9,
-        color=INK_SOFT,
-        alpha=0.95,
-        ha="center",
-        va="bottom",
+        *(centre.to_numpy() + away * (spread * 1.0 + 5)),
+        CONSTELLATION_NAMES.get(abbr, abbr),
+        fontsize=7.5,
+        color=INK,
         fontweight="bold",
         fontstyle="italic",
-        path_effects=text_stroke,
-        zorder=4,
+        ha="center",
+        va="center",
+        path_effects=halo,
+        zorder=2,
     )
 
-# Label the brightest stars (mag < 1.0)
-brightest = df[(df["mag"] < 1.0) & named_mask]
-star_label_offsets = {
-    "Sirius": (-0.45, 4),
-    "Vega": (0.4, 4),
-    "Capella": (0.4, 4),
-    "Arcturus": (0.4, -3),
-    "Altair": (0.4, 4),
-    "Aldebaran": (0.4, -5),
-    "Rigel": (0.4, 4),
-    "Betelgeuse": (-0.35, -5),
-}
-for _, star in brightest.iterrows():
-    dx, dy = star_label_offsets.get(star["name"], (0.3, -3))
-    ax.text(
-        star["ra"] + dx,
-        star["dec"] + dy,
-        star["name"],
-        fontsize=8,
+# Name the brightest stars (magnitude below 1), set just outside the star away from the pole
+for _, star in stars[stars[MAG] < 1.0].iterrows():
+    away = np.array([star["x"], star["y"]]) / max(np.hypot(star["x"], star["y"]), 1e-9)
+    ax.annotate(
+        star[STAR],
+        (star["x"], star["y"]),
+        xytext=tuple(away * 9),
+        textcoords="offset points",
+        fontsize=7.5,
         color=INK,
-        alpha=0.9,
-        ha="left",
-        va="top",
-        fontweight="medium",
-        path_effects=text_stroke,
+        ha="left" if away[0] >= 0 else "right",
+        va="bottom" if away[1] >= 0 else "top",
+        path_effects=halo,
         zorder=4,
     )
 
-# Style — RA shown in hours (matches the hour-labelled ticks), Dec in degrees
-ax.set_xlim(24, 0)
-ax.set_ylim(-50, 72)
-ax.set_xlabel("Right Ascension (h)", fontsize=11, color=INK)
-ax.set_ylabel("Declination (°)", fontsize=11, color=INK)
-ax.set_title(
-    "star-chart-constellation · python · seaborn · anyplot.ai", fontsize=13, fontweight="medium", color=INK, pad=18
-)
-ax.text(
+# Titles and axis captions (the axes are polar, so the two scales are explained on the chart)
+fig.text(
     0.5,
-    1.01,
-    "Equirectangular RA–Dec chart  ·  Ecliptic (dashed) & Milky Way (band)",
-    transform=ax.transAxes,
-    fontsize=9,
+    0.965,
+    "star-chart-constellation · python · seaborn · anyplot.ai",
+    fontsize=12,
+    fontweight="normal",
+    color=INK,
+    ha="center",
+    va="center",
+)
+fig.text(
+    0.5,
+    0.93,
+    "Azimuthal equidistant projection about the north celestial pole  ·  ecliptic (dashed), Milky Way (band)",
+    fontsize=8,
     color=INK_MUTED,
     ha="center",
-    va="bottom",
+    va="center",
 )
+fig.text(0.015, 0.88, f"Rim: {RA}\nRings: {DEC}", fontsize=8, color=INK_SOFT, ha="left", va="center", linespacing=1.5)
 
-ax.set_xticks(np.arange(0, 25, 2))
-ax.set_xticklabels([f"{h}h" for h in range(0, 25, 2)])
-ax.set_yticks(np.arange(-45, 76, 15))
-ax.set_yticklabels([f"{d:+d}°" for d in range(-45, 76, 15)])
-ax.tick_params(axis="both", labelsize=9)
-
-sns.despine(ax=ax)
-
-plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
