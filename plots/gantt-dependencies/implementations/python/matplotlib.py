@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-05
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import os

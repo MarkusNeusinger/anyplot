@@ -2,7 +2,7 @@ library: matplotlib
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:03:31Z'
-updated: '2026-12-05T16:05:51Z'
+updated: '2026-12-05T16:10:52Z'
 generated_by: claude-opus-5-5
 adopted_from: d72f8eb01349a8f83ad4b15efa2619c0e75af10b (d72f8eb01349a8f83ad4b15efa2619c0e75af10b)
 workflow_run: 47539480839
@@ -13,55 +13,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dep
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Phase headers sit above their child tasks with bold INK labels, while child tasks
-    are indented in INK_SOFT, so the hierarchy reads at a glance in both themes
-  - Finish-to-start arrows leave each predecessor's end date and arrive at the successor's
-    start date; every successor starts on or after its predecessor's end
-  - When an arrow's span is blocked by a bar in a row it skips, it runs through the
-    row gap on a FancyArrowPatch built from a Path (Backend Development -> API Integration),
-    and other arrows use alternating arc3 curvature, so converging links stay traceable
-  - Aggregate phase bars run from each group's earliest start to its latest end, color-coded
-    with Imprint positions 1-4 and a matching custom legend
-  - The legend sits in the empty lower-left region of the timeline and covers no bars
-    or arrows; alternating row bands and an x-only grid support reading across the
-    wide timeline
-  - 'Theme tokens are applied throughout: correct #FAF8F1 / #1A1A17 surfaces, readable
-    text in both renders, identical categorical colors'
+  - 'Group hierarchy reads at a glance: phase header rows carry bold INK labels and
+    thinner aggregate bars spanning the earliest child start to the latest child end,
+    child rows are indented in INK_SOFT, and each phase takes one Imprint position
+    (1-4) for itself and its children'
+  - Finish-to-start arrows leave each predecessor's end date and land on the successor's
+    start date with endpoints offset into the row gaps; a link whose span is blocked
+    by an intermediate bar (Backend Development -> API Integration) is rerouted along
+    the row gap with a matplotlib Path through FancyArrowPatch
+  - Critical path is computed from the dependency graph (earliest/latest finish) rather
+    than hard-coded, and the critical links are drawn in the semantic red Imprint
+    position with a heavier stroke
+  - Data respects every finish-to-start constraint (each successor starts after its
+    predecessor ends) and every phase bar matches its children's span exactly
+  - Theme tokens are threaded through every chrome element; both renders are fully
+    legible and the categorical colors are identical across themes
+  - Alternating subtle row bands and an x-only grid with biweekly date ticks make
+    it easy to read a bar's dates across the wide timeline
   weaknesses:
-  - 'VQ-03 (both): the phase header bars are 0.38 rows high with a 2.0 pt red critical-path
-    edge, so their phase fill shrinks to a thin strip (Requirements Phase green and
-    Development Phase blue are hard to see, especially on the dark background) ->
-    make the phase fill dominate the bar, e.g. edge linewidth about 1.2 (-0.8 pt)
-    or a group bar height about 0.45 (+0.07). Likely cause: edge_w = 2.0 with group_bar_height
-    = 0.38.'
-  - 'CQ-04 (code): line 141 builds task_group = dict(zip(df[TASK], df[GROUP])), which
-    is never read -> delete the line. Likely cause: a leftover from an earlier lookup
-    approach.'
-  - 'Suggestion: with 17 of 18 bars on the critical path, the red outlines are on
-    nearly every bar and no longer pick anything out; a thinner outline or a fill-based
-    highlight would keep the phase colors in front.'
-  - 'Suggestion: the Data block''s group mask breaks on a nullable-NA GROUP column
-    (`TypeError: boolean value of NA is ambiguous` at line 165); `df[GROUP].eq(phase).fillna(False)`
-    on an object column with pd.NA could use `df[GROUP].astype(object).eq(phase)`
-    or `.isin([phase])`.'
+  - 'SC-02 (both): three long phase-to-phase arrows (Requirements Phase -> Design
+    Phase, Design Phase -> Development Phase, Development Phase -> Testing Phase)
+    descend exactly along the right edge of the last child bar of the phase (Review
+    Requirements, Design Review, Code Review), so the arrow line runs on the bar outline
+    instead of through the gap around it, as the spec''s ''arrows run through the
+    gaps between rows and around task bars'' property asks → keep these arrows clear
+    of the intermediate bars. Likely cause: the `blocked` test uses strict `task_end[t]
+    > x0`, so a bar ending on the same date as the predecessor is not treated as an
+    obstacle and the arc3 curve is drawn straight past its edge.'
+  - 'Suggestion: nearly every bar (17 of 18) carries the thick red critical outline,
+    so the critical-path highlight separates almost nothing; a lighter treatment for
+    critical bars (only the links in red) would keep the focal point.'
+  - 'Suggestion: the WeekdayLocator ticks land on Tuesdays (Jan 02, Jan 16) while
+    the tasks start on Mondays; byweekday=mdates.MO would align ticks with the task
+    starts.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 with faint alternating row bands; x-only grid, subtle.
-      Chrome: title "gantt-dependencies · python · matplotlib · anyplot.ai" in dark ink (~55% width); 18 y tick labels, with the four phase headers in bold near-black and the indented child tasks in dark grey; x ticks every two weeks (Jan 02 to May 07) rotated 45°; axis titles "Timeline (2024)" and "Project Tasks". All readable.
-      Data: four phases colored green #009E73, purple #C475FD, blue #4467A3 and ochre #BD8233 as Imprint positions 1-4. Thin aggregate header bars sit above full-height child bars. Red #AE3030 outlines and arrows mark the critical path (17 of 18 bars); grey arrows mark the non-critical links (System Architecture -> UI/UX, UI/UX -> Design Review, and Backend -> API Integration routed through the row gap). A red diamond milestone sits at the end of the Testing Phase. The boxed legend in the lower left covers an empty region.
+      Background: warm off-white #FAF8F1 with very subtle alternating row bands; not pure white.
+      Chrome: title "gantt-dependencies · python · matplotlib · anyplot.ai" in dark ink, about 55 % of the width; y-axis "Project Tasks" and x-axis "Timeline (2024)" in dark ink; 18 task rows on the y axis, the four phase headers bold dark, the child tasks indented in soft gray; rotated biweekly date ticks Jan 02 ... May 07; x-only grid lines faint; legend lower left in an elevated off-white box (four phase swatches, Critical Path red arrow, gray Dependency arrow, Milestone diamond). All text readable.
+      Data: phase colors green #009E73 (Requirements), purple #C475FD (Design), blue #4467A3 (Development), ochre #BD8233 (Testing); phase header bars thinner than task bars; red #AE3030 outlines on critical bars, red curved/elbowed arrows for critical links, gray arrows for the two non-critical links (System Architecture -> UI/UX Design, UI/UX Design -> Design Review) and the gap-routed Backend -> API Integration link; red diamond milestone at May 10 on the Testing Phase row. Three phase-to-phase arrows run along the right edge of the last child bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with faint lighter row bands; grid subtle.
-      Chrome: title and bold phase headers in near-white, child labels and ticks in light grey, the legend on an elevated #242420 frame with light text. No dark-on-dark text.
-      Data: same phase colors and red critical accents as the light render; grey arrows switch to light grey. The Development Phase blue fill is low-contrast inside its thick red outline but still visible.
+      Background: warm near-black #1A1A17 with subtle lighter row bands; not pure black.
+      Chrome: title, axis titles and bold phase labels in light ink, child labels and ticks in light gray #B8B7B0; legend box in the dark elevated tone with light text; grid faint but visible. No dark-on-dark text.
+      Data: phase colors, red critical outlines and arrows identical to the light render; gray arrows switch to the light soft ink and remain traceable; milestone diamond gets a light edge.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,50 +71,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, labels 10, ticks/legend 8); all text readable
-          in both themes
+        comment: Title 12pt, axis titles 10pt, ticks and legend 8pt per the style
+          guide; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the legend sits in empty space; arrows only touch
-          bar ends
+        comment: No text collisions; legend sits in the empty lower-left region; rotated
+          date ticks clear
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The phase header fill is reduced to a thin strip by the 2.0 pt red
-          edge (defect line)
+        comment: Bars, arrows, arrowheads and legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Critical links use color and line weight; no red-green as the sole
-          signal
+        comment: Critical vs normal links differ in color and stroke width; phases
+          also separated by row position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas well used, balanced margins, nothing clipped
+        comment: 3200x1800, drawing fills the canvas with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Timeline (2024)'' and ''Project Tasks'' are descriptive'
+        comment: '''Project Tasks'' and ''Timeline (2024)'' are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 for phases, #AE3030 for the critical path;
-          correct backgrounds in both themes'
+        comment: 'Imprint positions 1-4 for phases starting with #009E73, semantic
+          red #AE3030 for critical path, correct backgrounds in both themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -120,24 +122,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy: bold INK phase headers against indented INK_SOFT
-          tasks'
+        comment: 'Typographic hierarchy beyond baseline: bold INK phase labels vs
+          indented INK_SOFT children, thinner header bars'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Alternating row bands chosen for this wide timeline; legend placed
-          in the empty lower-left region
+        comment: Alternating row bands, x-only grid, arrow endpoints offset into row
+          gaps, curvature alternation for converging links
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Self-chosen critical-path emphasis and a completion milestone; diluted
-          because nearly every bar is critical
+        comment: Computed critical path in red plus a completion milestone give a
+          focal path, though nearly all bars are critical which dilutes it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,28 +147,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Gantt chart with dependency arrows and groups
+        comment: Gantt chart with dependency arrows and group headers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: FS arrows end-to-start, gap routing where blocked, group header rows
-          with aggregate bars, indentation and color coding; there is a single dependency
-          type, so no style legend is needed
+        comment: FS arrows end->start, group aggregate bars, indentation and color
+          coding, groups above children; three phase-to-phase arrows run on the edge
+          of intermediate bars instead of around them (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars sit at their dates; the axis covers all tasks
+        comment: Bars at their dates on a shared date axis, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; the legend explains phases, critical vs. normal links
-          and the milestone
+        comment: Mandated title; legend explains phase colors, critical vs normal
+          links and milestone
     data_quality:
       score: 15
       max: 15
@@ -176,25 +178,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Groups, sequential chains, a fan-out (System Architecture), converging
-          links (Design Review, API Integration), parallel tasks; a single dependency
-          type deducts nothing (conditional)
+        comment: Sequential chains, converging dependencies (Design Review, API Integration),
+          parallel tasks, phase-to-phase links, groups; single FS type is allowed
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral software project
+        comment: Software project with requirements/design/development/testing phases
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in the data: every FS successor starts on or after its predecessor''s
-          end; phase spans equal min start to max end of their children; no Check
-          values in the Notes'
+        comment: 'Checked every FS link: each successor starts after its predecessor
+          ends; each phase bar spans exactly its children (e.g. Development Feb 26-Apr
+          12)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,8 +203,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear zones; the two small cached CPM helpers are computation helpers
-          above their first use
+        comment: Top-to-bottom; the two cached CPM recursions are pure math helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,18 +218,18 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Unused task_group dict at line 141 (defect line)
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,31 +237,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes methods, barh with datetime left, mdates WeekdayLocator/DateFormatter,
-          legend from Patch/Line2D handles
+        comment: barh with datetime left=, mdates locator/formatter, axhspan bands,
+          legend from proxy handles
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: FancyArrowPatch with arc3 connectionstyle, plus Path-based orthogonal
-          routes for blocked links
-  verdict: REJECTED
+        comment: FancyArrowPatch with arc3 connectionstyle and custom Path routing
+          for blocked links
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-05T16:02:48Z'
+  rendered_at: '2026-12-05T16:07:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - manual-ticks
-  - patches
-  - layer-composition
+  - annotations
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
-  dataprep:
-  - time-series
+  dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
