@@ -39,65 +39,77 @@ SPECTRAL_COLORS = [
 TICK_STEPS = [0.5, 1.0, 5.0, 10.0]  # round energies (eV) marked on the compressed axis, besides the lowest levels
 IONIZATION_ENERGY = 0.0  # energy of the free electron (eV)
 
-# Columns: one row per emission transition
-LEVEL = "Upper level n"  # role: level
+# Columns: one row per level, repeated once per transition that starts at it
+LEVEL = "Level"  # role: level
 ENERGY = "Energy (eV)"  # role: energy
-LOWER_LEVEL = "Lower level n"  # role: extra
-LOWER_ENERGY = "Lower energy (eV)"  # role: extra
-LINE = "Line"  # role: extra
-WAVELENGTH = "Wavelength (nm)"  # role: extra
+TRANSITION_TO = "Transition to"  # role: transition_to
+WAVELENGTH = "Wavelength (nm)"  # role: wavelength
 SERIES = "Series"  # role: extra
+LINE = "Line"  # role: extra
+DEGENERACY = "Degeneracy"  # role: extra
 
-# Data: replace this block with your own table, for example df = pd.read_csv("transitions.csv")
-# Hydrogen atom, E_n = -13.6 / n² eV; one row per transition from an upper to a lower level
-lines = [
-    ("Lyman (UV)", 2, 1, "Lyα", 121.6),
-    ("Lyman (UV)", 3, 1, "Lyβ", 102.6),
-    ("Lyman (UV)", 4, 1, "Lyγ", 97.3),
-    ("Balmer (Visible)", 3, 2, "Hα", 656.3),
-    ("Balmer (Visible)", 4, 2, "Hβ", 486.1),
-    ("Balmer (Visible)", 5, 2, "Hγ", 434.0),
-    ("Balmer (Visible)", 6, 2, "Hδ", 410.2),
-    ("Paschen (IR)", 4, 3, "Paα", 1875.0),
-    ("Paschen (IR)", 5, 3, "Paβ", 1282.0),
-    ("Paschen (IR)", 6, 3, "Paγ", 1094.0),
+# Data: replace this block with your own table, for example df = pd.read_csv("levels.csv")
+# Hydrogen atom, E_n = -13.6 / n² eV with n² states per level; the emission lines run down from each level
+rows = [  # (level n, the level n it emits down to, series, line, wavelength in nm)
+    (1, None, None, None, None),
+    (2, 1, "Lyman (UV)", "Lyα", 121.6),
+    (3, 1, "Lyman (UV)", "Lyβ", 102.6),
+    (3, 2, "Balmer (Visible)", "Hα", 656.3),
+    (4, 1, "Lyman (UV)", "Lyγ", 97.3),
+    (4, 2, "Balmer (Visible)", "Hβ", 486.1),
+    (4, 3, "Paschen (IR)", "Paα", 1875.0),
+    (5, 2, "Balmer (Visible)", "Hγ", 434.0),
+    (5, 3, "Paschen (IR)", "Paβ", 1282.0),
+    (6, 2, "Balmer (Visible)", "Hδ", 410.2),
+    (6, 3, "Paschen (IR)", "Paγ", 1094.0),
 ]
-df = pd.DataFrame(lines, columns=[SERIES, LEVEL, LOWER_LEVEL, LINE, WAVELENGTH])
-df[ENERGY] = -13.6 / df[LEVEL] ** 2
-df[LOWER_ENERGY] = -13.6 / df[LOWER_LEVEL] ** 2
+df = pd.DataFrame(
+    [
+        {
+            LEVEL: f"n={n}",
+            ENERGY: -13.6 / n**2,
+            TRANSITION_TO: None if to is None else f"n={to}",
+            WAVELENGTH: wavelength,
+            SERIES: series,
+            LINE: line,
+            DEGENERACY: n**2,
+        }
+        for n, to, series, line, wavelength in rows
+    ]
+)
 
 # Plot
 W, H = 3200, 1800
 
-# Levels seen anywhere in the transitions, ordered from the ground state up
+# Levels ordered from the ground state up; a level's energy is the same on each of its rows
 levels = (
-    pd.concat(
-        [
-            df[[LEVEL, ENERGY]].set_axis(["n", "energy"], axis=1),
-            df[[LOWER_LEVEL, LOWER_ENERGY]].set_axis(["n", "energy"], axis=1),
-        ]
-    )
-    .drop_duplicates("n")
-    .sort_values("n")
+    df[[LEVEL, ENERGY, DEGENERACY]]
+    .drop_duplicates(LEVEL)
+    .set_axis(["level", "energy", "degeneracy"], axis=1)
+    .sort_values("energy")
     .reset_index(drop=True)
 )
 
+# Transitions: the rows whose target is one of the levels, in table order
+transitions = df[df[TRANSITION_TO].isin(levels["level"])]
+
 # Square-root compression pulls the converging upper levels apart: visual y = -sqrt(|E|)
 levels["vy"] = -np.sqrt(np.abs(levels["energy"] - IONIZATION_ENERGY))
-vy_of = dict(zip(levels["n"], levels["vy"], strict=True))
+vy_of = dict(zip(levels["level"], levels["vy"], strict=True))
 span = -levels["vy"].min()
 y_low, y_high = levels["vy"].min() - 0.08 * span, 0.22 * span
 
 # Horizontal layout: the first series sits left of the level lines, the others to their right
 level_x0, level_x1 = -1.5, 1.5
 arrow_spacing = 0.55
-series_names = list(df[SERIES].unique())
-x_cursor = {series_names[0]: -3.5}
+series_names = list(transitions[SERIES].unique())
+first_x = -3.5  # arrow column of the first series
+x_cursor = dict.fromkeys(series_names[:1], first_x)
 x_next = 3.2
 for name in series_names[1:]:
     x_cursor[name] = x_next
-    x_next += (df[SERIES] == name).sum() * arrow_spacing + 0.3
-x_min = x_cursor[series_names[0]] - 1.5
+    x_next += (transitions[SERIES] == name).sum() * arrow_spacing + 0.3
+x_min = first_x - 1.5
 x_max = x_next + 0.9
 
 # Ticks of the compressed axis: ground levels plus round energies inside the range
@@ -114,9 +126,9 @@ level_source = ColumnDataSource(
         "y0": levels["vy"],
         "x1": [level_x1] * len(levels),
         "y1": levels["vy"],
-        "quantum_n": [f"n = {n}" for n in levels["n"]],
+        "level": list(levels["level"]),
         "energy": [f"{e:.2f} eV" for e in levels["energy"]],
-        "degeneracy": [f"{n**2}-fold" for n in levels["n"]],
+        "degeneracy": [f"{g}-fold" for g in levels["degeneracy"]],
     }
 )
 
@@ -142,15 +154,12 @@ level_glyph = p.segment(
     x0="x0", y0="y0", x1="x1", y1="y1", source=level_source, line_width=8, line_color=IMPRINT_PALETTE[0]
 )
 p.add_tools(
-    HoverTool(
-        renderers=[level_glyph],
-        tooltips=[("Level", "@quantum_n"), ("Energy", "@energy"), ("Degeneracy", "@degeneracy")],
-    )
+    HoverTool(renderers=[level_glyph], tooltips=[(LEVEL, "@level"), ("Energy", "@energy"), (DEGENERACY, "@degeneracy")])
 )
 
 # Faint level guides under the arrow columns, so each arrow starts and ends on its level;
 # the stretch under the level labels stays free
-guide_left = (x_cursor[series_names[0]] - 0.3, level_x0)
+guide_left = (first_x - 0.3, level_x0)
 guide_right = (level_x1 + 1.5, x_next - 0.4)
 for gx0, gx1 in (guide_left, guide_right):
     p.segment(
@@ -164,12 +173,12 @@ for gx0, gx1 in (guide_left, guide_right):
     )
 
 # Level labels right of the level lines
-for n, e, vy in zip(levels["n"], levels["energy"], levels["vy"], strict=True):
+for level, e, vy in zip(levels["level"], levels["energy"], levels["vy"], strict=True):
     p.add_layout(
         Label(
             x=level_x1 + 0.15,
             y=vy,
-            text=f"n={n}  ({e:.2f} eV)",
+            text=f"{level}  ({e:.2f} eV)",
             text_font_size="22pt",
             text_color=INK_SOFT,
             text_baseline="middle",
@@ -189,15 +198,15 @@ p.add_layout(
 )
 
 # Transition arrows colored by spectral region, labeled with their wavelength
-for series_name, group in df.groupby(SERIES, sort=False):
+for series_name, group in transitions.groupby(SERIES, sort=False):
     x_start = x_cursor[series_name]
     on_left = series_name == series_names[0]
     first_color = None
-    for i, row in enumerate(group.itertuples(index=False)):
-        wavelength = row[4]
+    arrows = zip(group[LEVEL], group[TRANSITION_TO], group[LINE], group[WAVELENGTH], strict=True)
+    for i, (level, target, line, wavelength) in enumerate(arrows):
         color = next((c for bound, c in SPECTRAL_COLORS if wavelength < bound), INK_MUTED)
         first_color = first_color or color
-        y_from, y_to = vy_of[row[1]], vy_of[row[2]]
+        y_from, y_to = vy_of[level], vy_of[target]
         x_pos = x_start + i * arrow_spacing
         p.add_layout(
             Arrow(
@@ -214,7 +223,7 @@ for series_name, group in df.groupby(SERIES, sort=False):
             Label(
                 x=x_pos,
                 y=(y_from + y_to) / 2,
-                text=f"{row[3]} {wavelength:g} nm",
+                text=f"{line} {wavelength:g} nm",
                 text_font_size="20pt",
                 text_color=color,
                 text_align="center",
