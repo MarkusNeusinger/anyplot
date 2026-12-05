@@ -1,14 +1,18 @@
 """ anyplot.ai
 rose-basic: Basic Rose Chart
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 87/100 | Updated: 2026-07-25
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-05
 """
 
 import os
 
+import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
+from matplotlib.colors import LinearSegmentedColormap, Normalize
+from matplotlib.ticker import MaxNLocator
 
 
 # Theme tokens
@@ -17,6 +21,11 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Apply seaborn theme with full adaptive chrome
 sns.set_theme(
@@ -36,28 +45,39 @@ sns.set_theme(
     },
 )
 
-# Data: Monthly rainfall (mm) showing seasonal patterns
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-rainfall = [89, 72, 95, 112, 135, 168, 142, 125, 98, 76, 82, 91]
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: category
+RAINFALL = "Rainfall (mm)"  # role: value
+
+# Data: monthly rainfall (mm) showing seasonal patterns; replace with your own table,
+# for example df = pd.read_csv("rainfall.csv")
+df = pd.DataFrame(
+    {
+        MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        RAINFALL: [89, 72, 95, 112, 135, 168, 142, 125, 98, 76, 82, 91],
+    }
+)
+
+# Plot: reads only df and the constants above
+months = df[MONTH].tolist()
+rainfall = df[RAINFALL].tolist()
 
 # Calculate angles - start at top (12 o'clock position)
 n_categories = len(months)
 angles = np.linspace(0, 2 * np.pi, n_categories, endpoint=False)
-width = 2 * np.pi / n_categories * 0.85
+width = 2 * np.pi / n_categories
 
 # Create figure with polar projection — canonical square canvas (2400x2400 @ dpi=400)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, subplot_kw={"projection": "polar"})
 fig.patch.set_facecolor(PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Imprint sequential ramp (brand green -> blue) built via seaborn's blend_palette,
-# assigned by rainfall rank so color depth reflects magnitude regardless of month order
-value_ranks = np.argsort(np.argsort(rainfall))
-imprint_seq = sns.blend_palette(["#009E73", "#4467A3"], n_colors=n_categories)
-bar_colors = [imprint_seq[rank] for rank in value_ranks]
+# Imprint sequential marks ramp with the theme's stops; color depth follows rainfall
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
+bar_colors = imprint_seq(Normalize(vmin=min(rainfall), vmax=max(rainfall))(rainfall))
 
-# Plot bars - radius proportional to value
-ax.bar(angles, rainfall, width=width, bottom=0, color=bar_colors, edgecolor=INK_SOFT, linewidth=1, alpha=0.92, zorder=2)
+# Plot bars - full-width wedges fill the circle, radius proportional to value
+ax.bar(angles, rainfall, width=width, bottom=0, color=bar_colors, edgecolor=INK_SOFT, linewidth=1, zorder=2)
 
 # Configure polar axis - start at top (12 o'clock), clockwise
 ax.set_theta_offset(np.pi / 2)
@@ -68,28 +88,20 @@ ax.set_xticks(angles)
 ax.set_xticklabels(months, fontsize=11, fontweight="bold", color=INK)
 ax.tick_params(axis="x", pad=10)
 
-# Radial gridlines and labels. Every month exceeds the innermost gridline, so the "50 mm"
-# tick always lands inside a bar. seaborn's "axisbelow" theme forces native tick-label
-# z-order below patches at draw time (any per-label zorder override is silently reset), so
-# that one label is drawn manually as a standalone Text with a halo box instead.
+# Radial gridlines and labels at one shared angle. The radial axis is lifted above the
+# wedges so inner ring labels stay visible; a thin page-colored stroke keeps them legible
+# where they cross a wedge fill.
 max_val = max(rainfall)
 ax.set_ylim(0, max_val * 1.15)
-ax.set_yticks([50, 100, 150])
-ax.set_yticklabels(["", "100 mm", "150 mm"], fontsize=9, color=INK_SOFT)
-# Placed in the angular gap between the Jun/Jul bars (bottom of the chart, away from
-# the title and the Dec/Jan boundary) so the halo box no longer sits on top of bar fill.
-gap_angle = angles[5] + (2 * np.pi / n_categories) / 2
-ax.text(
-    gap_angle,
-    50,
-    "50 mm",
-    ha="center",
-    va="center",
-    fontsize=9,
-    color=INK_SOFT,
-    zorder=5,
-    bbox={"facecolor": PAGE_BG, "edgecolor": "none", "alpha": 0.85, "pad": 1.5},
-)
+ring_values = MaxNLocator(nbins=4).tick_values(0, max_val)
+ax.set_yticks(ring_values[(ring_values > 0) & (ring_values < max_val * 1.15)])
+ax.yaxis.set_major_formatter("{x:.0f} mm")
+ax.yaxis.set_zorder(3)
+# On the boundary between the first two wedges, clear of the value labels at wedge centers
+ax.set_rlabel_position(np.degrees(width / 2))
+ax.tick_params(axis="y", labelsize=9, labelcolor=INK_SOFT)
+for label in ax.get_yticklabels():
+    label.set_path_effects([patheffects.withStroke(linewidth=2.5, foreground=PAGE_BG)])
 
 # Grid and spine styling
 ax.grid(True, alpha=0.18, linestyle="--", linewidth=1.2, color=INK_SOFT)
