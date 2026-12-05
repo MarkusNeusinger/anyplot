@@ -38,9 +38,16 @@ sns.set_theme(
 )
 
 # Imprint palette — canonical order, first series always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 sns.set_palette(IMPRINT_PALETTE)
 
+# Columns: set these to your table's column names
+REGION = "Region"  # role: x_category
+PRODUCT = "Product Line"  # role: y_category
+REVENUE = "Revenue (billion USD)"  # role: value
+
+# Data: revenue (billion USD) per region and product line; replace with your own table,
+# for example df = pd.read_csv("revenue.csv")
 np.random.seed(42)
 
 regions = ["North America", "Europe", "Asia Pacific", "Latin America", "Middle East"]
@@ -57,15 +64,20 @@ data = {
 df_data = []
 for region in regions:
     for i, product in enumerate(products):
-        df_data.append({"Region": region, "Product": product, "Revenue": data[region][i]})
+        df_data.append({REGION: region, PRODUCT: product, REVENUE: data[region][i]})
 df = pd.DataFrame(df_data)
+
+# Plot: reads only df and the constants above
+regions = list(df[REGION].unique())
+products = list(df[PRODUCT].unique())
 
 # Reindex to `regions` order (groupby sorts alphabetically by default) so widths
 # and x_positions stay aligned below.
-region_totals = df.groupby("Region")["Revenue"].sum().reindex(regions)
+region_totals = df.groupby(REGION)[REVENUE].sum().reindex(regions)
 total_revenue = region_totals.sum()
 widths = region_totals / total_revenue
 top_region = region_totals.idxmax()
+top_product = df.groupby(PRODUCT, sort=False)[REVENUE].sum().idxmax()
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 fig.subplots_adjust(left=0.09, right=0.78, top=0.86, bottom=0.28)
@@ -80,14 +92,14 @@ for i, region in enumerate(regions):
 patch_colors = sns.color_palette(n_colors=len(products))
 
 for region_idx, region in enumerate(regions):
-    region_data = df[df["Region"] == region]
+    region_data = df[df[REGION] == region]
     region_total = region_totals[region]
     bar_width = widths[region]
     x_start = x_positions[region_idx]
 
     y_bottom = 0
     for prod_idx, product in enumerate(products):
-        value = region_data[region_data["Product"] == product]["Revenue"].values[0]
+        value = region_data[region_data[PRODUCT] == product][REVENUE].values[0]
         height = value / region_total  # Normalized to proportion
 
         # Draw rectangle (seaborn has no native Marimekko; matplotlib patches required)
@@ -163,7 +175,7 @@ fig.text(
 fig.text(
     0.5,
     0.90,
-    f"{top_region} leads with ${region_totals[top_region]}B total revenue — Electronics is the top product line globally",
+    f"{top_region} leads with ${region_totals[top_region]}B total revenue — {top_product} is the top product line globally",
     ha="center",
     va="top",
     fontsize=8,
@@ -179,7 +191,7 @@ ax.legend(
     loc="upper left",
     bbox_to_anchor=(1.02, 1),
     fontsize=8,
-    title="Product Line",
+    title=PRODUCT,
     title_fontsize=8,
 )
 
