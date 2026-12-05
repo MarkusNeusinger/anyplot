@@ -2,101 +2,89 @@ library: altair
 language: python
 specification_id: windbarb-basic
 created: '2026-01-11T09:29:19Z'
-updated: '2026-05-19T07:11:18Z'
+updated: '2026-12-05T05:55:11Z'
 generated_by: claude-sonnet
-workflow_run: 26080551785
+workflow_run: 47485406995
 issue: 3694
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/altair/plot-dark.html
-quality_score: 62
+quality_score: 86
 review:
   strengths:
-  - Calm stations drawn as open brand-green circles with no staff
-  - Pennants, full and half barbs all on the left of the staff
-  - Subtitle key decodes the notation; alt.Angle rotates pennants; tooltips with speed
-    and direction in the HTML
+  - Barbs built in data units on isotropic x/y domains, so every staff direction is
+    true on screen
+  - Fixed staff length tied to the station spacing keeps every half barb, full barb
+    and pennant countable in both themes
+  - 'Calm station drawn as an open #009E73 circle with no staff; notation key in the
+    subtitle'
+  - Filled pennants as Vega-Lite closed polygons (mark_line interpolate='linear-closed'
+    with detail/order) attached on the same side as the feathers
+  - Cyclonic wind field with 5 kt reported speeds exercises calm, half, full and pennant
+    notation; tooltips carry speed and direction in the HTML
   weaknesses:
-  - 'VQ-05 (both): canvas is 5043x3072, not 3200x1800 → width=800, height=450 with
-    autosize fit and scale_factor 4. Likely cause: width=1600, height=900 view at
-    scale_factor 3.'
-  - 'VQ-07 (both): wind speed colored with the cividis colormap → no colormap; one
-    Imprint color for all barbs. Likely cause: alt.Scale(scheme=''cividis'').'
-  - 'VQ-01 (both): legend title and labels render at about a third of the axis tick
-    size → legend text near the tick size. Likely cause: no configure_legend font
-    sizes.'
-  - 'VQ-02 (both): x tick labels collide at the ends (''−1.0−0.6'', ''10.6 11.0'')
-    → whole-degree ticks. Likely cause: default tick density on a 12-unit domain.'
-  - 'VQ-03, VQ-04 (dark): the navy low-speed barbs at 0°E 6°N and 0°E 8°N nearly vanish
-    on #1A1A17 and their staffs are a few px long → one fixed staff length in a color
-    that contrasts with both backgrounds. Likely cause: cividis low end and staff
-    length = speed * 0.03.'
-  - 'SC-02 (both): the half barbs on the 5-10 kt staffs are a few px and not countable,
-    missing the spec''s countability property → one fixed staff length for every barb.
-    Likely cause: staff_len = spd * SCALE.'
-  - 'SC-03 (both): x and y data units differ on screen (about 156 vs 109 px), so directions
-    bend toward horizontal by up to ~10° → equal px per unit on both axes. Likely
-    cause: offsets computed in raw data units.'
-  - 'SC-01 (both): color encodes wind speed, a derived variable the -basic spec does
-    not ask for → one Imprint color for all barbs. Likely cause: speed_color on every
-    layer.'
-  - 'DQ-02 (both): u and v are independent uniform draws per station, so neighbours
-    point in unrelated directions → a smooth wind pattern plus small noise. Likely
-    cause: np.random.uniform for u and v.'
-  - 'CQ-04 (code): the `if len(barb_df) > 0 … else` and `if len(pennant_df) > 0 …
-    else` fallbacks can never run with this data → delete them. Likely cause: defensive
-    branches for empty frames.'
+  - 'DQ-02 (both): the station grid spans 0–10 °E, 0–8 °N, which puts a 55 kt cyclone
+    over the Gulf of Guinea a few degrees off the equator, where cyclones do not form
+    → mid-latitude coordinates (for example 45–53 °N, 0–10 °E). Likely cause: np.linspace(0,
+    10, 6) / np.linspace(0, 8, 5) used directly as longitude and latitude.'
+  - 'CQ-04 (code): line 57 defines ESCAPE but nothing uses it → delete the line. Likely
+    cause: the library prompt''s escape table copied without escaped field constants.'
+  - 'Suggestion: check the feather side against the WMO convention that feathers point
+    toward lower pressure in the Northern Hemisphere; around this low they point away
+    from the centre (side = left of the station-to-tip vector).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 5043x3072.
-      Chrome: title and subtitle key at top; axis titles in dark ink; dense 0.2-degree ticks with labels colliding at both ends of the x axis; tiny 'Wind Speed (kt)' legend at bottom right.
-      Data: 6x5 station grid, barbs colored by speed with cividis (navy -> grey -> yellow), staff length proportional to speed, two long yellow ~56 kt barbs with triangle pennants, three open green calm circles; directions random from station to station.
-      Legibility verdict: PASS (legend text very small)
+      Background: warm off-white #FAF8F1, 2400x2400.
+      Chrome: bold dark title 'windbarb-basic · python · altair · anyplot.ai', soft-ink subtitle key (half 5 kt, full 10 kt, pennant 50 kt, calm < 2.5 kt); axis titles 'Longitude (°E)' / 'Latitude (°N)' in dark ink; integer ticks only at station coordinates (0-10, 0-8); faint grid through the stations. All readable.
+      Data: 6x5 station grid, 29 barbs plus one open calm circle at (4,4), all #009E73; cyclonic flow around the calm centre, strongest (50-55 kt, filled pennants) one station out, weakening to single full barbs at the corners; feathers all on one side of each staff; no overlaps.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light text on dark, subtle grid; legend tiny.
-      Data: same colors as light; navy low-speed barbs nearly vanish on the dark background.
-      Legibility verdict: PASS (low-speed barbs low contrast)
+      Chrome: title and axis titles in light ink, ticks and subtitle in soft light grey, subtle grid; no dark-on-dark text.
+      Data: identical #009E73 barbs, pennants and calm circle, clearly visible on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 16
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Legend title and labels far below the axis text size (defect line)
+        comment: Title 17, subtitle 13, axis titles 16, ticks 14 at the 600 px chart;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: x tick labels collide at both ends (defect line)
+        comment: No text collisions; neighbouring barbs stay apart
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: Light-wind staffs a few px long; navy barbs vanish on dark (defect
-          line)
+        comment: Fixed staff length, 1.8 px strokes at scale 4; every half barb, full
+          barb and pennant countable in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Navy low-speed barbs low contrast on #1A1A17 (defect line)'
+        comment: 'Single #009E73 on both surfaces; no colour-only signal'
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 5043x3072, not a canonical size (defect line)
+        passed: true
+        comment: 2400x2400 square, chart fills the canvas with 40 px padding; isotropic
+          domain leaves balanced room around the outer barbs
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,63 +93,71 @@ review:
         comment: Longitude (°E) / Latitude (°N)
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: cividis colormap instead of imprint_seq (defect line)
+        passed: true
+        comment: 'Imprint position 1 #009E73 for every mark; #FAF8F1 / #1A1A17 backgrounds;
+          theme chrome correct'
     design_excellence:
-      score: 8
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline
+        passed: false
+        comment: 'Above baseline: the notation key set as a soft-ink subtitle under
+          the bold title, one uniform stroke weight with round caps across staffs
+          and feathers'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Default dense 0.2-step grid, nothing beyond
+        comment: 'Above baseline: ticks and grid lines only at the station coordinates,
+          so every barb''s anchor sits on a grid crossing; equal px per data unit'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: No hierarchy beyond the Notes; speed color is an excluded addition
+        comment: The cyclonic wind field around a calm centre gives the eye a focal
+          point (the open circle) and a readable circulation; no added layers
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Color encodes derived speed, not asked by the -basic spec (defect
-          line)
+        comment: Standard barb plot; no extra encodings or layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: C4 missed for light-wind staffs (defect line)
+        comment: C1 staffs anchored at the stations pointing upwind; C2 half/full/pennant
+          notation on one side; C3 calm open circle without staff; C4 countable; C6
+          notation key in the subtitle
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Non-isotropic axes bend directions (defect line)
+        comment: Marks at their station positions; isotropic x/y scales keep directions
+          true; integer ticks at stations
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title correct, subtitle key, speed legend
+        comment: Title format correct; subtitle key decodes half barb, full barb,
+          pennant and calm
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -169,19 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Calm, half, full and pennant shown
+        comment: Calm, lone half barb, full barbs, half+full combinations, pennant
+          alone and pennant+half shown
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Directions independent random draws (defect line)
+        passed: false
+        comment: Coherent cyclonic wind field, but the 0-10°E / 0-8°N grid places
+          a 55 kt cyclone near the equator (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-57 kt range realistic
+        comment: Speeds 10-55 kt in 5 kt steps; checked (4,6)=55 kt pennant+half,
+          (6,2)=50 kt pennant, (4,8)=35 kt 3 full+half, (10,0)=10 kt one full against
+          the code
     code_quality:
       score: 9
       max: 10
@@ -191,63 +191,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script
+        comment: Linear Imports -> constants -> Data -> Plot -> Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used (PIL for the mandated canvas block)
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
-        comment: Empty-DataFrame fallbacks that never run (defect line)
+        passed: false
+        comment: Unused ESCAPE translation table (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Standard layered Altair
+        passed: false
+        comment: Layered chart with shared encodings, mark_rule with x2/y2 for staffs
+          and feathers, autosize fit per the library prompt
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: alt.Angle encoding rotates the pennant markers; tooltips; speed color
-          earns nothing
+        comment: 'Pennants as Vega-Lite polygons: mark_line(interpolate=''linear-closed'',
+          filled=True) with detail/order; tooltips with speed and direction in the
+          HTML'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 17518
-    code: regression
-    note: '#17518 was kept because the review found it worse than the live version
-      here: at the 55 kt stations the half barb now sits against and partly under
-      the pennant triangle; in the predecessor the half barb next to the pennant stood
-      clear (16°E 4°N, 16°E 2°N, 16°E 0°N, both renders. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T05:50:47Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
@@ -255,4 +252,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
+  - minimal-chrome
+  - grid-styling
