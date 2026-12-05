@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: spectrogram-mel
 created: '2026-03-11T19:41:13Z'
-updated: '2026-12-05T21:09:26Z'
+updated: '2026-12-05T21:26:45Z'
 generated_by: claude-opus-5-5
 adopted_from: ca3c16bea5b3995fbbc549296a73b8567a9c8596 (ca3c16bea5b3995fbbc549296a73b8567a9c8596)
 workflow_run: 47569081623
@@ -13,67 +13,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/pygal/plot-dark.html
-quality_score: 71
+quality_score: 86
 review:
   strengths:
-  - Real mel pipeline from scipy.signal.stft through a 128-band triangular mel filterbank
-    (n_fft=2048, hop=512, 22050 Hz), power converted to dB and clipped at -80 dB,
-    matching the spec's typical parameters
-  - Y axis is mel-warped with Hz labels at 100/200/500/1k/2k/4k/8k, so equal Hz steps
-    visibly compress toward the top as the spec asks
-  - Synthesized C-major arpeggio with 2nd and 3rd harmonics gives clear stepped harmonic
-    stacks that stand out against the noise floor
-  - Note names (C4, E4, G4, C5) are derived from the data's pitch at each onset and
-    placed with a halo, giving the viewer a focal reading of the melody
-  - Theme-adaptive chrome is threaded through every hand-drawn text and tick element;
-    both renders are fully legible
+  - 'The mel field is drawn by pygal itself: a Histogram whose (height, start, end)
+    bars carry one ramp color per cell, so every mel band is a contiguous row and
+    every STFT frame a contiguous column, tiling the image without gaps (lines 218-228)'
+  - 'The y axis is truly mel-warped: y_labels dicts place 100, 200, 500, 1k, 2k, 4k
+    and 8k at their mel positions, so the Hz labels crowd toward the top as the spec''s
+    characteristic section describes'
+  - The color key is a stepped legend of 10 dB swatches drawn in the same Imprint
+    sequential field ramp as the cells, with the theme's own stops, which reads as
+    a dB color bar in a library that has none
+  - 'The synthesized C-major arpeggio with second and third harmonics and a low noise
+    floor gives a clear dynamic range: fundamentals and harmonics stand out against
+    a quieter background in both renders, and note onsets show as broadband transients'
+  - Every cell carries a tooltip label with its band in Hz, its time and its level
+    in dB in the HTML output, library-native interactivity that adds real inspection
+    value
+  - Mel filterbank and dB conversion are computed from the data with scipy.signal.stft
+    and a short triangular filterbank (librosa is not installed), with the power referenced
+    to the loudest cell and clipped at -80 dB
   weaknesses:
-  - 'VQ-07 (both): the field uses the deprecated two-stop ramp #4467A3 → #009E73,
-    the same in both themes, instead of imprint_seq''s fields stops → light: (0,#66E2B2),(0.369,#009E73),(0.803,#024582),(1,#351E45);
-    dark: (0,#404C02),(0.487,#009E73),(1,#CDD9FF), sampled with the library prompt''s
-    ramp_color(SEQ_FIELDS, t). Likely cause: imprint_seq = ["#4467A3", "#009E73"]
-    and the hand-written interpolate_color.'
-  - 'VQ-04 (both): the two ramp ends #4467A3 and #009E73 differ little in lightness,
-    so the -80…-40 dB noise floor and the 0 dB harmonics separate mainly by hue and
-    the field reads as a nearly uniform teal → a ramp whose lightness changes along
-    its length (imprint_seq fields stops). Likely cause: the two-stop colormap.'
-  - 'VQ-02 (both): the x-axis title ''Time (s)'' sits directly under the tick labels
-    with no gap (its cap height touches the descender line of ''1.5'') → at least
-    15 px clear (move the title down or the ticks up by about +20 px). Likely cause:
-    tx y = y0 + avail_h + 90 with tick labels at + 48 and 56 px title font.'
-  - 'VQ-05 (both): ''Time (s)'' ends about 5 px above the bottom canvas edge and the
-    colorbar labels ''-64''/''-80'' about 5 px from the right edge, while a ~250 px
-    empty band sits between the title and the plot → rebalance the margins (margin_top
-    smaller, margin_bottom and right margin larger, by about 60–80 px). Likely cause:
-    margin_top=120 plus the internal margin_top=30, margin_bottom=30 and margin_right=200
-    inside _plot.'
-  - 'CQ-01 (code): line 49 `class MelSpectrogramChart(Graph)` holds the whole drawing
-    (cells, axes, ticks, annotations, colorbar) inside `_plot` → no class; draw the
-    field with a pygal chart type at the top level. Likely cause: a Graph subclass
-    replacing _plot.'
-  - 'LM-01 (code): lines 93–219 draw every mark with self.svg.node inside a replaced
-    _plot while chart.add("", [0]) (line 377) is a placeholder series; pygal never
-    receives the spectrogram → hand the bands to pygal as data, e.g. a StackedBar
-    with one series per mel band, every value 1 and colored by {"value": 1, "color":
-    ramp_color(SEQ_FIELDS, t)} as the library prompt''s heatmap recipe says. Likely
-    cause: the Graph subclass route.'
-  - 'Suggestion: the colorbar ticks at -16/-32/-48/-64 could step by 20 dB (0, -20,
-    -40, -60, -80) for rounder reading values.'
+  - 'Suggestion: the y-axis line runs about 75 px above the top of the mel field into
+    empty space; ending it at the field''s top edge (no padding above range) would
+    frame the image more tightly.'
+  - 'Suggestion: a few pixels more gap between the legend swatches and their dB labels
+    would let the key breathe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the spectrogram field fills a bordered rectangle (thin INK_SOFT border), no grid.
-      Chrome: title "spectrogram-mel · python · pygal · anyplot.ai" centered at top in dark ink; bold "Frequency (Hz)" rotated y title and bold "Time (s)" x title; y ticks 100, 200, 500, 1.0k, 2.0k, 4.0k, 8.0k on a mel-warped axis; x ticks 0.0–3.0 s; colorbar right with bold "dB" title and ticks 0 to -80. All readable; "Time (s)" sits tight under the tick labels and near the bottom edge; colorbar labels close to the right edge but intact.
-      Data: 128 mel bands × ~130 frames tiling the field in a two-stop blue (#4467A3) → green (#009E73) ramp; six stepped notes of a C-major arpeggio (C4 E4 G4 C5 G4 E4) with fundamental plus 2nd and 3rd harmonic bands in brand green, vertical onset smears at each note change; background noise floor in teal-blue. White ringed circles with haloed note names mark each fundamental onset.
+      Background: warm off-white #FAF8F1 page around a full-bleed mel field.
+      Chrome: title "spectrogram-mel · python · pygal · anyplot.ai" centered at top, dark ink; y-axis title "Frequency (Hz, mel scale)" rotated; x-axis title "Time (s)"; x ticks 0.0-3.0 s in 0.2 steps, y ticks 100, 200, 500, 1k, 2k, 4k, 8k at mel positions (crowding toward the top). All text dark on light, readable.
+      Data: mel bands as contiguous rows, frames as contiguous columns, colored in the Imprint sequential field ramp (light stops: quiet mint #66E2B2 through #009E73 and #024582 to loud #351E45). Six notes of an arpeggio (C4, E4, G4, C5, G4, E4) show as dark horizontal fundamentals with two fainter harmonics above, stepping up then down; broadband onset transients as vertical darker columns at each 0.5 s note change; noise floor mid-green. Bold black note names sit just above each fundamental at its onset. Legend at top left: 9 swatches 0 dB to -80 dB in 10 dB steps matching the cell colors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; same bordered field with a light border.
-      Chrome: title, axis titles and "dB" in light ink, tick labels in light grey — all readable, no dark-on-dark text.
-      Data: identical field colors to the light render (the ramp does not change per theme, which is itself the VQ-07 defect: imprint_seq has distinct dark-theme fields stops); note annotations identical.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and legend text in light ink, all clearly readable; no dark-on-dark text.
+      Data: same layout and data; the continuous field ramp uses its dark stops (quiet olive #404C02 through #009E73 to loud #CDD9FF), so harmonics glow pale lavender over a green noise floor, as expected for a continuous ramp. Note names in light bold text. Legend swatches flip with the ramp and match the cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -81,71 +62,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text at explicit sizes (title 66, labels 56, ticks 44) and readable
-          in both themes
+        comment: Title 66 px, ticks/legend 44 px on the 3200 px canvas; readable in
+          both themes, note names bold and legible on the field
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''Time (s)'' crowds directly under the x tick labels (defect line)'
+        passed: true
+        comment: No text collisions; legend, y title and ticks stay apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells tile the field; harmonic bands and annotations clearly visible
+        comment: Cells tile the field; harmonics and onsets clearly visible; legend
+          swatches match the cells in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Two ramp ends close in lightness; field separates mainly by hue (defect
-          line)
+        passed: true
+        comment: Monotonic-lightness sequential ramp in both themes, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Bottom title and colorbar labels nearly at the canvas edge while
-          a wide empty band sits under the title (defect line)
+        passed: true
+        comment: Field fills most of the canvas, nothing clipped, balanced axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s), Frequency (Hz), dB
+        comment: Time (s), Frequency (Hz, mel scale)
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Deprecated two-stop #4467A3→#009E73 ramp, same in both themes, instead
-          of imprint_seq fields stops (defect line); backgrounds correct'
+        passed: true
+        comment: 'Imprint sequential field ramp with per-theme stops; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: bold axis titles, consistent tick ink; nothing
-          beyond'
+        passed: true
+        comment: Hz ticks at round musical values with compact k suffixes and a stepped
+          dB key sized to the tick type, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Border and no grid meet the baseline; margins unbalanced
+        passed: true
+        comment: Guides switched off so the field reads as one image, zero-stroke
+          cells with no seams, tight margins
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: false
-        comment: Note names derived from the pitch at each onset give the melody a
-          reading path beyond the Notes
+        passed: true
+        comment: Data displayed; the note-name labels are an annotation layer the
+          spec does not request and earn no credit
     spec_compliance:
       score: 15
       max: 15
@@ -155,28 +136,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Mel spectrogram with mel-warped frequency axis
+        comment: Mel spectrogram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: dB scale, sequential map, Hz labels at mel positions, dB colorbar,
-          n_fft 2048/hop 512/128 mels, synthesized audio; all good-version bullets
-          met
+        comment: dB scale, sequential Imprint ramp, time in s, mel-warped y with Hz
+          labels, dB key; all four 'A good version shows' bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their time and band; mel tick positions computed from the
-          mel formula
+        comment: Each cell at its frame time and mel band; full 0 to Nyquist range;
+          readable ticks and key
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; colorbar is the key
+        comment: Mandated title; legend entries read '0 dB' to '-80 dB'
     data_quality:
       score: 15
       max: 15
@@ -186,30 +166,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Harmonics, onsets, noise floor and mel compression all visible
+        comment: Harmonics, onsets, mel compression toward the top, quiet noise floor
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthesized C-major arpeggio with harmonics and decay envelopes
+        comment: Synthesized C-major arpeggio with harmonics and decay envelopes,
+          as the spec suggests
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 22050 Hz, 3 s, n_fft 2048, hop 512, 128 mels, -80…0 dB;
-          fundamentals at 262–523 Hz sit at the 200–500 ticks'
+        comment: 'Checked: C4 fundamental ~262 Hz between the 200 and 500 ticks, its
+          2nd harmonic at ~500, C5''s 3rd harmonic ~1.57 kHz between 1k and 2k; 3
+          s at 22050 Hz, n_fft 2048, hop 512, 128 mels; dB relative to max with -80
+          floor'
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: Whole drawing inside class MelSpectrogramChart._plot (defect line)
+        passed: true
+        comment: Top to bottom; short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Mel filterbank written out is fine: librosa is not available; STFT
-          uses scipy.signal.stft'
+        comment: scipy.signal.stft used; mel filterbank written out because librosa
+          is not available
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,38 +219,40 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: The file draws the data via svg.node in a Graph subclass (defect
-          line)
+        passed: true
+        comment: Histogram (height, start, end) with per-value color dicts for variable-width
+          cells and y_labels dicts at mel positions, beyond the prompt's StackedBar
+          heatmap recipe
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: The file draws the data; no pygal feature carries it
-  verdict: REJECTED
+        passed: true
+        comment: Per-cell tooltip labels (Hz, s, dB) in the HTML output; the per-value
+          formatter used for note names is an annotation layer and earns nothing
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T21:06:29Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-05T21:23:14Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - colorbar
+  - custom-legend
   - annotations
-  - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep:
+  - fft
   - normalization
   styling:
   - custom-colormap
