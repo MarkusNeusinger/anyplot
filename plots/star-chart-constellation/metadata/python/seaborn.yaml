@@ -2,152 +2,159 @@ library: seaborn
 language: python
 specification_id: star-chart-constellation
 created: '2026-03-18T21:14:23Z'
-updated: '2026-06-17T00:02:01Z'
-generated_by: claude-opus
-workflow_run: 27655755468
+updated: '2026-12-05T22:00:07Z'
+generated_by: claude-opus-5-5
+adopted_from: 88eddf90ee59c65492b0461c9b17df0126d34eae (88eddf90ee59c65492b0461c9b17df0126d34eae)
+workflow_run: 47572729421
 issue: 4560
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 84
 review:
   strengths:
-  - RA runs right to left as on the sky, so constellations are not mirrored; real
-    catalogue positions and magnitudes
-  - Grid, Milky Way band and dashed ecliptic stay fainter than the stars and stick
-    lines
-  - sns.scatterplot with hue and hue_norm maps magnitude; sns.set_theme rc threads
-    the theme tokens through the chrome
+  - Seaborn scatterplot draws every star from the tidy frame, with one shared size_norm
+    across the field-star and figure-star calls, so both layers sit on a single magnitude-to-area
+    scale (brightest stars largest), and the hand-built size key uses the same interpolation
+    and matches the marks
+  - 'Correct, unmirrored sky: polar axes with theta zero at N and direction -1 put
+    0h at the top and 6h on the right on a north-pole azimuthal equidistant chart.
+    Orion, the Big Dipper and the Teapot read as they do from the ground'
+  - 'The ecliptic (computed from the obliquity) and the Milky Way band (traced from
+    the J2000 galactic frame) land where they belong: through Leo, Virgo, Scorpius
+    and Taurus, and through Cassiopeia, Cygnus, Aquila, Auriga and Canis Major. Both
+    stay faint behind the figures'
+  - 'Clear typographic hierarchy: bold uppercase brand-green constellation names,
+    italic names for stars brighter than magnitude 1, a muted projection subtitle
+    and page-colored halo strokes on all chart text'
+  - Field stars are muted and figure stars are full ink, which pulls the stick figures
+    forward in both themes. The keys sit unframed in the free corners outside the
+    disc
   weaknesses:
-  - 'SC-02 (both): the chart is an equirectangular RA/Dec rectangle, not the stereographic
-    or azimuthal equidistant projection with a circular sky boundary that C1 asks
-    for → an azimuthal projection about a celestial pole inside a circular boundary.
-    Likely cause: RA and Dec plotted directly on x and y.'
-  - 'SC-02 (dark): constellation stars are teal and blue, not white or pale yellow
-    on the dark sky as C2 asks → pale stars in the dark theme. Likely cause: the same
-    green-blue ramp in both themes.'
-  - 'VQ-02 (both): "Auriga" is largely hidden behind the "Gemini" label, "Orion" sits
-    over Rigel''s marker and "Lyra" over Vega''s → every constellation name clear
-    of other labels and bright stars. Likely cause: hand-set label_offsets for Aur,
-    Gem, Ori and Lyr.'
-  - 'VQ-03 (both): constellation markers up to s=430 merge in Canis Major, Orion and
-    Cassiopeia and hide their stick lines → about s=150 at the bright end (−280).
-    Likely cause: np.interp(..., [430, 14]).'
-  - 'VQ-05 (both): "Cassiopeia" and "Andromeda" run past the right edge of the axes
-    into the colour bar → keep labels inside the axes. Likely cause: centroid labels
-    near RA 0-2h with xlim(24, 0) and a tight colour-bar pad.'
-  - 'VQ-07 (both): the magnitude ramp is a two-stop #009E73→#4467A3 blend, identical
-    in both themes, instead of imprint_seq with the theme''s marks stops → the SEQ_MARKS
-    stops per theme. Likely cause: LinearSegmentedColormap.from_list("imprint_seq",
-    ["#009E73", "#4467A3"]).'
-  - 'SC-03 (both): size uses two magnitude scales: a magnitude-3.5 field star gets
-    s=40 while a magnitude-3.5 constellation star gets about s=135 → one inverted
-    size scale for all stars. Likely cause: the separate np.interp over [3.5, 5.5]
-    for field stars.'
-  - 'DQ-01 (both): 15 constellations, below the spec''s 20-30 → at least 5 more constellations
-    (+5). Likely cause: the stars dictionary.'
-  - 'DQ-03 (both): the ecliptic is 6h out of phase, reaching +23.4° at 12h instead
-    of 6h, so Aldebaran and Antares sit far off it → +23.4° at 6h, −23.4° at 18h.
-    Likely cause: 23.44 * np.sin(np.radians(ecl_ra * 15 - 90)).'
-  - 'DQ-03 (both): the Milky Way band peaks near +48° at 11-12h through Leo and Ursa
-    Major, while the real band crosses Cassiopeia, Cygnus and Sagittarius → the galactic
-    plane from the north galactic pole (192.86°, +27.13°). Likely cause: 25 * np.sin(np.radians(mw_ra
-    * 15 - 80)) + 5.'
-  - 'Suggestion: pass size="mag" with sizes= and size_norm= to sns.scatterplot instead
-    of a precomputed s array.'
+  - 'VQ-02 (both): several constellation names sit on their own stars or crowd each
+    other: CASSIOPEIA covers a Cassiopeia star and nearly touches CEPHEUS directly
+    below it, PERSEUS overlaps two Perseus stars, CANIS MAJOR covers half of Aludra,
+    and SAGITTARIUS overlaps a Teapot star → keep each name clear of the star discs
+    and of neighbouring labels (place_label''s search finds no free spot in the crowded
+    Cas/Cep/Per zone). Likely cause: place_label scores a candidate only by the distance
+    of its 7 baseline samples minus half the height, and the negative min_gap of -8
+    for constellation names allows spots that sit on the stars.'
+  - 'VQ-01 (both): the constellation names, which carry the chart''s main labels,
+    are set at 6 pt, and the declination ring labels and both key texts at 6.5 pt,
+    below the style guide''s 8 pt tick/legend reference. They read small beside the
+    8 pt RA labels and the 11 pt title → 7.5–8 pt (+1.5 to +2 pt). Likely cause: fontsize=6
+    on the constellation annotate call, labelsize=6.5 for the y ticks, and fontsize
+    6.5 in key_style.'
+  - 'DQ-02 (both): the 200 field stars are drawn at uniformly random RA/Dec with uniformly
+    random magnitudes 3.5–5.5. On a chart of the real sky, with real named stars at
+    their J2000 positions, they put invented stars beside the real ones, and the uniform
+    magnitude spread gives about as many 3.5 mag field stars as 5.5 mag ones, where
+    the real sky has far more faint stars → use real catalogued stars (e.g. more named
+    stars or HIP entries) or at least a magnitude distribution that rises toward the
+    faint end. Likely cause: the bg_df block with np.random.uniform for RA, Dec and
+    magnitude.'
+  - 'Suggestion: labelling the Pleiades (Alcyone) or Polaris would give the pole region
+    a named anchor.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; no pure white.
-      Chrome: title, muted subtitle "Equirectangular RA–Dec chart", axis titles, RA ticks 24h-0h, Dec ticks −45° to +75°, vertical magnitude colour bar; all dark ink and readable.
-      Data: rectangular RA/Dec chart; constellation stars in a green-to-blue ramp with markers up to s=430, grey field stars, grey stick lines, faint grey sinusoidal band and dashed amber ecliptic peaking near 12h. "Auriga" largely hidden behind "Gemini"; "Cassiopeia" and "Andromeda" reach the colour bar.
+      Background: warm off-white #FAF8F1 page; the sky disc uses the printed-atlas style (dark stars on the light ground).
+      Chrome: title "star-chart-constellation · python · seaborn · anyplot.ai" in dark ink at the top, a muted subtitle naming the azimuthal equidistant projection, RA hour labels 0h–22h every 2h around the rim (0h top, 6h right), declination ring labels +60°/+30°/+0°/-30° in muted ink along a 142.5° spoke, a subtle grid, a dark rim spine, a magnitude size key bottom left and a key for the ecliptic, Milky Way and constellation figures bottom right. All readable.
+      Data: about 125 figure stars in near-black #1A1A17 with page-colored edges, sized by magnitude (Sirius and Arcturus largest), and about 200 grey field stars. Thin semi-transparent brand-green #009E73 stick figures for 22 constellations, bold green uppercase names near their centroids, italic names for the 10 brightest stars, a dashed amber ecliptic and a faint grey Milky Way band. A few constellation names (Cassiopeia/Cepheus, Perseus, Canis Major, Sagittarius) sit on stars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; no pure black.
-      Chrome: title, axis titles, ticks and colour bar in light ink; no dark-on-dark text.
-      Data: identical green-to-blue star colours (the ramp has no per-theme stops), so stars are teal/blue rather than pale; field stars, lines, band and ecliptic visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, RA and declination labels and key texts all in light ink, clearly readable; the grid is subtle light grey and the rim spine is light. No dark-on-dark text.
+      Data: figure stars in light #F0EFE8 (white stars on a dark sky, as the spec asks), field stars in muted grey, the same brand-green stick figures and names, the same amber ecliptic, and a slightly lighter Milky Way band. Data colors match the light render, and only the chrome and star ink flip. Brand green stays visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
-        passed: true
-        comment: Ticks 9 pt, axis titles 11 pt, names 8-9 pt; readable in both themes
+        passed: false
+        comment: All sizes set explicitly and readable in both themes, but the constellation
+          names (6 pt), dec ring labels and key texts (6.5 pt) are below the 8 pt
+          reference and read small (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 3
-        max: 6
-        passed: false
-        comment: Auriga largely hidden behind Gemini; Orion and Lyra names over star
-          markers (defect line)
-      - id: VQ-03
-        name: Element Visibility
         score: 4
         max: 6
         passed: false
-        comment: Markers up to s=430 merge in Canis Major, Orion and Cassiopeia and
-          hide their stick lines (defect line)
+        comment: 'Several constellation names cover their own stars or crowd neighbouring
+          names: Cassiopeia/Cepheus, Perseus, Canis Major, Sagittarius (defect line)'
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Magnitude-scaled stars are visible from -1.5 down to 5.5, faint stars
+          as tiny dots as the spec permits; the legend glyphs match the marks in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single ramp plus size; no red-green signal
+        comment: Ink-on-page stars, brand green figures and amber ecliptic are well
+          separated; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Cassiopeia and Andromeda run out of the axes against the colour bar
-          (defect line)
+        passed: true
+        comment: 2400x2400 canvas; the sky disc fills it, the keys sit in the free
+          corners and nothing is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Right Ascension (h), Declination (°)
+        comment: RA in hours and Dec in degrees with units on the ticks; the subtitle
+          names the projection and its limit
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Two-stop #009E73→#4467A3 blend identical in both themes instead
-          of imprint_seq theme stops (defect line)'
+        passed: true
+        comment: 'Brand green #009E73 for the figures, amber anchor for the ecliptic,
+          theme tokens for stars and chrome; correct backgrounds in both themes'
     design_excellence:
-      score: 11
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: false
-        comment: 'Raised: bold-italic constellation names vs regular star names vs
-          muted subtitle'
+        comment: 'Deliberate typographic hierarchy beyond the baseline: bold uppercase
+          green constellation names, italic star names, muted projection subtitle,
+          halo strokes on chart text'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Raised: halo strokes behind labels, double-stroke glow on stick
-          lines'
+        comment: Unframed keys placed in the free corners outside the disc, the declination
+          labels set on a 142.5° spoke away from the RA labels, halo strokes separating
+          text from lines
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Raised: only stars brighter than magnitude 1 named, a bright-star
-          focal layer'
+        comment: 'Self-chosen focal hierarchy: figure stars in full ink against muted
+          field stars, and only the stars brighter than magnitude 1 named'
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -155,51 +162,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Star chart with constellation stick figures
+        comment: Azimuthal equidistant star chart with stick figures, as the spec
+          asks
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Equirectangular rectangle instead of a projection with circular boundary
-          (C1); dark-theme stars teal/blue, not white or pale yellow (C2) (defect
-          lines)
+        passed: true
+        comment: Magnitude-inverted sizing, thin semi-transparent stick figures, names
+          near the centroids, labelled RA/Dec grid, optional dashed ecliptic and faint
+          Milky Way, magnitude limit 5.5, unmirrored orientation
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Two magnitude size scales for field and figure stars (defect line)
+        passed: true
+        comment: Stars sit at their RA/Dec (theta = RA·15°, r = 90 − Dec); lines join
+          exactly the linked pairs; only labels are offset, never marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; colour bar keys magnitude
+        comment: Mandated title; the keys explain size, ecliptic, Milky Way and figure
+          lines in reader text
     data_quality:
-      score: 11
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 15 constellations, below the spec's 20-30 (defect line)
+        passed: true
+        comment: 22 constellations, about 325 stars and a magnitude range of -1.46
+          to 5.5 show every aspect of the plot type
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Real catalogue positions and magnitudes; neutral
+        passed: false
+        comment: Real named stars at J2000 positions, but the 200 field stars are
+          random and invented, with uniform magnitudes (defect line)
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Checked Sirius −1.46 at 6.75h; the ecliptic peaks at 12h instead
-          of 6h and the Milky Way band crosses Leo instead of Cygnus and Cassiopeia
-          (defect lines)
+        passed: true
+        comment: 'Spot-checked coordinates and magnitudes: Sirius -1.46 at 6.75h/-16.7°,
+          Vega 0.03 at 18.62h/+38.8°, Polaris at +89.3°, all plausible J2000 values;
+          the ecliptic and the galactic band fall in the right places'
     code_quality:
       score: 10
       max: 10
@@ -209,7 +221,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script
+        comment: Top-to-bottom script; galactic_to_equatorial is a math helper and
+          place_label a layout helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,15 +240,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Complexity fits a sky chart; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png at 400 dpi with a fixed canvas
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -243,38 +256,32 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: sns.scatterplot with hue and hue_norm, sns.set_theme rc'
+        comment: sns.scatterplot with data=, size=, sizes= on a polar axis; the lines,
+          band and keys are plain matplotlib
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: 'Default: nothing seaborn-distinctive beyond the mandated theming'
+        comment: size_norm shared across two scatterplot calls, so the field and figure
+          stars share one seaborn magnitude-to-size scale
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 18503
-    code: regression
-    note: '#18503 was kept because the review found it worse than the live version
-      here: Constellation names Boötes, Taurus and Lyra, readable in the predecessor,
-      are now hidden under the Arcturus, Aldebaran and Vega star labels; Scorpius,
-      Cygnus/Aquila and Canis Minor names also newly co. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T21:56:37Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
+  - polar-projection
   - annotations
-  - manual-ticks
+  - custom-legend
+  - manual-label-placement
   patterns:
   - data-generation
-  - explicit-figure
   - iteration-over-groups
   dataprep:
-  - normalization
+  - coordinate-transformation
   styling:
-  - custom-colormap
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - path-effects
