@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 72
 review:
   strengths:
   - Depth levels in Imprint positions 1-3, identical across themes with theme-correct
@@ -22,11 +22,11 @@ review:
   weaknesses:
   - 'VQ-02 (both): the Engineering and Operations labels run across the team circles
     nested inside them, and Product crowds its circles → place parent labels where
-    no child circle sits (e.g. on the parent''s top rim). Likely cause: every label
+    no child circle sits (e.g. a band at the parent''s top). Likely cause: every label
     drawn at its circle''s center.'
-  - 'VQ-05, CQ-05 (both): the canvas is 3408x3568, neither 2400x2400 nor 3200x1800
-    → figsize=(6, 6), dpi=400 with the default bbox. Likely cause: figsize=(12, 12),
-    savefig(dpi=300, bbox_inches="tight").'
+  - 'VQ-05 (both): the canvas is 3408x3568, neither 2400x2400 nor 3200x1800 → 2400x2400
+    (figsize=(6, 6), dpi=400, default bbox). Likely cause: figsize=(12, 12), savefig(dpi=300,
+    bbox_inches="tight").'
   - 'SC-02 (both): sibling circles are not packed closely: teams sit on a fixed ring
     at 0.55 of the parent radius and departments at fixed diagonal angles, leaving
     wide gaps (C2) → place siblings by a packing algorithm (tangent/front-chain packing).
@@ -42,7 +42,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3408x3568 canvas
       Chrome: bold dark title 'circlepacking-basic · matplotlib · anyplot.ai' at the top; legend in the upper-right corner (Company (Root), Departments, Teams) with soft-ink text on an elevated box, clear of the root circle; all readable
-      Data: large brand-green #009E73 root circle with 'Company' at its center; four lilac #C475FD department circles at fixed diagonal positions; small blue #4467A3 team circles on a loose ring inside each, unlabeled; the Engineering and Operations labels run across their team circles and Product crowds them
+      Data: large #009E73 root circle with 'Company' at its center; four lilac #C475FD department circles at fixed diagonal positions; small blue #4467A3 team circles on a loose ring inside each, unlabelled; the Engineering and Operations labels run across their team circles and Product crowds them
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -52,7 +52,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 24
       max: 30
       items:
       - id: VQ-01
@@ -64,7 +64,7 @@ review:
           themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: Engineering and Operations labels run across their team circles;
@@ -74,14 +74,13 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Circles and outlines visible; legend swatches match the 0.8-alpha
-          fills
+        comment: Circles and outlines visible; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lilac/blue levels distinct by luminance and outlines
+        comment: Levels distinct by hue, luminance and outline
       - id: VQ-05
         name: Layout & Canvas
         score: 0
@@ -109,14 +108,14 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Baseline; labels at circle centers, no placement decided
+        comment: Labels at circle centers, no placement decided
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,8 +137,8 @@ review:
         score: 2
         max: 4
         passed: false
-        comment: 'C2 missed: siblings sit on a fixed loose ring, not packed closely
-          (defect line)'
+        comment: 'C2 missed: siblings sit on a fixed loose ring and fixed diagonals,
+          not packed closely (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -174,11 +173,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: leaf radius = sqrt(value/total_child) x 0.40 x parent radius,
-          with parent radius proportional to sqrt(department total), so leaf areas
-          stay proportional to headcount across departments'
+        comment: 'Checked: leaf radius = sqrt(value/total_child) x 0.42-scaled parent
+          radius with parent radius proportional to sqrt(department total), so leaf
+          areas stay proportional to headcount'
     code_quality:
-      score: 8
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -204,15 +203,14 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: 'Comments name the palette ''Okabe-Ito'' and #C475FD ''vermillion'',
-          contradicting the code (defect line)'
+        comment: Stale comments name Okabe-Ito and 'vermillion' for Imprint colors
+          (defect line)
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: bbox_inches='tight' and dpi=300, which the library prompt forbids
-          (defect line)
+        passed: true
+        comment: Saves plot-{THEME}.png
     library_mastery:
       score: 4
       max: 10
@@ -221,24 +219,25 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct patches.Circle and proxy Patch legend usage
+        passed: false
+        comment: 'patches.Circle, add_patch, Patch legend handles: standard idiom'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic patch drawing
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
   last_kept:
-    pr: 17287
-    code: regression
-    note: '#17287 was kept because the review found it worse than the live version
-      here: The legend box now sits over the root circle''s upper-right rim; the predecessor''s
-      legend sat clear of the root circle (upper-right legend, both renders). Keep
-      these as the live version has them.'
+    pr: 18303
+    code: criterion_below
+    note: '#18303 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-01 7 < 8: Sizes set explicitly (title 13, parent labels 9/7
+      bold, leaf 7, legend 8). Light render: near-black leaf labels on the 0.8-alpha
+      #4467A3 team fill read at only about 3:1 (defect line); da. Do not score lower
+      than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
