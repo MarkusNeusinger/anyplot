@@ -17,13 +17,16 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+ENERGY = "Energy (TWh)"  # role: value
+
 # Data — energy flows in TWh (varied magnitudes for clear proportional scaling)
-source_names = ["Gas", "Coal", "Nuclear"]
-target_names = ["Residential", "Industrial", "Commercial"]
 flows = [
     ("Gas", "Residential", 50),
     ("Gas", "Industrial", 30),
@@ -35,18 +38,24 @@ flows = [
     ("Nuclear", "Industrial", 10),
     ("Nuclear", "Commercial", 10),
 ]
-df = pd.DataFrame(flows, columns=["source", "target", "value"])
+df = pd.DataFrame(flows, columns=[SOURCE, TARGET, ENERGY])
 
-source_colors = dict(zip(source_names, IMPRINT[:3], strict=True))
-target_colors = dict(zip(target_names, IMPRINT[3:6], strict=True))
+# Plot: reads only df and the constants above
+# Node order is the order of first appearance; sources take the first palette
+# positions and targets the ones after them, cycling past the eighth node.
+source_names = list(df[SOURCE].unique())
+target_names = list(df[TARGET].unique())
+source_colors = {name: IMPRINT[i % len(IMPRINT)] for i, name in enumerate(source_names)}
+target_colors = {name: IMPRINT[(len(source_names) + j) % len(IMPRINT)] for j, name in enumerate(target_names)}
 
-sources = df.groupby("source")["value"].sum().loc[source_names]
-targets = df.groupby("target")["value"].sum().loc[target_names]
+sources = df.groupby(SOURCE)[ENERGY].sum().loc[source_names]
+targets = df.groupby(TARGET)[ENERGY].sum().loc[target_names]
+dominant = sources.idxmax()
 
 # Per-source flow shading — seaborn's light_palette blends each source's
 # brand hue into value-ranked tints (larger flow = fuller color), a genuine
 # seaborn palette feature layered on top of the Imprint categorical colors.
-df["_rank"] = df.groupby("source")["value"].rank(method="first").astype(int) - 1
+df["_rank"] = df.groupby(SOURCE)[ENERGY].rank(method="first").astype(int) - 1
 flow_shades = {src: sns.light_palette(source_colors[src], n_colors=len(target_names) + 2)[2:] for src in source_names}
 
 # Layout (axes data coordinates, 0-1 logical span)
@@ -84,13 +93,13 @@ s = [v * v * (3 - 2 * v) for v in t]  # smoothstep: zero tangents at both endpoi
 # Sort flows by source order then target order to minimise crossings
 src_ord = {n: i for i, n in enumerate(source_names)}
 tgt_ord = {n: i for i, n in enumerate(target_names)}
-df["_si"] = df["source"].map(src_ord)
-df["_ti"] = df["target"].map(tgt_ord)
+df["_si"] = df[SOURCE].map(src_ord)
+df["_ti"] = df[TARGET].map(tgt_ord)
 df_sorted = df.sort_values(["_si", "_ti"])
 
 # Draw flows
 for _, row in df_sorted.iterrows():
-    src, tgt, val, rank = row["source"], row["target"], row["value"], row["_rank"]
+    src, tgt, val, rank = row[SOURCE], row[TARGET], row[ENERGY], row["_rank"]
     bh_src = (val / sources[src]) * source_pos[src]["h"]
     bh_tgt = (val / targets[tgt]) * target_pos[tgt]["h"]
 
@@ -105,8 +114,8 @@ for _, row in df_sorted.iterrows():
     ylo = [y0b + (y1b - y0b) * sv for sv in s]
     yhi = [y0t + (y1t - y0t) * sv for sv in s]
 
-    # Gas (dominant source) rendered with heavier alpha for visual emphasis
-    flow_alpha = 0.72 if src == "Gas" else 0.52
+    # The dominant source is rendered with heavier alpha for visual emphasis
+    flow_alpha = 0.72 if src == dominant else 0.52
     ax.fill_between(xs, ylo, yhi, color=flow_shades[src][rank], alpha=flow_alpha, linewidth=0)
 
 # Draw source nodes and labels
@@ -169,11 +178,11 @@ fig.suptitle("sankey-basic · python · seaborn · anyplot.ai", fontsize=18, fon
 fig.text(
     0.5,
     0.89,
-    "Gas supplies 49% of total energy — the dominant source",
+    f"{dominant} supplies {sources[dominant] / sources.sum():.0%} of total energy — the dominant source",
     ha="center",
     va="center",
     fontsize=12,
-    color=source_colors["Gas"],
+    color=source_colors[dominant],
     fontstyle="italic",
 )
 
