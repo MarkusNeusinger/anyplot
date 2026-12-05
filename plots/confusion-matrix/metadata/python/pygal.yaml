@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: confusion-matrix
 created: '2025-12-26T17:37:36Z'
-updated: '2026-12-05T20:47:54Z'
+updated: '2026-12-05T20:56:30Z'
 generated_by: claude-opus-5-5
 adopted_from: b0ee9cc1644c7d56590ddeead603a6d026a63f33 (b0ee9cc1644c7d56590ddeead603a6d026a63f33)
 workflow_run: 47567113243
@@ -13,57 +13,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/confusion
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/python/pygal/plot-dark.html
-quality_score: 75
+quality_score: 83
 review:
   strengths:
-  - The confusion matrix is computed from a tidy one-row-per-sample DataFrame with
-    pd.crosstab over pd.Categorical, so both axes list the same classes in the same
-    order and the correct predictions fall on one diagonal.
-  - Every cell is annotated with its count, and the text color switches by the cell's
-    luminance (white on the deep diagonal cells in light, near-black on the bright
-    diagonal cells in dark), so all 16 values read cleanly in both themes.
-  - 'The Imprint sequential fields stops are used for each theme: mint to deep violet
-    on the light page, olive to pale periwinkle on the dark page, so the diagonal
-    cells stand out as the strongest in both renders.'
-  - The diagonal highlight the Notes allow is a heavier INK outline that leaves the
-    cell colors and numbers fully readable.
-  - The sentiment-classifier scenario (Positive, Neutral, Negative, Mixed) shows class
-    imbalance and a plausible systematic confusion between Mixed and Neutral (28 and
-    22).
+  - 'Follows the library prompt''s heatmap recipe: a StackedBar with one series per
+    row, every value 1 and styled by its count, so pygal itself draws the matrix'
+  - Per-value formatter prints the counts in the cells and per-value label gives each
+    cell a 'True Label · Predicted Label' tooltip in the HTML output
+  - Cell text color is picked per cell by luminance (pygal css inline), so every count
+    is legible on both ramps in both themes
+  - Imprint sequential field ramp with the correct per-theme stops; chrome fully theme-adaptive
+  - Matrix is counted from a tidy per-sample df with pd.crosstab, keeping both axes
+    in the same class order
   weaknesses:
-  - 'LM-01 (code): pygal draws none of the data: lines 64-243 subclass Graph, replace
-    _plot and write every cell, label and the color bar with self.svg.node(...), while
-    chart.add("", [0]) at line 267 is a placeholder series → hand the matrix to pygal
-    as a StackedBar with one series per true-label row, every value {"value": 1, "color":
-    ramp_color(SEQ_FIELDS, t), "formatter": lambda _, v=v: str(v)}, print_values=True
-    and y_labels for the row names (prompts/library/pygal.md → Heatmap, matrix). Likely
-    cause: a custom Graph subclass instead of pygal''s own chart types.'
-  - 'CQ-01 (code): line 64 `class ConfusionMatrixChart(Graph)` holds the whole drawing
-    (cells, labels, axis titles, color bar) in its _plot method → remove the class
-    and draw at the top level with a pygal chart type, cell by cell. Likely cause:
-    a Graph subclass, which the agent chat''s validator refuses.'
-  - 'SC-03 (both): the color bar is labelled only at 5, 73 and 142 (min, midpoint,
-    max), not round values a reader can read a color off → round ticks across the
-    range such as 0, 25, 50, 75, 100, 125. Likely cause: the color-bar tick loop over
-    (max_val, (min_val+max_val)/2, min_val).'
-  - 'VQ-05 (both): the matrix sits with an empty band of about 250 px between the
-    title and the grid and another about 200 px below the ''Predicted Label'' title,
-    so the drawing could be visibly larger on the square canvas → shrink those bands
-    so the grid grows toward the title and the bottom edge. Likely cause: label_margin_bottom=290
-    plus the 0.92 cell-size factor and the vertical centring of the grid.'
-  - 'Suggestion: the 4 class names fit horizontally under cells about 390 px wide;
-    unrotated column labels would read faster than the 45° rotation.'
+  - 'VQ-03 (both): the diagonal outline of Neutral/Neutral, Negative/Negative and
+    Mixed/Mixed is broken along its top edge, where the page-colored stroke of the
+    cell above is painted over it, leaving page-colored stubs at the corners → a closed
+    outline on all four sides of every diagonal cell. Likely cause: each cell''s 9
+    px stroke overlaps its neighbour and later-drawn rows'' page-colored strokes cover
+    the earlier diagonal stroke; draw cell gaps with spacing/margins instead of page-colored
+    strokes, or give off-diagonal cells stroke: none.'
+  - 'SC-03 (both): the colour key ends at 125 while the largest cell is 142, so the
+    extreme color (the Positive/Positive cell) has no entry to read it off → key steps
+    spanning the full data range (add a 150 step, +25). Likely cause: ticks = range(int(max_count
+    // step) + 1) floors instead of reaching past max_count.'
+  - 'Suggestion: equalise the row and column gaps (rows touch with ~8 px, columns
+    sit ~50 px apart) so the grid reads as one evenly spaced matrix.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole square 2400x2400 canvas.
-      Chrome: title "confusion-matrix · python · pygal · anyplot.ai" in dark ink at the top; bold rotated "True Label" on the left, bold "Predicted Label" below; row labels Positive/Neutral/Negative/Mixed left of the grid and the same column labels rotated 45° below; color bar on the right titled "Count" with ticks 142, 73, 5. All text dark on the light page and readable.
-      Data: 4x4 grid of rounded cells in the Imprint sequential fields ramp, mint (#66E2B2) for low counts through #009E73 and blue to deep violet (#351E45) for 142; diagonal cells 142, 98, 125, 89 dark with white numbers and a heavy ink outline; off-diagonal cells mint with dark numbers.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas
+      Chrome: title "confusion-matrix · python · pygal · anyplot.ai", y title "True Label", x title "Predicted Label", class tick labels Positive/Neutral/Negative/Mixed on both axes in the same order; all dark ink, readable
+      Data: 4x4 cells on the Imprint sequential field ramp (light stops): mint/green off-diagonal (5-28), teal-navy to aubergine diagonal (89-142) with ink outlines; counts in every cell, white on dark cells and near-black on light cells; colour key 0-125 at the bottom
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, class labels, color-bar title and ticks in light ink #F0EFE8; no dark-on-dark text.
-      Data: the same grid with the dark fields stops of the Imprint sequential ramp: olive (#404C02) for low counts, through green and teal to pale periwinkle (#CDD9FF) for 142; diagonal cells bright with near-black numbers and a light outline, off-diagonal cells olive/green with light numbers. Continuous ramp flips per theme as required; no categorical colors in play.
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, tick labels and key labels in light ink; no dark-on-dark text
+      Data: same grid with the dark ramp stops (olive -> #009E73 -> lavender); off-diagonal olive/forest with light numerals, diagonal teal/light blue/lavender with near-black numerals and light outlines
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -75,74 +61,66 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 66, axis titles 56, class labels
-          44, cell values 52, color-bar ticks 44); cell text switches color by fill
-          luminance and reads in both themes
+        comment: Explicit sizes; all text readable in both themes, counts contrast-switched
+          per cell
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated column labels clear of the grid and the
-          axis title
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Large cells with thin outlines and small gaps, all 16 visible in
-          both themes
+        passed: false
+        comment: Diagonal outlines lose their top edge on three cells (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monotonic lightness ramp, readable without hue
+        comment: Monotone lightness ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty bands above the grid and below the x-axis title leave room
-          for a larger matrix (defect line)
+        comment: 2400x2400, grid fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: True Label / Predicted Label as the spec asks; class axes carry no
-          units; color bar titled Count
+        comment: True Label / Predicted Label as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint sequential fields stops for each theme; backgrounds #FAF8F1
-          / #1A1A17; chrome theme-correct'
+        comment: imprint_seq field stops per theme; correct backgrounds
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing beyond it
+        comment: Per-cell luminance-based text color on both ramps beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Small cell gaps with rounded corners and thin outlines chosen for
-          this matrix, no grid; rotated column labels where horizontal ones fit
+        comment: Spine/grid rules met; uneven row vs column gaps, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Data choice gives an imbalanced diagonal and a systematic Mixed-Neutral
-          confusion the eye finds; the diagonal outline is what the Notes allow
+        comment: Diagonal emphasis is what the Notes suggest; no own hierarchy
     spec_compliance:
       score: 14
       max: 15
@@ -152,27 +130,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Confusion-matrix heatmap
+        comment: Confusion matrix heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Axes titled as asked, every cell annotated, sequential colormap,
-          color bar, raw counts named by the color-bar title, diagonal highlight readable
+        comment: Axis titles, annotated cells, sequential ramp, colour key, diagonal
+          outline
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
-        passed: true
-        comment: True on y, predicted on x, same order; color bar labelled only at
-          5, 73, 142, not round values (defect line)
+        passed: false
+        comment: Colour key stops at 125 while data reach 142 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; color bar titled Count
+        comment: Title format correct; key titled Count
     data_quality:
       score: 15
       max: 15
@@ -182,33 +159,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong diagonal, uneven class accuracy, and off-diagonal confusions
-          of varying size
+        comment: Strong diagonal, imbalanced classes, a notable Mixed->Neutral confusion
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sentiment classifier on test data, neutral
+        comment: Sentiment classifier on 4 classes, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: cell values in the render match the counts list (row sums
-          167/153/152/149); crosstab recomputes them from the per-sample frame; no
-          check values in the spec'
+        comment: Counts 5-142 on 629 test samples, plausible
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: The whole drawing sits in class ConfusionMatrixChart(Graph) (defect
-          line)
+        passed: true
+        comment: Top to bottom; short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,47 +199,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Matrix via pd.crosstab; no written-out algorithm an available call
-          computes
+        comment: pd.crosstab for the matrix, nothing hand-rolled that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, .svg and .html
+        comment: plot-{THEME}.png/.html, current API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: The file draws the data via a Graph subclass and svg.node beside
-          a placeholder series (defect line)
+        comment: Per-value dicts with style/formatter/label on StackedBar, y_labels
+          dicts at row centres
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data; no LM credit
-  verdict: REJECTED
+        comment: Per-value tooltip labels and pygal inline css for per-cell text color
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T20:45:04Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-05T20:53:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
-  - matrix-construction
-  - long-to-wide
-  dataprep: []
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - crosstab
   styling:
   - custom-colormap
   - edge-highlighting
-  - minimal-chrome
