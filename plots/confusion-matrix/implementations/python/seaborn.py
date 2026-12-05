@@ -47,27 +47,46 @@ sns.set_theme(
     },
 )
 
-# Columns: set these to your table's labels
+# Columns: set these to your table's column names
 TRUE_LABEL = "True Label"  # role: true_labels
 PREDICTED_LABEL = "Predicted Label"  # role: predicted_labels
 
-# Data: replace this block with your own labeled square matrix (rows = true class, columns = predicted class),
-# for example df = pd.crosstab(y_true, y_pred)
-# Plant disease classifier on leaf photos: five classes, strong diagonal, systematic rust/blight confusion
+# Data: replace this block with your own table, one row per sample, for example df = pd.read_csv("predictions.csv")
+# Plant disease classifier on leaf photos: five classes, strong diagonal, systematic rust/blight confusion.
+# The test set is written as photos per (true, predicted) pair and expanded to one row per photo.
 class_names = ["Healthy", "Leaf Rust", "Blight", "Mildew", "Mosaic Virus"]
+photos_per_pair = [
+    [184, 4, 3, 6, 2],  # Healthy: rarely flagged as diseased
+    [7, 131, 21, 5, 3],  # Leaf Rust: often mistaken for Blight
+    [5, 24, 118, 4, 6],  # Blight: mirror confusion with Rust
+    [9, 6, 3, 142, 2],  # Mildew: occasionally read as Healthy
+    [3, 2, 7, 3, 87],  # Mosaic Virus: rare class, fewest samples
+]
 df = pd.DataFrame(
     [
-        [184, 4, 3, 6, 2],  # Healthy: rarely flagged as diseased
-        [7, 131, 21, 5, 3],  # Leaf Rust: often mistaken for Blight
-        [5, 24, 118, 4, 6],  # Blight: mirror confusion with Rust
-        [9, 6, 3, 142, 2],  # Mildew: occasionally read as Healthy
-        [3, 2, 7, 3, 87],  # Mosaic Virus: rare class, fewest samples
+        (actual, predicted)
+        for actual, row in zip(class_names, photos_per_pair, strict=True)
+        for predicted, photos in zip(class_names, row, strict=True)
+        for _ in range(photos)
     ],
-    index=pd.Index(class_names, name=TRUE_LABEL),
-    columns=pd.Index(class_names, name=PREDICTED_LABEL),
+    columns=[TRUE_LABEL, PREDICTED_LABEL],
 )
 
 # Plot
+# A sample missing either label has no cell to count in
+labelled = df.dropna(subset=[TRUE_LABEL, PREDICTED_LABEL])
+# Classes in order of first appearance, true labels first, so both axes share one order
+classes = pd.unique(pd.concat([labelled[TRUE_LABEL], labelled[PREDICTED_LABEL]]))
+# Categorical columns with dropna=False keep a class that is never predicted (or never true) as a row and a
+# column of zero counts, and order both axes by `classes` instead of alphabetically
+matrix = pd.crosstab(
+    pd.Categorical(labelled[TRUE_LABEL], categories=classes),
+    pd.Categorical(labelled[PREDICTED_LABEL], categories=classes),
+    rownames=[TRUE_LABEL],
+    colnames=[PREDICTED_LABEL],
+    dropna=False,
+)
+
 title = "confusion-matrix · python · seaborn · anyplot.ai"
 title_fontsize = round(12 * min(1.0, 67 / len(title)))
 
@@ -75,7 +94,7 @@ fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 sns.heatmap(
-    df.astype(float),
+    matrix.astype(float),
     annot=True,
     fmt=".0f",
     cmap=imprint_seq,
@@ -93,8 +112,8 @@ cbar.ax.tick_params(labelsize=9, colors=INK_SOFT)
 cbar.ax.set_ylabel("Count", fontsize=10, labelpad=8, color=INK)
 cbar.outline.set_edgecolor(INK_SOFT)
 
-ax.set_xlabel(df.columns.name, fontsize=11, labelpad=8, color=INK)
-ax.set_ylabel(df.index.name, fontsize=11, labelpad=8, color=INK)
+ax.set_xlabel(PREDICTED_LABEL, fontsize=11, labelpad=8, color=INK)
+ax.set_ylabel(TRUE_LABEL, fontsize=11, labelpad=8, color=INK)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", pad=14, color=INK)
 ax.tick_params(axis="both", labelsize=9, colors=INK_SOFT)
 plt.setp(ax.get_xticklabels(), rotation=30, ha="right", rotation_mode="anchor")
