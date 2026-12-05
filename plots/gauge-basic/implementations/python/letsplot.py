@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -137,7 +137,7 @@ df_zone_labels = pd.DataFrame(df_zone_labels_rows)
 
 plot = (
     ggplot()
-    + geom_polygon(aes(x="x", y="y", fill="zone", group="zone"), data=df_polygons, color=PAGE_BG, size=0.75, alpha=0.92)
+    + geom_polygon(aes(x="x", y="y", fill="zone", group="zone"), data=df_polygons, color=PAGE_BG, size=0.75)
     + scale_fill_manual(values=zone_colors_map)
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_needle, color=INK, size=2.5)
     + geom_polygon(aes(x="x", y="y"), data=df_circle, fill=INK, color=INK)
