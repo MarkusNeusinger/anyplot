@@ -1,7 +1,7 @@
 """anyplot.ai
 dot-matrix-proportional: Dot Matrix Chart for Proportional Counts
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-19
+Quality: pending | Updated: 2026-11-19
 """
 
 import importlib
