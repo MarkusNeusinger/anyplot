@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 manhattan-gwas: Manhattan Plot for GWAS
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-05
@@ -85,9 +85,9 @@ total_mb = float(span_mb.sum())
 
 significant = neg_log_p >= genome_wide
 groups = {
-    "Odd chromosomes": ~significant & (rank % 2 == 0),
-    "Even chromosomes": ~significant & (rank % 2 == 1),
-    "Genome-wide hits": significant,
+    "Odd chromosomes": (~significant & (rank % 2 == 0), 3.5),
+    "Even chromosomes": (~significant & (rank % 2 == 1), 3.5),
+    "Genome-wide hits": (significant, 8),
 }
 
 custom_style = Style(
@@ -100,9 +100,9 @@ custom_style = Style(
     major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=36,
-    major_label_font_size=36,
-    legend_font_size=40,
+    label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
 )
@@ -115,7 +115,7 @@ chart = pygal.XY(
     x_title=CHROMOSOME,
     y_title="−log₁₀(p-value)",
     legend_at_bottom=True,
-    legend_at_bottom_columns=5,
+    legend_at_bottom_columns=3,
     legend_box_size=32,
     stroke=False,
     dots_size=3.5,
@@ -126,33 +126,26 @@ chart = pygal.XY(
     xrange=(0, total_mb),
     explicit_size=True,
     margin=40,
+    margin_bottom=130,
 )
 
 # Chromosome numbers centered under their own stretch of the axis
 chart.x_labels = [{"label": name, "value": float(offset_mb[name] + span_mb[name] / 2)} for name in span_mb.index]
 
-for name, mask in groups.items():
+for name, (mask, dot_size) in groups.items():
     points = [
         {"value": (float(x), float(y)), "label": f"Chr {c}: {pos / 1e6:.1f} Mb, −log₁₀(p) = {y:.2f}"}
         for x, y, c, pos in zip(x_mb[mask], neg_log_p[mask], df[CHROMOSOME][mask], df[POSITION][mask], strict=True)
     ]
-    chart.add(name, points, stroke=False, show_dots=True)
+    chart.add(name, points, stroke=False, show_dots=True, dots_size=dot_size)
 
 # Threshold lines: two points each, stroked and dashed
 dash = {"width": 7, "dasharray": "36, 20"}
 chart.add(
-    f"p = {GENOME_WIDE_P:.0e}",
-    [(0, genome_wide), (total_mb, genome_wide)],
-    stroke=True,
-    show_dots=False,
-    stroke_style=dash,
+    "Genome-wide (5×10⁻⁸)", [(0, genome_wide), (total_mb, genome_wide)], stroke=True, show_dots=False, stroke_style=dash
 )
 chart.add(
-    f"p = {SUGGESTIVE_P:.0e}",
-    [(0, suggestive), (total_mb, suggestive)],
-    stroke=True,
-    show_dots=False,
-    stroke_style=dash,
+    "Suggestive (1×10⁻⁵)", [(0, suggestive), (total_mb, suggestive)], stroke=True, show_dots=False, stroke_style=dash
 )
 
 # Save
