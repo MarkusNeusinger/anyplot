@@ -38,9 +38,16 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Product comparison across key attributes
+# Imprint palette: all eight positions, one per product in order
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Columns: set these to your table's column names
+ATTRIBUTE = "Attribute"  # role: category
+SCORE = "Score"  # role: value
+PRODUCT = "Product"  # role: series
+
+# Data - Product comparison across key attributes, one row per product and attribute
 categories = ["Price", "Quality", "Durability", "Support", "Features", "Design"]
-n = len(categories)
 
 # Four products for comparison (scale 0-100)
 products = {
@@ -50,28 +57,33 @@ products = {
     "Product D": [60, 80, 85, 75, 90, 80],
 }
 
-# Okabe-Ito palette - first series is always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+df = pd.DataFrame(
+    [(cat, val, name) for name, values in products.items() for cat, val in zip(categories, values, strict=True)],
+    columns=[ATTRIBUTE, SCORE, PRODUCT],
+)
 
-# Create angles for each category (evenly spaced around circle)
+# Plot: reads only df and the constants above
+attributes = df[ATTRIBUTE].unique().tolist()
+n = len(attributes)
+product_order = df[PRODUCT].unique().tolist()
+
+# Create angles for each attribute (evenly spaced around circle)
 angles = [i * 2 * math.pi / n for i in range(n)]
+angle_of = dict(zip(attributes, angles, strict=True))
 
 # Build dataframe with x,y coordinates for polar plotting
 # For radar chart, we need to close each polygon by repeating first point
 data_rows = []
-for series_name, values in products.items():
-    for i, (cat, val, angle) in enumerate(zip(categories, values, angles, strict=True)):
-        data_rows.append({"category": cat, "value": val, "angle": angle, "series": series_name, "order": i})
-    # Close the polygon
-    data_rows.append(
-        {"category": categories[0], "value": values[0], "angle": angles[0], "series": series_name, "order": n}
-    )
+for product, group in df.groupby(PRODUCT, sort=False):
+    vertices = list(zip(group[ATTRIBUTE], group[SCORE], strict=True))
+    for i, (attribute, score) in enumerate(vertices + vertices[:1]):
+        data_rows.append({PRODUCT: product, "value": score, "angle": angle_of[attribute], "order": i})
 
-df = pd.DataFrame(data_rows)
+radar = pd.DataFrame(data_rows)
 
 # Convert to cartesian coordinates for plotting
-df["x"] = df["value"] * np.cos(df["angle"] - math.pi / 2)
-df["y"] = df["value"] * np.sin(df["angle"] - math.pi / 2)
+radar["x"] = radar["value"] * np.cos(radar["angle"] - math.pi / 2)
+radar["y"] = radar["value"] * np.sin(radar["angle"] - math.pi / 2)
 
 # Create gridlines data (circles at 20, 40, 60, 80, 100)
 grid_rows = []
@@ -96,14 +108,13 @@ spoke_df = pd.DataFrame(spoke_rows)
 
 # Create axis labels data (positioned just outside the chart)
 label_rows = []
-for cat, angle in zip(categories, angles, strict=True):
+for attribute, angle in zip(attributes, angles, strict=True):
     label_rows.append(
-        {"label": cat, "x": 120 * math.cos(angle - math.pi / 2), "y": 120 * math.sin(angle - math.pi / 2)}
+        {"label": attribute, "x": 120 * math.cos(angle - math.pi / 2), "y": 120 * math.sin(angle - math.pi / 2)}
     )
 
 label_df = pd.DataFrame(label_rows)
 
-# Plot
 plot = (
     ggplot()
     # Gridlines (circles)
@@ -113,21 +124,21 @@ plot = (
     # Spokes
     + geom_line(aes(x="x", y="y", group="angle_group"), data=spoke_df, color=INK_SOFT, size=0.5, alpha=0.15)
     # Filled polygons for each series (with transparency for overlap visibility)
-    + geom_polygon(aes(x="x", y="y", fill="series", group="series"), data=df, alpha=0.2)
+    + geom_polygon(aes(x="x", y="y", fill=PRODUCT, group=PRODUCT), data=radar, alpha=0.2)
     # Lines connecting points
-    + geom_line(aes(x="x", y="y", color="series", group="series"), data=df, size=1.5)
+    + geom_line(aes(x="x", y="y", color=PRODUCT, group=PRODUCT), data=radar, size=1.5)
     # Points at each vertex (exclude closing points)
-    + geom_point(aes(x="x", y="y", color="series"), data=df[df["order"] < n], size=5)
+    + geom_point(aes(x="x", y="y", color=PRODUCT), data=radar[radar["order"] < n], size=5)
     # Category labels
     + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=5, color=INK)
-    # Apply Okabe-Ito colors
-    + scale_fill_manual(values=IMPRINT)
-    + scale_color_manual(values=IMPRINT)
+    # Imprint colors, one per product in the data's order
+    + scale_fill_manual(values=IMPRINT, limits=product_order)
+    + scale_color_manual(values=IMPRINT, limits=product_order)
     # Axis scaling
     + scale_x_continuous(limits=(-150, 150))
     + scale_y_continuous(limits=(-150, 150))
     # Labels and title
-    + labs(title="radar-multi · plotnine · anyplot.ai", fill="Product", color="Product")
+    + labs(title="radar-multi · plotnine · anyplot.ai", fill=PRODUCT, color=PRODUCT)
     # Theme for clean radar appearance with theme-adaptive colors
     + theme(
         figure_size=(12, 12),
@@ -146,5 +157,5 @@ plot = (
     )
 )
 
-# Save
-plot.save(f"plot-{THEME}.png", dpi=300)
+# Save: the 12 x 12 in figure at 200 dpi gives the square 2400 x 2400 canvas
+plot.save(f"plot-{THEME}.png", dpi=200)
