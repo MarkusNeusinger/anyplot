@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 73/100 | Updated: 2026-12-05
@@ -15,7 +15,6 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd
 import seaborn as sns  # noqa: E402
-from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
 
 # Theme tokens
@@ -37,9 +36,6 @@ sns.set_theme(
         "ytick.color": INK_SOFT,
     },
 )
-
-# Imprint sequential colormap (brand green -> blue) for height-based shading
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [BRAND, "#4467A3"])
 
 # Columns: set these to your table's column names
 EAST = "Distance East (m)"  # role: x
@@ -64,17 +60,16 @@ grid_z = grid.to_numpy(dtype=float)
 fig = plt.figure(figsize=(8, 4.5), dpi=400)
 fig.patch.set_facecolor(PAGE_BG)
 ax = fig.add_subplot(111, projection="3d", facecolor=PAGE_BG)
-ax.set_box_aspect((1.3, 1.3, 0.8))
+ax.set_box_aspect((1.6, 1.6, 0.75), zoom=1.2)
 
-# Faint height-mapped surface for depth cues, crisp wireframe on top for structure
-ax.plot_surface(grid_x, grid_y, grid_z, cmap=imprint_seq, alpha=0.35, linewidth=0, antialiased=True, shade=False)
+# Lines only, open cells: the mesh alone carries the surface's shape
 ax.plot_wireframe(grid_x, grid_y, grid_z, color=BRAND, linewidth=1.0, alpha=0.9, antialiased=True)
 
 # Style
 ax.set_xlabel(EAST, fontsize=13, color=INK, labelpad=8)
 ax.set_ylabel(NORTH, fontsize=13, color=INK, labelpad=8)
 ax.set_zlabel(ELEVATION, fontsize=13, color=INK, labelpad=8)
-ax.set_title("wireframe-3d-basic · python · seaborn · anyplot.ai", fontsize=15, fontweight="medium", color=INK, pad=14)
+fig.suptitle("wireframe-3d-basic · python · seaborn · anyplot.ai", fontsize=15, color=INK, y=0.96)
 
 # Tick styling
 ax.tick_params(axis="x", labelsize=10, colors=INK_SOFT)
@@ -94,7 +89,7 @@ for pane in [ax.xaxis.pane, ax.yaxis.pane, ax.zaxis.pane]:
     pane.set_alpha(0.0)
 
 # Tighten margins so the mesh fills more of the 3200x1800 canvas
-fig.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.04)
+fig.subplots_adjust(left=0.02, right=0.98, top=1.0, bottom=0.05)
 
 # Save — bbox_inches must stay default (None); "tight" silently trims the canvas
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG, edgecolor="none")
