@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 73/100 | Updated: 2026-12-05
@@ -33,11 +33,8 @@ ICE_COLOR = IMPRINT_PALETTE[0]  # Imprint palette position 1 — ICE lines
 PDP_COLOR = IMPRINT_PALETTE[1]  # Imprint palette position 2 — PDP line
 PDP_HALO_COLOR = PAGE_BG  # background-colored outline so PDP reads through dense ICE bands
 
-# Constants
-CUBIC_MAX_POINTS = 50_000  # pygal's cubic smoothing takes minutes past this many curve points; then straight segments
-
 # Columns: set these to your table's column names
-SQFT = "Square Footage"  # role: feature_value
+SQFT = "Square Footage (sq ft)"  # role: feature_value
 PRICE = "Predicted Price ($ thousands)"  # role: prediction
 HOUSE = "House"  # role: observation_id
 
@@ -65,11 +62,7 @@ for i in range(n_obs):
     ice_curves[i] = model.predict(X_ice) / 1_000  # convert to $K
 
 df = pd.DataFrame(
-    {
-        HOUSE: np.repeat(np.arange(1, n_obs + 1), n_grid),
-        SQFT: np.tile(sqft_grid, n_obs),
-        PRICE: ice_curves.ravel(),
-    }
+    {HOUSE: np.repeat(np.arange(1, n_obs + 1), n_grid), SQFT: np.tile(sqft_grid, n_obs), PRICE: ice_curves.ravel()}
 )
 
 # Plot: one ICE curve per house over the feature grid, and their average as the PDP
@@ -88,16 +81,28 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=colors_tuple,
     title_font_size=66,  # library-prompt canonical native-pixel sizing for 3200x1800
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=2.5,
+    stroke_width=2.5,  # ICE lines: thin and semi-transparent so dense stretches read darker
+    stroke_opacity=0.3,
 )
 
-# Plot — cubic interpolation gives smooth ICE curves (pygal-native feature)
+# pygal's per-path `.reactive` rule sets every line's width and opacity, which beats the
+# per-series stroke_style on the series group, so the PDP and its halo get their width
+# and full opacity through pygal's inline-CSS option, addressed by series index
+pdp_halo_index, pdp_index = n_curves, n_curves + 1
+pdp_css = (
+    f"inline:.series.serie-{pdp_halo_index} .reactive{{stroke-width:20px !important;stroke-opacity:1 !important}}"
+    f".series.serie-{pdp_index} .reactive{{stroke-width:12px !important;stroke-opacity:1 !important}}"
+)
+
+# Plot — straight segments between grid points, so tree-model steps are not smoothed past
 # legend stays off the bottom: pygal reserves bottom margin proportional to the
 # *total* series count (all 51 lines) regardless of which ones carry a legend
 # label, so legend_at_bottom here would still reserve ~40% of canvas height for
@@ -113,7 +118,7 @@ chart = pygal.Line(
     show_dots=False,
     show_y_guides=True,
     show_x_guides=False,
-    interpolate="cubic" if n_curves * n_points <= CUBIC_MAX_POINTS else None,
+    css=["file://style.css", "file://graph.css", pdp_css],
     x_label_rotation=30,
     truncate_legend=-1,  # disable truncation — only 2 legend rows are ever shown
 )
@@ -128,24 +133,16 @@ chart.x_labels = x_labels
 # ICE lines — only the first carries a legend label; the rest use title=None
 # (not "") so pygal's _legend() skips their row entirely instead of rendering
 # one blank entry per curve. A missing prediction is passed as None, a gap in its curve.
-chart.add(
-    f"ICE Curves (n={n_curves})",
-    [None if np.isnan(v) else round(float(v), 1) for v in curves.iloc[0]],
-    stroke_style={"width": 2, "opacity": 0.3},
-)
+chart.add(f"ICE Curves (n={n_curves})", [None if np.isnan(v) else round(float(v), 1) for v in curves.iloc[0]])
 for i in range(1, n_curves):
-    chart.add(
-        None,
-        [None if np.isnan(v) else round(float(v), 1) for v in curves.iloc[i]],
-        stroke_style={"width": 2, "opacity": 0.3},
-    )
+    chart.add(None, [None if np.isnan(v) else round(float(v), 1) for v in curves.iloc[i]])
 
 # PDP line — a wide background-colored halo drawn first, then the bold, fully opaque
 # PDP curve on top; the halo keeps the average visible where ICE curves converge into
-# dense bands (e.g. sqft 1875-3443) instead of blending into the green mass
+# dense bands instead of blending into the green mass
 pdp_values = [None if np.isnan(v) else round(float(v), 1) for v in pdp_curve]
-chart.add(None, pdp_values, stroke_style={"width": 18, "opacity": 0.95})
-chart.add("PDP (average)", pdp_values, stroke_style={"width": 12, "opacity": 1.0})
+chart.add(None, pdp_values)
+chart.add("PDP (average)", pdp_values)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
