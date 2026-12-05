@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -38,10 +38,10 @@ ZONE_MID = "#DDCC77"  # Imprint amber
 ZONE_HIGH = "#009E73"  # Imprint brand green
 
 # Constants
-ZONE_NAMES = ["Low", "Caution", "Optimal"]
+ZONE_NAMES = ["Behind", "At Risk", "On Track"]
 
 # Columns: set these to your table's column names
-VALUE = "CPU Utilization (%)"  # role: value
+VALUE = "Quarterly Sales Target Reached (%)"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
 THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
