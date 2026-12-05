@@ -2,9 +2,10 @@ library: seaborn
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:03:35Z'
-updated: '2026-12-04T00:18:35Z'
-generated_by: claude-sonnet
-workflow_run: 47234237051
+updated: '2026-12-05T14:46:53Z'
+generated_by: claude-opus-5-5
+adopted_from: dba975ce560f556a86975ca267bceeec42469e4a (dba975ce560f556a86975ca267bceeec42469e4a)
+workflow_run: 47531514314
 issue: 3830
 language_version: 3.14.10
 library_version: 0.13.2
@@ -15,38 +16,35 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - 'sns.lineplot with hue, units=task and estimator=None draws one unaggregated bar
-    per task: a seaborn-native route to Gantt bars'
-  - Butt caps keep every bar exactly at its start and end dates, so the arrows meet
-    the bar edges
-  - Dependency links are elbow paths that leave the predecessor's end, run along the
-    half-row gaps and enter the successor from the left; each link now has its own
-    drop column and stays traceable in both themes
-  - 'Clear hierarchy: bold group header rows with translucent aggregate bars and phase-completion
-    diamonds above indented task rows, phase colours in canonical Imprint order'
-  - 'Full theme adaptation: every chrome element uses INK/INK_SOFT/ELEVATED_BG; both
-    renders readable'
+  - Task bars are drawn by sns.lineplot with units=task and estimator=None, so each
+    task is one hue-mapped segment from its start date to its end date at the true
+    dates, with Imprint colours per phase.
+  - Finish-to-start arrows leave each predecessor's right edge, run orthogonally through
+    the half-row gaps, and drop in a column chosen to be clear of the bars on the
+    rows between, so every link can be followed to its arrowhead in both themes.
+  - Group header rows sit above their tasks with bold labels and a translucent aggregate
+    bar spanning the group's earliest start to latest end; a filled diamond marks
+    each phase's end.
+  - 'Theme tokens reach every chrome element: titles, tick labels, legend frame and
+    arrows read cleanly on #FAF8F1 and #1A1A17.'
+  - A realistic software release plan (15 tasks, 4 phases, fan-out and fan-in links)
+    in which every successor starts on or after its predecessor's end.
   weaknesses:
-  - 'Suggestion: the UI/UX Design -> Frontend Components drop near Apr 07 crosses
-    the translucent Development aggregate bar and runs flush against API Development''s
-    end; a drop column left of Feb 29 with a run along the gap above Frontend Components
-    would avoid both.'
-  - 'Suggestion: the unlabeled faint dotted divider row in the legend reads like an
-    unexplained line style; spacing or a second legend would separate phases from
-    the dependency key.'
-  - 'Suggestion: a critical-path emphasis (heavier ink on the longest chain) would
-    give the dependency story a clearer focal path.'
+  - 'Suggestion: the phase-end diamonds (s=280) are visually heavier than the task
+    bars; a slightly smaller marker would keep the focus on the schedule.'
+  - 'Suggestion: a different line style or colour for the critical-path links would
+    add a focal point to the dependency network.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'gantt-dependencies · python · seaborn · anyplot.ai' in dark ink with italic INK_SOFT subtitle 'Software Release Plan · Q1–Q2 2024'; y-axis 'Tasks by Phase' with bold group headers (Requirements, Design, Development, Testing) over indented task names; x-axis 'Project Timeline (2024)' with 45°-rotated biweekly date ticks Jan 01–Jun 17; legend 'Phases & Flow' upper right on the elevated surface. All text readable and inside the canvas.
-      Data: flat-ended task bars in #009E73 (Requirements, first series), #C475FD, #4467A3, #BD8233; translucent aggregate bars on the header rows ending in phase-coloured milestone diamonds; dark-grey elbow dependency links with small filled arrowheads along the row gaps. UI/UX Design -> Frontend Components now runs along the gap below UI/UX Design to its own drop column near Apr 07, so the Feb 28 drop carries only Design Review -> Backend Core.
+      Background: warm off-white #FAF8F1 throughout, with no white panel.
+      Chrome: the title "gantt-dependencies · python · seaborn · anyplot.ai" is in dark ink, with the italic subtitle "Software Release Plan · Q1–Q2 2024" in soft ink. The y-axis carries "Tasks by Phase" with bold "▪ Requirements / Design / Development / Testing" header rows above the plain task labels. The x-axis has biweekly date ticks from Jan 01 to Jun 17, rotated 45°, under "Project Timeline (2024)". Only the x-axis grid is drawn, and it is subtle. The legend "Phases & Flow" sits at the top right on an elevated surface. All text is dark and readable.
+      Data: 15 task bars coloured by phase in canonical Imprint order: Requirements #009E73, Design #C475FD, Development #4467A3, Testing #BD8233. Each phase header row has a translucent aggregate bar ending in a large diamond of the phase colour. Dark-grey orthogonal arrows with small triangular heads run from each predecessor's end through the row gaps to the successor's start. The long UI/UX Design → Frontend Components link and the Unit Testing → Integration Testing link stay traceable. The Integration → Integration Testing drop crosses the Testing header bar, and no clear column exists there.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, tick labels, axis titles and legend in light ink (#F0EFE8 / #B8B7B0), all readable; no dark-on-dark text; legend on #242420.
-      Data: phase colours identical to the light render; aggregate bars darker by alpha over the dark page; links and arrowheads light grey and clearly visible; same routes as light.
+      Background: warm near-black #1A1A17.
+      Chrome: the title, labels and ticks are light (#F0EFE8 / #B8B7B0). The legend frame is light-grey on a dark elevated surface. There is no dark-on-dark text anywhere.
+      Data: the task-bar, header and diamond colours are identical to the light render; the translucent header bars read darker on the dark page as expected. The arrows are drawn in light grey and stay visible and traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,50 +56,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Tick and legend text 8 pt, group headers bold 9 pt, axis titles 10
-          pt, title 12 pt; all readable in both themes
+        comment: Font sizes explicit (12/10/9/8 pt) and every element is readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; legend clear of the Testing milestone
-          in both themes
+        comment: No text collisions. Arrows run in the row gaps; the one crossing
+          of the Testing header has no clear alternative.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, translucent aggregate bars, milestone diamonds and filled arrowheads
-          visible in both themes
+        comment: Bars, arrows, arrowheads and diamonds are clearly visible; the legend
+          glyphs match the marks.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues plus row position; no red-green sole signal
+        comment: Imprint phase colours plus a row-structure label; colour is not the
+          only cue.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas used well; title, subtitle, rotated date ticks and
-          axis titles inside with clear margins
+        comment: 3200x1800 canvas well used; the legend sits in empty space and nothing
+          is clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Project Timeline (2024)'' and ''Tasks by Phase'' are descriptive'
+        comment: '''Project Timeline (2024)'' and ''Tasks by Phase'' are descriptive.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Requirements #009E73, then #C475FD, #4467A3, #BD8233 in canonical
-          Imprint order; #FAF8F1 / #1A1A17 backgrounds; chrome theme-adaptive'
+        comment: 'First phase is #009E73 and the rest follow canonical Imprint order;
+          the theme backgrounds are correct.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -109,22 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: italic INK_SOFT subtitle under the title and bold,
-          larger group headers over indented task rows form a clear typographic hierarchy'
+        comment: 'Typographic hierarchy: bold, larger group headers with ▪ markers,
+          indented tasks and an italic subtitle.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: elbow links routed along the half-row gaps, x-only
-          grid on the biweekly ticks, milestone diamonds edged in the page colour'
+        comment: Orthogonal arrow routing through half-row gaps with distinct drop
+          columns, x-only grid and left spine removed.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Phase-completion diamonds at each group's latest end give the eye
-          a focal point per phase, beyond what the Notes prescribe
+        comment: Phase-end diamonds give each phase a milestone focal point beyond
+          the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -134,30 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Gantt chart with group header rows, aggregate bars and dependency
-          arrows
+        comment: Gantt chart with dependency arrows and group rows.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1, C2, C4 met; C3 met: every link runs along the row gaps and each
-          one is traceable to its arrowhead in both themes; links sharing a final
-          segment converge on the same task (permitted). C5 n/a (FS only)'
+        comment: FS arrows run end to start, avoid bars where possible, group headers
+          carry aggregate bars and sit above their children. There is one type, so
+          no style legend is needed.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Butt caps: every bar starts and ends exactly at its dates; arrows
-          touch the bar edges; no marks displaced'
+        comment: Bars sit at their dates and no FS successor starts before its predecessor
+          ends.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend keys the four phase colours
-          and the dependency arrow; one dependency type needs no style key
+        comment: Title format is correct; the legend explains the phases, the diamonds
+          and the arrows.
     data_quality:
       score: 15
       max: 15
@@ -167,24 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Groups, parallel tasks, multi-predecessor joins, cross-phase and
-          long links all present; only FS links, so the multi-type condition does
-          not apply
+        comment: Sequential chains, fan-out (System Architecture), fan-in (Design
+          Review, Integration Testing) and cross-phase and long links.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral software release project with realistic task names
+        comment: Neutral, plausible software release plan.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '15 tasks within 10-50; checked every FS link: each successor starts
-          on or after its predecessor''s end (Frontend Components Apr 06 after API
-          Development Apr 05, Unit Testing Mar 19 after Backend Core Mar 18, Integration
-          Testing May 07 after Integration May 06)'
+        comment: Task durations of 4–18 days over about 5.5 months; checked every
+          FS constraint against the dates.
     code_quality:
       score: 10
       max: 10
@@ -194,61 +189,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions or classes
+        comment: Flat top-to-bottom script with no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports are used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Route search is a short loop with no library call that computes it;
-          appropriate complexity
+        comment: The routing logic is needed; no library call computes it.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches
+        comment: Saves plot-{THEME}.png at default bbox.
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: sns.lineplot with hue/units/estimator=None/palette dict for the bars,
-          sns.scatterplot for milestones, sns.set_theme rc, sns.despine
+        comment: Axes-level seaborn calls with data=, hue= and palette= mapping; the
+          rest is matplotlib.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: lineplot's units parameter drawing one unaggregated mark per task
-          within a hue group is seaborn-specific
+        comment: Uses lineplot's units= with estimator=None to draw one unaggregated
+          segment per task, plus a hue-mapped scatterplot for the milestones.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T00:15:15Z'
+  rendered_at: '2026-12-05T14:44:05Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - annotations
   - manual-ticks
+  - annotations
+  - custom-legend
   - layer-composition
+  - patches
   patterns:
   - iteration-over-groups
   - explicit-figure
