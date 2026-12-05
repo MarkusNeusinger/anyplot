@@ -17,19 +17,17 @@ review:
   strengths:
   - 'Idiomatic seaborn: sns.barplot(hue=, order=, gap=0.1), bar_label over ax.containers,
     sns.move_legend and sns.despine'
-  - Regions ordered by mean score on a full 0-100 axis with a shared zero baseline
+  - Regions ordered by mean score on a full 0-100 axis with one shared zero baseline
   - Imprint palette in canonical order, data colors identical in both themes, theme-adaptive
     chrome
   weaknesses:
   - 'Suggestion: naming the score''s scale in the y-axis title (''Satisfaction Score
     (0-100)'') would spell out the range for readers.'
-  - 'Suggestion: an emphasis the implementation chooses itself (for example a subtle
-    highlight of the leading region) would give the render a focal point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: title 'bar-grouped · python · seaborn · anyplot.ai', axis titles 'Region' and 'Satisfaction Score', tick labels, value labels and the framed 'Department' legend below the axis are dark ink and readable.
-      Data: four clusters West, South, East, North (sorted by mean) with IT #009E73, HR #C475FD, Operations #4467A3 bars on a 0-100 axis, white edges, value labels above each bar (North: IT 82, HR 78, Ops 75).
+      Data: four clusters West, South, East, North (sorted by mean) with IT #009E73, HR #C475FD, Operations #4467A3 bars on a 0-100 axis with white edges and value labels above each bar (North: IT 82, HR 78, Ops 75).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -47,14 +45,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/legend/value labels 8 pt (style-guide
-          sizes), all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend/value labels 8 pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels clear of neighbours
+        comment: No text collisions; value labels clear of neighbouring labels
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -73,8 +71,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, chart fills the canvas with the legend below; nothing
-          clipped
+        comment: 3200x1800; chart fills the canvas with the legend centered below;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,14 +96,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline typography and palette; nothing beyond it
+        comment: Style-guide baseline typography and palette; nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: White bar edges plus seaborn gap=0.1 give a visible within-cluster
-          separation; framed legend centered below the axis
+        comment: White bar edges plus seaborn gap=0.1 separate bars within a cluster;
+          framed legend centered below the axis
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -174,7 +173,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports -> Data -> Theme -> Plot -> Save, no functions
+        comment: Linear Imports -> Theme -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,7 +198,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at dpi=400, current seaborn 0.13 API
     library_mastery:
       score: 6
       max: 10
@@ -222,9 +221,9 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   last_kept:
-    pr: 17867
+    pr: 18273
     code: no_defect_improvement
-    note: '#17867 was kept because none of its visible changes fixed a defect the
+    note: '#18273 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
