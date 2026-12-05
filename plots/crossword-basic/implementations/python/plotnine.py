@@ -1,7 +1,7 @@
 """ anyplot.ai
 crossword-basic: Crossword Puzzle Grid
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 81/100 | Updated: 2026-05-20
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-05
 """
 
 import os
@@ -30,7 +30,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Create 15x15 crossword grid with 180-degree rotational symmetry
+# Data: a 15x15 crossword grid with 180-degree rotational symmetry; replace the black cells with your own pattern
 size = 15
 
 grid = np.zeros((size, size), dtype=int)
@@ -45,7 +45,6 @@ black_positions = [
     (2, 10),
     (3, 0),
     (3, 7),
-    (3, 11),
     (3, 12),
     (3, 13),
     (3, 14),
@@ -68,6 +67,7 @@ for r, c in black_positions:
     grid[r, c] = 1
     grid[size - 1 - r, size - 1 - c] = 1
 
+# Plot: reads only the grid above
 # Build tile DataFrame
 data = []
 for r in range(size):
@@ -119,7 +119,7 @@ plot = (
     + coord_fixed(ratio=1)
     + labs(
         title="crossword-basic · python · plotnine · anyplot.ai",
-        subtitle="180° rotational symmetry · 79 numbered positions",
+        subtitle=f"180° rotational symmetry · {len(word_starts)} numbered positions",
     )
     + theme(
         figure_size=(6, 6),
