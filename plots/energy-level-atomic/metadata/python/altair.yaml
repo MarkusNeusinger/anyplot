@@ -2,7 +2,7 @@ library: altair
 language: python
 specification_id: energy-level-atomic
 created: '2026-02-27T20:50:29Z'
-updated: '2026-12-05T14:36:34Z'
+updated: '2026-12-05T14:41:38Z'
 generated_by: claude-opus-5-5
 adopted_from: e739a19dc6087670535a5fea99a962800c12e7eb (e739a19dc6087670535a5fea99a962800c12e7eb)
 workflow_run: 47531070561
@@ -16,45 +16,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/energy-le
 quality_score: 89
 review:
   strengths:
-  - Symlog y scale (constant=1) with ticks placed exactly at the seven level energies
-    spreads the converging n=4..6 levels and compresses the n=1→2 gap, while every
-    tick still reads a true eV value — the nonlinear scale the Notes allow, shown
-    honestly by its ticks
-  - All nine wavelengths fall out of the computation HC_EV_NM / ΔE (122/103/97, 656/486/434,
-    1875/1282/1094 nm), matching the real Lyman, Balmer and Paschen lines
-  - Arrows grouped left to right by series (UV → visible → IR) with a gap between
-    series, so each arrow can be followed from level to level and the series read
-    as three blocks
-  - 'Clear hierarchy: thin INK_SOFT level lines, thick colored arrows, bold level
-    labels, muted italic wavelength labels; dashed n = ∞ ionization line set apart
-    by style and label'
-  - Alternating line ends for the converging upper levels keep the n = 4/5/6 labels
-    apart; short Paschen arrows hang their labels below the head instead of crowding
-    the shaft
-  - 'Idiomatic layered Altair: mark_rule with x2/y2 for levels and shafts, mark_point
-    with a nominal shape encoding (scale=None) for arrowheads, configure_* chrome
-    threaded from theme tokens, tooltips on levels and transitions in the HTML'
+  - Symlog energy axis with ticks placed exactly at the six level energies spreads
+    the converging upper levels while keeping the scale readable
+  - 'Visual hierarchy: thin INK_SOFT level lines, bold colored transition arrows,
+    italic muted wavelength labels'
+  - Wavelengths computed from hc/ΔE in the data code and match the real hydrogen lines
+    (122, 656, 1875 nm, …)
+  - Layered Altair grammar (mark_rule with x2/y2, shape channel with scale=None for
+    arrow direction) with tooltips in the HTML output
+  - Dashed, labeled ionization limit at 0 eV and alternating line ends keep the n=4/5/6
+    labels apart
   weaknesses:
-  - 'VQ-05 (both): the x domain runs to X_END + 2.5 = 11.5, so roughly the right sixth
-    of the plot area right of the level labels is empty grid → end the x domain just
-    past the longest label (about −1.5 data units). Likely cause: x_scale = alt.Scale(domain=[0,
-    X_END + 2.5]).'
-  - 'Suggestion: add one or two absorption transitions (upward arrows) so the diagram
-    exercises both arrow directions the spec describes.'
-  - 'Suggestion: the full-width grid rules at every level tick repeat the level lines
-    beyond their ends; dropping the y grid would let the partial-width level lines
-    carry the energies alone.'
+  - 'VQ-05 (both): the y scale is extended well past its 0.3 eV headroom, leaving
+    about a quarter of the plot height above the ionization line empty except for
+    the legend → end the axis just above 0 eV (about −20 % empty band). Likely cause:
+    Vega-Lite''s default nice=True on the symlog y scale rounding the domain up; set
+    nice=False on alt.Scale.'
+  - 'Suggestion: the wavelength labels could take the arrow''s series color at a lighter
+    weight to tie each number to its arrow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no pure white.
-      Chrome: centered bold title "energy-level-atomic · python · altair · anyplot.ai" with a grey subtitle "Hydrogen atom emission lines · energy levels: −13.6/n² eV"; y-axis title "Energy (eV)" bold dark; tick labels at the seven level energies (0.00, −0.38, −0.54, −0.85, −1.51, −3.40, −13.60) on a symlog axis; no x axis. Legend "Spectral series" in an elevated box top-left. All text dark and readable.
-      Data: seven dark-grey level lines spanning part of the width, n = ∞ dashed at 0 eV, bold labels n = 1..6/∞ at the line ends (n = 4 and n = 6 lines end earlier so their labels stagger). Nine downward arrows with triangle heads on the target level: Lyman in #009E73 (122/103/97 nm), Balmer in #C475FD (656/486/434 nm), Paschen in #4467A3 (1875/1282/1094 nm), grouped left to right with italic rotated wavelength labels. First series is #009E73. Right ~1/6 of plot area is empty grid.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'energy-level-atomic · python · altair · anyplot.ai' with subtitle 'Hydrogen atom emission lines · energy levels: −13.6/n² eV'; y-axis title 'Energy (eV)' with ticks at 0.00, −0.38, −0.54, −0.85, −1.51, −3.40, −13.60 on a symlog scale; subtle grid; no x axis (schematic). All dark text readable.
+      Data: seven partial-width level lines in dark grey labeled n = 1 … n = 6 in bold at their right ends (n = 4 and n = 6 shorter), dashed ionization line n = ∞ at 0 eV. Nine downward emission arrows: Lyman in #009E73 (122, 103, 97 nm) to n = 1, Balmer in #C475FD (656, 486, 434 nm) to n = 2, Paschen in #4467A3 (1875, 1282, 1094 nm) to n = 3, wavelength labels rotated in muted italic. Legend 'Spectral series' top left on an elevated box in the empty band above the ionization line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis title, ticks, level labels and legend text flip to light ink; legend box on #242420 with a light outline; grid subtle. No dark-on-dark text.
-      Data: arrow colors identical to the light render (#009E73, #C475FD, #4467A3); level lines light grey, ionization line dashed light grey; wavelength labels muted light grey, readable.
+      Chrome: title, subtitle, tick labels, axis title and level labels in light ink; legend box on #242420 with light text; grid subtle. No dark-on-dark text.
+      Data: arrow colors identical to the light render (#009E73, #C475FD, #4467A3); level lines flip to light grey and stay clearly visible; dashed ionization line light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,49 +56,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis 14/11, labels 12, wavelengths 10 — at or above the
-          style-guide sizes; readable in both themes
+        comment: Explicit sizes (title 16, axis title 14, ticks 11, level labels 12
+          bold, wavelength labels 10); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; wavelength labels clear of arrows and level lines;
-          staggered n=4/5/6 labels
+        comment: No text collides; wavelength labels sit beside or below their arrows,
+          alternating line ends keep n=4/5/6 labels apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick 3 px shafts and size-200 heads prominent for 9 sparse arrows;
-          legend swatches match
+        comment: 3 px arrow shafts with size-200 heads stand out; level lines visible
+          in both themes; legend line glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue distinguishable, series also separated by position;
-          no red-green
+        comment: Green / purple / blue are CVD-distinguishable and each group is also
+          separated horizontally
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Right ~1/6 of plot area is empty grid past the level labels (defect
-          line)
+        passed: false
+        comment: About a quarter of the plot height above the ionization line is empty
+          except the legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Energy (eV) with unit; subtitle states the system
+        comment: '''Energy (eV)'' with units; x axis hidden because it is schematic'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in canonical order, first #009E73; theme-correct
-          backgrounds'
+        comment: 'Imprint palette in canonical order, first series #009E73, backgrounds
+          #FAF8F1 / #1A1A17, chrome flips correctly'
     design_excellence:
       score: 13
       max: 20
@@ -118,22 +108,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy decided beyond baseline: bold level labels,
-          muted italic wavelength labels, thin levels vs thick arrows, formula subtitle'
+        comment: 'Deliberate typographic hierarchy: bold level labels, italic muted
+          wavelength labels, a subtitle carrying the -13.6/n² formula'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Staggered line ends for converging labels, short-arrow labels hung
-          below heads, legend placed in the empty band above the ionization limit
+        comment: Ticks placed exactly at the level energies instead of a generic grid;
+          alternating line ends to separate the converging labels; short-arrow labels
+          hang below the head
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Series grouped as UV → visible → IR blocks with gaps, giving a left-to-right
-          spectral progression the Notes do not prescribe
+        comment: Levels drawn thin in INK_SOFT so the colored transitions lead; series
+          grouped left to right with gaps, reading UV to visible to IR
     spec_compliance:
       score: 15
       max: 15
@@ -149,22 +140,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Partial-width labeled levels, downward emission arrows, color by
-          spectral region, dashed ionization line, nonlinear scale with ticks at the
-          levels — all present
+        comment: Partial-width labeled levels, downward emission arrows ending on
+          levels, arrows colored by spectral region, dashed labeled ionization line,
+          nonlinear (symlog) axis with ticks at each level
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Levels and arrow ends sit at their energies on the symlog axis; horizontal
-          position schematic
+        comment: Levels and arrow ends sit at their energies; horizontal position
+          is schematic
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Spectral series' with readable entries
+        comment: Mandated title; 'Spectral series' legend with readable entries
     data_quality:
       score: 15
       max: 15
@@ -174,21 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven levels incl. limit, nine transitions across three series, converging
-          upper levels
+        comment: 7 levels including n=∞, 9 transitions across three series, converging
+          upper levels shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hydrogen atom, the spec's own example
+        comment: Hydrogen Lyman/Balmer/Paschen series, neutral physics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: E_n=-13.6/n² (−3.40, −1.51, −0.85…), wavelengths 122/103/97,
-          656/486/434, 1875/1282/1094 nm computed from HC/ΔE'
+        comment: Checked energies -13.60/-3.40/-1.51/-0.85/-0.54/-0.38 eV and wavelengths
+          122/103/97, 656/486/434, 1875/1282/1094 nm, computed from hc/ΔE
     code_quality:
       score: 10
       max: 10
@@ -198,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions beyond lambdas passed to pandas
+        comment: Linear top to bottom; only lambdas passed to pandas
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,14 +207,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Symlog label anchor computed because Vega-Lite offers no in-scale
-          midpoint; no dead code
+        comment: Appropriate complexity; symlog label-anchor math has no library equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, Altair 6 API
+        comment: Saves plot-{THEME}.png and .html with current Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -233,31 +223,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered chart of mark_rule (x2/y2) and mark_point with a shared color
-          scale, configure_* chrome, autosize fit
+        comment: Layered grammar with mark_rule x2/y2 for levels and shafts, shape
+          channel with scale=None for direction, shared color scale
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Vega-Lite symlog scale with explicit tick values, nominal shape encoding
-          with scale=None for arrow direction, HTML tooltips
-  verdict: REJECTED
+        comment: Vega-Lite symlog scale for the converging levels and per-layer tooltips
+          in the HTML output
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-05T14:33:40Z'
+  rendered_at: '2026-12-05T14:38:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
-  - custom-legend
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
   - publication-ready
-  - minimal-chrome
