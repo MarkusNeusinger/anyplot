@@ -1,14 +1,15 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 74/100 | Updated: 2026-11-22
 """
 
+import math
 import os
-import xml.etree.ElementTree as ET
 
-import cairosvg
 import pandas as pd
+import pygal
+from pygal.style import Style
 
 
 # Theme tokens
@@ -25,21 +26,18 @@ IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#9
 # Constants
 WIDTH = 3200
 HEIGHT = 1800
-MARGIN_X = 100
-MARGIN_TOP = 170
-MARGIN_BOTTOM = 100
 ROUTE_TYPES = {"RE": "Regional Express", "EX": "Express", "LO": "Local"}
 
 # Column names
-SOURCE = "source"  # role: routes
-TARGET = "target"  # role: routes
-ROUTE_ID = "route_id"  # role: routes
-DEPARTURE = "departure_time"  # role: routes
-ARRIVAL = "arrival_time"  # role: routes
-SRC_X = "source_x"  # role: routes
-SRC_Y = "source_y"  # role: routes
-TGT_X = "target_x"  # role: routes
-TGT_Y = "target_y"  # role: routes
+SOURCE = "source"  # role: source
+TARGET = "target"  # role: target
+ROUTE_ID = "route_id"  # role: route_id
+DEPARTURE = "departure_time"  # role: departure_time
+ARRIVAL = "arrival_time"  # role: arrival_time
+SRC_X = "source_x"  # role: source_x
+SRC_Y = "source_y"  # role: source_y
+TGT_X = "target_x"  # role: target_x
+TGT_Y = "target_y"  # role: target_y
 
 # Data: regional rail network, one row per train service
 services = [
@@ -62,17 +60,56 @@ services = [
 df = pd.DataFrame(services, columns=[SOURCE, TARGET, ROUTE_ID, DEPARTURE, ARRIVAL, SRC_X, SRC_Y, TGT_X, TGT_Y])
 
 # Plot
-plot_width = WIDTH - 2 * MARGIN_X
-plot_height = HEIGHT - MARGIN_TOP - MARGIN_BOTTOM
-NODE_R = 36
-OFFSET_STEP = 26
+PLOT_W, PLOT_H = 2900, 1380  # approximate pixel size of the plot area, for node and arrowhead geometry
+NODE_PX = 34
+ARROW_PX = 46
+OFFSET_PX = 26
+PAD = 0.1
+
+x_all = pd.concat([df[SRC_X], df[TGT_X]])
+y_all = pd.concat([df[SRC_Y], df[TGT_Y]])
+X_LO, X_HI = x_all.min(), x_all.max()
+Y_LO, Y_HI = y_all.min(), y_all.max()
+X_SPAN, Y_SPAN = (X_HI - X_LO) * (1 + 2 * PAD), (Y_HI - Y_LO) * (1 + 2 * PAD)
+X_MIN, Y_MIN = X_LO - (X_HI - X_LO) * PAD, Y_LO - (Y_HI - Y_LO) * PAD
 
 
-def to_svg(x_norm, y_norm):
-    return MARGIN_X + x_norm * plot_width, MARGIN_TOP + y_norm * plot_height
+def to_px(x, y):
+    # Station coordinates as given, scaled to the plot area in pixels (y grows downward)
+    return (x - X_MIN) / X_SPAN * PLOT_W, (y - Y_MIN) / Y_SPAN * PLOT_H
 
 
-# Route type colors: Imprint positions 1-3, one per type found in the data
+CHAR_PX = 22  # width of one character of pygal's label font at 36 px
+TEXT_H = 40
+LABEL_DX, LABEL_DY = 37, 37  # pygal draws a label this far right of and below its point
+
+
+def label_point(cx, cy, text):
+    # The data point whose label pygal draws centered on (cx, cy)
+    return to_xy(cx - CHAR_PX * len(text) / 2 - LABEL_DX, cy - LABEL_DY)
+
+
+def crowding(box, segments, boxes):
+    # Edge points and text boxes inside a candidate box (padded by 8 px), plus a penalty for leaving the plot
+    x0, y0, w, h = box
+    hits = 1000 * (x0 < -100 or y0 < 0 or x0 + w > PLOT_W + 100 or y0 + h > PLOT_H)
+    for ax, ay, bx, by in segments:
+        if not all(map(math.isfinite, (ax, ay, bx, by))):
+            continue
+        steps = max(int(((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5 / 6), 1)
+        for k in range(steps + 1):
+            px, py = ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps
+            hits += x0 - 8 <= px <= x0 + w + 8 and y0 - 8 <= py <= y0 + h + 8
+    for bx0, by0, bw, bh in boxes:
+        hits += 20 * (x0 < bx0 + bw and bx0 < x0 + w and y0 < by0 + bh and by0 < y0 + h)
+    return hits
+
+
+def to_xy(px, py):
+    # Pixels back to the chart's data units (y up, so the first row of the table is at the top)
+    return px / PLOT_W, -py / PLOT_H
+
+
 # Stations derived from the routes: unique names with their position, in first-seen order
 stations = dict(
     zip(
@@ -82,269 +119,144 @@ stations = dict(
     )
 )
 
+# Route type colors: Imprint positions 1-3, one per type found in the data
 route_types = list(dict.fromkeys(df[ROUTE_ID].str.split().str[0]))
-route_colors = {t: IMPRINT[i % len(IMPRINT)] for i, t in enumerate(route_types)}
-
-svg_ns = "http://www.w3.org/2000/svg"
-ET.register_namespace("", svg_ns)
-svg_root = ET.Element("svg", xmlns=svg_ns, width=str(WIDTH), height=str(HEIGHT), viewBox=f"0 0 {WIDTH} {HEIGHT}")
-svg_root.set("style", f"background-color: {PAGE_BG};")
-
-defs = ET.SubElement(svg_root, "defs")
-for prefix, color in route_colors.items():
-    marker = ET.SubElement(
-        defs,
-        "marker",
-        id=f"arrow-{prefix}",
-        markerWidth="10",
-        markerHeight="10",
-        refX="8",
-        refY="4",
-        orient="auto",
-        markerUnits="strokeWidth",
-    )
-    ET.SubElement(marker, "path", d="M0,0 L0,8 L10,4 z", fill=color)
-
-bg = ET.SubElement(svg_root, "rect", x="0", y="0", width=str(WIDTH), height=str(HEIGHT), fill=PAGE_BG)
-
-title_elem = ET.SubElement(
-    svg_root,
-    "text",
-    {
-        "x": str(WIDTH / 2),
-        "y": "75",
-        "text-anchor": "middle",
-        "fill": INK,
-        "font-size": "58",
-        "font-family": "sans-serif",
-        "font-weight": "bold",
-    },
-)
-title_elem.text = "network-transport-static · python · pygal · anyplot.ai"
-subtitle_elem = ET.SubElement(
-    svg_root,
-    "text",
-    {
-        "x": str(WIDTH / 2),
-        "y": "125",
-        "text-anchor": "middle",
-        "fill": INK_SOFT,
-        "font-size": "34",
-        "font-family": "sans-serif",
-    },
-)
-subtitle_elem.text = "Regional Rail Network - Morning Schedule"
-
-edges_g = ET.SubElement(svg_root, "g", {"class": "routes"})
+STATION_COLOR = IMPRINT[len(route_types)]
 
 # Parallel services between the same station pair are offset perpendicular to the edge
 pair_key = df.apply(lambda r: tuple(sorted([r[SOURCE], r[TARGET]])), axis=1)
 pair_total = pair_key.map(pair_key.value_counts())
 pair_index = pair_key.groupby(pair_key).cumcount()
 
+# One series per route type: every edge is a polyline start -> label point -> tip -> arrowhead wings
+paths = {t: [] for t in route_types}
+segments, text_boxes = [], []
+all_segments = [(*to_px(r[SRC_X], r[SRC_Y]), *to_px(r[TGT_X], r[TGT_Y])) for _, r in df.iterrows()]
 for i, route in df.iterrows():
-    x1, y1 = to_svg(route[SRC_X], route[SRC_Y])
-    x2, y2 = to_svg(route[TGT_X], route[TGT_Y])
-    prefix = route[ROUTE_ID].split()[0]
-    color = route_colors[prefix]
-
+    x1, y1 = to_px(route[SRC_X], route[SRC_Y])
+    x2, y2 = to_px(route[TGT_X], route[TGT_Y])
     dx, dy = x2 - x1, y2 - y1
     length = (dx**2 + dy**2) ** 0.5
     ux, uy = dx / length, dy / length
-    shift = (pair_index[i] - (pair_total[i] - 1) / 2) * OFFSET_STEP
+    shift = (pair_index[i] - (pair_total[i] - 1) / 2) * OFFSET_PX
     ox, oy = -uy * shift, ux * shift
-    x1, y1 = x1 + ox + ux * NODE_R, y1 + oy + uy * NODE_R
-    x2, y2 = x2 + ox - ux * NODE_R, y2 + oy - uy * NODE_R
+    x1, y1 = x1 + ox + ux * NODE_PX, y1 + oy + uy * NODE_PX
+    x2, y2 = x2 + ox - ux * NODE_PX, y2 + oy - uy * NODE_PX
+    wing_a = (x2 - ux * ARROW_PX - uy * ARROW_PX * 0.45, y2 - uy * ARROW_PX + ux * ARROW_PX * 0.45)
+    wing_b = (x2 - ux * ARROW_PX + uy * ARROW_PX * 0.45, y2 - uy * ARROW_PX - ux * ARROW_PX * 0.45)
+    label = f"{route[ROUTE_ID]} | {route[DEPARTURE]} → {route[ARRIVAL]}"
+    # Label beside its own edge: pushed off the line along the normal (up, or right on a vertical edge)
+    # just far enough that the text box clears it
+    w = CHAR_PX * len(label)
+    nx, ny = -uy, ux
+    if ny > 0 or (abs(ny) < 0.3 and nx < 0):
+        nx, ny = -nx, -ny
+    gap = abs(nx) * w / 2 + abs(ny) * TEXT_H / 2 + 10
+    if w > length - 2 * NODE_PX:
+        gap += NODE_PX
+    mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+    # Whichever side of the edge is less crowded by other edges and labels
+    cx, cy = min(
+        ((mx + nx * gap, my + ny * gap), (mx - nx * gap, my - ny * gap)),
+        key=lambda c: crowding((c[0] - w / 2, c[1] - TEXT_H / 2, w, TEXT_H), all_segments, text_boxes),
+    )
+    segments.append((x1, y1, x2, y2))
+    text_boxes.append((cx - w / 2, cy - TEXT_H / 2, w, TEXT_H))
+    route_type = route[ROUTE_ID].split()[0]
+    paths[route_type] += [
+        to_xy(x1, y1),
+        to_xy(x2, y2),
+        to_xy(*wing_a),
+        to_xy(x2, y2),
+        to_xy(*wing_b),
+        to_xy(x2, y2),
+        None,
+        {"value": label_point(cx, cy, label), "label": label},
+        None,
+    ]
 
-    line = ET.SubElement(
-        edges_g,
-        "line",
-        {
-            "x1": f"{x1:.1f}",
-            "y1": f"{y1:.1f}",
-            "x2": f"{x2:.1f}",
-            "y2": f"{y2:.1f}",
-            "stroke": color,
-            "stroke-width": "4",
-            "stroke-opacity": "0.85",
-            "marker-end": f"url(#arrow-{prefix})",
-        },
-    )
-    label_text = f"{route[ROUTE_ID]} | {route[DEPARTURE]} → {route[ARRIVAL]}"
-    ET.SubElement(line, "title").text = f"{route[ROUTE_ID]}: {route[DEPARTURE]} → {route[ARRIVAL]}"
-
-    mid_x, mid_y = (x1 + x2) / 2, (y1 + y2) / 2
-    box_w = 13.5 * len(label_text) + 24
-    ET.SubElement(
-        edges_g,
-        "rect",
-        {
-            "x": f"{mid_x - box_w / 2:.1f}",
-            "y": f"{mid_y - 21:.1f}",
-            "width": f"{box_w:.1f}",
-            "height": "42",
-            "fill": ELEVATED_BG,
-            "fill-opacity": "0.95",
-            "rx": "7",
-            "stroke": color,
-            "stroke-width": "1.5",
-            "stroke-opacity": "0.6",
-        },
-    )
-    label_elem = ET.SubElement(
-        edges_g,
-        "text",
-        {
-            "x": f"{mid_x:.1f}",
-            "y": f"{mid_y + 8:.1f}",
-            "text-anchor": "middle",
-            "fill": INK,
-            "font-size": "24",
-            "font-family": "sans-serif",
-            "font-weight": "600",
-        },
-    )
-    label_elem.text = label_text
-
-nodes_g = ET.SubElement(svg_root, "g", {"class": "stations"})
-for n, (name, (sx, sy)) in enumerate(stations.items()):
-    x, y = to_svg(sx, sy)
-    circle = ET.SubElement(
-        nodes_g,
-        "circle",
-        {"cx": f"{x:.1f}", "cy": f"{y:.1f}", "r": str(NODE_R), "fill": IMPRINT[0], "stroke": INK, "stroke-width": "4"},
-    )
-    ET.SubElement(circle, "title").text = name
-    id_elem = ET.SubElement(
-        nodes_g,
-        "text",
-        {
-            "x": f"{x:.1f}",
-            "y": f"{y + 11:.1f}",
-            "text-anchor": "middle",
-            "fill": PAGE_BG,
-            "font-size": "32",
-            "font-family": "sans-serif",
-            "font-weight": "bold",
-        },
-    )
-    id_elem.text = chr(ord("A") + n)
-
-    box_w = 15.5 * len(name) + 30
-    ET.SubElement(
-        nodes_g,
-        "rect",
-        {
-            "x": f"{x - box_w / 2:.1f}",
-            "y": f"{y + NODE_R + 8:.1f}",
-            "width": f"{box_w:.1f}",
-            "height": "44",
-            "fill": ELEVATED_BG,
-            "fill-opacity": "0.95",
-            "rx": "7",
-            "stroke": INK_MUTED,
-            "stroke-width": "1.5",
-            "stroke-opacity": "0.5",
-        },
-    )
-    name_elem = ET.SubElement(
-        nodes_g,
-        "text",
-        {
-            "x": f"{x:.1f}",
-            "y": f"{y + NODE_R + 40:.1f}",
-            "text-anchor": "middle",
-            "fill": INK,
-            "font-size": "28",
-            "font-family": "sans-serif",
-            "font-weight": "600",
-        },
-    )
-    name_elem.text = name
-
-# Legend
-legend_g = ET.SubElement(svg_root, "g", {"class": "legend"})
-legend_w, legend_h = 520, 60 + 48 * len(route_types)
-legend_x = WIDTH - MARGIN_X - legend_w
-legend_y = HEIGHT - MARGIN_BOTTOM - legend_h + 30
-ET.SubElement(
-    legend_g,
-    "rect",
-    {
-        "x": str(legend_x),
-        "y": str(legend_y),
-        "width": str(legend_w),
-        "height": str(legend_h),
-        "fill": ELEVATED_BG,
-        "fill-opacity": "0.95",
-        "stroke": INK_MUTED,
-        "stroke-width": "2",
-        "stroke-opacity": "0.5",
-        "rx": "10",
-    },
+chart_style = Style(
+    background=PAGE_BG,
+    plot_background=PAGE_BG,
+    foreground=INK,
+    foreground_strong=INK,
+    foreground_subtle=INK_MUTED,
+    value_colors=(INK,) * 4,
+    value_label_colors=(INK,) * 4,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=(*IMPRINT[: len(route_types)], STATION_COLOR),
+    title_font_size=58,
+    legend_font_size=40,
+    value_font_size=36,
+    value_label_font_size=36,
+    stroke_width=5,
+    label_font_size=36,
+    major_label_font_size=36,
+    opacity="1",
+    opacity_hover="1",
+    stroke_opacity="0.9",
+    stroke_opacity_hover="1",
 )
-ET.SubElement(
-    legend_g,
-    "text",
-    {
-        "x": str(legend_x + 30),
-        "y": str(legend_y + 45),
-        "fill": INK,
-        "font-size": "32",
-        "font-family": "sans-serif",
-        "font-weight": "bold",
-    },
-).text = "Route types"
-for i, prefix in enumerate(route_types):
-    ly = legend_y + 90 + i * 48
-    color = route_colors[prefix]
-    ET.SubElement(
-        legend_g,
-        "line",
-        {
-            "x1": str(legend_x + 30),
-            "y1": str(ly),
-            "x2": str(legend_x + 90),
-            "y2": str(ly),
-            "stroke": color,
-            "stroke-width": "5",
-        },
-    )
-    ET.SubElement(
-        legend_g,
-        "polygon",
-        {"points": f"{legend_x + 90},{ly - 10} {legend_x + 90},{ly + 10} {legend_x + 112},{ly}", "fill": color},
-    )
-    ET.SubElement(
-        legend_g,
-        "text",
-        {"x": str(legend_x + 130), "y": str(ly + 10), "fill": INK_SOFT, "font-size": "28", "font-family": "sans-serif"},
-    ).text = f"{prefix} - {ROUTE_TYPES.get(prefix, prefix)}"
 
-svg_output = ET.tostring(svg_root, encoding="unicode")
-
-html_content = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>network-transport-static - pygal - anyplot.ai</title>
-    <style>
-        body {{ margin: 0; padding: 20px; background: {PAGE_BG}; font-family: sans-serif; }}
-        .container {{ max-width: 100%; overflow: auto; }}
-        svg {{ display: block; margin: 0 auto; max-width: 100%; height: auto; }}
-    </style>
-</head>
-<body>
-    <div class="container">
-        {svg_output}
-    </div>
-</body>
-</html>"""
-
-with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-cairosvg.svg2png(
-    bytestring=svg_output.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=WIDTH, output_height=HEIGHT
+chart = pygal.XY(
+    width=WIDTH,
+    height=HEIGHT,
+    style=chart_style,
+    title="network-transport-static · python · pygal · anyplot.ai",
+    show_x_labels=False,
+    show_y_labels=False,
+    show_x_guides=False,
+    show_y_guides=False,
+    show_minor_x_labels=False,
+    show_minor_y_labels=False,
+    xrange=(0, 1),
+    range=(-1, 0),
+    print_labels=True,
+    print_values=False,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=len(route_types) + 1,
+    legend_box_size=36,
+    truncate_legend=-1,
+    margin=40,
+    spacing=20,
+    explicit_size=True,
+    allow_interruptions=True,
 )
+for route_type, points in paths.items():
+    chart.add(
+        f"{route_type} - {ROUTE_TYPES.get(route_type, route_type)}",
+        points,
+        stroke_style={"width": 5, "linecap": "round", "linejoin": "round"},
+        dots_size=1,
+    )
+
+# Station names: below, above, right or left of the node, whichever is least crowded by edges and labels
+name_points = []
+for name, (sx, sy) in stations.items():
+    nx_, ny_ = to_px(sx, sy)
+    w = CHAR_PX * len(name)
+    reach = NODE_PX + TEXT_H / 2 + 10
+    spots = [
+        (nx_, ny_ + reach),
+        (nx_, ny_ - reach),
+        (nx_ + NODE_PX + 14 + w / 2, ny_),
+        (nx_ - NODE_PX - 14 - w / 2, ny_),
+    ]
+    cx, cy = min(
+        spots,
+        key=lambda c: (
+            crowding((c[0] - w / 2, c[1] - TEXT_H / 2, w, TEXT_H), segments, text_boxes) + 0.1 * spots.index(c)
+        ),
+    )
+    text_boxes.append((cx - w / 2, cy - TEXT_H / 2, w, TEXT_H))
+    name_points += [None, {"value": label_point(cx, cy, name), "label": name}]
+paths[route_types[0]] += name_points
+station_points = [{"value": to_xy(*to_px(sx, sy)), "color": STATION_COLOR} for sx, sy in stations.values()]
+chart.add("Station", station_points, stroke=False, dots_size=NODE_PX * 0.6)
+
+# Save
+chart.render_to_file(f"plot-{THEME}.svg")
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
