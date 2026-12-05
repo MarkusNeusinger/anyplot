@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-grouped: Grouped Bar Chart
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-08-05
@@ -6,6 +6,7 @@ Quality: 88/100 | Updated: 2026-08-05
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -17,46 +18,65 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint categorical palette — device types are abstract groups, canonical order applies
-COLORS = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Columns: set these to your table's column names
+SOURCE = "Traffic Source"  # role: category
+DEVICE = "Device"  # role: group
+SESSIONS = "Monthly Sessions (thousands)"  # role: value
 
 # Data: monthly website sessions (thousands) by traffic source, split by device type
-categories = ["Organic Search", "Direct", "Social Media", "Paid Search", "Referral"]
+# (replace this block with your own table, for example df = pd.read_csv("sessions.csv"))
+sources = ["Organic Search", "Direct", "Social Media", "Paid Search", "Referral"]
 devices = {"Desktop": [420, 210, 96, 185, 132], "Mobile": [312, 168, 224, 148, 90], "Tablet": [64, 47, 58, 42, 31]}
+df = pd.DataFrame(
+    [
+        (source, device, value)
+        for device, values in devices.items()
+        for source, value in zip(sources, values, strict=True)
+    ],
+    columns=[SOURCE, DEVICE, SESSIONS],
+)
 
-# Create figure
+# Plot
+table = df.pivot_table(index=SOURCE, columns=DEVICE, values=SESSIONS, sort=False)
+groups = list(table.columns)
+
 fig = go.Figure()
-
-for i, (device, values) in enumerate(devices.items()):
+for i, group in enumerate(groups):
     fig.add_trace(
         go.Bar(
-            name=device,
-            x=categories,
-            y=values,
-            marker={"color": COLORS[i], "line": {"color": PAGE_BG, "width": 1.5}},
-            text=values,
+            name=group,
+            x=table.index,
+            y=table[group],
+            marker={"color": IMPRINT_PALETTE[i], "line": {"color": PAGE_BG, "width": 1.5}},
+            text=table[group],
             textposition="outside",
             textfont={"size": 11, "color": INK},
-            hovertemplate=(f"<b>{device}</b><br>Source: %{{x}}<br>Sessions: %{{y}}K<br><extra></extra>"),
+            hovertemplate=f"<b>{group}</b><br>{SOURCE}: %{{x}}<br>Sessions: %{{y}}K<br><extra></extra>",
         )
     )
 
-# Callout: Social Media is the only source where mobile sessions outpace desktop
-fig.add_annotation(
-    x="Social Media",
-    y=224,
-    text="Social skews mobile-first —<br>2.3× desktop sessions",
-    showarrow=True,
-    arrowhead=2,
-    arrowcolor=INK_SOFT,
-    ax=110,
-    ay=-25,
-    font={"size": 11, "color": INK},
-    bgcolor=ELEVATED_BG,
-    bordercolor=INK_SOFT,
-    borderwidth=1,
-    borderpad=6,
-)
+# Callout: the source where the second group most outpaces the first, drawn only when it does
+ratio = table[groups[1]] / table[groups[0]] if len(groups) > 1 else table.iloc[:, 0] * 0
+if ratio.max() > 1:
+    top_source = ratio.idxmax()
+    fig.add_annotation(
+        x=top_source,
+        y=table.loc[top_source, groups[1]],
+        text=f"{top_source} skews {groups[1].lower()}-first —<br>{ratio.max():.1f}× {groups[0].lower()} sessions",
+        showarrow=True,
+        arrowhead=2,
+        arrowcolor=INK_SOFT,
+        ax=110,
+        ay=-25,
+        font={"size": 11, "color": INK},
+        bgcolor=ELEVATED_BG,
+        bordercolor=INK_SOFT,
+        borderwidth=1,
+        borderpad=6,
+    )
 
 # Layout
 fig.update_layout(
@@ -68,7 +88,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Traffic Source", "font": {"size": 15, "color": INK}},
+        "title": {"text": SOURCE, "font": {"size": 15, "color": INK}},
         "tickfont": {"size": 12, "color": INK_SOFT},
         "showgrid": False,
         "linecolor": INK_SOFT,
@@ -76,7 +96,7 @@ fig.update_layout(
         "mirror": False,
     },
     yaxis={
-        "title": {"text": "Monthly Sessions (thousands)", "font": {"size": 15, "color": INK}},
+        "title": {"text": SESSIONS, "font": {"size": 15, "color": INK}},
         "tickfont": {"size": 12, "color": INK_SOFT},
         "gridcolor": GRID,
         "gridwidth": 1,
