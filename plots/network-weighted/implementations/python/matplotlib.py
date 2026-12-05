@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -28,13 +28,13 @@ LINE_RANGE = (1.2, 9.0)  # edge width in points for the lightest and the heavies
 NODE_RANGE = (130, 800)  # node area in points squared for the lowest and the highest weighted degree
 
 # Columns: set these to your table's column names
-SOURCE = "Institute A"  # role: edges
-TARGET = "Institute B"  # role: extra
+SOURCE = "Institute A"  # role: source
+TARGET = "Institute B"  # role: target
 PAPERS = "Co-authored papers"  # role: weight
-INSTITUTE = "Institute"  # role: nodes
-FOCUS = "Research focus"  # role: extra
+SOURCE_FOCUS = "Focus A"  # role: source_group
+TARGET_FOCUS = "Focus B"  # role: target_group
 
-# Data: replace this block with your own edge list and node table, for example df = pd.read_csv("links.csv")
+# Data: replace this block with your own edge list, for example df = pd.read_csv("links.csv")
 focus_of = {
     "Corvane": "Particle physics",
     "Dessau": "Particle physics",
@@ -51,7 +51,6 @@ focus_of = {
     "Cyrus Lab": "Computing",
     "Ethos AI": "Computing",
 }
-nodes = pd.DataFrame({INSTITUTE: list(focus_of), FOCUS: list(focus_of.values())})
 links = [
     ("Corvane", "Dessau", 410),
     ("Corvane", "Fenwick", 380),
@@ -59,33 +58,39 @@ links = [
     ("Dessau", "Fenwick", 120),
     ("Dessau", "Kestrel", 85),
     ("Fenwick", "Kestrel", 60),
-    ("Corvane", "Ethos AI", 70),
-    ("Fenwick", "Cyrus Lab", 45),
     ("Elmora", "Brightwell", 300),
+    ("Brightwell", "Pellier", 95),
     ("Elmora", "Santel", 340),
     ("Elmora", "Pellier", 210),
     ("Brightwell", "Santel", 180),
-    ("Brightwell", "Pellier", 95),
     ("Santel", "Pellier", 110),
-    ("Brightwell", "Cyrus Lab", 130),
-    ("Elmora", "Ethos AI", 55),
-    ("Pellier", "Mirel AI", 25),
     ("Pikara", "Norvik", 230),
     ("Pikara", "Aldwyn", 270),
     ("Norvik", "Aldwyn", 90),
-    ("Aldwyn", "Elmora", 35),
-    ("Norvik", "Cyrus Lab", 40),
-    ("Pikara", "Ethos AI", 65),
     ("Mirel AI", "Cyrus Lab", 240),
     ("Mirel AI", "Ethos AI", 150),
     ("Cyrus Lab", "Ethos AI", 100),
+    ("Corvane", "Ethos AI", 70),
+    ("Fenwick", "Cyrus Lab", 45),
+    ("Brightwell", "Cyrus Lab", 130),
+    ("Elmora", "Ethos AI", 55),
+    ("Pellier", "Mirel AI", 25),
+    ("Aldwyn", "Elmora", 35),
+    ("Norvik", "Cyrus Lab", 40),
+    ("Pikara", "Ethos AI", 65),
     ("Dessau", "Ethos AI", 50),
     ("Kestrel", "Mirel AI", 20),
 ]
 df = pd.DataFrame(links, columns=[SOURCE, TARGET, PAPERS])
+df[SOURCE_FOCUS] = df[SOURCE].map(focus_of)
+df[TARGET_FOCUS] = df[TARGET].map(focus_of)
 
-# Plot: reads only df, nodes and the constants above
-names = list(nodes[INSTITUTE])
+# Plot: reads only df and the constants above
+# Nodes: every institute once, in order of first appearance, with its focus
+ends = pd.DataFrame(
+    {"name": df[[SOURCE, TARGET]].to_numpy().ravel(), "focus": df[[SOURCE_FOCUS, TARGET_FOCUS]].to_numpy().ravel()}
+).drop_duplicates("name")
+names = list(ends["name"])
 index = {name: i for i, name in enumerate(names)}
 src = df[SOURCE].map(index).to_numpy()
 tgt = df[TARGET].map(index).to_numpy()
@@ -118,8 +123,8 @@ for _ in range(400):
 unit = (pos - pos.min(axis=0)) / (pos.max(axis=0) - pos.min(axis=0))
 pos = np.array([0.27, 0.10]) + unit * np.array([0.69, 0.76])  # left column stays free for the legends
 
-groups = list(dict.fromkeys(nodes[FOCUS]))
-colors = [IMPRINT_PALETTE[groups.index(g)] for g in nodes[FOCUS]]
+groups = list(dict.fromkeys(ends["focus"]))
+colors = [IMPRINT_PALETTE[groups.index(g) % len(IMPRINT_PALETTE)] for g in ends["focus"]]
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -159,14 +164,20 @@ focus_handles = [
         marker="o",
         linestyle="",
         markersize=8,
-        markerfacecolor=IMPRINT_PALETTE[i],
+        markerfacecolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
         markeredgecolor=PAGE_BG,
         label=g,
     )
     for i, g in enumerate(groups)
 ]
 focus_legend = ax.legend(
-    handles=focus_handles, title=FOCUS, loc="upper left", fontsize=7, title_fontsize=8, framealpha=0.95, borderpad=0.8
+    handles=focus_handles,
+    title="Research focus",
+    loc="upper left",
+    fontsize=7,
+    title_fontsize=8,
+    framealpha=0.95,
+    borderpad=0.8,
 )
 ax.add_artist(focus_legend)
 
