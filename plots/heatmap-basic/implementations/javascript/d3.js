@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 92/100 | Updated: 2026-06-03
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-05
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -49,8 +49,8 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 const x = d3.scaleBand().domain(assets).range([0, iw]).padding(0.04);
 const y = d3.scaleBand().domain(assets).range([0, ih]).padding(0.04);
 
-// Imprint diverging colormap — three stops, midpoint already theme-adaptive
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.div)).domain([-1, 1]);
+// Imprint diverging colormap (fields stops) — the midpoint is the page color
+const color = d3.scaleLinear().domain([-1, 0, 1]).range(t.divFields.map(([, c]) => c)).clamp(true);
 
 // Cells (flattened)
 const cells = [];
@@ -80,21 +80,16 @@ const contrast = (a, b) => {
 const textOn = (fill) =>
   contrast(fill, t.ink) >= contrast(fill, t.pageBg) ? t.ink : t.pageBg;
 
-// Cell rectangles — diagonal gets a soft accent stroke so the eye lands on
-// the unit-correlation backbone first (DE-03 storytelling).
+// Cell rectangles
 g.selectAll("rect.cell").data(cells).join("rect")
   .attr("class", "cell")
   .attr("x", (d) => x(d.col))
   .attr("y", (d) => y(d.row))
   .attr("width", x.bandwidth())
   .attr("height", y.bandwidth())
-  .attr("fill", (d) => color(d.value))
-  .attr("stroke", (d) => (d.row === d.col ? t.ink : "none"))
-  .attr("stroke-width", (d) => (d.row === d.col ? 1.6 : 0));
+  .attr("fill", (d) => color(d.value));
 
-// Value annotations — weight bumps to 700 on strong correlations so the
-// equity cluster and treasury anti-correlation block read as figures, not
-// uniform texture.
+// Value annotations
 g.selectAll("text.value").data(cells).join("text")
   .attr("class", "value")
   .attr("x", (d) => x(d.col) + x.bandwidth() / 2)
@@ -102,7 +97,7 @@ g.selectAll("text.value").data(cells).join("text")
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
   .style("font-size", "22px")
-  .style("font-weight", (d) => (Math.abs(d.value) > 0.5 ? 700 : 500))
+  .style("font-weight", "500")
   .attr("fill", (d) => textOn(color(d.value)))
   .text((d) => d.value.toFixed(2));
 

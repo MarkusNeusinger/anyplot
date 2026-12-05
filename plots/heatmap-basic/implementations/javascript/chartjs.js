@@ -1,13 +1,13 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 92/100 | Updated: 2026-06-03
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-05
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
 // Data — Pearson correlations between 10 macroeconomic indicators.
-// Diverging polarity (−1..+1) → Imprint imprint_div colormap is the right fit.
+// Diverging polarity (−1..+1) → Imprint diverging ramp (fields: cells fill the plot).
 const labels = [
   "GDP",
   "Unemploy.",
@@ -35,136 +35,73 @@ const matrix = [
   [-0.14, -0.07,  0.46,  0.39, -0.21, -0.18,  0.12,  0.24,  0.31,  1.00],
 ];
 
-// Focal pair — strongest off-diagonal correlation (Cons. Conf. × Unemploy.
-// = -0.81). A heavier t.ink stroke gives the eye a single anchor.
-const FOCAL = [[1, 6], [6, 1]];
+// Plot
 
-// imprint_div interpolation (red ↔ theme midpoint ↔ blue) — t.div is already
-// theme-adaptive (midpoint = pageBg).
-function hexToRgb(hex) {
-  const h = hex.replace("#", "");
-  return [
-    parseInt(h.slice(0, 2), 16),
-    parseInt(h.slice(2, 4), 16),
-    parseInt(h.slice(4, 6), 16),
-  ];
-}
-const C_LO = hexToRgb(t.div[0]);
-const C_MID = hexToRgb(t.div[1]);
-const C_HI = hexToRgb(t.div[2]);
-function divColor(v) {
-  const u = Math.max(0, Math.min(1, (v + 1) / 2));
-  const [a, b] = u <= 0.5 ? [C_LO, C_MID] : [C_MID, C_HI];
-  const w = u <= 0.5 ? u * 2 : (u - 0.5) * 2;
-  return `rgb(${(a[0] + (b[0] - a[0]) * w) | 0},${(a[1] + (b[1] - a[1]) * w) | 0},${(a[2] + (b[2] - a[2]) * w) | 0})`;
-}
+// Color at v (0..1) along [position, hex] stops, blended linearly in sRGB.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const cellColor = (v) => rampAt(t.divFields, (v + 1) / 2);
 
 const FONT_STACK =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-// Custom Chart.js plugin — paints heatmap cells, writes per-cell correlation
-// values, and renders a vertical colorbar in the right-side padding reserved
-// via options.layout.padding.
-const heatmapPainter = {
-  id: "heatmap-painter",
-  beforeDatasetsDraw(chart) {
-    const { ctx, chartArea } = chart;
-    const { left, right, top, bottom } = chartArea;
-    const cellW = (right - left) / N;
-    const cellH = (bottom - top) / N;
+// Each column of the matrix is one stacked-bar dataset; every row is one bar
+// of unit length, so the bars tile into a grid and each segment is a cell.
+const datasets = labels.map((name, j) => ({
+  label: name,
+  data: matrix.map(() => 1),
+  backgroundColor: matrix.map((row) => cellColor(row[j])),
+  borderColor: t.grid,
+  borderWidth: 1,
+  borderSkipped: false,
+  barPercentage: 1,
+  categoryPercentage: 1,
+}));
 
-    for (let i = 0; i < N; i++) {
-      for (let j = 0; j < N; j++) {
-        ctx.fillStyle = divColor(matrix[i][j]);
-        ctx.fillRect(
-          left + j * cellW,
-          top + i * cellH,
-          cellW + 1,
-          cellH + 1,
-        );
-      }
-    }
-
-    // 1 px t.grid hairline between cells so the matrix structure remains
-    // visible in dark mode even where imprint_div fades into pageBg.
-    ctx.save();
-    ctx.strokeStyle = t.grid;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let k = 0; k <= N; k++) {
-      const x = Math.round(left + k * cellW) + 0.5;
-      ctx.moveTo(x, top);
-      ctx.lineTo(x, bottom);
-      const y = Math.round(top + k * cellH) + 0.5;
-      ctx.moveTo(left, y);
-      ctx.lineTo(right, y);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // Focal stroke — anchor the eye on the strongest off-diagonal pair.
-    ctx.save();
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 2.5;
-    for (const [i, j] of FOCAL) {
-      ctx.strokeRect(
-        left + j * cellW + 1.5,
-        top + i * cellH + 1.5,
-        cellW - 3,
-        cellH - 3,
-      );
-    }
-    ctx.restore();
-  },
+// Draws the value inside every cell (text only) and the colorbar in the
+// right-hand padding.
+const annotations = {
+  id: "cell-values-colorbar",
   afterDatasetsDraw(chart) {
     const { ctx, chartArea, width } = chart;
-    const { left, right, top, bottom } = chartArea;
-    const cellW = (right - left) / N;
-    const cellH = (bottom - top) / N;
+    const { right, top, bottom } = chartArea;
 
-    // Per-cell values. Light text on saturated cells, ink on near-midpoint.
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `500 15px ${FONT_STACK}`;
-    for (let i = 0; i < N; i++) {
-      for (let j = 0; j < N; j++) {
+    ctx.font = `500 16px ${FONT_STACK}`;
+    chart.data.datasets.forEach((_, j) => {
+      chart.getDatasetMeta(j).data.forEach((bar, i) => {
         const v = matrix[i][j];
         ctx.fillStyle = Math.abs(v) > 0.55 ? "#FAF8F1" : t.ink;
-        ctx.fillText(
-          v.toFixed(2),
-          left + (j + 0.5) * cellW,
-          top + (i + 0.5) * cellH,
-        );
-      }
-    }
+        ctx.fillText(v.toFixed(2), bar.x - bar.width / 2, bar.y);
+      });
+    });
     ctx.restore();
 
-    // Colorbar — vertical gradient in the right-side padding.
-    const cbGap = 32;
+    const cbLeft = right + 32;
     const cbW = 24;
-    const cbLeft = right + cbGap;
-    const cbTop = top;
-    const cbBottom = bottom;
-    const cbH = cbBottom - cbTop;
-
-    const grad = ctx.createLinearGradient(0, cbTop, 0, cbBottom);
-    grad.addColorStop(0.0, divColor(1));
-    grad.addColorStop(0.5, divColor(0));
-    grad.addColorStop(1.0, divColor(-1));
+    const cbH = bottom - top;
+    const grad = ctx.createLinearGradient(0, top, 0, bottom);
+    t.divFields.forEach(([p, hex]) => grad.addColorStop(1 - p, hex));
     ctx.fillStyle = grad;
-    ctx.fillRect(cbLeft, cbTop, cbW, cbH);
+    ctx.fillRect(cbLeft, top, cbW, cbH);
 
-    // Colorbar tick labels.
     ctx.save();
-    ctx.font = `400 14px ${FONT_STACK}`;
+    ctx.font = `400 15px ${FONT_STACK}`;
     ctx.fillStyle = t.inkSoft;
     ctx.strokeStyle = t.inkSoft;
     ctx.lineWidth = 1;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     for (const v of [1, 0.5, 0, -0.5, -1]) {
-      const y = cbTop + (1 - (v + 1) / 2) * cbH;
+      const y = top + (1 - (v + 1) / 2) * cbH;
       ctx.beginPath();
       ctx.moveTo(cbLeft + cbW, y);
       ctx.lineTo(cbLeft + cbW + 5, y);
@@ -173,36 +110,27 @@ const heatmapPainter = {
     }
     ctx.restore();
 
-    // Colorbar title (rotated 90° clockwise, sitting against the canvas edge).
+    // Colorbar title, rotated to read bottom-to-top.
     ctx.save();
     ctx.fillStyle = t.ink;
-    ctx.font = `500 16px ${FONT_STACK}`;
+    ctx.font = `500 17px ${FONT_STACK}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.translate(width - 14, (cbTop + cbBottom) / 2);
-    ctx.rotate(Math.PI / 2);
+    ctx.translate(width - 16, (top + bottom) / 2);
+    ctx.rotate(-Math.PI / 2);
     ctx.fillText("Pearson correlation (r)", 0, 0);
     ctx.restore();
   },
 };
 
-// Mount
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Chart — scatter base purely for axis layout (no data points drawn); cells
-// and colorbar are rendered by heatmapPainter against the resolved chartArea.
 new Chart(canvas, {
-  type: "scatter",
-  data: {
-    datasets: [
-      {
-        data: [],
-        pointRadius: 0,
-      },
-    ],
-  },
+  type: "bar",
+  data: { labels, datasets },
   options: {
+    indexAxis: "y",
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
@@ -212,7 +140,7 @@ new Chart(canvas, {
         display: true,
         text: "Macro Indicator Correlations · heatmap-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 18, weight: "500" },
+        font: { size: 20, weight: "500" },
         padding: { top: 4, bottom: 18 },
       },
       legend: { display: false },
@@ -220,20 +148,18 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        type: "linear",
-        min: -0.5,
-        max: N - 0.5,
+        stacked: true,
+        min: 0,
+        max: N,
         position: "top",
-        offset: false,
         afterBuildTicks: (axis) => {
-          axis.ticks = Array.from({ length: N }, (_, i) => ({ value: i }));
+          axis.ticks = Array.from({ length: N }, (_, j) => ({ value: j + 0.5 }));
         },
         ticks: {
           color: t.inkSoft,
-          font: { size: 15 },
+          font: { size: 16 },
           autoSkip: false,
-          callback: (v) =>
-            Number.isInteger(v) && v >= 0 && v < N ? labels[v] : "",
+          callback: (v) => labels[Math.floor(v)],
           maxRotation: 35,
           minRotation: 35,
         },
@@ -241,25 +167,12 @@ new Chart(canvas, {
         border: { display: false },
       },
       y: {
-        type: "linear",
-        min: -0.5,
-        max: N - 0.5,
-        reverse: true,
-        offset: false,
-        afterBuildTicks: (axis) => {
-          axis.ticks = Array.from({ length: N }, (_, i) => ({ value: i }));
-        },
-        ticks: {
-          color: t.inkSoft,
-          font: { size: 15 },
-          autoSkip: false,
-          callback: (v) =>
-            Number.isInteger(v) && v >= 0 && v < N ? labels[v] : "",
-        },
+        stacked: true,
+        ticks: { color: t.inkSoft, font: { size: 16 }, autoSkip: false },
         grid: { display: false },
         border: { display: false },
       },
     },
   },
-  plugins: [heatmapPainter],
+  plugins: [annotations],
 });
