@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: pending | Updated: 2026-05-15
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-05
 """
 
 import os
