@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 crossword-basic: Crossword Puzzle Grid
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 81/100 | Updated: 2026-05-20
@@ -30,7 +30,13 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Create 15x15 crossword grid with 180-degree rotational symmetry
+# Columns: set these to your table's column names
+COL = "col"  # role: extra
+ROW = "row"  # role: extra
+CELL_TYPE = "cell_type"  # role: grid
+LABEL = "label"  # role: numbers
+
+# Data: 15x15 crossword layout; each listed cell and its 180-degree mirror are blocked
 size = 15
 
 grid = np.zeros((size, size), dtype=int)
@@ -42,7 +48,6 @@ black_positions = [
     (1, 10),
     (2, 4),
     (2, 7),
-    (2, 10),
     (3, 0),
     (3, 7),
     (3, 11),
@@ -72,9 +77,11 @@ for r, c in black_positions:
 data = []
 for r in range(size):
     for c in range(size):
-        data.append({"col": c + 1, "row": size - r, "cell_type": "blocked" if grid[r, c] == 1 else "entry"})
+        data.append({COL: c + 1, ROW: size - r, CELL_TYPE: "blocked" if grid[r, c] == 1 else "entry"})
 
 df = pd.DataFrame(data)
+
+# Plot
 
 # Determine word start positions (cells beginning an across or down word)
 word_starts = {}
@@ -91,7 +98,7 @@ for r in range(size):
 
 number_data = []
 for (r, c), clue_num in word_starts.items():
-    number_data.append({"col": c + 1, "row": size - r, "label": str(clue_num)})
+    number_data.append({COL: c + 1, ROW: size - r, LABEL: str(clue_num)})
 
 numbers_df = pd.DataFrame(number_data)
 
@@ -100,12 +107,12 @@ ENTRY_FILL = "#F5F3EC" if THEME == "light" else "#FFFFFF"
 BLOCKED_FILL = "#1A1A1A"
 
 plot = (
-    ggplot(df, aes(x="col", y="row", fill="cell_type"))
+    ggplot(df, aes(x=COL, y=ROW, fill=CELL_TYPE))
     + geom_tile(color=INK_SOFT, size=0.4)
     + scale_fill_manual(values={"entry": ENTRY_FILL, "blocked": BLOCKED_FILL})
     + geom_text(
         data=numbers_df,
-        mapping=aes(x="col", y="row", label="label"),
+        mapping=aes(x=COL, y=ROW, label=LABEL),
         size=6,
         ha="left",
         va="top",
@@ -117,14 +124,10 @@ plot = (
     + scale_x_continuous(breaks=[], expand=(0, 0))
     + scale_y_continuous(breaks=[], expand=(0, 0))
     + coord_fixed(ratio=1)
-    + labs(
-        title="crossword-basic · python · plotnine · anyplot.ai",
-        subtitle="180° rotational symmetry · 79 numbered positions",
-    )
+    + labs(title="crossword-basic · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(6, 6),
         plot_title=element_text(size=13, ha="center", color=INK, weight="bold"),
-        plot_subtitle=element_text(size=8, ha="center", color=INK_SOFT),
         axis_text=element_blank(),
         axis_title=element_blank(),
         axis_ticks=element_blank(),
