@@ -12,88 +12,89 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-deci
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/pygal/plot-dark.html
-quality_score: 70
+quality_score: 69
 review:
   strengths:
-  - All three node shapes as the spec asks, with decision and chance nodes in distinct
-    colors and terminals colored by gain, loss or neutral payoff
-  - EMV rollback values printed inside every decision and chance node; probabilities
-    sum to 1.0 at each chance node
+  - All three node shapes as the spec asks, decision and chance nodes in distinct
+    colors, terminals colored by gain, loss or zero payoff
+  - EMV values inside every decision and chance node; probabilities sum to 1.0 at
+    each chance node; rollback correct
   - Pruned branches dashed, faint and cross-marked, so the Launch Product route reads
     as the solid green path
-  - Bold ink labels on the optimal route vs muted labels on pruned branches; theme
-    tokens threaded through all overlay text
+  - Theme tokens threaded through all overlay text; readable in both themes
   weaknesses:
   - 'VQ-01 (both): the overlay text that carries the tree is 18-28 px (branch labels
-    24, probabilities 23, captions 23, EMV 18-23, payoffs 28), about half of pygal''s
-    44 px reference, and reads small beside the 44 px legend; the amber ''Optimal''
-    tag is 22 px at about 1.5:1 on the light page → about 40-44 px (+16 to +20 px)
-    with nodes enlarged. Likely cause: the FS dict and node sizes.'
-  - 'VQ-02 (both): ''$260K'' and ''$190K'' spill past the edges of the 30 px-radius
-    chance circles, so the white glyph edges sit on the page → enlarge the circles
-    to fit the EMV text. Likely cause: CHC_R too small for FS[''emv_val''].'
-  - 'VQ-03 (both): the legend swatches are pygal''s translucent squares, so ''Terminal
-    (Gain/Loss/Neutral)'' shows faded squares for solid triangles and the node entries
-    miss the fills → glyphs matching the marks'' shape and full fill. Likely cause:
-    pygal''s default legend boxes beside hidden series.'
-  - 'VQ-05 (both): the legend row is pressed against the bottom and left canvas edges
-    with uneven column spacing → a centred legend row with a bottom margin. Likely
-    cause: legend_at_bottom_columns=5 with margin_bottom=5.'
+    24, probabilities 23, captions 23, EMV 18-23, payoffs 28), about half the 44 px
+    legend → about 40-44 px (+16 to +20 px), with the nodes enlarged to hold it. Likely
+    cause: the FS dict.'
+  - 'VQ-02 (both): ''$260K'' and ''$190K'' spill past the edges of the 40 px-radius
+    chance circles, so the white glyph edges sit on the page → circles large enough
+    to hold the EMV text. Likely cause: CHC_R too small for FS[''emv_val''].'
+  - 'VQ-03 (both): the legend swatches are pygal''s translucent squares, so the solid
+    triangles and the gradient nodes are keyed by faded squares → full-fill glyphs
+    matching the marks'' shape. Likely cause: pygal''s default legend boxes beside
+    hidden series.'
+  - 'VQ-05 (both): the legend row sits about 10 px from the bottom canvas edge and
+    starts at the left edge → a bottom margin under the legend. Likely cause: margin_bottom=5
+    with legend_at_bottom_columns=5.'
   - 'VQ-07 (both): the node gradients start from off-palette tints #6688C8 and #D8A060,
     and the amber warning anchor #DDCC77 frames the optimal route, which is no warning
-    → flat Imprint fills and no amber for ''optimal''. Likely cause: the g_d/g_c linearGradient
-    stops and the amber_box.'
+    → flat Imprint fills and no amber frame. Likely cause: the g_d/g_c linearGradient
+    stops and amber_box.'
+  - 'SC-02 (both): ''Sell License'' and ''Do Nothing'' are both placed beside the
+    shared vertical above the License Result branch, so neither label sits beside
+    its own branch (C3) → each option name beside its own horizontal run. Likely cause:
+    label y at 45 % of the parent-child span on a shared elbow.'
   - 'SC-04 (both): the solid green optimal route, the dashed grey pruned branches
     and the red cross marks have no legend entry or direct label → key them. Likely
     cause: the legend lists only node-type series.'
   - 'DQ-01 (both): one decision stage and 8 nodes, so the sequential multi-stage decision
-    the Description names is not shown → add a second-stage decision (10-30 nodes).
-    Likely cause: the example data.'
+    the Description names is not shown → a second-stage decision (10-30 nodes). Likely
+    cause: the example data.'
   - 'LM-01 (code): the file draws the data: the pygal XY series are hidden (dots_size=0,
-    stroke=False) while every node, branch, label and cross mark is SVG markup appended
-    to chart.render() → hand nodes and branches to pygal as visible XY series. Likely
-    cause: the SVG overlay approach.'
+    stroke=False) while every node, branch and cross mark is SVG markup appended to
+    chart.render() and rendered with cairosvg → nodes and branches as visible pygal
+    XY series. Likely cause: the SVG overlay approach.'
   - 'Suggestion: place each pruned branch''s cross mark on its own segment rather
     than stacked on the shared vertical.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title in dark ink at top; no axes; five-entry pygal legend jammed along the bottom edge starting at the left canvas edge, translucent square swatches.
-      Data: blue gradient square Strategy Choice (EMV $260K) with drop shadow; ochre gradient circles Market Outcome ($260K) and License Result ($190K), whose EMV text spills past the small circles; triangles $500K/$250K/$50K green, -$100K red, $0K grey. Optimal route solid green with bold labels inside an amber 'Optimal' frame; pruned branches faint dashed grey with red crosses stacked on the shared vertical. Overlay text 18-28 px, small.
-      Legibility verdict: PASS (readable; overlay text small)
+      Chrome: title in dark ink at top; no axes; five-entry pygal legend along the bottom edge with translucent square swatches.
+      Data: blue gradient square Strategy Choice (EMV $260K); ochre gradient circles Market Outcome ($260K) and License Result ($190K) whose EMV text spills past the small circles; triangles $500K/$250K/$50K green, -$100K red, $0K grey. Optimal route solid green inside an amber 'Optimal' frame; pruned branches faint dashed grey with red crosses stacked on the shared verticals. Overlay text 18-28 px.
+      Legibility verdict: PASS (readable, overlay text small)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text and bold labels in light ink; no dark-on-dark text.
+      Chrome: title, legend and bold labels in light ink; no dark-on-dark text.
       Data: colors identical to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 23
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Overlay text set at 18-28 px, about half of pygal's 44 px reference,
-          reads small beside the 44 px legend; amber 'Optimal' at 22 px faint on the
-          light page
+        comment: Overlay text 18-28 px, about half the 44 px legend, reads small (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: '''$260K'' and ''$190K'' spill past the edges of the small chance
-          circles, so their white glyph edges sit on the page'
+        comment: '''$260K'' and ''$190K'' spill past the small chance circles (defect
+          line)'
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: Legend swatches are translucent squares that do not match the solid
-          triangles and gradient nodes
+        comment: Legend swatches translucent squares unlike the solid triangles and
+          gradient nodes (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -105,46 +106,46 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: Legend crowded against the left and bottom canvas edges with uneven
-          columns
+        comment: Legend row pressed against the bottom and left canvas edges (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; captions are reader text
+        comment: 'N/A: no axes by design'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 1
         max: 2
         passed: false
-        comment: 'Node gradients from off-palette tints #6688C8 and #D8A060, and the
-          amber warning anchor frames the optimal route'
+        comment: Off-palette gradient tints and amber frame on the optimal route (defect
+          line)
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Bold vs muted label hierarchy, node captions in node color
+        comment: Baseline; drop shadows and gradients add no hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Drop shadows and labels beside elbows; untidy legend row
+        comment: Captions under nodes in the node color
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Gain/loss payoff colors and the framed optimal subtree give a focal
           route
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -152,13 +153,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct decision tree
+        comment: Decision tree with the three node shapes
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: All Notes and characteristic bullets met
+        passed: false
+        comment: 'C3: ''Sell License'' and ''Do Nothing'' sit beside the shared vertical,
+          not their own branches (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -170,29 +172,30 @@ review:
         score: 2
         max: 3
         passed: false
-        comment: Optimal vs pruned and the cross marks have no key or direct label
+        comment: Optimal vs pruned branches and the cross marks are not keyed (defect
+          line)
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: Only one decision stage; the multi-stage aspect is not shown
+        comment: One decision stage only (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible business scenario
+        comment: Plausible product-launch strategy
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: EMVs 260 and 190 correct
+        comment: 'Checked: C1 0.6*500+0.4*(-100)=260, C2 0.7*250+0.3*50=190, D1 260'
     code_quality:
       score: 10
       max: 10
@@ -202,7 +205,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom with short helpers
+        comment: Top to bottom with short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -236,8 +239,7 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'The file draws the data: pygal series are hidden (dots_size=0, stroke=False)
-          and every node and branch is SVG markup'
+        comment: 'The file draws the data: hidden series plus SVG markup (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -248,13 +250,11 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   last_kept:
-    pr: 18234
-    code: regression
-    note: '#18234 was kept because the review found it worse than the live version
-      here: The dashed grey pruned branches now paint over the solid green trunk from
-      Strategy Choice, so the first segment of the optimal route reads dashed (C5)
-      (root trunk between Strategy Choice and the first. Keep these as the live version
-      has them.'
+    pr: 18527
+    code: readiness_regression
+    note: '#18527 was kept because the agent chat''s validator refused its source
+      for security:banned-attribute, security:banned-import, which it does not refuse
+      the live version for.'
   drawn_by_file: file
 impl_tags:
   dependencies:
