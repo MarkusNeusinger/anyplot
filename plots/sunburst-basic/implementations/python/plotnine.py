@@ -1,7 +1,7 @@
 """anyplot.ai
 sunburst-basic: Basic Sunburst Chart
 Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 76/100 | Updated: 2026-07-26
+Quality: pending | Updated: 2026-07-26
 """
 
 import sys
