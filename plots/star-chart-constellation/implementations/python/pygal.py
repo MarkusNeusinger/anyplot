@@ -1,12 +1,13 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-01
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import math
 import os
 import sys
+from itertools import pairwise
 
 
 # Remove this file's directory from sys.path so `import pygal` resolves to the
@@ -31,12 +32,26 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "#CFCDC4" if THEME == "light" else "#3A3934"  # subtle solid graticule
 
-# Imprint sequential cmap (single-polarity): brand green -> blue.
-# Magnitude is continuous, so tiers sample this ramp; brightest tier == #009E73.
-SEQ_LO = "#009E73"
-SEQ_HI = "#4467A3"
-seq_lo = tuple(int(SEQ_LO[i : i + 2], 16) for i in (1, 3, 5))
-seq_hi = tuple(int(SEQ_HI[i : i + 2], 16) for i in (1, 3, 5))
+# Imprint sequential cmap, marks stops of the theme (style guide, "Continuous Data").
+# Brightness is the continuous quantity: the brightest tier takes the high end (pale on
+# the dark sky, dark on the light ground), the faintest the low end.
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
 OCHRE = "#BD8233"  # Imprint position 4 — ecliptic = the Sun's warm path
 
 # Azimuthal-equidistant projection from the North Celestial Pole. This gives the
@@ -61,7 +76,7 @@ def project_polar(r, ra_h):
 
 
 # Magnitude tiers: (legend label, mag_lo, mag_hi, dot radius). Brighter = larger.
-# Colors sampled from the Imprint sequential ramp; brightest == #009E73.
+# Colors sampled from the Imprint sequential ramp (marks stops), brightest tier = high end.
 bright_size = 28
 tiers = [
     ("★ Mag < 1 (brightest)", -2.0, 1.0, bright_size),
@@ -69,10 +84,7 @@ tiers = [
     ("★ Mag 2–3", 2.0, 3.0, 13),
     ("★ Mag 3–5.5 (faintest)", 3.0, 6.5, 7),
 ]
-tier_colors = []
-for j in range(len(tiers)):
-    r, g, b = (round(seq_lo[k] + (seq_hi[k] - seq_lo[k]) * (j / (len(tiers) - 1))) for k in range(3))
-    tier_colors.append(f"#{r:02X}{g:02X}{b:02X}")
+tier_colors = [ramp_color(SEQ_MARKS, 1 - j / (len(tiers) - 1)) for j in range(len(tiers))]
 
 # Columns: set these to your table's column names
 STAR = "Star"  # role: star_id
@@ -268,7 +280,8 @@ bg_r = R_MAX * np.sqrt(np.random.uniform(0.0, 1.0, n_bg))
 bg_az = np.random.uniform(0.0, 2 * math.pi, n_bg)
 bg_mag = np.random.uniform(3.5, 5.5, n_bg)
 rows += [
-    (f"HD {10000 + i}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None) for i in range(n_bg)
+    (f"Field star {i + 1}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None)
+    for i in range(n_bg)
 ]
 df = pd.DataFrame(rows, columns=[STAR, RA, DEC, MAG, CONST])
 
@@ -278,25 +291,24 @@ in_constellation = df[CONST].notna()
 unique_rows = df.index[~df.duplicated(subset=[STAR, RA, DEC])]
 
 tier_data = {t[0]: [] for t in tiers}
+star_size = {}
 for i in unique_rows:
     star, ra, dec, mag, cname = df.loc[i, [STAR, RA, DEC, MAG, CONST]]
     tooltip = f"{star} (mag {mag:.1f}, RA {ra:.1f}h, Dec {dec:+.0f}°)"
     if pd.notna(cname):
         tooltip += f" — {cname}"
-    for tname, lo_m, hi_m, _ in tiers:
+    for tname, lo_m, hi_m, tsize in tiers:
         if lo_m <= mag < hi_m:
             tier_data[tname].append({"value": xy[i], "label": tooltip})
+            star_size[i] = tsize
             break
 
-# Anchor each constellation label on its brightest star (pushed slightly radially
-# outward). Anchoring on the brightest star instead of the centroid keeps labels
-# next to a recognizable anchor and stops large pole-region constellations from
-# piling their labels at the chart centre.
+# Each constellation name starts at the mean projected position of its distinct
+# stars; the placement below only moves it into clear sky beside the figure.
 centroids = {}
 for cname, members in df[in_constellation].groupby(CONST, sort=False):
-    bx, by = xy[members[MAG].idxmin()]
-    norm = math.hypot(bx, by) or 1.0
-    centroids[cname] = (bx + bx / norm * 6.0, by + by / norm * 6.0)
+    pts = np.array([xy[i] for i in members.drop_duplicates(subset=[STAR]).index])
+    centroids[cname] = tuple(pts.mean(axis=0))
 
 # Coordinate graticule (solid, subtle): Dec parallels as concentric circles and
 # RA meridians as radial spokes — drawn ourselves so the native dashed guides
@@ -417,17 +429,34 @@ circles = tree.findall(".//svg:circle", ns)
 ref_circles = [(float(c.get("cx")), float(c.get("cy"))) for c in circles if c.get("r") == str(bright_size)]
 
 
-def add_text(group, x, y, text, size, fill, italic=False, anchor="middle"):
+def add_text(group, x, y, text, size, fill, italic=False):
+    """Text centred on (x, y), with a page-colored halo so grid lines never cut through it."""
     el = ET.SubElement(group, "text")
     el.set("x", f"{x:.1f}")
-    el.set("y", f"{y:.1f}")
+    el.set("y", f"{y + 0.35 * size:.1f}")
     el.set("font-family", "Trebuchet MS, Helvetica, sans-serif")
     el.set("font-size", str(size))
     el.set("fill", fill)
-    el.set("text-anchor", anchor)
+    el.set("text-anchor", "middle")
+    el.set("stroke", PAGE_BG)
+    el.set("stroke-width", str(size * 0.18))
+    el.set("stroke-linejoin", "round")
+    el.set("paint-order", "stroke")
     if italic:
         el.set("font-style", "italic")
     el.text = text
+
+
+def clash(x, y, w, h, obstacles, placed):
+    """Penalty for a w x h label centred on (x, y): obstacles it touches plus labels it overlaps."""
+    ox, oy, orad, weight = obstacles
+    nx = np.clip(ox, x - w / 2, x + w / 2)
+    ny = np.clip(oy, y - h / 2, y + h / 2)
+    cost = float(np.sum(weight * (np.hypot(ox - nx, oy - ny) < orad)))
+    for px, py, pw, ph in placed:
+        if abs(x - px) < (w + pw) / 2 + 6 and abs(y - py) < (h + ph) / 2 + 4:
+            cost += 10000.0
+    return cost
 
 
 if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
@@ -444,24 +473,64 @@ if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
     def to_svg(px, py):
         return a * px + b, c * py + d
 
-    # Constellation name labels.
-    name_group = ET.SubElement(tree, "g")
-    name_group.set("class", "constellation-labels")
-    for cname, (cx, cy) in centroids.items():
-        sx, sy = to_svg(cx, cy)
-        add_text(name_group, sx, sy, cname, 42, INK_SOFT, italic=True)
+    # Labels live in a group with the transform of pygal's plot group, the frame the
+    # circles above were measured in.
+    plot_group = tree.find(".//svg:g[@class='plot']", ns)
+    label_group = ET.SubElement(tree, "g")
+    label_group.set("class", "sky-labels")
+    label_group.set("transform", plot_group.get("transform", ""))
 
-    # Coordinate labels: RA hours around the rim, Dec degrees along a meridian.
-    coord_group = ET.SubElement(tree, "g")
-    coord_group.set("class", "coordinate-labels")
+    # Obstacles in pixels: constellation stars (heavy), field stars (light), stick-figure lines.
+    obs_x, obs_y, obs_r, obs_w = [], [], [], []
+    for i in unique_rows:
+        sx, sy = to_svg(*xy[i])
+        obs_x.append(sx)
+        obs_y.append(sy)
+        obs_r.append(star_size.get(i, 7) + 5)
+        obs_w.append(50.0 if in_constellation[i] else 4.0)
+    for _, members in df[in_constellation].groupby(CONST, sort=False):
+        pts = [to_svg(*xy[i]) for i in members.index]
+        for (x0, y0), (x1, y1) in pairwise(pts):
+            for f in np.linspace(0.0, 1.0, max(2, int(math.hypot(x1 - x0, y1 - y0) / 8))):
+                obs_x.append(x0 + f * (x1 - x0))
+                obs_y.append(y0 + f * (y1 - y0))
+                obs_r.append(4)
+                obs_w.append(3.0)
+    obstacles = (np.array(obs_x), np.array(obs_y), np.array(obs_r), np.array(obs_w))
+    cx0, cy0 = to_svg(0.0, 0.0)
+    disc_px = abs(a) * R_MAX
+    placed = []
+
+    # RA hours sit just outside the rim, one per spoke.
     for ra_h in range(0, 24, 2):
-        lx, ly = project_polar(R_MAX + 6.0, ra_h)
-        sx, sy = to_svg(lx, ly)
-        add_text(coord_group, sx, sy + 12, f"{ra_h}h", 38, INK_MUTED)
+        sx, sy = to_svg(*project_polar(R_MAX + 9.0, ra_h))
+        add_text(label_group, sx, sy, f"{ra_h}h", 38, INK_MUTED)
+        placed.append((sx, sy, 38 * 0.6 * len(f"{ra_h}h"), 38))
+
+    # Dec degrees: on each parallel, at the odd RA hour with the clearest sky.
     for dec in (60, 30, 0, -30):
-        lx, ly = project_polar(90.0 - dec, 10.5)
-        sx, sy = to_svg(lx, ly)
-        add_text(coord_group, sx + 6, sy, f"{dec:+d}°", 38, INK_MUTED, anchor="start")
+        text = f"{dec:+d}°" if dec else "0°"
+        w, h = 38 * 0.6 * len(text), 38
+        spots = [to_svg(*project_polar(90.0 - dec, ra_h)) for ra_h in np.arange(1.0, 24.0, 2.0)]
+        sx, sy = min(spots, key=lambda p: clash(p[0], p[1], w, h, obstacles, placed))
+        add_text(label_group, sx, sy, text, 38, INK_MUTED)
+        placed.append((sx, sy, w, h))
+
+    # Constellation names: start at the centroid of the figure and move outward to the
+    # nearest clear patch of sky inside the disc; the stars themselves never move.
+    for cname in sorted(centroids, key=lambda n: -int((df[CONST] == n).sum())):
+        w, h = 42 * 0.55 * len(cname), 42
+        gx, gy = to_svg(*centroids[cname])
+        best = None
+        for dist in range(0, 441, 22):
+            for ang in np.linspace(0, 2 * math.pi, 16, endpoint=False) if dist else [0.0]:
+                x, y = gx + dist * math.cos(ang), gy + dist * math.sin(ang)
+                far = math.hypot(abs(x - cx0) + w / 2, abs(y - cy0) + h / 2)
+                cost = clash(x, y, w, h, obstacles, placed) + 0.3 * dist + (5000.0 if far > disc_px else 0.0)
+                if best is None or cost < best[0]:
+                    best = (cost, x, y)
+        add_text(label_group, best[1], best[2], cname, 42, INK_SOFT, italic=True)
+        placed.append((best[1], best[2], w, h))
 
 svg_str = ET.tostring(tree, encoding="unicode")
 

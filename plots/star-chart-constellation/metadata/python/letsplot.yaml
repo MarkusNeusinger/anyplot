@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: star-chart-constellation
 created: '2026-03-18T21:14:13Z'
-updated: '2026-11-26T10:58:34Z'
+updated: '2026-12-05T05:13:58Z'
 generated_by: claude-sonnet
-workflow_run: 45804961783
+workflow_run: 47481552252
 issue: 4560
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,59 +12,58 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/letsplot/plot-dark.html
-quality_score: 76
+quality_score: 83
 review:
   strengths:
-  - Real named stars with real RA/Dec and magnitudes for 61 figure stars (Sirius -1.46,
-    Vega 0.03, Betelgeuse 0.42)
-  - Azimuthal equidistant projection centred on the north celestial pole with circular
+  - Real catalogue positions and magnitudes for all 172 stars across 28 constellations
+    (Sirius 6.75h -16.72 mag -1.46, Vega 18.62h +38.78 mag 0.03, Polaris 2.53h +89.26
+    mag 1.98)
+  - Azimuthal equidistant projection centred on the north celestial pole with RA increasing
+    counterclockwise, so the constellations appear as in the sky, with a circular
     boundary, Dec rings and RA meridians labelled in hours and degrees
-  - Inverted-magnitude point sizing with soft glow halos makes the first-magnitude
-    stars the focal points while stick lines stay thin
+  - Native size scale with reversed breaks and magnitude labels feeds a real lets-plot
+    legend below the disc instead of a hand-built key
+  - Pale ink stars on the near-black sky in the dark theme and green stars on the
+    cream ground in the light theme, with soft glow halos that make the first-magnitude
+    stars focal
   - layer_tooltips() gives each figure star a title plus constellation, magnitude,
     RA and Dec in the HTML export
+  - gggrid wrap paints the whole square canvas around the fixed-aspect panel
   weaknesses:
-  - 'VQ-02 (both): the names Taurus, Orion, Canis Major, Cygnus and Perseus are drawn
-    on top of their own stars and stick lines, and the magnitude key card covers the
-    sky boundary arc at the upper left → every name clear of the stars and lines,
-    the key outside the disc. Likely cause: the fixed LABEL_PUSH=15 radial offset
-    and the key box anchored at -(r_bound - 10).'
-  - 'SC-02, SC-03 (both): RA increases clockwise (0h top, 2h to its right, 6h at the
-    right) on a chart centred on the north celestial pole, so every constellation
-    is drawn mirrored against the sky, against the spec''s ''not mirrored'' property
-    → RA increasing counterclockwise. Likely cause: phi = np.radians(RA*15) without
-    the sign flip, for stars, grid and labels.'
-  - 'SC-02 (dark): figure stars are brand green #009E73 on the near-black sky, while
-    the spec asks for white or pale-yellow stars in the dark theme → pale stars (e.g.
-    INK) in the dark render. Likely cause: color=BRAND on the named-star layer in
-    both themes.'
-  - 'DQ-02 (both): the 150 field stars are uniform random RA/Dec (np.random.uniform)
-    scattered over a real sky, so most of the field is invented → real catalogue stars
-    to mag 5. Likely cause: bg_ra / bg_dec random generation.'
-  - 'DQ-01 (both): 13 constellations, below the spec''s Data size of 20-30 constellations
-    → at least 20 constellations with stick figures. Likely cause: the stars_data
-    and edges lists.'
-  - 'CQ-04 (code): the magnitude key is hand-built from geom_rect + geom_point + geom_text
-    with manual box coordinates while legend_position=''none'' suppresses the native
-    key → map size with scale_size(breaks=..., labels=...) and style the native legend.
-    Likely cause: scale_size_identity() with legend_position=''none''.'
+  - 'VQ-02 (both): several constellation names touch their own stars or stick lines:
+    ''Leo'' sits on its stick lines between two stars, ''Canis'' touches the star
+    above it, the ''s'' of ''Cygnus'' and the ''D'' of ''Draco'' and the ''r'' of
+    ''Ursa Minor'' touch neighbouring stars, ''Bootes'' touches Izar, and the ''60°''
+    Dec label sits on Muscida → every name and grid label clear of stars and lines
+    by a few px. Likely cause: the name search tests only star centres against the
+    text box (NAME_PAD=1, ignoring the point radius and the stick segments), and the
+    Dec labels on the 9h meridian are placed without any check against stars.'
+  - 'SC-02 (both): the names ''Ursa Major'' (about 25° below the Big Dipper, beside
+    Leo) and ''Corona Borealis'' (about 30° below its circlet, beside Bootes and Virgo)
+    sit far from the centroids of their stars, against C3 (''each constellation''s
+    name near the centroid of its stars'') → each name within a few degrees of its
+    figure. Likely cause: the 8-direction search runs out to NAME_MAX_OFFSET=40 and
+    takes the first free spot.'
+  - 'DQ-01 (both): 172 stars are drawn, below the spec''s Data size of 200-500 stars
+    → at least 200 real catalogue stars (about +30, e.g. more mag 3.5-5 stars of the
+    drawn constellations). Likely cause: the stars_data list.'
   - 'Suggestion: a dashed ecliptic, which the Notes allow, would add an orientation
     cue.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 over the full 2400x2400 canvas.
-      Chrome: bold dark title 'star-chart-constellation · python · letsplot · anyplot.ai'; RA hour labels outside the boundary with 0h top, 2h to its right and 6h at the right (clockwise); Dec labels 60°/30°/0°/-30°; italic constellation names; a hand-built 'Magnitude' key card at the top left crossing the sky boundary arc; caption at bottom. All readable.
-      Data: figure stars in #009E73 sized by inverted magnitude with green halos, grey field stars, translucent green stick lines, faint grid. The names Taurus, Orion, Canis Major, Cygnus and Perseus are drawn on top of their own stars and lines.
+      Chrome: bold dark title 'star-chart-constellation · python · letsplot · anyplot.ai'; RA hour labels outside the boundary with 0h top, 2h upper left and 6h at the left (counterclockwise); Dec labels 60°/30°/0°/-30° along the 9h meridian; 28 italic constellation names; native size legend 'Apparent magnitude (brighter = larger)' with 0-5 below the disc on an elevated card; caption at the bottom. All readable.
+      Data: figure stars in #009E73 sized by inverted magnitude with soft green halos on the brightest, grey stars outside the figures, translucent green stick lines, faint grid. Some names touch stars/lines (Leo, Canis Major, Cygnus, Draco, Bootes); '60°' sits on a star; Ursa Major and Corona Borealis names sit far from their figures.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 over the full canvas.
-      Chrome: title, labels, names, key and caption in light ink; key card on #242420; no dark-on-dark text.
-      Data: the same #009E73 figure stars, halos and stick lines as the light render (green, not white or pale yellow, stars on the night sky), light-grey field stars, grid at low alpha.
+      Chrome: title, labels, names, legend and caption in light ink; legend card #242420; no dark-on-dark text.
+      Data: figure stars and stick lines in pale ink (#F0EFE8) on the night sky as the spec asks, light-grey field stars, pale halos, grid at low alpha; same positions and sizes as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -72,50 +71,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt bold, RA/Dec labels, italic constellation names, legend
-          and caption explicitly sized and readable in both themes
+        comment: Title 16 pt bold, RA/Dec labels, italic names, legend and caption
+          explicitly sized and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Taurus, Orion, Canis Major, Cygnus and Perseus names drawn over their
-          own stars and lines; the legend card covers the sky boundary arc (defect
-          line)
+        comment: Leo, Canis Major, Cygnus, Draco, Ursa Minor and Bootes names touch
+          their stars or lines; '60°' sits on Muscida (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stars sized by magnitude, faintest visible; legend glyphs all visible
+        comment: Stars sized by magnitude, faintest still visible; legend glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/grey (light) and pale/grey (dark) with strong luminance contrast;
-          no red-green signal
+        comment: Green/grey (light) and pale/grey (dark) with strong luminance contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas fully page-coloured, disc centred and large, nothing
-          cut off
+        comment: Square canvas fully page-coloured, disc large and centred, legend
+          below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No Cartesian axes by design; RA in hours, Dec in degrees; caption
-          names the projection and the size encoding
+        comment: No Cartesian axes by design; RA in hours, Dec in degrees; legend
+          title names the encoding
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips
-          correctly'
+        comment: 'Single series #009E73 in light, pale ink stars on #1A1A17 as the
+          spec asks; backgrounds correct'
     design_excellence:
       score: 11
       max: 20
@@ -129,20 +127,20 @@ review:
           grid labels, elevated legend card'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Meridians clear of the pole and Dec labels on the sparse meridian,
-          offset by names pushed onto stars and the card on the arc - default
+        comment: Meridians kept clear of the pole, Dec labels on a sparse meridian,
+          a collision search for names; some names still touch stars
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Halos make the first-magnitude stars focal points; figure vs field
-          stars hierarchy
+          star hierarchy
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -154,27 +152,27 @@ review:
           boundary and stick figures
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: Projection, sizing, stick lines, names and grid present; missed C1
-          (mirrored sky) and C2 (green, not white/pale, stars on the dark sky) (defect
-          lines)
+        comment: Projection, inverted size, thin translucent lines, grid with labels,
+          pale stars on dark sky present; C3 missed for Ursa Major and Corona Borealis
+          names far from their centroids (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: RA increases clockwise on a north-pole-centred view, so every constellation
-          is drawn mirrored (defect line)
+        passed: true
+        comment: RA increases counterclockwise on the north-pole view, constellations
+          not mirrored; marks at their positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; magnitude key explains the size encoding
+        comment: Mandated title; native size legend with magnitude labels
     data_quality:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -182,24 +180,23 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: Figures, field stars and magnitude range shown; 13 constellations,
-          below the spec's 20-30 (defect line)
+        comment: 28 constellations, figure and field stars, magnitude range -1.46
+          to 4.95; 172 stars below the spec's 200-500 (defect line)
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Named stars real, but 150 field stars are uniform random RA/Dec scattered
-          over the real sky (defect line)
+        passed: true
+        comment: All stars are real catalogue stars with real positions and magnitudes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: Sirius 6.75h -16.72 mag -1.46, Vega 18.62h +38.78 mag 0.03,
-          Betelgeuse 5.92h +7.41 mag 0.42 - real values; field mags 3.5-5.0'
+          Polaris 2.53h +89.26 mag 1.98, Arcturus 14.26h +19.18 mag -0.05'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -207,13 +204,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script; one short projection helper sky_xy above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Fully deterministic, no random data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,11 +220,10 @@ review:
         comment: os, numpy, pandas, lets_plot all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Magnitude key hand-built from geom_rect + geom_point + geom_text
-          with legend_position='none' (defect line)
+        passed: true
+        comment: Native scale_size legend; length is mostly the star table
       - id: CQ-05
         name: Output & API
         score: 1
@@ -240,42 +237,35 @@ review:
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Layered geoms, scale_size_identity, coord_fixed, gggrid; legend hand-built
-          instead of the native scale legend - default
+        comment: Layered geoms, scale_size with breaks/labels feeding the native legend,
+          coord_fixed, gggrid canvas wrap
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: layer_tooltips() with title and per-line star data in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-11-26T10:54:32Z'
-  last_kept:
-    pr: 17783
-    code: criterion_below
-    note: '#17783 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-03 5 < 6: Stars sized by magnitude and visible down to the
-      faintest; the mag-5 legend glyph is only a speck (defect line). Do not score
-      lower than the live version on them.'
+  rendered_at: '2026-12-05T05:09:28Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
-  - layer-composition
-  - hover-tooltips
+  - custom-legend
   - html-export
+  - hover-tooltips
+  - layer-composition
   patterns:
-  - data-generation
+  - dataset-loading
   - explicit-figure
   dataprep:
   - coordinate-projection
   styling:
   - alpha-blending
-  - glow-effects
+  - glow-effect
   - minimal-chrome

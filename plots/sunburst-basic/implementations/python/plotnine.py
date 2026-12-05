@@ -1,7 +1,7 @@
 """ anyplot.ai
 sunburst-basic: Basic Sunburst Chart
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 76/100 | Updated: 2026-07-26
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import sys
@@ -23,9 +23,8 @@ from plotnine import (
     geom_text,
     ggplot,
     labs,
-    scale_color_manual,
+    scale_color_identity,
     scale_fill_manual,
-    scale_size_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -40,9 +39,43 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Slightly lighter than PAGE_BG in dark mode so ring boundaries remain visible
 RING_SEP = PAGE_BG if THEME == "light" else "#2E2D2B"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one per top-level category in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: company annual budget by department -> team -> subproject ($M), 3 hierarchy levels
+# Constants
+LABEL_DARK = "#1A1A17"  # text on fills that are light enough for dark ink
+LABEL_LIGHT = "#F0EFE8"  # text on fills that are dark enough for light ink
+RING_ALPHA = [1.0, 0.72, 0.48]  # fill opacity per ring, inner to outer: same hue, lighter shade outward
+RING_RADII = [(0.18, 0.46), (0.52, 0.82), (0.88, 1.20)]  # (inner, outer) radius per ring, gaps between rings
+INCH_PER_UNIT = 2.05  # approximate size of one data unit on the 6 in canvas, to fit labels to segments
+CHAR_WIDTH = 0.25  # measured glyph width of the rendered text as a fraction of its nominal size
+
+
+def luminance(hex_color):
+    rgb = np.array([int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    return float(lin @ [0.2126, 0.7152, 0.0722])
+
+
+def blend(hex_color, alpha, background):
+    fg = np.array([int(hex_color[i : i + 2], 16) for i in (1, 3, 5)])
+    bg = np.array([int(background[i : i + 2], 16) for i in (1, 3, 5)])
+    return "#" + "".join(f"{round(c):02X}" for c in alpha * fg + (1 - alpha) * bg)
+
+
+def contrast(a, b):
+    la, lb = sorted([luminance(a), luminance(b)], reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+# Columns: set these to your table's column names
+LEVEL_1 = "Department"  # role: level_1
+LEVEL_2 = "Team"  # role: level_2
+LEVEL_3 = "Subproject"  # role: level_3
+VALUE = "Budget ($M)"  # role: value
+
+# Data: company annual budget by department -> team -> subproject, 3 hierarchy levels
+# (replace this block with your own table, for example df = pd.read_csv("budget.csv"))
 hierarchy = {
     "Engineering": {
         "Frontend": {"Web": 9, "Mobile": 6},
@@ -61,175 +94,102 @@ hierarchy = {
     },
     "R&D": {"Product": {"Roadmap": 5, "UX Research": 3}, "Data Science": {"ML": 4, "Analytics": 3}},
 }
-
-dept_colors = dict(zip(hierarchy, IMPRINT, strict=False))
-
-dept_totals = {dept: sum(sum(sub.values()) for sub in teams.values()) for dept, teams in hierarchy.items()}
-total = sum(dept_totals.values())
-focal_dept = max(dept_totals, key=dept_totals.get)  # largest segment gets a focal-point accent
-
-# Ring radii: 3 concentric bands (department -> team -> subproject). Generous gaps between
-# bands (0.10-0.12) keep long horizontally-oriented labels (e.g. "Engineering" at a near-0deg
-# mid-angle) from bleeding radially into the next ring's label.
-R1_IN, R1_OUT = 0.28, 0.48
-R2_IN, R2_OUT = 0.60, 0.80
-R3_IN, R3_OUT = 0.90, 1.08
-N_PTS = 60  # arc resolution
-
-l1_rows, l2_rows, l3_rows, label_rows = [], [], [], []
-cumsum = 0
-
-
-def arc_polygon(a0, a1, r_in, r_out):
-    t = np.linspace(a0, a1, N_PTS)
-    xs = np.concatenate([r_in * np.cos(t), r_out * np.cos(t[::-1])])
-    ys = np.concatenate([r_in * np.sin(t), r_out * np.sin(t[::-1])])
-    return xs, ys
-
-
-for dept, teams in hierarchy.items():
-    dept_total = dept_totals[dept]
-    pct = round(dept_total / total * 100)
-    a0 = 2 * np.pi * cumsum / total - np.pi / 2
-    a1 = 2 * np.pi * (cumsum + dept_total) / total - np.pi / 2
-    is_focal = dept == focal_dept
-    edge = "focal" if is_focal else "normal"
-
-    # L1 arc polygon: inner arc -> outer arc (reversed) -> closed shape
-    xs, ys = arc_polygon(a0, a1, R1_IN, R1_OUT)
-    for xi, yi in zip(xs, ys, strict=False):
-        l1_rows.append({"x": xi, "y": yi, "group": dept, "dept": dept, "edge": f"L1_{edge}"})
-
-    # L1 department name + percentage: shared anchor at the ring's mid-radius, split into a
-    # two-line stack via va="bottom"/"top" (screen-space, not radial) so the pair never collides
-    # for sections whose mid-angle runs near-horizontal (radial offsetting alone would overlap there).
-    a_mid = (a0 + a1) / 2
-    r_label = R1_IN + 0.28 * (R1_OUT - R1_IN)
-    lx, ly = r_label * np.cos(a_mid), r_label * np.sin(a_mid)
-    label_rows.append({"x": lx, "y": ly, "label": dept, "level": 1})
-    label_rows.append({"x": lx, "y": ly, "label": f"{pct}%", "level": 4})
-
-    team_cumsum = cumsum
-    for team, subprojects in teams.items():
-        team_total = sum(subprojects.values())
-        b0 = 2 * np.pi * team_cumsum / total - np.pi / 2
-        b1 = 2 * np.pi * (team_cumsum + team_total) / total - np.pi / 2
-
-        xs2, ys2 = arc_polygon(b0, b1, R2_IN, R2_OUT)
-        grp2 = f"{dept}_{team}"
-        for xi, yi in zip(xs2, ys2, strict=False):
-            l2_rows.append({"x": xi, "y": yi, "group": grp2, "dept": dept, "edge": f"L2_{edge}"})
-
-        if team_total / total >= 0.08:
-            b_mid = (b0 + b1) / 2
-            r_mid2 = (R2_IN + R2_OUT) / 2
-            label_rows.append({"x": r_mid2 * np.cos(b_mid), "y": r_mid2 * np.sin(b_mid), "label": team, "level": 2})
-
-        # L3 arc polygons (subprojects) — outermost ring
-        sub_cumsum = team_cumsum
-        for subproject, value in subprojects.items():
-            c0 = 2 * np.pi * sub_cumsum / total - np.pi / 2
-            c1 = 2 * np.pi * (sub_cumsum + value) / total - np.pi / 2
-
-            xs3, ys3 = arc_polygon(c0, c1, R3_IN, R3_OUT)
-            grp3 = f"{dept}_{team}_{subproject}"
-            for xi, yi in zip(xs3, ys3, strict=False):
-                l3_rows.append({"x": xi, "y": yi, "group": grp3, "dept": dept, "edge": f"L3_{edge}"})
-
-            # Only label subprojects wide enough to hold text (>=6% share) to keep the fine
-            # outer ring free of clutter — matches the spec's "label major segments" guidance.
-            if value / total >= 0.06:
-                c_mid = (c0 + c1) / 2
-                r_mid3 = (R3_IN + R3_OUT) / 2
-                label_rows.append(
-                    {"x": r_mid3 * np.cos(c_mid), "y": r_mid3 * np.sin(c_mid), "label": subproject, "level": 3}
-                )
-
-            sub_cumsum += value
-        team_cumsum += team_total
-    cumsum += dept_total
-
-df_l1 = pd.DataFrame(l1_rows)
-df_l2 = pd.DataFrame(l2_rows)
-df_l3 = pd.DataFrame(l3_rows)
-df_labels = pd.DataFrame(label_rows)
-df_l1_labels = df_labels[df_labels["level"] == 1]
-df_l2_labels = df_labels[df_labels["level"] == 2]
-df_l3_labels = df_labels[df_labels["level"] == 3]
-df_pct_labels = df_labels[df_labels["level"] == 4]
-
-# Center KPI label inside the donut hole — a focal anchor for the whole chart
-df_center = pd.DataFrame(
+df = pd.DataFrame(
     [
-        {"x": 0, "y": 0.045, "label": f"${total}M", "level": "value"},
-        {"x": 0, "y": -0.06, "label": "Total Budget", "level": "caption"},
+        {LEVEL_1: dept, LEVEL_2: team, LEVEL_3: sub, VALUE: value}
+        for dept, teams in hierarchy.items()
+        for team, subs in teams.items()
+        for sub, value in subs.items()
     ]
 )
 
-# Stroke accents: the focal department (largest share) gets a bolder outline on every
-# ring it touches, sharpening the visual hierarchy beyond wedge size + percentage alone.
-EDGE_COLORS = {
-    "L1_focal": INK,
-    "L1_normal": RING_SEP,
-    "L2_focal": INK,
-    "L2_normal": RING_SEP,
-    "L3_focal": INK,
-    "L3_normal": RING_SEP,
-}
-EDGE_SIZES = {"L1_focal": 1.3, "L1_normal": 0.75, "L2_focal": 0.9, "L2_normal": 0.4, "L3_focal": 0.7, "L3_normal": 0.3}
-
 # Plot
+levels = [LEVEL_1, LEVEL_2, LEVEL_3]
+dept_colors = {dept: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, dept in enumerate(df[LEVEL_1].unique())}
+total = df[VALUE].sum()
+
+# Every leaf owns an angular interval; a parent spans the intervals of its children
+leaf_end = df[VALUE].cumsum()
+df["a0"] = 2 * np.pi * (leaf_end - df[VALUE]) / total - np.pi / 2
+df["a1"] = 2 * np.pi * leaf_end / total - np.pi / 2
+
+polygons, labels = [], []
+for ring, (level, (r_in, r_out)) in enumerate(zip(levels, RING_RADII, strict=False)):
+    keys = levels[: ring + 1]
+    spans = (
+        df.groupby(keys, sort=False)
+        .agg(a0=("a0", "min"), a1=("a1", "max"), value=(VALUE, "sum"), dept=(LEVEL_1, "first"))
+        .reset_index()
+    )
+    for i, seg in spans.iterrows():
+        t = np.linspace(seg["a0"], seg["a1"], 60)
+        polygons.append(
+            pd.DataFrame(
+                {
+                    "x": np.concatenate([r_in * np.cos(t), r_out * np.cos(t[::-1])]),
+                    "y": np.concatenate([r_in * np.sin(t), r_out * np.sin(t[::-1])]),
+                    "group": f"{ring}_{i}",
+                    "dept": seg["dept"],
+                    "ring": ring,
+                }
+            )
+        )
+
+        # Label: tangential text, wrapped at spaces, only where the text fits inside its own segment
+        name = str(seg[level])
+        text = name.replace(" ", "\n")
+        if ring == 0:
+            text += f"\n{seg['value'] / total * 100:.0f}%"
+        size = [5.4, 6.0, 5.6][ring]
+        lines = text.split("\n")
+        text_len = max(len(line) for line in lines) * CHAR_WIDTH * size * 2.845 / 72 / INCH_PER_UNIT
+        text_thick = len(lines) * 1.1 * size * 2.845 / 72 / INCH_PER_UNIT
+        r_mid, a_mid = (r_in + r_out) / 2, (seg["a0"] + seg["a1"]) / 2
+        if text_len > 0.92 * r_mid * (seg["a1"] - seg["a0"]) or text_thick > 0.92 * (r_out - r_in):
+            continue
+        angle = np.degrees(a_mid) - 90
+        angle = (angle + 90) % 180 - 90  # keep text upright: within -90..90 degrees
+        fill = blend(dept_colors[seg["dept"]], RING_ALPHA[ring], PAGE_BG)
+        labels.append(
+            {
+                "x": r_mid * np.cos(a_mid),
+                "y": r_mid * np.sin(a_mid),
+                "label": text,
+                "angle": angle,
+                "ink": max([LABEL_DARK, LABEL_LIGHT], key=lambda c: contrast(c, fill)),
+                "ring": ring,
+            }
+        )
+
+df_polygons = pd.concat(polygons, ignore_index=True)
+df_labels = pd.DataFrame(labels)
+
+plot = ggplot()
+for ring, alpha in enumerate(RING_ALPHA):
+    plot += geom_polygon(
+        data=df_polygons[df_polygons["ring"] == ring],
+        mapping=aes(x="x", y="y", group="group", fill="dept"),
+        color=RING_SEP,
+        size=[0.75, 0.5, 0.35][ring],
+        alpha=alpha,
+    )
+    plot += geom_text(
+        data=df_labels[df_labels["ring"] == ring],
+        mapping=aes(x="x", y="y", label="label", angle="angle", color="ink"),
+        size=[5.4, 6.0, 5.6][ring],
+        fontweight="bold" if ring == 0 else "normal",
+        ha="center",
+        va="center",
+        lineheight=0.95,
+    )
 plot = (
-    ggplot()
-    + geom_polygon(data=df_l1, mapping=aes(x="x", y="y", group="group", fill="dept", color="edge", size="edge"))
-    + geom_polygon(
-        data=df_l2, mapping=aes(x="x", y="y", group="group", fill="dept", color="edge", size="edge"), alpha=0.72
-    )
-    + geom_polygon(
-        data=df_l3, mapping=aes(x="x", y="y", group="group", fill="dept", color="edge", size="edge"), alpha=0.48
-    )
-    + geom_text(
-        data=df_l1_labels,
-        mapping=aes(x="x", y="y", label="label"),
-        color=INK,
-        size=5.5,
-        fontweight="bold",
-        ha="center",
-        va="bottom",
-    )
-    + geom_text(
-        data=df_pct_labels, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=5, ha="center", va="top"
-    )
-    + geom_text(
-        data=df_l2_labels, mapping=aes(x="x", y="y", label="label"), color=INK, size=6.5, ha="center", va="center"
-    )
-    + geom_text(
-        data=df_l3_labels, mapping=aes(x="x", y="y", label="label"), color=INK, size=5.5, ha="center", va="center"
-    )
-    + geom_text(
-        data=df_center[df_center["level"] == "value"],
-        mapping=aes(x="x", y="y", label="label"),
-        color=INK,
-        size=10,
-        fontweight="bold",
-        ha="center",
-        va="center",
-    )
-    + geom_text(
-        data=df_center[df_center["level"] == "caption"],
-        mapping=aes(x="x", y="y", label="label"),
-        color=INK_SOFT,
-        size=6.5,
-        ha="center",
-        va="center",
-    )
+    plot
     + scale_fill_manual(values=dept_colors, guide=None)
-    + scale_color_manual(values=EDGE_COLORS, guide=None)
-    + scale_size_manual(values=EDGE_SIZES, guide=None)
+    + scale_color_identity()
     + coord_equal()
     + scale_x_continuous(limits=(-1.30, 1.30), breaks=[], expand=(0, 0))
     + scale_y_continuous(limits=(-1.30, 1.30), breaks=[], expand=(0, 0))
-    + labs(title="sunburst-basic · plotnine · anyplot.ai")
+    + labs(title="sunburst-basic · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(6, 6),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
