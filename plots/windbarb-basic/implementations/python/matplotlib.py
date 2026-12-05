@@ -1,13 +1,14 @@
 """ anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: 74/100 | Updated: 2026-05-19
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens
@@ -16,82 +17,85 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Okabe-Ito position 1
 
-# Data - Surface wind observations from western Pacific weather station network
+# Imprint palette: position 1 for the single series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+BARB_INCREMENTS = {"half": 5, "full": 10, "flag": 50}  # knots per half barb, full barb and pennant
+BARB_SIZES = {"emptybarb": 0.15, "spacing": 0.15, "height": 0.5}
+KEY_ENTRIES = [("Calm (< 2.5 kt)", 0), ("Half: 5 kt", 5), ("Full: 10 kt", 10), ("Pennant: 50 kt", 50)]
+
+# Columns: set these to your table's column names
+LONGITUDE = "Longitude (°E)"  # role: x
+LATITUDE = "Latitude (°N)"  # role: y
+WIND_U = "Zonal wind u (kt)"  # role: u
+WIND_V = "Meridional wind v (kt)"  # role: v
+
+# Data: replace this block with your own table, for example df = pd.read_csv("stations.csv")
 np.random.seed(42)
 
-# Grid of observation points: 10 longitude × 6 latitude (120–129°E, 25–30°N)
-lon = np.arange(120, 130, 1)
-lat = np.arange(25, 31, 1)
-LON, LAT = np.meshgrid(lon, lat)
-LON = LON.flatten()
-LAT = LAT.flatten()
+# Surface wind observations on a 10 x 6 station grid (120-129°E, 25-30°N)
+lon, lat = np.meshgrid(np.arange(120, 130), np.arange(25, 31))
+lon = lon.flatten()
+lat = lat.flatten()
 
-# Generate wind components (u: east-west, v: north-south) in knots
-# Realistic mid-latitude westerly pattern with spatial coherence
-base_u = 15 + 10 * np.sin((LON - 120) * 0.5)
-base_v = 5 + 8 * np.cos((LAT - 25) * 0.8)
-U = base_u + np.random.uniform(-5, 5, size=LON.shape)
-V = base_v + np.random.uniform(-5, 5, size=LAT.shape)
+# Westerly mid-latitude pattern with spatial coherence, wind components in knots
+u = 15 + 10 * np.sin((lon - 120) * 0.5) + np.random.uniform(-5, 5, size=lon.shape)
+v = 5 + 8 * np.cos((lat - 25) * 0.8) + np.random.uniform(-5, 5, size=lat.shape)
 
-# Include calm winds (< 2.5 knots)
+# Calm winds (< 2.5 knots)
 calm_indices = [0, 25, 45]
-U[calm_indices] = np.random.uniform(-1, 1, size=len(calm_indices))
-V[calm_indices] = np.random.uniform(-1, 1, size=len(calm_indices))
+u[calm_indices] = np.random.uniform(-1, 1, size=len(calm_indices))
+v[calm_indices] = np.random.uniform(-1, 1, size=len(calm_indices))
 
-# Include strong winds with pennants (50+ knots)
+# Strong winds with pennants (50+ knots)
 strong_indices = [12, 38, 55]
-U[strong_indices] = 40 + np.random.uniform(0, 15, size=len(strong_indices))
-V[strong_indices] = 30 + np.random.uniform(0, 10, size=len(strong_indices))
+u[strong_indices] = 40 + np.random.uniform(0, 15, size=len(strong_indices))
+v[strong_indices] = 30 + np.random.uniform(0, 10, size=len(strong_indices))
 
-# Plot
-fig, ax = plt.subplots(figsize=(16, 9), facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
+df = pd.DataFrame({LONGITUDE: lon, LATITUDE: lat, WIND_U: u, WIND_V: v})
 
-ax.barbs(
-    LON,
-    LAT,
-    U,
-    V,
-    length=8,
-    barb_increments={"half": 5, "full": 10, "flag": 50},
-    color=BRAND,
-    linewidth=1.5,
-    sizes={"emptybarb": 0.15, "spacing": 0.15, "height": 0.5},
+# Plot: reads only df and the constants above
+fig, (ax, key_ax) = plt.subplots(
+    1, 2, figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG, gridspec_kw={"width_ratios": [4, 1.2], "wspace": 0.04}
 )
+ax.set_facecolor(PAGE_BG)
+barb_style = {"length": 5, "barb_increments": BARB_INCREMENTS, "sizes": BARB_SIZES, "linewidth": 1.4}
+
+ax.barbs(df[LONGITUDE], df[LATITUDE], df[WIND_U], df[WIND_V], color=IMPRINT_PALETTE[0], **barb_style)
 
 # Style
-ax.set_xlabel("Longitude (°E)", fontsize=20, color=INK)
-ax.set_ylabel("Latitude (°N)", fontsize=20, color=INK)
-ax.set_title("windbarb-basic · python · matplotlib · anyplot.ai", fontsize=24, fontweight="medium", color=INK)
-ax.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
+ax.set_xlabel(LONGITUDE, fontsize=10, color=INK)
+ax.set_ylabel(LATITUDE, fontsize=10, color=INK)
+ax.set_title(
+    "windbarb-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, loc="left"
+)
+ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 for spine in ("left", "bottom"):
     ax.spines[spine].set_color(INK_SOFT)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 ax.grid(True, alpha=0.10, linewidth=0.8, color=INK)
 
-ax.set_xlim(119.5, 129.5)
-ax.set_ylim(24.5, 30.5)
+# Margin keeps the barbs whole at the axes edges
+ax.set_xlim(df[LONGITUDE].min() - 1.0, df[LONGITUDE].max() + 1.0)
+ax.set_ylim(df[LATITUDE].min() - 0.8, df[LATITUDE].max() + 0.8)
 
-# Barb notation legend — placed in bottom-right to avoid overlapping barbs
-legend_text = (
-    "Wind Barb Legend:\n○ = Calm (< 2.5 kt)\n╲ = 5 kt (half barb)\n╲╲ = 10 kt (full barb)\n▲ = 50 kt (pennant)"
-)
-ax.text(
-    0.98,
-    0.02,
-    legend_text,
-    transform=ax.transAxes,
-    fontsize=14,
-    verticalalignment="bottom",
-    horizontalalignment="right",
-    fontfamily="monospace",
-    color=INK_SOFT,
-    bbox={"boxstyle": "round", "facecolor": ELEVATED_BG, "alpha": 0.9, "edgecolor": INK_SOFT},
-)
+# Key: the notation drawn with the same barbs as the data, in its own panel beside the plot
+key_ax.set_facecolor(ELEVATED_BG)
+key_ax.set_xlim(0, 1)
+key_ax.set_ylim(-0.5, len(KEY_ENTRIES) - 0.5)
+key_ax.set_xticks([])
+key_ax.set_yticks([])
+for spine in key_ax.spines.values():
+    spine.set_color(INK_SOFT)
+key_ax.set_title("Key", fontsize=10, color=INK)
+for i, (label, speed) in enumerate(KEY_ENTRIES):
+    row = len(KEY_ENTRIES) - 1 - i
+    key_ax.barbs(0.3, row, speed, 0, color=IMPRINT_PALETTE[0], **barb_style)
+    key_ax.text(0.4, row, label, fontsize=7, color=INK_SOFT, va="center", ha="left", wrap=True)
 
 # Save
-plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.subplots_adjust(left=0.08, right=0.98, top=0.92, bottom=0.12)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
