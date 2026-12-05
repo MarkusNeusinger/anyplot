@@ -2,9 +2,10 @@ library: plotnine
 language: python
 specification_id: parliament-basic
 created: '2025-12-30T00:03:48Z'
-updated: '2026-12-04T08:56:08Z'
-generated_by: claude-sonnet
-workflow_run: 47300865115
+updated: '2026-12-05T14:49:43Z'
+generated_by: claude-opus-5-5
+adopted_from: 84184902791555a8242f3e62aad377805e437570 (84184902791555a8242f3e62aad377805e437570)
+workflow_run: 47532175052
 issue: 2499
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,33 +13,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parliamen
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - 'Legend seat counts set through scale_color_manual(labels=...) with limits taken
-    from the data order, so the first party gets #009E73 and blocks follow the data'
-  - Largest-remainder split of seats across arcs keeps the exact total, and every
-    party's block size equals its seat count
-  - Fully fictional, neutral scenario (a river-basin authority council) with noun-plus-group
-    party names
-  - Theme tokens threaded through title, legend text, legend box and legend keys;
-    both renders read cleanly
-  - guide_legend(override_aes) enlarges legend glyphs so they match the seat marks
+  - One equal-size geom_point per seat in eight concentric arcs that form a clean
+    half circle, with no axes or grid (theme_void + coord_fixed keeps the arcs circular)
+  - Seats are allocated per arc in proportion to the radius with largest-remainder
+    rounding, so spacing is even across arcs and the total of 240 seats is exact
+  - Seats are swept left to right by angle and handed out in data order, so every
+    party is one contiguous wedge, from Harbor Guild (64) down to Quarry Collective
+    (11)
+  - Legend lists every party with its seat count via scale_color_manual(limits=...,
+    labels=...), keeping data order instead of plotnine's alphabetical default
+  - 'guide_legend(override_aes={''size'': 4}) makes the legend glyphs match the seat
+    marks; Imprint colors identical in both themes, chrome flips cleanly'
+  - Fictional river-basin council with neutral noun + group-word party names, Imprint
+    colors in canonical order
   weaknesses:
-  - 'Suggestion: the outer arcs are spaced tighter along the arc than between arcs,
-    so the green block reads partly as radial spokes; more rows (ROWS=10) would make
-    the arcs read more clearly.'
+  - 'Suggestion: the two-row legend fills column by column (Harbor Guild, Lantern
+    Bloc down, then Willow Assembly), while the seats run left to right; guide_legend(byrow=True)
+    would make the legend read in the same order as the blocks.'
+  - 'Suggestion: the majority threshold the Notes allow (121 of 240 seats) could be
+    drawn as a labeled line clear of the seat marks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or grid (theme_void).
-      Chrome: bold dark title "parliament-basic · python · plotnine · anyplot.ai" centred at top; borderless elevated #FFFDF6 legend box at the bottom, two rows by four columns, entries "Harbor Guild (64)" through "Quarry Collective (11)" in dark grey; keys sit on the box fill, no tiles. All readable.
-      Data: 240 equal-size dots in 8 concentric semicircular arcs forming a half circle with an empty centre; contiguous blocks from left to right: green #009E73, purple #C475FD, blue #4467A3, ochre #BD8233, red #AE3030, cyan #2ABCCD, plum #954477. First series is #009E73.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; legend sits on a slightly lighter elevated card (#FFFDF6) without frame.
+      Chrome: bold centered title "parliament-basic · python · plotnine · anyplot.ai" in dark ink, about 60 % of the width; no axes or grid (layout, not data); legend text in dark soft ink, two rows of four/three entries with seat counts. All text readable.
+      Data: 240 equal-size dots in 8 concentric semicircular arcs. Contiguous wedges left to right: Harbor Guild #009E73 (64), Lantern Bloc #C475FD (52), Willow Assembly #4467A3 (41), Anvil Union #BD8233 (33), Cedar Circle #AE3030 (24), Tidewater League #2ABCCD (15), Quarry Collective #954477 (11). Block boundaries are stepped, as the spec permits. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title in light #F0EFE8; borderless #242420 legend box with light grey entry text. No dark-on-dark text.
-      Data: identical seat layout and the same seven Imprint colors as the light render; only chrome flips. Brand green reads well.
+      Background: warm near-black #1A1A17; legend card in elevated #242420.
+      Chrome: title in light ink (#F0EFE8), legend labels in light soft ink (#B8B7B0); no dark-on-dark text anywhere.
+      Data: identical seat layout and identical Imprint colors to the light render; all seven colors, including the dark blue #4467A3 and plum #954477, stay distinguishable from the near-black page and from their neighbours.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,71 +57,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 13 pt bold in INK, legend text 8 pt in INK_SOFT; all text readable
-          in both themes
+        comment: Title 13 pt, legend 8 pt set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; seat dots evenly spaced, none overlapping
+        comment: No text collisions; seat dots evenly spaced, no overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 240 seat dots at size 3.2 clearly visible on both surfaces; legend
-          glyphs enlarged via override_aes match the marks
+        comment: 240 seats at size 3.2 clearly visible; legend glyphs enlarged via
+          override_aes match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Seven Imprint colors, neighbours distinguishable on both surfaces;
-          party names carry identity too
+        comment: Imprint colors distinguishable; red and green are not adjacent and
+          the legend labels carry the identity
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; hemicycle fills the frame above a borderless legend
-          box whose entries sit clear of its edges
+        comment: Canvas gate passed (3200x1800); hemicycle and legend use the canvas
+          well, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (seat positions are layout, theme_void); title correct
+        comment: N/A for axes (positions are layout); mandated title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-7 in canonical order, first party #009E73; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes; legend box and keys
-          on ELEVATED_BG'
+        comment: 'Imprint positions 1-7 in canonical order, first #009E73; backgrounds
+          #FAF8F1 / #1A1A17; colors identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it
+        passed: true
+        comment: 'Style-guide baseline: bold centered title, elevated legend card;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: 'theme_void and an elevated legend box: the baseline, nothing beyond'
+        passed: true
+        comment: Radius-proportional seat allocation with largest-remainder rounding
+          gives even dot spacing across all arcs, beyond what the spec asks
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        passed: true
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -124,30 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semicircular hemicycle, one dot per seat, single chamber, no unasked
-          layers
+        comment: Semicircular parliament seat chart, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Concentric arcs (C1), contiguous party blocks left to right in data
-          order (C2), legend with names and seat counts (C3); no threshold line drawn
-          (optional, C4 not triggered); single chamber (C5)
+        comment: Arcs left to right, one dot per seat, legend with names and seat
+          counts, contiguous blocks in data order, no axes; optional majority line
+          absent (allowed)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seats per party equal the data (np.repeat over counts; largest-remainder
-          row split keeps the total of 240)
+        comment: Layout-positioned type; seat count per party exact (np.repeat on
+          counts)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'parliament-basic · python · plotnine · anyplot.ai'; legend
-          entries 'Party (n)'
+        comment: Title format correct; legend entries 'Party (seats)' with no raw
+          identifiers
     data_quality:
       score: 15
       max: 15
@@ -157,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven parties from 64 down to 11 seats show large and small blocks
-          with stepped boundaries
+        comment: Seven parties from 64 to 11 seats, including small blocks and stepped
+          boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional river-basin authority council; neutral noun-plus-group
-          names (Harbor Guild, Lantern Bloc, ...), no ideological labels
+        comment: Fictional river-basin authority council with neutral noun + group-word
+          names; no real politics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 240 seats (within 50-700), 7 parties (within 3-15), block
-          sizes in the render follow the counts; no Check values in the Notes'
+        comment: 240 seats within 50-700; checked that the legend counts sum to 240
+          and each block equals its count in the code
     code_quality:
       score: 10
       max: 10
@@ -182,14 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, constants, data block, plot, save top to bottom;
-          no functions or classes
+        comment: Imports -> constants -> data -> layout -> plot -> save at top level,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data and layout
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,40 +207,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised seat layout with largest-remainder rounding; no fake UI
+        comment: Compact layout computation; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi 400; current API
+        comment: plot.save to plot-{THEME}.png at 8x4.5 in, dpi 400; current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Legend counts set through scale_color_manual(labels=...) instead
-          of relabelled data, guide_legend(override_aes) for glyph size, coord_fixed
-          for a true half circle
+        passed: true
+        comment: 'Grammar-of-graphics throughout: tidy seat frame, aes color mapping,
+          scale_color_manual with limits and labels for data order and counts, coord_fixed
+          + theme_void'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: guide_legend(override_aes=...) to size legend keys independently
+          of the marks, a ggplot-grammar idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-04T08:53:08Z'
+  rendered_at: '2026-12-05T14:46:59Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - custom-legend
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
+  - alpha-blending

@@ -1,13 +1,14 @@
 """ anyplot.ai
 parliament-basic: Parliament Seat Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
 
 import numpy as np
 import pandas as pd
+from matplotlib.colors import is_color_like
 from plotnine import (
     aes,
     coord_fixed,
@@ -88,7 +89,14 @@ parties = table.index.tolist()
 seats[PARTY] = pd.Categorical(np.repeat(parties, counts), categories=parties, ordered=True)
 
 legend_labels = [f"{p} ({n})" for p, n in zip(parties, counts, strict=True)]
-colors = {p: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, p in enumerate(parties)}
+
+# Each party's color from the optional color column; without the column, or for a cell that is no color,
+# the party takes the palette's color at its position in the data
+given = df.groupby(PARTY, sort=False)[COLOR].first().to_dict() if COLOR in df.columns else {}
+colors = {
+    p: given[p] if is_color_like(given.get(p)) else IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
+    for i, p in enumerate(parties)
+}
 
 plot = (
     ggplot(seats, aes(x="x", y="y", color=PARTY))
