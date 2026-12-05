@@ -7,7 +7,7 @@ Quality: 89/100 | Updated: 2026-07-23
 import os
 import sys
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 
 # This file is named pygal.py, so `import pygal` would resolve to it; drop the
@@ -16,6 +16,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(
 
 import cairosvg  # noqa: E402
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
@@ -26,21 +27,36 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — daily coding activity (commits) across calendar year 2025
+# Constants
+WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+COMMITS = "Commits"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("activity.csv", parse_dates=["Date"])
+# Daily coding activity (commits) across calendar year 2025
 np.random.seed(42)
-start_date = datetime(2025, 1, 1)
-end_date = datetime(2025, 12, 31)
-n_days = (end_date - start_date).days + 1
-day_dates = [start_date + timedelta(days=i) for i in range(n_days)]
+dates = pd.date_range("2025-01-01", "2025-12-31", freq="D")
+base = np.random.choice([0, 0, 1, 2, 3], size=len(dates), p=[0.30, 0.20, 0.25, 0.15, 0.10])
+spikes = np.random.randint(5, 15, size=len(dates))
+commits = np.where(dates.weekday >= 5, 0, base)
+commits = np.where(np.random.random(len(dates)) < 0.05, spikes, commits)
+commits = np.where(np.random.random(len(dates)) < 0.25, 0, commits)
+df = pd.DataFrame({DATE: dates, COMMITS: commits})
+
+# Plot: reads only df and the constants above
+calendar_days = df.copy()
+calendar_days[DATE] = pd.to_datetime(calendar_days[DATE])
+calendar_days = calendar_days.sort_values(DATE)
+day_dates = [day.to_pydatetime() for day in calendar_days[DATE]]
 weekdays = np.array([d.weekday() for d in day_dates])
+values = calendar_days[COMMITS].to_numpy(dtype=float, na_value=np.nan)
+start_date = day_dates[0]
+measure = COMMITS.lower()
 
-base = np.random.choice([0, 0, 1, 2, 3], size=n_days, p=[0.30, 0.20, 0.25, 0.15, 0.10])
-spikes = np.random.randint(5, 15, size=n_days)
-commits = np.where(weekdays >= 5, 0, base)
-commits = np.where(np.random.random(n_days) < 0.05, spikes, commits)
-commits = np.where(np.random.random(n_days) < 0.25, 0, commits)
-
-active = commits[commits > 0]
+active = values[values > 0]
 lo, hi = int(active.min()), int(active.max())
 
 # Imprint sequential colormap (brand green → blue) split into 4 activity bins
@@ -56,8 +72,8 @@ muted_rgb = np.array([int(INK_MUTED[i : i + 2], 16) for i in (1, 3, 5)])
 empty_rgb = np.round(bg_rgb + (muted_rgb - bg_rgb) * 0.30).astype(int)
 EMPTY_COLOR = f"#{empty_rgb[0]:02X}{empty_rgb[1]:02X}{empty_rgb[2]:02X}"
 
-bin_idx = np.clip(((commits - lo) / max(hi - lo, 1) * N_BINS).astype(int), 0, N_BINS - 1)
-cell_colors = [BIN_COLORS[b] if v > 0 else EMPTY_COLOR for v, b in zip(commits, bin_idx, strict=True)]
+bin_idx = np.clip(((values - lo) / max(hi - lo, 1) * N_BINS).astype(int), 0, N_BINS - 1)
+cell_colors = [BIN_COLORS[b] if v > 0 else EMPTY_COLOR for v, b in zip(values, bin_idx, strict=True)]
 
 # Week column per day (Monday-start) + first week each month appears in
 first_monday = start_date - timedelta(days=start_date.weekday())
@@ -70,13 +86,10 @@ for d, w in zip(day_dates, week_idx, strict=True):
         month_starts.setdefault((d.year, d.month), w)
 
 # Longest streak of consecutive active days via run-length grouping
-active_flag = (commits > 0).astype(int)
+active_flag = (values > 0).astype(int)
 group_id = np.cumsum(np.diff(active_flag, prepend=0) != 0)
 run_lengths = np.bincount(group_id[active_flag == 1])
 longest_streak = int(run_lengths.max()) if run_lengths.size else 0
-
-WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 # Title with required language token (48 chars < 67-char baseline → default fontsize)
 title = "heatmap-calendar · python · pygal · anyplot.ai"
@@ -168,7 +181,7 @@ for i, label in enumerate(WEEKDAY_LABELS):
     node.text = label
 
 # Calendar cells
-for w, wd, color, day, n in zip(week_idx, weekdays, cell_colors, day_dates, commits, strict=True):
+for w, wd, color, day, n in zip(week_idx, weekdays, cell_colors, day_dates, values, strict=True):
     x = x0 + w * (cell + gap)
     y = y0 + wd * (cell + gap)
     cell_rect = ET.SubElement(
@@ -187,7 +200,7 @@ for w, wd, color, day, n in zip(week_idx, weekdays, cell_colors, day_dates, comm
     # pygal's reactive tooltip JS targets its own chart markup, not hand-drawn
     # SVG; a native <title> child gives every cell a browser hover tooltip.
     tooltip_node = ET.SubElement(cell_rect, "title")
-    tooltip_node.text = f"{day.strftime('%b %d, %Y')}: {int(n)} commits"
+    tooltip_node.text = f"{day.strftime('%b %d, %Y')}: {n:.0f} {measure}"
 
 # Month labels (skip any that would collide with the right edge)
 right_bound = x0 + grid_w - cell * 2.2
@@ -271,9 +284,9 @@ for i, (color, label) in enumerate(zip(legend_colors, legend_labels, strict=True
     label_node.text = label
 
 # Summary statistics
-total_commits = int(commits.sum())
-n_active_days = int((commits > 0).sum())
-avg_per_active_day = total_commits / max(n_active_days, 1)
+total = np.nansum(values)
+n_active_days = int((values > 0).sum())
+avg_per_active_day = total / max(n_active_days, 1)
 cx = x0 + grid_w / 2
 stats_y = ly + legend_cell + fs_legend + cell * 1.1
 
@@ -288,7 +301,7 @@ headline_node = ET.SubElement(
         "style": f"font-size:{fs_stats}px;font-weight:bold;font-family:{FONT};",
     },
 )
-headline_node.text = f"{total_commits} commits · {n_active_days} active days"
+headline_node.text = f"{total:.0f} {measure} · {n_active_days} active days"
 
 detail_node = ET.SubElement(
     calendar,
@@ -301,7 +314,7 @@ detail_node = ET.SubElement(
         "style": f"font-size:{int(fs_stats * 0.82)}px;font-family:{FONT};",
     },
 )
-detail_node.text = f"Longest streak: {longest_streak} days · {avg_per_active_day:.1f} commits/active day"
+detail_node.text = f"Longest streak: {longest_streak} days · {avg_per_active_day:.1f} {measure}/active day"
 
 # Save
 svg_bytes = ET.tostring(svg_root, xml_declaration=True, encoding="utf-8")
