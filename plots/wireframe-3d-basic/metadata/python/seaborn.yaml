@@ -2,140 +2,127 @@ library: seaborn
 language: python
 specification_id: wireframe-3d-basic
 created: '2026-05-06T05:18:43Z'
-updated: '2026-08-04T18:29:59Z'
-generated_by: claude-sonnet
-workflow_run: 30937412137
+updated: '2026-12-05T22:01:51Z'
+generated_by: claude-opus-5-5
+adopted_from: 88eddf90ee59c65492b0461c9b17df0126d34eae (88eddf90ee59c65492b0461c9b17df0126d34eae)
+workflow_run: 47573108596
 issue: 1015
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 80
 review:
   strengths:
-  - Title now correctly reads "wireframe-3d-basic · python · seaborn · anyplot.ai",
-    fixing the missing language segment from attempt 1.
-  - Axis labels have real-world physical framing with units — "Distance East (m)",
-    "Distance North (m)", "Terrain Elevation (m)" — replacing the bare X/Y/Z from
-    attempt 1.
-  - 'Theme-adaptive chrome is executed correctly: brand-green (#009E73) wireframe
-    and imprint_seq (green->blue) surface fill are pixel-identical between renders;
-    backgrounds are the correct warm cream/near-black; all text is readable in both
-    themes with no dark-on-dark or light-on-light failures.'
-  - Dual-layer rendering (translucent height-shaded plot_surface under a crisp plot_wireframe)
-    gives real depth perception while preserving the see-through mesh character the
-    spec asks for.
-  - 3D panes are cleaned up (transparent facecolor, no pane edges), grid is very subtle
-    (alpha=0.08), view angle (elev=25, azim=45) closely matches the spec's suggested
-    elevation/azimuth and reveals the ripple topology including the corner ridges.
-  - Canvas is exactly 3200x1800 with no bbox_inches='tight' drift; code is a clean,
-    flat, fully deterministic KISS script.
+  - The mesh is lines only in both grid directions with open cells, at 24x24 grid
+    points, so the ripple's ring and the rising corners read clearly while most cells
+    stay distinguishable
+  - 'Theme tokens thread through every chrome element: title, axis titles and ticks
+    are clearly readable on #FAF8F1 and #1A1A17, and the single #009E73 line color
+    is identical in both renders'
+  - set_box_aspect((1.6, 1.6, 0.75), zoom=1.2) with hidden panes and a hex-alpha grid
+    lets the surface fill the landscape canvas without a heavy box around it
+  - Oblique view (elev 25, azim 45) shows the rise and fall of the surface, and all
+    three axes carry descriptive titles with units that sit clear of the mesh
+  - Code reads top to bottom from the column constants through a tidy table, deterministic
+    data, and saves plot-{THEME}.png at exactly 3200x1800 without bbox_inches='tight'
   weaknesses:
-  - The wireframe still reads as a visually tangled/moiré knot right at the central
-    dome — grid resolution was reduced from 30x30 to 24x24 but the crossing mesh lines
-    at the peak still overlap into a crosshatch pattern rather than a clean readable
-    grid; consider thinning further with rstride/cstride on plot_wireframe (e.g. stride
-    2) instead of only lowering the point count, or lower plot_surface alpha further
-    so it doesn't compound with the wireframe lines visually.
-  - Framing the sin(sqrt(x^2+y^2)) ripple as literal "terrain" with meter units is
-    still a bit of a stretch — a natural landform would not produce a perfectly periodic
-    sinusoidal ring/crater/trough pattern; the framing works but is only moderately
-    realistic.
-  - Some unused margin remains on the left and right thirds of the 3200x1800 canvas
-    even after the subplots_adjust/box_aspect tightening in this attempt — the mesh
-    could still be scaled up further to fill more of the frame.
-  - seaborn has no native 3D API, so this remains a plain matplotlib Axes3D fallback
-    with only sns.set_theme layered on top — no seaborn-distinctive feature is exercised
-    (largely unavoidable for this plot type in this library).
+  - 'LM-01 (code): seaborn draws none of the data; the mesh is matplotlib''s ax.plot_wireframe
+    (line 68) and seaborn is used only for sns.set_theme (lines 27-41) → seaborn has
+    no 3D or wireframe call that could take the grid, so the library cannot draw this
+    plot type; the route stays the file''s. Likely cause: the plot type is outside
+    seaborn''s API.'
+  - 'Suggestion: drop the pane set_facecolor calls (lines 86-88), which set_alpha(0.0)
+    on line 91 makes invisible anyway.'
+  - 'Suggestion: a slightly lower elevation (about 20°) would open the dense lines
+    behind the central ring a little more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white and not dark.
-      Chrome: Title "wireframe-3d-basic · python · seaborn · anyplot.ai" in dark ink, fully legible and correctly formatted with the python language segment. Axis labels "Distance North (m)", "Distance East (m)", "Terrain Elevation (m)" all in dark ink, clearly readable, angled to follow their respective 3D axes. Numeric tick labels on all three axes render in the softer ink-soft gray, legible against the cream background. Pane walls are transparent (no fill/edge), a very subtle light gray grid traces the back panes.
-      Data: Brand-green (#009E73) wireframe mesh renders the sin(sqrt(x^2+y^2)) ripple surface, with a faint translucent green-to-blue (imprint_seq) surface fill underneath for height-based depth cues. Central dome/crater-rim, surrounding trough, and two lifted corner ridges are all visible, though the mesh lines cross into a somewhat tangled crosshatch right at the central peak.
+      Background: warm off-white #FAF8F1 across the whole canvas; 3D panes transparent, faint grey grid lines on the back walls and floor.
+      Chrome: title "wireframe-3d-basic · python · seaborn · anyplot.ai" centered at top in dark ink; axis titles "Distance North (m)", "Distance East (m)", "Terrain Elevation (m)" in dark ink; ticks -4..4 and -1.00..1.00 in soft grey, all readable and clear of the mesh.
+      Data: a single #009E73 wireframe of a 24x24 sin(r) ripple — central dip, raised ring, rising corners — lines in both x and y directions with open cells; front/back lines cross in the projection as expected.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black and not light.
-      Chrome: Same title and axis/tick text now rendered in light ink (INK/INK_SOFT tokens), fully legible against the dark background — no dark-on-dark failures. Grid and pane treatment identical in structure to the light render, just theme-flipped.
-      Data: Wireframe green and surface colormap are pixel-identical to the light render — confirms only chrome (background, text, grid) flipped between themes, as required.
+      Background: warm near-black #1A1A17; transparent panes, subtle grey grid on back walls.
+      Chrome: title and axis titles in light ink, tick labels in light grey, axis lines light grey — no dark-on-dark text anywhere.
+      Data: identical #009E73 mesh and geometry as the light render; the green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All title/axis/tick text explicitly sized and readable in both themes
+        comment: Explicit sizes (title 15, labels 13, ticks 10); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions
+        comment: No text collisions; axis titles and ticks clear of the mesh; line
+          crossing is permitted
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Wireframe still reads as a tangled moiré knot near the central dome
-          despite grid reduction from 30x30 to 24x24
+        comment: 1.0 px lines at 24x24 visible in both themes; cells open over most
+          of the surface
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green wireframe + blue-shifted surface, no red-green reliance, good
-          contrast on both surfaces
+        comment: Single green on neutral backgrounds, good contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Margins tightened this attempt but some left/right whitespace remains;
-          canvas exactly 3200x1800
+        comment: Box aspect and zoom fill the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units now used; title format correct
+        comment: Descriptive axis titles with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, imprint_seq for continuous surface shading,
-          correct theme backgrounds'
+        comment: '#009E73 single series; correct theme backgrounds in both renders'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Dual-layer surface+wireframe with box_aspect tuning, above generic
-          defaults
+        comment: Flattened box aspect (1.6,1.6,0.75) with zoom chosen for the landscape
+          canvas, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Panes hidden, subtle grid, generous whitespace
+        comment: Transparent, edgeless panes remove the 3D box clutter
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Clear central focal point, though the peak tangle partially undercuts
-          the wireframe's structure-revealing purpose
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,50 +132,49 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D wireframe plot
+        comment: Basic wireframe, single mesh, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid lines in both directions, height-based color cue, spec-matching
-          elev/azim, all axes labeled with ticks
+        comment: Lines in both directions, consistent color, oblique perspective,
+          three labeled axes, open mesh density — all good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y/z correctly mapped, full data range shown
+        comment: Vertices at their z values; axes cover the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now includes the mandated python language segment; no legend
-          needed for single series
+        comment: Mandated title format; single series, legend N/A
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Full wireframe structure shown, slightly obscured by peak tangle
+        comment: Dip, ring, rising corners show the surface's topology
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Now framed as terrain elevation with units; the perfectly periodic
-          ripple shape is only moderately terrain-like
+        comment: Neutral terrain-ripple framing with units
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible small-scale hill/crater proportions (10 m span, 2 m relief)
+        comment: 24x24 grid inside the 20-50 range; z in [-1, 1] as sin(r) computes
+          it
     code_quality:
       score: 10
       max: 10
@@ -198,61 +184,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Imports, data, plot, save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic (seed present though unused, no randomness needed)
+        comment: Deterministic function data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current matplotlib 3D API, bbox_inches left
-          default
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: Correct sns.set_theme + matplotlib Axes3D fallback pattern, seaborn
-          has no native 3D API
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: No seaborn-distinctive feature exercised, largely unavoidable for
-          3D plots in this library
+        comment: 'The file draws the data: matplotlib plot_wireframe, seaborn only
+          sets the theme (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: No seaborn feature draws the data
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-05T21:59:09Z'
+  drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
-  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
-  - explicit-figure
-  dataprep: []
+  - long-format-data
+  dataprep:
+  - pivot-table
   styling:
+  - minimal-chrome
   - alpha-blending
-  - custom-colormap
