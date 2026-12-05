@@ -26,73 +26,94 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 HC_EV_NM = 1239.84  # h*c in eV·nm: wavelength of a transition = HC_EV_NM / energy gap
 
 SERIES_NAMES = ["Lyman (UV)", "Balmer (Visible)", "Paschen (IR)"]  # series ending on level 1, 2, 3
-SERIES_SPAN = 3  # upper levels drawn per series
 
 # Columns: set these to your table's column names
 LEVEL = "Level"  # role: level
 ENERGY = "Energy (eV)"  # role: energy
+TRANSITION_TO = "Transition to"  # role: transition_to
+WAVELENGTH = "Wavelength (nm)"  # role: wavelength
 
 # Data: replace this block with your own table, for example df = pd.read_csv("levels.csv")
 # Hydrogen atom: E_n = -13.6 / n² eV, plus the ionization limit n = ∞ at 0 eV.
-df = pd.DataFrame(
+hydrogen_levels = pd.DataFrame(
     {LEVEL: [f"n = {n}" for n in range(1, 7)] + ["n = ∞"], ENERGY: [-13.6 / n**2 for n in range(1, 7)] + [0.0]}
 )
+# Emission lines: the Lyman, Balmer and Paschen series end on level 1, 2 and 3, each from the three levels above it
+emission_lines = pd.DataFrame(
+    [
+        (f"n = {up}", f"n = {low}", HC_EV_NM / (-13.6 / up**2 - -13.6 / low**2))
+        for low in range(1, 4)
+        for up in range(low + 1, low + 4)
+    ],
+    columns=[LEVEL, TRANSITION_TO, WAVELENGTH],
+)
+# One row per level, repeated once per transition that starts at it; empty where none does
+df = hydrogen_levels.merge(emission_lines, on=LEVEL, how="left")
 
 # Plot: reads only df and the constants above
-energy_of = dict(zip(df[LEVEL], df[ENERGY], strict=True))
-# Spectral series end on one lower level; each is drawn from the next SERIES_SPAN levels above it.
-# The ionization limit (highest energy) is not a transition level.
-bound = df[df[ENERGY] < df[ENERGY].max()].sort_values(ENERGY, ignore_index=True)
-transitions = pd.DataFrame(
-    [
-        (bound[LEVEL][up], bound[LEVEL][k], name)
-        for k, name in enumerate(SERIES_NAMES)
-        for up in range(k + 1, min(k + 1 + SERIES_SPAN, len(bound)))
-    ],
-    columns=["upper", "lower", "series"],
-)
-series_order = list(transitions["series"].unique())
+# A level's rows repeat once per transition, so the level lines take one row per level
+levels = df.drop_duplicates(LEVEL, ignore_index=True)
+energy_of = dict(zip(levels[LEVEL], levels[ENERGY], strict=True))
+ionization = levels[ENERGY].idxmax()
+
+# One arrow per row whose transition_to names a level, from the row's level to that one
+arrows = df[df[TRANSITION_TO].isin(levels[LEVEL])].copy()
+arrows["y_from"] = arrows[LEVEL].map(energy_of)
+arrows["y_to"] = arrows[TRANSITION_TO].map(energy_of)
+arrows["emission"] = arrows["y_to"] < arrows["y_from"]
+arrows["y_upper"] = np.maximum(arrows["y_from"], arrows["y_to"])
+arrows["y_lower"] = np.minimum(arrows["y_from"], arrows["y_to"])
+# A spectral series is named by the lower level of its transitions, counted up from the lowest level
+series_name = {
+    level: SERIES_NAMES[k] if k < len(SERIES_NAMES) else f"{level} series"
+    for k, level in enumerate(levels.sort_values(ENERGY)[LEVEL])
+}
+arrows["series"] = arrows[TRANSITION_TO].where(arrows["emission"], arrows[LEVEL]).map(series_name)
+arrows = arrows.sort_values("y_lower", kind="stable", ignore_index=True)
+series_order = list(arrows["series"].unique())
 series_scale = alt.Scale(domain=series_order, range=IMPRINT_PALETTE)
-ionization = df[ENERGY].idxmax()
 
 # Schematic layout: horizontal position carries no data
 X_START, X_END = 1.5, 9.0
 line_df = pd.DataFrame(
     {
-        "label": df[LEVEL],
-        "energy": df[ENERGY],
+        "label": levels[LEVEL],
+        "energy": levels[ENERGY],
         "x_start": X_START,
         # Alternate the line ends of the converging upper levels so their labels stay apart
-        "x_end": [X_END - 1.0 if (i >= 3 and i % 2 == 1) else X_END for i in range(len(df))],
-        "is_limit": df.index == ionization,
+        "x_end": [X_END - 1.0 if (i >= 3 and i % 2 == 1) else X_END for i in range(len(levels))],
+        "is_limit": levels.index == ionization,
     }
 )
 
 # One arrow per transition, spread left to right in series order with a gap between series
-series_index = transitions["series"].map({s: k for k, s in enumerate(series_order)})
+series_index = arrows["series"].map({s: k for k, s in enumerate(series_order)})
 arrow_df = pd.DataFrame(
     {
-        "x": 2.5 + 0.55 * pd.RangeIndex(len(transitions)) + 0.4 * series_index,
-        "y_upper": transitions["upper"].map(energy_of),
-        "y_lower": transitions["lower"].map(energy_of),
-        "series": transitions["series"],
-        "transition": transitions["upper"] + " → " + transitions["lower"],
+        "x": 2.5 + 0.55 * pd.RangeIndex(len(arrows)) + 0.4 * series_index,
+        "y_upper": arrows["y_upper"],
+        "y_lower": arrows["y_lower"],
+        "y_head": arrows["y_to"],
+        "head": np.where(arrows["emission"], "triangle-down", "triangle-up"),
+        "series": arrows["series"],
+        "transition": arrows[LEVEL] + " → " + arrows[TRANSITION_TO],
     }
 )
 # Label anchor 35% up the arrow on the symlog scale (constant=1), clear of the level lines between the ends
 symlog = arrow_df[["y_upper", "y_lower"]].apply(lambda y: np.sign(y) * np.log1p(y.abs()))
 mid = symlog["y_lower"] + 0.35 * (symlog["y_upper"] - symlog["y_lower"])
 arrow_df["y_mid"] = np.sign(mid) * np.expm1(mid.abs())
-arrow_df["wavelength"] = HC_EV_NM / (arrow_df["y_upper"] - arrow_df["y_lower"])
-arrow_df["wl_label"] = arrow_df["wavelength"].round().astype(int).astype(str) + " nm"
+arrow_df["wavelength"] = arrows[WAVELENGTH]
+# A transition without a wavelength keeps its arrow and gets no label
+arrow_df["wl_label"] = arrow_df["wavelength"].map(lambda w: f"{w:.0f} nm", na_action="ignore")
 # Wavelength labels sit just right of their arrow; on a short arrow (on the symlog axis) they hang below its head
 arrow_df["x_label"] = arrow_df["x"] + 0.22
-arrow_df["is_short"] = (arrow_df["y_upper"] - arrow_df["y_lower"]) < 0.5 * df[ENERGY].abs().max() / 4
+arrow_df["is_short"] = (arrow_df["y_upper"] - arrow_df["y_lower"]) < 0.5 * levels[ENERGY].abs().max() / 4
 
 # Symlog scale spreads the converging upper levels and compresses the n=1 to n=2 gap
-y_scale = alt.Scale(type="symlog", constant=1, domain=[df[ENERGY].min() * 1.1, df[ENERGY].max() + 0.3])
+y_scale = alt.Scale(type="symlog", constant=1, domain=[levels[ENERGY].min() * 1.1, levels[ENERGY].max() + 0.3])
 y_axis = alt.Axis(
-    titleFontSize=14, labelFontSize=11, titlePadding=10, values=df[ENERGY].tolist(), format=".2f", gridOpacity=0.12
+    titleFontSize=14, labelFontSize=11, titlePadding=10, values=levels[ENERGY].tolist(), format=".2f", gridOpacity=0.12
 )
 x_scale = alt.Scale(domain=[0, X_END + 2.5])
 
@@ -147,11 +168,16 @@ arrow_shafts = (
     )
 )
 
-# Layer 5: arrowheads pointing down (emission)
+# Layer 5: arrowheads on the target level, pointing down for emission and up for absorption
 arrowheads = (
     alt.Chart(arrow_df)
-    .mark_point(shape="triangle-down", filled=True, size=200, opacity=0.9)
-    .encode(x="x:Q", y="y_lower:Q", color=alt.Color("series:N", scale=series_scale, legend=None))
+    .mark_point(filled=True, size=200, opacity=0.9)
+    .encode(
+        x="x:Q",
+        y="y_head:Q",
+        shape=alt.Shape("head:N", scale=None),
+        color=alt.Color("series:N", scale=series_scale, legend=None),
+    )
 )
 
 # Layer 6: wavelength labels beside each arrow
