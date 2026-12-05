@@ -1,7 +1,7 @@
 """ anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: pending | Updated: 2026-06-03
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 79/100 | Updated: 2026-12-05
 """
 
 import os
