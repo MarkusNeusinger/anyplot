@@ -92,10 +92,11 @@ data scenario and the encodings stay unchanged and the line bound holds;
 then the tolerance and the criterion floor apply as to any merge, and the
 merge carries the code ``adapt_form``. The *adapt regression* -- a predecessor that passes
 and a new source that fails -- turns any merge into keep
-(``adapt_regression``). The gate reads the records impl-review writes and the
-render pair impl-generate stages (``--adapt-new``, ``--adapt-prev``,
-``--adapt-pair``) and never renders; without them the route and the
-regression are off, so every older caller decides as before.
+(``adapt_regression``). The gate reads Python and R records (``ADAPT_LANGUAGES``; other languages
+read as ``not_python``) from the files impl-review writes and the render pair
+impl-generate stages (``--adapt-new``, ``--adapt-prev``, ``--adapt-pair``)
+and never renders; without them the route and the regression are off, so
+every older caller decides as before.
 
 The *change-request path* (``change_request_problem``) carries a change
 that only the code shows: a change request exists, the review says it was
@@ -201,8 +202,8 @@ Subcommands::
     regen_gate.py retry-note --regen-json review_regen.json --spec-id S [--pr N] [--change-request-present]
 
     regen_gate.py adapt-route --spec-id S --library B --adapt-new FILE --adapt-prev FILE \
-        --adapt-pair FILE --prev-impl /tmp/anyplot-prev-impl.py \
-        --new-impl plots/S/implementations/python/B.py [--canvas-failed]
+        --adapt-pair FILE --prev-impl /tmp/anyplot-prev-impl.EXT \
+        --new-impl plots/S/implementations/L/B.EXT [--canvas-failed]
 
     regen_gate.py sanitize-source --source PREV_IMPL --out /tmp/anyplot-prev-impl.EXT [--pending]
 
@@ -983,8 +984,8 @@ ADAPT_SMOKE_STATUSES = ("pass", "fail", "skipped", "missing", "stale")
 # static check is the whole check there (``adapt_record.SMOKE_NOT_APPLICABLE``;
 # a unit test keeps the two equal).
 ADAPT_SMOKE_NOT_APPLICABLE = ("shape:generated", "shape:network")
-# The one language with a checker; any other reads as ``not_python``, never as a failure.
-ADAPT_LANGUAGE = "python"
+# The languages with a checker; any other reads as ``not_python``, never as a failure.
+ADAPT_LANGUAGES = ("python", "r")
 PAIR_STATUSES = ("identical", "different", "error")
 ADAPT_THEMES = ("light", "dark")
 # The largest share of differing pixels per theme. It equals
@@ -1193,7 +1194,7 @@ def derived_adapt_status(static: Any, smoke: Any, smoke_why: Any) -> str:
     return "pass" if smoke == "pass" else "unknown"
 
 
-def adapt_record_problem(record: Any, side: str, spec_id: str, library: str) -> str | None:
+def adapt_record_problem(record: Any, side: str, spec_id: str, library: str, language: str | None = None) -> str | None:
     """Why an adapt record cannot be read for this pair, or None when it can.
 
     The gate reads ``v``, ``side``, ``spec``, ``lib``, ``language``,
@@ -1211,8 +1212,10 @@ def adapt_record_problem(record: Any, side: str, spec_id: str, library: str) -> 
         return f"side is not {side}"
     if record.get("spec") != spec_id or record.get("lib") != library:
         return "spec or lib names another pair"
-    if record.get("language") != ADAPT_LANGUAGE:
-        return f"language is not {ADAPT_LANGUAGE}"
+    if record.get("language") not in ADAPT_LANGUAGES:
+        return f"language is not one of {', '.join(ADAPT_LANGUAGES)}"
+    if language is not None and record["language"] != language:
+        return f"language is not {language}"
     if record.get("status") not in ADAPT_STATUSES:
         return "status is not pass, fail, unknown or excluded"
     # The status is derived from these two; a record without them was not
@@ -1390,19 +1393,27 @@ def adapt_assess(inp: GateInput, review: Mapping[str, Any] | None) -> AdaptAsses
     did not read, turns the route off with its reason; nothing counts as a pass.
     """
     adapt = inp.adapt
-    python = adapt.language in (None, ADAPT_LANGUAGE)
-    new_ok = adapt.new_error is None and adapt_record_problem(adapt.new, "new", inp.spec_id, adapt.library) is None
-    prev_ok = adapt.prev_error is None and adapt_record_problem(adapt.prev, "prev", inp.spec_id, adapt.library) is None
-    new = _side_summary(adapt.new) if python and new_ok else None
-    prev = _side_summary(adapt.prev) if python and prev_ok else None
+    checked = adapt.language is None or adapt.language in ADAPT_LANGUAGES
+    record_language = adapt.language if checked else None
+    new_ok = (
+        adapt.new_error is None
+        and adapt_record_problem(adapt.new, "new", inp.spec_id, adapt.library, record_language) is None
+    )
+    prev_ok = (
+        adapt.prev_error is None
+        and adapt_record_problem(adapt.prev, "prev", inp.spec_id, adapt.library, record_language) is None
+    )
+    same_language = not (new_ok and prev_ok) or adapt.new["language"] == adapt.prev["language"]
+    new = _side_summary(adapt.new) if checked and new_ok and same_language else None
+    prev = _side_summary(adapt.prev) if checked and prev_ok and same_language else None
     version = adapt.new.get("checker_version") if new is not None else None
     pair_ok = adapt.pair_error is None and pair_problem(adapt.pair, adapt.library) is None
-    usable_pair = python and pair_ok and adapt.pair["status"] != "error"
+    usable_pair = checked and pair_ok and adapt.pair["status"] != "error"
     prev_lines = len(inp.prev_source.splitlines()) if inp.prev_source is not None else None
     new_lines = len(inp.new_source.splitlines()) if inp.new_source is not None else None
 
     def why() -> str:
-        if not python:
+        if not checked:
             return "not_python"
         if adapt.new_error in (ABSENT, MISSING) or adapt.prev_error in (ABSENT, MISSING):
             return "no_record"
@@ -1451,7 +1462,7 @@ def adapt_assess(inp: GateInput, review: Mapping[str, Any] | None) -> AdaptAsses
         prev_lines=prev_lines,
         new_lines=new_lines,
         requested=adapt.requested,
-        route_pre_review=True if adapt.route_held else (False if python and adapt.requested else None),
+        route_pre_review=True if adapt.route_held else (False if checked and adapt.requested else None),
     )
 
 
@@ -1558,21 +1569,22 @@ def render_identity_why(inp: GateInput) -> str | None:
 
     The adapt route's identity test (``adapt_assess``) without its claim about
     the adaptability check, with the route's reasons (``ADAPT_WHY``): both
-    records valid Python records of this pair, a usable pair rendered from the
+    records valid adaptability records of this pair, a usable pair rendered from the
     very sources they checked (``_pair_matches``), equal sizes, and both themes
     within ``IDENTITY_BOUND`` (``_theme_holds``). Anything missing, malformed or
     stale is a reason, never a sameness.
     """
     adapt = inp.adapt
-    if adapt.language not in (None, ADAPT_LANGUAGE):
+    if adapt.language not in (None, *ADAPT_LANGUAGES):
         return "not_python"
     if adapt.new_error in (ABSENT, MISSING) or adapt.prev_error in (ABSENT, MISSING):
         return "no_record"
     if (
         adapt.new_error is not None
         or adapt.prev_error is not None
-        or adapt_record_problem(adapt.new, "new", inp.spec_id, adapt.library) is not None
-        or adapt_record_problem(adapt.prev, "prev", inp.spec_id, adapt.library) is not None
+        or adapt_record_problem(adapt.new, "new", inp.spec_id, adapt.library, adapt.language) is not None
+        or adapt_record_problem(adapt.prev, "prev", inp.spec_id, adapt.library, adapt.language) is not None
+        or adapt.new["language"] != adapt.prev["language"]
     ):
         return "record_invalid"
     if adapt.pair_error is not None or pair_problem(adapt.pair, adapt.library) is not None:
@@ -1634,7 +1646,7 @@ def change_request_text(inp: GateInput, result: GateResult) -> str:
 
 # What each reason means, for the PR comment's one-line summary of the route.
 ADAPT_WHY_TEXT = {
-    "not_python": "only Python implementations have the adaptability check",
+    "not_python": "only Python and R implementations have the adaptability check",
     "no_record": "an adaptability record is missing",
     "record_invalid": "an adaptability record is malformed or names another pair",
     "excluded": "the spec is excluded from the adaptability check",
@@ -4969,7 +4981,7 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--spec-id", required=True)
     route.add_argument("--library", required=True)
     _add_adapt_files(route)
-    route.add_argument("--prev-impl", default="", help="the predecessor's source (/tmp/anyplot-prev-impl.py)")
+    route.add_argument("--prev-impl", default="", help="the predecessor's source (/tmp/anyplot-prev-impl.EXT)")
     route.add_argument("--new-impl", default="", help="the regenerated source")
     route.add_argument("--canvas-failed", action="store_true")
     route.set_defaults(func=cmd_adapt_route)
