@@ -99,15 +99,16 @@ regression are off, so every older caller decides as before.
 
 The *change-request path* (``change_request_problem``) carries a change
 that only the code shows: a change request exists, the review says it was
-applied, and the render pair shows the two sources' renders the same, within
-``IDENTITY_BOUND`` in both themes (``render_identity_why``), whatever the
-records say about the adaptability check. With no carrier it carries like
-one, as long as the data scenario and the encodings stay unchanged and the
-line bound holds; then the tolerance and the criterion floor apply as to any
-merge, but without the lift an applied change request otherwise gives the
-floor, and the merge carries the code ``change_request_identity``. Renders
-that differ need a carrier as before, so a change request for a visible
-change never merges on the request alone.
+applied and lists no visible improvement, and the render pair puts the two
+sources' renders within ``IDENTITY_BOUND`` in both themes
+(``render_identity_why``), whatever the records say about the adaptability
+check. With no carrier it carries like one, as long as the data scenario and
+the encodings stay unchanged and the line bound holds; then the tolerance and
+the criterion floor apply as to any merge, but without the lift an applied
+change request otherwise gives the floor, and the merge carries the code
+``change_request_identity``. A visible improvement the review lists, or
+renders beyond the bound, need a carrier as before. What remains is a visible
+change under the bound that the review does not list.
 
 The *readiness regression* (rule step P2b) turns a merge into keep the same
 way (``readiness_regression``): the agent chat's validator refuses the new
@@ -1594,15 +1595,14 @@ def change_request_problem(inp: GateInput, result: GateResult) -> str | None:
 
     A change request may ask for a change only the code shows, such as
     boundaries read from columns instead of a constant, or a table in the
-    shape the spec's Data asks for. The review confirms it, but no improvement
-    it lists is visible, so nothing carries. Better code is an improvement even
-    when the picture stays the same
+    shape the spec's Data asks for. The review confirms it and lists no visible
+    improvement (``_judge`` asks this only then), so nothing carries. Better
+    code is an improvement even when the picture stays the same
     (``docs/decisions/2026-12-04-better-code-counts-as-an-improvement.md``), so
-    the confirmed request carries where the gate shows the picture unchanged
-    itself: the render pair within ``IDENTITY_BOUND`` in both themes
-    (``render_identity_why``). A change the renders show needs a carrier as
-    before, so a request for a visible change never carries on the request
-    alone. As on the form path, the data scenario and the encodings stay
+    the confirmed request carries where the gate also measures the picture
+    close to unchanged: the render pair within ``IDENTITY_BOUND`` in both themes
+    (``render_identity_why``). Renders beyond the bound need a carrier as
+    before. As on the form path, the data scenario and the encodings stay
     unchanged and the adapt route's line bound holds.
     """
     if result.scenario_changed or result.encodings_added:
@@ -2827,8 +2827,9 @@ def criterion_floor(inp: GateInput, payload: Mapping[str, Any], *, lift: bool = 
     that fell (the change was asked for, so the loss is no trade the generator
     chose), never for missing scores: the floor's evidence must be complete
     either way. ``lift=False`` holds the floor despite such a request: on the
-    change-request path the renders are the same, so nothing visible was
-    asked for that a loss could pay for.
+    change-request path the review lists nothing visible and the renders stay
+    within the identity bound, so no visible change was gained that a loss
+    could pay for.
     """
     prev = flat_scores(payload.get("prev_checklist"))
     missing = [cid for cid in CRITERIA if cid not in prev]
@@ -2934,14 +2935,17 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     if form_why:
         code_note += f" (form path: not counted — {form_why})"
     # The change-request path: with no carrier, a change request the review
-    # confirms applied still carries where the renders are the same
-    # (``change_request_problem``). The tolerance and the floor below apply to
-    # it, the floor without the change request's lift when nothing else carries.
-    # A counted adapt route keeps its own code and floor (``_adapt_instead``).
-    claimed = change_request_claim(inp, payload) and not (adapt is not None and adapt.counted)
+    # confirms applied still carries where the renders stay within the identity
+    # bound (``change_request_problem``). The tolerance and the floor below apply
+    # to it, the floor without the change request's lift when nothing else carries.
+    # A counted adapt route keeps its own code and floor (``_adapt_instead``). The
+    # path only opens where the review lists nothing visible: a small visible change
+    # can stay inside the identity bound (new labels, a callout), and such a change
+    # needs a carrier, not the request alone.
+    claimed = change_request_claim(inp, payload) and not visible and not (adapt is not None and adapt.counted)
     request_why = change_request_problem(inp, result) if claimed else None
     request = claimed and request_why is None
-    if request_why and not carriers:
+    if request_why:
         code_note += f" (change-request path: not counted — {request_why})"
     # The native route: a chart the library draws replaces one the file draws
     # itself. It carries on its own, and the criterion floor does not hold.
@@ -2988,8 +2992,8 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     # could pay for a loss elsewhere; the floor keeps such a trade. The adapt
     # route has its own floor (the technical items), so it takes this keep over.
     # A merge that rests on the change-request path alone gets the floor
-    # without the request's lift: the renders are the same, so the request
-    # asked for nothing a loss could pay for.
+    # without the request's lift: nothing visible was gained that a loss could
+    # pay for.
     request_alone = request and not (carriers or code_counted or ready or native or form)
     below = criterion_floor(inp, payload, lift=not request_alone)
     if below:

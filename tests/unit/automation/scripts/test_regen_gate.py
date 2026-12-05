@@ -3964,10 +3964,12 @@ class TestChangeRequestPath:
             "0.11 % (light) and 0.09 % (dark) of their pixels, within 0.50 %; 100 → 110 lines, no carrier"
         )
 
-    def test_no_defect_improvement_becomes_change_request_identity(self):
+    def test_a_listed_visible_change_never_carries_on_the_request(self):
+        """A small visible change can stay inside the identity bound; it needs a carrier, never the request alone."""
         suggestion = [{"ref": "P1", "rule": "DE-02", "what": "fonts aligned", "where_visible": "both renders"}]
         result = decide(_request_inp(regen=_regen(improvements=suggestion, change_request_applied=True)))
-        assert (result.verdict, result.code) == (MERGE, "change_request_identity")
+        assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
+        assert "change-request path" not in result.reason
 
     @pytest.mark.parametrize(("present", "applied"), [(False, True), (True, None), (True, False)])
     def test_only_a_request_the_review_confirms_counts(self, present, applied):
