@@ -48,8 +48,12 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
+# Seat colours: the optional color column where df gives one, else the palette in data order
+party_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]
+if COLOR in df.columns:
+    party_colors = [p if pd.isna(c) else c for c, p in zip(df[COLOR], party_colors, strict=True)]
+
 # Layout: seats per arc grow with the arc radius
-df[COLOR] = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]
 seats = df[SEATS].fillna(0).round().astype(int).to_numpy()
 total_seats = int(seats.sum())
 radii = INNER_RADIUS + np.arange(N_ROWS) * ROW_GAP
@@ -74,7 +78,7 @@ for i, (party, n_seats) in enumerate(zip(df[PARTY], seats, strict=True)):
     ax.scatter(
         seat_x[mask],
         seat_y[mask],
-        color=df[COLOR].iloc[i],
+        color=party_colors[i],
         s=40,
         edgecolors=PAGE_BG,
         linewidth=0.3,
