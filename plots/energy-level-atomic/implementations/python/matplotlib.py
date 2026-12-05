@@ -1,7 +1,7 @@
 """ anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-27
+Quality: 84/100 | Updated: 2026-12-05
 """
 
 import os
@@ -33,35 +33,37 @@ GREEK = "αβγδεζηθ"
 REGION = {"Lyman": "UV", "Balmer": "Visible"}  # spectral region of the known series
 
 # Columns: set these to your table's column names
+LEVEL = "Level"  # role: level
+ENERGY = "Energy (eV)"  # role: energy
+TARGET = "Transition to"  # role: transition_to
+WAVELENGTH = "Wavelength (nm)"  # role: wavelength
 SERIES = "Series"  # role: extra
-UPPER = "Upper level"  # role: level
-LOWER = "Lower level"  # role: extra
-UPPER_ENERGY = "Upper energy (eV)"  # role: energy
-LOWER_ENERGY = "Lower energy (eV)"  # role: extra
 
-# Data: hydrogen atom, E_n = -13.6 / n^2 (eV); one row per transition.
+# Data: hydrogen atom, E_n = -13.6 / n^2 (eV); one row per level and transition,
+# a level without a transition (n = 1) has an empty target.
 # Replace this block with your own table, for example df = pd.read_csv("transitions.csv")
 transitions = [("Lyman", upper, 1) for upper in range(2, 7)] + [("Balmer", upper, 2) for upper in range(3, 7)]
 df = pd.DataFrame(
     {
-        SERIES: [series for series, _, _ in transitions],
-        UPPER: [f"n = {upper}" for _, upper, _ in transitions],
-        LOWER: [f"n = {lower}" for _, _, lower in transitions],
-        UPPER_ENERGY: [-13.6 / upper**2 for _, upper, _ in transitions],
-        LOWER_ENERGY: [-13.6 / lower**2 for _, _, lower in transitions],
+        LEVEL: ["n = 1"] + [f"n = {upper}" for _, upper, _ in transitions],
+        ENERGY: [-13.6] + [-13.6 / upper**2 for _, upper, _ in transitions],
+        TARGET: [None] + [f"n = {lower}" for _, _, lower in transitions],
+        SERIES: [None] + [series for series, _, _ in transitions],
     }
 )
+energy_of = df.drop_duplicates(LEVEL).set_index(LEVEL)[ENERGY]
+df[WAVELENGTH] = HC_EV_NM / (df[ENERGY] - df[TARGET].map(energy_of))
 
 # Plot: reads only df and the constants above
-df = df.dropna()
 # Levels: every distinct level of the table, lowest energy first
-levels = pd.concat(
-    [
-        df[[UPPER, UPPER_ENERGY]].set_axis(["level", "energy"], axis=1),
-        df[[LOWER, LOWER_ENERGY]].set_axis(["level", "energy"], axis=1),
-    ]
-).drop_duplicates("level")
+levels = df.drop_duplicates(LEVEL)[[LEVEL, ENERGY]].set_axis(["level", "energy"], axis=1)
 levels = levels.sort_values("energy").reset_index(drop=True)
+level_energy = df.drop_duplicates(LEVEL).set_index(LEVEL)[ENERGY]
+transitions = df.assign(target_energy=df[TARGET].map(level_energy)).dropna(subset=[TARGET, "target_energy"])
+transitions = transitions.assign(
+    y_from=-np.sqrt(np.abs(transitions[ENERGY] - IONIZATION)),
+    y_to=-np.sqrt(np.abs(transitions["target_energy"] - IONIZATION)),
+)
 
 # Sqrt-compressed display positions: y = -sqrt(|E|) keeps the order and spreads the upper levels
 levels["y"] = -np.sqrt(np.abs(levels["energy"] - IONIZATION))
@@ -73,7 +75,6 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 left, right = 0.18, 0.82
-gap = 0.06  # arrow gap from level lines
 
 # Energy level lines, quantum labels and energy values
 for rank, row in levels.iterrows():
@@ -91,10 +92,10 @@ ax.plot([left, right], [ion_y, ion_y], color=INK_SOFT, linewidth=1.5, linestyle=
 ax.text(right + 0.02, ion_y, f"Ionization ({IONIZATION:g} eV)", fontsize=8, va="center", ha="left", color=INK_SOFT)
 
 # Transition arrows: one column band per series, Lyman left and Balmer right
-series_names = list(dict.fromkeys(df[SERIES]))
+series_names = list(dict.fromkeys(transitions[SERIES]))
 legend_handles = []
 for s, name in enumerate(series_names):
-    rows = df[df[SERIES] == name]
+    rows = transitions[transitions[SERIES] == name]
     x_start = 0.24 + 0.31 * min(s, 1)
     xs = np.linspace(x_start, x_start + 0.16, len(rows)) if len(rows) > 1 else np.array([x_start + 0.08])
     for k, ((_, row), xp) in enumerate(zip(rows.iterrows(), xs, strict=True)):
@@ -102,13 +103,19 @@ for s, name in enumerate(series_names):
             color = IMPRINT_PALETTE[0]
         else:
             color = SPECTRAL[k] if k < len(SPECTRAL) else IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)]
-            wavelength = HC_EV_NM / (row[UPPER_ENERGY] - row[LOWER_ENERGY])
+            wavelength = row[WAVELENGTH]
             legend_handles.append(mpatches.Patch(color=color, label=f"H-{GREEK[k % len(GREEK)]}  {wavelength:.0f} nm"))
         ax.annotate(
             "",
-            xy=(xp, y_of[row[LOWER]] + gap),
-            xytext=(xp, y_of[row[UPPER]] - gap),
-            arrowprops={"arrowstyle": "->,head_width=0.3,head_length=0.15", "color": color, "lw": 2.2},
+            xy=(xp, row["y_to"]),
+            xytext=(xp, row["y_from"]),
+            arrowprops={
+                "arrowstyle": "->,head_width=0.3,head_length=0.15",
+                "color": color,
+                "lw": 2.2,
+                "shrinkA": 0,
+                "shrinkB": 0,
+            },
             zorder=4,
         )
     # Series label beside the band, level-wise between the first arrow's two ends
@@ -117,7 +124,7 @@ for s, name in enumerate(series_names):
     first = rows.iloc[0]
     ax.text(
         xs.max() + 0.03,
-        (y_of[first[LOWER]] + y_of[first[UPPER]]) / 2,
+        (first["y_to"] + first["y_from"]) / 2,
         f"{name} series{region}",
         fontsize=8,
         ha="left",
@@ -137,7 +144,7 @@ plt.setp(leg.get_texts(), color=INK_SOFT)
 # Style
 title = "energy-level-atomic · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
-ax.set_ylabel("Energy (eV)", fontsize=10, color=INK)
+ax.set_ylabel(ENERGY, fontsize=10, color=INK)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=12)
 ax.set_xlim(0.05, 1.08)
 ax.set_ylim(levels["y"].min() - 0.3, ion_y + 0.4)
