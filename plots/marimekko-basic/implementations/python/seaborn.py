@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 marimekko-basic: Basic Marimekko Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-12-05
@@ -6,11 +6,11 @@ Quality: 76/100 | Updated: 2026-12-05
 
 import os
 
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.colors import to_rgb
 
 
 # Theme tokens
@@ -39,7 +39,19 @@ sns.set_theme(
 
 # Imprint palette — canonical order, first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-sns.set_palette(IMPRINT_PALETTE)
+
+# Constants
+LABEL_DARK = "#1A1A17"  # value-label ink on light fills (fills don't change with the theme)
+LABEL_LIGHT = "#FFFFFF"  # value-label ink on dark fills
+MIN_LABEL_SHARE = 0.12  # segments thinner than this share of their bar stay unlabeled
+
+
+def luminance(color):
+    """WCAG relative luminance of a matplotlib color."""
+    channels = np.array(to_rgb(color))
+    linear = np.where(channels <= 0.03928, channels / 12.92, ((channels + 0.055) / 1.055) ** 2.4)
+    return float(linear @ [0.2126, 0.7152, 0.0722])
+
 
 # Columns: set these to your table's column names
 REGION = "Region"  # role: x_category
@@ -48,157 +60,112 @@ REVENUE = "Revenue (billion USD)"  # role: value
 
 # Data: revenue (billion USD) per region and product line; replace with your own table,
 # for example df = pd.read_csv("revenue.csv")
-np.random.seed(42)
-
-regions = ["North America", "Europe", "Asia Pacific", "Latin America", "Middle East"]
-products = ["Electronics", "Apparel", "Food & Beverage", "Home Goods"]
-
-data = {
+revenue = {
     "North America": [45, 32, 28, 25],
     "Europe": [38, 42, 35, 22],
     "Asia Pacific": [65, 48, 52, 38],
     "Latin America": [18, 15, 22, 12],
     "Middle East": [12, 8, 15, 10],
 }
-
-df_data = []
-for region in regions:
-    for i, product in enumerate(products):
-        df_data.append({REGION: region, PRODUCT: product, REVENUE: data[region][i]})
-df = pd.DataFrame(df_data)
+product_lines = ["Electronics", "Apparel", "Food & Beverage", "Home Goods"]
+df = pd.DataFrame(
+    [
+        {REGION: region, PRODUCT: product, REVENUE: value}
+        for region, values in revenue.items()
+        for product, value in zip(product_lines, values, strict=True)
+    ]
+)
 
 # Plot: reads only df and the constants above
-regions = list(df[REGION].unique())
-products = list(df[PRODUCT].unique())
+regions = list(df[REGION].dropna().unique())
+products = list(df[PRODUCT].dropna().unique())
 
-# Reindex to `regions` order (groupby sorts alphabetically by default) so widths
-# and x_positions stay aligned below.
-region_totals = df.groupby(REGION)[REVENUE].sum().reindex(regions)
-total_revenue = region_totals.sum()
-widths = region_totals / total_revenue
-top_region = region_totals.idxmax()
-top_product = df.groupby(PRODUCT, sort=False)[REVENUE].sum().idxmax()
+# Bar widths: each region's share of the grand total, laid side by side from 0 to 1
+region_totals = df.groupby(REGION, sort=False)[REVENUE].sum().reindex(regions)
+widths = region_totals / region_totals.sum()
+edges = np.concatenate([[0.0], widths.cumsum().to_numpy()])
+centers = (edges[:-1] + edges[1:]) / 2
 
+# Segment heights: each product's share within its region
+X_CENTER = "Bar center"
+SHARE = "Share of region"
+plot_df = df.copy()
+plot_df[X_CENTER] = df[REGION].map(dict(zip(regions, centers, strict=True)))
+plot_df[SHARE] = df[REVENUE] / df[REGION].map(region_totals)
+
+# A weighted histogram whose bins are the variable-width columns: seaborn stacks the
+# product shares into full-height bars. Its stack starts with the last hue level, so
+# the hue order is reversed to put the first product at the bottom.
+product_colors = dict(zip(products, sns.color_palette(IMPRINT_PALETTE, n_colors=len(products)), strict=False))
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
-fig.subplots_adjust(left=0.09, right=0.78, top=0.86, bottom=0.28)
-
-x_positions = np.zeros(len(regions))
-cumsum = 0
-for i, region in enumerate(regions):
-    x_positions[i] = cumsum
-    cumsum += widths[region]
-
-# Derive segment colors from the seaborn-registered Imprint palette
-patch_colors = sns.color_palette(n_colors=len(products))
-
-for region_idx, region in enumerate(regions):
-    region_data = df[df[REGION] == region]
-    region_total = region_totals[region]
-    bar_width = widths[region]
-    x_start = x_positions[region_idx]
-
-    y_bottom = 0
-    for prod_idx, product in enumerate(products):
-        value = region_data[region_data[PRODUCT] == product][REVENUE].values[0]
-        height = value / region_total  # Normalized to proportion
-
-        # Draw rectangle (seaborn has no native Marimekko; matplotlib patches required)
-        rect = mpatches.Rectangle(
-            (x_start, y_bottom), bar_width, height, facecolor=patch_colors[prod_idx], edgecolor="white", linewidth=1
-        )
-        ax.add_patch(rect)
-
-        if height > 0.12:
-            ax.text(
-                x_start + bar_width / 2,
-                y_bottom + height / 2,
-                f"${value}B",
-                ha="center",
-                va="center",
-                fontsize=8,
-                fontweight="bold",
-                color="white",
-            )
-
-        y_bottom += height
-
-# Emphasize the widest column — the story's focal point — with a bold outline
-top_idx = regions.index(top_region)
-ax.add_patch(
-    mpatches.Rectangle(
-        (x_positions[top_idx], 0), widths[top_region], 1, facecolor="none", edgecolor=INK, linewidth=1.2, zorder=5
-    )
+sns.histplot(
+    data=plot_df,
+    x=X_CENTER,
+    weights=SHARE,
+    hue=PRODUCT,
+    hue_order=products[::-1],
+    palette=product_colors,
+    bins=list(edges),  # a list: histplot compares bins with "auto", which fails for an array
+    multiple="stack",
+    stat="count",
+    shrink=1,
+    alpha=1,
+    edgecolor="white",
+    linewidth=1,
+    ax=ax,
 )
+
+# Value labels on the larger segments, in the ink that contrasts more with each fill
+for container, product in zip(ax.containers, products, strict=True):
+    fill_lum = luminance(product_colors[product])
+    contrast_white = 1.05 / (fill_lum + 0.05)
+    contrast_dark = (fill_lum + 0.05) / (luminance(LABEL_DARK) + 0.05)
+    shares = [patch.get_height() for patch in container]
+    labels = [
+        f"${share * total:.0f}B" if share > MIN_LABEL_SHARE else ""
+        for share, total in zip(shares, region_totals, strict=True)
+    ]
+    ax.bar_label(
+        container,
+        labels=labels,
+        label_type="center",
+        fontsize=8,
+        fontweight="bold",
+        color=LABEL_LIGHT if contrast_white >= contrast_dark else LABEL_DARK,
+    )
 
 ax.set_xlim(0, 1)
 ax.set_ylim(0, 1)
 
-x_centers = x_positions + widths.values / 2
-ax.set_xticks(x_centers)
+# Region names with their totals centered under each bar; alternate rows keep the
+# labels of narrow neighbouring bars apart
+ax.set_xticks(centers)
 ax.set_xticklabels([])
 ax.tick_params(axis="x", length=0)
-
-# Custom labels staggered on two vertical tiers (odd/even) so the narrow Latin
-# America / Middle East columns don't collide with their neighbor's label.
-stagger_y = [-0.06, -0.15]
+stagger_y = [-0.03, -0.12]
 for i, region in enumerate(regions):
-    is_top = region == top_region
     ax.text(
-        x_centers[i],
+        centers[i],
         stagger_y[i % 2],
-        f"{region}\n${region_totals[region]}B",
+        f"{region}\n${region_totals[region]:.0f}B",
         transform=ax.get_xaxis_transform(),
         ha="center",
         va="top",
         fontsize=8,
-        fontweight="bold" if is_top else "normal",
-        color=INK if is_top else INK_SOFT,
+        color=INK_SOFT,
     )
 
 ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
 ax.set_yticklabels(["0%", "25%", "50%", "75%", "100%"], fontsize=8)
-
-ax.set_xlabel("Region (width ∝ total revenue)", fontsize=10, labelpad=62)
+ax.set_xlabel(f"{REGION} (width ∝ total revenue)", fontsize=10, labelpad=50)
 ax.set_ylabel("Product Mix (%)", fontsize=10)
+ax.set_title("marimekko-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="bold", color=INK, pad=12)
 
-# Title with storytelling subtitle
-fig.text(
-    0.5,
-    0.96,
-    "marimekko-basic · python · seaborn · anyplot.ai",
-    ha="center",
-    va="top",
-    fontsize=12,
-    fontweight="bold",
-    color=INK,
-)
-fig.text(
-    0.5,
-    0.90,
-    f"{top_region} leads with ${region_totals[top_region]}B total revenue — {top_product} is the top product line globally",
-    ha="center",
-    va="top",
-    fontsize=8,
-    color=INK_SOFT,
-    style="italic",
-)
+sns.move_legend(ax, "upper left", bbox_to_anchor=(1.02, 1), fontsize=8, title=PRODUCT, title_fontsize=8, frameon=True)
 
-legend_handles = [
-    mpatches.Patch(facecolor=patch_colors[i], edgecolor="white", label=products[i]) for i in range(len(products))
-]
-ax.legend(
-    handles=legend_handles,
-    loc="upper left",
-    bbox_to_anchor=(1.02, 1),
-    fontsize=8,
-    title=PRODUCT,
-    title_fontsize=8,
-)
-
-# Solid thin grid lines (not dashed)
 ax.yaxis.grid(True, alpha=0.10, linewidth=0.4, linestyle="-")
 ax.set_axisbelow(True)
-
 sns.despine(ax=ax, top=True, right=True)
 
+fig.subplots_adjust(left=0.09, right=0.80, top=0.90, bottom=0.22)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
