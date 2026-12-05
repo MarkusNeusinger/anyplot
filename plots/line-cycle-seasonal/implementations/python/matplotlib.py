@@ -1,13 +1,14 @@
 """ anyplot.ai
 line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
-Library: matplotlib 3.11.0 | Python 3.13.13
-Quality: 84/100 | Created: 2026-06-15
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.lines import Line2D
 
 
@@ -19,38 +20,45 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — position 1 is always the first series
-BRAND = "#009E73"
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
+
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: season
+YEAR = "Year"  # role: cycle
+TEMP = "Avg. Temperature (°C)"  # role: value
+
+# Constants
+GAP_SPAN = 5  # empty x-units between neighbouring season groups
 
 # Data: average monthly temperature (°C) in a mid-latitude city, 2000–2024
+# Replace this block with your own table, for example df = pd.read_csv("temperatures.csv")
 np.random.seed(42)
 n_years = 25
 month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-# Seasonal baseline (Northern Hemisphere mid-latitude, °C)
 base_temp = np.array([-2.0, 0.0, 5.5, 11.5, 17.0, 21.5, 24.0, 23.0, 17.5, 11.0, 4.5, -0.5])
-# Warming rate per year per month (°C / year)
 warming = np.array([0.05, 0.05, 0.04, 0.03, 0.03, 0.02, 0.02, 0.03, 0.03, 0.04, 0.05, 0.05])
-
 temps = np.zeros((n_years, 12))
 for y in range(n_years):
     temps[y] = base_temp + warming * y + np.random.normal(0, 0.7, 12)
-
-# X layout: 12 month groups, each spanning group_span x-units, separated by gap_span
-group_span = n_years - 1  # 24 units (25 points spaced 1 apart)
-gap_span = 5
-
-x_group_starts = np.arange(12) * (group_span + gap_span)
-tick_positions = x_group_starts + group_span / 2
+df = pd.DataFrame(
+    {MONTH: np.tile(month_names, n_years), YEAR: np.repeat(2000 + np.arange(n_years), 12), TEMP: temps.ravel()}
+)
 
 # Plot
+groups = [(name, rows.sort_values(YEAR)) for name, rows in df.groupby(MONTH, sort=False)]
+group_span = max(len(rows) for _, rows in groups) - 1
+x_group_starts = np.arange(len(groups)) * (group_span + GAP_SPAN)
+tick_positions = x_group_starts + group_span / 2
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-for m in range(12):
-    x_vals = x_group_starts[m] + np.arange(n_years)
-    y_vals = temps[:, m]
-    mean_y = y_vals.mean()
+for m, (_, rows) in enumerate(groups):
+    x_vals = x_group_starts[m] + np.arange(len(rows))
+    y_vals = rows[TEMP].to_numpy()
+    mean_y = np.nanmean(y_vals)
 
     # Thin subseries line with year markers (Imprint brand green)
     ax.plot(x_vals, y_vals, color=BRAND, linewidth=1.2, alpha=0.75, zorder=2)
@@ -60,16 +68,19 @@ for m in range(12):
     ax.hlines(mean_y, x_group_starts[m], x_group_starts[m] + group_span, colors=INK, linewidth=2.0, zorder=4)
 
 # Subtle vertical separators between month groups
-for m in range(1, 12):
-    sep_x = x_group_starts[m] - gap_span / 2
+for m in range(1, len(groups)):
+    sep_x = x_group_starts[m] - GAP_SPAN / 2
     ax.axvline(sep_x, color=INK_MUTED, linewidth=0.5, alpha=0.3)
 
-# Warming trend annotation — Jan has the strongest signal (0.05°C/yr × 24 yr = +1.2°C)
-jan_warming = warming[0] * (n_years - 1)
+# Trend callout: the season with the steepest fitted rise over the years
+slopes = [np.polyfit(rows[YEAR][rows[TEMP].notna()], rows[TEMP].dropna(), 1)[0] for _, rows in groups]
+steep = int(np.argmax(slopes))
+steep_rows = groups[steep][1]
+steep_change = slopes[steep] * (steep_rows[YEAR].max() - steep_rows[YEAR].min())
 ax.text(
     0.97,
     0.88,
-    f"+{jan_warming:.1f}°C Jan trend\n2000 → 2024",
+    f"{steep_change:+.1f}°C {groups[steep][0]} trend\n{steep_rows[YEAR].min()} → {steep_rows[YEAR].max()}",
     fontsize=7,
     color=INK_SOFT,
     ha="right",
@@ -81,10 +92,10 @@ ax.text(
 
 # Axes
 ax.set_xticks(tick_positions)
-ax.set_xticklabels(month_names, fontsize=8, color=INK_SOFT)
+ax.set_xticklabels([name for name, _ in groups], fontsize=8, color=INK_SOFT)
 ax.tick_params(axis="x", length=0)
 ax.tick_params(axis="y", labelsize=8, colors=INK_SOFT)
-ax.set_ylabel("Avg. Temperature (°C)", fontsize=10, color=INK)
+ax.set_ylabel(TEMP, fontsize=10, color=INK)
 
 # Grid (y-axis only, very subtle)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK, zorder=0)
@@ -104,7 +115,7 @@ ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
 
 # Legend
 handles = [
-    Line2D([0], [0], color=BRAND, linewidth=1.5, label="Yearly observations (2000–2024)"),
+    Line2D([0], [0], color=BRAND, linewidth=1.5, label=f"Yearly observations ({df[YEAR].min()}–{df[YEAR].max()})"),
     Line2D([0], [0], color=INK, linewidth=2.0, label="Monthly mean"),
 ]
 leg = ax.legend(handles=handles, fontsize=8, loc="upper left", framealpha=0.9)
