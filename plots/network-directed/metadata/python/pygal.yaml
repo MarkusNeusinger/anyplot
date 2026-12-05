@@ -2,9 +2,10 @@ library: pygal
 language: python
 specification_id: network-directed
 created: '2026-05-14T03:39:02Z'
-updated: '2026-12-05T12:53:29Z'
-generated_by: claude-sonnet
-workflow_run: 47521558409
+updated: '2026-12-05T16:47:16Z'
+generated_by: claude-opus-5-5
+adopted_from: 3d8125c011aded211ad19a49e7eb9787dd60abc3 (3d8125c011aded211ad19a49e7eb9787dd60abc3)
+workflow_run: 47543583334
 issue: 2858
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,45 +13,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/pygal/plot-dark.html
-quality_score: 79
+quality_score: 86
 review:
   strengths:
   - Every edge ends in an open arrowhead whose tip touches the target node's border,
-    one consistent style throughout
-  - Edges in muted ink blended toward the page, thinner and lighter than the Imprint-colored
-    nodes in both themes
-  - Every node now carries its module name through pygal's value-dict label and print_labels,
-    in theme ink
-  - Theme-adaptive chrome correct in both renders; HTML output keeps pygal's native
-    tooltips
+    so direction is unambiguous in both renders and arrowheads gathering at database
+    stay individually readable
+  - Edges use a muted tone blended toward the page per theme (lines 100-104), so they
+    read thinner and lighter than the Imprint-colored nodes on both backgrounds
+  - Node labels sit beside their nodes, placed by a clearance search over 17 slots
+    (lines 172-216) so no edge or arrowhead runs through any name
+  - 'All data goes through pygal.XY series: edges and arrowheads as unlabelled line
+    series kept out of the legend with title None, nodes as dot series, and names
+    via per-point label dicts with print_labels=True'
+  - 'Theme tokens threaded through Style (background, foreground, value_colors), so
+    text is dark on #FAF8F1 and light on #1A1A17 with identical node colors'
+  - Realistic, neutral software-module dependency scenario with a sensible hub (database)
+    and a chain frontend → api → auth → cache
   weaknesses:
-  - 'VQ-02, SC-02 (both): edges and arrowheads run through three node labels — the
-    worker->queue edge and its lower wing cross ''queue'', the api->auth lower wing
-    crosses ''auth'', the auth->cache upper wing crosses ''cache'' — so C5''s ''edges
-    and arrowheads kept out of the text'' fails → no edge or wing inside any label''s
-    box (0 crossings, now 3). Likely cause: print_labels puts every label at the lower
-    right of its dot, the side incoming edges from the right arrive on; pick a layout
-    (seed or rotation) or label offset that leaves that quadrant free of incoming
-    edges.'
-  - 'Suggestion: with every node labelled directly, the bottom legend repeats the
-    names; dropping it would give the graph more vertical room.'
-  - 'Suggestion: grow the graph to at least 10 modules to sit inside the spec''s 10-50
-    node range.'
+  - 'Suggestion: the spec''s Data section names 10-50 nodes; extending the module
+    graph from 8 to 10-12 nodes (for example a logging or config module) would sit
+    inside that range.'
+  - 'Suggestion: the bottom legend repeats the names already printed beside every
+    node; a layer or package grouping (source_group/target_group, which the Data section
+    allows) would give node color a meaning the labels do not already carry.'
+  - 'Suggestion: the label placement block (lines 172-216) re-derives pygal''s plot-area
+    geometry by hand; a short comment on which config values it depends on, or fewer
+    slots, would keep it easier to maintain.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the 3200x1800 canvas, no axes or grid.
-      Chrome: title 'network-directed · python · pygal · anyplot.ai' centred at top in dark ink; bottom legend row with 8 square swatches and module names, all readable.
-      Data: 8 circular nodes in the eight Imprint colors (api #009E73 first) from a force-directed layout, each with its module name in dark ink at the lower right; 11 thin grey edges ending in open chevron arrowheads at the target's border; database collects four arrows. Edges/wings cross the labels 'queue', 'auth' and 'cache', text still readable.
+      Background: warm off-white #FAF8F1, no axes, no grid.
+      Chrome: title "network-directed · python · pygal · anyplot.ai" centred at the top in dark monospace; node names (api, auth, cache, database, frontend, monitoring, queue, worker) in dark ink beside their nodes; one-row legend at the bottom with eight color swatches. All readable.
+      Data: 8 nodes as filled circles in the eight Imprint colors (api = #009E73 first, auth purple, cache blue, database ochre, frontend red, monitoring cyan, queue plum, worker olive); 11 straight light-grey edges ending in open V-shaped arrowheads at the target's border. database collects four arrowheads (api, cache, monitoring, worker); no bidirectional pairs in the data.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no axes or grid.
-      Chrome: title, node labels and legend text in light ink, readable; no dark-on-dark text.
-      Data: node colors identical to the light render; edges in a mid-grey blended toward the page, visible and lighter than the nodes; same label/edge crossings at queue, auth and cache.
+      Background: warm near-black #1A1A17.
+      Chrome: title, node labels and legend text in light ink (#F0EFE8), all clearly readable; no dark-on-dark text.
+      Data: node colors identical to the light render; edges and arrowheads in a mid grey blended toward the dark page, still clearly visible and lighter-weight than the nodes. Layout identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,73 +62,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 60, node labels and legend 44 source-px, explicitly set; readable
-          in both renders
+        comment: Title 60 px, labels and legend 44 px on 3200x1800; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Arrowhead wings and the worker->queue edge run through the labels
-          'queue', 'auth' and 'cache' (defect line)
+        passed: true
+        comment: No label touches an edge, arrowhead, node or other label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 44 px nodes and open chevron arrowheads clearly visible in both themes;
-          legend swatches match node fills
+        comment: Nodes radius 44 px, edges 7 px, arrowhead wings 10 px; legend swatches
+          match node colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues with good contrast on both surfaces; direction carried
-          by arrowheads, not color
+        comment: Every node is also named by a label; color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Graph spans the canvas between title and legend; nothing cut off
+        comment: Graph spreads across the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (a network has none by design); title correct
+        comment: N/A for axes (network layout has none); readable node names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Eight nodes in the eight Imprint positions, first (api) #009E73;
-          backgrounds #FAF8F1 / #1A1A17; edges a muted ink blend'
+        comment: 'Imprint palette in canonical order, first node #009E73, correct
+          backgrounds both themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it
+        passed: true
+        comment: Edge tone blended 60/40 from muted ink toward the page per theme;
+          heavier rounded-join arrowhead wings over thinner shafts
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Edges stopping at node borders and the lighter edge tone are what
-          C1/C4 ask; nothing beyond
+        passed: true
+        comment: Label slot search picks clear positions beside every node; single-row
+          legend with balanced spacing
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no focal point chosen
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,29 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Directed network graph with arrowheads
+        comment: Directed network graph with force-directed layout
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Data's node labels now drawn; C1 arrowheads at target borders; C2
-          one open-chevron style; C3 n/a; C4 force layout, no axes/grid, lighter thinner
-          edges; C5 broken for queue, auth and cache, where edges and arrowheads cross
-          the text (defect line)
+        passed: true
+        comment: Arrowheads at target border, consistent open style, sized to nodes;
+          no bidirectional pair in the data (condition not met); no axes/grid; edges
+          lighter than nodes; labels attached and clear
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 11 edges drawn, directions correct (checked worker->queue, queue->cache,
-          frontend->api, monitoring->database); layout-positioned type
+        comment: Every edge points source to target as in df; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title correct; legend keys every node color with its module name
+        comment: Mandated title; legend entries match node names, edge series excluded
     data_quality:
       score: 15
       max: 15
@@ -164,20 +165,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Source-only nodes (frontend, worker, monitoring), a sink hub (database),
-          chains through cache/queue; no bidirectional pair (C3 conditional)
+        comment: Hub with many incoming edges, chain, sinks and sources all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module import dependencies, neutral and plausible
+        comment: Plausible, neutral software module dependencies
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible dependency structure; no Check values in the spec
+        comment: No Check values in the Notes; 11 edges among 8 modules is sensible
     code_quality:
       score: 10
       max: 10
@@ -187,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,44 +205,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact numpy force layout (networkx not installed); no fake UI
+        comment: networkx not installed, so the numpy force layout is no hand-roll
+          of an available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html, current API
+        comment: plot-{THEME}.png and .html, current pygal API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: pygal.XY carries edges, arrowheads and nodes as data series, node
-          names through the value dict 'label' with print_labels; one series per edge
-          and per arrowhead keeps it at the default
+        passed: true
+        comment: pygal.XY with per-series stroke_style and show_dots, title None keeps
+          helper series out of the legend
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Per-point label dicts with print_labels and a radius-0 node override;
+          legend_at_bottom_columns; SVG tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T12:50:06Z'
+  rendered_at: '2026-12-05T16:44:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - force-directed-layout
   - normalization
   styling:
   - minimal-chrome
