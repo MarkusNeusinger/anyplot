@@ -2,7 +2,7 @@ library: seaborn
 language: python
 specification_id: bar-spine
 created: '2026-05-08T15:13:42Z'
-updated: '2026-12-05T21:19:38Z'
+updated: '2026-12-05T21:25:22Z'
 generated_by: claude-opus-5-5
 adopted_from: 44ba64c15fe0193df2aec65d55a72eb848360b67 (44ba64c15fe0193df2aec65d55a72eb848360b67)
 workflow_run: 47570111216
@@ -13,63 +13,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 89
 review:
   strengths:
-  - Bar widths are exactly proportional to the channel totals (Referral 850/2500 =
-    34% of the width down to Paid Social 290/2500 = 11.6%), bars are adjacent with
-    no gaps and every bar spans the full 0–100% height
-  - 'Status colors follow the style guide''s semantic exception: Retained in brand
-    green #009E73, Churned in the red loss anchor #AE3030, identical in both renders,
-    stacked in the same order in every bar'
-  - Channels ordered from the largest to the smallest, so the falling green boundary
-    reads as a clear retention gradient from Referral (78%) to Paid Social (42%)
-  - Each channel label is centered under its variable-width bar with its n= count,
-    which makes the marginal counts behind the widths readable
-  - Theme tokens are threaded through every chrome element; both renders are fully
-    legible, the white bold percentage labels read on both fills
+  - 'Bar widths come from seaborn''s own machinery: one histplot bin per channel with
+    edges at the cumulative marginal shares, weights=CUSTOMERS and multiple="fill"
+    stack and normalize every bar to 100% (lines 79-97), so widths are exactly proportional
+    to n and bars are adjacent with no gaps'
+  - 'Semantic status colors per the style guide''s exception: Retained on brand green
+    #009E73, Churned on the red loss anchor #AE3030, identical in both renders, with
+    the legend order matching the stack order'
+  - Tick labels centered under each variable-width bar carry the marginal count (n=850
+    ... n=290), making the width encoding readable at a glance
+  - Bold percentage labels via ax.bar_label inside every segment tall enough, white
+    on both fills and readable in both themes
+  - 'Theme chrome threaded through sns.set_theme rc tokens: warm off-white / near-black
+    page, INK/INK_SOFT text, elevated legend box; hairline page-colored segment edges
+    separate adjacent bars'
+  - Realistic, neutral customer-retention scenario whose channel order (largest to
+    smallest) also runs from best to worst retention, so the association reads left
+    to right
   weaknesses:
-  - 'VQ-02 (both): the legend box sits on the top of the Paid Social bar and covers
-    the upper part of its Churned segment (about the top 8% of that bar) → place the
-    legend where it covers no data, for example outside the axes on the right or above
-    the plot. Likely cause: ax.legend(loc="upper right") inside the axes with the
-    bars reaching 100%.'
-  - 'SC-03 (both): the y-axis runs from −14% to 105% and the left spine continues
-    well below the 0% baseline into the label area, so the proportion axis is not
-    fitted to its 0–100% data → ylim (0, 1) with a small top margin and the channel
-    labels as x tick labels below the axis. Likely cause: ax.set_ylim(-0.14, 1.05)
-    to make room for the hand-placed labels.'
-  - 'VQ-06 (both): the x axis has no title, so the variable the widths encode (Acquisition
-    Channel, the CHANNEL constant) is never named on the chart → an x-axis title from
-    the CHANNEL constant. Likely cause: ax.set_xticks([]) with no ax.set_xlabel.'
-  - 'CQ-04 (code): lines 124–127 place the category labels with one ax.text per channel
-    in data coordinates, and lines 144–146 build the legend from hand-made mpatches.Patch
-    handles; ax.set_xticks(centers, labels=...) and a label= on the bar calls do both
-    → use the axis tick API and the bars'' own labels. Likely cause: hand-drawn labels
-    instead of the tick and legend machinery.'
-  - 'LM-01 (code): all data marks are matplotlib ax.bar calls (lines 102–111); seaborn
-    only sets the theme and the palette, so the file, not seaborn, draws the data
-    → seaborn has no variable-width bar call; sns.histplot(data=df, x=..., weights=...,
-    hue=..., multiple="fill") on a numeric cumulative-position column with bins at
-    the channel boundaries would let seaborn draw the stacked, normalized segments.
-    Likely cause: ax.bar loop instead of a seaborn plotting function.'
-  - 'Suggestion: a slightly lighter segment separator in the dark render would keep
-    the hairline between bars as subtle as in the light render.'
+  - 'Suggestion: the y grid (ax.yaxis.grid) sits entirely behind bars that fill the
+    whole plot area and never shows; it could be dropped.'
+  - 'Suggestion: the percentage labels'' white ink is a literal; a page-independent
+    constant named for the fills would make the contrast choice explicit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "Customer Retention by Channel · bar-spine · python · seaborn · anyplot.ai" in dark ink at the top (~70% of the width); y-axis label "Proportion of Customers" and ticks 0%–100% in soft dark grey; channel names with n= counts (Referral n=850, Organic Search n=620, Email n=430, Direct n=310, Paid Social n=290) centered under each bar; no x-axis title; left spine extends below 0% to the bottom of the label area. Legend (Retained, Churned) upper right on an elevated surface, overlapping the top of the Paid Social bar. All text readable.
-      Data: five adjacent variable-width bars spanning the full width, each 0–100%; Retained in #009E73 at the bottom, Churned in #AE3030 on top; hairline page-colored separators; bold white percentage labels in every segment (78/22, 71/29, 65/35, 60/40, 42/58).
+      Background: warm off-white #FAF8F1 across canvas and axes.
+      Chrome: title "Customer Retention by Channel · bar-spine · python · seaborn · anyplot.ai" in dark ink, ~73% of width; y-axis "Proportion of Customers" with 0%-100% ticks; x-axis "Acquisition Channel" with five centered tick labels Referral (n=850), Organic Search (n=620), Email (n=430), Direct (n=310), Paid Social (n=290); left spine only; legend "Status" (Churned, Retained) outside on the right in an elevated box. All text readable.
+      Data: five adjacent variable-width bars, each 0-100%, Retained (#009E73) at the bottom and Churned (#AE3030) on top; retained share falls 78% -> 71% -> 65% -> 60% -> 42%; white bold percentage labels centered in each segment; thin page-colored separators between bars and segments.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and y-label in light ink, ticks and channel labels in light soft grey; no dark-on-dark text. Legend on the dark elevated surface with light text, again covering the top of the Paid Social bar.
-      Data: identical green and red as the light render, separators in the page color; white labels readable on both fills.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink/soft ink, all clearly readable; legend box in the dark elevated tone with light text; no dark-on-dark text.
+      Data: green #009E73 and red #AE3030 identical to the light render; separators now in the dark page color; white percentage labels readable on both fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -77,49 +60,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly; every text element readable in both
-          themes, white labels read on both fills
+        comment: Explicit sizes (title 11, axis titles 10, ticks 8-9, legend 8, labels
+          11 bold); all readable in both themes, white labels read on both fills
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Legend box covers the top of the Paid Social Churned segment (defect
-          line)
+        passed: true
+        comment: No collisions; narrow Paid Social label fits its bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, separators and legend swatches clearly visible in both themes
+        comment: Segments, separators and legend swatches visible in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and red differ strongly in lightness and every segment carries
-          a percentage label and a fixed stacking position
+        comment: Green and red differ strongly in lightness; stack position and labels
+          also separate them
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the canvas well, balanced margins, nothing cut off
+        comment: 3200x1800, plot fills the canvas with the legend outside on the right;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: No x-axis title naming the acquisition channel (defect line)
+        passed: true
+        comment: Proportion of Customers / Acquisition Channel, descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint semantic exception: Retained #009E73, Churned #AE3030; correct
-          theme backgrounds'
+          page colors and chrome in both themes'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -127,24 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: n= counts set as a second label line under each
-          channel, bold white segment labels as a clear second type level'
+        comment: 'Hierarchy beyond baseline: two-line tick labels carrying n, bold
+          in-segment percentages, legend set outside the data'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Style-guide baseline; the spine running below 0% leaves the lower
-          area unrefined
+        passed: true
+        comment: Bottom spine and x tick marks removed so the bars sit on their labels;
+          page-colored hairline separators
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Channels ordered by size so the green boundary falls steadily, making
-          the retention gradient the focal point
+        comment: Channels ordered largest to smallest, and churn rises as bars narrow,
+          giving a clear left-to-right reading
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,27 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct spine plot, no unasked additions
+        comment: True spine plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Proportional widths, no gaps, 100% bars, distinct colors with legend,
-          centered labels, optional percentage labels in segments
+        comment: Widths proportional to marginal counts, adjacent bars, 100% height,
+          consistent colors with legend, centered labels, percentage labels
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: y-axis range −14% to 105% with the spine running below 0% (defect
-          line)
+        passed: true
+        comment: x spans all observations 0-1, y 0-100% untruncated
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend entries readable
+        comment: Mandated title with descriptive prefix; legend 'Status' Churned/Retained
+          in stack order
     data_quality:
       score: 15
       max: 15
@@ -182,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Widths vary strongly and conditional proportions shift across bars,
-          showing the association
+        comment: 5 x-categories of very different width, 2 fill categories, boundaries
+          at different heights
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Customer retention by acquisition channel, plausible and neutral
+        comment: Customer retention by acquisition channel, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: widths follow 850/620/430/310/290 of 2500; segment labels
-          match counts (663/850 = 78%, 122/290 = 42%)'
+        comment: 'Checked labels against counts: 663/850=78%, 440/620=71%, 280/430=65%,
+          186/310=60%, 122/290=42%'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -206,13 +189,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom, no functions
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -221,51 +204,50 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-placed ax.text labels (lines 124–127) and hand-made legend patches
-          (lines 144–146) where tick and legend APIs exist (defect line)
+        passed: true
+        comment: Normalization left to histplot multiple=fill; no hand-rolled stacking
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches tight
+        comment: plot-{THEME}.png, no bbox_inches, current API
     library_mastery:
-      score: 0
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: The file draws the data with matplotlib ax.bar; seaborn only themes
-          (defect line)
+        passed: true
+        comment: Tidy df with data=, hue, weights, hue_order and palette dict; sns.despine
+          and sns.move_legend
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: No seaborn plotting function draws the data
-  verdict: REJECTED
+        passed: true
+        comment: histplot's multiple="fill" with weighted, variable-width bins turns
+          seaborn's stat layer into a spine plot
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-05T21:16:50Z'
-  drawn_by_file: unused
+  rendered_at: '2026-12-05T21:22:33Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - custom-legend
   - manual-ticks
+  - annotations
   patterns:
-  - iteration-over-groups
+  - groupby-aggregation
   - explicit-figure
   dataprep:
-  - normalization
+  - binning
   - cumulative-sum
-  - pivot
+  - normalization
   styling:
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
