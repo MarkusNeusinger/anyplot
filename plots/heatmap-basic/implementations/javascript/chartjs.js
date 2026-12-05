@@ -1,6 +1,7 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-05
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
