@@ -2,7 +2,7 @@ library: letsplot
 language: python
 specification_id: energy-level-atomic
 created: '2026-02-27T20:44:56Z'
-updated: '2026-12-05T14:32:57Z'
+updated: '2026-12-05T14:38:40Z'
 generated_by: claude-opus-5-5
 adopted_from: 9d5c42c1e4af833f915b25321ba6dfbcb2aec29f (9d5c42c1e4af833f915b25321ba6dfbcb2aec29f)
 workflow_run: 47530644705
@@ -13,49 +13,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/energy-le
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 88
 review:
   strengths:
-  - Energy axis on a power scale with ticks at the true level energies spreads the
-    converging upper levels while staying readable in eV
-  - Every arrow starts and ends exactly on its levels; series grouped and spread horizontally
-    so each arrow is easy to follow
-  - Wavelengths computed from the level energies (hc/ΔE), not hard-coded; values 97.2,
-    434.1 and 1094.0 nm are correct
-  - Native lets-plot arrow() heads and layer_tooltips giving level, transition and
-    wavelength in the HTML output
-  - Theme tokens threaded through all chrome; both renders fully readable
+  - Nonlinear energy axis (E^0.33 power transform) with y-breaks placed at each level's
+    true energy and labelled in eV spreads the levels converging on the ionization
+    limit while keeping the scale readable, as the Notes allow
+  - 'Arrows are native lets-plot geom_segment arrows whose tails and heads sit exactly
+    on the connecting levels, grouped into Lyman / Balmer / Paschen columns and colored
+    by spectral region in Imprint order (#009E73, #C475FD, #4467A3)'
+  - The visible Balmer series is drawn with thicker arrows than the UV and IR series,
+    a focal hierarchy the implementation chose itself
+  - Ionization limit is a dashed line with a muted '0 eV (ionization)' label and a
+    subtle continuum band above it, clearly told apart from the solid level lines
+  - Wavelengths are computed from the level energies (hc/ΔE) and one italic muted
+    label per series (97.2, 434.1, 1094.0 nm) annotates it without crowding the arrows
+  - layer_tooltips on levels and transitions give level, energy, series and wavelength
+    on hover in the HTML output
+  - 'Fully theme-adaptive chrome: level lines, labels, axis, legend frame and band
+    flip between INK tokens on #FAF8F1 and #1A1A17 while the series colors stay identical'
   weaknesses:
-  - 'VQ-05 (both): the level lines span only x 0.08–0.56 and the right ~40 % of the
-    canvas holds just the sparse key and the ionization label, with the key''s rows
-    ~0.15 of the energy span apart, floating far from the data → widen the level span
-    (e.g. x_end ≈ 0.70) and set the key closer and tighter. Likely cause: x_end=0.56,
-    legend x 0.68–0.755 and y step 0.15*y_span (lines 84, 125–126).'
-  - 'CQ-04 (code): the series key is hand-built from geom_segment + geom_text (lines
-    123–126, 211–212) with scale_color_identity and legend_position="none" → map color
-    to the series column with scale_color_manual(values=IMPRINT_PALETTE) and let lets-plot
-    draw the legend. Likely cause: color drawn by identity hex codes.'
-  - 'LM-01 (both): theme sets panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    whose stroke paints over the y-axis line set at line 148, so no axis line shows
-    in either render → panel_background=element_rect(fill=PAGE_BG, size=0) as the
-    library prompt says. Likely cause: line 141.'
-  - 'Suggestion: thinner level bars (size 2.0 → ~1.2) would let the coloured arrows
-    lead, especially on the dark render where the near-white bars dominate.'
+  - 'Suggestion: the legend''s line glyphs are all one width while the Balmer arrows
+    are drawn thicker; a legend line width per series would echo the visible-light
+    emphasis'
+  - 'Suggestion: the tick labels mix precisions (-0.378, -0.544, -0.85, -1.51); two
+    decimals throughout would read more evenly'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: centred title and subtitle, "Energy (eV)" axis title, tick labels at the level energies and 0, bold n=1..n=6 level labels, dashed ionization line with "0 eV (ionization)" label — all readable; no y-axis line visible
-      Data: six near-black level bars; nine downward arrows — Lyman #009E73 (first series), Balmer #C475FD (thicker), Paschen #4467A3; italic wavelength labels 97.2, 434.1, 1094.0 nm; hand-built key upper right
+      Background: warm off-white #FAF8F1, no panel box.
+      Chrome: centred title "energy-level-atomic · python · letsplot · anyplot.ai" in dark ink with a soft subtitle "Hydrogen Atom: Lyman, Balmer & Paschen Series"; left y-axis line titled "Energy (eV)" with ticks at 0, -0.378, -0.544, -0.85, -1.51, -3.4, -13.6 on a compressed power scale; no x-axis. Bold n=1…n=6 labels left of each level line; "0 eV (ionization)" label right of the dashed limit line. Legend "Emission series" in an elevated box at the right. All text dark and readable.
+      Data: six thick near-black level lines spanning about half the width; dashed ionization line at 0 with a light grey continuum band above; three green #009E73 Lyman arrows down to n=1, three purple #C475FD (thicker) Balmer arrows to n=2, three blue #4467A3 Paschen arrows to n=3; italic muted labels 97.2 nm, 434.1 nm, 1094.0 nm. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title, ticks, labels and level bars in light ink; continuum band slightly lighter grey; no dark-on-dark text
-      Data: arrow and key colours identical to the light render
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis title, tick labels, level labels, ionization label and legend text all in light tokens; legend box on #242420 with a light frame; no dark-on-dark text.
+      Data: level lines flip to light ink; series colors identical to the light render (green, purple, blue); ionization band a subtle lighter grey; wavelength labels in light muted grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,67 +60,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; all text readable in both themes
+        comment: Explicit sizes (title 16, axis 12/10, geom_text 3.8–4.2 mm); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; wavelength labels clear of arrows
+        comment: No text collides with text or marks; wavelength labels sit clear
+          of the arrows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arrows, level bars and key swatches visible in both themes
+        comment: Nine arrows and six level lines bold and clear; legend glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue plus line width; CVD-safe
+        comment: Green/purple/blue series distinct for CVD; series also separated
+          by column
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Level span narrow, right ~40% sparse with a floating key (defect
-          line)
+        passed: true
+        comment: Diagram plus right-side legend fill the landscape canvas; nothing
+          cut off; empty band below the ionization limit follows from the compressed
+          scale
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Energy (eV) with unit
+        comment: '''Energy (eV)'' with unit; x axis is schematic and hidden'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order starting #009E73; correct backgrounds'
+        comment: 'Imprint positions 1–3 in canonical order, first series #009E73;
+          correct backgrounds and theme tokens'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Bold level labels, italic muted wavelength labels, subtitle hierarchy
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: bold level labels, italic
+          muted wavelength annotations, subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: No grid; labels aligned to level lines; wavelength labels placed
-          clear of arrows
+        passed: true
+        comment: Y ticks placed only at level energies; subtle continuum band distinguishing
+          the ionization region
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Visible Balmer series drawn thicker as a chosen focal point
+        passed: true
+        comment: Visible Balmer series emphasised with thicker arrows; series grouped
+          into columns from UV to IR
     spec_compliance:
       score: 15
       max: 15
@@ -139,20 +144,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Partial-width labelled levels, downward emission arrows, colored
-          by spectral region, ionization line, nonlinear axis with ticks
+        comment: Partial-width labeled levels, downward emission arrows, coloring
+          by spectral region, ionization reference line, nonlinear scale with ticks
+          — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Levels at their (transformed) energies; arrow ends on levels
+        comment: Levels at their (transformed) energies with ticks at the true eV
+          values; arrow ends on their levels; horizontal layout schematic
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; key labels match series
+        comment: Mandated title; legend 'Emission series' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -162,22 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 levels, 9 transitions in three series, ionization limit
+        comment: Six levels, nine transitions across three series, ionization limit,
+          convergence of upper levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hydrogen atom spectrum
+        comment: Hydrogen atom spectral series — neutral and real
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked E_n=-13.6/n² ticks (-13.6…-0.378) and wavelengths 97.2, 434.1,
-          1094.0 nm from hc/ΔE
+        comment: 'Checked: E_n = -13.6/n² gives tick values -13.6, -3.4, -1.51, -0.85,
+          -0.544, -0.378; computed wavelengths 97.2 nm (4→1), 434.1 nm (5→2, Hγ),
+          1094.0 nm (6→3) match hydrogen lines'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -185,13 +194,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom zones, no functions
+        comment: Imports → constants → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -200,50 +209,50 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-built legend instead of native color legend (defect line)
+        passed: true
+        comment: Layout arithmetic is proportionate; wavelengths computed rather than
+          hard-coded
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Default; panel_background stroke hides the axis line (defect line)
+        passed: true
+        comment: Grammar-of-graphics layering with native arrow(), scale_y_continuous
+          breaks/labels for the transformed axis, scale_color_manual with limits
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: layer_tooltips with level/transition/wavelength lines; native arrow()
-  verdict: REJECTED
+        passed: true
+        comment: layer_tooltips with custom lines for levels and transitions in the
+          HTML output
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-05T14:29:47Z'
+  rendered_at: '2026-12-05T14:35:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - manual-ticks
-  - layer-composition
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - groupby-aggregation
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
-  - alpha-blending
