@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 69/100 | Updated: 2026-12-05
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os

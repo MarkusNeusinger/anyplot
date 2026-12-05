@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: hexbin-map-geographic
 created: '2026-01-20T21:15:52Z'
-updated: '2026-12-05T20:32:27Z'
+updated: '2026-12-05T20:39:53Z'
 generated_by: claude-opus-5-5
 adopted_from: e50cc41d143d46af21f66cff856e92387ba3aa69 (e50cc41d143d46af21f66cff856e92387ba3aa69)
 workflow_run: 47565491713
@@ -13,137 +13,122 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/bokeh/plot-dark.html
-quality_score: 69
+quality_score: 85
 review:
   strengths:
-  - Aggregation uses bokeh's own bokeh.util.hex.hexbin on Web Mercator coordinates
-    and draws the cells with the native hex_tile glyph in axial (q, r) coordinates,
-    giving a regular grid of equal hexagons with shared edges that sit over the points
-    they aggregate
-  - Mercator axes (x_axis_type/y_axis_type='mercator') label the projected coordinates
-    in degrees, and add_tile is the native way to put a tile base map under the data
-  - 'Hex size of 650 m balances detail and aggregation: the five Manhattan pickup
-    clusters read as a dense spine with tapering edges, neither a few giant cells
-    nor single-point specks'
-  - HoverTool exposes per-cell pickup counts in the HTML output
-  - Hexagons are translucent (alpha 0.78) as the Notes ask, and the color bar title
-    names the statistic (Pickup Count)
+  - Aggregates with bokeh's own bokeh.util.hex.hexbin and draws the cells with p.hex_tile
+    on axial q/r coordinates, so the grid is a true regular hexagon tiling with shared
+    edges over the points it counts
+  - Keyless Esri Canvas WMTS tiles switch between Light Gray and Dark Gray Base with
+    the theme, so the base map matches the page in both renders, and the hexagons
+    at alpha 0.78 let streets and coastlines show through
+  - Mercator axis types label the Web Mercator ranges in degrees, and the viewport
+    is widened on the short side so the map keeps its true aspect on the square canvas
+  - Color bar titled 'Pickup Count' names the statistic, with large readable ticks;
+    HoverTool adds per-cell counts in the HTML
   weaknesses:
-  - 'VQ-01, VQ-07 (dark): the color bar panel keeps bokeh''s default near-white background
-    (about #F4F4F4), so its bold title ''Pickup Count'' in INK #F0EFE8 is invisible
-    and the INK_SOFT tick labels 20–140 read at very low contrast; the panel itself
-    is light-on-dark chrome on the #1A1A17 page → panel fill PAGE_BG, title and labels
-    then readable. Likely cause: ColorBar has no background_fill_color (and border_line_color)
-    set from the theme tokens.'
-  - 'SC-02, VQ-02 (both): the base map does not render: every tile shows a grey ''API
-    KEY REQUIRED · carto.com/basemaps/apikey'' placeholder, so there are no coastlines,
-    streets or boroughs under the hexagons, and the repeated placeholder text sits
-    on top of the cells across the whole plot → a tile source that serves without
-    a key (e.g. OpenStreetMap / a keyless xyz provider) or a vector coastline layer,
-    so the geographic context shows through the translucent cells. Likely cause: p.add_tile(''CartoDB
-    Positron'' / ''CartoDB Dark Matter''), which now require an API key.'
-  - 'VQ-07 (both): the hexagons use a hand-built two-stop green #009E73 → blue #4467A3
-    ramp, the legacy t.seq ramp, instead of the theme''s imprint_seq marks/fields
-    stops (light: #009E73 → #024582 → #351E45; dark: #6F7E20 → #009E73 → #CDD9FF),
-    so the high counts barely separate from the low ones in lightness → build the
-    256-step palette with the library prompt''s ramp_color(SEQ_MARKS, k/255) helper.
-    Likely cause: lines 77–82, c0/c1 linear interpolation.'
-  - 'VQ-05 (both): the data fills only the middle third of the map width (about −74.06
-    to −73.89 on an axis running −74.23 to −73.72), leaving wide empty map on both
-    sides → fit the x range to the data''s extent with a modest pad so the hexagons
-    use more of the canvas. Likely cause: x_range/y_range padded equally in meters
-    on a 16:9 canvas while the data extent is tall and narrow.'
-  - 'VQ-06 (both): axis titles ''Longitude'' and ''Latitude'' carry no unit → ''Longitude
-    (°)'' / ''Latitude (°)''. Likely cause: x_axis_label=LON, y_axis_label=LAT with
-    bare column names.'
-  - 'Suggestion: ELEVATED_BG is defined but never used; give the color bar panel a
-    theme-adaptive fill from the tokens instead of leaving it unused.'
+  - 'VQ-07 (both): the hexagon grid fills the map as a field but is colored with SEQ_MARKS
+    (light low end #009E73, dark low end #6F7E20) → the field stops SEQ_FIELDS (light
+    #66E2B2 → #009E73 → #024582 → #351E45, dark #404C02 → #009E73 → #CDD9FF). Likely
+    cause: imprint_seq built from SEQ_MARKS instead of SEQ_FIELDS.'
+  - 'SC-02 (code): the hover tooltip shows the hex axial index ''(@q, @r)'' instead
+    of the cell''s geographic coordinates the Notes ask for → add the cell center
+    as longitude/latitude columns (bokeh.util.hex.axial_to_cartesian, converted back
+    from Web Mercator) and show them. Likely cause: the HoverTool tooltips list.'
+  - 'DQ-02 (both): the simulated taxi pickups land in the Hudson and East Rivers,
+    Upper New York Bay and the far New Jersey shore (Gaussian spread 0.018° lon around
+    each center), so cells sit over open water → keep the generated points on land
+    in Manhattan, for example by a smaller spread or by dropping points outside a
+    Manhattan polygon. Likely cause: np.random.normal(cx, 0.018, n) with no land mask.'
+  - 'Suggestion: offer the sum/mean aggregation from the Notes through a value column
+    and an AGG constant (count stays the default).'
   image_description: |-
     Light render (plot-light.png):
-      Background: outer page warm off-white #FAF8F1; the map area is a near-white tile placeholder grid and the color bar panel is plain white.
-      Chrome: bold title "hexbin-map-geographic · python · bokeh · anyplot.ai" top-left in dark ink, italic axis titles "Longitude"/"Latitude", degree tick labels (-74.2 … -73.8, 40.65 … 40.85) in dark grey, all readable. Faint grid.
-      Data: about 200 equal flat hexagons over Manhattan, colored from #009E73 (low) to #4467A3 (high, ~148 pickups) at alpha 0.78; densest cells around 40.77/-73.96 and 40.73/-74.00. The base map failed: each tile shows a grey "API KEY REQUIRED" placeholder text repeated across the plot, so no coastlines or streets are visible. Color bar right, titled "Pickup Count", 20–140.
-      Legibility verdict: PASS (chrome readable; base map missing)
+      Background: warm off-white #FAF8F1 around the plot; the map area is the Esri Light Gray Canvas base map of Manhattan, NJ shore, Queens and Brooklyn.
+      Chrome: bold dark title "hexbin-map-geographic · python · bokeh · anyplot.ai" top-left, axis titles "Longitude (°)" / "Latitude (°)" and degree tick labels in dark ink, subtle grid, color bar at right titled "Pickup Count" (ticks 20–140) — all readable.
+      Data: about 180 equal translucent hexagons with shared edges in a sequential ramp from brand green #009E73 (low) through blue to dark purple (high); two hotspots (Midtown/UES ~140, lower Manhattan ~130); streets visible through the cells. Ramp is the marks variant, not the field stops.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: outer page warm near-black #1A1A17; map area a dark grey placeholder tile grid with the same "API KEY REQUIRED" text.
-      Chrome: title, axis titles and tick labels in light ink, readable. The color bar panel, however, is near-white (#F4F4F4): its "Pickup Count" title in near-white ink is invisible and the light-grey tick labels 20–140 are barely readable — light-on-light failure.
-      Data: the same hexagons and same green→blue ramp as the light render (the ramp does not take dark stops); cells readable against the dark tiles.
-      Legibility verdict: FAIL (color bar title invisible, color bar ticks low contrast on light panel)
+      Background: warm near-black #1A1A17 page; the map uses the Esri Dark Gray Canvas base.
+      Chrome: title, axis titles, tick labels and color bar labels in light ink, all readable; no dark-on-dark text.
+      Data: same hexagon grid and counts, continuous ramp with the dark stops: olive #6F7E20 at the low end through green #009E73 to pale blue #CDD9FF at the high end — the hotspots glow pale. Ramp is the marks variant, not the field stops.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 16
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: 'Dark render: color bar title invisible on the near-white bar panel,
-          ticks low contrast (defect line)'
+        passed: true
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, color bar 34/28pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Repeated 'API KEY REQUIRED' tile placeholder text sits on the hexagons
-          (defect line)
+        passed: true
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hexagons clearly visible in both themes; color bar gradient visible
+        comment: Hexagons clearly visible against both base maps; color bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-blue ramp, no red-green signal
+        comment: Lightness-monotone ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Data fills only the middle third of the map width (defect line)
+        passed: true
+        comment: Square canvas used well; map fills the plot area, color bar balanced
       - id: VQ-06
         name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: Longitude (°), Latitude (°)
+      - id: VQ-07
+        name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: Longitude/Latitude without degree unit (defect line)
-      - id: VQ-07
-        name: Palette Compliance
-        score: 0
-        max: 2
-        passed: false
-        comment: Dark render color bar panel is light chrome; legacy two-stop ramp
-          instead of imprint_seq theme stops (defect lines)
+        comment: imprint_seq used, but with the marks stops on a hex field (defect
+          line)
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline, nothing beyond it
+        passed: true
+        comment: Theme-matched light/dark Esri canvas base map so the tile layer belongs
+          to each page
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Grid and chrome rules met, nothing beyond
+        passed: true
+        comment: Edge-less hexagons and a viewport fitted to the data with true map
+          aspect
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        passed: true
+        comment: Data displayed; hotspots emerge from the ramp alone
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -151,21 +136,20 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Geographic hexbin map with native hex_tile
+        comment: Hexbin over a geographic base map
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'Base map missing: tiles render as API-key placeholders, no coastlines/streets
-          (defect line). Hex size configurable, sequential ramp with color bar, translucency,
-          hover present'
+        comment: Configurable hex size, sequential ramp with legend, base map, transparency
+          present; tooltip shows axial index, not coordinates (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at the Mercator positions of their points, degree ticks readable
+        comment: Cells over their points in Web Mercator, mercator ticks in degrees
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,7 +157,7 @@ review:
         passed: true
         comment: Mandated title; color bar names the statistic
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -181,19 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8,000 points aggregated, dense and sparse cells, gaps at the edges
+        comment: Dense cores, sparse edges, isolated cells, gaps
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: NYC taxi pickups around named Manhattan neighborhoods
+        passed: false
+        comment: NYC taxi pickups, but many fall in rivers and the bay (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinates within Manhattan, counts 1-148 per 650 m cell plausible
+        comment: 8000 points, counts up to ~145 per 650 m cell; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -203,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save
+        comment: Top to bottom; ramp_color is the library prompt's helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,15 +206,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses bokeh.util.hex.hexbin rather than hand-binning
+        comment: Binning by bokeh.util.hex.hexbin, no hand-roll
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html + plot-{THEME}.png via Selenium per library prompt
+        comment: plot-{THEME}.html + .png via Selenium
     library_mastery:
-      score: 7
+      score: 8
       max: 10
       items:
       - id: LM-01
@@ -237,19 +222,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: bokeh.util.hex.hexbin feeding hex_tile with ColumnDataSource and
-          transform(LinearColorMapper)
+        comment: hexbin + hex_tile + transform(LinearColorMapper) + mercator axis
+          types
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Axial-coordinate hex_tile glyph, mercator axis types, add_tile tile
-          providers, HoverTool
-  verdict: REJECTED
+        comment: Axial-coordinate hex_tile glyph, WMTSTileSource base map, mercator
+          tick formatting, HoverTool
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-05T20:29:39Z'
+  rendered_at: '2026-12-05T20:36:55Z'
 impl_tags:
   dependencies:
   - selenium
@@ -257,12 +242,13 @@ impl_tags:
   - colorbar
   - hover-tooltips
   - html-export
-  - layer-composition
+  - custom-colormap
   patterns:
   - data-generation
   - columndatasource
   dataprep:
   - binning
+  - coordinate-projection
   styling:
   - alpha-blending
-  - custom-colormap
+  - theme-adaptive
