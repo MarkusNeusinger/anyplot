@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 84/100 | Updated: 2026-08-05
@@ -7,6 +7,7 @@ Quality: 84/100 | Updated: 2026-08-05
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from scipy import stats
 
@@ -24,6 +25,9 @@ KDE_COLOR = "#C475FD"  # Imprint palette position 2
 # Fill is a touch stronger on dark so it doesn't read as pure background there
 KDE_FILL = "rgba(196,117,253,0.12)" if THEME == "light" else "rgba(196,117,253,0.22)"
 
+# Column names
+RETURN = "Daily Return (%)"  # role: values
+
 # Data - Stock returns simulation with realistic distribution
 np.random.seed(42)
 # Mix of normal returns with slight negative skew (typical for stock returns)
@@ -34,25 +38,27 @@ returns = np.concatenate(
         np.random.normal(1.2, 0.4, 70),  # Right tail (gains)
     ]
 )
-# Shuffle to mix
 np.random.shuffle(returns)
+df = pd.DataFrame({RETURN: returns})
 
+# Plot
 # Calculate KDE (plotly has no built-in KDE, so scipy provides the smooth curve)
-kde = stats.gaussian_kde(returns)
-x_kde = np.linspace(returns.min() - 0.5, returns.max() + 0.5, 300)
+values = df[RETURN].dropna()
+kde = stats.gaussian_kde(values)
+x_kde = np.linspace(values.min() - 0.5, values.max() + 0.5, 300)
 y_kde = kde(x_kde)
 
 # Create figure
 fig = go.Figure()
 
 # Native histogram trace (density-normalized) instead of manual np.histogram
-# binning, edge matches page background for subtle bar separation
+# binning; bars touch (bargap=0)
 fig.add_trace(
     go.Histogram(
-        x=returns,
+        x=df[RETURN],
         histnorm="probability density",
         nbinsx=35,
-        marker={"color": BRAND, "opacity": 0.5, "line": {"color": PAGE_BG, "width": 1}},
+        marker={"color": BRAND, "opacity": 0.5, "line": {"width": 0}},
         name="Histogram",
         hovertemplate="Return: %{x:.2f}%<br>Density: %{y:.3f}<extra></extra>",
     )
@@ -82,7 +88,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Daily Return (%)", "font": {"size": 12, "color": INK}},
+        "title": {"text": RETURN, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": True,
@@ -114,33 +120,8 @@ fig.update_layout(
         "borderwidth": 0,
     },
     margin={"l": 90, "r": 50, "t": 90, "b": 70},
-    bargap=0.05,
+    bargap=0,
     hovermode="x unified",
-)
-
-# Callouts naming the two tail components so the skew/tail story the
-# spec calls out is explicit, not just visible in the shape
-fig.add_annotation(
-    x=-1.5,
-    y=float(kde(-1.5)[0]),
-    text="Left tail: market drops",
-    showarrow=True,
-    arrowhead=2,
-    arrowcolor=INK_SOFT,
-    ax=-10,
-    ay=-45,
-    font={"size": 10, "color": INK_SOFT},
-)
-fig.add_annotation(
-    x=1.2,
-    y=float(kde(1.2)[0]),
-    text="Right tail: gains",
-    showarrow=True,
-    arrowhead=2,
-    arrowcolor=INK_SOFT,
-    ax=25,
-    ay=-45,
-    font={"size": 10, "color": INK_SOFT},
 )
 
 # Save as PNG and HTML
