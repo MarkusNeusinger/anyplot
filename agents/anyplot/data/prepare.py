@@ -4949,7 +4949,7 @@ def _kind(series: pd.Series) -> Kind:
     return "text"
 
 
-def _texts(series: pd.Series, with_time: bool | None = None) -> pd.Series:
+def cell_texts(series: pd.Series, with_time: bool | None = None) -> pd.Series:
     """Every cell as its canonical text (`str` dtype, missing stays missing), as `data.csv` writes it.
 
     `with_time` is the datetime column's carried flag; None derives it from the values
@@ -4958,6 +4958,9 @@ def _texts(series: pd.Series, with_time: bool | None = None) -> pd.Series:
     if with_time is None and _kind(series) == "datetime":
         with_time = _has_time(series)
     return pd.Series([_cell_text(value, bool(with_time)) for value in series], index=series.index, dtype="str")
+
+
+_texts = cell_texts
 
 
 def _has_time(series: pd.Series) -> bool:
