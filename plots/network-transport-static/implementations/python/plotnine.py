@@ -41,15 +41,15 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 TYPE_NAMES = {"RE": "RE (Express)", "RB": "RB (Regional)", "AE": "AE (Airport)", "S": "S (Local)"}
 
 # Columns: set these to your table's column names
-SOURCE = "Source station"  # role: routes
-TARGET = "Target station"  # role: extra
-ROUTE = "Route"  # role: extra
-DEPARTURE = "Departure"  # role: extra
-ARRIVAL = "Arrival"  # role: extra
-SOURCE_X = "Source x"  # role: extra
-SOURCE_Y = "Source y"  # role: extra
-TARGET_X = "Target x"  # role: extra
-TARGET_Y = "Target y"  # role: extra
+SOURCE = "Source station"  # role: source
+TARGET = "Target station"  # role: target
+ROUTE = "Route"  # role: route_id
+DEPARTURE = "Departure"  # role: departure_time
+ARRIVAL = "Arrival"  # role: arrival_time
+SOURCE_X = "Source x"  # role: source_x
+SOURCE_Y = "Source y"  # role: source_y
+TARGET_X = "Target x"  # role: target_x
+TARGET_Y = "Target y"  # role: target_y
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("routes.csv")
 # Fictional regional rail network: station name -> (x, y) schematic position
@@ -118,7 +118,7 @@ pair_key = edges.apply(lambda r: tuple(sorted((r[SOURCE], r[TARGET]))), axis=1)
 slot = edges.groupby(pair_key).cumcount()
 count = edges.groupby(pair_key)[ROUTE].transform("size")
 GAP = 0.035
-canon_forward = (edges[SOURCE] < edges[TARGET]).map({True: 1.0, False: -1.0})
+canon_forward = np.where(edges[SOURCE] < edges[TARGET], 1.0, -1.0)
 
 dx = edges[TARGET_X] - edges[SOURCE_X]
 dy = edges[TARGET_Y] - edges[SOURCE_Y]
