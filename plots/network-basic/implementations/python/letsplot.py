@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -124,7 +124,8 @@ for group_id, node_indices in group_node_map.items():
     m = len(node_indices)
     center = group_corners[group_id]
     for idx, ni in enumerate(node_indices):
-        angle = (idx / m) * 2 * np.pi
+        # Design starts a quarter turn later so the Jack-Paul bridge clears Quinn
+        angle = (idx / m) * 2 * np.pi + (np.pi / 2 if group_id == 3 else 0)
         positions[ni] = center + 0.14 * np.array([np.cos(angle), np.sin(angle)])
 
 # Intra-group spring layout with centroid anchor (200 iterations)
@@ -219,6 +220,17 @@ def seg_dist(p, a, b):
     return np.linalg.norm(p - (a + t * ab))
 
 
+def edge_dist(p, a, b):
+    # geom_curve bows an edge to either side of its chord; take the nearest of the chord and both bowed arcs
+    perp = np.array([-(b - a)[1], (b - a)[0]])
+    best = seg_dist(p, a, b)
+    for sign in (-1, 1):
+        ctrl = (a + b) / 2 + sign * 0.3 * perp
+        pts = [(1 - t) ** 2 * a + 2 * t * (1 - t) * ctrl + t**2 * b for t in np.linspace(0, 1, 13)]
+        best = min(best, *(seg_dist(p, q0, q1) for q0, q1 in zip(pts[:-1], pts[1:], strict=True)))
+    return best
+
+
 label_x, label_y = [], []
 for node in nodes:
     x, y = pos[node["id"]]
@@ -228,11 +240,14 @@ for node in nodes:
         p = np.array([x + dx, y + dy])
         # sample along the label's width so a passing edge is detected anywhere on it
         probes = [p + np.array([s * 0.011 * len(node["label"]) / 2, 0]) for s in (-1, 0, 1)]
-        score = min(seg_dist(q, np.array(pos[s]), np.array(pos[t])) for q in probes for s, t in edges)
+        score = min(edge_dist(q, np.array(pos[s]), np.array(pos[t])) for q in probes for s, t in edges)
         # also keep clear of other nodes and of labels already placed
         others = [np.array(pos[o["id"]]) for o in nodes if o["id"] != node["id"]]
-        others += [np.array([lx, ly]) for lx, ly in zip(label_x, label_y, strict=True)]
         score = min(score, min(np.linalg.norm(q - o) * 0.6 for q in probes for o in others))
+        # labels are wide and short, so a horizontal gap counts for less than a vertical one
+        placed = [np.array([lx, ly]) for lx, ly in zip(label_x, label_y, strict=True)]
+        wide = np.array([0.4, 1.0])
+        score = min([score, *(np.linalg.norm((q - o) * wide) * 0.6 for q in probes for o in placed)])
         # keep labels inside the panel
         if not (-0.03 < p[0] < 1.03 and -0.1 < p[1] < 1.08):
             continue
@@ -266,12 +281,16 @@ plot = (
     + scale_size_identity()
     + scale_x_continuous(limits=(-0.05, 1.05))
     + scale_y_continuous(limits=(-0.12, 1.1))
-    + labs(title="Office Social Network · network-basic · python · letsplot · anyplot.ai")
+    + labs(
+        title="Office Social Network · network-basic · python · letsplot · anyplot.ai",
+        caption="Node size = number of connections",
+    )
     + ggsize(800, 450)
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_title=element_text(size=16, face="bold", color=INK),
+        plot_caption=element_text(size=12, color=INK_SOFT),
         axis_title=element_blank(),
         axis_text=element_blank(),
         axis_ticks=element_blank(),
