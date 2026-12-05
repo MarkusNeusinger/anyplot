@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-directed: Directed Network Graph
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-05
+Quality: 79/100 | Updated: 2026-12-05
 """
 
 import os
@@ -114,6 +114,8 @@ style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=44,
+    value_label_font_size=44,
+    value_colors=tuple([INK] * (2 * len(edges) + n_nodes)),
     tooltip_font_size=36,
     stroke_width=4,
     opacity=1,
@@ -124,6 +126,8 @@ chart = pygal.XY(
     width=CANVAS_W,
     height=CANVAS_H,
     title="network-directed · python · pygal · anyplot.ai",
+    print_labels=True,
+    print_values=False,
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=n_nodes,
@@ -164,7 +168,7 @@ for source, target in edges:
 # Nodes as labelled dots, labels above the node
 for node in nodes:
     x, y = xy[node]
-    chart.add(node, [(float(x), float(y))], stroke=False, dots_size=NODE_RADIUS)
+    chart.add(node, [{"value": (float(x), float(y)), "label": node}], stroke=False, dots_size=NODE_RADIUS)
 
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
