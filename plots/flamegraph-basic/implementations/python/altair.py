@@ -25,7 +25,13 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # All three stops are Imprint members (amber anchor + ochre + matte-red).
 WARM_STOPS = ["#DDCC77", "#BD8233", "#AE3030"]
 
-# Data — simulated CPU profiling samples from a Python web request handler.
+# Columns: set these to your table's column names
+FUNCTION = "Function"  # role: function
+STACK = "Stack"  # role: stack
+SAMPLES = "Samples (count)"  # role: value
+
+# Data: replace this block with your own profile, for example df = pd.read_csv("profile.csv")
+# Simulated CPU profiling samples from a Python web request handler: one row per stack, samples include callees
 stacks = {
     "main": 500,
     "main;request_handler": 420,
@@ -54,15 +60,18 @@ stacks = {
     "main;logger;format_message": 15,
     "main;logger;write_file": 8,
 }
+df = pd.DataFrame({STACK: list(stacks), SAMPLES: list(stacks.values())})
+df[FUNCTION] = df[STACK].str.split(";").str[-1]
 
-total_samples = stacks["main"]
+# Plot: reads only df and the constants above
+function_of = dict(zip(df[STACK], df[FUNCTION], strict=True))
 
 # Pack each frame into an x-span: parent defines the range, children fill it
 # left-to-right sorted widest-first. Standard icicle/flamegraph layout.
-positions = {"main": (0, total_samples)}
+positions = {}
 records = []
 stacks_by_depth = {}
-for stack_path, value in stacks.items():
+for stack_path, value in zip(df[STACK], df[SAMPLES], strict=True):
     stacks_by_depth.setdefault(stack_path.count(";"), []).append((stack_path, value))
 
 for depth in sorted(stacks_by_depth):
@@ -74,7 +83,7 @@ for depth in sorted(stacks_by_depth):
                     "x": 0,
                     "x2": value,
                     "depth": depth,
-                    "function": stack_path.split(";")[-1],
+                    "function": function_of[stack_path],
                     "samples": value,
                     "stack": stack_path,
                     "width": value,
@@ -98,7 +107,7 @@ for depth in sorted(stacks_by_depth):
                     "x": current_x,
                     "x2": current_x + value,
                     "depth": depth,
-                    "function": stack_path.split(";")[-1],
+                    "function": function_of[stack_path],
                     "samples": value,
                     "stack": stack_path,
                     "width": value,
@@ -106,24 +115,26 @@ for depth in sorted(stacks_by_depth):
             )
             current_x += value
 
-df = pd.DataFrame(records)
-df["pct"] = (df["samples"] / total_samples * 100).round(1)
-max_depth = int(df["depth"].max())
+frames = pd.DataFrame(records)
+roots = frames[frames["depth"] == 0]
+total_samples = roots["samples"].sum()
+frames["pct"] = (frames["samples"] / total_samples * 100).round(1)
+max_depth = int(frames["depth"].max())
 
-# Trace the dominant call path (widest descendant at each depth) for emphasis.
-hot_path = {"main"}
-current = "main"
+# Trace the dominant call path (widest root, then the widest descendant at each depth) for emphasis.
+current = roots.loc[roots["samples"].idxmax(), "stack"]
+hot_path = {current}
 for d in range(1, max_depth + 1):
-    children = df[(df["depth"] == d) & (df["stack"].str.startswith(current + ";"))]
+    children = frames[(frames["depth"] == d) & (frames["stack"].str.startswith(current + ";"))]
     if children.empty:
         break
     current = children.loc[children["samples"].idxmax(), "stack"]
     hot_path.add(current)
 
-df["is_hot"] = df["stack"].isin(hot_path)
-df["opacity_val"] = df["is_hot"].map({True: 1.0, False: 0.55})
+frames["is_hot"] = frames["stack"].isin(hot_path)
+frames["opacity_val"] = frames["is_hot"].map({True: 1.0, False: 0.55})
 
-# Plot
+# Chart
 TITLE = "flamegraph-basic · python · altair · anyplot.ai"
 ratio = 67 / len(TITLE) if len(TITLE) > 67 else 1.0
 TITLE_PX = max(11, round(16 * ratio))
@@ -132,12 +143,12 @@ alt.data_transformers.disable_max_rows()
 
 hover = alt.selection_point(on="pointerover", fields=["stack"], empty=False, clear="pointerout")
 
-base = alt.Chart(df).transform_calculate(
+base = alt.Chart(frames).transform_calculate(
     mid="(datum.x + datum.x2) / 2", label=f"datum.width / {total_samples} > 0.06 ? datum.function : ''"
 )
 
 bars = base.mark_rect(stroke=PAGE_BG, strokeWidth=0.6, cornerRadius=2).encode(
-    x=alt.X("x:Q", title="Samples (count)", scale=alt.Scale(domain=[0, total_samples], nice=False)),
+    x=alt.X("x:Q", title=SAMPLES, scale=alt.Scale(domain=[0, total_samples], nice=False)),
     x2="x2:Q",
     y=alt.Y("depth:O", title="Stack Depth (level)", sort="descending"),
     color=alt.Color(
@@ -145,10 +156,10 @@ bars = base.mark_rect(stroke=PAGE_BG, strokeWidth=0.6, cornerRadius=2).encode(
     ),
     opacity=alt.Opacity("opacity_val:Q", legend=None, scale=alt.Scale(domain=[0.55, 1.0], range=[0.55, 1.0])),
     tooltip=[
-        alt.Tooltip("function:N", title="Function"),
+        alt.Tooltip("function:N", title=FUNCTION),
         alt.Tooltip("samples:Q", title="Samples"),
         alt.Tooltip("pct:Q", title="% Total", format=".1f"),
-        alt.Tooltip("stack:N", title="Stack"),
+        alt.Tooltip("stack:N", title=STACK),
     ],
 )
 
