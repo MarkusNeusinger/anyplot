@@ -2,7 +2,7 @@ library: plotly
 language: python
 specification_id: hexbin-map-geographic
 created: '2026-01-20T21:16:12Z'
-updated: '2026-12-05T22:24:21Z'
+updated: '2026-12-05T22:31:09Z'
 generated_by: claude-opus-5-5
 adopted_from: a4d8d6fc94851d1ce6ec59b5df2efb4b2a3b1137 (a4d8d6fc94851d1ce6ec59b5df2efb4b2a3b1137)
 workflow_run: 47576198840
@@ -13,47 +13,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Hand-built axial hex grid in latitude-corrected local coordinates gives equal,
-    edge-sharing hexagons (~230 cells for 5,000 points) that balance detail against
-    aggregation; the eight pickup zones read as distinct fare patches
-  - px.choropleth_map with a generated GeoJSON FeatureCollection draws the cells as
-    real map polygons over a tile basemap, and map_style switches carto-positron /
-    carto-darkmatter with the theme so the base map matches each surface
-  - Imprint SEQ_FIELDS ramp with the correct per-theme stops; the framed colorbar
-    names the statistic (Avg Fare ($)) with $ tick prefixes
-  - hover_data exposes count, mean and total fare per cell with d3 formats (':,',
-    ':$.2f', ':$,.0f') and hides the internal hex id, covering the Notes' tooltip
-    requirement in the HTML
-  - Zoom and center computed from the hexagon extent (Web Mercator span), so the view
-    fits the data instead of typed numbers; hex borders adapt per theme (dark outline
-    on light, light outline on dark)
+  - Hexagons are binned with an axial/cube-rounding grid in latitude-corrected local
+    coordinates, so the cells come out as regular, edge-sharing hexagons over Manhattan
+    and Brooklyn (lines 60-120)
+  - px.choropleth_map draws the cells from a generated GeoJSON with locations=HEX_ID,
+    a native and idiomatic route for filled polygons on a tile map
+  - The basemap switches with the theme (carto-positron / carto-darkmatter) and the
+    hex outline flips from dark to light, so cells read cleanly on both surfaces
+  - Hover carries the full cell statistics — trips (count), mean fare and total fare
+    — with d3 format strings and the hex id hidden, covering the spec's count/sum/mean
+    aggregation
+  - The map zoom is computed from the Web-Mercator extent of all hexagon corners,
+    so the grid is framed without typed coordinates
+  - Colorbar titled 'Avg Fare ($)' with a $ tick prefix names the drawn statistic
+    and uses the Imprint field ramp with the correct per-theme stops
   weaknesses:
-  - 'VQ-05 (both): the top margin t=80 leaves a blank band of about 9 % of the canvas
-    height between the one-line title and the map → t of about 55 (−25 px) so the
-    map gains the space. Likely cause: margin t=80 in fig.update_layout.'
-  - 'Suggestion: plotly''s figure factory hexbin map helper (ff.create_hexbin_map)
-    could replace the hand-written axial binning and GeoJSON construction (lines 60–133),
-    if it is available in the pinned plotly 7 and its Web Mercator grid is acceptable.'
-  - 'Suggestion: a slightly lower hex opacity (about 0.65) would let more street and
-    river detail show through in the light render.'
+  - 'DQ-02 (both): several cells sit entirely in the Hudson and East River (west of
+    the Midtown/Greenwich Village cells and between Manhattan and Williamsburg/Long
+    Island City), i.e. taxi pickups generated on open water → keep pickup points on
+    land, e.g. tighter cluster spreads or cluster centres moved inland. Likely cause:
+    rng.normal(0, 0.006/0.008) spread around cluster centres near the shoreline (lines
+    43-50).'
+  - 'Suggestion: plotly''s figure_factory hexbin helper (create_hexbin_map with agg_func=np.mean
+    and nx_hexagon) could replace much of the hand-written binning in lines 60-133
+    if it can reproduce the cell size and the count/sum/mean hover.'
+  - 'Suggestion: the map-tile attribution renders as a light grey box in the dark
+    render; a darker attribution style would sit more quietly in the dark theme.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a carto-positron tile map (light grey land, pale water).
-      Chrome: centered title "NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai" in dark ink, ~60 % of width; colorbar on the right with title "Avg Fare ($)" and ticks $15–$40, framed on an elevated #FFFDF6 box with a soft-ink border. OSM/CARTO attribution bottom right. All text readable.
-      Data: ~230 pointy-top hexagons with dark translucent outlines over Manhattan, Brooklyn and Queens, colored by mean fare with the Imprint sequential field ramp (#66E2B2 mint → #009E73 → #024582 → #351E45). Distinct patches: dark-blue high-fare zones in Midtown/Upper West Side and the Village/Downtown Brooklyn area, mint low-fare zones in the north, east and south; one empty gap cell. Basemap labels (NEW YORK, Guttenberg) show through the 0.75-opacity cells.
+      Background: warm off-white #FAF8F1 page around a carto-positron street basemap of New York / Jersey City.
+      Chrome: title "NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai" centred at ~61% width, dark ink, fully readable; colorbar on the right in an elevated off-white frame, title "Avg Fare ($)" and ticks $15-$40 in dark grey, readable; tile attribution bottom right.
+      Data: ~190 translucent (0.75) pointy-top hexagons with dark outlines over Manhattan, Long Island City, Williamsburg and Downtown Brooklyn, colored on the light Imprint field ramp (mint #66E2B2 → #009E73 → navy → aubergine). Higher-fare zones (Upper West Side/Midtown, Williamsburg) are dark navy, low-fare zones mint. Basemap streets and labels show through. A one-cell gap in the middle; some edge cells lie in the rivers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page around a carto-darkmatter tile map (near-black land, dark slate water, grey roads).
-      Chrome: title in light ink, colorbar title and $ ticks in light / soft-light ink on a #242420 framed box; attribution box light grey with dark text (tile provider style). No dark-on-dark text.
-      Data: same hexagon layout with light translucent outlines; the continuous ramp uses the dark stops (#404C02 olive → #009E73 → #CDD9FF pale blue), so high-fare cells now read pale blue and low-fare cells dark olive — correct per-theme flip for a continuous field ramp. Lowest olive cells stay distinguishable by their light outlines.
+      Background: warm near-black #1A1A17 page around the carto-darkmatter basemap.
+      Chrome: title and colorbar title in light ink, ticks in light grey, colorbar frame on #242420 — all readable, no dark-on-dark text. The attribution box is light grey with black text (readable).
+      Data: same hexagon grid with light semi-transparent outlines, colored on the dark Imprint field ramp (olive #404C02 → #009E73 → pale blue #CDD9FF); the ramp correctly uses the dark stops, so high-fare zones are now pale and low-fare zones olive. Cells clearly distinguishable from the dark basemap.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,50 +64,45 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, colorbar title 12, ticks 10 set explicitly; all text readable
-          in both themes
+        comment: Title 16, colorbar title 12, ticks 10; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No chart text collides; basemap tile labels under translucent cells
-          are expected for a tile map
+        comment: No text collisions; attribution and colorbar clear of the cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hex cells with theme-adapted outlines clearly visible in both renders,
-          including the darkest olive cells on the dark map
+        comment: Cells with theme-flipped outlines visible on both basemaps
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp with monotonic lightness, CVD-safe
+        comment: Sequential ramp varies in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Map fills the canvas, but t=80 leaves a blank band between title
-          and map (defect line)
+        comment: 3200x1800; zoom fitted to the hex extent; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes on a map; colorbar titled 'Avg Fare ($)'
+        comment: Colorbar 'Avg Fare ($)' with $ prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint SEQ_FIELDS with the correct light/dark stops; page backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: Imprint SEQ_FIELDS with per-theme stops; correct page backgrounds
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,22 +110,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Basemap style chosen per theme (positron/darkmatter) so the tile
-          map belongs to each surface, and a framed colorbar on the elevated token
+        comment: Theme-switched basemap style and theme-flipped hex outlines, framed
+          elevated colorbar
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Hex outline color/alpha tuned per theme and a zoom computed to frame
-          the hexagon extent
+        comment: Map view computed from the Mercator extent of the hex corners
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed; zone patches emerge from the data, no hierarchy chosen
-          beyond that
+        passed: true
+        comment: Colouring by mean fare reveals distinct high-fare zones (UWS/Midtown,
+          Williamsburg) against low-fare zones
     spec_compliance:
       score: 15
       max: 15
@@ -137,30 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hexagonal binning over a geographic base map
+        comment: Hexbin map on a geographic basemap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Configurable HEX_SIZE, count/sum/mean computed, sequential ramp with
-          colorbar naming the statistic, base map, opacity 0.75, hover with cell statistics;
-          all 'A good version shows' bullets met
+        comment: Configurable HEX_SIZE, count/sum/mean, sequential ramp with colorbar,
+          basemap, transparency, hover statistics
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each cell sits over the points it aggregates; color bar ticks readable
+        comment: Each cell lies over the points it aggregates; colorbar spans the
+          data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'NYC Taxi Fares · hexbin-map-geographic · python · plotly ·
-          anyplot.ai'; colorbar labelled
+        comment: Correct title format with descriptive prefix; colorbar names the
+          statistic
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -168,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense grid, gaps, varied aggregated values, regular equal hexagons
+        comment: Varied cluster density and values, gaps, regular grid
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: NYC taxi pickups at real neighbourhood hotspots, neutral
+        comment: NYC taxi fares plausible, but several cells lie on the rivers (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean fares $15–$40 and ~0.3 km cells plausible for NYC; no Check
-          values in the spec
+        comment: Fares $12-45 typical for NYC trips; ~0.3 km cells; checked colorbar
+          range
     code_quality:
       score: 10
       max: 10
@@ -191,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Top-to-bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,14 +207,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized binning and polygon construction; a figure-factory alternative
-          is only a suggestion
+        comment: Vectorised binning; replacement only a suggestion
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png + .html, current choropleth_map / map_style API
+        comment: plot-{THEME}.png/.html, current choropleth_map API
     library_mastery:
       score: 6
       max: 10
@@ -226,31 +223,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: px.choropleth_map with geojson/locations, hover_data dict with d3
-          formats, coloraxis_colorbar styling
+        comment: px.choropleth_map with geojson/locations and hover_data format specs
+          with the key hidden
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: MapLibre tile basemaps switched by map_style per theme
-  verdict: REJECTED
+        comment: Native tile basemaps (carto-positron/darkmatter) switched per theme
+          with interactive hover
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-05T22:21:19Z'
+  rendered_at: '2026-12-05T22:28:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - hover-tooltips
   - html-export
-  - geographic-map
+  - tile-map
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep:
   - binning
-  - groupby-aggregation
-  - coordinate-projection
+  - hexagonal-binning
+  - aggregation
   styling:
   - alpha-blending
-  - theme-aware-basemap
+  - theme-adaptive
