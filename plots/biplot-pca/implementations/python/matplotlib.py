@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -6,7 +6,6 @@ Quality: 83/100 | Updated: 2026-12-03
 
 import os
 
-import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.datasets import load_iris
@@ -31,7 +30,7 @@ NEAR_ANGLE = np.deg2rad(12)  # arrows closer than this in direction get their la
 LABEL_LIFT = 12  # extra vertical clearance (points) for split labels, keeping them off points and the PC2 = 0 line
 
 # Columns: set these to your table's column names
-MEASUREMENTS = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: features
+MEASUREMENTS = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 SPECIES = "Species"  # role: labels
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flowers.csv")
@@ -93,7 +92,7 @@ for i, measurement in enumerate(table.columns):
         va=va,
         fontsize=8,
         color=INK,
-        path_effects=[patheffects.withStroke(linewidth=1.2, foreground=PAGE_BG)],
+        bbox={"boxstyle": "round,pad=0.15", "facecolor": PAGE_BG, "edgecolor": "none", "alpha": 0.9},
         zorder=4,
     )
 
