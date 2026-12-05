@@ -2,9 +2,10 @@ library: altair
 language: python
 specification_id: upset-basic
 created: '2026-05-13T20:51:57Z'
-updated: '2026-12-05T05:29:18Z'
-generated_by: claude-sonnet
-workflow_run: 47483520192
+updated: '2026-12-05T20:22:58Z'
+generated_by: claude-opus-5-5
+adopted_from: f273bc26283c14f0eda1851289b6ba5dc9e7fd41 (f273bc26283c14f0eda1851289b6ba5dc9e7fd41)
+workflow_run: 47564619855
 issue: 5250
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,38 +13,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - 'Correct UpSet geometry: top bars, matrix columns and set-size rows share one
-    column width and one quantitative row scale, so every bar aligns with its column
-    or row in both themes'
-  - Connectors join exactly the participating sets under the active dots, with muted
-    non-member dots still visible in both themes
-  - Ordered Degree levels colored in theme-specific steps of the Imprint sequential
-    marks ramp, so degree order reads at a glance
-  - Intersections computed from the element table with pandas explode/groupby and
-    sorted by size
-  - Theme tokens threaded through every axis, the legend and the set labels; no dark-on-dark
-    text
-  - Per-view tooltips on intersection bars, set bars and active dots for the HTML
-    view
+  - Every intersection bar aligns with its matrix column and every set bar with its
+    matrix row through a shared row scale and tuned axis extents in the compound vconcat/hconcat
+    layout
+  - Member and non-member dots come from one dot table split by transform_filter;
+    muted non-member dots stay visible but recessive in both themes
+  - Degree is colored as ordered categories in steps of the theme's imprint_seq marks
+    ramp, with a matching legend
+  - Bold count labels over every intersection bar make the long tail readable
+  - Tooltips on bars, dots and set bars add intersection names and counts in the HTML
+    output
   weaknesses:
-  - 'Suggestion: the imprint_seq step helper (lines 40-48) could be built from matplotlib.colors.LinearSegmentedColormap.from_list
-    over SEQ_MARKS with to_hex, if a shorter form is preferred.'
-  - 'Suggestion: connectors could take the degree color of their intersection to tie
-    line and dots together.'
+  - 'Suggestion: the set-size bars at opacity 0.85 read as a slightly different green
+    than the intersection bars; full opacity would tie the two bar panels together.'
+  - 'Suggestion: in the light render the degree 4 and 5 steps (navy and deep purple)
+    are close; checking their separation would make the darkest steps easier to tell
+    apart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold dark title top-left; 'Intersection Size (genes)' axis 0-200 with its rotated title right next to its tick labels; 'Set Size (genes)' axis 400-0 under the set bars; set names between set bars and matrix; framed Degree legend 1-5 top-right. All text dark and readable.
-      Data: 18 brand-green #009E73 intersection bars sorted 220 to 5 with bold count labels, each centered over its matrix column; member dots in ordered steps of the light imprint_seq marks ramp (1 green #009E73, 2 teal, 3 petrol, 4 navy, 5 dark plum), muted grey non-member dots, dark grey connectors; green set-size bars aligned with the rows.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: left-anchored bold title "upset-basic · python · altair · anyplot.ai" in near-black; y-axis "Intersection Size (genes)" 0-200 with subtle grid; "Set Size (genes)" 400-0 reversed axis under the set bars; set names RNA-seq, ATAC-seq, ChIP-seq, Proteomics, Methylation in soft ink between the set bars and the matrix; framed Degree legend top right. All readable.
+      Data: 18 intersection bars in #009E73 sorted descending (220 ... 5) with bold count labels; dot matrix of 5 rows x 18 columns, member dots colored by degree (1 green #009E73, 2 teal, 3 blue, 4 navy, 5 deep purple), dark-grey connecting lines, light-grey muted non-member dots; green set-size bars growing leftward from zero (RNA-seq ~405 largest, Methylation smallest).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, 3200x1800.
-      Chrome: light title, axis titles, tick labels and set names; legend on an elevated dark box; no dark-on-dark text.
-      Data: same green bars; degree steps take the dark marks ramp stops (1 olive #6F7E20, 2 green, 3 sea-green, 4 light blue, 5 pale periwinkle #CDD9FF), as ordered steps should; muted dots dark grey, connectors light grey and clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and labels in light ink, grid subtle, legend framed on elevated #242420; no dark-on-dark text.
+      Data: same bars in #009E73 and same layout; degree steps take the dark stops of the marks ramp (1 olive, 2 green, 3 light teal, 4 pale blue, 5 lavender), as ordered-category steps should; connectors light grey, muted dots dark grey but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,36 +54,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 18, axis titles 12, ticks, set names and legend 11, bold count
-          labels 10 at scale 4; all readable in both themes
+        comment: Explicit font sizes (title 18, axis titles 12, ticks/labels 11, count
+          labels 10 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; count labels clear above their bars, set names
-          clear of set bars and dots
+        comment: No text collisions; count labels sit clear above bars; set names
+          sit between the set bars and the matrix
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Active dots 190, muted dots 130 at 0.22 opacity, 3.5 px connectors;
-          legend circles visible in both themes
+        comment: Bars, filled dots (190) and 3.5 px connectors clearly visible; muted
+          dots present but recessive in both themes; legend symbols match the dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Degree is also readable from the number of joined dots; no red-green
-          signal
+        comment: Degree steps of one ramp vary in lightness; membership also carried
+          by fill vs muted and connecting lines, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well used; count-axis title now sits next to its
-          tick labels
+        comment: 3200x1800; compound chart fills the canvas with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,11 +95,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Chrome correct in both themes; first series #009E73; ordered Degree
-          levels take steps of the imprint_seq marks ramp per theme (light #009E73→#351E45,
-          dark #6F7E20→#CDD9FF)'
+        comment: 'Bars in #009E73; Degree as ordered categories in steps of the imprint_seq
+          marks ramp with the theme''s stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -108,23 +106,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: bold count labels over bars, every bar brand
-          green so color is reserved for degree in the matrix, clear title > axis
-          title > tick hierarchy'
+        comment: 'Beyond baseline: left-anchored title, bold count labels in soft
+          ink, framed elevated legend, set names placed between set bars and matrix'
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: tuned axis extents and a spacer align every intersection
+          bar with its matrix column and every set bar with its row; reversed set-size
+          axis growing toward the names'
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: No panel frames, set names placed in the gutter between set bars
-          and matrix, a single subtle horizontal grid on the count axis only
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: 'Default: data displayed with the size sort and degree shading the
-          Notes name; no hierarchy chosen beyond them'
+        comment: Count labels over every bar make the long tail readable; degree coloring
+          is what the Notes allow, so it adds little beyond
     spec_compliance:
       score: 15
       max: 15
@@ -134,29 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct UpSet layout; degree coloring is allowed by the Notes; no
-          unasked layer
+        comment: Correct UpSet layout; only the degree coloring the Notes allow, no
+          extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: size-sorted columns aligned with their
-          bars, joined member dots, muted non-members, set bars left, count bars top'
+        comment: 'Set-size bars left, intersection bars top, dot matrix, connecting
+          lines, muted non-members, size-descending order: all Notes and ''A good
+          version shows'' bullets met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All bars from zero; columns and rows registered on shared scales;
-          marks at their values
+        comment: Bars from zero, columns/rows aligned; set sizes computed from the
+          data (RNA-seq 405, ATAC-seq 368 read off the axis)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'upset-basic · python · altair · anyplot.ai'; Degree legend
-          lists the five present degrees
+          1-5 matches the dots
     data_quality:
       score: 15
       max: 15
@@ -166,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 18 combinations incl. degrees 1-5, dominant singletons and a
-          long tail
+        comment: 5 sets, 18 intersections of degree 1-5, dominant unique sets and
+          a long tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Named genomics assays (RNA-seq, ATAC-seq, ChIP-seq, Proteomics, Methylation),
-          neutral
+        comment: 'Genes across five omics assays (RNA-seq, ATAC-seq, ChIP-seq, Proteomics,
+          Methylation): plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; checked RNA-seq set size 405 = 220+60+40+25+18+15+10+12+5
-          against the set-size axis (bar just past 400)
+        comment: '1,288 genes, intersections 5-220: sensible; spec has no ''Check
+          values:''; checked set sizes against the axis'
     code_quality:
       score: 10
       max: 10
@@ -191,36 +190,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; no entry-point function
+        comment: Top-to-bottom; one short imprint_seq helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data
+        comment: Deterministic data, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used (PIL for the canvas block)
+        comment: os, sys, altair, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Intersections computed by pandas split/explode/groupby; the 9-line
-          imprint_seq step helper is short and gives the ordinal steps a discrete
-          legend; no dead code
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png fitted to 3200x1800 and plot-{THEME}.html
-          with the current API
+        comment: Saves plot-{THEME}.png and .html; fit-to-canvas block applied
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -228,38 +224,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic: one base alt.Chart(dots) split by transform_filter, shared
-          encoding objects, bars.mark_text derived layer, X2 datum baseline, one quantitative
-          row scale across layers'
+        comment: Declarative vconcat/hconcat of layered charts with shared scales,
+          transform_filter for member/non-member dots, mark_rule with y2 for connectors
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Per-view tooltips (intersection label and size, set and set size,
-          active dot set) in the HTML view; vconcat/hconcat composition
+        comment: Vega-Lite expression filters, X2 datum baseline for reversed set
+          bars, per-mark tooltips in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-05T05:26:10Z'
+  rendered_at: '2026-12-05T20:19:55Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
   - subplots
   - annotations
-  - html-export
-  - hover-tooltips
   - custom-legend
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
-  - explicit-figure
   dataprep:
-  - groupby-aggregation
-  - wide-to-long
+  - aggregation
   styling:
-  - publication-ready
   - minimal-chrome
-  - custom-colormap
+  - publication-ready
