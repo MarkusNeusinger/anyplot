@@ -12,14 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/bokeh/plot-dark.html
-quality_score: 74
+quality_score: 73
 review:
   strengths:
   - 'Idiomatic Bokeh hexbin pipeline: hexbin() -> hex_tile() with transform() and
     a LinearColorMapper on mercator axis types'
   - Theme-switched CartoDB Positron / Dark Matter basemap gives street and coastline
     context through the 0.78-alpha cells
-  - Realistic NYC taxi pickup scenario around real Manhattan hot spots
   - HoverTool exposes per-cell pickup counts in the interactive HTML
   weaknesses:
   - 'VQ-01 (dark): the color bar title ''Pickup Count'' renders in light ink on a
@@ -35,13 +34,18 @@ review:
   - 'VQ-04 (both): the green and blue ramp ends are close in lightness, so the high-count
     cores are told apart from the low cells only by hue → a ramp with a wide lightness
     span (imprint_seq). Likely cause: the two-stop c0/c1 ramp.'
+  - 'DQ-02 (both): the simulated pickups are isotropic Gaussian blobs, so a band of
+    cells sits on the Hudson River and the East River, where no taxi can pick anyone
+    up → draw the points only on land (clip the samples to a land polygon or reject
+    samples over the rivers). Likely cause: np.random.normal around the cluster centers
+    with no land mask.'
   - 'Suggestion: a value column with a sum or mean aggregation would show the other
     aggregation methods the Notes mention.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; plot area filled by the CartoDB Positron basemap of the NYC area with place names (Newark, Jersey City, New York, Queens).
       Chrome: bold dark title 'hexbin-map-geographic · python · bokeh · anyplot.ai'; 'Longitude' / 'Latitude' in dark ink; degree ticks in dark grey; subtle grid; color bar on the right with bold 'Pickup Count' title and 20-140 labels, on a near-white panel. All readable.
-      Data: regular hexagon grid over Manhattan at alpha 0.78, colored by a two-stop ramp from brand green #009E73 (low) to blue #4467A3 (high); the two ends are close in lightness, so the cores read only as a slightly bluer patch.
+      Data: regular hexagon grid over Manhattan at alpha 0.78, colored by a two-stop ramp from brand green #009E73 (low) to blue #4467A3 (high); the ends are close in lightness, so the cores read only as a slightly bluer patch.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -78,8 +82,8 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: The two-stop green-blue ramp has little lightness change; the cores
-          read only by hue (defect line)
+        comment: Two-stop green-to-blue ramp with little lightness change; cores read
+          only by hue (defect line)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -97,9 +101,9 @@ review:
         score: 0
         max: 2
         passed: false
-        comment: 'Wrong-theme chrome: light color bar panel in the dark render; ramp
-          is a two-stop line, not imprint_seq with the theme''s fields stops (defect
-          lines)'
+        comment: 'Wrong-theme chrome: light grey color bar panel in the dark render;
+          ramp is a two-stop line, not imprint_seq with the theme''s fields stops
+          (defect lines)'
     design_excellence:
       score: 8
       max: 20
@@ -151,7 +155,7 @@ review:
         passed: true
         comment: Mandated title; color bar names the statistic
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -162,10 +166,11 @@ review:
         comment: Cores, edges and gaps visible
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: NYC taxi pickups, neutral
+        passed: false
+        comment: NYC taxi pickups, neutral; but cells with many pickups sit on the
+          Hudson and East River (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -227,9 +232,9 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
   last_kept:
-    pr: 18007
+    pr: 18348
     code: readiness_regression
-    note: '#18007 was kept because the agent chat''s validator refused its source
+    note: '#18348 was kept because the agent chat''s validator refused its source
       for security:banned-keyword, security:url-literal, which it does not refuse
       the live version for.'
 impl_tags:

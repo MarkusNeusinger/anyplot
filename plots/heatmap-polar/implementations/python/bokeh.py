@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-05
+Quality: 89/100 | Updated: 2026-12-05
 """
 
 import math
@@ -148,7 +148,7 @@ for i, ring in enumerate(rings):
             text=str(ring),
             text_align="center",
             text_baseline="middle",
-            text_font_size="22pt",
+            text_font_size="30pt",
             text_font_style="bold",
             text_color=INK,
         )
