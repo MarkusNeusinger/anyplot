@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-05
+Quality: 82/100 | Updated: 2026-12-05
 """
 
 import os
@@ -32,13 +32,12 @@ MAG_LIMIT = 5.5  # faintest magnitude the size scale covers
 MAG_BREAKS = (0, 1, 2, 3, 4, 5)  # magnitudes named in the size key
 HALO_MAGS = (0.6, 1.2)  # stars brighter than these get a strong / soft glow halo
 DEC_RINGS = (60, 30, 0, -30)  # declination circles of the grid, in degrees
-DEC_LABEL_HOUR = 9.7  # Dec labels sit on this meridian, a sparse stretch of sky
 RA_STEP_H = 2  # one meridian and one rim label every 2 hours of right ascension
 SKY_EDGE_DEC = -48.0  # declination of the circular sky boundary
 RIM_LABEL_GAP = 11.0  # distance of the RA hour labels beyond the sky boundary
 MERIDIAN_START = 22.0  # meridians start this far from the pole, clear of the Dec labels
 NAME_CHAR_W, NAME_H = 4.1, 7.6  # approximate size of an italic name in projected degrees, per character and tall
-NAME_PAD, NAME_STEP, NAME_MAX_OFFSET = 2.2, 1.5, 36.0  # clearance around a name, search step, farthest search
+NAME_PAD, NAME_STEP, NAME_MAX_OFFSET = 4.5, 1.0, 26.0  # clearance around a name, search step, farthest search
 CONSTELLATION_NAMES = {
     "Ori": "Orion",
     "UMa": "Ursa Major",
@@ -576,7 +575,13 @@ merid_x, merid_y = rim_x * MERIDIAN_START / r_bound, rim_y * MERIDIAN_START / r_
 df_merid = pd.DataFrame({PX: merid_x, PY: merid_y, PX_END: rim_x, PY_END: rim_y})
 
 # Grid tick labels: Dec rings along one sparse meridian, RA hours around the rim
-dec_x, dec_y = sky_xy([DEC_LABEL_HOUR] * len(DEC_RINGS), DEC_RINGS)
+dec_hours = np.arange(0, 24, 0.25)
+dec_hour = []
+for ring in DEC_RINGS:  # each Dec label takes the hour of its ring with the fewest stars under it
+    lx, ly = sky_xy(dec_hours, [ring] * len(dec_hours))
+    clutter = [((np.abs(stars[PX] - x) < 9) & (np.abs(stars[PY] - y) < 5.5)).sum() for x, y in zip(lx, ly, strict=True)]
+    dec_hour.append(dec_hours[int(np.argmin(clutter))])
+dec_x, dec_y = sky_xy(dec_hour, DEC_RINGS)
 df_declab = pd.DataFrame({PX: dec_x, PY: dec_y, LABEL: [f"{d}°" for d in DEC_RINGS]})
 df_ralab = pd.DataFrame({PX: rim_label_x, PY: rim_label_y, LABEL: [f"{h}h" for h in ra_hours]})
 
@@ -607,7 +612,7 @@ for abbr, grp in named.groupby(CONSTELLATION):
         ).sum()
         on_name = any(abs(x - bx) < half_w + bw and abs(y - by) < half_h + bh for bx, by, bw, bh in name_boxes)
         in_disc = np.hypot(abs(x) + half_w, abs(y) + half_h) < r_bound - 4
-        costs.append(n_hits + 1000 * on_name + 1000 * (not in_disc))
+        costs.append(100 * n_hits + np.hypot(x - cx, y - cy) + 1e6 * on_name + 1e6 * (not in_disc))
     x, y = spots[int(np.argmin(costs))]
     name_boxes.append((x, y, half_w, half_h))
     name_rows.append({PX: x, PY: y, NAME: name})
