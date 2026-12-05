@@ -2,144 +2,132 @@ library: bokeh
 language: python
 specification_id: diagnostic-regression-panel
 created: '2026-05-13T16:02:48Z'
-updated: '2026-05-13T16:24:22Z'
+updated: '2026-12-05T01:10:45Z'
 generated_by: claude-sonnet
-workflow_run: 25809990015
+workflow_run: 47458600194
 issue: 5242
-python_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/bokeh/plot-dark.html
-quality_score: 0
+quality_score: 82
 review:
   strengths:
-  - Theme tokens threaded through every element; no dark-on-dark text
-  - 'Statistics computed properly: hat matrix, studentized residuals, Cook''s distance,
-    probplot quantiles, LOWESS'
-  - 'Imprint palette in canonical order: green points, purple smoothers, blue contour'
+  - 'Clear typographic hierarchy: a bold 46pt centered figure title above 30pt panel
+    titles and 24pt axis titles'
+  - Cook's distance contours at 0.5 and 1.0 mirrored above and below zero, told apart
+    by dash and keyed in a legend
+  - 'Statistics computed properly: hat diagonal, studentized residuals, Cook''s distance,
+    probplot quantiles mapped back to each observation, statsmodels LOWESS'
+  - Theme tokens threaded through every element; no dark-on-dark text in the dark
+    render
+  - One loop styles all four panels identically, with toolbar_location=None and an
+    exact 3200x1800 viewport
   weaknesses:
-  - 'AR-09, VQ-05 (both): the bottom of the lower two panels is cut off at the canvas
-    edge, so the x-axis tick labels, the titles ''Fitted values'' and ''Leverage''
-    and the lowest y tick are missing → keep the whole grid inside the canvas. Likely
-    cause: the Selenium window W_SCR x H_SCR does not match the layout height and
-    no viewport override.'
-  - 'VQ-05 (both): the canvas is 4800x2611 instead of 3200x1800, with an empty header
-    band and a stray Bokeh toolbar logo at the top right → 3200x1800 and toolbar_location=None
-    on the gridplot. Likely cause: W_SCR/H_SCR and gridplot(..., merge_tools=False).'
-  - 'VQ-01 (both): 15pt ticks, 18pt axis titles and 14pt labels on a 4800px canvas
-    read small, below the 34pt bokeh tick reference → about 22-26pt on a 3200px canvas
-    split into four panels. Likely cause: major_label_text_font_size=''15pt''.'
-  - 'DE-01 (both): the 28px figure title is smaller than the 22pt panel titles, inverting
-    the hierarchy → a figure title clearly larger than the panel titles. Likely cause:
-    the Div font-size.'
-  - 'SC-02 (both): only the upper Cook''s 0.5 contour enters the leverage panel; the
-    1.0 level and the mirrored lower contours are not visible (C4) → both levels above
-    and below zero inside the frame. Likely cause: the leverage grid stops at 1.3x
-    the data maximum.'
-  - 'SC-04 (both): the title ''diagnostic-regression-panel · bokeh · anyplot.ai''
-    lacks the language segment, and the LOWESS smoothers and Q-Q reference line have
-    no key → ''diagnostic-regression-panel · python · bokeh · anyplot.ai'' and a key
-    for those lines. Likely cause: the Div text and lines without legend_label.'
-  - 'VQ-03 (both): points at size 9 and the legend glyph are tiny on the 4800px canvas
-    → about size 10-11 on a 3200px canvas. Likely cause: the oversized canvas.'
-  - 'VQ-02 (both): in the Scale-Location panel the label ''1'' sits on a neighbouring
-    point → place the label where no other mark sits. Likely cause: fixed Label offsets.'
-  - 'CQ-04 (code): the figure and axis styling block is copied for each of the four
-    panels (lines 99-272) → one loop over the panel specs. Likely cause: per-panel
-    p1..p4 blocks.'
-  - 'DE-02 (both): every panel keeps a full box outline → outline_line_color=None.
-    Likely cause: outline_line_color=INK_SOFT.'
-  - 'Suggestion: a ColumnDataSource with a HoverTool would show observation index
+  - 'VQ-01 (both): tick labels and legend labels at 20pt, below the bokeh 34pt tick
+    reference, read small beside the 24pt axis titles and 30pt panel titles → about
+    22-24pt (+2 to +4 pt). Likely cause: major_label_text_font_size=''20pt'' and legend.label_text_font_size=''20pt''.'
+  - 'VQ-02 (both): in the Scale-Location panel the label ''1'' sits on its neighbouring
+    point at about (45, 1.82), and in the Normal Q-Q panel the label ''71'' lies on
+    the point trail near (-2, -2) → place each label where no other mark sits, e.g.
+    to the left of or below its own point. Likely cause: the fixed Label x_offset=10,
+    y_offset=8 for every panel.'
+  - 'Suggestion: a ColumnDataSource with a HoverTool would show the observation index
     and Cook''s distance in the HTML.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the canvas is 4800x2611.
-      Chrome: a small 28px title 'diagnostic-regression-panel · bokeh · anyplot.ai' at the top left over an empty band, a stray toolbar logo at the top right, small bold panel titles, small italic axis titles and 15pt ticks, full box outlines; the bottom of the lower two panels is cut off, so their x-axis ticks and titles are missing.
-      Data: #009E73 points, #C475FD LOWESS and dashed Q-Q line, dashed zero lines, only the upper #4467A3 Cook's 0.5 contour at the top right of the leverage panel with a small legend; labels 0, 1, 71 in every panel.
-      Legibility verdict: FAIL (bottom axes clipped, text small)
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, including the header band.
+      Chrome: bold centered 46pt title 'diagnostic-regression-panel · python · bokeh · anyplot.ai'; bold panel titles Residuals vs Fitted, Normal Q-Q, Scale-Location, Residuals vs Leverage; dark axis titles and soft-ink ticks, faint grid, no panel outlines; all text readable.
+      Data: #009E73 points (size 11, alpha 0.65) in all four panels; #C475FD LOWESS smoothers and dashed 45° Q-Q line, dashed zero lines in panels 1 and 4; #4467A3 Cook's 0.5 (dashed) and 1.0 (dotted) contours mirrored above and below zero with a legend; labels 0, 1, 71 beside the influential points in every panel ('1' in Scale-Location and '71' in Q-Q touch neighbouring points).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light text, no dark-on-dark, but the same small sizes and the same clipped bottom axes.
-      Data: colors identical to the light render.
-      Legibility verdict: FAIL (bottom axes clipped, text small)
+      Chrome: title, panel titles, axis titles, ticks and legend text in light ink; no dark-on-dark; legend boxes on the elevated #242420 surface.
+      Data: categorical colors identical to the light render (green points, purple smoothers, blue contours).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 18
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 3
+        score: 7
         max: 8
-        passed: false
-        comment: 28px figure title, 22pt panel titles, 18pt axis titles, 15pt ticks
-          and 14pt labels on a 4800px canvas read small (defect line)
+        passed: true
+        comment: Font sizes set explicitly, readable in both themes; tick and legend
+          labels at 20pt read small beside the 24pt axis titles (defect line)
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: false
-        comment: Scale-Location label '1' sits on a neighbouring point (defect line)
+        passed: true
+        comment: Scale-Location label '1' sits on a neighbouring point and Q-Q label
+          '71' on the point trail (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Points at size 9 and the legend glyph are tiny on the 4800px canvas
-          (defect line)
+        passed: true
+        comment: Size-11 points at alpha 0.65 with a page-colored outline suit 200
+          observations; line legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe green, purple, blue
+        comment: Green, purple and blue are CVD-distinguishable; contours also differ
+          by dash
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2611; the bottom of the lower panels is cut off (defect
-          line)
+        passed: true
+        comment: 3200x1800, four panels fill the canvas under a header band; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: Descriptive axis titles on every panel (Fitted values, Theoretical
+          quantiles, √|Standardized residuals|, Leverage)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors in canonical order; correct backgrounds and chrome
+        comment: 'Points #009E73, smoothers/Q-Q line #C475FD, contours #4467A3 in
+          Imprint order; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 6
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 3
+        score: 5
         max: 8
-        passed: false
-        comment: The figure title is smaller than the panel titles, so the hierarchy
-          is inverted (defect line)
+        passed: true
+        comment: 'Clear typographic hierarchy: 46pt bold centered figure title over
+          30pt bold left-aligned panel titles and 24pt normal-weight axis titles'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
-        passed: false
-        comment: Full box outline on every panel (defect line)
+        passed: true
+        comment: Panel outlines dropped, a fainter 0.10 grid than the guide's 0.15,
+          legends parked in each panel's empty corner
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed with the labels the Notes ask for
+        passed: false
+        comment: Data displayed with the labels the Notes ask for; no further hierarchy
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,24 +138,26 @@ review:
         comment: Four diagnostic panels in a 2x2 grid
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Only the upper Cook's 0.5 contour enters the leverage panel; the
-          1.0 level and the mirrored contours are missing (C4) (defect line)
+        passed: true
+        comment: Shared title, zero lines, both LOWESS smoothers, 45° Q-Q line, mirrored
+          Cook's 0.5 and 1.0 contours identifiable by dash and legend (C4), top-3
+          Cook's points labeled in all panels (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values
+        comment: Marks at computed values; leverage x range extended so contours enter;
+          y range covers every point
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment; smoothers and Q-Q reference line
-          have no key (defect line)
+        passed: true
+        comment: Title 'diagnostic-regression-panel · python · bokeh · anyplot.ai';
+          keys for the smoothers, Q-Q line and both contour levels
     data_quality:
       score: 15
       max: 15
@@ -177,22 +167,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Influential high-leverage point, residual outlier, Q-Q tails
+        comment: High-leverage influential point, moderate-leverage outlier, low-leverage
+          residual outlier; Q-Q tails and a scale-location trend
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Drug-response study, neutral
+        comment: Neutral drug-response regression on dose, body mass and age
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cook's D and contour formulas checked in code; no check values in
-          the spec
+        comment: 'Checked in code: hat diagonal, internally studentized residuals,
+          Cook''s D = r²h/(p(1-h)), contour r = sqrt(D·p·(1-h)/h); no Check values
+          in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -200,13 +192,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Top-level Imports → Data → Plot → Save; one loop over the panel specs,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,16 +208,18 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The figure and axis styling block is copied four times (defect line)
+        passed: true
+        comment: probplot and statsmodels lowess used; styling written once in the
+          loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and .png
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png with the CDP viewport
+          override
     library_mastery:
       score: 4
       max: 10
@@ -234,37 +229,36 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: figure, gridplot, Span, Label on raw arrays; correct but basic
+        comment: figure, gridplot with toolbar_location=None, Span and Label models;
+          raw arrays instead of a ColumnDataSource
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond the mandated layout
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 17314
-    code: readiness_regression
-    note: '#17314 was kept because the agent chat''s validator refused its source
-      for savefig-target, security:banned-call, security:banned-import, security:savefig-target,
-      security:url-literal, which it does not refuse the live version for.'
+  rendered_at: '2026-12-05T01:06:55Z'
 impl_tags:
   dependencies:
   - scipy
-  - sklearn
+  - scikit-learn
   - statsmodels
   - selenium
   techniques:
-  - subplots
+  - subplot-grid
   - annotations
+  - reference-lines
   - html-export
+  - legends
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - regression
+  - lowess
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
