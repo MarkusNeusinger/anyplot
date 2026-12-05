@@ -2,12 +2,12 @@ library: plotly
 language: python
 specification_id: contour-basic
 created: '2025-12-23T01:31:03Z'
-updated: '2026-06-25T03:40:50Z'
+updated: '2026-12-05T00:53:26Z'
 generated_by: claude-sonnet
-workflow_run: 28144743092
+workflow_run: 47456545564
 issue: 855
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/plotly/plot-light.html
@@ -22,27 +22,26 @@ review:
   - Every chrome element threaded through theme tokens; light and dark renders both
     pass
   - Interactive HTML export with plotly's native hover alongside the PNG
+  - Contour levels derived from the data (level_limit from the field's absolute maximum)
+    instead of typed numbers
   weaknesses:
-  - 'VQ-05 (both): the top margin leaves a gap of about 100 px (in the 1125 px tall
-    view) between the title and the plot area, more than a one-line title needs →
-    t about 60 (-20). Likely cause: margin t=80.'
   - 'Suggestion: a slightly denser color-bar tick step (every 4 hPa) would let readers
     read band values directly off the bar.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on canvas and plot area.
-      Chrome: title 'contour-basic · python · plotly · anyplot.ai' centered in dark INK with a wide gap above the plot; axis titles 'Longitude Offset (°E)' and 'Latitude Offset (°N)' in INK, ticks in INK_SOFT; vertical color bar on the right titled 'Pressure Anomaly (hPa)' with ticks -10, 0, 10 in an ELEVATED_BG frame. All readable. Left and bottom axis lines only.
-      Data: filled contour of a pressure anomaly field: a blue anticyclone (+2..+12 labeled) on the left, a red cyclone (-2..-10 labeled) on the right, the 0 isoline curving top to bottom between them; the near-zero bands on both sides are equally faint grey-blue and grey-pink. Isolines INK_SOFT 1.5 px, labels in INK. Continuous imprint_div ramp, no categorical series.
+      Chrome: title 'contour-basic · python · plotly · anyplot.ai' centered in dark INK, close above the plot; axis titles 'Longitude Offset (°E)' and 'Latitude Offset (°N)' in INK, ticks in INK_SOFT; vertical color bar on the right titled 'Pressure Anomaly (hPa)' with ticks -10, 0, 10 in an ELEVATED_BG frame. All readable. Left and bottom axis lines only.
+      Data: filled contour of a pressure anomaly field: a blue anticyclone (levels 2..12 labeled) on the left, a red cyclone (-2..-10 labeled) on the right, the 0 isoline curving top to bottom between them. Isolines INK_SOFT 1.5 px, labels in INK on their lines. Continuous imprint_div ramp centered at 0, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light INK, ticks in light INK_SOFT, color bar frame dark elevated; no dark-on-dark text anywhere.
-      Data: same field and layout with the dark ramp stops; near-zero bands faintly blue-grey and red-brown on either side of the zero line, poles #AE3030 / #4467A3. Isolines and labels flip to light tones and stay clearly visible.
+      Chrome: title and axis titles in light INK, ticks in light INK_SOFT, color bar in a dark elevated frame; no dark-on-dark text anywhere.
+      Data: same field and layout with the dark ramp stops (page-colored midpoint), poles #AE3030 / #4467A3. Isolines and labels flip to light tones and stay clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,7 +58,7 @@ review:
         max: 6
         passed: true
         comment: Contour labels sit in gaps cut into their own lines; no text collides
-          with text or the color bar
+          with text, lines or the color bar
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -76,11 +75,11 @@ review:
           level redundantly
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3200x1800; top margin t=80 leaves a gap of about 100 px (in
-          the 1125 px tall view) between the title and the plot (defect line)
+        passed: true
+        comment: Canvas 3200x1800; t=60 keeps the title close to the plot, the plot
+          fills the canvas with the color bar, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -134,9 +133,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Color bar naming the quantity, labeled key levels, filled regions,
-          90x70 grid; the near-zero bands on both sides are equally faint around the
-          midpoint; C1-C4 and C6 met
+        comment: Color bar naming the quantity, labeled key levels spread along the
+          lines, filled regions, 90x70 grid with smooth curves; C1-C4 and C6 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -175,8 +173,8 @@ review:
         max: 4
         passed: true
         comment: About +14 / -12 hPa anomalies over a 12°x8° region are realistic;
-          labels +2..+12 and -2..-10 checked against the analytic field; no Check
-          values in the Notes
+          labels +2..+12 and -2..-10 checked against the analytic field (peak ≈ +14
+          at -2.5°E, trough ≈ -12 at +2.5°E); no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -186,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → Data → Plot → Save; no functions or classes
+        comment: Imports → tokens → column constants → Data block binding df → Plot
+          → Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,16 +211,16 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: go.Contour with zmid centering and the native contours start/end/size
-          level control
+        comment: 'go.Contour with zmid centering and the native contours start/end/size
+          level control: the default, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -232,14 +231,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 17929
-    code: regression
-    note: '#17929 was kept because the review found it worse than the live version
-      here: The filled bands lost their centering on the diverging midpoint: the 0..+2
-      hPa ground is now pure page color while the -2..0 hPa ground is clearly tinted
-      red (predecessor: both faintly and symmetrical. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T00:50:19Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -247,7 +239,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - long-to-wide
   dataprep: []
   styling:
-  - custom-colormap
+  - publication-ready
