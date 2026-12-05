@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Patch, Rectangle
 
@@ -23,7 +24,14 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint sequential colormap — single-polarity cumulative claim amounts
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
 
-# Data
+# Columns: set these to your table's column names
+ACCIDENT_YEAR = "Accident Year"  # role: accident_year
+DEV_PERIOD = "Development Period (Years)"  # role: development_period
+CUMULATIVE = "Cumulative Claims ($)"  # role: cumulative_amount
+PROJECTED = "Projected"  # role: is_projected
+
+# Data: one row per cell of the triangle, actual cells upper left and chain-ladder projections lower right;
+# replace this block with your own table, for example df = pd.read_csv("claims_triangle.csv")
 np.random.seed(42)
 
 accident_years = list(range(2015, 2025))
@@ -56,9 +64,36 @@ for i in range(1, n_years):
     for j in range(n_actual, n_periods):
         triangle[i, j] = triangle[i, j - 1] * dev_factors[j - 1]
 
+df = pd.DataFrame(
+    {
+        ACCIDENT_YEAR: np.repeat(accident_years, n_periods),
+        DEV_PERIOD: np.tile(development_periods, n_years),
+        CUMULATIVE: triangle.ravel(),
+        PROJECTED: is_projected.ravel(),
+    }
+)
+
+# Plot: reads only df and the constants above
+grid = df.pivot_table(index=ACCIDENT_YEAR, columns=DEV_PERIOD, values=CUMULATIVE, sort=False)
+projected_grid = (
+    df.pivot_table(
+        index=ACCIDENT_YEAR, columns=DEV_PERIOD, values=PROJECTED, aggfunc="any", fill_value=False, sort=False
+    )
+    .reindex(index=grid.index, columns=grid.columns, fill_value=False)
+    .astype(bool)
+)
+triangle = grid.to_numpy(dtype=float)
+is_projected = projected_grid.to_numpy()
+accident_years = grid.index
+development_periods = grid.columns
+n_years, n_periods = triangle.shape
 vmin, vmax = np.nanmin(triangle), np.nanmax(triangle)
 
-# Plot — square canvas for symmetric heatmap grid (2400×2400 px)
+# Age-to-age factors: the ratio the chain-ladder projection applied into each period, read off the projected cells
+factors = (grid / grid.shift(axis=1)).where(projected_grid).mean()
+has_factor = factors.notna().to_numpy()
+
+# Square canvas for symmetric heatmap grid (2400×2400 px)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -67,7 +102,7 @@ im = ax.imshow(triangle, cmap=imprint_seq, vmin=vmin, vmax=vmax, aspect="auto")
 
 # Colorbar — create before twin axis so layout is established correctly
 cbar = fig.colorbar(im, ax=ax, pad=0.02, shrink=0.80)
-cbar.set_label("Cumulative Claims ($)", fontsize=8, color=INK)
+cbar.set_label(CUMULATIVE, fontsize=8, color=INK)
 cbar.ax.tick_params(labelsize=7, colors=INK_SOFT)
 cbar.ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:,.0f}"))
 cbar.outline.set_edgecolor(INK_SOFT)
@@ -134,8 +169,8 @@ ax.set_xticks(range(n_periods))
 ax.set_xticklabels(development_periods, fontsize=8, color=INK_SOFT)
 ax.set_yticks(range(n_years))
 ax.set_yticklabels(accident_years, fontsize=8, color=INK_SOFT)
-ax.set_xlabel("Development Period (Years)", fontsize=10, color=INK, labelpad=8)
-ax.set_ylabel("Accident Year", fontsize=10, color=INK, labelpad=6)
+ax.set_xlabel(DEV_PERIOD, fontsize=10, color=INK, labelpad=8)
+ax.set_ylabel(ACCIDENT_YEAR, fontsize=10, color=INK, labelpad=6)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=20)
 ax.tick_params(axis="both", length=0, colors=INK_SOFT)
 
@@ -145,8 +180,8 @@ for spine in ax.spines.values():
 # Development factors on a twin x-axis at the top
 ax_top = ax.twiny()
 ax_top.set_xlim(ax.get_xlim())
-ax_top.set_xticks([j + 1 for j in range(len(dev_factors))])
-ax_top.set_xticklabels([f"{f:.2f}" for f in dev_factors], fontsize=7, color=INK_MUTED)
+ax_top.set_xticks(np.flatnonzero(has_factor))
+ax_top.set_xticklabels([f"{f:.2f}" for f in factors[has_factor]], fontsize=7, color=INK_MUTED)
 ax_top.set_xlabel("Age-to-Age Dev. Factors (LDF)", fontsize=8, color=INK_MUTED, labelpad=6)
 ax_top.tick_params(length=0, colors=INK_MUTED, labelcolor=INK_MUTED)
 for spine in ax_top.spines.values():
