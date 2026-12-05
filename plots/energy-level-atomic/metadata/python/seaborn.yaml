@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: energy-level-atomic
 created: '2026-02-27T20:43:27Z'
-updated: '2026-11-27T23:41:14Z'
+updated: '2026-12-05T01:19:59Z'
 generated_by: claude-sonnet
-workflow_run: 46083166418
+workflow_run: 47459835941
 issue: 4434
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,104 +12,97 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/energy-le
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 86
 review:
   strengths:
-  - Scientifically correct hydrogen data from E_n = −13.6/n² with correct Lyman, Balmer
-    and Paschen wavelengths
+  - Scientifically correct hydrogen data from E_n = -13.6/n^2 with correct Lyman,
+    Balmer and Paschen wavelengths
+  - Levels placed on a logarithmic binding-energy scale with eV ticks, so the converging
+    upper levels stay readable while the axis stays tied to energy
+  - Wavelength labels placed in the widest open span between levels, clear of every
+    level line
   - Colour-matched series headers with spectral-region subtitles tie each arrow group
     to UV, visible or infrared
-  - 'Theme tokens threaded through sns.set_theme rc: both renders theme-correct with
-    identical Imprint series colours'
+  - Theme tokens threaded through sns.set_theme rc; sns.lineplot with units/estimator=None
+    draws all level lines from one tidy frame
   weaknesses:
-  - 'VQ-02 (both): the page-coloured boxes behind the rotated wavelength labels cut
-    gaps into the level lines in eight places (486, 434, 1875 nm through n=3; 1875,
-    1282, 1094 nm through n=4; 1094 nm through n=5; 97 nm through n=2) → place each
-    label in an open span between two levels so no label crosses a level line. Likely
-    cause: label y fixed at (y_top + y_bot) / 2 with bbox facecolor=PAGE_BG.'
-  - 'SC-02 (both): the energy axis has no scale markings — ax.set_yticks([]) leaves
-    only an arrow and ''Energy'', against the Notes'' ''clear scale markings'' (C1/C5)
-    → eV ticks on the energy axis, showing the nonlinear scale. Likely cause: ax.set_yticks([])
-    and the hand-drawn annotate axis.'
-  - 'SC-03 (both): level height is the square root of each level''s rank, not a function
-    of its energy, so the 10.2 eV gap n=1→n=2 gets 4.3 plot units and the 1.9 eV gap
-    n=2→n=3 gets 1.8 → map y from the energy (linear or a monotone transform of energy).
-    Likely cause: levels[''y''] = Y_TOP * np.sqrt(levels.index / len(levels)).'
-  - 'VQ-01 (both): the italic spectral-region subtitles are 7 pt at alpha 0.75, below
-    the 8 pt reference, and read faint, most of all on dark → 8 pt at full opacity
-    (+1 pt). Likely cause: fontsize=7, alpha=0.75 on the subtitle text.'
-  - 'VQ-05 (both): the diagram and its labels end at about 70 % of the canvas width
-    and the right ~30 % is empty → widen the axes (subplots_adjust right ≈ 0.80, +0.14).
-    Likely cause: fig.subplots_adjust(right=0.66) with xlim up to 1.2.'
-  - 'VQ-06 (both): the energy axis is labelled ''Energy'' without a unit while all
-    values are in eV → ''Energy (eV)''. Likely cause: the ax.text(..., ''Energy'')
-    label.'
+  - 'SC-03 (both): the top tick reads ''0'' at the ionization line, but on the log-of-binding-energy
+    scale 0 eV lies infinitely far up; the line actually sits where -0.20 eV would
+    be, and nothing marks the break between the -0.5 tick and ''0'' → show the break
+    on the axis (a break mark or a gap in the spine below the ionization line) so
+    the ''0'' is not read as part of the log scale. Likely cause: ax.set_yticks([*tick_y,
+    Y_TOP], [..., ''0'']) with Y_TOP = LOG_SPAN chosen by hand.'
   - 'Suggestion: colour each arrow on a continuous wavelength scale so the Balmer
     lines show their spectral spread.'
+  - 'Suggestion: use the same minus sign (U+2212) in the level labels as on the ticks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title at top left in dark ink; level labels n=1 … n=6 with eV values and 'Ionization (0.00 eV)' right of the lines; a hand-drawn upward arrow with 'Energy' on the left, no ticks. All text readable; italic region subtitles at 7 pt read faint.
-      Data: six black level lines evenly-ish spaced by rank, dashed gray ionization line; tinted columns with Lyman #009E73, Balmer #C475FD, Paschen #4467A3 arrows; rotated wavelength labels in page-coloured boxes that cut gaps into level lines; right ~30 % of the canvas empty.
+      Chrome: centred title in dark ink; left energy axis 'Energy (eV, logarithmic scale)' with ticks -10, -3, -1, -0.5, 0; level labels 'n=1 (-13.60 eV)' ... 'n=6 (-0.38 eV)' and 'Ionization (0.00 eV)' right of the lines. All text readable.
+      Data: six dark level lines with endpoint dots spanning part of the width, dashed gray ionization line at top; three tinted columns with downward emission arrows: Lyman #009E73 (122, 103, 97), Balmer #C475FD (656, 486, 434), Paschen #4467A3 (1875, 1282, 1094); rotated wavelength labels in open spans; bold series headers with italic '(ultraviolet, nm)' etc. subtitles. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and level labels in light ink, ionization label and Energy arrow in soft gray; no dark-on-dark text. Subtitles and Paschen labels dimmest but readable.
-      Data: level lines flip to light ink; arrow colours identical to light; column tints dark variants; label boxes in the dark page colour.
+      Chrome: title, axis label, level labels in light ink; ticks and ionization label in soft gray; no dark-on-dark text.
+      Data: level lines flip to light ink; arrow and header colours identical to light; column tints dark variants. Paschen blue is the dimmest element but readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Spectral-region subtitles at 7 pt and alpha 0.75 read faint, below
-          the 8 pt reference (defect line)
+        passed: true
+        comment: Title 12 pt, axis label 10 pt, ticks and level labels 9 pt, wavelengths
+          and series headers 8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Page-coloured label boxes sit on level lines and cut gaps into them
-          in eight places (defect line)
+        passed: true
+        comment: Wavelength labels sit in open spans between levels; no text collides
+          with lines, arrows or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Level lines, dots and arrows clearly visible in both themes
+        comment: Level lines 2 px with endpoint dots, arrows 1.8 px; all visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue CVD-distinguishable with text headers
+        comment: Green, purple and blue are CVD-distinguishable and backed by text
+          headers
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Drawing and labels end at about 70 % of the canvas width (defect
-          line)
+        passed: true
+        comment: Diagram and right-side level labels fill the canvas width; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Energy axis labelled 'Energy' without a unit (defect line)
+        passed: true
+        comment: '''Energy (eV, logarithmic scale)'' with unit; wavelength unit given
+          in the column subtitles'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint canonical order, identical in both themes, correct backgrounds
+        comment: 'Imprint canonical order #009E73, #C475FD, #4467A3, identical in
+          both themes; correct backgrounds'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -117,22 +110,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Colour-matched series headers with italic region subtitles and theme-adaptive
-          column tints
+        comment: Colour-matched bold series headers with italic spectral-region subtitles
+          and theme-adaptive column tints form a clear typographic hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Label boxes break the level lines; nothing beyond the baseline
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Series grouped into UV / visible / infrared columns
+        comment: Wavelength labels placed in the widest open span between levels;
+          endpoint dots finish the level lines; right-side level labels aligned
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: false
+        comment: Series grouped into UV / visible / infrared columns, guiding the
+          eye from short to long wavelengths
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -143,17 +138,20 @@ review:
         comment: Energy level diagram with transition arrows
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Energy axis has no scale markings (C1/C5, defect line)
+        passed: true
+        comment: 'Partial-width labelled levels, emission arrows, colour by spectral
+          region, dashed ionization line, eV ticks on a nonlinear scale: all present
+          (C1-C5)'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 2
         max: 3
         passed: false
-        comment: Level height is the square root of its rank, not a function of its
-          energy (defect line)
+        comment: Levels at a log-of-binding-energy position, but the '0' tick sits
+          at the top of a log scale where 0 eV cannot lie, with no break shown (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,20 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six levels, nine transitions, three series, ionization limit
+        comment: Six levels, nine transitions in three series, ionization limit
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hydrogen spectral series, neutral
+        comment: Hydrogen spectral series, neutral and real
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: level energies −13.60 … −0.38 eV and the nine wavelengths
-          match hydrogen. No Check values in the Notes'
+        comment: 'Checked: level energies -13.60, -3.40, -1.51, -0.85, -0.54, -0.38
+          eV from -13.6/n^2 and the nine wavelengths match hydrogen; tick positions
+          for -10/-3/-1/-0.5 eV consistent with level positions. No Check values in
+          the Notes'
     code_quality:
       score: 10
       max: 10
@@ -216,9 +216,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, no bbox_inches
+        comment: plot-{THEME}.png, no bbox_inches, subplots_adjust margins
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -226,34 +226,29 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: sns.set_theme rc, sns.lineplot units/estimator=None, sns.scatterplot,
-          sns.despine; diagram mostly matplotlib annotate/text
+        comment: sns.set_theme rc, sns.lineplot with units/estimator=None, sns.scatterplot,
+          sns.despine; arrows and labels via matplotlib annotate/text
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: light_palette/dark_palette tints are decoration only
+        comment: sns.light_palette / dark_palette derive theme-adaptive column tints
+          from the series colours
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-27T23:37:34Z'
-  last_kept:
-    pr: 17609
-    code: regression
-    note: '#17609 was kept because the review found it worse than the live version
-      here: The n=6 and n=5 level labels, cleanly separated before, now nearly touch
-      because the energy-true scale puts the two levels close together (right-hand
-      level labels n=5/n=6, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-05T01:16:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
   - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
-  - dataframe-driven
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - minimal-chrome
