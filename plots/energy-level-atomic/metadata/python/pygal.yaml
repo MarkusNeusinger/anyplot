@@ -2,10 +2,9 @@ library: pygal
 language: python
 specification_id: energy-level-atomic
 created: '2026-02-27T20:49:53Z'
-updated: '2026-11-08T22:40:43Z'
-generated_by: claude-opus-5-5
-adopted_from: 365ba75e404fcff41bbfe9ad1009cb74471b78d3 (365ba75e404fcff41bbfe9ad1009cb74471b78d3)
-workflow_run: 42527070458
+updated: '2026-12-05T01:19:51Z'
+generated_by: claude-sonnet
+workflow_run: 47460077773
 issue: 4434
 language_version: 3.14.10
 library_version: 3.1.3
@@ -13,12 +12,12 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/energy-le
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'Every level is a horizontal line at its rank on an upward energy axis, with tick
     labels naming quantum number and true energy (n=1: −13.60 eV … n=6: −0.38 eV),
-    so the nonlinear scale the Notes allow shows in ticks and axis title.'
+    so the nonlinear scale the Notes allow shows in the ticks and the axis title.'
   - Each of the 10 emission arrows starts on its upper level and ends with a filled
     head on its lower level, in one evenly spaced column per series, so every arrow
     can be followed.
@@ -29,15 +28,17 @@ review:
     and muted level lines keep the arrows in front; the dashed ionization line with
     its ''Ionization: 0.00 eV'' tick reads apart from the levels.'
   - 'Idiomatic pygal: XY chart with allow_interruptions, y_labels dicts, print_labels
-    per-point label dicts, targeted inline CSS; the HTML keeps pygal''s hover tooltips.'
+    per-point label dicts and targeted inline CSS; the HTML keeps pygal''s hover tooltips.'
   weaknesses:
   - 'Suggestion: shortening the level lines so they stop just past the last arrow
     of the outermost column would make the partial width more evident.'
+  - 'Suggestion: the one-line next() region lookup could go back to pd.cut over the
+    REGIONS bounds; same output, it is a taste call.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no frame or grid.
       Chrome: bold dark title 'Hydrogen Atom · energy-level-atomic · python · pygal · anyplot.ai' centred at the top (~75 % of the width). Rotated y-axis title 'Energy (eV), levels evenly spaced'. Tick labels 'n=1: −13.60 eV' … 'n=6: −0.38 eV' and 'Ionization: 0.00 eV' in dark ink. All readable.
-      Data: six muted grey level lines, evenly spaced, spanning part of the width. A dashed ink ionization line at the top. Ten downward emission arrows with filled heads on their lower levels: three blue Lyman (#4467A3) to n=1, four green Balmer (#009E73) to n=2, three red Paschen (#AE3030) to n=3. Grey wavelength labels ('Hα 656 nm' …) above each arrow's tail; bold colored series headers above the ionization line. No overlaps, nothing clipped.
+      Data: six muted grey level lines, evenly spaced, spanning part of the width; a dashed ink ionization line at the top. Ten downward emission arrows with filled heads on their lower levels: three blue Lyman (#4467A3) to n=1, four green Balmer (#009E73) to n=2, three red Paschen (#AE3030) to n=3. Grey wavelength labels ('Hα 656 nm' …) above each arrow tail; bold colored series headers above the ionization line. No overlaps, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,28 +56,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 62 px, ticks and labels 44 px, readable in both themes
+        comment: Title 62 px bold, tick and wavelength labels 44 px, series headers
+          42 px bold; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Wavelength labels clear of neighbouring stems; headers clear of the
-          ionization line
+          dashed ionization line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 6 px stems with ~46x52 px heads; muted level lines visible in both
-          themes
+        comment: 6 px stems with ~46x52 px filled heads; 3 px muted level lines visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue/green/red backed by series headers and per-arrow wavelength
-          text
+        comment: Blue/green/red backed by colored series headers and per-arrow wavelength
+          text, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -88,16 +90,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Energy (eV), levels evenly spaced'' with unit and scale note'
+        comment: '''Energy (eV), levels evenly spaced'' gives unit and the nonlinear-scale
+          note'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues in semantic spectral order (blue UV, green visible,
-          red IR); correct backgrounds in both themes
+        comment: 'Imprint hues in semantic spectral order (blue UV, green visible,
+          matte red IR); #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -105,22 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy chosen: bold colored series headers, muted
-          level lines, mid-grey wavelength labels below ink tick labels'
+        comment: 'Chosen typographic hierarchy: bold colored series headers, muted
+          level lines and mid-grey wavelength labels beneath ink tick labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Wavelength labels centred on each arrow's tail; series columns separated
-          by a gap; ionization dash extends past the levels
+        comment: Wavelength labels centred on each arrow tail, gaps between series
+          columns, ionization dash running past the levels
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Series headers name each series' spectral region, tying series to
-          band beyond the Notes
+          band beyond what the Notes ask
     spec_compliance:
       score: 15
       max: 15
@@ -136,16 +139,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 met: partial-width labeled levels, downward emission arrows
-          on their levels, region coloring, dashed ionization line, nonlinear scale
-          with energy ticks'
+        comment: 'C1-C5 met: partial-width labeled levels, downward emission arrows
+          ending on their levels, region coloring, dashed labeled ionization line,
+          nonlinear scale with energy ticks'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arrow ends sit on their levels; horizontal position schematic per
-          spec
+        comment: Arrow tails and heads sit on their levels; horizontal position schematic
+          as the spec allows
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,7 +164,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three series, 10 transitions, converging levels; absorption is optional
+        comment: Three series, 10 transitions, 6 converging levels; absorption optional
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +176,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked E(n)=−13.6/n² ticks and wavelengths Ly-α 122, Ly-β 103, Hα
-          656, Hβ 486, Hδ 410, Pa-α 1875 nm, all computed from ΔE
+        comment: Checked E(n)=-13.6/n^2 ticks (-13.60, -3.40, -1.51, -0.85, -0.54,
+          -0.38 eV) and wavelengths Ly-a 122, Ly-b 103, Ly-g 97, Ha 656, Hb 486, Hg
+          434, Hd 410, Pa-a 1875, Pa-b 1282, Pa-g 1094 nm, all computed from the energy
+          difference
     code_quality:
       score: 10
       max: 10
@@ -184,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,16 +207,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Arrowheads hand-built since pygal has no arrow primitive; pd.cut
-          bins the regions
+        comment: Arrowheads hand-built since pygal has no arrow primitive; region
+          lookup is a single line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -223,33 +228,24 @@ review:
           as one series, y_labels dicts at the levels, Style tokens
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: print_labels with per-point label dicts, per-serie inline css injection,
-          stroke_style dasharray
+          stroke_style dasharray; HTML keeps pygal hover tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-11-08T22:37:56Z'
-  last_kept:
-    pr: 17607
-    code: no_visible_improvement
-    note: '#17607 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-05T01:17:02Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
-  - layer-composition
-  - patches
   - custom-legend
-  - hover-tooltips
-  - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
   - binning
   styling:
-  - minimal-chrome
+  - publication-ready

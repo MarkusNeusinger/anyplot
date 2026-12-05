@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: dot-matrix-proportional
 created: '2026-05-08T22:07:47Z'
-updated: '2026-11-19T02:51:50Z'
+updated: '2026-12-05T01:20:10Z'
 generated_by: claude-sonnet
-workflow_run: 44446105205
+workflow_run: 47459348282
 issue: 5241
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,46 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-matri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/python/altair/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - Every dot is one attendee in a 10x10 grid with uniform size and even spacing in
-    both directions, filled left to right and top to bottom so each response forms
-    one readable run
-  - Legend labels carry each category's count ('Agree — 58'), mapped through an explicit
-    Scale domain/range
-  - Subtitle states the unit key '1 dot = 1 attendee' alongside the survey question
-  - Theme tokens threaded through title, subtitle, legend card and view; output padded
-    to the canonical 2400x2400 canvas
+  - Every dot is one attendee in a 10x10 grid for a total of 100, with uniform dot
+    size and equal pitch in both directions via alt.Step on ordinal col/row encodings
+    with axis=None
+  - 'Ordered Likert levels take steps of the imprint_div marks ramp in their natural
+    order: Agree #009E73, Neutral the theme grey midpoint (#6B6A63 light / #686762
+    dark), Oppose #AE3030, with the legend kept in that order'
+  - Legend labels carry each category's count ('Agree — 58'), and a single-row elevated
+    legend card sits balanced under the grid
+  - Subtitle states the survey question and the unit key '1 dot = 1 attendee'
+  - Remainder units of the total stay in the grid as a neutral 'Other' run, coded
+    from the data
   - Native Vega-Lite tooltip per dot in the HTML output
   weaknesses:
-  - 'VQ-07 (both): the ordered Likert levels Agree / Neutral / Oppose are drawn in
-    categorical green #009E73, purple #C475FD and blue #4467A3, which presents them
-    as unrelated groups → diverging steps in their order: Agree #009E73, Neutral the
-    imprint_div grey midpoint (#6B6A63 light / #686762 dark), Oppose #AE3030. Likely
-    cause: scale range taken from IMPRINT_PALETTE[i] by position.'
-  - 'VQ-05 (both): the 10x10 grid and the legend sit left under the wide title, leaving
-    about 28 % of the canvas width empty to the right of the grid → a grid that uses
-    the width, keeping its pitch equal in both directions (width and height both about
-    480 instead of 400). Likely cause: properties(width=400, height=400) while the
-    title sets the bundle width.'
-  - 'Suggestion: the remainder color NEUTRAL ''#8C8B84'' could take a documented muted
-    token.'
+  - 'Suggestion: the remainder grey NEUTRAL #8C8B84 sits close to the Neutral midpoint
+    grey, so on data with an ''Other'' remainder the two runs would be hard to tell
+    apart; a lighter muted tone for the remainder would keep them distinct.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canonical 2400x2400 canvas.
-      Chrome: bold near-black title 'dot-matrix-proportional · python · altair · anyplot.ai', soft-ink subtitle 'Would you recommend this talk? 1 dot = 1 attendee'; no axes; elevated legend card below the grid, 'Response' with 'Agree — 58', 'Neutral — 27', 'Oppose — 15'. All text readable.
-      Data: 10x10 grid of equal circles with even pitch in both directions: 58 green #009E73, 27 purple #C475FD, 15 blue #4467A3, filled left to right, top to bottom. Grid occupies the left ~72 % of the width; empty band on the right.
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: bold near-black title 'dot-matrix-proportional · python · altair · anyplot.ai' at the top left, soft-ink subtitle 'Would you recommend this talk? 1 dot = 1 attendee'; no axes or grid lines; elevated legend card under the grid, title 'Response', one row 'Agree — 58', 'Neutral — 27', 'Oppose — 15'. All text readable.
+      Data: 10x10 grid of equal circles with even pitch in both directions, filled left to right, top to bottom: 58 green #009E73, 27 grey midpoint (#6B6A63), 15 matte red #AE3030. Grid spans the full height between subtitle and legend; a band to the right of the square grid stays empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, subtitle and legend labels, legend card #242420 with light border. No dark-on-dark text.
-      Data: identical green/purple/blue dots and layout to the light render.
+      Chrome: light title, soft light subtitle, legend card #242420 with a light border and light labels. No dark-on-dark text.
+      Data: same layout; green and red identical to the light render; the Neutral grey takes the dark ramp stop #686762, still distinct from the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,52 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, subtitle 16 px, legend 20/18 px at scale 4; all readable
-          in both themes
+        comment: Title 22, subtitle 16, legend 20/18 px at scale 4; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with dots or other text; dots do not touch
+        comment: No text collisions; dots do not touch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 100 large dots (size=1000), legend glyphs circles in the dots' colors,
-          visible in both themes
+        comment: 100 large dots, legend circles match the dots and are visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / grey / red differ strongly in lightness as well as hue; legend
-          labels carry the counts, so color is not the only signal
+        comment: Green / grey / red differ in lightness; counts in the legend, runs
+          in fill order
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Grid and legend sit left under the wide title, leaving about 28 %
-          of the canvas width empty on the right (defect line)
+        passed: true
+        comment: Square grid fills the height between subtitle and legend; legend
+          spans the width under it; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design (C1); title plus subtitle 'Would you recommend
-          this talk? 1 dot = 1 attendee' states the unit
+        comment: No axes by design (C1); subtitle states the unit
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Ordered Likert levels Agree/Neutral/Oppose drawn in categorical green,
-          purple, blue instead of ordered diverging steps (defect line); backgrounds
-          correct
+        passed: true
+        comment: Ordered Likert levels in imprint_div marks steps (green pole, theme
+          grey midpoint, red pole); backgrounds correct
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -113,19 +105,20 @@ review:
         max: 8
         passed: false
         comment: Subtitle hierarchy carrying the unit key and an elevated legend card
-          with the counts in the labels, beyond the baseline
+          with counts in the labels
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Style-guide baseline
+        comment: Single-row legend card sized and aligned under the grid, generous
+          even dot spacing
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed in order; no focal point chosen beyond the Notes
+        comment: Data displayed in order; no focal point beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -141,21 +134,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: One dot per unit, even 129 px pitch in both directions, fill order,
-          legend with counts; C1-C5 met
+        comment: One dot per unit, even pitch, fill order, legend with counts; C1-C5
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: col/row ordinal layout; runs 58/27/15 at their grid positions
+        comment: col/row layout; runs 58/27/15 at their positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'dot-matrix-proportional · python · altair · anyplot.ai'; legend
-          'Response' with 'Agree — 58', 'Neutral — 27', 'Oppose — 15'
+        comment: Mandated title; legend 'Response' with labels and counts
     data_quality:
       score: 15
       max: 15
@@ -165,21 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three runs of clearly different length, two ending partway through
-          a row; remainder path coded
+        comment: Three runs of different length, two ending partway through a row;
+          remainder path coded
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Conference talk recommendation survey — neutral and plausible
+        comment: Conference talk recommendation survey, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked 58+27+15 = 100 dots in the render, matching the total and
-          legend counts
+        comment: Counted 58+27+15 = 100 dots in the render, matching legend counts
+          and total
     code_quality:
       score: 10
       max: 10
@@ -189,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down script, no functions or classes
+        comment: Top-down script; ramp_color is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,20 +193,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: importlib, math, os, sys, altair, pandas, PIL all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; title font ratio guard is small
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png padded to 2400x2400 and plot-{THEME}.html;
-          Altair 6 API
+        comment: plot-{THEME}.png padded to 2400x2400 and plot-{THEME}.html; Altair
+          6 API
     library_mastery:
       score: 6
       max: 10
@@ -224,34 +216,25 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Ordinal x/y with axis=None, explicit Scale domain/range, TitleParams
-          subtitle, configure_view/legend chain
+        comment: Ordinal x/y with axis=None and alt.Step for equal pitch, explicit
+          Scale domain/range, TitleParams subtitle, configure chain
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native Vega-Lite tooltip per dot in the HTML and a two-column legend
-          via Legend(columns=2)
+        comment: Native Vega-Lite tooltip per dot and alt.Step view sizing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-19T02:48:13Z'
-  last_kept:
-    pr: 17322
-    code: regression
-    note: '#17322 was kept because the review found it worse than the live version
-      here: Dots are no longer evenly spaced in both directions (C2): column pitch
-      about 232 px against row pitch about 162 px, where the predecessor had an equal
-      129 px pitch (dot grid, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-05T01:16:51Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - hover-tooltips
-  - html-export
+  - custom-legend
   patterns:
-  - matrix-construction
+  - data-generation
   dataprep: []
   styling:
   - minimal-chrome

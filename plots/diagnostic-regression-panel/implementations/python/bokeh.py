@@ -1,7 +1,7 @@
 """ anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-05
+Quality: 84/100 | Updated: 2026-12-05
 """
 
 import os
@@ -94,12 +94,12 @@ lev_ylim = max(df[STD_RESIDUALS].abs().max() * 1.15, cook_curves[1.0][-1] * 1.05
 # The few most influential observations get their index as a label in every panel
 top3 = df[COOKS_D].nlargest(3).index
 
-# Panels: (title, x values, y values, x label, y label)
+# Panels: (title, x values, y values, x label, y label, label offset and alignment)
 panels = [
-    ("Residuals vs Fitted", df[FITTED], df[RESIDUALS], FITTED, RESIDUALS),
-    ("Normal Q-Q", pd.Series(theory), df[STD_RESIDUALS], "Theoretical quantiles", STD_RESIDUALS),
-    ("Scale-Location", df[FITTED], sqrt_abs_std, FITTED, f"√|{STD_RESIDUALS}|"),
-    ("Residuals vs Leverage", df[LEVERAGE], df[STD_RESIDUALS], LEVERAGE, STD_RESIDUALS),
+    ("Residuals vs Fitted", df[FITTED], df[RESIDUALS], FITTED, RESIDUALS, (10, 8, "left")),
+    ("Normal Q-Q", pd.Series(theory), df[STD_RESIDUALS], "Theoretical quantiles", STD_RESIDUALS, (-10, 8, "right")),
+    ("Scale-Location", df[FITTED], sqrt_abs_std, FITTED, f"√|{STD_RESIDUALS}|", (-10, 8, "right")),
+    ("Residuals vs Leverage", df[LEVERAGE], df[STD_RESIDUALS], LEVERAGE, STD_RESIDUALS, (10, 8, "left")),
 ]
 
 W, H = 3200, 1800
@@ -107,7 +107,7 @@ HEADER_H = 120
 PW, PH = W // 2, (H - HEADER_H) // 2
 
 plots = []
-for title, xs, ys, xlabel, ylabel in panels:
+for title, xs, ys, xlabel, ylabel, (label_dx, label_dy, label_align) in panels:
     p = figure(
         width=PW,
         height=PH,
@@ -128,8 +128,8 @@ for title, xs, ys, xlabel, ylabel in panels:
     p.title.text_font_style = "bold"
     p.xaxis.axis_label_text_font_size = "24pt"
     p.yaxis.axis_label_text_font_size = "24pt"
-    p.xaxis.major_label_text_font_size = "20pt"
-    p.yaxis.major_label_text_font_size = "20pt"
+    p.xaxis.major_label_text_font_size = "24pt"
+    p.yaxis.major_label_text_font_size = "24pt"
     p.xaxis.axis_label_text_font_style = "normal"
     p.yaxis.axis_label_text_font_style = "normal"
     p.xaxis.axis_label_text_color = INK
@@ -154,11 +154,12 @@ for title, xs, ys, xlabel, ylabel in panels:
                 x=float(xs[idx]),
                 y=float(ys[idx]),
                 text=str(idx),
-                text_font_size="20pt",
+                text_font_size="24pt",
                 text_font_style="bold",
                 text_color=INK,
-                x_offset=10,
-                y_offset=8,
+                text_align=label_align,
+                x_offset=label_dx,
+                y_offset=label_dy,
             )
         )
     plots.append(p)
@@ -190,7 +191,7 @@ for p in (p_resid, p_qq, p_scale, p_lev):
     p.legend.background_fill_alpha = 0.9
     p.legend.border_line_color = INK_SOFT
     p.legend.label_text_color = INK_SOFT
-    p.legend.label_text_font_size = "20pt"
+    p.legend.label_text_font_size = "24pt"
     p.legend.glyph_width = 50
     p.legend.glyph_height = 30
     p.legend.label_standoff = 12
