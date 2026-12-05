@@ -2,53 +2,51 @@ library: plotly
 language: python
 specification_id: scatter-complex-plane
 created: '2026-03-04T20:23:50Z'
-updated: '2026-06-02T01:11:45Z'
+updated: '2026-12-05T04:23:22Z'
 generated_by: claude-sonnet
-workflow_run: 26791586478
+workflow_run: 47477308753
 issue: 4427
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
   - Equal aspect via scaleanchor/scaleratio keeps the dashed unit circle circular,
-    with all 8 roots exactly on it
-  - Data-coordinate arrow annotations (axref/ayref) end at each root, so length and
-    direction read as modulus and phase
-  - Two categories told apart by color and shape, identical in both themes
-  - Hover shows rectangular and polar form of each point in the HTML — Plotly-native
+    with all eight roots exactly on it
+  - Data-coordinate arrow annotations (axref/ayref) run from the origin to every point,
+    heads ending at the points, so length reads as modulus and direction as phase
+  - Every point carries its rectangular form a+bi; roots add their bold symbolic name
+    in the series color
+  - Two categories told apart by color and marker (green circles vs purple diamonds),
+    identical in both themes, with heavier arrows for the roots and lighter ones for
+    the spiral
+  - customdata + hovertemplate show |z| and arg(z) for each point in the HTML — Plotly-native
     interactivity
   - 'Complete theme adaptation: all chrome from tokens, both renders readable'
   weaknesses:
-  - 'VQ-02 (both): the labels of the four on-axis roots collide with the zero lines
-    — ''i'' is almost fully hidden behind the imaginary axis, the minus of ''−1''
-    and ''−i'' merges into the axis line, and ''1'' sits on the real axis → keep these
-    labels off the 2 px zero lines. Likely cause: root_anchor() shifts the 0°/90°/180°/270°
-    labels straight along the axis.'
-  - 'SC-02 (both): no point is annotated with its rectangular form a+bi (C4) — roots
-    carry only symbolic names and the 12 spiral points carry nothing → annotate each
-    point with a+bi. Likely cause: the label loop uses the display names and iterates
-    over the roots only.'
-  - 'SC-02 (both): the 12 spiral points have no arrow from the origin (C3); only the
-    8 roots do → draw a vector to every point. Likely cause: the arrow loop iterates
-    over the roots only.'
-  - 'Suggestion: thinner, lighter arrows for the spiral points would keep the origin
-    readable once every point has its vector.'
+  - 'VQ-02 (both): the inner spiral labels collide — ''−0.35 −0.20i'' (z₀⁷) and ''−0.18
+    −0.31i'' (z₀⁸) touch so ''−0.20i'' runs into ''−0.18'', ''0.00 −0.32i'' (z₀⁹)
+    is centered on the imaginary zero line, and ''0.76 +0.44i'' and ''0.14 −0.24i''
+    are crossed by an arrow → every label at least a few px clear of the other labels,
+    the zero lines and the arrows. Likely cause: CROWDED_SIDES puts z₀⁷ and z₀⁸ on
+    neighbouring below-left sides and z₀⁹ straight below (dx = 0) with only a 10 px
+    shift.'
+  - 'Suggestion: add the polar form r∠θ to the root labels, the option the Notes offer.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400×2400
-      Chrome: dark title 'scatter-complex-plane · python · plotly · anyplot.ai' with a muted subtitle, Re(z)/Im(z) axis titles, ticks every 0.5 from −1.5 to 1.5, subtle grid, dark zero lines through the origin, legend top-left on an elevated box; muted italic 'r = 1' at 120° on the circle
-      Data: eight #009E73 circles on the dashed unit circle with green arrows from the origin; twelve #C475FD diamonds shrinking along a dotted inward spiral with no arrows and no labels; bold green root labels 1, ω, i, ω³, −1, ω⁵, −i, ω⁷ — 'i' nearly hidden by the imaginary axis, the minus of '−1'/'−i' merged into the axes
-      Legibility verdict: PASS (on-axis label collisions scored under VQ-02)
+      Chrome: dark title 'scatter-complex-plane · python · plotly · anyplot.ai' with a muted subtitle 'Argand diagram — 8th roots of unity & inward geometric spiral'; Re(z)/Im(z) axis titles, ticks every 0.5 from −1.5 to 1.5, subtle grid, dark 2 px zero lines through the origin; legend top-left on an elevated box (unit circle, roots, spiral); muted italic 'r = 1' at 120° on the dashed circle — all readable
+      Data: eight #009E73 circles on the dashed unit circle, each with a green arrow from the origin and a bold green name over its a+bi (e.g. 'ω 0.71+0.71i', '−i 0.00−1.00i'), on-axis labels stepped off the zero lines; twelve #C475FD diamonds shrinking along a dotted inward spiral, each with a thin light-purple arrow and a two-line soft-ink a+bi label; z₀⁰ = 1 shares the root '1'. Inner spiral labels crowd: '−0.35 −0.20i' touches '−0.18 −0.31i', '0.00 −0.32i' sits on the imaginary axis, two labels are crossed by arrows
+      Legibility verdict: PASS (label collisions scored under VQ-02)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, subtitle, axis titles and ticks in light ink, all readable; light zero lines, subtle grid, legend on #242420 — no dark-on-dark text
-      Data: same #009E73 and #C475FD as the light render; arrows read darker at 0.65 opacity but stay visible; same on-axis label collisions
+      Chrome: title, subtitle, axis titles, ticks and labels in light ink, all readable; light zero lines, subtle grid, legend on #242420 — no dark-on-dark text
+      Data: same #009E73 circles and #C475FD diamonds as the light render; arrows read darker at their opacity but stay visible; same label crowding in the inner spiral
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,49 +58,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks 10, root labels 14 bold — style-guide
-          sizes, readable in both themes
+        comment: Title 16, axis titles 12, ticks 10, root labels 12 bold, spiral labels
+          10 — all explicit, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
         passed: false
-        comment: '''i'' almost hidden by the imaginary axis; the minus of ''−1''/''−i''
-          merges into the axes; ''1'' on the real axis (defect line)'
+        comment: Spiral labels −0.35−0.20i and −0.18−0.31i touch; 0.00−0.32i crossed
+          by the imaginary zero line; 0.76+0.44i and 0.14−0.24i crossed by arrows
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Root circles 16 px and spiral diamonds 16→7 px with page-colored
-          halos; legend glyphs match in both themes
+        comment: Root circles 16 px, spiral diamonds 16→7 px with page-colored halos;
+          spiral arrows thinner and lighter than root arrows; legend glyphs match
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green circles vs purple diamonds differ in hue and shape
+        comment: Green circles vs purple diamonds differ in hue and in shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400×2400, plane fills the area, legend top-left, nothing
-          cut off
+        comment: Square 2400×2400, the equal-aspect plane fills the plot area, legend
+          in the empty top-left corner, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Re(z) / Im(z)
+        comment: Re(z) / Im(z) — the standard, unitless axis names of the complex
+          plane
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 then #C475FD; #FAF8F1 / #1A1A17; theme-adaptive chrome'
+        comment: '#009E73 then #C475FD; #FAF8F1 / #1A1A17 backgrounds; all chrome
+          from theme tokens'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -110,24 +112,26 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Muted subtitle carrying the story, bold labels in the series color,
-          page-colored marker halos
+        comment: 'Beyond baseline: a muted subtitle carrying the story, a two-tier
+          label typography (bold series-colored names over a+bi for roots, smaller
+          INK_SOFT a+bi for the spiral), page-colored marker halos'
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Sector-based label placement, but the on-axis labels land on the
-          zero lines; no refinement beyond the baseline
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Shrinking diamonds on a dotted path make the contraction toward the
-          origin read at a glance
+        comment: Per-point radial label placement that steps on-axis labels off the
+          zero lines, tiered arrow weights and opacities; held back by the crowded
+          inner spiral labels
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: false
+        comment: Roots dominate with heavy arrows while shrinking diamonds on a dotted
+          path make the contraction toward the origin read at a glance
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,26 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Argand diagram
+        comment: Argand diagram with vectors, unit circle and points
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Missing: a+bi annotation on every point (C4) and arrows to the 12
-          spiral points (C3) (defect lines)'
+        passed: true
+        comment: 'All Notes met: axes through the origin with ticks, dashed unit circle,
+          arrow to every point, equal aspect, a+bi on every point, two categories
+          by color and marker'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Re on x, Im on y, all points at their values
+        comment: Re on x, Im on y, every point at its value; ±1.45 axes fitted to
+          the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend matches the series and the unit circle
+        comment: Mandated title with a subtitle; legend names the unit circle and
+          both groups
     data_quality:
       score: 15
       max: 15
@@ -164,7 +171,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Roots at regular angles on the circle and a spiral inside it
+        comment: Regular roots on the circle, points inside it at shrinking modulus,
+          conjugate-style symmetry
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,7 +184,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: roots on |z|=1 at 45° steps; z₀^11 ≈ 0.21−0.12i — all computed'
+        comment: 'Checked: roots at 45° steps with ±0.71 components; z₀ = 0.76+0.44i
+          (0.88·cis 30°); z₀¹¹ = 0.21−0.12i (0.88¹¹ = 0.245 at 330°) — all computed'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short pure layout helper root_anchor()
+        comment: Top to bottom; one short helper rect() above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -210,9 +219,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html via write_image/write_html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -220,31 +229,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: scaleanchor/scaleratio, axref/ayref arrow annotations, zeroline axes
+        comment: Data-coordinate arrow annotations (axref/ayref) from the origin,
+          scaleanchor/scaleratio for equal aspect, zeroline axes, one trace per group
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: customdata + hovertemplate with rectangular and polar form in the
-          HTML
+        comment: customdata + hovertemplate showing |z| and arg(z) per point in the
+          HTML — the polar form as a Plotly-native read-out
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 18157
-    code: regression
-    note: '#18157 was kept because the review found it worse than the live version
-      here: The opaque page-colored boxes of the new a+bi labels cut short gaps into
-      three root arrows and the unit circle, which the predecessor drew unbroken (ω³,
-      ω⁵ and ω⁷ arrows at the labels −0.30+0.52i, −0.. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T04:19:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
@@ -252,3 +256,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
