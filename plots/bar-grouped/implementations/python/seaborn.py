@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-grouped: Grouped Bar Chart
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 84/100 | Updated: 2026-08-05
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -24,19 +24,8 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (canonical order, positions 1-3)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3"]
-
-# Data: Customer satisfaction across departments and regions
-# North deliberately crosses the IT/HR ranking (HR > IT there) so the grouped
-# comparison isn't just a flat repeated ordering across all four regions.
-data = {
-    "Region": ["North", "North", "North", "South", "South", "South", "East", "East", "East", "West", "West", "West"],
-    "Department": ["IT", "HR", "Operations"] * 4,
-    "Score": [78, 82, 75, 88, 84, 80, 85, 81, 79, 90, 86, 83],
-}
-df = pd.DataFrame(data)
-region_order = df.groupby("Region")["Score"].mean().sort_values(ascending=False).index
+# Imprint palette (canonical order, one position per department)
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Set theme
 sns.set_theme(
@@ -56,6 +45,27 @@ sns.set_theme(
     },
 )
 
+# Columns: set these to your table's column names
+REGION = "Region"  # role: category
+DEPARTMENT = "Department"  # role: group
+SCORE = "Satisfaction Score (0-100)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("satisfaction.csv")
+# Customer satisfaction across departments and regions.
+# North deliberately crosses the IT/HR ranking (HR > IT there) so the grouped
+# comparison isn't just a flat repeated ordering across all four regions.
+df = pd.DataFrame(
+    {
+        REGION: ["North", "North", "North", "South", "South", "South", "East", "East", "East", "West", "West", "West"],
+        DEPARTMENT: ["IT", "HR", "Operations"] * 4,
+        SCORE: [78, 82, 75, 88, 84, 80, 85, 81, 79, 90, 86, 83],
+    }
+)
+
+# Plot: reads only df and the constants above
+region_order = df.groupby(REGION)[SCORE].mean().sort_values(ascending=False).index
+n_departments = df[DEPARTMENT].nunique()
+
 # Create figure — 3200x1800 px canvas (Step 0 hard contract)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
@@ -63,11 +73,11 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 # for cleaner within-group separation than the matplotlib default
 sns.barplot(
     data=df,
-    x="Region",
-    y="Score",
-    hue="Department",
+    x=REGION,
+    y=SCORE,
+    hue=DEPARTMENT,
     order=region_order,
-    palette=IMPRINT,
+    palette=IMPRINT[:n_departments],
     ax=ax,
     edgecolor="white",
     linewidth=1,
@@ -93,8 +103,8 @@ ax.annotate(
 )
 
 # Styling
-ax.set_xlabel("Region", fontsize=10, color=INK)
-ax.set_ylabel("Satisfaction Score (0-100)", fontsize=10, color=INK)
+ax.set_xlabel(REGION, fontsize=10, color=INK)
+ax.set_ylabel(SCORE, fontsize=10, color=INK)
 ax.set_title("bar-grouped · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.set_ylim(0, 100)
@@ -107,7 +117,7 @@ sns.move_legend(
     "upper center",
     bbox_to_anchor=(0.5, -0.14),
     ncol=3,
-    title="Department",
+    title=DEPARTMENT,
     fontsize=8,
     title_fontsize=8,
     frameon=True,

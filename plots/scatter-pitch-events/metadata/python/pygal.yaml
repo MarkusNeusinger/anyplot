@@ -2,63 +2,62 @@ library: pygal
 language: python
 specification_id: scatter-pitch-events
 created: '2026-03-20T12:33:29Z'
-updated: '2026-06-21T06:17:37Z'
-generated_by: claude-sonnet
-workflow_run: 27895203065
+updated: '2026-12-05T21:16:40Z'
+generated_by: claude-opus-5-5
+adopted_from: ca3c16bea5b3995fbbc549296a73b8567a9c8596 (ca3c16bea5b3995fbbc549296a73b8567a9c8596)
+workflow_run: 47568884985
 issue: 4417
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/pygal/plot-dark.html
-quality_score: 74
+quality_score: 87
 review:
   strengths:
-  - 'Accurate FIFA geometry in the code: penalty and goal areas, 9.15 m centre circle
-    and arcs, penalty spot, 1 m corner arcs, goal posts'
-  - 'Imprint palette in canonical order with Pass ✓ on #009E73 and theme-correct chrome'
-  - pygal None-break technique draws all segments of a series as one series, with
-    per-value tooltip labels in the HTML
+  - 'Pitch drawn as pygal XY line series in true FIFA coordinates: outline, halfway
+    line, penalty and goal areas, penalty arcs, round center circle, inward corner
+    arcs, spots and 2 m goal-net boxes, with an x/y range (115 × 75 m) that keeps
+    the 105:68 ratio on the 3200×1800 canvas'
+  - Each event is one segment of a None-interrupted series (allow_interruptions),
+    so the arrows are pygal's own lines with SVG marker-end arrowheads injected through
+    pygal's defs and inline css options
+  - 'Outcome is double-encoded: filled marker and solid line for successful, hollow
+    marker and dashed line for unsuccessful, and the hollow glyphs keep a colored
+    outline that stays visible on the grass in both themes'
+  - 'Theme-adapted grass tones (#E4EDDC light, #1F2A20 dark) with contrasting marking
+    colors; event colors follow Imprint order from #009E73 and are identical in both
+    renders'
+  - Per-point labels give hover tooltips with event, outcome and end coordinates in
+    the HTML output
   weaknesses:
-  - 'SC-02 (both): the pitch is drawn at about 2.86:1 instead of 105:68 = 1.54:1,
-    so the centre circle and penalty arcs are flat ellipses (C2) → equal metres per
-    pixel on both axes. Likely cause: xrange=(-5, 110) and range=(-5, 73) spread across
-    the wide plot area.'
-  - 'SC-02 (both): every event type is drawn as a circle, so types differ only by
-    color and size (C3) → a distinct marker shape per event type. Likely cause: pygal
-    XY dots only; no per-type form drawn.'
-  - 'SC-02 (both): outcome is encoded by a second hue per event type rather than by
-    fill or opacity (C4) → one Imprint color per type, unsuccessful hollow or low
-    opacity. Likely cause: eight palette slots, one per type-outcome pair.'
-  - 'SC-02 (both): passes and shots are plain segments with a dot at each end and
-    no arrowhead, so direction cannot be read (C5) → an arrowhead at each end position.
-    Likely cause: the end point is a plain tuple with no arrowhead points.'
-  - 'VQ-03 (both): #009E73 pass dots at dots_size=7 and their 2 px segments sit low
-    in contrast on the grass-green pitch → about 10 px dots and stronger strokes,
-    or a pitch tint the brand green contrasts with. Likely cause: dots_size=7 and
-    stroke width 2 on #276b2e.'
-  - 'VQ-05 (both): an empty band of about 400 px (22 % of the height) sits below the
-    two-row legend while the pitch is squeezed → give that height to the pitch. Likely
-    cause: margin_bottom=120 plus the two-row legend reservation.'
-  - 'CQ-04 (code): lines 201-299 repeat the same mask/loop/chart.add block eight times
-    (about 100 lines) → one table of series settings and a single loop. Likely cause:
-    one copied block per series.'
+  - 'VQ-03 (both): the legend''s shape glyphs (●, ★, ▲, ◆ and their hollow forms)
+    are drawn in the ink color beside a square color swatch, so no legend entry shows
+    the colored shape the marks on the pitch use → one glyph per entry in the event
+    color and fill of its marks. Likely cause: the shape is put into the series title
+    as a text character, while pygal''s legend box (#activate-serie-N rect) is a square
+    in the series color.'
+  - 'Suggestion: the light pitch markings (#7E9C76 on #E4EDDC) are fairly faint next
+    to the dark-theme markings; a slightly darker line tone would give the pitch more
+    presence.'
+  - 'Suggestion: the 10 px pass circles are smaller than the star, triangle and diamond
+    glyphs; matching their visual size would balance the four event types.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a saturated grass-green (#276b2e) pitch panel
-      Chrome: title in dark ink, two-row legend of eight swatches below the pitch, readable; an empty band of about 400 px below the legend
-      Data: white markings stretched to about 2.86:1 with an elliptical centre circle; every event a circle in eight Imprint hues (one per type and outcome); passes and shots as thin segments with dots at both ends and no arrowheads; #009E73 pass dots low in contrast on the green pitch
+      Background: warm off-white page #FAF8F1; plot area is a pale grass panel (#E4EDDC) holding the pitch.
+      Chrome: title "scatter-pitch-events · python · pygal · anyplot.ai" centered at top in dark ink; legend at the left with eight entries (Pass/Shot/Tackle/Interception × successful/unsuccessful), each a colored square swatch, an ink shape glyph and dark text — all readable. No axes (permitted).
+      Data: pitch markings in muted green lines (outline, halfway line, penalty/goal areas, arcs, center circle, corner arcs, spots, goal boxes). Passes are #009E73 circles with arrows, shots #C475FD stars with arrows into the right goal, tackles #4467A3 triangles, interceptions #BD8233 diamonds; unsuccessful events are hollow with dashed arrows. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page around a dark green (#1b3b1f) pitch
-      Chrome: title and legend in light ink, no dark-on-dark text
-      Data: same eight event colors as the light render; segments without arrowheads
+      Background: warm near-black page #1A1A17; plot area is a deep grass panel (#1F2A20).
+      Chrome: title and legend text in light ink, all readable; no dark-on-dark text. Legend shape glyphs in light ink.
+      Data: identical event colors, shapes and positions to the light render; pitch markings in light green-grey lines, clearly contrasting. Blue tackle triangles are darker on the deep grass but still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,71 +65,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, legend 44 px; readable in both themes
+        comment: Title 66 px, legend 44 px, all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; shot ends piling at the goal mouth are permitted
+        comment: No text collisions; crowding near goal and midfield is permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 5
         max: 6
-        passed: false
-        comment: '#009E73 pass dots at 7 px and hairline segments sink into the grass-green
-          pitch (defect line)'
+        passed: true
+        comment: Markers and arrows visible in both themes; legend glyphs are ink-colored
+          text beside a square swatch rather than the colored shapes of the marks
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues CVD-safe
+        comment: Event types differ by shape as well as color; outcome by fill and
+          dash
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: About 400 px empty below the legend while the pitch is squeezed (defect
-          line)
+        passed: true
+        comment: Pitch fills the right three quarters, legend the left; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes left out as the spec permits'
+        comment: 'N/A for axes: the spec permits leaving them out; title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first = #009E73; theme-correct page;
-          grass-green pitch the spec allows'
+        comment: 'Imprint order from #009E73; page backgrounds #FAF8F1 / #1A1A17;
+          grass panel as the spec asks'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline with a theme-adapted pitch green
+        passed: true
+        comment: Grass tones tuned per theme so event colors keep contrast; legend
+          combines color swatch with shape glyph
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Axes and guides removed; nothing beyond the baseline
+        passed: true
+        comment: Marking line-weight hierarchy (outline 6 px, markings 4 px, corner
+          arcs 3 px), round line caps, fine arrows that keep markers readable
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Dot sizes vary by series without a stated meaning; no clear focal
-          point
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,24 +144,24 @@ review:
         comment: Event map on a pitch
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Markings present, but stretched to about 2.86:1 (C2), every type
-          a circle (C3), outcome a second hue (C4), segments without arrowheads (C5)
-          (defect lines)
+        passed: true
+        comment: All markings incl. corner arcs and goal posts; distinct shapes/colors;
+          outcome by fill; arrows with heads for passes and shots; 105:68 ratio; green
+          pitch
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their pitch coordinates; segments end at end_x/end_y
+        comment: Markers at their coordinates, equal metres per pixel on both axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend covers every color
+        comment: Correct title; legend readable labels for all eight series
     data_quality:
       score: 15
       max: 15
@@ -168,22 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four types with both outcomes; passes and shots with end positions
+        comment: All four event types, both outcomes, passes and shots with ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral match segment
+        comment: 'Plausible match segment: shots from the attacking third into the
+          goal mouth'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: FIFA dimensions for pitch, boxes, circle, spot,
-          goal and corner arcs'
+        comment: 79 events within 50–500; FIFA dimensions (16.5 m box, 5.5 m area,
+          9.15 m circle, 11 m spot, 7.32 m goal) checked in code
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -206,49 +210,49 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Eight near-identical mask/loop/add blocks (defect line)
+        passed: true
+        comment: Complexity justified by the marker/arrow approach
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html with the current API
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: pygal.XY with None-break segments and a Style object
+        passed: true
+        comment: pygal.XY with None-interrupted series (allow_interruptions), per-value
+          node dicts and labels, None titles to keep markings out of the legend
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Per-value dicts carry tooltip labels for the HTML view; dasharray
-          stroke styles per series
+        passed: true
+        comment: Uses pygal's defs and inline css options to attach SVG marker glyphs
+          and arrowheads to its own lines; tooltip labels in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 18485
-    code: criterion_below
-    note: '#18485 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 1 < 2: Nothing beyond what the library prompt mandates.
-      Do not score lower than the live version on them.'
+  rendered_at: '2026-12-05T21:14:00Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - html-export
+  - hover-tooltips
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
+  - custom-colormap
+  - minimal-chrome
