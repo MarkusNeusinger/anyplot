@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-innovation-timeline: Innovation Radar with Time-Horizon Rings
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-05
@@ -89,7 +89,7 @@ df["theta"] = (
 df["r"] = ring_edges[df["ring_i"]] + band * (0.5 + (df["rank"] - (df["count"] - 1) / 2) * 0.5)
 
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-ax = fig.add_axes([0.03, 0.02, 0.94, 0.90], polar=True, facecolor=PAGE_BG)
+ax = fig.add_axes([0.03, -0.06, 0.94, 0.94], polar=True, facecolor=PAGE_BG)
 ax.set_theta_zero_location("N")
 ax.set_theta_direction(-1)
 ax.set_ylim(0, outer + 2.9)
