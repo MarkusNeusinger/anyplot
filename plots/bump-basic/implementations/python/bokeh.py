@@ -1,7 +1,7 @@
 """ anyplot.ai
 bump-basic: Basic Bump Chart
-Library: bokeh 3.9.0 | Python 3.13.13
-Quality: 78/100 | Updated: 2026-05-29
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import sys
@@ -16,8 +16,9 @@ import os
 import time
 from pathlib import Path
 
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, CustomJSTickFormatter, FixedTicker, Label
+from bokeh.models import ColumnDataSource, FactorRange, FixedTicker, Label
 from bokeh.plotting import figure
 from bokeh.resources import INLINE
 from selenium import webdriver
@@ -34,10 +35,14 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint categorical palette — 8 hues, hybrid-v3 sort, theme-independent
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Formula 1 constructor standings over a 6-race stretch
-entities = ["Red Bull Racing", "McLaren", "Ferrari", "Mercedes", "Aston Martin"]
-periods = ["Race 1", "Race 2", "Race 3", "Race 4", "Race 5", "Race 6"]
+# Columns: set these to your table's column names
+ENTITY = "Constructor"  # role: entity
+PERIOD = "Race"  # role: period
+RANK = "Championship Position"  # role: rank
 
+# Data: Formula 1 constructor standings over a 6-race stretch; replace this block with your own table,
+# for example df = pd.read_csv("standings.csv")
+periods = ["Race 1", "Race 2", "Race 3", "Race 4", "Race 5", "Race 6"]
 rankings = {
     "Red Bull Racing": [3, 2, 1, 1, 2, 1],
     "McLaren": [1, 1, 2, 3, 3, 4],
@@ -45,9 +50,19 @@ rankings = {
     "Mercedes": [2, 3, 3, 4, 4, 3],
     "Aston Martin": [4, 5, 5, 5, 5, 5],
 }
+df = pd.DataFrame(
+    [
+        {ENTITY: entity, PERIOD: period, RANK: rank}
+        for entity, ranks in rankings.items()
+        for period, rank in zip(periods, ranks, strict=True)
+    ]
+)
 
-# Highlight entities with dramatic rank changes
-highlight = {"Ferrari", "Red Bull Racing", "McLaren"}
+# Plot: reads only df and the constants above
+period_order = list(df[PERIOD].dropna().unique())
+entity_order = list(df[ENTITY].dropna().unique())
+best_rank = df[RANK].min()
+worst_rank = df[RANK].max()
 
 # Title length → scale font size (floor 34pt)
 title_str = "F1 Constructor Standings · bump-basic · python · bokeh · anyplot.ai"
@@ -60,41 +75,40 @@ p = figure(
     width=3200,
     height=1800,
     title=title_str,
-    x_range=periods,
-    y_range=(5.8, 0.4),
-    x_axis_label="Constructor Standings by Race",
-    y_axis_label="Championship Position",
+    # Half a band of padding each side gives the end labels room inside the frame,
+    # where bokeh draws (and clips) annotations
+    x_range=FactorRange(factors=period_order, range_padding=0.5, range_padding_units="absolute"),
+    y_range=(float(worst_rank) + 0.8, float(best_rank) - 0.6),
+    x_axis_label=f"{ENTITY} Standings by {PERIOD}",
+    y_axis_label=RANK,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=380,  # extra right margin for end-of-line team labels
+    min_border_right=80,
 )
 
-# Lines and markers for each entity with visual hierarchy
-for i, (entity, ranks) in enumerate(rankings.items()):
-    source = ColumnDataSource(data={"x": periods, "y": ranks})
-    is_highlight = entity in highlight
-    lw = 10 if is_highlight else 5
-    alpha_line = 0.95 if is_highlight else 0.75
-    alpha_marker = 1.0 if is_highlight else 0.80
-    marker_size = 38 if is_highlight else 24
-    color = IMPRINT_PALETTE[i]
+# Lines and markers for each entity, one style for all
+for i, entity in enumerate(entity_order):
+    rows = df[df[ENTITY] == entity].dropna(subset=[PERIOD, RANK])
+    source = ColumnDataSource(rows)
+    color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
 
-    p.line(x="x", y="y", source=source, line_width=lw, line_color=color, line_alpha=alpha_line)
-    p.scatter(x="x", y="y", source=source, size=marker_size, color=color, alpha=alpha_marker)
+    p.line(x=PERIOD, y=RANK, source=source, line_width=8, line_color=color)
+    p.scatter(x=PERIOD, y=RANK, source=source, size=32, color=color)
 
-    # End-of-line label at the final race position (integer index for categorical axis)
+    # End-of-line label right of the last marker; a factor's band center on a
+    # categorical range sits at its index + 0.5
+    last = rows.iloc[-1]
     label = Label(
-        x=len(periods) - 1,
-        y=ranks[-1],
+        x=period_order.index(last[PERIOD]) + 0.5,
+        y=last[RANK],
         text=entity,
         text_font_size="28pt",
         text_color=color,
-        text_alpha=1.0,
-        text_font_style="bold" if is_highlight else "normal",
-        x_offset=40 if is_highlight else 22,
-        y_offset=-12,
+        text_font_style="bold",
+        text_baseline="middle",
+        x_offset=36,
     )
     p.add_layout(label)
 
@@ -127,14 +141,12 @@ p.ygrid.grid_line_color = INK
 p.ygrid.grid_line_alpha = 0.15
 p.ygrid.grid_line_dash = [6, 4]
 
-# Y-axis ordinal labels (1st, 2nd, 3rd…) via CustomJSTickFormatter
-p.yaxis.ticker = FixedTicker(ticks=[1, 2, 3, 4, 5])
-p.yaxis.formatter = CustomJSTickFormatter(
-    code="""
-    const suffixes = {1: 'st', 2: 'nd', 3: 'rd', 4: 'th', 5: 'th'};
-    return tick + (suffixes[tick] || 'th');
-"""
-)
+# Y-axis ticks at whole ranks only, labelled as ordinals (1st, 2nd, 3rd…)
+rank_ticks = list(range(int(best_rank), int(worst_rank) + 1))
+p.yaxis.ticker = FixedTicker(ticks=rank_ticks)
+p.yaxis.major_label_overrides = {
+    r: f"{r}{'th' if 10 <= r % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(r % 10, 'th')}" for r in rank_ticks
+}
 
 # Background
 p.background_fill_color = PAGE_BG
@@ -164,6 +176,11 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in PAGE_BG so the browser's white page doesn't show through
+# the anti-aliased canvas edge as a light 1 px line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()

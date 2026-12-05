@@ -2,137 +2,135 @@ library: bokeh
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:20:16Z'
-updated: '2026-06-20T07:55:26Z'
-generated_by: claude-sonnet
-workflow_run: 27864288478
+updated: '2026-12-05T20:40:17Z'
+generated_by: claude-opus-5-5
+adopted_from: e50cc41d143d46af21f66cff856e92387ba3aa69 (e50cc41d143d46af21f66cff856e92387ba3aa69)
+workflow_run: 47565676990
 issue: 4559
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/bokeh/plot-dark.html
-quality_score: 0
+quality_score: 88
 review:
   strengths:
-  - Phase-folded scatter with Whisker error bars and a smooth analytic transit model;
-    the dip goes downward on a relative-flux axis
-  - Idiomatic Bokeh annotation models (Whisker, Span, Label) on ColumnDataSource
-  - HoverTool with formatted tooltips in the HTML output
-  - 'Own focal point: a depth bracket labelled 1.2% beside the dip'
+  - Native bokeh Whisker annotation driven by the same ColumnDataSource as the scatter
+    draws one capless error bar per point (heads set to size 0), light enough at alpha
+    0.3 that the points and the dip stay readable in both themes
+  - Phase folding is computed from the time and period columns ((time % period) /
+    period, stable sort) so the model draws as one continuous curve and every measurement
+    sits at its own phase and flux
+  - 'Typographic hierarchy beyond the baseline: bold 50 pt title, 42 pt axis titles,
+    34 pt ticks, a muted 28 pt secondary label and an italic quantified depth label'
+  - HoverTool restricted to the scatter renderer with formatted phase, flux and ±error
+    tooltips adds real inspection value in the HTML output
+  - 'Theme tokens threaded through every chrome element (title, axis titles, ticks,
+    axis lines, y-only grid, elevated legend box); both renders fully legible, Imprint
+    #009E73 data and #C475FD model identical across themes'
+  - Transit depth label is computed from the model (baseline minus minimum), not typed
+    in, so it stays correct for other data
   weaknesses:
-  - 'AR-09, VQ-05 (both): the bokeh canvas ends ~145 px above the bottom of the PNG,
-    so the x-axis tick labels are chopped to their top few pixels and the ''Orbital
-    Phase'' title is off the canvas → the full 3200x1800 viewport with every tick
-    and the axis title on it. Likely cause: Page.captureScreenshot clip taken while
-    headless Chrome''s viewport is shorter than 1800 px; pin it with Emulation.setDeviceMetricsOverride.'
-  - 'VQ-07 (both): a pure-white strip fills the bottom ~145 px instead of #FAF8F1
-    / #1A1A17 → the page painted in PAGE_BG. Likely cause: the browser''s default
-    white body below the shortened canvas.'
-  - 'VQ-01 (both): the x-axis tick labels 0-1 are unreadable because they are cut
-    off → fully visible 34pt ticks. Likely cause: the short viewport above.'
-  - 'VQ-06 (both): the x-axis title ''Orbital Phase'' does not appear in either render
-    → a visible axis title. Likely cause: the short viewport above.'
-  - 'SC-03 (both): with the x ticks cut, no phase value can be read off the axis →
-    readable ticks. Likely cause: the short viewport above.'
-  - 'VQ-03 (dark): the size-8 points at alpha 0.45 with a #1A1A17 outline and the
-    alpha-0.3 whiskers read dim on the dark surface → points at alpha ~0.85 (+0.4)
-    and size ~10, whiskers at alpha ~0.45. Likely cause: scatter alpha=0.45 and Whisker
-    line_alpha=0.3 used for both themes.'
-  - 'SC-04 (both): the purple band around the model (a fixed ±0.0008 width) and the
-    green transit-window shading have no key or label → give both a legend entry or
-    remove them. Likely cause: Band and BoxAnnotation added without legend_label.'
-  - 'Suggestion: a borderless legend on the elevated surface would sit calmer than
-    the INK_SOFT frame.'
+  - 'Suggestion: the short leader line next to ''Transit depth 1.2%'' uses the model''s
+    purple and a dash, which reads briefly like a third legend series; an INK_MUTED
+    leader would separate the annotation from the data encodings.'
+  - 'Suggestion: the y range adds about 0.003 of headroom above the highest error
+    bar, leaving an empty band at the top; a tighter upper pad would give the dip
+    a little more vertical room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 for the plot, but a pure-white strip covers the bottom ~145 px of the 3200x1800 canvas.
-      Chrome: bold dark title top-left; 'Relative Flux' y title and 0.9850-1.0050 ticks readable; x tick labels cut to their top few pixels at the strip and the 'Orbital Phase' title missing; framed legend top-left.
-      Data: green #009E73 points (alpha 0.45) with whisker error bars; smooth purple #C475FD model with a light band; green transit-window box; dashed baseline; depth bracket labelled 'Transit depth 1.2%'.
-      Legibility verdict: FAIL (x-axis ticks and title clipped)
+      Background: warm off-white #FAF8F1 across canvas and plot area; no browser-white edges.
+      Chrome: bold near-black title "lightcurve-transit · python · bokeh · anyplot.ai" top left (~55% width); italic axis titles "Orbital Phase" and "Relative Flux"; dark-grey tick labels 0–1 on x and 0.9850–1.0050 (4 decimals) on y; subtle horizontal-only grid; legend top-left on elevated #FFFDF6 box with a thin border. All readable.
+      Data: ~600 #009E73 points with faint green capless error bars forming a flat band at 1.0000; a purple #C475FD model line flat at 1.0 dipping smoothly to ~0.988 at phase 0.5; a pale green shaded "Transit window" box from ~0.44 to ~0.56 with a muted label at its top; a grey dashed baseline at 1.0000; a purple leader plus italic "Transit depth 1.2%" label right of the dip at its bottom level. No text collisions.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 for the plot, with the same pure-white strip along the bottom.
-      Chrome: title, y title and y ticks in light ink, readable; x ticks chopped and x title missing as in light; no dark-on-dark text.
-      Data: identical categorical colors to the light render; points dim and error bars faint on the dark surface.
-      Legibility verdict: FAIL (x-axis ticks and title clipped)
+      Background: warm near-black #1A1A17; no pure black.
+      Chrome: title, axis titles and tick labels in light ink (#F0EFE8 / #B8B7B0), clearly readable; grid subtle; legend box elevated #242420 with light text. No dark-on-dark text.
+      Data: same #009E73 points and #C475FD model as the light render (categorical colors identical); error bars fainter on the dark surface but still visible; transit window box is a subtle green tint; depth label in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 17
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
-        passed: false
-        comment: x-axis tick labels chopped to their top few pixels and unreadable
-          in both renders (defect line)
+        passed: true
+        comment: All font sizes set explicitly (50/42/34/28/30 pt); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data
+        comment: No text collisions; point/error-bar overlap along the baseline is
+          permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: On the dark surface the size-8 points at alpha 0.45 and alpha-0.3
-          whiskers read dim (defect line)
+        passed: true
+        comment: 600 points at size 10, alpha 0.7; error bars at alpha 0.3 visible
+          but light in both themes; legend glyphs visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green data against purple model: CVD-safe pair'
+        comment: Green vs purple distinguishable under CVD; model also differs by
+          mark type (line vs points)
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: 'AR-09: the bokeh canvas ends ~145 px above the PNG bottom; x ticks
-          cut and x-axis title off the canvas (defect line)'
+        passed: true
+        comment: 3200x1800 canvas (gate passed); plot fills the canvas, nothing cut
+          off, balanced axis labels
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: x-axis title 'Orbital Phase' not visible in either render (defect
-          line)
+        passed: true
+        comment: '''Orbital Phase'' and ''Relative Flux'' are descriptive; normalized
+          flux is unitless'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Pure-white strip fills the bottom ~145 px of both renders instead
-          of #FAF8F1 / #1A1A17 (defect line)'
+        passed: true
+        comment: 'Data #009E73 first, model #C475FD second Imprint position; backgrounds
+          #FAF8F1/#1A1A17; theme-correct chrome'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: bold title, italic annotation,
+          muted 28 pt secondary label, elevated legend box'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: y-only grid and no outline, undercut by the white strip
+        passed: true
+        comment: Capless whiskers (head size 0) keep the band clean; y-only grid chosen
+          for a flux-reading chart; 4-decimal flux formatter
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: 'Own focal point: transit-window box and a depth bracket labelled
-          1.2%'
+        passed: true
+        comment: 'Self-chosen focal point: shaded transit window plus a computed ''Transit
+          depth 1.2%'' label draw the eye to the dip'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,27 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Phase-folded light curve: scatter with error bars plus model overlay'
+        comment: Phase-folded light curve with error bars and model overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1-C4 all present
+        comment: Relative flux with downward dip, error bars on every point, smooth
+          model curve over scatter, phase folding, clean minimal style; all good-version
+          bullets met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Marks at their values, but no phase value can be read off the cut
-          x axis (defect line)
+        passed: true
+        comment: Phase 0-1 on x, flux on y, marks at their values; y range fitted
+          to data with readable 0.005 ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The purple band around the model and the green transit-window shading
-          have no key or label (defect line)
+        passed: true
+        comment: Mandated title format; legend 'Photometric Data' / 'Transit Model'
+          matches; annotation layers directly labelled
     data_quality:
       score: 15
       max: 15
@@ -170,20 +170,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Baseline, ingress, bottom, egress, per-point uncertainty
+        comment: Baseline, ingress, bottom, egress, scatter vs. error all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Simulated hot-Jupiter transit: plausible, neutral'
+        comment: Simulated hot-Jupiter transit, 3.5 d period, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: depth 0.012 and model bottom ~0.988 on the axis; errors
-          0.001-0.002'
+        comment: 'Depth 1.2% (spec: ~1%); checked the model minimum on the axis at
+          ~0.988 = 1 - 0.012, label computed from the model; errors 0.001-0.002 realistic'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, Data, Plot, Save top to bottom; no functions or classes
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,50 +211,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No algorithm an available call replaces
+        comment: Appropriate complexity; no hand-rolled replacements
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium as the
+          library prompt prescribes
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: ColumnDataSource, Whisker, Band, BoxAnnotation, Span, Label used
-          idiomatically
+        passed: true
+        comment: ColumnDataSource shared by Whisker and scatter, annotation models
+          (BoxAnnotation, Span, Label) via add_layout, Range1d, NumeralTickFormatter
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: HoverTool with formatted tooltips and a CustomJSTickFormatter
+        comment: Whisker band annotation and a renderer-scoped HoverTool with formatted
+          tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 18362
-    code: criterion_below
-    note: '#18362 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 2 < 3: HoverTool with formatted per-point tooltips in
-      the HTML. Do not score lower than the live version on them.'
+  rendered_at: '2026-12-05T20:37:32Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - error-bars
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
+  - reference-line
+  - shaded-region
   patterns:
   - data-generation
   - columndatasource
-  dataprep: []
+  dataprep:
+  - phase-folding
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
