@@ -37,8 +37,8 @@ FOCAL_TIER = 3  # the anchor summit takes the topmost tier
 # Columns: set these to your table's column names
 ANGLE = "Bearing (°)"  # role: angle_deg
 ELEVATION = "Elevation (m)"  # role: elevation_m
-PEAK = "Peak"  # role: name
-SUMMIT = "Summit elevation (m)"  # role: peaks
+PEAK = "Peak"  # role: peak
+SUMMIT = "Summit elevation (m)"  # role: extra
 DEPTH = "Background range (m)"  # role: extra
 FOCAL = "Anchor summit"  # role: extra
 
