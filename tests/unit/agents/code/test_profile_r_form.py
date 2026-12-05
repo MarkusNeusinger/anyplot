@@ -164,17 +164,17 @@ class TestLayout:
         assert record.status == "fail"
         assert any("no column-0 # Plot marker" in f.observed for f in by_class(record, "layout"))
 
-    def test_plot_marker_before_data_marker_fails_layout(self) -> None:
-        code = r_source(head=HEAD + "# Plot\n")
-        assert any("above the # Data marker" in f.observed for f in by_class(check_r(code), "layout"))
-
     def test_two_data_markers_fail_layout(self) -> None:
         code = r_source(block=BLOCK.replace("# Plot:", "# Data: second\nx <- 1\n# Plot:"))
         assert any("second # Data block" in f.observed for f in by_class(check_r(code), "layout"))
 
-    def test_two_plot_markers_fail_layout(self) -> None:
-        code = r_source(extra="# Plot\n")
-        assert any("second # Plot marker" in f.observed for f in by_class(check_r(code), "layout"))
+    @pytest.mark.parametrize("code", [r_source(extra="# Plot: annotations\n"), r_source(head=HEAD + "# Plot\n")])
+    def test_extra_plot_section_comments_pass_as_in_python(self, code: str) -> None:
+        # The convention limits the # Data block, not the comments around it; the block
+        # still closes at the first # Plot after # Data, as in core/adaptability.py.
+        record = check_r(code)
+        assert by_class(record, "layout") == []
+        assert record.block is not None
 
     def test_empty_data_block_fails_layout(self) -> None:
         block = "\n# Data\n# Plot\n"
@@ -220,13 +220,35 @@ class TestLayout:
         code = r_source(head=HEAD + call + "\n")
         assert any("above the Data block" in f.observed for f in by_class(check_r(code), "layout"))
 
-    def test_theme_set_above_data_block_is_allowed(self) -> None:
-        code = r_source(head=HEAD + "theme_set(theme_minimal(base_size = 8))\n")
+    @pytest.mark.parametrize(
+        "setup",
+        [
+            "theme_set(theme_minimal(base_size = 8))\n",
+            'theme_set(theme_minimal(base_size = 8) + theme(legend.position = "top"))\n',
+            'theme_update(legend.position = "top")\n',
+            'make_theme <- function() theme_minimal(base_size = 8) + theme(legend.position = "top")\n',
+        ],
+    )
+    def test_theme_setup_and_function_definitions_above_data_block_are_allowed(self, setup: str) -> None:
+        code = r_source(head=HEAD + setup)
         assert by_class(check_r(code), "layout") == []
 
     def test_theme_token_inside_data_block_fails_layout(self) -> None:
         block = BLOCK.replace("# Data: replace this block with your own table\n", "# Data\nbg <- INK\n")
         assert any("theme token `INK`" in f.observed for f in by_class(check_r(r_source(block=block)), "layout"))
+
+    def test_palette_read_inside_data_block_fails_layout(self) -> None:
+        block = BLOCK.replace("# Data: replace this block with your own table\n", "# Data\ncols <- IMPRINT_PALETTE\n")
+        observed = [f.observed for f in by_class(check_r(r_source(block=block)), "layout")]
+        assert "reads the theme token `IMPRINT_PALETTE` inside the Data block" in observed
+
+    def test_right_assignment_binds_df(self) -> None:
+        block = BLOCK.replace("df <- tibble::tibble(", "tibble::tibble(").replace(
+            "!!SALES := c(245, 312, 287, 425, 178, 195, 285, 310, 125, 210, 195, 165)\n)",
+            "!!SALES := c(245, 312, 287, 425, 178, 195, 285, 310, 125, 210, 195, 165)\n) -> df",
+        )
+        assert "-> df" in block
+        assert by_class(check_r(r_source(block=block)), "layout") == []
 
     def test_generated_spec_needs_no_df_at_end_of_block(self) -> None:
         code = HEAD + "\n# Data\nparam_n <- 100\n# Plot\n" + TAIL
@@ -345,6 +367,44 @@ class TestInterface:
         block = BLOCK.replace("df <- tibble::tibble(", "scale <- 2\ndf <- tibble::tibble(")
         assert by_class(check_r(r_source(block=block, extra=extra)), "interface")
 
+    @pytest.mark.parametrize(
+        ("block_line", "extra"),
+        [
+            (
+                "n <- 12",
+                "counts <- df |> count(.data[[PRODUCT_LINE]])\n"
+                "p2 <- ggplot(counts, aes(x = .data[[PRODUCT_LINE]], y = n)) + geom_col()\n",
+            ),
+            (
+                "level <- 2",
+                "df2 <- df |> mutate(level = .data[[SALES]] / 100)\n"
+                "p2 <- ggplot(df2, aes(x = .data[[QUARTER]], y = level)) + geom_col()\n",
+            ),
+            ("n <- 100", "k_tab <- df |> summarise(k = n())\n"),
+            ("x <- 1:12\ny <- 2", 'p <- p + geom_smooth(formula = y ~ x, method = "lm")\n'),
+            ("count <- 5", "p <- p + geom_histogram(aes(y = after_stat(count)))\n"),
+        ],
+    )
+    def test_data_mask_columns_calls_formulas_and_stat_variables_are_not_block_reads(
+        self, block_line: str, extra: str
+    ) -> None:
+        # In R these names resolve to a column of the layer's data, to a function, to an
+        # aesthetic or to a computed stat variable, never to the Data block's binding.
+        block = BLOCK.replace("df <- tibble::tibble(", f"{block_line}\ndf <- tibble::tibble(")
+        assert by_class(check_r(r_source(block=block, extra=extra)), "interface") == []
+
+    def test_sample_column_in_aes_is_a_column_literal_not_a_block_read(self) -> None:
+        block = BLOCK.replace("df <- tibble::tibble(", "share <- rep(0.5, 12)\ndf <- tibble::tibble(\n  share = share,")
+        record = check_r(r_source(block=block, extra="p <- p + aes(alpha = share)\n"))
+        assert by_class(record, "interface") == []
+        assert any("`share`" in f.observed for f in by_class(record, "column-literal"))
+
+    def test_block_scalar_inside_a_dplyr_verb_still_fails_interface(self) -> None:
+        block = BLOCK.replace("df <- tibble::tibble(", "cutoff <- 300\ndf <- tibble::tibble(")
+        extra = "top <- df |> filter(.data[[SALES]] > cutoff)\n"
+        observed = [f.observed for f in by_class(check_r(r_source(block=block, extra=extra)), "interface")]
+        assert observed == ["reads `cutoff`, which the Data block binds"]
+
     def test_network_allows_nodes_and_generated_skips_interface(self) -> None:
         block = BLOCK.replace("df <- tibble::tibble(", "nodes <- tibble::tibble(id = 1:2)\ndf <- tibble::tibble(")
         net_roles = parse_roles(["`source` (string) - src", "`target` (string) - dst"])
@@ -439,6 +499,30 @@ class TestColumnLiteral:
         prop_key = 'opts <- list("plot_bg" = PAGE_BG)\n'
         assert by_class(check_r(r_source(extra=prop_key)), "sample-literal") == []
 
+    def test_snake_case_sample_value_as_a_list_key_is_a_property_name(self) -> None:
+        block = BLOCK.replace('"Electronics", "Clothing", "Home & Garden"', '"electronics", "clothing", "garden"')
+        as_key = 'opts <- list("electronics" = PAGE_BG)\n'
+        assert by_class(check_r(r_source(block=block, extra=as_key)), "sample-literal") == []
+        as_value = 'opts <- list(first = "electronics")\n'
+        assert by_class(check_r(r_source(block=block, extra=as_value)), "sample-literal")
+
+    @pytest.mark.parametrize("aesthetic", ["shape", "linetype", "colour", "fill"])
+    def test_typed_legend_title_in_labs_fails(self, aesthetic: str) -> None:
+        record = check_r(r_source(extra=f'p <- p + labs({aesthetic} = "Quarter")\n'))
+        assert [f.observed for f in by_class(record, "column-literal")] == ["types the column name 'Quarter'"]
+
+    @pytest.mark.parametrize(
+        ("column", "extra"),
+        [
+            ("label", 'p <- p + annotate("label", x = 1, y = 300, label = "note")\n'),
+            ("text", 'p <- p + annotate("text", x = 1, y = 300, label = "note")\n'),
+            ("top", 'p <- p + theme(legend.position = "top")\n'),
+        ],
+    )
+    def test_geom_names_and_theme_settings_are_not_column_literals(self, column: str, extra: str) -> None:
+        block = BLOCK.replace("df <- tibble::tibble(", f'df <- tibble::tibble(\n  {column} = "x",')
+        assert by_class(check_r(r_source(block=block, extra=extra)), "column-literal") == []
+
     @pytest.mark.parametrize(
         "extra",
         [
@@ -498,6 +582,12 @@ class TestDfComparison:
         extra_pipe = 'sub2 <- df |> filter(.data[[QUARTER]] %in% c("Q1", "Q2"))\n'
         assert by_class(check_r(r_source(extra=extra_pipe)), "df-comparison")
 
+    @pytest.mark.parametrize(
+        "extra", ['sub <- df["Q1" == df[[QUARTER]], ]\n', 'sub <- df[c("Q1", "Q2") %in% df[[QUARTER]], ]\n']
+    )
+    def test_literal_on_the_left_of_the_comparison_fails(self, extra: str) -> None:
+        assert by_class(check_r(r_source(extra=extra)), "df-comparison")
+
     def test_single_assigned_literal_alias_is_caught(self) -> None:
         extra = textwrap.dedent("""\
             peak_q <- "Q3"
@@ -553,13 +643,27 @@ class TestPalette:
             "cols <- IMPRINT_PALETTE[c(1, 2)]\n",
             "cols <- IMPRINT_PALETTE[seq_len(3)]\n",
             "cols <- utils::head(IMPRINT_PALETTE, 3)\n",
-            "c1 <- IMPRINT_PALETTE[1]\n",
         ],
     )
-    def test_literal_palette_slice_or_active_index_fails(self, extra: str) -> None:
+    def test_literal_palette_slice_fails(self, extra: str) -> None:
         record = check_r(r_source(extra=extra))
         assert record.status == "fail"
         assert by_class(record, "palette")
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            "p <- p + geom_hline(yintercept = 0, color = IMPRINT_PALETTE[5])\n",
+            "c1 <- IMPRINT_PALETTE[1]\n",
+            "rest <- IMPRINT_PALETTE[-1]\n",
+        ],
+    )
+    def test_single_palette_position_passes_under_a_color_role(self, extra: str) -> None:
+        # ggplot2.md names position 1 the single-series color and position 5 the semantic
+        # red, and the Python checker has no index rule either.
+        record = check_r(r_source(extra=extra))
+        assert record.color_role == "group"
+        assert by_class(record, "palette") == []
 
     def test_dynamic_palette_subset_passes(self) -> None:
         extra = (

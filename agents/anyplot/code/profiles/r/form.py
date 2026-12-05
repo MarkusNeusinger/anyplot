@@ -8,16 +8,21 @@ The convention (`prompts/adaptable-code.md`, `prompts/library/ggplot2.md`) expec
 
 1. Layout (`layout`): exactly one block between column-0 `# Data` and `# Plot` strict
    markers (`core.adaptability.DATA_MARKER`, `PLOT_MARKER`), ending in a top-level
-   statement binding `df` (skipped for the `generated` shape), with no plotting/styling
-   call (`ggplot`, `geom_*`, `theme`, `scale_*`, `ggsave`) above or inside the block and
-   no theme token read inside the block; files with syntax errors also fail here.
+   statement binding `df` (`df <- …`, `df = …` or `… -> df`; skipped for the `generated`
+   shape), with no plotting/styling call (`ggplot`, `geom_*`, `theme`, `scale_*`,
+   `ggsave`) inside the block or run above it (function bodies and the theme setup calls
+   `theme_set`, `theme_update` and `theme_replace` excepted), and no theme token (a
+   `THEME`-derived name or a head name holding a hex color, such as the palette) read
+   inside the block; files with syntax errors also fail here.
 2. Columns (`columns`): for `table` and `network` specs, every required non-computed
    column-valued role has one string constant (`c(...)` of strings for variadic roles)
    above `# Data` with `# role: <role>`; no `# role:` comment names an unknown or
    malformed role (`# role: extra` is allowed).
 3. Interface (`interface`): below `# Plot` (skipped for `generated`), no object bound
    inside the Data block other than `df` (and `nodes` for `network`) is read before
-   every path rebinds it.
+   every path rebinds it. A lookup R resolves elsewhere is no read: a call of a name
+   the block binds to a non-function, a name in a `formula =` argument or in
+   `after_stat()`, and a name inside a data mask that is a column of a frame.
 4. Literals below `# Plot`:
    - `column-literal`: a column name of the sample written below `# Plot` instead of its
      constant—quoted string, `df$Col` / `.data$Col`, or bare column symbol inside
@@ -30,8 +35,8 @@ The convention (`prompts/adaptable-code.md`, `prompts/library/ggplot2.md`) expec
      literal statistics, and literal data coordinates derived cheaply from `coupling.py`.
 5. Palette (`palette`): when the spec has a colour-driving role, all eight `IMPRINT`
    colors in canonical order (`core.palette`); across any spec, no literal slice of
-   the palette (`IMPRINT[1:3]`, `c(1, 2)`, `head(...)`), and no literal position index
-   (`IMPRINT[1]`) when a colour-driving role is active.
+   the palette (`IMPRINT[1:3]`, `c(1, 2)`, `head(...)`). A single position
+   (`IMPRINT[1]`, the semantic red `IMPRINT[5]`) stays allowed, as in Python.
 
 `count-literal` and `constants` remain unimplemented here and do not affect `status`.
 
@@ -48,7 +53,7 @@ import json
 import re
 import sys
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -176,6 +181,10 @@ NSE_CALLS = NSE_AESTHETIC_CALLS | DPLYR_VERBS
 
 ENV_PRONOUN_CALLS = frozenset({"all_of", "any_of"})
 STAT_HELPER_CALLS = frozenset({"after_stat", "after_scale", "stage"})
+THEME_SETUP_CALLS = frozenset({"theme_set", "theme_update", "theme_replace"})
+THEME_CALL = frozenset({"theme"})
+TITLE_CALLS = frozenset({"labs", "xlab", "ylab", "ggtitle"})
+COUNT_VERBS = frozenset({"count", "add_count", "tally", "add_tally"})
 FRAME_BUILDERS = frozenset(
     {
         "tibble",
@@ -276,6 +285,8 @@ class _Constant:
 class _Sample:
     columns: set[str]
     strings: set[str]
+    frame_columns: set[str]
+    """Columns of every frame the block builds, df's lineage or not: what a data mask can resolve."""
 
 
 @dataclass
@@ -351,9 +362,9 @@ def check_source(
     record.findings.extend(_check_columns(rsrc, constants, resolved_roles, resolved_shape))
     sample = _extract_sample(rsrc, constants) if rsrc.block is not None else None
     if sample is not None and resolved_shape != "generated":
-        record.findings.extend(_check_interface(rsrc, resolved_shape))
+        record.findings.extend(_check_interface(rsrc, resolved_shape, sample))
     record.findings.extend(_check_literals(rsrc, constants, sample))
-    record.findings.extend(_check_palette(rsrc, color, record.constants))
+    record.findings.extend(_check_palette(rsrc, color))
     return record
 
 
@@ -398,16 +409,57 @@ def _is_banned_plot_call(src: Source, node: Node, *, inside_block: bool) -> str 
     return None
 
 
+def _head_plot_call(src: Source, stmt: Node) -> tuple[Node, str] | None:
+    """The first plotting call a head statement runs: `(node, callee)`, or None.
+
+    A function body runs only when called, and the theme setup calls (`theme_set`) are the
+    library's setup, like `seaborn.set_theme` for the Python checker, so neither is entered.
+    """
+    stack = [stmt]
+    while stack:
+        node = stack.pop()
+        if node.type == "function_definition":
+            continue
+        if node.type == "call":
+            if (r_callee(src, node) or "").rsplit(":", 1)[-1] in THEME_SETUP_CALLS:
+                continue
+            callee = _is_banned_plot_call(src, node, inside_block=False)
+            if callee is not None:
+                return node, callee
+        stack.extend(reversed(node.children))
+    return None
+
+
+def _theme_tokens(rsrc: _RSource) -> set[str]:
+    """`THEME`, names the head derives from it, and head names holding a hex color, such as the palette."""
+    src = rsrc.source
+    tokens = {"THEME"} | {token.name for token in rsrc.regions.theme_tokens}
+    changed = True
+    while changed:
+        changed = False
+        for stmt in rsrc.head():
+            asg = r_assignment(src, stmt)
+            if asg is None or asg.name is None or asg.name in tokens or r_unwrap(asg.target).type != "identifier":
+                continue
+            hexes = any(
+                node.type == "string" and HEX_COLOR.fullmatch(r_string_value(src, node) or "") is not None
+                for node in walk(asg.value)
+            )
+            if hexes or _lookup_names_in(src, asg.value) & tokens:
+                tokens.add(asg.name)
+                changed = True
+    return tokens
+
+
 def _binds_df(src: Source, stmt: Node) -> bool:
     asg = r_assignment(src, stmt)
-    return asg is not None and asg.operator in LEFT_ASSIGNMENTS and asg.name == "df"
+    return asg is not None and asg.name == "df" and (asg.operator in LEFT_ASSIGNMENTS or asg.operator == "->")
 
 
 def _check_layout(rsrc: _RSource, shape: Shape) -> list[Finding]:
     src = rsrc.source
     found: list[Finding] = []
     data = rsrc.markers["data"]
-    plots = rsrc.markers["plot"]
 
     if not data:
         found.append(
@@ -436,41 +488,21 @@ def _check_layout(rsrc: _RSource, shape: Shape) -> list[Finding]:
                 "the data generation is split over several blocks",
             )
         )
-    if data:
-        before_data = [line for line in plots if line < data[0]]
-        if before_data:
-            found.append(
-                Finding(
-                    "layout",
-                    before_data[0],
-                    "places a # Plot marker above the # Data marker",
-                    "markers are out of order",
-                )
-            )
-        after_data = [line for line in plots if line > data[0]]
-        if len(after_data) > 1:
-            found.append(
-                Finding(
-                    "layout",
-                    after_data[1],
-                    f"places a second # Plot marker ({len(plots)} markers)",
-                    "more than one Plot marker",
-                )
-            )
+    # Further `# Plot` comments are section comments: the block closes at the first one
+    # after `# Data`, as in core/adaptability.py, and the convention leaves other comments free.
 
     for stmt in rsrc.head():
-        for node in walk(stmt):
-            callee = _is_banned_plot_call(src, node, inside_block=False)
-            if callee is not None:
-                found.append(
-                    Finding(
-                        "layout",
-                        first_line(node),
-                        f"calls `{callee}` above the Data block",
-                        "plot code above the data generation",
-                    )
+        head_call = _head_plot_call(src, stmt)
+        if head_call is not None:
+            call_node, call_name = head_call
+            found.append(
+                Finding(
+                    "layout",
+                    first_line(call_node),
+                    f"calls `{call_name}` above the Data block",
+                    "plot code above the data generation",
                 )
-                break
+            )
 
     if rsrc.block is None:
         return found
@@ -480,7 +512,7 @@ def _check_layout(rsrc: _RSource, shape: Shape) -> list[Finding]:
         found.append(Finding("layout", rsrc.block[0], "opens an empty Data block", "nothing between the markers"))
         return found
 
-    tokens = {"THEME"} | {token.name for token in rsrc.regions.theme_tokens}
+    tokens = _theme_tokens(rsrc)
     for stmt in body:
         for visit in visits(stmt):
             node = visit.node
@@ -855,7 +887,8 @@ def _extract_sample(rsrc: _RSource, constants: Sequence[_Constant]) -> _Sample:
                 queue.append(dep)
 
     cleaned_strings = {text for text in strings - columns if text.strip() and not HEX_COLOR.fullmatch(text)}
-    return _Sample(columns=columns, strings=cleaned_strings)
+    frame_columns = set().union(*frame_cols.values()) if frame_cols else set()
+    return _Sample(columns=columns, strings=cleaned_strings, frame_columns=frame_columns)
 
 
 # rule 3: interface ---------------------------------------------------------------------------
@@ -908,8 +941,8 @@ def _function_params(src: Source, fn_node: Node) -> tuple[frozenset[str], list[N
     return frozenset(params), defaults
 
 
-def _free_lookups(src: Source, root: Node, bound: frozenset[str] = frozenset()) -> Iterator[tuple[str, int]]:
-    """`(name, line)` of identifier lookups in `root` not shadowed by `bound` or enclosing function scopes."""
+def _free_lookups(src: Source, root: Node, bound: frozenset[str] = frozenset()) -> Iterator[tuple[str, Node]]:
+    """`(name, node)` of identifier lookups in `root` not shadowed by `bound` or enclosing function scopes."""
     stack: list[tuple[Node, Node | None, str | None, frozenset[str]]] = [(root, root.parent, None, bound)]
     while stack:
         node, parent, field, current = stack.pop()
@@ -947,7 +980,7 @@ def _free_lookups(src: Source, root: Node, bound: frozenset[str] = frozenset()) 
             if r_is_lookup(Visit(node, parent, field)):
                 ident = r_identifier(src, node)
                 if ident is not None and ident not in current:
-                    yield ident, first_line(node)
+                    yield ident, node
             continue
 
         children = node.children
@@ -955,14 +988,14 @@ def _free_lookups(src: Source, root: Node, bound: frozenset[str] = frozenset()) 
             stack.append((children[index], node, node.field_name_for_child(index), current))
 
 
-def _scan_sequence(src: Source, stmts: Sequence[Node], bound: frozenset[str]) -> Iterator[tuple[str, int]]:
+def _scan_sequence(src: Source, stmts: Sequence[Node], bound: frozenset[str]) -> Iterator[tuple[str, Node]]:
     current = bound
     for stmt in stmts:
         yield from _step_reads(src, stmt, current)
         current = _advance_bound(src, stmt, current, track_super=False)
 
 
-def _step_reads(src: Source, stmt: Node, bound: frozenset[str]) -> Iterator[tuple[str, int]]:
+def _step_reads(src: Source, stmt: Node, bound: frozenset[str]) -> Iterator[tuple[str, Node]]:
     if stmt.type == "if_statement":
         cond = stmt.child_by_field_name("condition")
         cons = stmt.child_by_field_name("consequence")
@@ -1029,28 +1062,120 @@ def _advance_bound(src: Source, stmt: Node, bound: frozenset[str], *, track_supe
     return bound
 
 
-def _reads_before_rebinding(src: Source, stmts: Sequence[Node], names: set[str]) -> dict[str, int]:
+def _reads_before_rebinding(
+    src: Source, stmts: Sequence[Node], names: set[str], resolves_elsewhere: Callable[[str, Node], bool]
+) -> dict[str, int]:
     hits: dict[str, int] = {}
     bound: frozenset[str] = frozenset()
     for stmt in stmts:
-        for name, line in _step_reads(src, stmt, bound):
-            if name in names and name not in hits:
-                hits[name] = line
+        for name, node in _step_reads(src, stmt, bound):
+            if name in names and name not in hits and not resolves_elsewhere(name, node):
+                hits[name] = first_line(node)
         bound = _advance_bound(src, stmt, bound, track_super=True)
     return hits
 
 
-def _check_interface(rsrc: _RSource, shape: Shape) -> list[Finding]:
+def _block_functions(src: Source, body: Sequence[Node]) -> set[str]:
+    """Names the Data block binds to a function definition."""
+    names: set[str] = set()
+    for stmt in body:
+        for node in walk(stmt):
+            asg = r_assignment(src, node)
+            if asg is not None and asg.name is not None and r_unwrap(asg.value).type == "function_definition":
+                names.add(asg.name)
+    return names
+
+
+def _string_values(src: Source, node: Node) -> tuple[str, ...]:
+    unwrapped = r_unwrap(node)
+    single = r_string_value(src, unwrapped)
+    if single is not None:
+        return (single,)
+    return _r_string_vector(src, unwrapped) or ()
+
+
+def _columns_made_below(src: Source, below: Sequence[Node]) -> set[str]:
+    """Columns the plot code creates: builder and verb arguments, `count()`'s `n`, `pivot_longer()`'s outputs."""
+    columns: set[str] = set()
+    frame_cols: dict[str, set[str]] = {}
+    for stmt in below:
+        _record_frame_stmt(src, stmt, {}, frame_cols, {})
+        for node in walk(stmt):
+            if node.type != "call":
+                continue
+            callee = (r_callee(src, node) or "").rsplit(":", 1)[-1]
+            args = r_arguments(src, node)
+            if callee in FRAME_BUILDERS:
+                _collect_builder_columns(src, node, {}, columns)
+            elif callee in COUNT_VERBS:
+                name_arg = r_argument(args, "name")
+                given = _string_values(src, name_arg.value) if name_arg and name_arg.value is not None else ()
+                columns.update(given or ("n",))
+            elif callee == "pivot_longer":
+                for key, default in (("names_to", "name"), ("values_to", "value")):
+                    arg = r_argument(args, key)
+                    given = _string_values(src, arg.value) if arg and arg.value is not None else ()
+                    columns.update(given or (default,))
+    for cols in frame_cols.values():
+        columns |= cols
+    return columns
+
+
+def _in_formula_argument(src: Source, node: Node) -> bool:
+    """Whether `node` sits in a formula passed as `formula =`, as ggplot2's smoothers take one."""
+    passed_tilde = False
+    cur = node.parent
+    while cur is not None and cur.type != "function_definition":
+        if r_operator(src, cur) == "~":
+            passed_tilde = True
+        elif cur.type == "argument" and passed_tilde:
+            name_node = cur.child_by_field_name("name")
+            return name_node is not None and r_identifier(src, name_node) == "formula"
+        cur = cur.parent
+    return False
+
+
+def _inside_call(src: Source, node: Node, callees: frozenset[str]) -> bool:
+    cur = node.parent
+    while cur is not None and cur.type != "function_definition":
+        if cur.type == "call" and (r_callee(src, cur) or "").rsplit(":", 1)[-1] in callees:
+            return True
+        cur = cur.parent
+    return False
+
+
+def _resolves_past_the_block(src: Source, node: Node, name: str, functions: set[str], columns: set[str]) -> bool:
+    """Whether R resolves this lookup of a name the Data block binds to something other than that binding.
+
+    A call skips bindings that are not functions; the names of a `formula =` argument are
+    aesthetics and those inside `after_stat()` computed stat variables; inside a data mask
+    (`aes()`, a dplyr verb) a column of the data comes first.
+    """
+    parent = node.parent
+    if parent is not None and parent.type == "call" and parent.child_by_field_name("function") == node:
+        return name not in functions
+    if _in_formula_argument(src, node) or _inside_call(src, node, STAT_HELPER_CALLS):
+        return True
+    return name in columns and _enclosing_nse_call(src, node) is not None
+
+
+def _check_interface(rsrc: _RSource, shape: Shape, sample: _Sample) -> list[Finding]:
     src = rsrc.source
+    body = rsrc.block_body()
     bound: set[str] = set()
-    for stmt in rsrc.block_body():
+    for stmt in body:
         bound |= _collect_block_bindings(src, stmt)
     bound -= {"df", "_"}
     if shape == "network":
         bound.discard("nodes")
     if not bound:
         return []
-    reads = _reads_before_rebinding(src, rsrc.below(), bound)
+    below = rsrc.below()
+    functions = _block_functions(src, body)
+    columns = sample.columns | sample.frame_columns | _columns_made_below(src, below)
+    reads = _reads_before_rebinding(
+        src, below, bound, lambda name, node: _resolves_past_the_block(src, node, name, functions, columns)
+    )
     return [
         Finding(
             "interface",
@@ -1420,6 +1545,32 @@ def _coordinate_finding(src: Source, call: Node, *, allow_multi_limit: bool) -> 
     )
 
 
+def _argument_callee(src: Source, argument: Node) -> str:
+    """The callee an `argument` node belongs to, without its namespace, else ""."""
+    arg_list = argument.parent
+    call = arg_list.parent if arg_list is not None else None
+    if call is None or call.type != "call":
+        return ""
+    return (r_callee(src, call) or "").rsplit(":", 1)[-1]
+
+
+def _is_annotate_geom(src: Source, visit: Visit) -> bool:
+    """Whether a string is the geom of `annotate()`: its first positional argument or `geom =`."""
+    argument = visit.parent
+    if argument is None or argument.type != "argument" or visit.field == "name":
+        return False
+    if _argument_callee(src, argument) != "annotate":
+        return False
+    name_node = argument.child_by_field_name("name")
+    if name_node is not None:
+        return r_identifier(src, name_node) == "geom"
+    call = argument.parent.parent if argument.parent is not None else None
+    if call is None:
+        return False
+    positional = [arg for arg in r_arguments(src, call) if arg.name is None]
+    return bool(positional) and positional[0].node == argument
+
+
 def _touches_df(
     src: Source, operand: Node, derived: set[str], constant_names: set[str], sample_columns: set[str], *, in_nse: bool
 ) -> bool:
@@ -1450,6 +1601,9 @@ def _check_literals(rsrc: _RSource, constants: Sequence[_Constant], sample: _Sam
                 text = r_string_value(src, node)
                 if text is None or "anyplot.ai" in text:
                     continue
+                # A theme setting and the geom name of annotate() are option values, never columns.
+                if _inside_call(src, node, THEME_CALL) or _is_annotate_geom(src, visit):
+                    continue
                 is_arg_key = False
                 if visit.parent is not None and visit.parent.type == "argument":
                     if visit.field == "name":
@@ -1460,7 +1614,8 @@ def _check_literals(rsrc: _RSource, constants: Sequence[_Constant], sample: _Sam
                         name_node = visit.parent.child_by_field_name("name")
                         if name_node is not None:
                             arg_name = r_identifier(src, name_node) or r_string_value(src, name_node)
-                            if arg_name in R_STYLE_KEYWORDS:
+                            # In labs() every argument names an aesthetic whose title is typed.
+                            if arg_name in R_STYLE_KEYWORDS and _argument_callee(src, visit.parent) not in TITLE_CALLS:
                                 continue
                 if visit.parent is not None and visit.parent.type == "extract_operator" and visit.field == "rhs":
                     continue
@@ -1573,30 +1728,29 @@ def _check_literals(rsrc: _RSource, constants: Sequence[_Constant], sample: _Sam
 # rule 5: palette -----------------------------------------------------------------------------
 
 
-def _palette_slice_kind(src: Source, arguments: list[Argument]) -> str | None:
-    """Return `'slice'` for literal slices (`1:3`, `c(1, 2)`, `seq_len(3)`), `'index'` for `IMPRINT[1]`, else None."""
+def _is_literal_palette_slice(src: Source, arguments: list[Argument]) -> bool:
+    """Whether a palette subscript is a literal slice (`1:3`, `c(1, 2)`, `seq_len(3)`).
+
+    A single position (`IMPRINT_PALETTE[1]`, `[5]`, `[-1]`) is no slice: ggplot2.md uses
+    position 1 for a single series and position 5 as the semantic red, and the Python
+    checker has no index rule.
+    """
     values = [arg.value for arg in arguments if arg.value is not None]
     if len(values) != 1:
-        return None
+        return False
     val = r_unwrap(values[0])
-    num = r_number(src, val)
-    if num is not None:
-        return "slice" if num < 0 else "index"
     if val.type == "binary_operator" and r_operator(src, val) == ":":
         lhs, rhs = val.child_by_field_name("lhs"), val.child_by_field_name("rhs")
-        if lhs is not None and rhs is not None and r_number(src, lhs) is not None and r_number(src, rhs) is not None:
-            return "slice"
-        return None
+        return lhs is not None and rhs is not None and r_number(src, lhs) is not None and r_number(src, rhs) is not None
     if val.type == "call":
         callee = (r_callee(src, val) or "").rsplit(":", 1)[-1]
         if callee in _SLICE_CALLS:
             inner = [a.value for a in r_arguments(src, val) if a.value is not None]
-            if inner and all(r_number(src, item) is not None for item in inner):
-                return "slice"
-    return None
+            return bool(inner) and all(r_number(src, item) is not None for item in inner)
+    return False
 
 
-def _check_palette(rsrc: _RSource, color: DataRole | None, record_constants: Mapping[str, str]) -> list[Finding]:
+def _check_palette(rsrc: _RSource, color: DataRole | None) -> list[Finding]:
     src = rsrc.source
     found: list[Finding] = []
     canonical = [entry.upper() for entry in IMPRINT]
@@ -1605,7 +1759,6 @@ def _check_palette(rsrc: _RSource, color: DataRole | None, record_constants: Map
     )
     palette_names = set(IMPRINT_NAMES) | ({palette.name} if palette is not None else set())
     role = color.name if color is not None else None
-    color_active = color is not None and (color.required or color.name in record_constants)
 
     if color is not None:
         if palette is None:
@@ -1641,23 +1794,13 @@ def _check_palette(rsrc: _RSource, color: DataRole | None, record_constants: Map
             target_name = r_identifier(src, r_unwrap(fn))
             if target_name not in palette_names:
                 continue
-            kind = _palette_slice_kind(src, r_arguments(src, node))
-            if kind == "slice":
+            if _is_literal_palette_slice(src, r_arguments(src, node)):
                 found.append(
                     Finding(
                         "palette",
                         first_line(node),
                         f"slices the palette to a fixed size with `{_snippet(src, node)}`",
                         "a literal slice sized to the sample's groups",
-                    )
-                )
-            elif kind == "index" and color_active:
-                found.append(
-                    Finding(
-                        "palette",
-                        first_line(node),
-                        f"indexes the palette by a literal position with `{_snippet(src, node)}`",
-                        f"colors assigned by fixed position instead of `{target_name}` or a data-derived index",
                     )
                 )
         elif node.type == "call":
