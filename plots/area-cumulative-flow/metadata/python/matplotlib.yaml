@@ -2,54 +2,51 @@ library: matplotlib
 language: python
 specification_id: area-cumulative-flow
 created: '2026-05-07T20:58:11Z'
-updated: '2026-08-18T03:01:46Z'
+updated: '2026-12-05T07:28:27Z'
 generated_by: claude-sonnet
-workflow_run: 32092933453
+workflow_run: 47493716084
 issue: 5239
-language_version: 3.13.15
-library_version: 3.11.1
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - ax.stackplot draws the five bands from per-stage WIP thicknesses, so every boundary
-    sits at its cumulative count and Done rises from a zero baseline
+  - ax.stackplot draws the five bands from per-stage thicknesses (DataFrame.diff of
+    the pivoted cumulative table), so every boundary sits at its cumulative count
+    and Done rises from a zero baseline
   - 'Stack order matches the spec in the stack and the legend: Backlog on top, Done
     at the bottom in brand green #009E73, legend reversed to read in band order'
   - Thin INK-colored edge strokes on every band keep adjacent boundaries readable
     and flip with the theme
-  - A shaded build-up window and a quantified 'Testing WIP peaks at 30 items' callout
-    lead the eye to the Testing bottleneck
-  - Realistic 90-day Kanban scenario with a Testing bottleneck that builds and drains
+  - Realistic 90-day Kanban scenario with a Testing bottleneck that builds and drains,
+    flat stretches and an S-curve Done
+  - Axes span the full canvas width with balanced margins; theme-correct chrome in
+    both renders
   weaknesses:
-  - 'VQ-05 (both): the axes stop at about 87 % of the canvas width while the left
-    margin is about 7 %; the right margin is empty except for the callout box, which
-    overhangs the axes end by about 330 px → axes reaching to about 95 % of the width
-    with balanced margins (about +8 % axes width). Likely cause: the annotate xytext
-    places the box past the last date and tight_layout reserves the margin for it.'
-  - 'Suggestion: the peak callout box sits on the Analysis band and the top of the
-    Development band for the last ~2 weeks; placing it in the free space above the
-    stack would leave every band visible and keep it inside the axes.'
-  - 'Suggestion: the shaded build-up window carries no label; naming it inside the
-    callout text would explain the tint.'
+  - 'Suggestion: the shaded build-up window carries no label; naming it in the callout
+    text would explain the tint.'
+  - 'Suggestion: the callout arrow crosses the Backlog, Analysis and Development bands
+    on its way to the Testing peak; a shorter arrow from a box placed nearer the peak
+    would cross fewer bands.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; a faint grey shaded window spans ~Jan 16 to Mar 03.
-      Chrome: title "Sprint Kanban Board · area-cumulative-flow · python · matplotlib · anyplot.ai" in dark ink, fully visible; axis titles "Date" and "Cumulative Items"; y ticks 0-200 every 25; rotated bi-weekly date ticks Jan 08 … Mar 18; subtle horizontal grid. Cream legend top left in stack order. Italic "Testing WIP peaks at 30 items" callout in a cream rounded box at the right, overhanging the axes end and resting on the Analysis/Development bands, arrow to the top of the Testing band near Mar 03 (y ≈ 100). Axes end at ~87 % of the width.
+      Background: warm off-white #FAF8F1; a faint grey shaded window spans ~Jan 17 to Mar 02 (first Testing WIP to its peak).
+      Chrome: title "Sprint Kanban Board · area-cumulative-flow · python · matplotlib · anyplot.ai" in dark ink, fully visible; axis titles "Date" and "Cumulative Items"; y ticks 0-200 every 25 with headroom to ~214; rotated bi-weekly date ticks Jan 08 … Mar 18; subtle horizontal grid. Cream legend top left in stack order (Backlog … Done). Italic "Testing WIP peaks at 30 items" callout in a cream rounded box in the free space above the stack (~Feb 1-Feb 28 at y ≈ 200), arrow down to the top of the Testing band near Mar 02 (y ≈ 100). Axes span almost the full canvas width.
       Data: five stacked bands, bottom to top Done #009E73, Testing #C475FD, Development #4467A3, Analysis #BD8233, Backlog #AE3030, alpha 0.88, thin dark edge strokes; no boundary descends or crosses.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; the shaded window is a light tint of similar weight.
-      Chrome: all text in light ink, readable; no dark-on-dark text; legend and callout boxes use the dark elevated fill.
-      Data: band colors identical to the light render; only chrome and edge strokes flip.
+      Chrome: all text in light ink, readable; no dark-on-dark text; legend and callout boxes use the dark elevated fill with light frames.
+      Data: band colors identical to the light render; only chrome and edge strokes (light) flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,15 +54,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12 pt scaled, axis titles 10, ticks and legend
-          8, callout 9); all text readable on both surfaces
+        comment: Explicit sizes (title 12 pt scaled to the long title, axis titles
+          10, ticks and legend 8, callout 9); all text readable on both surfaces
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the unrequested callout resting on the right
-          end of the bands is a placement suggestion, not a defect
+        comment: No text collisions; the callout box sits in the free headroom above
+          the stack, only its arrow crosses the bands
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,11 +79,11 @@ review:
           never adjacent and differ in lightness
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Axes end at about 87 % of the width; the right margin is empty except
-          for the callout box overhanging the axes (defect line); nothing cut off
+        passed: true
+        comment: Axes now span the canvas width with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,10 +95,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Done = #009E73, Imprint positions 2-5 in canonical order; correct
-          page colors, the shaded window is a partial highlight'
+        comment: 'Done = #009E73, Imprint positions 2-5 in canonical order up the
+          stack; correct page colors in both themes'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -109,22 +106,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: italic secondary text level for the callout in
-          an elevated rounded box that matches the legend frame'
+        comment: 'Beyond baseline: an italic secondary text level for the callout
+          in an elevated rounded box matching the legend frame'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: Thin INK edge strokes on every boundary, tick marks removed, x-limits
-          fitted; the callout overhanging the axes keeps it from more
+          fitted to the data, y headroom reserved so the callout sits clear of the
+          bands
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: 'Self-chosen focal point: a shaded build-up window plus a quantified
-          ''Testing WIP peaks at 30 items'' callout lead the eye to the bottleneck'
+        comment: 'Self-chosen focal point: a shaded build-up window from first Testing
+          WIP to its peak plus a quantified ''Testing WIP peaks at 30 items'' callout'
     spec_compliance:
       score: 15
       max: 15
@@ -147,8 +145,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: x = date over all 90 days, y from 0 with round ticks every 25; boundaries
-          at cumulative counts
+        comment: x = all 90 days, y from 0 with round ticks every 25; band thickness
+          = boundary difference so every boundary sits at its cumulative count
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,7 +177,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: 90 days, 5 stages, stack top 9 -> 191, Done 0 -> 113, boundaries
-          non-decreasing; Testing peak 30 (100 - 70 near Mar 03) matches the callout'
+          non-decreasing via maximum.accumulate; Testing peak 30 (100 - 70 near Mar
+          02) matches the computed callout'
     code_quality:
       score: 10
       max: 10
@@ -207,7 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Explicit per-stage thickness arrays; no fake UI
+        comment: Long table pivoted once, band thickness from DataFrame.diff; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,35 +223,28 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: ax.stackplot fed five per-stage WIP series with labels/colors/edgecolor
-          in one call; mdates locator/formatter
+        comment: ax.stackplot fed the 2-D band array with labels/colors/edgecolor
+          in one call on the pandas DatetimeIndex; mdates locator/formatter
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: annotate with a round FancyBbox and arrowprops, mdates.WeekdayLocator(byweekday=MO,
-          interval=2)
+        comment: mdates.WeekdayLocator(byweekday=MO, interval=2) and annotate with
+          a round FancyBbox and arrowprops
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 18255
-    code: regression
-    note: '#18255 was kept because the review found it worse than the live version
-      here: The shaded highlight window now spans the full date range, so it singles
-      out nothing and the whole plot area reads grey (#ECEAE4 light, #2F2F2C dark)
-      instead of the page color (plot area, both renders; The callout lost the Testing
-      bottleneck focal point: it now names ''Backlog WIP peaks at 37 items'' and points
-      at the stack top on the last date (callout and arrow, both renders). Keep these
-      as the live version has them.'
+  rendered_at: '2026-12-05T07:25:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
+  - long-to-wide
   - explicit-figure
   dataprep:
   - cumulative-sum
@@ -259,4 +252,5 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
   - grid-styling
