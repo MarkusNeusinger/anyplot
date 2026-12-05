@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 75
 review:
   strengths:
   - stat_ellipse(geom='polygon') draws every family envelope as a plotnine stat layer,
@@ -23,12 +23,14 @@ review:
     with parallel E/ρ lines lighter than the envelopes
   weaknesses:
   - 'VQ-01 (both): family labels render at about 5 pt, far below the 8 pt tick labels
-    → about 9-10 pt bold (+4 pt). Likely cause: geom_text size=3.5 for df_labels.'
-  - 'VQ-01 (both): the E/ρ guide labels render at about 4 pt and are barely readable,
-    faintest in dark → about 8 pt (+4 pt). Likely cause: geom_text size=2.5 for guide_labels_df.'
-  - 'VQ-02 (both): the ''Polymers'' and ''Elastomers'' labels sit on data points and
-    ''Metals'' touches one → place them in empty space beside their envelopes. Likely
-    cause: centroid positions without a nudge for these families.'
+    → about 8-10 pt bold (+4 pt). Likely cause: geom_text size=3.5 for df_labels.'
+  - 'VQ-01 (both): the E/ρ guide labels render at about 3-4 pt and are barely readable,
+    faintest in dark → about 7-8 pt (+4 pt). Likely cause: geom_text size=2.5 for
+    guide_labels_df.'
+  - 'VQ-02, SC-02 (both): the ''Polymers'' and ''Elastomers'' labels sit on their
+    data points and ''Metals'' touches one, so the labels are not readable against
+    the points → place them in empty space beside their envelopes. Likely cause: centroid
+    positions without a nudge for these families.'
   - 'CQ-04 (code): three geom_abline calls (lines 115-117) differ only in intercept
     → one geom_abline(intercept=guide_intercepts, slope=1, ...). Likely cause: one
     layer per guide line.'
@@ -37,8 +39,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold mandated title, grey subtitle, axis titles with units, log ticks 1e2/1e3/1e4 and 0.01/1/100, faint grid, framed legend 'Material Family' with page-colored key tiles. Readable.
-      Data: six 90 % stat_ellipse envelopes at 12 % fill in Imprint order (Metals #009E73 first) with points at size 2.5; three dashed E/ρ lines (0.001, 0.1, 10). Family labels are tiny bold text (about 5 pt); Polymers and Elastomers labels sit on points and Metals touches one. The E/ρ labels at the left edge are about 4 pt and barely readable.
+      Chrome: bold mandated title, grey subtitle, axis titles with units, log ticks 1e2/1e3/1e4 and 0.01/1/100, faint grid, framed legend 'Material Family'. Readable.
+      Data: six 90 % stat_ellipse envelopes at 12 % fill in Imprint order (Metals #009E73 first) with points at size 2.5; three dashed E/ρ lines (0.001, 0.1, 10). Family labels are tiny bold text (about 5 pt); Polymers and Elastomers labels sit on points and Metals touches one. The E/ρ labels at the left edge are about 3-4 pt and barely readable.
       Legibility verdict: PASS with reservations: family and guide labels far below the tick-label size
 
     Dark render (plot-dark.png):
@@ -56,15 +58,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Family labels render at about 5 pt and the E/ρ guide labels at about
-          4 pt, far below the 8 pt ticks (defect lines)
+        comment: Family labels at about 5 pt and E/ρ labels at about 3-4 pt, far below
+          the 8 pt ticks (defect lines)
       - id: VQ-02
         name: No Overlap
         score: 3
         max: 6
         passed: false
-        comment: The Polymers and Elastomers labels sit on data points and the Metals
-          label touches one (defect line)
+        comment: Polymers and Elastomers labels sit on data points; Metals label touches
+          one (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -120,7 +122,7 @@ review:
         comment: Data displayed with the optional guide lines; no hierarchy beyond
           the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,11 +133,11 @@ review:
         comment: Log-log scatter with family envelopes
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'C1-C4 present: log axes with units, colored envelopes, a label beside
-          each region, labelled parallel guide lines'
+        passed: false
+        comment: 'C3 partly missed: the Polymers and Elastomers labels sit on their
+          points and are not readable against them (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -214,7 +216,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Grammar-of-graphics layering, scale_*_log10, guides(override_aes),
           Categorical ordering
       - id: LM-02
@@ -228,14 +230,12 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
   last_kept:
-    pr: 18152
+    pr: 18471
     code: regression
-    note: '#18152 was kept because the review found it worse than the live version
-      here: The Ceramics label left its own region: it now sits beside the Composites
-      envelope and reads as belonging to it, where the predecessor set it directly
-      above the Ceramics ellipse (''Ceramics'' label, upp; The E/ρ = 0.1 dashed line
-      now runs through the ''Composites'' label (''Composites'' label, both renders).
-      Keep these as the live version has them.'
+    note: '#18471 was kept because the review found it worse than the live version
+      here: The ''Composites'' label, clear of other families in the predecessor,
+      now runs into the Ceramics envelope and two Ceramics points (upper right, Composites/Ceramics
+      labels, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
