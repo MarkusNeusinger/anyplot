@@ -2,60 +2,62 @@ library: matplotlib
 language: python
 specification_id: radar-innovation-timeline
 created: '2026-02-18T21:44:11Z'
-updated: '2026-05-29T08:10:52Z'
+updated: '2026-12-05T04:03:08Z'
 generated_by: claude-sonnet
-workflow_run: 26623921720
+workflow_run: 47475542272
 issue: 4301
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 87
 review:
   strengths:
-  - 'Imprint positions 1-4 in canonical order plus a distinct marker shape per sector:
-    redundant, CVD-safe encoding'
-  - Marker area shrinking from Adopt to Hold gives near-term items visual priority
-  - Theme-adaptive ring fills, label boxes, legend frame and text in both renders
-  - 'Realistic, neutral technology-radar data: 23 real technologies across 4 rings
-    and 4 sectors'
+  - Three-quarter (270°) arc with the open quarter at the top holding the four ring
+    names as an italic column, and the legend in the free top-left corner — every
+    Notes requirement on layout is met in both renders
+  - 'Collision-aware label placement uses matplotlib''s own text extents (annotate
+    with offset points, get_window_extent, Bbox.overlaps) to try four candidate positions
+    per label: all 23 names are readable, none collides with another label, a ring
+    name or a sector header, and every marker stays at its cell position'
+  - Sector encoded twice (Imprint positions 1–4 in canonical order plus a distinct
+    marker shape), so the grouping survives colour-vision deficiency; categorical
+    colours identical across themes
+  - Marker area shrinks from the Adopt ring outward, putting the near-term items first
+    without any extra layer
+  - Subtle per-ring tints with theme-specific dark variants, thin INK_MUTED boundaries
+    and dividers, and label boxes on ELEVATED_BG keep text readable over the fills
+    in both themes
+  - 'Adaptable layout: rings and sectors come from the data order via the column constants,
+    deterministic placement with no random seed needed'
   weaknesses:
-  - 'VQ-02, SC-02 (both): label boxes collide — ''Confidential Computing'' covers
-    ''Post-Quantum Crypto'' (unreadable), ''AI Threat Detection'' and ''Homomorphic
-    Encryption'' overlap, ''Edge Computing'' sits over ''FinOps Tooling'', ''Quantum
-    Cloud APIs'' covers the ''Cloud & Infra'' header (C5) → every label clear of other
-    labels and headers. Likely cause: fixed radial offsets in data units (base_offset
-    0.55/0.42) that ignore neighbouring labels.'
-  - 'VQ-03 (both): about ten markers (FinOps Tooling, Edge Computing, Serverless Containers,
-    Real-time Lakehouse, Streaming SQL, Platform Engineering, Data Mesh, Quantum Cloud
-    APIs, SBOM Tooling, Post-Quantum Crypto) are hidden under label boxes → every
-    marker fully visible. Likely cause: labels at zorder 6 placed onto the markers
-    by the data-unit offsets.'
-  - 'SC-02 (both): the arc spans 300°, while the spec asks for a half-circle (180°)
-    or three-quarter (270°) layout (C1) → 270° (−30°). Likely cause: arc_span = 5
-    / 6 * 2 * np.pi.'
-  - 'VQ-05 (both): an empty band of roughly 300 px separates the title from the top
-    of the chart → chart moved up toward the title. Likely cause: ylim padding (ring_boundaries[-1]
-    + 2.5) with the arc''s gap at the top.'
-  - 'Suggestion: Line2D proxy handles instead of empty plt.scatter calls would be
-    the more idiomatic legend construction.'
+  - 'VQ-05 (both): an empty band of about 230 px (≈12 % of the height) sits below
+    the outer ring while the radar could be drawn larger → enlarge the radar so its
+    bottom edge reaches near the canvas bottom (about −1.0 data units of radial headroom).
+    Likely cause: ax.set_ylim(0, outer + 2.9) reserves the same header room on every
+    side, though only the left/right/bottom headers need it.'
+  - 'Suggestion: one ax.scatter call per sector instead of one per row would be the
+    more idiomatic matplotlib form, with the ring-dependent size passed as an array
+    to s=.'
+  - 'Suggestion: labels placed above their marker (Confidential Computing, Federated
+    Learning) sit a little far from it; a smaller vertical offset would tie them closer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: mandated title in dark ink at the top; ring names Adopt/Trial/Assess/Hold in bold italic grey in the arc's gap at the top; sector headers in bold along the outer arc; legend 'Sectors' lower right on an elevated frame. Chrome readable, but the 'Cloud & Infra' header is partly covered by the 'Quantum Cloud APIs' label.
-      Data: 300° arc with four pastel ring bands (mint, lavender, pale blue, sand), grey boundary arcs and sector dividers; green #009E73 circles, lavender #C475FD squares, blue #4467A3 diamonds, ochre #BD8233 triangles, area shrinking outward. Many label boxes collide: 'Confidential Computing' covers 'Post-Quantum Crypto', 'AI Threat Detection' and 'Homomorphic Encryption' overlap, 'Edge Computing' sits over 'FinOps Tooling'; about ten markers are hidden under label boxes; a ~300 px empty band sits between title and chart.
-      Legibility verdict: PASS (theme), with overlap defects.
+      Background: warm off-white #FAF8F1 on the whole canvas, no pure white.
+      Chrome: title "radar-innovation-timeline · python · matplotlib · anyplot.ai" centred at the top in dark ink (~80 % width); framed legend "Sector" top-left with four entries; ring names Adopt/Trial/Assess/Hold in bold italic INK_SOFT stacked in the open top quarter; sector headers AI & ML (right), Cloud & Infra (bottom right), Data Engineering (bottom left), Security (left) in bold dark ink. All readable.
+      Data: 270° radar, four rings tinted pale green/violet/blue/sand with grey boundary arcs and sector dividers; 23 markers — AI & ML green #009E73 circles, Cloud & Infra #C475FD squares, Data Engineering #4467A3 diamonds, Security #BD8233 triangles — each inside its own ring/sector cell, shrinking outward; every item name in dark ink on a pale label box, no label overlaps. Empty band of about 230 px below the outer ring.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, headers and labels in light ink on dark label boxes; ring names light grey; legend with dark frame and light text. No dark-on-dark text.
-      Data: categorical colors identical to light; ring fills switch to dark tints; same collisions and hidden markers as in light.
-      Legibility verdict: PASS (theme), same overlap defects.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, sector headers and item labels in light ink; ring names and legend text in light grey INK_SOFT; legend frame elevated #242420 with light border. No dark-on-dark text anywhere.
+      Data: marker colours and shapes identical to the light render; ring tints switch to dark green/purple/navy/brown variants, boundaries light grey; label boxes on #242420 keep every item name readable; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 19
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -63,69 +65,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set; readable in both themes where not covered
+        comment: All sizes set (title 12, headers 10, ring names 9, legend 8, item
+          labels 7); every text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
-        score: 1
+        score: 6
         max: 6
-        passed: false
-        comment: 'Severe label collisions: Confidential Computing covers Post-Quantum
-          Crypto, AI Threat Detection/Homomorphic Encryption, Edge Computing/FinOps
-          Tooling, Quantum Cloud APIs over the Cloud & Infra header (defect line)'
+        passed: true
+        comment: No label touches another label, a ring name or a sector header
       - id: VQ-03
         name: Element Visibility
-        score: 2
+        score: 6
         max: 6
-        passed: false
-        comment: About ten markers hidden under label boxes (defect line)
+        passed: true
+        comment: All 23 markers visible, none under a label box; legend glyphs match
+          the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color plus marker shape per sector
+        comment: Colour plus marker shape per sector
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: Empty band of about 300 px between title and chart top (defect line)
+        comment: Empty band of about 230 px below the outer ring (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; ring and sector names are reader text
+        comment: N/A for axes; ring names and sector headers are reader text, legend
+          title 'Sector'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-4 canonical, correct backgrounds, chrome flips
+        comment: 'Imprint positions 1-4 canonical, #FAF8F1/#1A1A17 backgrounds, chrome
+          flips correctly'
     design_excellence:
-      score: 9
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline with pastel ring fills and label boxes
+        comment: 'Typographic hierarchy decided beyond baseline: bold italic ring
+          names in the open quarter, bold wrapped sector headers anchored away from
+          the circle, soft label boxes'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Polar decorations removed; label placement not refined
+        comment: Collision-aware label placement with four candidates, ring names
+          set in the arc gap, thin muted dividers, legend in the free corner
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Marker area shrinks from Adopt to Hold, putting near-term items first
+        comment: Marker area shrinks from Adopt outward so near-term items lead; no
+          further focal point
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,26 +141,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Innovation radar with rings and sectors
+        comment: Innovation radar with time-horizon rings and sectors
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 300° arc instead of 180/270° (C1); labels not kept apart from each
-          other and from headers (C5) (defect lines)
+        passed: true
+        comment: 270° arc (C1), labelled rings innermost-near (C2), equal sectors
+          with outer headers, colour+shape, legend (C3), items in own cells (C4),
+          names beside markers kept apart (C5), subtle ring fill
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every item inside its own cell
+        comment: Every marker inside its own ring and sector cell; only labels move
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Sectors' with color and marker
+        comment: Mandated title; legend 'Sector' maps colour and marker
     data_quality:
       score: 15
       max: 15
@@ -162,20 +171,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 23 items over all 4 rings and 4 sectors
+        comment: 23 items over all 4 rings and 4 sectors, full and sparse cells
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral technologies
+        comment: Real, neutral technology-radar items
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 23 items within 15-40, Adopt innermost, plausible ring
-          assignments'
+        comment: 'Checked: 23 items within 15-40, 4 rings and 4 sectors within 3-5,
+          Adopt innermost, plausible ring assignments'
     code_quality:
       score: 10
       max: 10
@@ -185,33 +194,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, plt, np all used
+        comment: os, textwrap, plt, np, pd all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Label search is the only non-trivial block and no available call
+          computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -219,34 +229,31 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Correct polar usage; nothing beyond the default
+        comment: Polar Axes, fill_between and annotate used correctly; scatter called
+          once per row instead of once per sector
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 3
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Uses matplotlib's renderer extents (get_window_extent, Bbox.overlaps,
+          transData) for collision-aware annotate placement in offset points
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 18123
-    code: criterion_below
-    note: '#18123 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Reads the private fig._suptitle at line 210 (defect
-      line). Do not score lower than the live version on them.'
+  rendered_at: '2026-12-05T03:58:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
-  - minimal-chrome

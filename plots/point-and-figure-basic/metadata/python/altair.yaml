@@ -2,107 +2,108 @@ library: altair
 language: python
 specification_id: point-and-figure-basic
 created: '2026-01-15T21:39:55Z'
-updated: '2026-05-20T03:38:05Z'
+updated: '2026-12-05T04:05:00Z'
 generated_by: claude-sonnet
-workflow_run: 26139374358
+workflow_run: 47476199998
 issue: 3755
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/python/altair/plot-dark.html
-quality_score: 75
+quality_score: 83
 review:
   strengths:
-  - 'mark_text with a text channel draws real X and O glyphs in #009E73 and Imprint
-    red, alternating by column (C1)'
-  - Ticks and grid rows every $2 box, so each symbol sits in its own box row and column
-    ends read as prices (C2)
-  - Support and resistance lines move exactly one box per column (C4)
-  - Theme tokens threaded through all chrome; tooltips and .interactive() in the HTML
-    output
+  - 'mark_text with a text encoding draws real X and O glyphs from the data in #009E73
+    and Imprint red, alternating by column (C1)'
+  - Explicit y scale with axis values at every $2 box and the domain one box beyond
+    the extremes, so every glyph sits in its own grid row (C2)
+  - Support and resistance lines move exactly one box per column on the shared scale
+    (C4)
+  - Trend lines encoded from one tidy frame with color + detail and resolve_scale(color='independent'),
+    giving them their own 'Trend line' legend beside the 'Direction' legend
+  - autosize fit fills the 3200x1800 canvas; theme tokens threaded through all chrome;
+    tooltips and .interactive() in the HTML
   weaknesses:
-  - 'VQ-05 (both): canvas is 3716x2116, not the required 3200x1800 → 3200x1800 (-516
-    x -316). Likely cause: properties(width=800, height=450) without autosize type=''fit''
-    and without the pad-to-target block.'
-  - 'VQ-05 (both): the $80 O glyphs in columns 1 and 3 are cut in half by the x axis
-    → extend the y domain one box below the lowest price. Likely cause: alt.Scale(zero=False)
-    without domain or padding.'
-  - 'DE-02 (both): a full box frame encloses the plot area, against the style guide''s
-    open-spine rule → no view stroke. Likely cause: configure_view(stroke=INK_SOFT).'
-  - 'VQ-03 (both): the Direction legend shows filled circles labelled bullish/bearish
-    while the marks are X and O letters → legend that names or shows the glyphs. Likely
-    cause: default color legend for mark_text.'
-  - 'VQ-01 (both): x tick labels 0-12 are rotated 90 degrees though they are short
-    numbers → horizontal labels (labelAngle=0). Likely cause: ordinal axis default
-    label angle.'
+  - 'VQ-02 (both): the legend titles ''Direction'' and ''Trend line'' are drawn over
+    the legend frame''s top-left corner, and the labels ''O falling'' and ''Resistance
+    (falling)'' touch the right frame stroke → keep all legend text at least 4 px
+    inside the frame (about +4 px legend padding). Likely cause: configure_legend
+    sets fillColor/strokeColor without padding, so the frame hugs the text.'
+  - 'Suggestion: the support line starts at the lowest O and later runs through columns
+    5–8 whose lows sit below it; anchoring it on the latest ascending lows would make
+    it read as support.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, but the canvas is 3716x2116; a full frame encloses the plot area.
-      Chrome: title 'point-and-figure-basic · python · altair · anyplot.ai', subtitle 'Box Size: $2 | Reversal: 3 boxes', y axis 'Price ($)' $80-$114 with a tick and grid line every $2 box, x axis 'Column (Reversals)' 0-12 with labels rotated 90 degrees, framed 'Direction' legend with green/red circles labelled bullish/bearish. All text dark and readable.
-      Data: 13 alternating columns of green #009E73 X and red #AE3030 O, dashed blue support line from $80 at column 1, dashed ochre resistance line from $112 at column 8. The $80 O glyphs in columns 1 and 3 are half hidden by the x axis.
+      Background: warm off-white #FAF8F1, 3200x1800, no view frame; left and bottom axis lines.
+      Chrome: bold title 'point-and-figure-basic · python · altair · anyplot.ai', subtitle 'Box Size: $2 | Reversal: 3 boxes', y axis 'Price ($)' $78-$114 with a tick and subtle grid line every $2, x axis 'Column (Reversals)' 0-12 horizontal; two framed legends at the top right: 'Direction' (green/red circles 'X rising'/'O falling') and 'Trend line' (blue dashed 'Support (rising)', ochre dashed 'Resistance (falling)'). Legend titles sit on the frames' top-left corner and the longest labels touch the right frame stroke. All text dark and readable.
+      Data: 13 alternating columns of bold green #009E73 X and red #AE3030 O; dashed blue support from $80 at col 1 to $102 at col 12, dashed ochre resistance from $112 at col 8 to $104 at col 12.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, same 3716x2116 canvas and frame.
-      Chrome: all text in light ink, frame and grid subtle; no dark-on-dark text.
-      Data: symbol and line colours identical to the light render.
+      Background: warm near-black #1A1A17, same layout and canvas.
+      Chrome: title, subtitle, axis titles, ticks and legend text in light ink on elevated #242420 legend boxes; grid subtle; no dark-on-dark text.
+      Data: X/O and trend line colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Explicit sizes, readable in both themes; x tick labels 0-12 rotated
-          90 degrees (defect line)
+        passed: true
+        comment: Title 16, subtitle 11, axis titles 12, ticks and legend labels 10
+          set explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
-        max: 6
-        passed: true
-        comment: No text collisions; the dashed trend lines cross some symbols but
-          leave them readable
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Symbols prominent; legend shows filled circles labelled bullish/bearish,
-          not matching the X/O glyphs (defect line)
+        comment: Legend titles 'Direction' and 'Trend line' sit on the legend frame's
+          top-left corner, and 'O falling' / 'Resistance (falling)' touch the right
+          frame stroke (defect line); no other text collisions, and the dashed trend
+          lines cross some glyphs but leave every X and O readable (C4)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bold 17 px X/O glyphs clearly visible in both themes for 13 sparse
+          columns; legend swatches in the marks' colors; dashed trend-line samples
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red always paired with X/O shape, so not colour-only
+        comment: Green/red always doubled by X/O letter shape; color never the sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3716x2116 is neither 3200x1800 nor 2400x2400 (hard rule);
-          $80 O glyphs half hidden below the x-axis (defect lines)
+        passed: true
+        comment: 3200x1800, autosize fit fills the canvas, legend beside the plot,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price ($) and Column (Reversals) are descriptive with units
+        comment: '''Price ($)'' and ''Column (Reversals)'' descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'X #009E73, O Imprint red, trend lines Imprint blue/ochre; #FAF8F1
-          / #1A1A17 backgrounds'
+        comment: 'X #009E73, O Imprint red #AE3030 per Notes, trend lines Imprint
+          blue/ochre; #FAF8F1/#1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 7
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -110,20 +111,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; parameter subtitle informative, nothing beyond
+        comment: Style-guide baseline plus a parameter subtitle; nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 2
         max: 6
         passed: false
-        comment: Full box frame around the view breaks the open-spine rule (defect
-          line)
+        comment: No view frame, subtle box-interval grid as the Notes allow; baseline
+          only
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,26 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct P&F chart, basic variant: symbols plus the trend lines the
-          Notes ask for'
+        comment: 'Correct P&F chart, basic variant: symbols, box grid and the Notes''
+          trend lines only (C5)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Ticks and grid every $2 box (C2 met); C1, C3, C4, C5 met
+        comment: C1 alternating single-symbol columns, C2 one grid row per $2 box,
+          C3 ordinal column axis, C4 one-box-per-column trend lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ordinal column on x, box prices on y, marks at their box prices
+        comment: Ordinal column on x, box prices on y; domain $78-$114 one box beyond
+          the data; tick every $2
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; Direction legend bullish/bearish
+        comment: Mandated title correct; 'Direction' legend for X/O and a 'Trend line'
+          legend naming Support (rising) and Resistance (falling)
     data_quality:
       score: 15
       max: 15
@@ -162,21 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 13 alternating columns, long and short runs, support and resistance
+        comment: 13 alternating columns of varied length, both support and resistance
           lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible 300-day stock price random walk, $2 box, 3-box reversal
+        comment: Plausible 300-day daily stock series $80-$112 with $2 box, 3-box
+          reversal
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: $2 box spacing of symbols, 3-box reversals (new columns
-          start one box off the extreme), trend lines move exactly one box per column'
+        comment: 'Checked: symbols step by $2, reversal columns start one box off
+          the prior extreme after 3 boxes, trend lines move one box per column; box
+          = 2% of median close -> $2 as subtitled'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, Imports -> Data -> Plot -> Save, no functions
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,57 +205,56 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, sys, altair, numpy, pandas all used
+        comment: os, sys, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: P&F construction has no library call; loop is the minimal form
+        comment: P&F construction has no library call; the loop is the minimal form
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html, current API
+        comment: plot-{THEME}.png and .html; Altair 6 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: 'Ordinal/quantitative encodings, alt.layer, configure_* theming:
-          idiomatic but nothing beyond the default'
+        comment: mark_text with a text encoding draws X/O from data; layered charts
+          share one explicit scale and box-tick axis; escaped typed fields; one tidy
+          trend frame with color+detail encodings and resolve_scale(color='independent')
+          for two legends
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Tooltips and .interactive() as the library prompt mandates; nothing
-          beyond
+        comment: Tooltips with formatted price and .interactive() zoom/pan in the
+          HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 17425
-    code: regression
-    note: '#17425 was kept because the review found it worse than the live version
-      here: Price ticks and grid lines every $5 instead of every $2 box, so symbols
-      no longer sit on box rows of the grid and column tops/bottoms cannot be read
-      off as prices (C2 lost) (y axis and grid, both rend. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-05T04:01:58Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - layer-composition
   - hover-tooltips
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
-  - time-series
+  - cumulative-sum
   styling:
-  - alpha-blending
+  - publication-ready
+  - grid-styling
