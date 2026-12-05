@@ -1,7 +1,7 @@
 """anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 86/100 | Updated: 2026-08-11
+Quality: pending | Updated: 2026-08-11
 """
 
 import os
