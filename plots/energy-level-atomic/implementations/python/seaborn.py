@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -231,11 +231,30 @@ tick_energies = np.array([-10.0, -3.0, -1.0, -0.5])
 tick_y = Y_TOP * np.log(ground_depth / -tick_energies) / LOG_SPAN
 ax.set_yticks([*tick_y, Y_TOP], ["−10", "−3", "−1", "−0.5", "0"])
 ax.tick_params(axis="y", labelsize=9, length=4)
+
+# Axis break: 0 eV lies infinitely far up on a log scale, so the spine is cut between the -0.5 tick and the
+# ionization limit and marked with two slashes; the upper piece belongs to the "0" tick only
+y_bottom = -0.05 * Y_TOP
+break_lo, break_hi = tick_y.max() + 0.55, tick_y.max() + 1.15
+ax.spines["left"].set_bounds(y_bottom, break_lo)
+spine_width = ax.spines["left"].get_linewidth()
+ax.plot([-0.01, -0.01], [break_hi, Y_TOP], color=INK_SOFT, linewidth=spine_width, clip_on=False, solid_capstyle="butt")
+for y_break in (break_lo, break_hi):
+    ax.plot(
+        [-0.01],
+        [y_break],
+        marker=[(-1, -0.5), (1, 0.5)],
+        markersize=9,
+        markeredgewidth=1.3,
+        color=INK_SOFT,
+        clip_on=False,
+        linestyle="none",
+    )
 ax.set_ylabel("Energy (eV, logarithmic scale)", fontsize=10)
 
 # Axes cleanup
 ax.set_xlim(-0.01, 1.2)
-ax.set_ylim(-0.05 * Y_TOP, 1.16 * Y_TOP)
+ax.set_ylim(y_bottom, 1.16 * Y_TOP)
 
 title = "energy-level-atomic · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", pad=10, color=INK)
