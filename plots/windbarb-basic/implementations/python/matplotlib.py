@@ -1,7 +1,7 @@
 """ anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-05
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -94,7 +94,7 @@ key_ax.set_title("Key", fontsize=10, color=INK)
 for i, (label, speed) in enumerate(KEY_ENTRIES):
     row = len(KEY_ENTRIES) - 1 - i
     key_ax.barbs(0.3, row, speed, 0, color=IMPRINT_PALETTE[0], **barb_style)
-    key_ax.text(0.4, row, label, fontsize=7, color=INK_SOFT, va="center", ha="left", wrap=True)
+    key_ax.text(0.4, row, label, fontsize=8, color=INK_SOFT, va="center", ha="left", wrap=True)
 
 # Save
 plt.subplots_adjust(left=0.08, right=0.98, top=0.92, bottom=0.12)
