@@ -92,11 +92,12 @@ RA = "Right ascension (h)"  # role: ra
 DEC = "Declination (°)"  # role: dec
 MAG = "Apparent magnitude"  # role: magnitude
 CONST = "Constellation"  # role: constellation
+LINKS = "Linked stars"  # role: links
 
-# Data: replace this block with your own table, one row per star. Rows of one
-# constellation are listed in stick-figure path order (a star may repeat where
-# the figure branches); stars outside any constellation have no constellation.
-# Real catalog coordinates/magnitudes.
+# Data: replace this block with your own table, one row per star. A star's linked
+# stars are the ends of the stick-figure lines listed at it (`;`-separated); stars
+# outside any constellation have no constellation and no links.
+# Real catalog coordinates/magnitudes; each figure is written as a path below.
 np.random.seed(42)
 constellations = {
     "Orion": [
@@ -271,7 +272,19 @@ constellations = {
     "Canis Minor": [("Procyon", 7.66, 5.22, 0.34), ("Gomeisa", 7.45, 8.29, 2.89)],
 }
 
-rows = [(name, ra, dec, mag, cname) for cname, star_list in constellations.items() for name, ra, dec, mag in star_list]
+# One row per star, in first-seen order. Each step of a path is a figure line, listed
+# once (a path may trace a line twice) at the star of the path's own constellation.
+stars = {}
+for cname, star_list in constellations.items():
+    for name, ra, dec, mag in star_list:
+        stars.setdefault(name, [ra, dec, mag, cname, []])
+for cname, star_list in constellations.items():
+    for (a, *_), (b, *_) in pairwise(star_list):
+        if b in stars[a][4] or a in stars[b][4]:
+            continue
+        start, end = (a, b) if stars[a][3] == cname else (b, a)
+        stars[start][4].append(end)
+rows = [(name, ra, dec, mag, cname, ";".join(links) or None) for name, (ra, dec, mag, cname, links) in stars.items()]
 
 # Background field stars sampled uniformly across the projected disk so the sky
 # fills evenly (area-uniform on the equidistant plane). r = R_MAX * sqrt(U).
@@ -280,15 +293,29 @@ bg_r = R_MAX * np.sqrt(np.random.uniform(0.0, 1.0, n_bg))
 bg_az = np.random.uniform(0.0, 2 * math.pi, n_bg)
 bg_mag = np.random.uniform(3.5, 5.5, n_bg)
 rows += [
-    (f"Field star {i + 1}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None)
+    (f"Field star {i + 1}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None, None)
     for i in range(n_bg)
 ]
-df = pd.DataFrame(rows, columns=[STAR, RA, DEC, MAG, CONST])
+df = pd.DataFrame(rows, columns=[STAR, RA, DEC, MAG, CONST, LINKS])
 
 # Plot: reads only df and the constants above
 xy = [project(ra, dec) for ra, dec in zip(df[RA], df[DEC], strict=True)]
 in_constellation = df[CONST].notna()
 unique_rows = df.index[~df.duplicated(subset=[STAR, RA, DEC])]
+
+# Figure lines as (star row, linked star row, constellation of the star the line is listed at);
+# a link to an ID that names no star is skipped.
+row_of_star = {}
+for i, star in zip(df.index, df[STAR], strict=True):
+    row_of_star.setdefault(star, i)
+figure_lines = []
+for i, links, cname in zip(df.index, df[LINKS], df[CONST], strict=True):
+    if pd.isna(links):
+        continue
+    for target in str(links).split(";"):
+        j = row_of_star.get(target.strip())
+        if j is not None:
+            figure_lines.append((i, j, cname))
 
 tier_data = {t[0]: [] for t in tiers}
 star_size = {}
@@ -303,11 +330,14 @@ for i in unique_rows:
             star_size[i] = tsize
             break
 
-# Each constellation name starts at the mean projected position of its distinct
-# stars; the placement below only moves it into clear sky beside the figure.
+# Each constellation name starts at the mean projected position of its figure's
+# distinct stars (its own stars and the stars its lines run to); the placement below
+# only moves it into clear sky beside the figure.
 centroids = {}
 for cname, members in df[in_constellation].groupby(CONST, sort=False):
-    pts = np.array([xy[i] for i in members.drop_duplicates(subset=[STAR]).index])
+    figure = dict.fromkeys(members.drop_duplicates(subset=[STAR]).index)
+    figure.update(dict.fromkeys(j for _, j, c in figure_lines if c == cname))
+    pts = np.array([xy[i] for i in figure])
     centroids[cname] = tuple(pts.mean(axis=0))
 
 # Coordinate graticule (solid, subtle): Dec parallels as concentric circles and
@@ -324,12 +354,12 @@ for ra_h in range(0, 24, 2):
     grid_points.append({"value": project_polar(R_MAX, ra_h)})
     grid_points.append(None)
 
-# Constellation stick-figure lines as ONE series: a None break between each
-# constellation collapses 23 redundant legend entries into a single subtle layer.
+# Constellation stick-figure lines as ONE series: a None break after each line
+# collapses the per-constellation legend entries into a single subtle layer.
 const_line_points = []
-for cname, members in df[in_constellation].groupby(CONST, sort=False):
-    for i in members.index:
-        const_line_points.append({"value": xy[i], "label": f"{df.at[i, STAR]} — {cname}"})
+for i, j, cname in figure_lines:
+    const_line_points.append({"value": xy[i], "label": f"{df.at[i, STAR]} — {cname}"})
+    const_line_points.append({"value": xy[j], "label": f"{df.at[j, STAR]} — {cname}"})
     const_line_points.append(None)
 
 # Ecliptic (the Sun's path) as a proper great circle in equatorial coordinates,
@@ -488,14 +518,13 @@ if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
         obs_y.append(sy)
         obs_r.append(star_size.get(i, 7) + 5)
         obs_w.append(50.0 if in_constellation[i] else 4.0)
-    for _, members in df[in_constellation].groupby(CONST, sort=False):
-        pts = [to_svg(*xy[i]) for i in members.index]
-        for (x0, y0), (x1, y1) in pairwise(pts):
-            for f in np.linspace(0.0, 1.0, max(2, int(math.hypot(x1 - x0, y1 - y0) / 8))):
-                obs_x.append(x0 + f * (x1 - x0))
-                obs_y.append(y0 + f * (y1 - y0))
-                obs_r.append(4)
-                obs_w.append(3.0)
+    for i, j, _ in figure_lines:
+        (x0, y0), (x1, y1) = to_svg(*xy[i]), to_svg(*xy[j])
+        for f in np.linspace(0.0, 1.0, max(2, int(math.hypot(x1 - x0, y1 - y0) / 8))):
+            obs_x.append(x0 + f * (x1 - x0))
+            obs_y.append(y0 + f * (y1 - y0))
+            obs_r.append(4)
+            obs_w.append(3.0)
     obstacles = (np.array(obs_x), np.array(obs_y), np.array(obs_r), np.array(obs_w))
     cx0, cy0 = to_svg(0.0, 0.0)
     disc_px = abs(a) * R_MAX
