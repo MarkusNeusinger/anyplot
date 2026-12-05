@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -72,7 +72,7 @@ fig = go.Figure(
             "steps": [{"range": [cuts[i], cuts[i + 1]], "color": zone_colors[i]} for i in range(len(cuts) - 1)],
             "threshold": {"line": {"color": INK, "width": 4}, "thickness": 0.95, "value": value},
         },
-        domain={"x": [0.05, 0.95], "y": [0.05, 0.85]},
+        domain={"x": [0, 1], "y": [0, 0.87]},
     )
 )
 
@@ -81,7 +81,7 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font={"family": "Arial", "color": INK},
     autosize=False,
-    margin={"l": 40, "r": 40, "t": 70, "b": 40},
+    margin={"l": 40, "r": 40, "t": 20, "b": 10},
 )
 
 # Save
