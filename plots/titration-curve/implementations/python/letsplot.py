@@ -1,7 +1,7 @@
 """ anyplot.ai
 titration-curve: Acid-Base Titration Curve
-Library: letsplot 4.10.1 | Python 3.13.14
-Quality: 78/100 | Updated: 2026-06-24
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import os
@@ -21,67 +21,80 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-RULE = "#E0DFDA" if THEME == "light" else "#2E2E2B"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint categorical palette — theme-independent data colors
-BRAND = "#009E73"  # position 1: pH curve (first series, always brand green)
-COLOR_DERIV = "#C475FD"  # position 2: derivative curve (lavender)
-COLOR_EQUIV = "#AE3030"  # position 5: equivalence point (matte red — semantic: critical marker)
-COLOR_BUFFER = "#4467A3"  # position 3: buffer region (blue — water/chemistry context)
+# Imprint palette: position 1 is the pH curve; red (position 5) marks the equivalence point and the acidic zone,
+# blue (position 3) the basic zone
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
+COLOR_ACID = IMPRINT_PALETTE[4]
+COLOR_BASE = IMPRINT_PALETTE[2]
 
-# Data — Strong acid/strong base: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH
-concentration_acid = 0.1
-volume_acid = 25.0
-concentration_base = 0.1
+# Constants
+NEUTRAL_PH = 7.0  # pH of pure water at 25 °C: the boundary between acidic and basic
+PH_SCALE = (0, 14)  # the full pH scale the spec asks for
 
-volume_naoh = np.linspace(0, 50, 200)
-ph = np.zeros_like(volume_naoh)
+# Columns: set these to your table's column names
+VOLUME = "Volume of NaOH added (mL)"  # role: volume_ml
+PH = "pH"  # role: ph
 
-for i, v in enumerate(volume_naoh):
-    moles_acid = concentration_acid * volume_acid / 1000
-    moles_base = concentration_base * v / 1000
-    total_volume = (volume_acid + v) / 1000
+# Data: replace this block with your own table, for example df = pd.read_csv("titration.csv")
+# Strong acid/strong base: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH
+volume_acid_ml = 25.0
+conc_acid = 0.1
+conc_base = 0.1
+volume_ml = np.linspace(0, 50, 201)
+excess_mol = (conc_acid * volume_acid_ml - conc_base * volume_ml) / 1000  # H+ left over (negative: OH- left over)
+excess_conc = excess_mol / ((volume_acid_ml + volume_ml) / 1000)
+at_equivalence = np.isclose(excess_mol, 0, atol=1e-9)
+ph = np.where(
+    at_equivalence,
+    7.0,
+    np.where(
+        excess_conc > 0,
+        -np.log10(np.abs(np.where(at_equivalence, 1.0, excess_conc))),
+        14.0 + np.log10(np.abs(np.where(at_equivalence, 1.0, excess_conc))),
+    ),
+)
+df = pd.DataFrame({VOLUME: volume_ml, PH: ph})
 
-    if moles_base < moles_acid:
-        excess_h = (moles_acid - moles_base) / total_volume
-        ph[i] = -np.log10(excess_h)
-    elif np.isclose(moles_base, moles_acid, atol=1e-8):
-        ph[i] = 7.0
-    else:
-        excess_oh = (moles_base - moles_acid) / total_volume
-        poh = -np.log10(excess_oh)
-        ph[i] = 14.0 - poh
+# Plot
+x_min, x_max = df[VOLUME].min(), df[VOLUME].max()
+x_span = x_max - x_min
 
-# Derivative (dpH/dV) — scaled to pH axis range for same-axis overlay
-dpH = np.gradient(ph, volume_naoh)
-dpH_max = np.max(dpH)
-dpH_scaled = dpH / dpH_max * 12.0
-
-# Equivalence point (strong acid/strong base → pH 7.0)
-equiv_volume = volume_acid * concentration_acid / concentration_base
-equiv_ph = 7.0
-
-# Buffer region: pre-equivalence low-slope area (~2–20 mL for this titration)
-buffer_mask = (volume_naoh >= 2) & (volume_naoh <= 20)
-df_buffer = pd.DataFrame({"volume_ml": volume_naoh[buffer_mask], "ph": ph[buffer_mask]})
-
-# Series data — color mapped by series name (alphabetical: "dpH/dV…" before "pH Curve")
-df_ph = pd.DataFrame({"volume_ml": volume_naoh, "y": ph, "series": "pH Curve"})
-df_deriv = pd.DataFrame({"volume_ml": volume_naoh, "y": dpH_scaled, "series": "dpH/dV (scaled)"})
-
+# Equivalence point: the steepest part of the curve
+equiv_row = df.iloc[int(np.argmax(np.gradient(df[PH], df[VOLUME])))]
 equiv_point = pd.DataFrame(
     {
-        "volume_ml": [equiv_volume],
-        "ph": [equiv_ph],
-        "label": [f"Equivalence Point\n{equiv_volume:.0f} mL, pH {equiv_ph:.1f}"],
+        VOLUME: [equiv_row[VOLUME]],
+        PH: [equiv_row[PH]],
+        "label": [f"Equivalence point\n{equiv_row[VOLUME]:.0f} mL, pH {equiv_row[PH]:.1f}"],
     }
 )
 
-# Theme-adaptive chrome — see default-style-guide.md "Theme-adaptive Chrome"
+# Acidic and basic zones, split at neutral pH, with a word label each where the curve is far away
+zones = pd.DataFrame(
+    {
+        "xmin": [x_min, x_min],
+        "xmax": [x_max, x_max],
+        "ymin": [PH_SCALE[0], NEUTRAL_PH],
+        "ymax": [NEUTRAL_PH, PH_SCALE[1]],
+        "fill": [COLOR_ACID, COLOR_BASE],
+    }
+)
+zone_labels = pd.DataFrame(
+    {
+        "x": [x_max - 0.12 * x_span, x_min + 0.12 * x_span],
+        "y": [NEUTRAL_PH * 0.2, NEUTRAL_PH + (PH_SCALE[1] - NEUTRAL_PH) * 0.65],
+        "label": ["Acidic", "Basic"],
+        "color": [INK_SOFT, INK_SOFT],
+    }
+)
+
 anyplot_theme = theme(  # noqa: F405
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-    panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
-    panel_grid_major_y=element_line(color=RULE, size=0.5),  # noqa: F405
+    panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
+    panel_grid_major_y=element_line(color=GRID, size=0.3),  # noqa: F405
     panel_grid_major_x=element_blank(),  # noqa: F405
     panel_grid_minor=element_blank(),  # noqa: F405
     panel_border=element_blank(),  # noqa: F405
@@ -90,119 +103,75 @@ anyplot_theme = theme(  # noqa: F405
     axis_text=element_text(color=INK_SOFT, size=10),  # noqa: F405
     plot_title=element_text(color=INK, size=16, hjust=0.5, face="bold"),  # noqa: F405
     plot_subtitle=element_text(color=INK_SOFT, size=12, hjust=0.5),  # noqa: F405
-    legend_text=element_text(color=INK_SOFT, size=10),  # noqa: F405
-    legend_title=element_text(color=INK),  # noqa: F405
-    legend_background=element_rect(fill=ELEVATED_BG),  # noqa: F405
-    legend_position=[0.85, 0.15],
-    legend_justification=[0.5, 0.5],
+    legend_position="none",
     plot_margin=[20, 20, 10, 20],
 )
 
-# Plot
 plot = (
     ggplot()  # noqa: F405
-    # Acidic region background (pH 0–7): subtle red tint
+    # Acidic (red tint) and basic (blue tint) zones
     + geom_rect(  # noqa: F405
-        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),  # noqa: F405
-        data=pd.DataFrame({"xmin": [0], "xmax": [50], "ymin": [0], "ymax": [7]}),
-        fill=COLOR_EQUIV,
+        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="fill"),  # noqa: F405
+        data=zones,
         alpha=0.10,
+        size=0,
         tooltips="none",
     )
-    # Basic region background (pH 7–14): subtle blue tint
-    + geom_rect(  # noqa: F405
-        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),  # noqa: F405
-        data=pd.DataFrame({"xmin": [0], "xmax": [50], "ymin": [7], "ymax": [14]}),
-        fill=COLOR_BUFFER,
-        alpha=0.10,
-        tooltips="none",
-    )
-    # pH 7 neutral divider line
-    + geom_hline(yintercept=7.0, color=INK_MUTED, size=0.5, linetype="dotted")  # noqa: F405
-    # Buffer region shading — alpha raised from 0.1 to 0.25 for clear visibility
-    + geom_area(  # noqa: F405
-        aes(x="volume_ml", y="ph"),  # noqa: F405
-        data=df_buffer,
-        fill=COLOR_BUFFER,
-        alpha=0.25,
-        tooltips="none",
-    )
-    # Region labels
+    + scale_fill_identity()  # noqa: F405
+    + geom_hline(yintercept=NEUTRAL_PH, color=INK_MUTED, size=0.5, linetype="dotted")  # noqa: F405
     + geom_text(  # noqa: F405
-        aes(x="x", y="y", label="label"),  # noqa: F405
-        data=pd.DataFrame({"x": [44], "y": [2.5], "label": ["Acidic"]}),
-        size=10,
-        color=COLOR_EQUIV,
+        aes(x="x", y="y", label="label", color="color"),  # noqa: F405
+        data=zone_labels,
+        size=5,
         fontface="bold",
-        alpha=0.6,
+        tooltips="none",
     )
-    + geom_text(  # noqa: F405
-        aes(x="x", y="y", label="label"),  # noqa: F405
-        data=pd.DataFrame({"x": [44], "y": [12.0], "label": ["Basic"]}),
-        size=10,
-        color=COLOR_BUFFER,
-        fontface="bold",
-        alpha=0.6,
+    + scale_color_identity()  # noqa: F405
+    # Equivalence point: dashed vertical line through the steepest part of the curve
+    + geom_vline(  # noqa: F405
+        xintercept=equiv_row[VOLUME], color=COLOR_ACID, size=0.8, linetype="dashed", alpha=0.7, tooltips="none"
     )
-    + geom_text(  # noqa: F405
-        aes(x="x", y="y", label="label"),  # noqa: F405
-        data=pd.DataFrame({"x": [11], "y": [2.5], "label": ["Buffer Region"]}),
-        size=8,
-        color=COLOR_BUFFER,
-        fontface="italic",
-        alpha=0.7,
-    )
-    # Derivative curve (dashed — secondary series on same axis)
+    # pH curve
     + geom_line(  # noqa: F405
-        aes(x="volume_ml", y="y", color="series"),  # noqa: F405
-        data=df_deriv,
-        size=1.5,
-        linetype="dashed",
-        alpha=0.9,
-        tooltips=layer_tooltips().line("dpH/dV (scaled)"),  # noqa: F405
-    )
-    # Main pH titration curve
-    + geom_line(  # noqa: F405
-        aes(x="volume_ml", y="y", color="series"),  # noqa: F405
-        data=df_ph,
+        aes(x=VOLUME, y=PH),  # noqa: F405
+        data=df,
+        color=BRAND,
         size=2.0,
         tooltips=layer_tooltips()  # noqa: F405
-        .title("pH Curve")
-        .format("volume_ml", ".1f")
-        .format("y", ".2f")
-        .line("Volume: @volume_ml mL")
-        .line("pH: @y"),
+        .title("pH curve")
+        .line(f"Volume: @{{{VOLUME}}} mL")
+        .line(f"pH: @{{{PH}}}"),
     )
-    # Equivalence point vertical marker and diamond
-    + geom_vline(xintercept=equiv_volume, color=COLOR_EQUIV, size=0.8, linetype="dashed", alpha=0.7)  # noqa: F405
     + geom_point(  # noqa: F405
-        aes(x="volume_ml", y="ph"),  # noqa: F405
+        aes(x=VOLUME, y=PH),  # noqa: F405
         data=equiv_point,
-        color=COLOR_EQUIV,
+        color=COLOR_ACID,
         size=8,
         shape=18,
+        tooltips="none",
     )
     + geom_label(  # noqa: F405
-        aes(x="volume_ml", y="ph", label="label"),  # noqa: F405
+        aes(x=VOLUME, y=PH, label="label"),  # noqa: F405
         data=equiv_point,
-        size=9,
-        color=COLOR_EQUIV,
+        size=4.5,
+        color=INK,
         fill=ELEVATED_BG,
-        label_padding=0.4,
+        label_padding=0.5,
         label_r=0.15,
         fontface="bold",
-        nudge_x=8,
-        nudge_y=1.8,
+        nudge_x=0.2 * x_span,
+        nudge_y=-1.8,
+        tooltips="none",
     )
-    # Color scale: alphabetical order → "dpH/dV (scaled)" → lavender, "pH Curve" → brand green
-    + scale_color_manual(values=["#C475FD", "#009E73"], name="")  # noqa: F405
-    + scale_x_continuous(limits=[0, 50], breaks=list(range(0, 55, 5)))  # noqa: F405
-    + scale_y_continuous(limits=[0, 14], breaks=list(range(0, 15, 2)))  # noqa: F405
+    + scale_x_continuous(  # noqa: F405
+        limits=[x_min, x_max], breaks=list(np.arange(x_min, x_max + 1, 5)), expand=[0, 0]
+    )
+    + scale_y_continuous(limits=list(PH_SCALE), breaks=list(range(PH_SCALE[0], PH_SCALE[1] + 1, 2)), expand=[0, 0])  # noqa: F405
     + labs(  # noqa: F405
-        x="Volume of NaOH added (mL)",
-        y="pH",
+        x=VOLUME,
+        y=PH,
         title="titration-curve · python · letsplot · anyplot.ai",
-        subtitle="Strong Acid–Base: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH",
+        subtitle="Strong acid–base titration: HCl titrated with NaOH",
     )
     + anyplot_theme
     + ggsize(800, 450)  # noqa: F405
