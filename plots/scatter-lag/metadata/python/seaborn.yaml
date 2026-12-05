@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:10:33Z'
-updated: '2026-12-04T19:43:54Z'
+updated: '2026-12-05T04:19:59Z'
 generated_by: claude-sonnet
-workflow_run: 47410138637
+workflow_run: 47477500856
 issue: 5251
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,41 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-l
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - sns.scatterplot reads the tidy df with hue=TIME_INDEX, palette=imprint_seq and
-    hue_norm, a seaborn-native continuous hue on the column constants
-  - Both axes share one range fitted to the data (−5.8…7.7), so the dashed y = x reference
-    runs corner to corner along the plot diagonal, lighter than the points
-  - 'Time-index ramp built from the theme''s SEQ_MARKS stops: green→blue→plum on the
-    light page, olive→green→lavender on the dark page, with a colorbar labelled ''Time
-    Index'''
-  - r = 0.90 computed with df.corr on the lagged pair and set in a bold badge on the
-    elevated surface, clear of the points in the empty upper-left corner
+  - sns.scatterplot reads the tidy lag-pair frame with hue=TIME_INDEX, palette=imprint_seq
+    and hue_norm, a seaborn-native continuous hue
+  - Both axes share one range fitted to the data, so the dashed y = x reference runs
+    corner to corner along the plot diagonal, lighter than the points
+  - Time-index ramp built from the theme's marks stops with a colorbar labelled 'Time
+    Index'
+  - r = 0.90 computed from the lagged pair and set in a bold badge clear of the points
+    in the empty upper-left corner
+  - Bivariate sns.kdeplot contour levels behind the scatter outline the dense diagonal
+    core against the sparse tails
   - Theme-adaptive chrome threaded through sns.set_theme rc tokens; every text element
     readable in both renders
-  - A bivariate sns.kdeplot with four ink contour levels behind the scatter outlines
-    the dense diagonal core against the sparse tails
   weaknesses:
-  - 'SC-02 (code): the lag is a constant (LAG = 1) but the lagged column title is
-    the literal "y(t+1)", so setting LAG = 7 as the spec''s Notes allow would still
-    label the y axis y(t+1) → build the title from the lag, e.g. VALUE_LAGGED = f"y(t+{LAG})"
-    after LAG is defined. Likely cause: VALUE_LAGGED = "y(t+1)" on line 49 is typed
-    before LAG exists on line 53.'
-  - 'Suggestion: lfilter-style vectorised AR(1) generation would replace the Python
-    loop on lines 60–61.'
+  - 'Suggestion: scipy.signal.lfilter([1], [1, -phi], noise) would replace the Python
+    AR(1) loop on lines 59–60.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on figure and axes.
-      Chrome: title 'scatter-lag · python · seaborn · anyplot.ai' (12 pt, ~43 % of width), axis titles y(t) / y(t+1) in dark ink, ticks −4…6 in INK_SOFT on both axes, subtle grid, top/right spines removed, colorbar 'Time Index' 0–1400 on the right — all readable.
-      Data: ~1,499 small translucent points (s=9, alpha 0.5) along a tight diagonal band, coloured by time index on the light SEQ_MARKS ramp #009E73 → #024582 → #351E45; four grey KDE contour levels behind; dashed grey y = x line from corner to corner; bold 'r = 0.90' badge top left clear of the points. Axes fitted to the data (−5.8…7.7) with the same range on x and y.
+      Chrome: title 'scatter-lag · python · seaborn · anyplot.ai' (12 pt, about 43 % of width), axis titles y(t) / y(t+1) in dark ink, ticks −4…6 in INK_SOFT, subtle grid, top/right spines removed, colorbar 'Time Index' 0–1400 on the right — all readable.
+      Data: about 1,500 small translucent points along a tight diagonal band, coloured by time index on the light ramp #009E73 → #024582 → #351E45; four faint grey KDE contours behind; dashed grey y = x line corner to corner; bold 'r = 0.90' badge top left clear of the points. Same range on x and y.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and tick labels in light ink, colorbar text and outline in light INK_SOFT; no dark-on-dark text. Grid subtle but visible.
-      Data: same points, contours, diagonal and r badge; the continuous ramp uses the dark SEQ_MARKS stops #6F7E20 → #009E73 → #CDD9FF, so late points are bright lavender and stand out, early olive points recede as the style guide intends. Brand green visible in the middle of the ramp.
+      Data: same points, contours, diagonal and r badge; the continuous ramp uses the dark marks stops #6F7E20 → #009E73 → #CDD9FF, so late points are bright lavender. Brand green visible in the middle of the ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,46 +53,46 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, colorbar label 9 pt;
-          readable in both themes
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; r badge sits in the empty upper-left corner
+        comment: No text collisions; r badge sits in the empty upper-left corner;
+          point overlap in the dense core handled with alpha 0.5
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1,499 points at s=9, alpha 0.5 suit the density; the dense core stays
-          readable and late points stand out in both themes
+        comment: 'About 1,500 points at s=9, alpha 0.5, no edge: dense core readable,
+          outliers visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp with lightness change, no red-green signal
+        comment: Sequential ramp with a clear lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Axes fitted to the data with a 4 % margin; plot and colorbar fill
-          the 3200×1800 canvas
+        comment: 3200x1800 canvas; axes and slim colorbar fill it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: y(t) / y(t+1) state the lag order
+        comment: y(t) / y(t+1) state the lag order; colorbar 'Time Index'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq built from the theme''s SEQ_MARKS stops; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq from the theme''s marks stops (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -107,25 +101,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Layer hierarchy beyond the baseline: soft ink contours behind, dashed
-          reference, coloured points on top, bold r on an elevated badge'
+        passed: false
+        comment: 'Clear layer hierarchy beyond the baseline: faint ink contours behind,
+          dashed reference, coloured points on top, bold r on an elevated badge'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Thin 0.5 pt colorbar outline and slim aspect=28 colorbar keep the
-          frame quiet beyond the spine/grid rules
+        passed: false
+        comment: Slim aspect=28 colorbar with a 0.5 pt outline and a tight 4 % shared
+          margin keep the frame quiet
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Self-chosen KDE contours outline the dense diagonal core against
+        passed: false
+        comment: Self-chosen KDE contour levels outline the dense diagonal core against
           the sparse tails, guiding the eye to the autocorrelation band
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,18 +130,18 @@ review:
         comment: Lag plot y(t) vs y(t+1), points unconnected
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'y = x line, time colouring with labelled colorbar, r annotation
-          present; C1–C4 met in the render, but the lag is not configurable end to
-          end: the lagged title is a literal y(t+1) (defect line)'
+        comment: y = x line, configurable lag, time colouring with labelled colorbar,
+          r annotation; C1–C4 met in the render
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values, no jitter; shared fitted range on both axes
+        comment: Marks at their values, no jitter; one shared range fitted to the
+          data on both axes
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,9 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: r = 0.90 is computed by df.corr and matches phi = 0.9 (lag-1
-          autocorrelation of an AR(1)); values span about ±6 as an AR(1) with unit
-          noise and variance 1/(1−0.81) ≈ 5.3 should'
+        comment: 'Checked: r = 0.90 computed by Series.corr matches phi = 0.9; values
+          span about ±6 as expected for unit-noise AR(1) with variance ≈ 5.3'
     code_quality:
       score: 10
       max: 10
@@ -221,25 +214,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: sns.scatterplot with hue/palette/hue_norm on the tidy df via column
+        passed: false
+        comment: sns.scatterplot with hue/palette/hue_norm on a tidy frame via column
           constants, sns.set_theme rc, sns.despine
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Bivariate sns.kdeplot contour levels layered under the scatter
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T19:40:24Z'
+  rendered_at: '2026-12-05T04:16:52Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - layer-composition
+  - custom-colormap
   patterns:
   - data-generation
   - explicit-figure
@@ -247,6 +241,6 @@ impl_tags:
   - time-series
   - kde
   styling:
-  - custom-colormap
   - alpha-blending
-  - grid-styling
+  - publication-ready
+  - minimal-chrome
