@@ -29,19 +29,18 @@ review:
   weaknesses:
   - 'Suggestion: end the recession span at the price trough (mid-2009) instead of
     the last data month, so the shaded period matches the dip the series shows'
-  - 'Suggestion: drop the vertical (x) gridlines and keep a y-axis grid only, as the
-    style guide prefers for line charts; the dashed span edges already mark the time
-    boundaries'
+  - 'Suggestion: drop the vertical (x) gridlines and keep a y-axis grid only; the
+    dashed span edges already mark the time boundaries'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white; the chart fills the 3200x1800 canvas with even margins.
-      Chrome: bold dark title "span-basic · python · altair · anyplot.ai", axis titles "Date" and "Stock Price ($)" in INK, tick labels 80-125 and Jan 2007-Jul 2009 in INK_SOFT; all readable. Grid in INK_SOFT at 10% opacity, faint but visible, on both axes.
+      Chrome: bold dark title "span-basic · python · altair · anyplot.ai", axis titles "Date" and "Stock Price ($)" in dark ink, tick labels 80-125 and Jan 2007-Jul 2009 in soft ink; all readable. Grid faint but visible on both axes.
       Data: green #009E73 line with filled markers (36 monthly prices). Translucent matte-red recession span Jan 2008-Dec 2009 at full height with dashed red edge rules and a bold red "Recession Period" label near the top; translucent amber band 85-95 $ at full width with dashed amber edges and a dark-brown "Warning Zone" label at the left. Line and gridlines stay visible through both fills; the overlap patch blends orange.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Grid in light soft ink at 10%, faint but visible.
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Grid faint but visible.
       Data: same green line and markers and same red/amber span fills and edges as the light render (only chrome flips). "Recession Period" is a lightened red that reads clearly on the dark maroon fill; "Warning Zone" is amber on the olive band, readable. Brand green stays vivid.
       Legibility verdict: PASS
   criteria_checklist:
@@ -71,14 +70,14 @@ review:
         max: 6
         passed: true
         comment: 36 sparse points as size-90 filled markers on a 3 px line; spans
-          and dashed edges clearly visible in both themes
+          and dashed edges visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Spans are named by text labels and framed by dashed edges, so hue
-          is never the sole signal; green line contrasts with both fills
+          is never the sole signal; the green line contrasts with both fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -99,7 +98,7 @@ review:
         passed: true
         comment: 'Primary series #009E73; recession on matte red and warning band
           on the amber anchor per the semantic exception, both labelled; backgrounds
-          #FAF8F1 / #1A1A17; grid INK_SOFT at 10%, within the allowed range'
+          #FAF8F1 / #1A1A17; grid INK_SOFT at 10%'
     design_excellence:
       score: 10
       max: 20
@@ -117,14 +116,15 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: dashed edge rules frame each span and the y-domain
-          is fitted to data and zone with nice=False; otherwise the baseline'
+        comment: 'Beyond baseline: y-domain fitted to data and zone with nice=False
+          and a 6-month tick interval chosen for the 3-year range; otherwise the baseline'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Spans and labels shown as the spec asks; no further hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -180,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Prices 84-124 $ over 36 months, an 85-95 $ band; sensible. The spec
-          has no Check values
+        comment: 'Checked: prices about 84-124 $ over 36 monthly points (axis), band
+          85-95 $ (lines 40-41, read off the axis). The spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -231,7 +231,7 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: 'Native Vega-Lite tooltips with temporal formats in the HTML and
           a tickCount interval object ({''interval'': ''month'', ''step'': 6}); nothing
           more distinctive'
@@ -240,9 +240,9 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
   rendered_at: '2026-12-02T14:29:47Z'
   last_kept:
-    pr: 17469
+    pr: 18493
     code: no_visible_improvement
-    note: '#17469 was kept because the review saw no visible improvement over the
+    note: '#18493 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
