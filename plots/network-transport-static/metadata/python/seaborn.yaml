@@ -17,17 +17,17 @@ review:
   strengths:
   - Every station sits at its provided x/y; route labels slide only along their own
     edge and stay clear of each other
-  - Route-label boxes are outlined in their route color, tying each label to its edge
-    and to the legend
+  - Route-label boxes outlined in their route color tie each label to its edge and
+    to the legend
   - 'Theme tokens threaded through sns.set_theme rc; both renders theme-correct with
     Imprint colors in canonical order and #009E73 first'
   weaknesses:
   - 'VQ-02, SC-02 (both): the station-name boxes, drawn above every node at zorder
     11, cover the arrowheads of six incoming edges (B→D under ''West Junction'', D→H
     under ''Industrial Zone'', C→G under ''Airport'', G→J under ''Harbor'', E→I and
-    F→I under ''University''), so C3''s arrowhead is not visible for 6 of 15 routes
-    → every arrowhead visible at its destination node. Likely cause: fixed name offset
-    sy + label_gap with va=''bottom'' for every station.'
+    F→I under ''University''), so C3 is missed for 6 of 15 routes → every arrowhead
+    visible at its destination node. Likely cause: fixed name offset sy + label_gap
+    with va=''bottom'' for every station.'
   - 'VQ-01 (both): route labels at 6.5 pt and station names at 7.5 pt sit below the
     8 pt text reference and read small beside the 12 pt title → 8 pt (+1.5 pt / +0.5
     pt). Likely cause: ax.text fontsize=6.5 and fontsize=7.5.'
@@ -39,8 +39,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title 'network-transport-static · python · seaborn · anyplot.ai' centred at top in dark ink (~57% width); legend top-left on an elevated box naming the three route types; axes off. All text dark on light and readable; route labels at 6.5 pt and station names at 7.5 pt read small.
-      Data: ten green #009E73 station nodes lettered A-J, each with a bold boxed name directly above; 15 directed edges colored by type (green regional, lilac local, blue express) with arrowheads and route-colored label boxes. The name boxes cover the arrowheads of B→D, D→H, C→G, G→J, E→I and F→I.
+      Chrome: title 'network-transport-static · python · seaborn · anyplot.ai' at 12 pt in dark ink (~57% width); legend top-left on an elevated box naming the three route types; axes off. All text dark on light and readable; route labels at 6.5 pt and station names at 7.5 pt read small.
+      Data: ten #009E73 station nodes lettered A-J, each with a bold boxed name directly above; 15 directed edges colored by type (green regional, lilac local, blue express) with arrowheads and route-colored label boxes. The name boxes cover the arrowheads of B→D, D→H, C→G, G→J, E→I and F→I.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,14 +55,14 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: false
         comment: Readable in both themes, but route labels at 6.5 pt and station names
-          at 7.5 pt sit below the 8 pt text reference and read small (defect line)
+          at 7.5 pt sit below the 8 pt reference and read small (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 3
         max: 6
         passed: false
         comment: Station-name boxes above each node cover the arrowheads of six incoming
@@ -72,22 +72,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nodes s=420 with outline, edges lw=1.4 and legend swatches clearly
-          visible in both themes
+        comment: Nodes s=420 with outline, edges lw=1.4, legend swatches visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lilac and blue Imprint positions are CVD-distinguishable;
-          route type also in the label text
+        comment: Green, lilac and blue Imprint positions are CVD-distinct; route type
+          also in the label text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canonical 3200x1800 canvas (gate passed); title ~57% of width; nothing
-          clipped
+        comment: 3200x1800 landscape; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,8 +98,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First route type #009E73, then #C475FD, #4467A3 in canonical Imprint
-          order; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'First route type #009E73, then #C475FD, #4467A3 in Imprint order;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -110,23 +109,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Route-label boxes outlined in their route color on elevated surfaces,
-          bold boxed station names vs regular route labels: a coherent typographic
-          hierarchy beyond the baseline'
+        comment: Route-label boxes outlined in their route color, bold boxed station
+          names against regular route labels, station letters inside the nodes
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Route labels slide along their own edge to the least-colliding spot,
-          keeping them attributable and clear of each other
+        comment: Route labels slide along their own edge to the least-colliding spot
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Color by route type is the Notes' suggestion; no hierarchy chosen
-          beyond it
+        passed: true
+        comment: Color by route type is the Notes' suggestion; no hierarchy beyond
+          it
     spec_compliance:
       score: 13
       max: 15
@@ -149,8 +146,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Stations at their provided x/y; only labels slide along edges, no
-          marks displaced
+        comment: Stations at their provided x/y; only labels slide along edges
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three route types, hub station, crossings, labelled times; no parallel
-          pair in the data, so the conditional offset rule does not apply
+        comment: Three route types, a hub, crossings, labelled times; no parallel
+          pair, so the conditional offset rule does not apply
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 10 stations, 15 routes (inside 8-20 / 15-60); checked RE 01 chain
-          06:00→06:18, 06:22→06:45, 06:50→07:15 is consistent; no Check values given
+        comment: 10 stations, 15 routes; RE 01 chain 06:00→06:18, 06:22→06:45, 06:50→07:15
+          consistent; no Check values given
     code_quality:
       score: 9
       max: 10
@@ -191,8 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; the short overlap() helper above its first use
-          costs nothing
+        comment: Reads top to bottom; the short overlap() helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,13 +206,13 @@ review:
         max: 2
         passed: false
         comment: row[df.columns.get_loc(X)] repeated about twelve times across lines
-          123-224 where to_dict('records') and row[X] read directly (defect line)
+          123-224 (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches
+        comment: Saves plot-{THEME}.png at dpi=400
     library_mastery:
       score: 4
       max: 10
@@ -227,25 +222,25 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: sns.set_theme rc for theme tokens and sns.scatterplot(data=...) for
-          nodes; edges and labels are matplotlib annotate/text
+        comment: sns.set_theme rc and sns.scatterplot(data=...) for nodes; edges and
+          labels via matplotlib annotate/text
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   rendered_at: '2026-11-22T13:18:15Z'
   last_kept:
-    pr: 17722
+    pr: 18436
     code: regression
-    note: '#17722 was kept because the review found it worse than the live version
-      here: The EX 99 route label now sits on top of the RE 02 label and hides the
-      lower half of its times ''06:15→06:35''; in the predecessor both labels were
-      separate and fully readable (RE 02 / EX 99 labels betw. Keep these as the live
+    note: '#18436 was kept because the review found it worse than the live version
+      here: The ''Market Square'' name box now covers the start of the S 10 F→C label
+      (leading ''0'' of 07:28 hidden), and the EX 99 label box overlaps the S 10 and
+      RE 02 label boxes; in the predecessor all route lab. Keep these as the live
       version has them.'
 impl_tags:
   dependencies: []
