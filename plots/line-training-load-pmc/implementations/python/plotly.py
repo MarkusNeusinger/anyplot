@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -154,7 +154,7 @@ fig.add_trace(
         line={"color": FATIGUE_RED, "width": 2.5, "dash": "dot"},
         mode="lines",
         hovertemplate="%{x|%b %d}: ATL %{y:.1f}<extra></extra>",
-        yaxis="y2",
+        yaxis="y3",
     )
 )
 
@@ -168,7 +168,7 @@ fig.add_trace(
         line={"color": FITNESS_GREEN, "width": 3.0},
         mode="lines",
         hovertemplate="%{x|%b %d}: CTL %{y:.1f}<extra></extra>",
-        yaxis="y2",
+        yaxis="y3",
     )
 )
 
@@ -213,7 +213,7 @@ fig.update_layout(
         "showline": True,
         "linecolor": INK_SOFT,
     },
-    yaxis2={
+    yaxis3={
         "title": {"text": "Training load (TSS · CTL · ATL)", "font": {"color": INK, "size": 12}},
         "tickfont": {"color": INK_SOFT, "size": 11},
         "overlaying": "y",
@@ -227,6 +227,8 @@ fig.update_layout(
         "tick0": 0,
         "dtick": 20,
     },
+    # Hidden axis for the TSS bars: scales them into the lower third so they stay raw input near the bottom
+    yaxis2={"overlaying": "y", "side": "left", "visible": False, "range": [0, df[TSS].max() * 3]},
 )
 
 # Save
