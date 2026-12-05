@@ -2,68 +2,53 @@ library: plotly
 language: python
 specification_id: line-training-load-pmc
 created: '2026-06-13T20:38:24Z'
-updated: '2026-06-13T20:53:41Z'
+updated: '2026-12-05T02:42:01Z'
 generated_by: claude-sonnet
-workflow_run: 27478223333
+workflow_run: 47468309767
 issue: 8646
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/plotly/plot-dark.html
-quality_score: 75
+quality_score: 85
 review:
   strengths:
   - 'Semantic Imprint mapping: fitness #009E73, fatigue #AE3030, TSS #4467A3, with
     ATL dotted so it does not rely on hue alone'
-  - Secondary y axis via make_subplots(secondary_y=True) with round TSB ticks including
-    0, both axes labeled
-  - 'Correct PMC math: 42-/7-day EWMA and TSB from previous-day CTL − ATL; reproducible
-    seed'
+  - Two-toned TSB fills with their own legend keys ('Form > 0 (fresh)', 'Form < 0
+    (fatigued)') and a dotted zero line, recognizable in both themes
+  - Load series on the overlaying yaxis2 so the TSB fills never tint the CTL/ATL lines;
+    legendrank orders the legend input → fitness → fatigue → form
+  - 'Correct PMC math: 42-/7-day EWMA and TSB from previous-day CTL − ATL, seeded
+    and adaptable via column constants and a tidy df'
   - Per-trace hovertemplates with date formatting for the HTML view
   weaknesses:
-  - 'VQ-02 (both): the legend box inside the top-right corner covers the right axis''s
-    upper ticks (20, 30) and the taper''s TSB peak and fill → place it outside the
-    data, e.g. a horizontal row above the plot. Likely cause: legend x=0.99, y=0.97
-    anchored inside the plot.'
-  - 'VQ-03 (dark): TSB fills at 0.18 opacity nearly vanish on #1A1A17, the negative
-    red fill is barely recognizable (C2) → about 0.28–0.30 opacity. Likely cause:
-    fillcolor rgba(...,0.18).'
-  - 'VQ-03 (both): the Daily TSS legend swatch is solid #4467A3 while the bars are
-    drawn at opacity 0.28, so the key does not match the marks → swatch at the bars''
-    opacity. Likely cause: marker.opacity on go.Bar; use an rgba marker color instead.'
-  - 'VQ-03 (both): the TSB fills on the secondary axis are painted over the primary-axis
-    lines, tinting the CTL line in January → CTL/ATL drawn above the fills. Likely
-    cause: plotly paints the overlaying secondary axis above the primary one.'
-  - 'VQ-05 (both): an empty band of about 15 % of the canvas height below the x axis
-    → bottom margin to what the tick labels need. Likely cause: margin b=90 with no
-    x-axis title.'
-  - 'SC-02 (both): C3 — the daily TSS bars share the 0–150 load axis and fill the
-    whole plot body up to ~150, competing with the CTL/ATL lines → keep them light
-    and near the bottom. Likely cause: TSS bars on the primary axis with rangemode=''tozero''
-    and width = one full day.'
-  - 'SC-04 (both): the green/red TSB fills have no legend entry and reuse the CTL
-    green and ATL red, so a reader can take the green area for fitness → key the two
-    fills, e.g. ''Form > 0 (fresh)'' / ''Form < 0 (fatigued)''. Likely cause: showlegend=False
-    on both fill traces.'
+  - 'SC-02 (both): C3 — the daily TSS bars share the 0–155 load axis and reach the
+    top of the plot body (peaks ~150 against CTL 40–70) instead of staying near the
+    bottom → confine them to roughly the lower third, e.g. a third y axis (yaxis3,
+    overlaying, hidden ticks) for TSS with range [0, max TSS × 3]. Likely cause: TSS
+    bars on yaxis2 with the CTL/ATL lines.'
   - 'Suggestion: the EWMA loop could use pandas ewm(alpha=..., adjust=False) if the
     custom start values were dropped.'
+  - 'Suggestion: the legend''s second row leaves the right half of its frame empty;
+    a single-row legend at a slightly smaller entry width would tighten it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title top-left in dark ink; left axis 'Training Load (TSS · CTL · ATL)' 0–140, right axis 'Form (TSB)' −40 … 10; monthly x ticks Jan–Jun '25. A framed legend box inside the top-right corner covers the right axis ticks 20/30 and the taper's TSB peak. Empty band of about 15 % of the canvas height below the x axis. All text readable.
-      Data: light blue-gray TSS bars a full day wide reaching ~150 and filling most of the plot body; red dotted ATL, green #009E73 CTL, dark-gray TSB line, green/red TSB fills at 0.18 opacity, dotted zero line.
+      Chrome: title 'Training Load PMC · line-training-load-pmc · python · plotly · anyplot.ai' top-left in dark ink; left axis 'Training load (TSS · CTL · ATL)' 0–140 by 20, right axis 'Form (TSB)' −40…30 by 10; monthly x ticks Jan '25–Jun '25; framed horizontal legend on #FFFDF6 below the plot in two rows (Daily TSS, Fitness (CTL), Fatigue (ATL), Form (TSB); Form > 0 (fresh), Form < 0 (fatigued)). All text readable.
+      Data: thin translucent blue-gray TSS bars (gaps on rest days) reaching ~150; solid #009E73 CTL rising from ~40 to ~70 then easing in the taper; dotted #AE3030 ATL spiking to ~95; dark-gray TSB line with green fill above and red fill below a dotted zero line; form positive in the June taper up to ~+35. First series green #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title and axis text, #B8B7B0 ticks, legend on #242420 — readable, no dark-on-dark.
-      Data: same data colors as light; TSS bars render as dim navy while the legend swatch is solid bright blue; the 0.18 TSB fills nearly vanish, the red one barely recognizable; the red fill tints the CTL line in January; TSB line light gray.
+      Chrome: light title and axis titles, #B8B7B0 ticks, legend on #242420 with light frame — all readable, no dark-on-dark.
+      Data: identical data colors; TSS bars read as dim navy and the legend swatch matches them; green and red TSB fills recognizable at 0.32 opacity; TSB line light gray; zero line light dotted; CTL and ATL drawn above the fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,71 +56,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis titles and ticks explicitly sized and readable in both
-          themes
+        comment: Title (scaled to 15 px for the long string), axis titles 12, ticks
+          and legend 11 all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Legend box inside the plot covers right-axis ticks 20/30 and the
-          taper's TSB peak (defect line)
+        passed: true
+        comment: Legend sits below the plot in its own band; no text collides with
+          text or data
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: TSB fills nearly vanish in dark; TSS swatch does not match the bars;
-          TSB fills tint the CTL line (defect lines)
+        passed: true
+        comment: Thin 0.55-day TSS bars at 0.40 alpha, TSB fills at 0.32 recognizable
+          in both themes, rgba swatch matches the bars, load lines drawn above the
+          fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: ATL dotted vs solid CTL
+        comment: ATL dotted vs solid CTL; TSB fills separated by position above/below
+          the zero line, not hue alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Empty band of ~15 % of the canvas below the x axis (defect line)
+        passed: true
+        comment: Plot spans the canvas; margins hold title, ticks and the legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both y axes labeled, monthly date ticks
+        comment: Left 'Training load (TSS · CTL · ATL)', right 'Form (TSB)', monthly
+          date ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors in semantic roles; correct backgrounds; data colors
-          identical across themes
+        comment: 'Imprint #009E73 fitness, #AE3030 fatigue, #4467A3 TSS in semantic
+          roles; #FAF8F1/#1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline; nothing beyond
+        passed: false
+        comment: Semantic Imprint roles carried into the two-toned form fills, legend
+          ordered by legendrank (input, fitness, fatigue, form) on an elevated framed
+          row
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond; legend placed in the data
+        comment: Right axis grid off so only the load grid shows, load axis ticked
+          at round 20s from 0, bars narrowed to 0.55 day so rest-day gaps read
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Dense TSS bars flatten the hierarchy; no focal point chosen
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -143,27 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: PMC with CTL/ATL lines, two-toned TSB area on a secondary axis, TSS
-          bars
+        comment: 'PMC: CTL/ATL lines, two-toned TSB area with zero line on a secondary
+          axis, daily TSS bars'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: 'C3 missed: TSS bars fill the whole plot body instead of staying
-          light near the bottom (defect line)'
+        comment: 'C3 partly missed: the TSS bars share the load axis and reach the
+          top of the plot body instead of staying near the bottom (defect line); C1,
+          C2, C4, C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All series at their values on labeled axes
+        comment: All series at their values; load axis 0 to data max ×1.05, readable
+          round ticks on both y axes
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: TSB fills have no legend key (defect line)
+        passed: true
+        comment: Mandated title with descriptive prefix; legend keys TSS, CTL, ATL,
+          TSB and both form fills
     data_quality:
       score: 15
       max: 15
@@ -173,21 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Build/recovery cycles, ATL spikes, negative form in builds, positive
-          taper
+        comment: Build/recovery cycles, ATL spikes above CTL, negative form in builds,
+          positive form in the taper, rest-day zeros
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Periodized 180-day endurance block
+        comment: 180-day periodized endurance block with weekly rest days and an end
+          taper
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible TSS/CTL/ATL/TSB ranges; 42-/7-day EWMA and lagged TSB checked
-          in code
+        comment: 'Checked in code: 42-/7-day EWMA alphas (lines 57-58) and TSB from
+          previous-day CTL − ATL (line 62); render shows CTL 40–70, ATL to ~95, TSB
+          −37…+35, plausible'
     code_quality:
       score: 10
       max: 10
@@ -197,61 +193,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Top-level script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate; EWMA loop keeps custom start values no single call reproduces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: make_subplots(secondary_y=True), graph_objects, fill='tozeroy'
+        passed: false
+        comment: go.Figure with overlaying yaxis2, fill='tozeroy', barmode overlay,
+          per-trace hovertemplate
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the secondary axis and hovertemplates
+        comment: legendrank ordering and %{x|%b %d} hovertemplates for the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 18084
-    code: regression
-    note: '#18084 was kept because the review found it worse than the live version
-      here: Daily TSS values can no longer be read off any axis: the bars moved from
-      the visible 0–150 load axis to a hidden axis (TSS bars and left axis, both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-05T02:38:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
