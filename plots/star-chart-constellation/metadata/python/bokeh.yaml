@@ -2,142 +2,145 @@ library: bokeh
 language: python
 specification_id: star-chart-constellation
 created: '2026-03-18T21:14:48Z'
-updated: '2026-06-17T00:13:51Z'
-generated_by: claude-opus
-workflow_run: 27656318780
+updated: '2026-12-05T20:55:54Z'
+generated_by: claude-opus-5-5
+adopted_from: e50cc41d143d46af21f66cff856e92387ba3aa69 (e50cc41d143d46af21f66cff856e92387ba3aa69)
+workflow_run: 47566294888
 issue: 4560
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/bokeh/plot-dark.html
-quality_score: 74
+quality_score: 90
 review:
   strengths:
-  - 'Dual reading of an intrinsically dark subject: pale-yellow stars on the #1A1A17
-    night sky in dark, ink stars on #FAF8F1 in the printed-atlas style in light, magnitude
-    on point size in both'
-  - Correct north-polar stereographic projection with RA running so the constellations
-    appear as in the sky, not mirrored
-  - Real positions and magnitudes for the named stars, with magnitude inverted to
-    size and a magnitude scale legend
-  - ColumnDataSource-driven scatter with hover tooltips (star name, magnitude) in
-    the HTML
+  - 'Correct sky orientation: stereographic projection centred on the north celestial
+    pole with 0h at the top and right ascension growing clockwise (6h on the right),
+    so Orion, Ursa Major and Cassiopeia appear as seen from the ground'
+  - Real star catalogue of 24 constellations (112 named stars with accurate RA/Dec/magnitude)
+    plus 260 background stars spread uniformly over the visible sphere down to -30°,
+    all at their projected positions
+  - Planisphere-style rim with 24 hour ticks and 3-hour labels, dec circles every
+    30° and meridians every 3h drawn in the same projection, all fainter than stars
+    and stick figures
+  - 'Clear typographic hierarchy: bold names for first-magnitude stars, italic full
+    constellation names near each figure''s centroid, labels placed in screen space
+    by a cost search over stars and lines while the stars stay on their coordinates'
+  - Magnitude size legend (0–4) in the free corner matching the star marks in both
+    themes; dark theme reads as a night sky with pale-yellow brightest stars, light
+    theme as a printed atlas
+  - 'Idiomatic bokeh: ColumnDataSource-driven scatter, segment and LabelSet with per-row
+    screen-unit x_offset/y_offset, frame_width/frame_height for a circular disc, and
+    a HoverTool limited to the star renderer showing name, magnitude and constellation
+    in the HTML'
   weaknesses:
-  - 'VQ-07 (both): the browser''s page color shows through at the canvas edge as a
-    1 px light line along the top and left edge (197,197,196 on the dark render, 254,253,252
-    on the light one) → paint the document in PAGE_BG before the screenshot. Likely
-    cause: no document background set before save_screenshot.'
-  - 'VQ-01 (both): grid labels at 16-18 pt, constellation names at 20 pt, star names
-    at 17 pt and legend text at 15/18 pt read small beside the 50 pt title and the
-    34 pt reference → about 30-34 pt (+14 to +19 pt). Likely cause: text_font_size
-    on the Label and LabelSet calls.'
-  - 'VQ-02 (both): constellation names run through star dots: ''Canis Major'' over
-    Sirius, ''Ursa Major'', ''Cassiopeia'' and ''Cygnus'' over their own stars, ''Boötes''
-    over the star beside Arcturus, ''Auriga'' against Capella → each name clear of
-    every dot by about 10 px. Likely cause: the default (0, -34) offset and hand-tuned
-    constellation_offsets.'
-  - 'SC-02 (both): no circular sky boundary (C1): stars and meridians run out into
-    the square frame past the outermost parallel → draw the boundary circle at the
-    projection''s declination limit. Likely cause: no boundary circle; the frame is
-    the plot outline.'
-  - 'DQ-01 (both): 19 constellations, below the spec''s 20-30 → at least 20 (+1).
-    Likely cause: stars_data covers 19 constellation codes.'
-  - 'DQ-02 (both): the 220 background stars BG0-BG219 have uniform-random RA/Dec and
-    magnitudes, inventing the sky between the figures → real catalogue stars. Likely
-    cause: np.random.uniform for bg_ra, bg_dec, bg_mag.'
-  - 'Suggestion: the optional dashed ecliptic would orient the zodiac constellations.'
+  - 'VQ-02 (both): several labels collide with stars or the rim — a background star
+    sits on the final ''s'' of ''Antares'', Gamma Cas sits inside ''Cassiopeia'',
+    a star touches the ''U'' of ''Ursa Minor'', and the ''-30°'' declination label
+    straddles the sky-boundary circle → every label clear of star dots and the rim
+    by a few px (labels move, stars stay). Likely cause: label_cost only checks star
+    centres within sizes/2 + 9 px with low weight for faint stars (obstacle_w = 5
+    + sizes/4), and the dec column places the boundary label at r_limit - 0.05 on
+    the rim line.'
+  - 'Suggestion: the stacked ''Hercules'' / ''Corona Bor.'' / ''Boötes'' labels sit
+    in a tight column; a little more separation would make it clearer which figure
+    each name belongs to.'
+  - 'Suggestion: the optional ecliptic as a dashed curve would add an orientation
+    cue the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, with a 1 px near-white line along the top and left canvas edge.
-      Chrome: bold near-black title at top; thin gray frame around the plot; dotted gray parallels (+0°, +30°, +60°) and meridians with small gray RA labels 0h-21h and Dec labels +0°, +30°; italic slate constellation names; small dark names for the eight brightest stars; small 'Magnitude' legend bottom-left with 0-4 glyphs. All text readable but small beside the title; several constellation names lie on star dots (Canis Major over Sirius, Ursa Major, Cassiopeia, Cygnus, Boötes).
-      Data: about 296 stars on a north-polar stereographic projection with no circular boundary, stars and meridians running to the square frame; ink tones graded by magnitude, size 4-40 px; stick figures in semi-transparent Imprint blue for 19 constellations.
+      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas; no sky disc, printed-atlas style.
+      Chrome: bold near-black title "star-chart-constellation · python · bokeh · anyplot.ai" centred at top (~69% width); grey-blue hour labels 0h–21h every 3h outside a grey rim with 24 hour ticks; declination labels +60°, +30°, +0°, -30° in a radial column toward ~8.5h; "Magnitude" size legend 0–4 lower-left. All text readable.
+      Data: ~370 stars as dark dots (near-black brightest, navy mid, grey-blue faint) sized by magnitude, Sirius largest; thin semi-transparent blue (#4467A3) stick figures for 24 constellations; italic grey constellation names, bold names for first-magnitude stars (Sirius, Rigel, Betelgeuse, Vega, Capella, Arcturus, Antares, Spica, Altair, Aldebaran, Procyon). Dotted faint grid circles and meridians. Minor collisions: star on 'Antares' 's', in 'Cassiopeia', at 'Ursa Minor'; '-30°' on the rim.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, with a 1 px light-gray line (197,197,196) along the top and left canvas edge.
-      Chrome: light title, muted blue grid labels and dark-blue dotted grid, light italic constellation names and light star names; no dark-on-dark text.
-      Data: same geometry; pale-yellow / blue-white / gray-blue stars as the spec asks for a night sky, lightened Imprint-blue figure lines.
+      Background: warm near-black #1A1A17, reading as night sky.
+      Chrome: title in light ink; hour/dec labels in light blue-grey, rim and ticks light grey; legend text light. No dark-on-dark text.
+      Data: same star positions and sizes, now pale-yellow brightest, pale blue-white mid, blue-grey faint; stick figures in a lightened blue, grid in a dim slate blue, both fainter than stars. Same layout and labels as light; same minor label/star collisions.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
         passed: true
-        comment: Grid labels 16-18 pt, constellation names 20 pt, star names 17 pt,
-          legend 15/18 pt read small beside the 50 pt title (defect line)
+        comment: Title 50pt, hour/dec labels 30pt, star names 24pt bold, constellation
+          names 22pt italic; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 5
         max: 6
-        passed: true
-        comment: 'Constellation names run through star dots: Canis Major over Sirius,
-          Ursa Major, Cassiopeia, Cygnus, Boötes, Auriga against Capella (defect line)'
+        passed: false
+        comment: Stars touch 'Antares', 'Cassiopeia', 'Ursa Minor'; '-30°' straddles
+          the rim (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sizes 4-40 px by magnitude; faint stars tiny but visible (permitted);
-          legend glyphs match
+        comment: Faintest stars at 5 px still visible; size legend glyphs match the
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neutral and blue tones, no red-green signal
+        comment: Magnitude carried by size; tone redundant; strong contrast both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, the sky fills the frame, legend in the empty corner
+        comment: 2400x2400 square; sky disc fills the canvas, legend in the free corner,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: RA in hours, Dec in degrees, legend titled Magnitude
+        comment: Hour and degree units on grid labels; legend titled 'Magnitude'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Sky tones and Imprint-blue lines fine, but a 1 px browser line shows
-          along the top and left canvas edge (defect line)
+        comment: 'Backgrounds #FAF8F1/#1A1A17; star tones follow the spec''s allowed
+          sky colors; stick figures in Imprint blue; chrome theme-adaptive'
     design_excellence:
-      score: 10
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: true
-        comment: Dual reading (engraved atlas on cream vs. night sky), three-step
-          star tone ladder, italic constellation vs. upright star names
+        passed: false
+        comment: Bold first-magnitude names vs italic constellation names, planisphere
+          rim with hour ticks, pale-yellow brightest stars on the night sky
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Dotted faint grid meets the baseline; label collisions in the centre
-          hold refinement back
+        comment: Screen-space label placement avoiding stars and lines; dec label
+          column chosen where it crosses fewest stars, with a translucent page-colored
+          backing
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Names only the stars brighter than mag 1 as focal points beyond the
-          Notes
+        passed: false
+        comment: Naming only first-magnitude stars sets focal anchors for finding
+          constellations; tone steps reinforce brightness hierarchy
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,50 +148,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Star chart with stick figures on a north-polar stereographic projection
+        comment: Stereographic star chart with circular boundary and stick figures
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Sizes, stick figures, centroid names and grid present; no circular
-          sky boundary (C1, defect line)
+        comment: Inverted magnitude sizing, thin semi-transparent lines, centroid
+          names, labeled RA/Dec grid, magnitude limit 5.0, correct (non-mirrored)
+          orientation; all good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stars at their projected RA/Dec, not mirrored
+        comment: Stars at projected RA/Dec; only labels are offset; segments end on
+          their stars
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; magnitude legend 0-4 matches the size scale
+        comment: Mandated title; size legend labelled Magnitude 0–4
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 19 constellations, below the spec's 20-30 (defect line)
+        comment: 24 constellations, ~370 stars, magnitudes -1.46 to 5.0, figures from
+          both hemispheres down to -30°
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Named stars are real, but 220 background stars are uniform-random
-          (defect line)
+        comment: Real star names and catalogue coordinates
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked Betelgeuse 5.92h/+7.41, Rigel 5.24h/-8.20, Sirius -1.46,
-          Vega 0.03: match the catalogue'
+        comment: Checked Sirius 6.75h/-16.7°/-1.46, Vega 18.62h/+38.8°/0.03, Polaris
+          near the pole; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -198,7 +203,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Top-to-bottom; one short top-level helper label_cost above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,56 +222,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Projection vectorised; label placement has no bokeh equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via Selenium
+        comment: plot-{THEME}.html + plot-{THEME}.png via Selenium per library prompt
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: ColumnDataSource scatter and LabelSets with per-row offsets; one
-          p.line call per edge instead of a multi_line
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 4
         max: 5
         passed: false
-        comment: Figure-level hover tooltips (star name, magnitude) in the HTML
+        comment: ColumnDataSource-driven scatter/segment/LabelSet, frame_width/frame_height
+          for a true circle, Range1d
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: LabelSet with per-row screen-unit offsets from the source; HoverTool
+          restricted to the star renderer with name/magnitude/constellation
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 18508
-    code: regression
-    note: '#18508 was kept because the review found it worse than the live version
-      here: Constellation names now sit far from the centroid of their stars (C3):
-      Cepheus beside Cassiopeia/Andromeda, Auriga beside Orion, Ursa Minor and Canis
-      Minor 150-250 px off; the predecessor placed each; Star count fell from about
-      296 to 196, below the spec''s 200-500 (whole sky, both renders). Keep these
-      as the live version has them.'
+  rendered_at: '2026-12-05T20:52:44Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - hover-tooltips
   - annotations
-  - size-encoding
-  - network-edges
-  - coordinate-grid
+  - custom-legend
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - columndatasource
   dataprep:
-  - stereographic-projection
+  - coordinate-projection
   styling:
-  - theme-adaptive
-  - publication-ready
   - alpha-blending
+  - minimal-chrome
+  - dark-theme
