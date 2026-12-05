@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-08
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-05
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -75,6 +75,14 @@ for (let di = 0; di < N_DISPLAY; di++) {
 for (let di = 26; di < N_DISPLAY; di++) {
     chikou.push({ i: di - 26, v: candles[di].c });
 }
+
+// Trading calendar: business days (Mon-Fri) from the first displayed candle, extended
+// across the 26 forecast periods so the cloud's future stretch also carries dates
+const tradingDates = [];
+for (let d = new Date(Date.UTC(2024, 0, 2)); tradingDates.length <= N_DISPLAY + 26; d = new Date(d.getTime() + 864e5)) {
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) tradingDates.push(d);
+}
+const fmtDate = d3.utcFormat("%b %d, %Y");
 
 // Scales — x covers display range plus 26 future cloud periods
 const X_TOTAL = N_DISPLAY + 26;
@@ -207,16 +215,16 @@ g.append("text")
 
 // Axes
 const xAxisG = g.append("g").attr("transform", `translate(0,${ih})`).call(
-    d3.axisBottom(x).ticks(8).tickFormat(d => `${Math.round(d)}`)
+    d3.axisBottom(x).tickValues(d3.range(0, X_TOTAL, 25)).tickFormat(d => fmtDate(tradingDates[d]))
 );
-xAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+xAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxisG.selectAll("line").attr("stroke", t.grid);
 xAxisG.select(".domain").attr("stroke", t.inkSoft);
 
 const yAxisG = g.append("g").call(
     d3.axisLeft(y).ticks(6).tickFormat(d => `$${d.toFixed(0)}`)
 );
-yAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+yAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxisG.selectAll("line").attr("stroke", t.grid);
 yAxisG.select(".domain").attr("stroke", t.inkSoft);
 
@@ -225,13 +233,13 @@ g.append("text")
     .attr("x", iw / 2).attr("y", ih + 48)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft).style("font-size", "15px")
-    .text("Trading Period");
+    .text("Trading Date (business days)");
 
 g.append("text")
     .attr("transform", `translate(${-margin.left + 18},${ih / 2}) rotate(-90)`)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft).style("font-size", "15px")
-    .text("Price ($)");
+    .text("NVTX share price ($)");
 
 // Legend
 const legendItems = [
@@ -266,7 +274,7 @@ legendItems.forEach((item, i) => {
     }
     lg.append("text")
         .attr("x", 28).attr("y", ly + 5)
-        .attr("fill", t.inkSoft).style("font-size", "13px")
+        .attr("fill", t.inkSoft).style("font-size", "14px")
         .text(item.label);
 });
 

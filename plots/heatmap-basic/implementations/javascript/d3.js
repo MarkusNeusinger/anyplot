@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-05
+// Quality: 87/100 | Updated: 2026-12-05
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -49,8 +49,8 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 const x = d3.scaleBand().domain(assets).range([0, iw]).padding(0.04);
 const y = d3.scaleBand().domain(assets).range([0, ih]).padding(0.04);
 
-// Imprint diverging colormap — three stops, midpoint already theme-adaptive
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.div)).domain([-1, 1]);
+// Imprint diverging colormap (fields stops) — the midpoint is the page color
+const color = d3.scaleLinear().domain([-1, 0, 1]).range(t.divFields.map(([, c]) => c)).clamp(true);
 
 // Cells (flattened)
 const cells = [];
