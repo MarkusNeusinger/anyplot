@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-05
@@ -119,29 +119,6 @@ for row, tier in enumerate(present_tiers):
     for module_id, x in zip(members, xs, strict=True):
         positions[module_id] = (float(x), float(y))
 
-# Labels sit to the right of their node, and to the left when every neighbour lies to the right.
-# A module that imports nothing only receives arrows, so its label goes below it, clear of every edge.
-label_side = {}
-for node, (nx, _) in positions.items():
-    if node not in set(df[SOURCE]):
-        label_side[node] = 0
-        continue
-    others = [positions[t][0] for s, t in zip(df[SOURCE], df[TARGET], strict=True) if s == node]
-    others += [positions[s][0] for s, t in zip(df[SOURCE], df[TARGET], strict=True) if t == node]
-    right = sum(o > nx + 1e-9 for o in others)
-    left = sum(o < nx - 1e-9 for o in others)
-    label_side[node] = -1 if left == 0 and right > 0 else 1
-
-node_df = pd.DataFrame(
-    {
-        X: [positions[n][0] for n in node_tier],
-        Y: [positions[n][1] for n in node_tier],
-        NODE: list(node_tier),
-        SIDE: [label_side[n] for n in node_tier],
-        TIER: pd.Categorical(list(node_tier.values()), categories=present_tiers, ordered=True),
-    }
-)
-
 # Every edge bows along a quadratic Bezier with the same curvature ratio, so
 # parallel/overlapping straight lines fan out into distinguishable arcs while
 # the arrow style stays consistent across the whole graph (per spec notes).
@@ -161,7 +138,7 @@ for edge_id, (src, tgt) in enumerate(zip(df[SOURCE], df[TARGET], strict=True)):
     normal = np.array([-unit[1], unit[0]])
     control = (p0 + p2) / 2 + normal * CURVATURE * dist
 
-    t = np.linspace(0, 1, 40)
+    t = np.linspace(0, 1, 160)
     curve_x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * control[0] + t**2 * p2[0]
     curve_y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * control[1] + t**2 * p2[1]
 
@@ -175,6 +152,63 @@ for edge_id, (src, tgt) in enumerate(zip(df[SOURCE], df[TARGET], strict=True)):
     for x, y in zip(curve_x[keep], curve_y[keep], strict=True):
         edge_rows.append({EDGE: edge_id, X: x, Y: y})
 edge_df = pd.DataFrame(edge_rows)
+
+# Each label takes the side of its node (right, left, below, above) whose text box
+# holds the fewest edge points, so arrowheads and edge starts stay out of the text.
+# Box sizes approximate the bold 8 pt text in data units on the 8 x 4.5 in canvas.
+CHAR_W, TEXT_H = 0.0095, 0.034
+NUDGE_X, NUDGE_Y = 0.024, 0.05
+PAD_X, PAD_Y = 0.008, 0.012
+NODE_R_X, NODE_R_Y = 0.022, 0.04
+XLIM, YLIM = (-0.03, 1.03), (0.0, 1.0)
+x_room = 0.05 * (XLIM[1] - XLIM[0])  # coord_cartesian expands each limit by 5 %
+y_room = 0.05 * (YLIM[1] - YLIM[0])
+edge_xy = edge_df[[X, Y]].to_numpy()
+node_xy = np.array(list(positions.values()))
+
+# Greedy: a label also avoids every node marker and every label placed before it.
+label_side = {}
+placed_boxes = []
+for node, (nx, ny) in positions.items():
+    width = CHAR_W * len(str(node))
+    boxes = {
+        1: (nx + NUDGE_X, nx + NUDGE_X + width, ny - TEXT_H / 2, ny + TEXT_H / 2),
+        -1: (nx - NUDGE_X - width, nx - NUDGE_X, ny - TEXT_H / 2, ny + TEXT_H / 2),
+        0: (nx - width / 2, nx + width / 2, ny - NUDGE_Y - TEXT_H, ny - NUDGE_Y),
+        2: (nx - width / 2, nx + width / 2, ny + NUDGE_Y, ny + NUDGE_Y + TEXT_H),
+    }
+    scores = {}
+    for side, (x0, x1, y0, y1) in boxes.items():
+        inside = (
+            (edge_xy[:, 0] > x0 - PAD_X)
+            & (edge_xy[:, 0] < x1 + PAD_X)
+            & (edge_xy[:, 1] > y0 - PAD_Y)
+            & (edge_xy[:, 1] < y1 + PAD_Y)
+        )
+        on_node = (
+            (node_xy[:, 0] + NODE_R_X > x0)
+            & (node_xy[:, 0] - NODE_R_X < x1)
+            & (node_xy[:, 1] + NODE_R_Y > y0)
+            & (node_xy[:, 1] - NODE_R_Y < y1)
+        )
+        on_label = sum(
+            bx0 < x1 + PAD_X and bx1 > x0 - PAD_X and by0 < y1 + PAD_Y and by1 > y0 - PAD_Y
+            for bx0, bx1, by0, by1 in placed_boxes
+        )
+        off_canvas = x0 < XLIM[0] - x_room or x1 > XLIM[1] + x_room or y0 < YLIM[0] - y_room or y1 > YLIM[1] + y_room
+        scores[side] = int(inside.sum()) + 100 * (int(on_node.sum()) + on_label) + 1000 * off_canvas
+    label_side[node] = min(scores, key=scores.get)
+    placed_boxes.append(boxes[label_side[node]])
+
+node_df = pd.DataFrame(
+    {
+        X: [positions[n][0] for n in node_tier],
+        Y: [positions[n][1] for n in node_tier],
+        NODE: list(node_tier),
+        SIDE: [label_side[n] for n in node_tier],
+        TIER: pd.Categorical(list(node_tier.values()), categories=present_tiers, ordered=True),
+    }
+)
 
 tier_colors = dict(zip(present_tiers, IMPRINT_PALETTE, strict=False))
 
@@ -191,22 +225,22 @@ plot = (
     )
     + geom_point(data=node_df, mapping=aes(x=X, y=Y, color=TIER), size=8, alpha=0.95, stroke=0.6)
     + geom_text(
-        data=node_df[node_df[SIDE] > 0],
+        data=node_df[node_df[SIDE] == 1],
         mapping=aes(x=X, y=Y, label=NODE),
         color=INK,
         size=8,
         fontweight="bold",
-        nudge_x=0.022,
+        nudge_x=NUDGE_X,
         ha="left",
         va="center",
     )
     + geom_text(
-        data=node_df[node_df[SIDE] < 0],
+        data=node_df[node_df[SIDE] == -1],
         mapping=aes(x=X, y=Y, label=NODE),
         color=INK,
         size=8,
         fontweight="bold",
-        nudge_x=-0.022,
+        nudge_x=-NUDGE_X,
         ha="right",
         va="center",
     )
@@ -216,12 +250,22 @@ plot = (
         color=INK,
         size=8,
         fontweight="bold",
-        nudge_y=-0.05,
+        nudge_y=-NUDGE_Y,
         ha="center",
         va="top",
     )
+    + geom_text(
+        data=node_df[node_df[SIDE] == 2],
+        mapping=aes(x=X, y=Y, label=NODE),
+        color=INK,
+        size=8,
+        fontweight="bold",
+        nudge_y=NUDGE_Y,
+        ha="center",
+        va="bottom",
+    )
     + scale_color_manual(values=tier_colors, name=TIER)
-    + coord_cartesian(xlim=(-0.03, 1.03), ylim=(0.0, 1.0))
+    + coord_cartesian(xlim=XLIM, ylim=YLIM)
     + labs(title="network-directed · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(8, 4.5),
