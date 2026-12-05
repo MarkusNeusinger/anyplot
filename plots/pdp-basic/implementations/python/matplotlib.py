@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pdp-basic: Partial Dependence Plot
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 68/100 | Updated: 2026-05-15
@@ -8,6 +8,8 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
+from matplotlib.collections import LineCollection
 from sklearn.datasets import make_regression
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.inspection import partial_dependence
@@ -19,77 +21,99 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Okabe-Ito position 1
-ACCENT = "#AE3030"  # Okabe-Ito position 5 for rug plot
 
-# Data: Train a gradient boosting model and compute partial dependence
+# Imprint palette: position 1 carries the single series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Columns: set these to your table's column names
+FEATURE = "Feature 0 (standardized value)"  # role: feature_values
+ICE = "Predicted target (model units)"  # role: ice_curves
+SAMPLE = "Observation"  # role: extra
+OBSERVED = "Observed feature value"  # role: extra
+
+# Data: replace this block with your own table, one row per observation and grid value
 np.random.seed(42)
 X, y = make_regression(n_samples=500, n_features=5, noise=15, random_state=42)
-
-# Train model
-model = GradientBoostingRegressor(n_estimators=100, max_depth=4, random_state=42)
-model.fit(X, y)
-
-# Compute partial dependence for feature 0
-feature_idx = 0
-
-# Get partial dependence using sklearn
-pd_result = partial_dependence(model, X, features=[feature_idx], kind="both", grid_resolution=80)
-pdp_values = pd_result["average"][0]
-ice_lines = pd_result["individual"][0]
+model = GradientBoostingRegressor(n_estimators=100, max_depth=4, random_state=42).fit(X, y)
+sample = X[::5]
+pd_result = partial_dependence(model, sample, features=[0], kind="individual", grid_resolution=80, percentiles=(0, 1))
 grid_values = pd_result["grid_values"][0]
-
-# Calculate confidence interval (mean ± std of ICE lines)
-ice_mean = pdp_values
-ice_std = np.std(ice_lines, axis=0)
-
-# Plot
-fig, ax = plt.subplots(figsize=(16, 9), facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
-
-# Plot ICE lines (faint individual lines)
-for i in range(0, len(ice_lines), 10):
-    ax.plot(grid_values, ice_lines[i], color=BRAND, alpha=0.08, linewidth=1)
-
-# Plot confidence band
-ax.fill_between(
-    grid_values,
-    ice_mean - 1.96 * ice_std,
-    ice_mean + 1.96 * ice_std,
-    alpha=0.2,
-    color=BRAND,
-    label="95% Confidence Interval",
+ice_curves = pd_result["individual"][0]
+df = pd.DataFrame(
+    {
+        SAMPLE: np.repeat(np.arange(len(sample)), len(grid_values)),
+        FEATURE: np.tile(grid_values, len(sample)),
+        ICE: ice_curves.ravel(),
+        OBSERVED: np.repeat(sample[:, 0], len(grid_values)),
+    }
 )
 
-# Plot main PDP line
-ax.plot(grid_values, pdp_values, color=BRAND, linewidth=4, label="Partial Dependence")
+# Plot: reads only df and the constants above
+ice = df.pivot_table(index=SAMPLE, columns=FEATURE, values=ICE, sort=False)
+grid = ice.columns.to_numpy()
+pdp = ice.mean(axis=0).to_numpy()
+spread = ice.std(axis=0).to_numpy()
+observed = df.groupby(SAMPLE, sort=False)[OBSERVED].first().to_numpy()
 
-# Add rug plot showing data distribution
-rug_y = ax.get_ylim()[0]
-ax.scatter(
-    X[:, feature_idx], np.full(len(X), rug_y), marker="|", color=ACCENT, alpha=0.5, s=200, label="Data Distribution"
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+ax.set_facecolor(PAGE_BG)
+
+# Individual conditional expectation curves, behind everything else
+ax.add_collection(
+    LineCollection(
+        [np.column_stack([grid, curve]) for curve in ice.to_numpy()],
+        colors=IMPRINT_PALETTE[0],
+        alpha=0.18,
+        linewidths=0.6,
+        label="Individual conditional expectation (ICE)",
+    )
+)
+ax.fill_between(
+    grid,
+    pdp - 1.96 * spread,
+    pdp + 1.96 * spread,
+    alpha=0.18,
+    color=IMPRINT_PALETTE[0],
+    linewidth=0,
+    label="Mean ± 1.96 SD of ICE curves",
+)
+ax.plot(grid, pdp, color=IMPRINT_PALETTE[0], linewidth=3, label="Partial dependence (average)")
+
+# Rug of observed feature values along the x axis, in axes fractions for y
+ax.plot(
+    observed,
+    np.full(len(observed), 0.015),
+    linestyle="none",
+    marker="|",
+    markersize=9,
+    markeredgewidth=0.8,
+    color=INK_SOFT,
+    alpha=0.7,
+    transform=ax.get_xaxis_transform(),
+    label="Observed values (rug)",
 )
 
 # Style
-ax.set_xlabel("Feature Value", fontsize=20, color=INK)
-ax.set_ylabel("Partial Dependence (Predicted Value)", fontsize=20, color=INK)
-ax.set_title("pdp-basic · matplotlib · anyplot.ai", fontsize=24, fontweight="medium", color=INK)
-ax.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
+ax.autoscale_view()
+ax.margins(x=0.02)
+ymin, ymax = ax.get_ylim()
+ax.set_ylim(ymin, ymax + 0.3 * (ymax - ymin))  # headroom so the legend clears the curves
+ax.set_xlabel(FEATURE, fontsize=10, color=INK)
+ax.set_ylabel("Partial dependence (average predicted target)", fontsize=10, color=INK)
+ax.set_title("pdp-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
+ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 
-# Legend with background
-leg = ax.legend(fontsize=16, loc="upper left", frameon=True)
+leg = ax.legend(fontsize=8, loc="upper left", frameon=True)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
-leg.get_frame().set_linewidth(1)
 for text in leg.get_texts():
     text.set_color(INK_SOFT)
 
-# Grid
-ax.grid(True, alpha=0.1, linewidth=0.8, color=INK)
+ax.grid(True, alpha=0.12, linewidth=0.8, color=INK)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
-for s in ("left", "bottom"):
-    ax.spines[s].set_color(INK_SOFT)
+for side in ("left", "bottom"):
+    ax.spines[side].set_color(INK_SOFT)
 
 plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
