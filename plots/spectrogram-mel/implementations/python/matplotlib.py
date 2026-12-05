@@ -1,7 +1,7 @@
 """ anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-03
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-05
 """
 
 import os
@@ -15,6 +15,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _here]
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.ticker import FuncFormatter
 
@@ -28,11 +29,22 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap — reversed so high energy (signal) maps to brand green,
-# low energy (noise floor) maps to blue; makes signal features stand out clearly.
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#4467A3", "#009E73"])
+# imprint_seq with the fields stops of the render's theme: the spectrogram cells fill
+# the plot, so the quiet floor recedes into the page and loud energy stands out.
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
-# --- Data: synthesize a rich audio signal with melody-like frequency components ---
+# Columns: set these to your table's column names
+TIME = "Time (s)"  # role: sample_rate
+AMPLITUDE = "Amplitude"  # role: audio_signal
+N_MELS = "Mel bands"  # role: n_mels
+
+# Data: a rich audio signal with melody-like frequency components, one row per sample (the sample rate follows
+# from the time step); replace this block with your own table, for example df = pd.read_csv("audio.csv")
 np.random.seed(42)
 sample_rate = 22050
 duration = 4.0
@@ -61,10 +73,17 @@ audio_signal += rising_mask * np.sin(2 * np.pi * rising_freq * t)
 
 audio_signal = audio_signal / np.max(np.abs(audio_signal))
 
-# STFT (n_fft=2048, hop_length=512, n_mels=128 per spec)
+df = pd.DataFrame({TIME: t, AMPLITUDE: audio_signal, N_MELS: 128})
+
+# Plot: reads only df and the constants above
+audio_signal = df[AMPLITUDE].to_numpy(dtype=float)
+n_samples = len(audio_signal)
+sample_rate = 1 / df[TIME].diff().median()
+
+# STFT (n_fft=2048, hop_length=512); more mel bands than FFT bins would leave empty bands
 n_fft = 2048
 hop_length = 512
-n_mels = 128
+n_mels = min(int(df[N_MELS].iloc[0]), n_fft // 2 + 1)
 
 n_frames = 1 + (n_samples - n_fft) // hop_length
 window = np.hanning(n_fft)
@@ -108,7 +127,6 @@ mel_spectrogram_db -= mel_spectrogram_db.max()
 time_axis = np.arange(n_frames) * hop_length / sample_rate
 mel_freqs = hz_points[1:-1]
 
-# --- Plot ---
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -117,7 +135,7 @@ img = ax.pcolormesh(
     np.arange(n_mels),
     mel_spectrogram_db,
     cmap=imprint_seq,
-    shading="gouraud",
+    shading="nearest",
     norm=Normalize(vmin=-80, vmax=0),
     rasterized=True,
 )
@@ -174,7 +192,7 @@ ax.text(
 # Chrome — theme-adaptive
 title = "spectrogram-mel · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=8)
-ax.set_xlabel("Time (s)", fontsize=10, color=INK, labelpad=6)
+ax.set_xlabel(TIME, fontsize=10, color=INK, labelpad=6)
 ax.set_ylabel("Frequency (Hz)", fontsize=10, color=INK, labelpad=6)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 ax.tick_params(axis="x", which="both", length=3, width=0.6, color=INK_SOFT)
