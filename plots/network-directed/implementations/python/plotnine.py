@@ -38,10 +38,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 TIER_ORDER = ["Foundation", "Data access", "Domain services", "Gateway", "Application"]  # bottom row first
 
 # Columns: set these to your table's column names
-SOURCE = "Importing module"  # role: edges
-TARGET = "Imported module"  # role: extra
-SOURCE_TIER = "Source tier"  # role: nodes
-TARGET_TIER = "Target tier"  # role: extra
+SOURCE = "Importing module"  # role: source
+TARGET = "Imported module"  # role: target
+SOURCE_TIER = "Source tier"  # role: source_group
+TARGET_TIER = "Target tier"  # role: target_group
 NODE = "node"  # role: extra
 TIER = "Build tier"  # role: extra
 X, Y, EDGE, SIDE = "x", "y", "edge", "side"  # role: extra
