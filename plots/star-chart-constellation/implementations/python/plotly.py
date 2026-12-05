@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-05
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
