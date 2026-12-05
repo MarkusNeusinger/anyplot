@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 0/100 | Updated: 2026-12-05
@@ -9,7 +9,8 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib import patheffects
+from matplotlib.colors import LinearSegmentedColormap, to_rgba
 from matplotlib.patches import Patch, Rectangle
 
 
@@ -21,13 +22,18 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap — single-polarity cumulative claim amounts
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint sequential field ramp (theme stops) — single-polarity cumulative claim amounts
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Columns: set these to your table's column names
 ACCIDENT_YEAR = "Accident Year"  # role: accident_year
 DEV_PERIOD = "Development Period (Years)"  # role: development_period
-CUMULATIVE = "Cumulative Claims ($)"  # role: cumulative_amount
+CUMULATIVE = "Cumulative Paid Claims ($ thousands)"  # role: cumulative_amount
 PROJECTED = "Projected"  # role: is_projected
 
 # Data: one row per cell of the triangle, actual cells upper left and chain-ladder projections lower right;
@@ -107,13 +113,16 @@ cbar.ax.tick_params(labelsize=7, colors=INK_SOFT)
 cbar.ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:,.0f}"))
 cbar.outline.set_edgecolor(INK_SOFT)
 
-# Hatching overlay on projected cells — theme-adaptive hatch color for visibility in dark mode
-hatch_color = INK_SOFT if THEME == "dark" else PAGE_BG
-for i in range(n_years):
-    for j in range(n_periods):
-        if is_projected[i, j] and not np.isnan(triangle[i, j]):
-            rect = Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, hatch="///", edgecolor=hatch_color, linewidth=0)
-            ax.add_patch(rect)
+# Per-cell contrast color: dark ink on light cells, light ink on dark cells (the ramp runs light→dark
+# in the light theme and dark→light in the dark theme, so the pick comes from the cell, not the theme)
+cell_colors = imprint_seq(im.norm(triangle))
+luminance = 0.299 * cell_colors[..., 0] + 0.587 * cell_colors[..., 1] + 0.114 * cell_colors[..., 2]
+contrast_ink = np.where(luminance[..., None] > 0.5, to_rgba("#1A1A17"), to_rgba("#FAF8F1"))
+
+# Hatching on projected cells — a sparse, half-transparent hatch in the cell's contrast color
+for i, j in zip(*np.nonzero(is_projected & ~np.isnan(triangle)), strict=True):
+    hatch_rgba = (*contrast_ink[i, j, :3], 0.35)
+    ax.add_patch(Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, hatch="//", hatchcolor=hatch_rgba, linewidth=0))
 
 # Cell borders
 for i in range(n_years + 1):
@@ -121,33 +130,20 @@ for i in range(n_years + 1):
 for j in range(n_periods + 1):
     ax.axvline(j - 0.5, color=PAGE_BG, linewidth=1.0)
 
-# Cell annotations — brightness-adaptive text color with dark-mode correction
-# All imprint_seq colors have brightness < 0.5, so use PAGE_BG (light) in light mode
-# and INK (cream) in dark mode to ensure readable contrast on dark cells
-for i in range(n_years):
-    for j in range(n_periods):
-        val = triangle[i, j]
-        if np.isnan(val):
-            continue
-        norm_val = (val - vmin) / (vmax - vmin)
-        rgba = imprint_seq(norm_val)
-        brightness = 0.299 * rgba[0] + 0.587 * rgba[1] + 0.114 * rgba[2]
-        if brightness < 0.5:
-            text_color = PAGE_BG if THEME == "light" else INK
-        else:
-            text_color = INK if THEME == "light" else PAGE_BG
-        fontstyle = "italic" if is_projected[i, j] else "normal"
-        ax.text(
-            j,
-            i,
-            f"{val:,.0f}",
-            ha="center",
-            va="center",
-            fontsize=7,
-            color=text_color,
-            fontstyle=fontstyle,
-            fontweight="medium",
-        )
+# Cell annotations — italic for projected values; a cell-colored halo keeps the digits clear of the hatch
+for i, j in zip(*np.nonzero(~np.isnan(triangle)), strict=True):
+    ax.text(
+        j,
+        i,
+        f"{triangle[i, j]:,.0f}",
+        ha="center",
+        va="center",
+        fontsize=7,
+        color=contrast_ink[i, j],
+        fontstyle="italic" if is_projected[i, j] else "normal",
+        fontweight="medium",
+        path_effects=[patheffects.withStroke(linewidth=2.2, foreground=cell_colors[i, j])],
+    )
 
 # Staircase diagonal — focal-point boundary between actual (upper-left) and projected (lower-right)
 # Starts at (n_periods-0.5, 0.5) and steps down-left to (0.5, n_years-0.5)
@@ -171,7 +167,7 @@ ax.set_yticks(range(n_years))
 ax.set_yticklabels(accident_years, fontsize=8, color=INK_SOFT)
 ax.set_xlabel(DEV_PERIOD, fontsize=10, color=INK, labelpad=8)
 ax.set_ylabel(ACCIDENT_YEAR, fontsize=10, color=INK, labelpad=6)
-ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=20)
+fig.suptitle(title, fontsize=title_fontsize, fontweight="medium", color=INK, y=0.965)
 ax.tick_params(axis="both", length=0, colors=INK_SOFT)
 
 for spine in ax.spines.values():
@@ -180,7 +176,8 @@ for spine in ax.spines.values():
 # Development factors on a twin x-axis at the top
 ax_top = ax.twiny()
 ax_top.set_xlim(ax.get_xlim())
-ax_top.set_xticks(np.flatnonzero(has_factor))
+# Each factor sits between the two periods it links (j-1 → j)
+ax_top.set_xticks(np.flatnonzero(has_factor) - 0.5)
 ax_top.set_xticklabels([f"{f:.2f}" for f in factors[has_factor]], fontsize=7, color=INK_MUTED)
 ax_top.set_xlabel("Age-to-Age Dev. Factors (LDF)", fontsize=8, color=INK_MUTED, labelpad=6)
 ax_top.tick_params(length=0, colors=INK_MUTED, labelcolor=INK_MUTED)
@@ -188,23 +185,25 @@ for spine in ax_top.spines.values():
     spine.set_visible(False)
 
 # Legend below the heatmap
+swatch = imprint_seq(0.75)
+swatch_hatch = (*to_rgba("#FAF8F1" if THEME == "light" else "#1A1A17")[:3], 0.5)
 legend_elements = [
-    Patch(facecolor=imprint_seq(0.55), edgecolor=PAGE_BG, label="Actual (Observed)"),
-    Patch(facecolor=imprint_seq(0.55), edgecolor=hatch_color, hatch="///", label="Projected (IBNR)"),
+    Patch(facecolor=swatch, edgecolor=PAGE_BG, label="Actual (Observed)"),
+    Patch(facecolor=swatch, edgecolor=PAGE_BG, hatch="//", hatchcolor=swatch_hatch, label="Projected (IBNR)"),
 ]
-leg = ax.legend(
+leg = fig.legend(
     handles=legend_elements,
-    loc="upper left",
+    loc="lower center",
+    ncols=2,
     fontsize=7,
     frameon=True,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
-    bbox_to_anchor=(0.0, -0.10),
-    bbox_transform=ax.transAxes,
+    bbox_to_anchor=(0.45, 0.025),
 )
 plt.setp(leg.get_texts(), color=INK_SOFT)
 
-fig.subplots_adjust(left=0.10, bottom=0.14, top=0.92)
+fig.subplots_adjust(left=0.10, bottom=0.17, top=0.84)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
