@@ -2,132 +2,130 @@ library: bokeh
 language: python
 specification_id: heatmap-polar
 created: '2026-05-13T19:57:39Z'
-updated: '2026-05-13T20:16:37Z'
+updated: '2026-12-05T01:45:23Z'
 generated_by: claude-sonnet
-workflow_run: 25822030511
+workflow_run: 47462472943
 issue: 5244
-python_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/bokeh/plot-dark.html
-quality_score: 0
+quality_score: 86
 review:
   strengths:
-  - Uses Bokeh's annular_wedge with direction='clock' over a ColumnDataSource with
-    transform color mapping
-  - Seamless 24-hour wrap with midnight at the top and labelled day rings from Mon
-    innermost to Sun
-  - Subtitle names the weekday peaks and the weekend plateau, guiding the reader to
-    the pattern
+  - Draws all 168 cells with one annular_wedge glyph (direction='clock') over a ColumnDataSource
+    built from the DataFrame, colored through bokeh.transform and a LinearColorMapper
+  - imprint_seq fields ramp with each theme's own stops, sampled with ramp_color;
+    both renders theme-correct
+  - Seamless 24-hour wrap with midnight at the top, hour labels every 3 h, and day
+    rings labelled from Mon innermost to Sun
+  - Wide page-colored gaps between rings and hairline borders between hours keep rings
+    readable while the cell colors dominate
+  - Subtitle derived from df names the busiest cell, giving the viewer a focal point
+  - Horizontal color bar titled 'Visits per hour' under the ring; HTML output keeps
+    the interactive Bokeh view
   weaknesses:
-  - 'AR-09 (both): the colorbar runs past the bottom canvas edge; its lowest tick
-    label is chopped in the last pixel rows and its title is off the canvas → keep
-    the whole colorbar on the canvas. Likely cause: the screenshot viewport is shorter
-    than the 3600 px figure (no CDP Emulation.setDeviceMetricsOverride).'
-  - 'VQ-05 (both): the canvas is 3600x3461, not a canonical size → 2400x2400 square
-    (-1200 x -1061 px). Likely cause: W, H = 3600, 3600 plus the missing viewport
-    pin.'
-  - 'VQ-07 (both): cells use Viridis256, which the style guide forbids for continuous
-    data → the Imprint imprint_seq fields ramp sampled with ramp_color. Likely cause:
-    LinearColorMapper(palette=Viridis256).'
-  - 'VQ-01 (both): title about 28px, hour labels 24px and colorbar ticks 20px read
-    small on the 3600 px canvas → about 40pt title and 30pt labels on a 2400 px canvas.
-    Likely cause: px font sizes in p.title, Label and ColorBar.'
-  - 'VQ-06, SC-02 (both): the color bar shows no title, so the value channel is unlabelled
-    (C3) → a visible ''Visits per hour'' colorbar title. Likely cause: the title falls
-    below the clipped canvas edge.'
-  - 'SC-04 (both): title ''Website Traffic · heatmap-polar · bokeh · anyplot.ai''
-    lacks the language segment → ''Website Traffic · heatmap-polar · python · bokeh
-    · anyplot.ai''. Likely cause: the title string.'
-  - 'Suggestion: spoke lines in a neutral ink token instead of the page color would
-    read the same in both themes.'
+  - 'VQ-01 (both): the day ring labels (Mon…Sun) at 22pt bold read small beside the
+    30pt hour labels and sit below the library prompt''s 34pt tick-label reference
+    → about 30pt (+8pt), which still fits the ~80 px ring width. Likely cause: Label(text_font_size="22pt")
+    in the ring-label loop.'
+  - 'Suggestion: the empty band between the outer ring and the color bar could be
+    tightened (a slightly smaller y_range or a larger max_r) so the ring fills more
+    of the square.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the canvas is 3600x3461.
-      Chrome: bold title 'Website Traffic · heatmap-polar · bokeh · anyplot.ai' and a small italic subtitle at the top; hour labels around the ring and white day labels in the first-hour cells, all small for the canvas; colorbar along the right edge with tiny tick labels, its lowest label chopped at the bottom edge and no title visible.
-      Data: 7 rings x 24 wedges colored with Viridis (purple -> teal -> yellow); weekday 9 am peak yellow, weekend rings purple-teal; page-colored ring gaps and thin spokes every 3 h.
-      Legibility verdict: FAIL (colorbar cut off at the bottom edge; text small)
+      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas.
+      Chrome: bold dark title 'Website Traffic · heatmap-polar · python · bokeh · anyplot.ai' centred at the top, italic INK_SOFT subtitle 'Busiest cell: Mon at 9am, 934 visits'; hour labels 12am/3am/6am/9am/12pm/3pm/6pm/9pm around the ring with midnight at the top, clockwise; bold dark day labels Mon (innermost) to Sun in the first-hour cells; horizontal color bar below titled 'Visits per hour' with ticks 200-800. All readable.
+      Data: 7 rings x 24 wedges in the imprint_seq light fields ramp (pale mint -> brand green #009E73 -> deep blue -> dark violet); weekday 9am peak dark violet, weekday 8pm band deep blue, weekend rings brighter green with an afternoon plateau; wide page-colored gaps between rings, hairline borders between hours; the 11pm and 12am cells touch with no seam.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, with a thin lighter frame line around the plot area.
-      Chrome: title, subtitle, hour labels and colorbar ticks in light ink, readable but small; no dark-on-dark text; the colorbar is cut off at the bottom edge as in light.
-      Data: the same Viridis colors as light; dark ring gaps.
-      Legibility verdict: FAIL (colorbar cut off at the bottom edge; text small)
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle, hour labels and color bar ticks in light INK_SOFT, day labels bold light ink; no dark-on-dark text anywhere.
+      Data: the same layout with the imprint_seq dark fields stops (dark olive -> brand green -> pale blue), so the 9am weekday peak is pale blue and quiet night hours dark olive; low cells stay distinguishable from the page through the dark ring gaps. No categorical colors are used; the continuous ramp flips by theme as required.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 18
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 3
+        score: 7
         max: 8
-        passed: false
-        comment: Title about 28px, hour labels 24px, colorbar ticks 20px on a 3600
-          px canvas read small (defect line)
+        passed: true
+        comment: Title, subtitle, hour labels and color bar text readable in both
+          themes; the day ring labels at 22pt read small beside the 30pt hour labels
+          (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions; day labels sit inside the first-hour cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All cells visible in both themes
+        comment: All 168 cells visible in both themes; page-colored borders separate
+          even the dark-olive low cells on the dark page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Viridis is CVD-safe with a strong lightness range
+        comment: imprint_seq carries a wide lightness range; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: 3600x3461 is not a canonical canvas (defect line)
+        passed: true
+        comment: 2400x2400 square; ring centred and large, horizontal color bar below,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The color bar has no visible title (defect line)
+        passed: true
+        comment: Color bar titled 'Visits per hour'; hour and day labels readable
+          text
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Viridis256, a colormap the style guide forbids (defect line)
+        passed: true
+        comment: 'imprint_seq fields stops per theme sampled with ramp_color; #FAF8F1
+          / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: bold title, small italic subtitle'
+        passed: true
+        comment: 'Clear typographic hierarchy: bold title, italic INK_SOFT subtitle,
+          bold INK day labels against softer hour labels'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Axes and grid removed; nothing beyond the baseline
+        passed: true
+        comment: 'Two-level separation: wide page-colored gaps between rings, hairline
+          borders between hours, so rings read as units and cells stay subordinate'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Subtitle names the weekday 9 am / 8 pm peaks and the weekend plateau,
-          pointing the reader to the pattern
+        passed: true
+        comment: Subtitle computed from df names the busiest cell (Mon 9am, 934 visits),
+          giving a focal point the Notes do not prescribe
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,23 +136,26 @@ review:
         comment: Polar heatmap of annular wedges
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3: the color bar is cut off at the bottom and untitled (defect
-          line); C1, C2, C4 met'
+        passed: true
+        comment: C1 rings labelled, Mon innermost; C2 seamless wrap, midnight top,
+          labels every 3 h; C3 sequential ramp with color bar; C4 equal 15° segments
+          with thin borders
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hour to angle, day to ring, visits to color
+        comment: Hour to angle (clockwise), day to ring, visits to color; color bar
+          from data min to max with readable ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment 'python' (defect line)
+        passed: true
+        comment: '''Website Traffic · heatmap-polar · python · bokeh · anyplot.ai'';
+          color bar keyed'
     data_quality:
       score: 15
       max: 15
@@ -164,19 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weekday vs weekend patterns over the full 7x24 grid
+        comment: Weekday double peak vs weekend afternoon plateau across the full
+          7x24 grid, including the wrap across midnight
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Website traffic, neutral
+        comment: Hourly website visits by weekday, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 20-920 visits per hour; no Check values
+        comment: About 50-934 visits per hour, plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script; ramp_color is the helper the library prompt gives
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,13 +206,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Cell geometry vectorized with df.assign; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html + .png
+        comment: plot-{THEME}.html + plot-{THEME}.png, viewport pinned with CDP
     library_mastery:
       score: 6
       max: 10
@@ -219,36 +221,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: annular_wedge over a ColumnDataSource with transform color mapping
+        passed: true
+        comment: ColumnDataSource built straight from the DataFrame, glyph fields
+          by column name, fill via bokeh.transform with a LinearColorMapper
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: annular_wedge with direction='clock', Bokeh's native polar wedge
-          glyph
+          glyph, plus a horizontal ColorBar and an extra Title layout in the 'above'
+          slot
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 17355
-    code: criterion_below
-    note: '#17355 was kept because it scored below the live version''s re-score on
-      these criteria: DE-03 2 < 3: Data displayed; no hierarchy or focal point chosen
-      beyond the colormap. Do not score lower than the live version on them.'
+  rendered_at: '2026-12-05T01:41:12Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - polar-projection
   - colorbar
-  - html-export
   - annotations
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - columndatasource
-  - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
