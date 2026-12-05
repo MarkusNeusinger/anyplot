@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 70/100 | Updated: 2026-12-05
@@ -29,6 +29,10 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 FONT = "Helvetica Neue, Helvetica, Arial, sans-serif"
 
+# Constants
+GUIDE_INDICES = [0.01, 0.1]  # E/ρ in GPa per kg/m³ × 1000, i.e. GPa/(Mg/m³), drawn as lines of constant stiffness
+HULL_PAD = 0.22  # envelope padding around the outermost points, in decades
+
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
 FAMILY = "Material Family"  # role: family
@@ -36,119 +40,74 @@ DENSITY = "Density (kg/m³)"  # role: property_x
 MODULUS = "Young’s Modulus (GPa)"  # role: property_y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
-np.random.seed(42)
-
-# Material family data with realistic property ranges
-families = {
-    "Metals": {
-        "density": (2700, 8900),
-        "modulus": (45, 400),
-        "materials": [
-            "Aluminum",
-            "Steel",
-            "Titanium",
-            "Copper",
-            "Nickel",
-            "Zinc",
-            "Magnesium",
-            "Brass",
-            "Bronze",
-            "Tungsten",
-            "Cast Iron",
-            "Stainless Steel",
-            "Inconel",
-            "Tin",
-        ],
-    },
-    "Polymers": {
-        "density": (900, 1500),
-        "modulus": (0.2, 4.0),
-        "materials": [
-            "Polyethylene",
-            "Polypropylene",
-            "PVC",
-            "Nylon",
-            "Polycarbonate",
-            "ABS",
-            "PMMA",
-            "PET",
-            "Polystyrene",
-            "PTFE",
-            "Epoxy",
-            "Polyurethane",
-        ],
-    },
-    "Ceramics": {
-        "density": (2200, 4500),
-        "modulus": (200, 450),
-        "materials": [
-            "Alumina",
-            "Silicon Carbide",
-            "Zirconia",
-            "Silicon Nitride",
-            "Glass",
-            "Porcelain",
-            "Boron Carbide",
-            "Tungsten Carbide",
-            "Silica",
-            "Magnesia",
-        ],
-    },
-    "Composites": {
-        "density": (1400, 2200),
-        "modulus": (15, 200),
-        "materials": [
-            "CFRP",
-            "GFRP",
-            "Kevlar Composite",
-            "Boron-Epoxy",
-            "Wood-Polymer",
-            "Metal Matrix",
-            "Ceramic Matrix",
-            "Carbon-Carbon",
-            "Basalt Fiber",
-        ],
-    },
-    "Elastomers": {
-        "density": (900, 1300),
-        "modulus": (0.001, 0.1),
-        "materials": [
-            "Natural Rubber",
-            "Silicone",
-            "Neoprene",
-            "Butyl Rubber",
-            "EPDM",
-            "Nitrile Rubber",
-            "Polyisoprene",
-            "SBR",
-        ],
-    },
-    "Foams": {
-        "density": (20, 500),
-        "modulus": (0.001, 1.0),
-        "materials": [
-            "Polyurethane Foam",
-            "Polystyrene Foam",
-            "PVC Foam",
-            "Metal Foam",
-            "Cork",
-            "Ceramic Foam",
-            "Phenolic Foam",
-            "Melamine Foam",
-        ],
-    },
-}
-
-rows = []
-for family, props in families.items():
-    d_lo, d_hi = props["density"]
-    m_lo, m_hi = props["modulus"]
-    for mat in props["materials"]:
-        density = 10 ** np.random.uniform(np.log10(d_lo), np.log10(d_hi))
-        modulus = 10 ** np.random.uniform(np.log10(m_lo), np.log10(m_hi))
-        rows.append({MATERIAL: mat, FAMILY: family, DENSITY: round(density, 1), MODULUS: round(modulus, 4)})
-
-df = pd.DataFrame(rows)
+# Approximate handbook values at room temperature
+materials = [
+    ("Aluminum", "Metals", 2700, 69),
+    ("Steel", "Metals", 7850, 200),
+    ("Titanium", "Metals", 4510, 116),
+    ("Copper", "Metals", 8960, 117),
+    ("Nickel", "Metals", 8900, 200),
+    ("Zinc", "Metals", 7140, 108),
+    ("Magnesium", "Metals", 1740, 45),
+    ("Brass", "Metals", 8500, 100),
+    ("Bronze", "Metals", 8800, 110),
+    ("Tungsten", "Metals", 19300, 411),
+    ("Cast Iron", "Metals", 7200, 170),
+    ("Stainless Steel", "Metals", 8000, 193),
+    ("Inconel", "Metals", 8440, 205),
+    ("Lead", "Metals", 11340, 16),
+    ("HDPE", "Polymers", 950, 0.8),
+    ("LDPE", "Polymers", 920, 0.2),
+    ("Polypropylene", "Polymers", 905, 1.5),
+    ("PVC", "Polymers", 1400, 3.0),
+    ("Nylon 6,6", "Polymers", 1140, 2.7),
+    ("Polycarbonate", "Polymers", 1200, 2.4),
+    ("ABS", "Polymers", 1050, 2.2),
+    ("PMMA", "Polymers", 1180, 3.0),
+    ("PET", "Polymers", 1380, 2.8),
+    ("Polystyrene", "Polymers", 1050, 3.2),
+    ("PTFE", "Polymers", 2200, 0.5),
+    ("Epoxy", "Polymers", 1200, 3.0),
+    ("PEEK", "Polymers", 1300, 3.6),
+    ("Alumina", "Ceramics", 3950, 380),
+    ("Silicon Carbide", "Ceramics", 3150, 410),
+    ("Zirconia", "Ceramics", 6000, 200),
+    ("Silicon Nitride", "Ceramics", 3200, 310),
+    ("Soda-Lime Glass", "Ceramics", 2500, 70),
+    ("Porcelain", "Ceramics", 2400, 70),
+    ("Boron Carbide", "Ceramics", 2520, 450),
+    ("Tungsten Carbide", "Ceramics", 15600, 620),
+    ("Fused Silica", "Ceramics", 2200, 72),
+    ("Magnesia", "Ceramics", 3580, 300),
+    ("CFRP", "Composites", 1550, 110),
+    ("GFRP", "Composites", 1900, 25),
+    ("Kevlar-Epoxy", "Composites", 1380, 75),
+    ("Boron-Epoxy", "Composites", 2000, 200),
+    ("Wood-Polymer", "Composites", 1250, 4),
+    ("Al-SiC Metal Matrix", "Composites", 2900, 120),
+    ("SiC-SiC Ceramic Matrix", "Composites", 2700, 250),
+    ("Carbon-Carbon", "Composites", 1800, 90),
+    ("Basalt-Epoxy", "Composites", 2000, 35),
+    ("Natural Rubber", "Elastomers", 920, 0.0015),
+    ("Silicone", "Elastomers", 1100, 0.005),
+    ("Neoprene", "Elastomers", 1240, 0.007),
+    ("Butyl Rubber", "Elastomers", 920, 0.002),
+    ("EPDM", "Elastomers", 860, 0.006),
+    ("Nitrile Rubber", "Elastomers", 1000, 0.008),
+    ("Polyisoprene", "Elastomers", 910, 0.0013),
+    ("SBR", "Elastomers", 940, 0.004),
+    ("Polyurethane Rubber", "Elastomers", 1200, 0.03),
+    ("Polyurethane Foam", "Foams", 40, 0.005),
+    ("Polystyrene Foam", "Foams", 30, 0.008),
+    ("PVC Foam", "Foams", 100, 0.07),
+    ("Aluminum Foam", "Foams", 300, 1.0),
+    ("Cork", "Foams", 180, 0.02),
+    ("Ceramic Foam", "Foams", 400, 0.5),
+    ("Phenolic Foam", "Foams", 60, 0.02),
+    ("Melamine Foam", "Foams", 9, 0.0002),
+    ("Polyethylene Foam", "Foams", 30, 0.002),
+]
+df = pd.DataFrame(materials, columns=[MATERIAL, FAMILY, DENSITY, MODULUS])
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
@@ -157,85 +116,66 @@ family_field = FAMILY.translate(ESCAPE)
 density_field = DENSITY.translate(ESCAPE)
 modulus_field = MODULUS.translate(ESCAPE)
 
-family_order = list(dict.fromkeys(df[FAMILY]))
-family_sizes = df[FAMILY].value_counts()
-max_size = family_sizes.max()
+family_order = list(dict.fromkeys(df[FAMILY].dropna()))
 
-# Envelopes and label centres use only the materials with both properties; a missing one stays undrawn
-measured = df.dropna(subset=[DENSITY, MODULUS])
+# Envelopes and labels use only the materials with a family and both properties; a missing one stays undrawn
+measured = df.dropna(subset=[FAMILY, DENSITY, MODULUS])
 
-# Build padded convex-hull envelopes per family in log space (scipy replaces manual impl)
+log_pts = np.column_stack([np.log10(measured[DENSITY].to_numpy(float)), np.log10(measured[MODULUS].to_numpy(float))])
+log_families = measured[FAMILY].to_numpy()
+
+# Padded convex-hull envelopes per family in log space; each label sits just outside the envelope
+# vertex that lies farthest from every other family's points, so it reads as that region's alone
 envelope_rows = []
-for family, group in measured.groupby(FAMILY):
-    log_x = np.log10(group[DENSITY].values)
-    log_y = np.log10(group[MODULUS].values)
-    cx, cy = log_x.mean(), log_y.mean()
-    pts = np.column_stack([log_x, log_y])
+label_rows = []
+for family in measured[FAMILY].unique():
+    pts = log_pts[log_families == family]
+    others = log_pts[log_families != family]
+    cx, cy = pts.mean(axis=0)
+    hull_pts = pts[ConvexHull(pts).vertices] if len(pts) >= 3 else pts
 
-    if len(pts) >= 3:
-        hull = ConvexHull(pts)
-        hull_pts = pts[hull.vertices]
+    offsets = hull_pts - [cx, cy]
+    dist = np.hypot(offsets[:, 0], offsets[:, 1])
+    dist[dist == 0] = 1e-6
+    direction = offsets / dist[:, None]
+    padded = hull_pts + HULL_PAD * direction
+
+    for i, (xi, yi) in enumerate(padded):  # cardinal-closed interpolation closes the outline itself
+        envelope_rows.append({FAMILY: family, DENSITY: 10**xi, MODULUS: 10**yi, "pt_order": i})
+
+    if len(others):
+        clearance = np.min(np.hypot(*(padded[:, None, :] - others[None, :, :]).transpose(2, 0, 1)), axis=1)
+        k = int(np.argmax(clearance))
     else:
-        hull_pts = pts
-
-    # Sort hull vertices by angle for a proper closed polygon
-    angles = np.arctan2(hull_pts[:, 1] - cy, hull_pts[:, 0] - cx)
-    hull_pts = hull_pts[np.argsort(angles)]
-
-    # Pad outward from centroid for visual breathing room
-    pad = 0.22
-    padded = []
-    for hx, hy in hull_pts:
-        dx, dy = hx - cx, hy - cy
-        dist = np.hypot(dx, dy) or 1e-6
-        padded.append((hx + pad * dx / dist, hy + pad * dy / dist))
-    padded.append(padded[0])  # close polygon
-
-    fill_alpha = 0.10 + 0.10 * (family_sizes[family] / max_size)
-    for i, (xi, yi) in enumerate(padded):
-        envelope_rows.append(
-            {FAMILY: family, DENSITY: 10**xi, MODULUS: 10**yi, "pt_order": i, "fill_alpha": round(fill_alpha, 3)}
-        )
+        k = int(np.argmax(padded[:, 1]))
+    lx, ly = padded[k] + 0.6 * HULL_PAD * direction[k]
+    label_rows.append({FAMILY: family, "label_x": 10**lx, "label_y": 10**ly})
 
 df_envelope = pd.DataFrame(envelope_rows)
+df_labels = pd.DataFrame(label_rows)
 
-# Family label positions (geometric center in log space with nudge offsets)
-label_nudge = {
-    "Metals": (0.0, -0.22),  # centred horizontally to avoid envelope edge
-    "Polymers": (-0.15, 0.35),
-    "Ceramics": (-0.35, 0.45),
-    "Composites": (-0.3, -0.35),
-    "Elastomers": (0.25, 0.3),
-    "Foams": (-0.25, -0.2),
-}
-family_centers = []
-for family, group in measured.groupby(FAMILY):
-    log_cx = np.mean(np.log10(group[DENSITY].values))
-    log_cy = np.mean(np.log10(group[MODULUS].values))
-    dx, dy = label_nudge.get(family, (0, 0))
-    family_centers.append(
-        {FAMILY: family, "density_center": 10 ** (log_cx + dx), "modulus_center": 10 ** (log_cy + dy)}
-    )
-df_labels = pd.DataFrame(family_centers)
-
-# Scales
+# Log axes span the envelopes and labels with a little room on each side
+x_all = pd.concat([df_envelope[DENSITY], df_labels["label_x"]])
+y_all = pd.concat([df_envelope[MODULUS], df_labels["label_y"]])
+x_lo, x_hi = x_all.min() / 1.5, x_all.max() * 1.5
+y_lo, y_hi = y_all.min() / 1.5, y_all.max() * 1.5
 color_scale = alt.Scale(domain=family_order, range=IMPRINT_PALETTE)
-x_scale = alt.Scale(type="log", domain=[10, 20000])
-y_scale = alt.Scale(type="log", domain=[0.0005, 1000])
+x_scale = alt.Scale(type="log", domain=[x_lo, x_hi])
+y_scale = alt.Scale(type="log", domain=[y_lo, y_hi])
 
 highlight = alt.selection_point(fields=[family_field], on="pointerover", empty=False)
 
-# Envelope regions
+# Envelope regions: one low fill opacity so overlapping neighbours stay visible
 envelopes = (
     alt.Chart(df_envelope)
-    .mark_line(filled=True, strokeWidth=1.5, interpolate="basis-closed")
+    .mark_line(filled=True, strokeWidth=1.5, interpolate="cardinal-closed")
     .encode(
         x=alt.X(density_field, type="quantitative", scale=x_scale),
         y=alt.Y(modulus_field, type="quantitative", scale=y_scale),
         color=alt.Color(family_field, type="nominal", scale=color_scale, legend=None),
         fill=alt.Fill(family_field, type="nominal", scale=color_scale, legend=None),
-        fillOpacity="fill_alpha:Q",
-        strokeOpacity=alt.value(0.45),
+        fillOpacity=alt.value(0.2),
+        strokeOpacity=alt.value(0.6),
         order="pt_order:O",
         detail=alt.Detail(family_field, type="nominal"),
     )
@@ -263,54 +203,48 @@ points = (
                 symbolOpacity=0.85,
             ),
         ),
-        size=alt.condition(highlight, alt.value(120), alt.value(80)),
-        opacity=alt.condition(highlight, alt.value(0.95), alt.value(0.75)),
+        size=alt.condition(highlight, alt.value(120), alt.value(70)),
+        opacity=alt.condition(highlight, alt.value(1.0), alt.value(0.85)),
         tooltip=[
             alt.Tooltip(material_field, type="nominal", title=MATERIAL),
-            alt.Tooltip(family_field, type="nominal", title="Family"),
+            alt.Tooltip(family_field, type="nominal", title=FAMILY),
             alt.Tooltip(density_field, type="quantitative", title=DENSITY, format=",.0f"),
-            alt.Tooltip(modulus_field, type="quantitative", title="Modulus (GPa)", format=".3f"),
+            alt.Tooltip(modulus_field, type="quantitative", title=MODULUS, format=",.4~f"),
         ],
     )
     .add_params(highlight)
 )
 
-# Family labels with page-bg halo for readability
-label_bg = (
-    alt.Chart(df_labels)
-    .mark_text(fontSize=11, fontWeight="bold", font=FONT, opacity=0.9)
-    .encode(
-        x=alt.X("density_center:Q", scale=x_scale),
-        y=alt.Y("modulus_center:Q", scale=y_scale),
-        text=alt.Text(family_field, type="nominal"),
-        color=alt.value(PAGE_BG),
-    )
+# Family labels in ink with a page-coloured halo, set just above each envelope
+label_base = alt.Chart(df_labels).encode(
+    x=alt.X("label_x", type="quantitative", scale=x_scale),
+    y=alt.Y("label_y", type="quantitative", scale=y_scale),
+    text=alt.Text(family_field, type="nominal"),
 )
-
-labels = (
-    alt.Chart(df_labels)
-    .mark_text(fontSize=11, fontWeight="bold", font=FONT, opacity=0.9)
-    .encode(
-        x=alt.X("density_center:Q", scale=x_scale),
-        y=alt.Y("modulus_center:Q", scale=y_scale),
-        text=alt.Text(family_field, type="nominal"),
-        color=alt.Color(family_field, type="nominal", scale=color_scale, legend=None),
-    )
+label_halo = label_base.mark_text(
+    fontSize=11, fontWeight="bold", font=FONT, color=PAGE_BG, stroke=PAGE_BG, strokeWidth=4, strokeJoin="round"
 )
+labels = label_base.mark_text(fontSize=11, fontWeight="bold", font=FONT, color=INK)
 
-# Performance index guide lines: E/rho = constant
-guide_densities = np.logspace(np.log10(10), np.log10(20000), 50)
+# Performance index guide lines: E/ρ = constant are straight, parallel lines on log-log axes
+guide_densities = np.logspace(np.log10(x_lo), np.log10(x_hi), 50)
 guide_rows = []
-for ratio, lbl in [(0.01, "E/ρ = 0.01"), (0.1, "E/ρ = 0.1")]:
-    for d in guide_densities:
-        m = ratio * d / 1000
-        if 0.0005 <= m <= 1000:
-            guide_rows.append({DENSITY: d, MODULUS: m, "guide": lbl})
-df_guides = pd.DataFrame(guide_rows)
+guide_label_rows = []
+for ratio in GUIDE_INDICES:
+    lbl = f"E/ρ = {ratio:g}"
+    moduli = ratio * guide_densities / 1000
+    inside = (moduli >= y_lo) & (moduli <= y_hi)
+    for d, m in zip(guide_densities[inside], moduli[inside], strict=True):
+        guide_rows.append({DENSITY: d, MODULUS: m, "guide": lbl})
+    if inside.any():
+        d_end = guide_densities[inside][-1] / 2
+        guide_label_rows.append({DENSITY: d_end, MODULUS: ratio * d_end / 1000, "guide": lbl})
+df_guides = pd.DataFrame(guide_rows, columns=[DENSITY, MODULUS, "guide"])
+df_guide_labels = pd.DataFrame(guide_label_rows, columns=[DENSITY, MODULUS, "guide"])
 
 guides = (
     alt.Chart(df_guides)
-    .mark_line(strokeDash=[6, 4], strokeWidth=1.3, opacity=0.4)
+    .mark_line(strokeDash=[6, 4], strokeWidth=1.3, opacity=0.5)
     .encode(
         x=alt.X(density_field, type="quantitative", scale=x_scale),
         y=alt.Y(modulus_field, type="quantitative", scale=y_scale),
@@ -319,17 +253,9 @@ guides = (
     )
 )
 
-guide_label_pts = []
-for ratio, lbl in [(0.01, "E/ρ = 0.01"), (0.1, "E/ρ = 0.1")]:
-    d_pos = 15000
-    m_pos = ratio * d_pos / 1000
-    if 0.0005 <= m_pos <= 1000:
-        guide_label_pts.append({DENSITY: d_pos, MODULUS: m_pos, "guide": lbl})
-df_guide_labels = pd.DataFrame(guide_label_pts)
-
 guide_labels = (
     alt.Chart(df_guide_labels)
-    .mark_text(fontSize=10, fontStyle="italic", font=FONT, opacity=0.65, angle=328, dy=-12)
+    .mark_text(fontSize=10, fontStyle="italic", font=FONT, angle=328, dy=-10)
     .encode(
         x=alt.X(density_field, type="quantitative", scale=x_scale),
         y=alt.Y(modulus_field, type="quantitative", scale=y_scale),
@@ -341,10 +267,12 @@ guide_labels = (
 title_str = "scatter-ashby-material · python · altair · anyplot.ai"
 
 chart = (
-    alt.layer(envelopes, guides, guide_labels, points, label_bg, labels)
+    alt.layer(envelopes, guides, guide_labels, points, label_halo, labels)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         title=alt.Title(
             title_str,
             fontSize=16,
@@ -357,7 +285,6 @@ chart = (
             subtitleFont=FONT,
         ),
         background=PAGE_BG,
-        padding={"left": 10, "right": 10, "top": 10, "bottom": 10},
     )
     .resolve_scale(color="shared", fill="independent")
     .configure_axis(
