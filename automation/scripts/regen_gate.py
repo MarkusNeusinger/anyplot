@@ -1340,8 +1340,7 @@ def review_regressions(inp: GateInput, payload: Mapping[str, Any]) -> list[dict[
         for item in (raw if isinstance(raw, list) else [])
         if isinstance(item, Mapping) and isinstance(item.get("what"), str) and item["what"].strip()
     ]
-    change_request_applied = inp.change_request_present and payload.get("change_request_applied") is True
-    if inp.spec_id.endswith("-basic") and not change_request_applied:
+    if inp.spec_id.endswith("-basic") and not change_request_claim(inp, payload):
         if payload.get("scenario_changed") is True:
             regressions.append(
                 {"what": "data scenario replaced on a -basic spec", "where_visible": "data and labels of both renders"}

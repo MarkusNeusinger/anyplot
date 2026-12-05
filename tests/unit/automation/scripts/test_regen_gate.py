@@ -3981,6 +3981,7 @@ class TestChangeRequestPath:
         [
             (_adapt(prev="pass", pair=_DIFFERENT), "both themes' renders differ in more than 0.50 %"),
             (_adapt(prev="pass", pair=_pair(light=_identity(0.006))), "the light renders differ in more than"),
+            (_adapt(prev="pass", pair=_pair(dark=_identity(0.006))), "the dark renders differ in more than"),
             (_adapt(prev="pass", pair=_pair(dark=_identity(0.001, new_size=(3200, 1801)))), "differ in size"),
             (_adapt(prev="pass", pair=_stale_pair()), "made from other source versions"),
             (_adapt(prev="pass", pair=_pair(status="error")), "a render of the pair failed"),
@@ -3989,7 +3990,18 @@ class TestChangeRequestPath:
             (_adapt(prev=_adapt_record("prev", "pass", spec="scatter-basic")), "malformed or names another pair"),
             (_adapt(prev="pass", language="r"), "only Python implementations"),
         ],
-        ids=["identity-both", "identity-light", "size", "stale", "pair-error", "no-pair", "no-record", "foreign", "r"],
+        ids=[
+            "identity-both",
+            "identity-light",
+            "identity-dark",
+            "size",
+            "stale",
+            "pair-error",
+            "no-pair",
+            "no-record",
+            "foreign",
+            "r",
+        ],
     )
     def test_renders_not_shown_the_same_keep(self, adapt, why):
         """A visible change needs a carrier as before, and nothing missing or stale counts as the same."""
@@ -4016,8 +4028,13 @@ class TestChangeRequestPath:
         assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
         assert "(change-request path: not counted — 100 → 126 lines, over the bound" in result.reason
 
-    def test_unread_sources_keep(self):
-        result = decide(_request_inp(prev_source=None))
+    def test_a_file_at_the_line_bound_merges(self):
+        at_bound = "".join(f"value_{i} = {i}\n" for i in range(125))
+        assert decide(_request_inp(new_source=at_bound)).code == "change_request_identity"
+
+    @pytest.mark.parametrize("unread", ["prev_source", "new_source"])
+    def test_unread_sources_keep(self, unread):
+        result = decide(_request_inp(**{unread: None}))
         assert (result.verdict, result.code) == (KEEP, "no_visible_improvement")
         assert "(change-request path: not counted — the gate did not read both sources)" in result.reason
 
@@ -4036,6 +4053,7 @@ class TestChangeRequestPath:
     def test_the_tolerance_applies(self):
         result = decide(_request_inp(score=83))
         assert (result.verdict, result.code) == (KEEP, "below_tolerance")
+        assert decide(_request_inp(score=84)).code == "change_request_identity"
 
     def test_a_regression_keeps_first(self):
         regressions = [{"what": "legend lost", "where_visible": "both renders"}]
