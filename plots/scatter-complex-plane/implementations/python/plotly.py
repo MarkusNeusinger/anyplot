@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-05
@@ -32,7 +32,7 @@ ROOT_GROUP = "8th roots of unity"
 SPIRAL_GROUP = "z₀ᵏ, z₀ = 0.88·e^(iπ/6)"
 ROOT_NAMES = ["1", "ω", "i", "ω³", "−1", "ω⁵", "−i", "ω⁷"]
 # Label sides (dx, dy) for the innermost spiral points, where radial placement collides
-CROWDED_SIDES = {1: (-1, -1), 2: (0, 1), 8: (-1, -1), 9: (0, -1), 10: (1, -1), 11: (1, 0)}
+CROWDED_SIDES = {1: (0, -1), 2: (0, 1), 7: (-1, 0), 8: (0, -1), 9: (1, -3), 10: (0, -1), 11: (1, 0)}
 
 
 # Helper: rectangular form a+bi with true minus signs
@@ -167,8 +167,8 @@ for _, row in pts.iterrows():
         text=text,
         showarrow=False,
         font={"size": 12 if is_root else 10, "color": colors[row["group"]] if is_root else INK_SOFT},
-        xanchor={1: "left", -1: "right", 0: "center"}[dx],
-        yanchor={1: "bottom", -1: "top", 0: "middle"}[dy],
+        xanchor={1: "left", -1: "right", 0: "center"}[int(np.sign(dx))],
+        yanchor={1: "bottom", -1: "top", 0: "middle"}[int(np.sign(dy))],
         xshift=10 * dx,
         yshift=10 * dy,
     )
