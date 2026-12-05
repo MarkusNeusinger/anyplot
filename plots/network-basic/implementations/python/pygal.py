@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-05
@@ -102,7 +102,7 @@ edges = [(index[a], index[b]) for a, b in zip(df[SOURCE], df[TARGET], strict=Tru
 n = len(nodes)
 
 # Fruchterman-Reingold spring layout, starting from one cluster per group around a circle
-rng = np.random.default_rng(100)
+rng = np.random.default_rng(84)
 angles = 2 * np.pi * (np.arange(len(groups)) + 0.5) / len(groups)
 centers = 0.5 * np.column_stack([np.cos(angles), np.sin(angles)])
 positions = np.array([centers[groups.index(g)] for g in nodes["group"]]) + rng.uniform(-0.12, 0.12, (n, 2))
@@ -118,6 +118,11 @@ for step in range(steps):
         displacement[tgt] += pull
     length = np.maximum(np.linalg.norm(displacement, axis=1), 1e-9)
     positions += displacement / length[:, None] * np.minimum(length, 0.08 * (1 - step / steps))[:, None]
+
+# Rotate the layout so that no edge leaves a node toward the upper right, where its name sits
+theta = np.radians(220)
+rotation = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
+positions = (positions - positions.mean(axis=0)) @ rotation.T
 
 # Stretch to the 16:9 canvas domain, leaving room on the right for names
 span = positions.max(axis=0) - positions.min(axis=0)
@@ -140,7 +145,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     # also sets the offset of a name from its node
-    value_font_size=40,
+    value_font_size=-35,
     value_label_font_size=34,
     stroke_width=2.5,
     opacity=1,
