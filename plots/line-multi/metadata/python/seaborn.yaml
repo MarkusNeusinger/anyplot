@@ -2,11 +2,11 @@ library: seaborn
 language: python
 specification_id: line-multi
 created: '2025-12-24T21:28:57Z'
-updated: '2026-08-05T07:47:39Z'
+updated: '2026-12-05T07:58:58Z'
 generated_by: claude-sonnet
-workflow_run: 30984525176
+workflow_run: 47496245795
 issue: 1825
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/seaborn/plot-dark.png
@@ -20,11 +20,11 @@ review:
   - 'Imprint palette in canonical order with Electronics at #009E73; data colors identical
     in both renders while all chrome flips through theme tokens'
   - Page-colored marker edges keep markers legible where lines cross, and the translucent
-    underlay makes the leading series the focal point
+    underlay plus the December callout make the leading series the focal point
   - sns.despine(offset=6) L-frame, y-only subtle grid and legend parked in the empty
     upper-left quadrant
-  - Flat, reproducible script (seed 42); correct plot-{THEME}.png save at the exact
-    3200x1800 canvas
+  - Flat, reproducible script (seed 42) with column constants above the Data block;
+    correct plot-{THEME}.png save at the exact 3200x1800 canvas
   weaknesses:
   - 'Suggestion: the callout box sits in the title band right of the title; anchoring
     it inside the plot area below the 140 gridline would separate it from the title.'
@@ -33,13 +33,13 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'line-multi · python · seaborn · anyplot.ai' in dark ink; 'Month' and 'Sales (thousands USD)' axis titles, Jan-Dec and 0-140 tick labels in soft ink, all readable; subtle y-only grid; offset L-frame (despine offset); legend 'Product Line' top-left on an elevated surface; callout box 'Holiday season lifts Electronics sharply' in the top-right margin with a leader line to the December Electronics point.
-      Data: four lines with markers - Electronics #009E73 circles with a translucent green underlay, rising from about 55 to 134; Apparel #C475FD x-markers peaking in April; Home & Garden #4467A3 squares peaking in August and falling to 5; Sports #BD8233 plus-markers drifting from 39 to 23 and back to 30. Lines cross around May-Jun and Aug-Oct.
+      Chrome: title 'line-multi · python · seaborn · anyplot.ai' in dark ink; 'Month' and 'Sales (thousands USD)' axis titles, Jan-Dec and 0-140 tick labels in soft ink, all readable; subtle y-only grid; offset L-frame; legend 'Product Line' top-left on an elevated surface; callout 'Holiday season lifts Electronics sharply' in the top-right margin with a leader line to the December Electronics point.
+      Data: four lines with markers - Electronics #009E73 circles with a translucent green underlay rising from about 55 to 134; Apparel #C475FD x-markers peaking in April; Home & Garden #4467A3 squares peaking in August and falling to 5; Sports #BD8233 plus-markers drifting from 39 to 23 and back to 30. Lines cross around May-Jun and Aug-Oct.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks, legend text and callout text all in light ink; legend and callout on the dark elevated surface; grid subtle; no dark-on-dark text.
+      Chrome: title, axis titles, ticks, legend text and callout text all in light ink; legend and callout on the dark elevated surface; grid subtle but visible; no dark-on-dark text.
       Data: the four categorical colors are identical to the light render; marker edges and the underlay adapt to the dark page.
       Legibility verdict: PASS
   criteria_checklist:
@@ -61,7 +61,7 @@ review:
         max: 6
         passed: true
         comment: No text collides with text or data; the Jan/Aug/Oct marker coincidences
-          are crossings the spec permits (C6)
+          are line crossings the spec permits (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,9 +82,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); the plot fills the canvas, legend
-          in the empty upper-left area, callout fits in the top margin with nothing
-          cut off
+        comment: 3200x1800 canvas (gate passed); plot fills the canvas, legend in
+          the empty upper-left area, callout fits the top margin with nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,16 +108,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised one point: page-colored marker edges that separate markers
-          at crossings and a translucent underlay glow on the leading series; typography
-          stays at baseline sizes'
+        comment: 'Raised one point: page-colored marker edges separate markers at
+          crossings, translucent underlay glow on the leading series; typography at
+          baseline sizes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Raised one point: despine offset=6 detaches the L-frame from the
-          data, y-only grid, legend parked in the one empty quadrant on an elevated
+        comment: 'Raised one point: sns.despine(offset=6) detaches the L-frame from
+          the data, y-only grid, legend parked in the one empty quadrant on an elevated
           surface'
       - id: DE-03
         name: Data Storytelling
@@ -143,22 +143,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors (C2), legend naming every series (C3), marker shapes
-          kept throughout (C4), 4 series (C5), lines joined in month order (C1)
+        comment: Distinct colors (C2), legend naming every series (C3), one marker
+          shape per series kept throughout (C4), 4 series (C5), lines joined in month
+          order (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = Month Jan-Dec, Y = Sales; all 48 values at their values; y-axis
-          0-140 covers the data with readable ticks
+        comment: X = Month Jan-Dec, Y = Sales; all 48 values at their data values
+          (the April separation changes the generated data, not mark positions); y-axis
+          0-140 with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'line-multi · python · seaborn · anyplot.ai' matches the format;
-          legend 'Product Line' with entries matching color and marker
+          legend 'Product Line' entries match color and marker
     data_quality:
       score: 15
       max: 15
@@ -241,11 +243,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 18376
-    code: no_visible_improvement
-    note: '#18376 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-05T07:56:07Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -254,10 +252,7 @@ impl_tags:
   patterns:
   - data-generation
   - explicit-figure
-  dataprep:
-  - cumulative-sum
+  dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
   - edge-highlighting
-  - grid-styling

@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-22
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
@@ -23,14 +23,14 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-LEVEL_NAMES = ["Root module", "Core modules", "Sub-modules", "Leaf modules"]  # legend text per level, root first
+LEVEL_NAMES = ["Root module", "Main modules", "Sub-modules", "Leaf modules"]  # legend text per level, root first
 TEXT_ON_NODE = ["#FFFFFF", "#1A1A17", "#FFFFFF", "#1A1A17"]  # label color with enough contrast on each level's fill
 NODE_AREA = [1500, 1250, 1100, 750]  # marker area in points^2 per level, shrinking with depth
 LABEL_SIZE = [10, 9, 7, 7]  # label font size in points per level
 
 # Columns: set these to your table's column names
-MODULE = "Module"  # role: nodes
-PARENT = "Parent module"  # role: edges
+MODULE = "Module"  # role: node
+PARENT = "Parent module"  # role: parent
 LEVEL = "Level"  # role: level
 
 # Data: replace this block with your own table, for example df = pd.read_csv("modules.csv")
@@ -96,11 +96,13 @@ df = pd.DataFrame(
 # Plot: tree layout computed from df only
 children = {name: [] for name in df[MODULE]}
 for name, parent in zip(df[MODULE], df[PARENT], strict=True):
-    if pd.notna(parent):
+    if parent in children:
         children[parent].append(name)
-roots = df.loc[df[PARENT].isna(), MODULE].tolist()
-level_of = dict(zip(df[MODULE], df[LEVEL], strict=True))
-max_level = int(df[LEVEL].max())
+# A node whose parent is empty or not in the table starts its own tree
+roots = [name for name, parent in zip(df[MODULE], df[PARENT], strict=True) if parent not in children]
+level_of = dict(zip(df[MODULE], df[LEVEL].fillna(0).astype(int), strict=True))
+max_level = max(level_of.values())
+n_styles = len(NODE_AREA)
 
 # Leaves take consecutive slots in depth-first order; each parent centers over its children
 pos = {}
@@ -130,13 +132,13 @@ ax.set_facecolor(PAGE_BG)
 
 # Edges: thin, soft straight lines from parent to child
 for name, parent in zip(df[MODULE], df[PARENT], strict=True):
-    if pd.notna(parent):
+    if parent in pos:
         (x1, y1), (x2, y2) = pos[parent], pos[name]
         ax.plot([x1, x2], [y1, y2], color=INK_SOFT, linewidth=1.2, alpha=0.45, zorder=1, solid_capstyle="round")
 
 # Nodes and labels, colored and sized by level
 for name, (x, y) in pos.items():
-    level = level_of[name]
+    level = min(level_of[name], n_styles - 1)
     ax.scatter(
         x, y, s=NODE_AREA[level], color=IMPRINT_PALETTE[level], edgecolors=PAGE_BG, linewidths=1.2, zorder=10 + level
     )
@@ -153,7 +155,8 @@ for name, (x, y) in pos.items():
     )
 
 legend_handles = [
-    mpatches.Patch(color=IMPRINT_PALETTE[level], label=LEVEL_NAMES[level]) for level in range(max_level + 1)
+    mpatches.Patch(color=IMPRINT_PALETTE[level], label=LEVEL_NAMES[level])
+    for level in range(min(max_level, n_styles - 1) + 1)
 ]
 leg = ax.legend(handles=legend_handles, loc="upper left", fontsize=8, frameon=True, framealpha=1.0)
 leg.get_frame().set_facecolor(ELEVATED_BG)
