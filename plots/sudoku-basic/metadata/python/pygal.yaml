@@ -2,48 +2,48 @@ library: pygal
 language: python
 specification_id: sudoku-basic
 created: '2025-12-23T12:24:56Z'
-updated: '2026-06-25T08:06:24Z'
-generated_by: claude-sonnet
-workflow_run: 28154715513
+updated: '2026-12-05T21:21:51Z'
+generated_by: claude-opus-5-5
+adopted_from: ca3c16bea5b3995fbbc549296a73b8567a9c8596 (ca3c16bea5b3995fbbc549296a73b8567a9c8596)
+workflow_run: 47569481688
 issue: 1311
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - Three-level border weight hierarchy (2/10/16 px) precisely communicates cell/box/outer
-    structure
-  - Alternating 3x3 box shading via ELEVATED_BG tokens is tasteful and reinforces
-    regional grouping without distracting
-  - Perfect theme adaptation in both renders — correct backgrounds, INK token usage,
-    no dark-on-dark failures
-  - All font sizes explicitly set; numbers at 55% cell height are immediately readable
-    at desktop and mobile scales
-  - 'Perfect spec compliance: all required features, correct title format, monochrome
-    design as specified'
+  - 'pygal draws the board itself: a StackedBar with one series per row and one unit-high
+    cell per column, the givens printed through print_values with a per-value formatter
+    that leaves empty cells blank'
+  - Three distinct line weights (2 px cell outlines, 10 px box lines, 16 px outer
+    border) make the 3×3 hierarchy obvious in both themes
+  - Square cells computed from the canvas and margins, digits optically centered in
+    every cell and bold at about 55 % of the cell height
+  - The classic valid puzzle (no repeated digit in any row, column or box) with the
+    permitted faint alternating box tint taken from theme tokens
+  - Per-value labels ('Row r, column c') give each cell a meaningful tooltip in the
+    interactive HTML
   weaknesses:
-  - Library mastery is limited — pygal used primarily as SVG scaffold via render_tree()
-    with actual grid drawing done via xml.etree.ElementTree; pygal chart API bypassed
-    rather than extended
-  - 'DE-03 storytelling ceiling: visual hierarchy communicates structure but lacks
-    a focal emphasis element (e.g. subtle highlight on most-constrained region) that
-    would elevate comprehension'
+  - 'Suggestion: the bottom margin (110 px) is larger than the top one, so the board
+    sits slightly high on the square canvas; balancing the two would center it.'
+  - 'Suggestion: `chart._series_margin = 0` sets a private pygal attribute; a comment
+    names why, but a public route would be sturdier across pygal releases.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "sudoku-basic · python · pygal · anyplot.ai" at 66px, dark ink (#1A1A17), ~65% canvas width — readable. No axis labels (appropriate). No legend.
-      Data: 9x9 grid fills ~84% of 2400x2400 canvas. Three-level border weights: 2px cell (INK_SOFT #4A4A44), 10px box (INK #1A1A17), 16px outer border (INK #1A1A17). Alternating 3x3 box fills: #FFFDF6 vs #FAF8F1 — subtle checkerboard. Numbers at ~123px, bold, centered, INK color.
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1 around the board; alternating 3×3 boxes tinted #FFFDF6 / #FAF8F1 (faint, permitted).
+      Chrome: title "sudoku-basic · python · pygal · anyplot.ai" in dark ink at top center, about 57 % of the width; no axes, ticks or legend (permitted).
+      Data: 9×9 square cells, thin grey cell lines, thick near-black 3×3 box lines and a heavier outer border; 30 bold near-black givens centered in their cells; empty cells blank. Monochrome.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct theme surface
-      Chrome: Title in INK (#F0EFE8) cream/off-white — clearly readable. No axis labels. No legend.
-      Data: Same grid structure. Borders and dividers render in #F0EFE8 (INK) and #B8B7B0 (INK_SOFT) — both visible against dark bg. Numbers in #F0EFE8 — large, bold, cream on dark cells — fully legible. Alternating box fills: #242420 vs #1A1A17 — subtle but distinguishable. Data "colors" (monochrome ink) are theme-adaptive — functionally identical role across themes. No dark-on-dark issues found.
-      Legibility verdict: PASS — all text readable, no dark-on-dark failures
+      Background: warm near-black #1A1A17; boxes alternate #242420 / #1A1A17.
+      Chrome: title in light ink, fully readable; no dark-on-dark text.
+      Data: same layout; thin light-grey cell lines, thick light box lines and border, givens in light ink #F0EFE8, all readable. Monochrome in both themes, ink flips with the theme as it should.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -54,75 +54,68 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=66, numbers~123px). Both themes
-          fully readable, no overflow.
+        comment: Title and bold digits explicitly sized, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Numbers centered in cells with generous spacing; no text collision
-          anywhere.
+        comment: Digits clear of all grid lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Numbers at 55% of cell height are large and immediately visible in
-          both themes.
+        comment: Thin and thick lines both visible and distinguishable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome design; high-contrast ink on background in both themes.
+        comment: Monochrome, high contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills ~84% of square canvas; balanced top margin with title
-          and generous bottom margin.
+        comment: Board fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels appropriate for grid layout; correct required title
-          format.
+        comment: N/A for axes (permitted); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Monochrome spec correctly uses theme-adaptive INK tokens. Backgrounds
-          #FAF8F1/#1A1A17. Chrome adapts correctly in both renders.'
+        comment: 'Monochrome as spec asks; backgrounds #FAF8F1 / #1A1A17; theme-correct
+          chrome'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Three-level border hierarchy and alternating box shading show intentional
-          design above configured-default tier. Not quite publication-level.
+        comment: Bold digits sized to the cell, three-weight line hierarchy with a
+          heavier outer border
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: All chart chrome removed; weight hierarchy precise; generous whitespace.
-          Just below 'every detail polished'.
+        comment: Square cells derived from canvas and margins, digits optically centered,
+          square line caps at the joins
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Thick borders communicate 3x3 rule; alternating shading reinforces
-          regions; bold given-numbers vs blank cells is clear. Above data-dump default
-          but no focal point or viewer guidance.
+        passed: false
+        comment: Puzzle displayed, no hierarchy beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -132,27 +125,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 9x9 grid with 3x3 box regions.
+        comment: Correct basic Sudoku grid, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Bold thick lines for boxes, thin lines for cells, numbers centered,
-          empty cells blank, monochrome design — all present.
+        comment: Thin/thick lines, centered digits, blank empties, monochrome; all
+          characteristic bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 81 cells correctly positioned; valid sudoku puzzle data.
+        comment: Every given in its row and column
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'sudoku-basic · python · pygal · anyplot.ai'; no legend
-          (appropriate for monochrome single-type).
+        comment: Title format correct; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,20 +154,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both filled and empty cells, all nine 3x3 regions represented.
+        comment: Partially filled puzzle, mix of givens and empties
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic sudoku puzzle — neutral, educational, non-controversial.
+        comment: Classic real puzzle, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correct 9x9 format with values 0-9; zeros correctly excluded from
-          display.
+        comment: 'Checked rows, columns and boxes: no repeated digit; values 1-9'
     code_quality:
       score: 10
       max: 10
@@ -185,33 +176,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → theme setup → data → chart scaffold → SVG
-          extension → save. No functions or classes.'
+        comment: Top to bottom; add_box_frame is the xml-filter callback pygal calls
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic puzzle data; no randomness.
+        comment: Deterministic grid
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, xml.etree.ElementTree, cairosvg, pygal, Style — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI elements; SVG manipulation is correct approach for non-standard
-          visualization in pygal.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html as required for pygal.
+        comment: plot-{THEME}.png and .html
     library_mastery:
       score: 5
       max: 10
@@ -221,26 +210,28 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Uses render_tree() internal API; most grid drawing is via xml.etree.ElementTree
-          rather than pygal chart API. Correct but low-level.
+        comment: StackedBar matrix with per-value dicts as the library prompt shows;
+          a private _series_margin write
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: render_tree() and cairosvg integration are pygal-specific. However
-          actual visualization work is library-agnostic SVG manipulation.
+        comment: Per-value style/formatter/label dicts and add_xml_filter on pygal's
+          own SVG tree
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-05T21:19:02Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
   - html-export
+  - hover-tooltips
   - annotations
   patterns:
   - iteration-over-groups
-  - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome
-  - edge-highlighting
+  - publication-ready

@@ -1,12 +1,15 @@
 """ anyplot.ai
 sankey-basic: Basic Sankey Diagram
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-07-25
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-05
 """
 
+import math
 import os
 import sys
 from itertools import permutations
+
+import pandas as pd
 
 
 # Pop script dir so this file (pygal.py) doesn't shadow the installed pygal package
@@ -64,45 +67,52 @@ NODE_W = 36
 NODE_GAP = 26
 BREATHING_ROOM = 0.90  # shrink node/link scale so columns don't touch top/bottom margins
 
-# Dominant flows get higher opacity to direct attention to key pathways
-ALPHA_DOMINANT = 0.72
-ALPHA_DEFAULT = 0.48
-DOMINANT_THRESHOLD = 20  # MLD (million liters per day)
+# One translucency for every link keeps crossing ribbons distinguishable
+LINK_ALPHA = 0.55
 
-# Thinnest ribbons get a same-color stroke halo so they stay visible once the
-# 3200px canvas is downscaled to the ~400px mobile width (previous review:
-# ~2px flows vanished on mobile)
-MIN_RIBBON_PX = 48
+# The crossing-minimizing column order is searched exhaustively only up to this many
+# combinations of source and target orders; beyond it the columns keep the data's order
+MAX_ORDERINGS = 20_000
 
-# Data — municipal water distribution, sources to end-use sectors (MLD)
-node_labels = [
-    "Mountain Reservoir",
-    "Groundwater Wells",
-    "River Intake",
-    "Desalination Plant",
-    "Residential",
-    "Agriculture",
-    "Industrial",
-    "Municipal",
-]
-N_SRC = 4  # first 4 are sources; rest are targets
+# Columns: set these to your table's column names
+SOURCE = "Water source"  # role: source
+TARGET = "End-use sector"  # role: target
+FLOW = "Flow (MLD)"  # role: value
 
+# Data: replace this block with your own table, for example df = pd.read_csv("water_flows.csv")
+# Municipal water distribution, sources to end-use sectors (MLD = million liters per day)
+df = pd.DataFrame(
+    [
+        ("Mountain Reservoir", "Residential", 28),
+        ("Mountain Reservoir", "Agriculture", 12),
+        ("Mountain Reservoir", "Municipal", 6),
+        ("Groundwater Wells", "Residential", 18),
+        ("Groundwater Wells", "Agriculture", 32),
+        ("Groundwater Wells", "Industrial", 9),
+        ("Groundwater Wells", "Municipal", 3),
+        ("River Intake", "Residential", 10),
+        ("River Intake", "Agriculture", 15),
+        ("River Intake", "Industrial", 22),
+        ("River Intake", "Municipal", 5),
+        ("Desalination Plant", "Residential", 14),
+        ("Desalination Plant", "Agriculture", 2),
+        ("Desalination Plant", "Industrial", 8),
+        ("Desalination Plant", "Municipal", 4),
+    ],
+    columns=[SOURCE, TARGET, FLOW],
+)
+
+# Plot: nodes, totals and the layout are derived from df
+# Sources form the left column in first-seen order; targets the right column
+src_labels = list(dict.fromkeys(df[SOURCE]))
+tgt_labels = list(dict.fromkeys(df[TARGET]))
+node_labels = src_labels + tgt_labels
+N_SRC = len(src_labels)
+src_index = {label: i for i, label in enumerate(src_labels)}
+tgt_index = {label: N_SRC + i for i, label in enumerate(tgt_labels)}
 flows = [
-    (0, 4, 28),  # Mountain Reservoir -> Residential  <- dominant
-    (0, 5, 12),  # Mountain Reservoir -> Agriculture
-    (0, 7, 6),  # Mountain Reservoir -> Municipal
-    (1, 4, 18),  # Groundwater Wells -> Residential
-    (1, 5, 32),  # Groundwater Wells -> Agriculture   <- dominant
-    (1, 6, 9),  # Groundwater Wells -> Industrial
-    (1, 7, 3),  # Groundwater Wells -> Municipal
-    (2, 4, 10),  # River Intake -> Residential
-    (2, 5, 15),  # River Intake -> Agriculture
-    (2, 6, 22),  # River Intake -> Industrial         <- dominant
-    (2, 7, 5),  # River Intake -> Municipal
-    (3, 4, 14),  # Desalination Plant -> Residential
-    (3, 5, 2),  # Desalination Plant -> Agriculture
-    (3, 6, 8),  # Desalination Plant -> Industrial
-    (3, 7, 4),  # Desalination Plant -> Municipal
+    (src_index[s], tgt_index[t], v)
+    for s, t, v in zip(df[SOURCE].tolist(), df[TARGET].tolist(), df[FLOW].tolist(), strict=True)
 ]
 
 # Compute per-node totals
@@ -113,8 +123,7 @@ for src, tgt, val in flows:
 
 # Crossing-minimization: with 4x4 nodes both columns can be exhaustively
 # searched (4! x 4! = 576 combinations) to find the vertical stacking order
-# that minimizes link crossings — previous review flagged the unordered
-# layout as a dense "hairball" in the middle of the diagram.
+# that minimizes link crossings, so the middle of the diagram doesn't tangle.
 tgt_indices = list(range(N_SRC, len(node_labels)))
 
 
@@ -133,13 +142,16 @@ def _count_crossings(src_perm, tgt_perm):
     return crossings
 
 
-src_order, tgt_order = min(
-    ((sp, tp) for sp in permutations(range(N_SRC)) for tp in permutations(tgt_indices)),
-    key=lambda pair: _count_crossings(*pair),
-)
+if math.factorial(N_SRC) * math.factorial(len(tgt_indices)) <= MAX_ORDERINGS:
+    src_order, tgt_order = min(
+        ((sp, tp) for sp in permutations(range(N_SRC)) for tp in permutations(tgt_indices)),
+        key=lambda pair: _count_crossings(*pair),
+    )
+else:
+    src_order, tgt_order = tuple(range(N_SRC)), tuple(tgt_indices)
 
 # Layout: vertical scale so the taller column fills available height, with
-# breathing room left top/bottom (previous review: whitespace too tight)
+# breathing room left top/bottom
 avail_h = HEIGHT - MARGIN_T - MARGIN_B
 n_src_gaps = N_SRC - 1
 n_tgt_gaps = len(node_labels) - N_SRC - 1
@@ -175,8 +187,7 @@ for i in tgt_order:
 # Link paths (cubic bezier ribbons). Each node's incident flows are stacked
 # by the *other* endpoint's column position (not data-definition order) so
 # ribbons don't gratuitously twist right where they leave/enter a node —
-# this complements the src_order/tgt_order column reorder above in cutting
-# down the crossing "hairball" the previous review flagged.
+# this complements the src_order/tgt_order column reorder above.
 src_pos = {node: pos for pos, node in enumerate(src_order)}
 tgt_pos = {node: pos for pos, node in enumerate(tgt_order)}
 src_link_order = sorted(range(len(flows)), key=lambda i: (flows[i][0], tgt_pos[flows[i][1]]))
@@ -214,18 +225,10 @@ for i, (src, tgt, val) in enumerate(flows):
         f"L {x2:.1f},{y2b:.1f} "
         f"C {cx:.1f},{y2b:.1f} {cx:.1f},{y1b:.1f} {x1:.1f},{y1b:.1f} Z"
     )
-    c = PALETTE[src]  # color drawn from Style object palette
+    c = PALETTE[src % len(PALETTE)]  # color drawn from Style object palette
     r, g, b = int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
-    alpha = ALPHA_DOMINANT if val >= DOMINANT_THRESHOLD else ALPHA_DEFAULT
-    dominant = val >= DOMINANT_THRESHOLD
-    # Ribbon midpoint for annotation placement
-    ribbon_mid_y = (y1t + y1b + y2t + y2b) / 4
     tooltip = f"{node_labels[src]} → {node_labels[tgt]}: {val} MLD"
-    # Same-color stroke halo widens the visible ribbon for thin flows without
-    # disturbing the node-band geometry (previous review: ~2 MLD ribbons
-    # shrank to ~2px once downscaled to the 400px mobile width)
-    thin_halo = max(0.0, MIN_RIBBON_PX - h)
-    link_data.append((f"rgba({r},{g},{b},{alpha})", path, dominant, cx, ribbon_mid_y, val, tooltip, thin_halo))
+    link_data.append((f"rgba({r},{g},{b},{LINK_ALPHA})", path, tooltip))
 
 # Title — scale fontsize down for long titles (see plot-generator.md "Title
 # fontsize must scale with title length")
@@ -248,29 +251,16 @@ parts = [
     '<g id="links">',
 ]
 
-# Non-dominant flows drawn first (background layer)
-for fill, path, dominant, _cx, _ribbon_mid_y, _val, tooltip, thin_halo in link_data:
-    if not dominant:
-        stroke = f' stroke="{fill}" stroke-width="{thin_halo:.1f}"' if thin_halo > 0 else ' stroke="none"'
-        parts.append(f'<path class="flow" d="{path}" fill="{fill}"{stroke}><title>{tooltip}</title></path>')
-
-# Dominant flows drawn on top with annotation showing their magnitude
-for fill, path, dominant, cx, ribbon_mid_y, val, tooltip, thin_halo in link_data:
-    if dominant:
-        stroke = f' stroke="{fill}" stroke-width="{thin_halo:.1f}"' if thin_halo > 0 else ' stroke="none"'
-        parts.append(f'<path class="flow" d="{path}" fill="{fill}"{stroke}><title>{tooltip}</title></path>')
-        parts.append(
-            f'<text x="{cx:.1f}" y="{ribbon_mid_y:.1f}" text-anchor="middle" '
-            f'dominant-baseline="middle" font-family="{FONT}" font-size="{VALUE_SIZE}" '
-            f'font-weight="700" fill="{FG}" opacity="0.80">{val} MLD</text>'
-        )
+# Every link at its true width (val * scale), one alpha, no stroke
+for fill, path, tooltip in link_data:
+    parts.append(f'<path class="flow" d="{path}" fill="{fill}" stroke="none"><title>{tooltip}</title></path>')
 
 parts.append("</g>")
 
 # Nodes
 parts.append('<g id="nodes">')
 for i in range(len(node_labels)):
-    color = PALETTE[i] if i < N_SRC else INK_SOFT
+    color = PALETTE[i % len(PALETTE)] if i < N_SRC else INK_SOFT
     x = node_x[i]
     y0 = node_y0[i]
     h = node_y1[i] - node_y0[i]

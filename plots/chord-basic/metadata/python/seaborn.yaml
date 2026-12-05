@@ -2,132 +2,137 @@ library: seaborn
 language: python
 specification_id: chord-basic
 created: '2026-06-17T01:36:51Z'
-updated: '2026-06-17T01:49:04Z'
-generated_by: claude-opus
-workflow_run: 27659672820
+updated: '2026-12-05T21:27:24Z'
+generated_by: claude-opus-5-5
+adopted_from: 44ba64c15fe0193df2aec65d55a72eb848360b67 (44ba64c15fe0193df2aec65d55a72eb848360b67)
+workflow_run: 47570307714
 issue: 858
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 80
 review:
   strengths:
-  - Authentic chord diagram built from scratch with matplotlib Path/PathPatch ribbons
-    and Wedge arcs — arc length encodes each continent's total outgoing flow and ribbon
-    width at each end encodes the directional flow, exactly matching the spec's 'width
-    proportional to value' and bidirectional requirements.
-  - 'Imprint palette applied in canonical order with Africa (first entity) correctly
-    = #009E73; each of the 6 continents gets a distinct, CVD-safe hue.'
-  - 'Theme adaptation is flawless: light render on #FAF8F1, dark render on #1A1A17,
-    identical data colors across both, all text remains fully legible (no dark-on-dark).'
-  - Strong data storytelling — the largest bidirectional corridor (Asia <-> Europe,
-    320k/yr) is highlighted with an ink edge + higher alpha and called out in a top-left
-    annotation, giving the busy diagram a clear focal point.
-  - 'Smart use of the square canvas: the inscribed circle leaves corners free, which
-    are used for the focal-insight annotation and the flow-magnitude scale note instead
-    of wasted whitespace.'
-  - Exact 2400x2400 canvas, no bbox_inches='tight', clean linear KISS script with
-    deterministic hardcoded data and no unused imports.
+  - Bidirectional flows are drawn as one ribbon whose width at each end equals that
+    direction's flow, so both directions stay readable in every pair (e.g. Asia→Europe
+    250 vs Europe→Asia 70)
+  - Each ribbon takes the color of the dominant direction's source, so the largest
+    emigration regions (Asia, Africa, S. America) read at a glance
+  - Entity labels are anchored on their ring-facing side so long names (N. America,
+    S. America) grow away from the ring and never collide with it
+  - Theme tokens are threaded through every text element and the ribbon/ring separators
+    use the page color, so both renders are clean and fully legible
+  - Data block builds a long source/target/value DataFrame and the plot reads only
+    df and the column constants, so the code adapts to other tables
   weaknesses:
-  - 'Library Mastery is inherently low for this spec: seaborn has no native chord
-    primitive, so the diagram is hand-built with matplotlib patches and seaborn only
-    supplies set_theme/set_palette. This is the correct and honest approach, but it
-    limits LM-01/LM-02 credit.'
-  - Near the top of the circle (around the small Oceania arc) several thin crossing
-    ribbons bunch together and are hard to trace individually — inherent to chord
-    diagrams at this density, but the busiest region of the chart.
-  - No legend or per-ribbon value labels for non-focal corridors; exact flows for
-    pairs other than the highlighted one must be inferred from ribbon width (acceptable
-    for a static chord, and tooltips are correctly omitted rather than faked per AR-08).
+  - 'VQ-05 (both): the ring spans only about two thirds of the 2400 px square canvas,
+    with a band of about 330 px of empty page between the title and the top of the
+    labels and a similar band around the footnote at the bottom → enlarge the ring
+    so the drawing with its labels fills the canvas (about +12 % radius). Likely cause:
+    ax.set_xlim/ax.set_ylim(-1.38, 1.38) plus the footnote placed at y=-1.32 reserve
+    more margin than the labels need.'
+  - 'LM-01, LM-02 (code): seaborn draws none of the data; every ribbon is a hand-built
+    matplotlib PathPatch (lines 106-145) and every arc a Wedge (lines 148-155), seaborn
+    only sets the theme and the palette → seaborn has no chord call, so the data cannot
+    be handed to seaborn; the library route is unavailable for this plot type. Likely
+    cause: the plot type, drawn with matplotlib patches.'
+  - 'Suggestion: in the dark render the 0.5-alpha blue (Europe) and red (S. America)
+    ribbons sink close to the #1A1A17 page; a slightly higher alpha on dark would
+    lift them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), correct.
-      Chrome: title "Global Migration Flows · chord-basic · python · seaborn · anyplot.ai" in dark ink across the top, fully readable. Six continent labels (Africa, Asia, Europe, N. America, S. America, Oceania) sit outside the ring in dark ink, all readable. Top-left annotation "Largest corridor / Asia <-> Europe: 320k / year" and bottom-left scale note both legible. No overlap of text.
-      Data: 6 distinct Imprint hues — Africa green (#009E73, first series), Asia lavender, Europe blue, N. America ochre, S. America matte red, Oceania cyan. Outer ring arcs sized by total outgoing flow; ribbons connect pairs with width proportional to flow. Asia<->Europe ribbon highlighted with ink edge + higher opacity as the focal corridor.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title "Global Migration Flows · chord-basic · python · seaborn · anyplot.ai" in dark ink at top, about 85 % of width; six continent labels (Africa, Asia, Europe, N. America, S. America, Oceania) in dark ink outside their ring arcs; a muted two-line footnote bottom-left ("Ribbon & arc width ∝ annual migration (thousands of people)"). All text readable.
+      Data: outer ring of six arcs with gaps: Africa #009E73 (top-left), Asia #C475FD (left), Europe #4467A3 (bottom), N. America #BD8233 (right), S. America #AE3030 (upper right), Oceania #2ABCCD (top). Translucent ribbons (alpha 0.5, thin page-colored outline) join the arcs, colored by the dominant direction's source; widths differ at each end for the two directions. Crossings stay distinguishable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), correct.
-      Chrome: title, continent labels, and both corner annotations render in light ink (#F0EFE8 / soft), all clearly readable — no dark-on-dark failures.
-      Data: identical hues to the light render (only chrome flipped). Brand green for Africa still vivid; matte red, blue, ochre, lavender, cyan all hold their identity. Focal Asia<->Europe ribbon highlighted identically.
+      Background: warm near-black #1A1A17.
+      Chrome: title, continent labels and footnote in light ink (#F0EFE8, footnote at reduced alpha); no dark-on-dark text.
+      Data: identical ring colors and ribbon assignment to the light render; ribbons are the same hues at alpha 0.5, which blend darker on the near-black page (blue and red ribbons dim but still distinguishable); ribbon outlines in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, labels, annotations readable in both themes; fontsizes explicitly
-          set and title-length-scaled.
+        comment: Title 11 pt (scaled for 69 chars), labels 10 pt, footnote 8 pt; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text overlap; thin ribbons bunch near Oceania but that is data
-          density, not text collision.
+        comment: No text collisions; ribbon overlap is permitted and handled with
+          alpha and page-colored outlines
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ribbons + arcs visible, focal corridor emphasized; non-focal ribbons
-          recede via alpha (intentional).
+        comment: Ring arcs solid, ribbons translucent and distinguishable in both
+          themes; hair-thin small flows are permitted
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; no red-green-only signal.
+        comment: Six Imprint hues with direct labels at every arc, so color is not
+          the sole identifier
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Exact 2400x2400; corners used well; nothing cut off.
+        comment: Ring uses only about two thirds of the canvas, large empty bands
+          above and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes for chord; title descriptive, units given in annotation.
+        comment: No axes; footnote names the quantity and unit (thousands of people
+          / year)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First entity #009E73; Imprint canonical order; correct theme backgrounds
-          both renders.'
+        comment: 'Imprint canonical order starting #009E73, identical in both themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Hand-built chord with focal highlight and intentional hierarchy —
-          well above generic defaults.
+        comment: Labels anchored on their ring-facing side, medium-weight labels and
+          a muted footnote give a clear typographic hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Axes off, generous whitespace, subtle alpha on receding ribbons.
+        comment: Angular gaps between arcs, a small gap between ring and ribbons,
+          and page-colored ribbon outlines that keep crossings crisp
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal corridor + corner annotations guide the viewer.
+        comment: Ribbons colored by the dominant direction's source, so net emigration
+          regions stand out
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +142,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine chord diagram.
+        comment: Basic chord diagram, no extra tracks, highlights or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct entity colors, width proportional to flow, bidirectional
-          flows as separate ribbon ends.
+        comment: Distinct color per entity, width proportional to flow, both directions
+          as ribbon ends, labels at arcs, arc length grows with total (outgoing) flow
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Flow matrix mapped to arc/sub-arc spans correctly.
+        comment: Each ribbon end is anchored on the slice of its entity's arc reserved
+          for that direction
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; ring acts
-          as color key.
+        comment: Correct title format with descriptive prefix; entities directly labeled,
+          no legend needed
     data_quality:
       score: 15
       max: 15
@@ -167,20 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Total-flow arcs, directional ribbon widths, bidirectional pairs all
-          shown.
+        comment: 30 directed flows across 6 entities, asymmetric pairs, wide and hair-thin
+          chords, unequal arc lengths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Inter-continental migration flows — plausible and neutral.
+        comment: Inter-continental migration, the spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Thousands of people/year, sensible magnitudes.
+        comment: Flows 5-250 thousand people per year, plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -190,50 +197,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes.
+        comment: Imports, data, geometry, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data.
+        comment: Deterministic hard-coded matrix
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI.
+        comment: Ribbon path construction is necessary; neither seaborn nor matplotlib
+          offers a chord call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches='tight'.
-    library_features:
-      score: 4
+        comment: Saves plot-{THEME}.png at 2400x2400
+    library_mastery:
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: Uses sns.set_theme/set_palette; chord itself necessarily built on
-          matplotlib patches (seaborn has no chord primitive).
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: No seaborn-distinctive features — unavoidable for a chord in this
-          library.
+        comment: The file draws the data with matplotlib PathPatch/Wedge; seaborn
+          only sets theme and palette (defect line)
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: No seaborn feature draws data (defect line)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-05T21:24:26Z'
+  drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
@@ -248,4 +259,4 @@ impl_tags:
   styling:
   - minimal-chrome
   - alpha-blending
-  - publication-ready
+  - edge-highlighting

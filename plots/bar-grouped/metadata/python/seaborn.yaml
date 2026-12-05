@@ -2,42 +2,54 @@ library: seaborn
 language: python
 specification_id: bar-grouped
 created: '2025-12-24T21:28:43Z'
-updated: '2026-08-05T01:16:20Z'
-generated_by: claude-sonnet
-workflow_run: 30964867021
+updated: '2026-12-05T21:17:19Z'
+generated_by: claude-opus-5-5
+adopted_from: 44ba64c15fe0193df2aec65d55a72eb848360b67 (44ba64c15fe0193df2aec65d55a72eb848360b67)
+workflow_run: 47569922770
 issue: 1822
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - 'Idiomatic seaborn: sns.barplot(hue=, order=, gap=0.1), bar_label over ax.containers,
-    sns.move_legend and sns.despine'
-  - Regions ordered by mean score on a full 0-100 axis with one shared zero baseline
-  - Imprint palette in canonical order, data colors identical in both themes, theme-adaptive
-    chrome
+  - Grouped bars come from one sns.barplot call with hue=, order= and palette=IMPRINT[:n_departments];
+    the palette size is counted from the data, as the library prompt asks
+  - Regions are sorted by mean score (West, South, East, North), so the categories
+    follow the meaningful order the spec asks for
+  - Every bar rises from a shared zero baseline on a 0-100 axis that is not truncated,
+    so heights compare directly
+  - seaborn 0.13's gap=0.1 puts a small gap inside each cluster and a clearly wider
+    one between clusters
+  - sns.move_legend moves the generated hue legend to a three-column row below the
+    axes without rebuilding it
+  - Value labels from ax.bar_label sit above their own bars in INK_SOFT and stay readable
+    in both themes with no collisions
+  - Theme tokens reach every chrome element; the light (#FAF8F1) and dark (#1A1A17)
+    renders are both fully legible, and the Imprint colors match across them
+  - The data includes a rank swap (HR above IT in North), so groups can be followed
+    across the categories
   weaknesses:
-  - 'DQ-03 (both): the render shows North IT 82 above HR 78, while the source data
-    (North IT 78, HR 82) and the comment above it say HR > IT in North → the published
-    render must come from the data the file holds (re-render). Likely cause: a render
-    produced from an earlier data table.'
-  - 'Suggestion: naming the score''s scale in the y-axis title (''Satisfaction Score
-    (0-100)'') would spell out the range for readers.'
+  - 'Suggestion: the ''Top performer'' connector is a short stub that ends just above
+    the 86 label; a slightly larger gap between the callout and the West value labels
+    would let the top of the chart breathe.'
+  - 'Suggestion: the scores span only 75 to 90, so on the 0-100 axis the differences
+    between groups are small; a scenario with a wider spread would make the comparison
+    stand out more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'bar-grouped · python · seaborn · anyplot.ai', axis titles 'Region' and 'Satisfaction Score', tick labels, value labels and the framed 'Department' legend below the axis in dark ink, all readable.
-      Data: four clusters West, South, East, North sorted by mean; IT #009E73, HR #C475FD, Operations #4467A3 with white edges; value labels above each bar (North: IT 82, HR 78, Ops 75).
+      Background: warm off-white #FAF8F1 page and axes, not pure white.
+      Chrome: title "bar-grouped · python · seaborn · anyplot.ai" at 12 pt is centered and fills about 45% of the width. The y-axis label "Satisfaction Score (0-100)" and the x-axis label "Region" are dark ink. The ticks run 0-100 on y and West/South/East/North on x, in INK_SOFT. Top and right spines are removed and the y grid is subtle. A framed legend "Department" (IT, HR, Operations) sits in one row below the axes. All text is readable.
+      Data: 4 clusters of 3 bars: IT #009E73, HR #C475FD, Operations #4467A3, with white edges. Value labels sit above each bar (90/86/83, 88/84/80, 85/81/79, 78/82/75). West has a faint green band and an italic "Top performer" callout. Clusters are separated more widely than the bars inside them.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks, value labels and legend switch to light ink and read clearly; no dark-on-dark text.
-      Data: bar colors identical to the light render; brand green clearly visible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis labels are light (#F0EFE8). Tick labels, value labels and the callout are light grey INK_SOFT, readable. The grid is subtle but visible. The legend box uses the elevated dark surface with light text. No dark-on-dark text.
+      Data: same three Imprint colors as the light render (#009E73, #C475FD, #4467A3), with white bar edges. The focal band on West is a faint green tint.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,50 +61,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/legend/value labels 8 pt explicitly
-          set; readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend/value labels 8 pt, all
+          at the style-guide sizes and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels clear of neighbours
+        comment: No text collisions; value labels clear of each other and of the callout
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 wide bars with thin edges; legend swatches visible and matching
-          in both themes
+        comment: Bars well sized, legend swatches match the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue distinguishable under CVD; no red-green signal
+        comment: Green, purple and blue are distinct; no red-green as the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; chart fills the canvas, legend centered below, nothing
-          clipped
+        comment: Fills the 3200x1800 canvas with tight_layout, legend below, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Region'' and ''Satisfaction Score'' are reader text; the 0-100
-          axis shows the scale (scores are unitless)'
+        comment: '''Satisfaction Score (0-100)'' and ''Region'' are descriptive and
+          include the scale'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'IT=#009E73 first, Imprint canonical order, #FAF8F1/#1A1A17 backgrounds,
-          theme-correct chrome, identical data colors'
+        comment: 'Imprint in canonical order with #009E73 first; theme-correct backgrounds
+          in both renders'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -100,21 +111,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline typography and palette; nothing decided beyond
-          it
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: seaborn gap=0.1 plus white bar edges separate bars
-          within a cluster; framed one-row legend centered below the axis'
+        comment: '+1: legend placed below as a single centered row on the elevated
+          surface, and a gap=0.1 inside each cluster against a wider gap between clusters'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Regions sorted by mean (Notes); no further hierarchy chosen
+        comment: '+1: a faint focal band on the top region (West), which comes first
+          in the mean-sorted order, makes it the entry point; the data includes a
+          rank swap in North'
     spec_compliance:
       score: 15
       max: 15
@@ -124,29 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped (dodged) bar chart
+        comment: Side-by-side grouped bars, not stacked
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors + legend, consistent widths, mean-sorted regions,
-          wider gap between clusters, value labels above bars; C1-C5 met
+        comment: Distinct colors with a legend, consistent widths, wider gaps between
+          clusters, meaningful order (by mean), and value labels above their bars;
+          every 'A good version shows' bullet is met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Region on x, score on y, zero baseline, 0-100 axis, round ticks,
-          marks at their values
+        comment: Shared zero baseline, 0-100 axis not truncated, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Department' with IT/HR/Operations
+        comment: Mandated title format; legend 'Department' with readable entries
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -154,20 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 regions x 3 departments with varied heights
+        comment: 4 categories x 3 groups, unequal heights and a rank swap in North
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral customer-satisfaction scenario by department and region
+        comment: Satisfaction scores by department and region, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Scores 75-90 plausible, but the render shows North IT 82 > HR 78
-          while the source data and its comment give HR 82 > IT 78 (defect line)
+        passed: true
+        comment: Scores of 75-90 on a 0-100 scale are sensible; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -177,32 +189,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports -> Theme -> Data -> Plot -> Save, no functions
+        comment: 'Linear: imports, tokens, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, matplotlib.pyplot, pandas, seaborn all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; bar_label over containers, no hand-rolled
-          computation
+        comment: Appropriate complexity, bar_label for value labels, no hand-rolled
+          algorithms
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, seaborn 0.13 API
+        comment: Saves plot-{THEME}.png without bbox_inches; current 0.13 API
     library_mastery:
       score: 6
       max: 10
@@ -211,34 +223,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: sns.barplot(hue=, order=, palette=) on tidy df, ax.containers + bar_label,
-          sns.move_legend, sns.despine
+        passed: true
+        comment: '+1: hue/order/palette on tidy data, set_theme with an rc dict, and
+          despine'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: seaborn 0.13 dodge gap= and sns.move_legend relocating the auto-built
-          hue legend
+        comment: '+1: sns.move_legend and the 0.13 gap= dodge parameter'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 18552
-    code: regression
-    note: '#18552 was kept because the review found it worse than the live version
-      here: Unrequested ''Top performer'' callout with a stub connector ending in
-      empty space and a tinted band behind West add clutter (above and behind the
-      West cluster, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-05T21:14:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   patterns:
-  - groupby-aggregation
   - explicit-figure
+  - groupby-aggregation
   dataprep: []
   styling:
   - edge-highlighting
   - grid-styling
+  - alpha-blending
