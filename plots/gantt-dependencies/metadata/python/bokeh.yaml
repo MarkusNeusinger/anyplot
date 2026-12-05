@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:03:23Z'
-updated: '2026-12-05T14:26:30Z'
+updated: '2026-12-05T14:37:24Z'
 generated_by: claude-opus-5-5
 adopted_from: bbf310384dc9a480ad176e63c782df5f479d344d (bbf310384dc9a480ad176e63c782df5f479d344d)
 workflow_run: 47530010537
@@ -13,66 +13,52 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dep
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 91
 review:
   strengths:
-  - Finish-to-start arrows leave each predecessor's right edge and end on the successor's
-    left edge; every successor starts after its predecessor ends, and bars sit exactly
-    at their dates
-  - Group header rows with semi-transparent aggregate span bars in the phase's Imprint
-    color sit above their child tasks; bold INK group labels set them apart from the
-    INK_SOFT task labels
-  - 'Theme tokens thread through every element: title, row labels, ticks, legend frame
-    and arrows read cleanly on #FAF8F1 and #1A1A17, and the Imprint phase colors are
-    identical in both renders'
-  - 'Critical path chosen as the focal point: outlined bars plus heavier INK connectors
-    guide the eye along the longest chain, explained in the legend'
-  - Alternating subtle row bands and a dashed low-alpha x-grid make each row easy
-    to follow across the 2-month span
-  - HoverTool on the task bars exposes task, phase, dates, duration, dependencies
-    and critical status in the HTML output
+  - Orthogonal elbow connectors drawn with bokeh multi_line plus Arrow/NormalHead
+    annotations run through the row gaps and around bars; every finish-to-start link
+    leaves the predecessor's end and enters the successor's start, and the start-to-start
+    link attaches to both bars' start edges
+  - Critical path computed from the finish-to-start chain and emphasised with ink-coloured
+    bar outlines and heavier connectors, giving the chart a clear focal route through
+    the project
+  - 'Clear hierarchy: bold group header labels with translucent aggregate span bars
+    above indented task rows, alternating subtle row bands, phase colours in Imprint
+    positions 1-4'
+  - Theme tokens threaded through every chrome element; both renders fully readable
+    with identical phase colours
+  - Rich HoverTool tooltips (group, dates, duration, dependencies with type, critical
+    status) for the HTML view
+  - Generic parsing of depends_on/dependency_types with FS default, so the Plot zone
+    adapts to any table with these columns
   weaknesses:
-  - 'VQ-03 (both): the arrowheads are wedges 3.5 days long (about 85 px), longer than
-    the 1-day Requirements Sign-off bar; their bases reach left past the connector''s
-    elbow, so each head reads as a floating pennant rather than the tip of its line
-    → a head of about 1 day (−2.5 days) that starts on the horizontal approach segment.
-    Likely cause: arrow_size = 3.5 * 24 * 60 * 60 * 1000 with mid_x only 1 day after
-    the predecessor end.'
-  - 'VQ-02 (both): in the Jan 31–Feb 3 cluster the Database Design→Backend Core connector
-    runs down the right end of the UI/UX Design bar and the UI/UX→Frontend Core vertical
-    cuts through the Backend Core arrowhead; at Feb 15 the Backend Core→Unit Testing
-    vertical passes through the API Integration arrowhead → connectors clear of other
-    bars and arrowheads. Likely cause: the fixed h_offset of 1 day placing the vertical
-    leg where a neighbouring bar ends or another head sits.'
-  - 'DQ-01 (both): the example data carries a single dependency type (all finish-to-start,
-    no dependency_types column), so the Notes'' different visual styles for dependency
-    types are never shown → include at least one SS or FF link in the data, with a
-    dependency_types column, drawn in its own line style. Likely cause: the data table
-    has only a depends_on column.'
-  - 'CQ-04 (code): lines 266–289 hand-build each arrowhead as a triangle in data coordinates
-    with patches (whose size then depends on the time scale) → bokeh.models.Arrow(end=NormalHead(size=…),
-    source=ColumnDataSource(x_start, y_start, x_end, y_end)) on the final horizontal
-    segment. Likely cause: arrowheads drawn as patches instead of the Arrow annotation.'
-  - 'Suggestion: the ''   '' indent prefixed to task labels has no effect because
-    the LabelSet is right-aligned; a left-aligned task LabelSet or an x_offset would
-    make the indentation visible.'
-  - 'Suggestion: comments on lines 291 and 338 say 12 days of left padding while the
-    code uses 18; update them to match.'
+  - 'CQ-04 (code): `group_renderers` (line 199-205) is filled but never read, and
+    the line-378 comment ''reduced left padding: 12 days vs previous 14'' describes
+    an earlier iteration and contradicts the 18-day padding on line 260 → drop the
+    unused dict (keep the bare p.hbar call) and delete the stale comment. Likely cause:
+    leftovers from a previous repair round.'
+  - 'Suggestion: the start-to-start leg leaving Database Design''s left edge runs
+    just beneath the incoming finish-to-start arrowhead; a slightly larger EDGE_DY
+    would separate the two at that bar edge.'
+  - 'Suggestion: the group aggregate bars at alpha 0.2 read faint on the dark background
+    (Development header especially); a slightly higher alpha in dark would give the
+    headers more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 with alternating faint INK-tinted row bands.
-      Chrome: bold title "gantt-dependencies · python · bokeh · anyplot.ai" top-left, ~50% width; x-axis "Date (2026)" in italic with ticks Jan 01 (2026) / Jan 15 / Feb 01 / Feb 15 / Mar 01; row labels right-aligned on the left (bold dark group names Requirements/Design/Development/Testing, softer task names); legend top-right on elevated panel. All text dark and readable.
-      Data: 12 task bars in Imprint order per phase (Requirements #009E73, Design #C475FD, Development #4467A3, Testing #BD8233); group header rows carry pale aggregate span bars; critical-path bars outlined in black; elbow connectors from predecessor end to successor start with large black (critical) or grey (non-critical) wedge arrowheads.
+      Background: warm off-white #FAF8F1 with very subtle alternating row bands; 3200x1800 landscape.
+      Chrome: bold near-black title "gantt-dependencies · python · bokeh · anyplot.ai" top-left (~50% width); bold group labels (Requirements, Design, Development, Testing) and soft-ink indented task labels right-aligned in a left column; x-axis datetime ticks Jan 01 2026 / Jan 15 / Feb 01 / Feb 15 / Mar 01 and italic axis title "Date (2026)"; faint dashed vertical grid. Legend top-right on elevated panel: four phase swatches, Critical path, Finish-to-start, Start-to-start line samples. All readable.
+      Data: 12 task bars in Imprint positions 1-4 (#009E73 Requirements, #C475FD Design, #4467A3 Development, #BD8233 Testing); translucent aggregate span bar on each group header row; critical tasks carry dark ink outlines; elbow connectors with arrowheads (critical in dark ink, other FS in soft ink, the Database Design → UI/UX Design start-to-start link dotted). All FS successors start after their predecessors end.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with faint lighter row bands.
-      Chrome: title, group labels in light INK, task labels and ticks in light grey INK_SOFT; legend on #242420 panel with light text. No dark-on-dark text.
-      Data: phase colors identical to the light render; aggregate span bars dimmer but visible; critical bars outlined and critical arrows drawn in light INK, non-critical in grey; all arrows traceable.
+      Background: warm near-black #1A1A17 with subtle lighter row bands.
+      Chrome: title, group labels, task labels, tick labels and axis title in light ink; legend panel on #242420 with light text and border. No dark-on-dark text.
+      Data: phase colours identical to the light render; critical-task outlines and critical connectors flip to near-white, non-critical connectors light grey; group aggregate bars are faint but visible (Development header lowest contrast). Arrows traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -80,73 +66,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, row labels 32-34pt, ticks 34pt; all readable in both
-          themes
+        comment: Title 50pt, axis title 42pt, ticks 34pt, row labels 32-34pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Connectors cross a neighbouring bar end and other arrowheads in the
-          Jan 31-Feb 3 cluster and at Feb 15 (defect line)
+        comment: No text collisions; connectors run through row gaps; legend sits
+          in empty top-right area
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Arrowheads are oversized 3.5-day wedges whose bases reach past the
-          connector elbow (defect line)
+        comment: Bars, arrowheads and legend glyphs visible in both themes; group
+          bars faint but visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues plus outline/weight for critical path; no red-green
-          signal
+        comment: Critical vs other links distinguished by lightness and width; phase
+          colours CVD-safe Imprint
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the 3200x1800 canvas; nothing cut off
+        comment: 3200x1800, chart fills canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date (2026)'' and readable task/phase names'
+        comment: '''Date (2026)'' and named rows'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-4 in order, first #009E73; correct backgrounds
-          in both themes'
+          both themes'
     design_excellence:
-      score: 12
+      score: 15
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: 'Bold INK group labels over INK_SOFT task labels, elevated legend
-          panel: a deliberate typographic hierarchy'
+        comment: Typographic hierarchy (bold group labels vs soft indented task labels),
+          elevated legend panel, alternating row bands chosen beyond baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: Alternating row bands replace the y-axis and grid; dashed low-alpha
-          x-grid
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Critical path computed and emphasised (outlined bars, heavier arrows)
-          as a focal point the spec does not prescribe
+        comment: Orthogonal elbow routing with collision-aware vertical legs, subtle
+          dashed grid, page-coloured bar outlines
+      - id: DE-03
+        name: Data Storytelling
+        score: 5
+        max: 6
+        passed: true
+        comment: Computed critical path highlighted via ink outlines and heavier connectors,
+          a focal route the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -156,50 +142,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Gantt chart with dependency arrows and group rows
+        comment: Gantt chart with dependency arrows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: FS arrows end-to-start, aggregate group headers above children, groups
-          by color, successors after predecessors; legend for line styles
+        comment: FS end-to-start arrows, distinct SS style with legend, group headers
+          with aggregate spans above children, indentation + colour coding, arrows
+          routed around bars
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their dates on a shared datetime axis; full range shown
+        comment: Bars at their dates, shared datetime axis, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names phases and arrow styles
+        comment: Correct title format; legend explains phases and link styles
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Only finish-to-start links; no second dependency type to show distinct
-          styles (defect line)
+        comment: Multiple predecessors, parallel tasks, FS and SS types, four groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral software project with four phases
+        comment: Plausible software project phases and tasks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Task durations 1-11 days over Jan-Mar 2026; checked every FS successor
-          starts after its predecessor ends
+        comment: 'Checked every FS link in the data: each successor starts after its
+          predecessor''s end; SS successor starts after predecessor start'
     code_quality:
       score: 9
       max: 10
@@ -209,13 +195,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom, no functions or classes
+        comment: Top-to-bottom, one short module-level helper leg_hits
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -227,48 +213,50 @@ review:
         score: 1
         max: 2
         passed: true
-        comment: Arrowheads hand-built as patches instead of bokeh Arrow/NormalHead
+        comment: Unused group_renderers dict and a stale, contradictory padding comment
           (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and .png via Selenium; Bokeh 3 API
+        comment: plot-{THEME}.png + .html via Selenium as the library prompt prescribes
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: ColumnDataSource-backed hbar glyphs, multi_line, LabelSet, BoxAnnotation,
+          explicit Legend/LegendItem
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: hbar/multi_line/ColumnDataSource; y-axis hand-built with LabelSet
-          rather than a FactorRange, arrows as patches
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: false
-        comment: Rich HoverTool tooltips in HTML and BoxAnnotation row bands
-  verdict: REJECTED
+        comment: Arrow annotation with NormalHead, HoverTool with multi-field tooltips,
+          BoxAnnotation row bands
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-05T14:23:22Z'
+  rendered_at: '2026-12-05T14:34:23Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - hover-tooltips
-  - html-export
-  - custom-legend
   - annotations
-  - layer-composition
-  - patches
+  - hover-tooltips
+  - custom-legend
+  - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  - columndatasource
+  dataprep:
+  - critical-path
   styling:
   - alpha-blending
-  - grid-styling
+  - edge-highlighting
