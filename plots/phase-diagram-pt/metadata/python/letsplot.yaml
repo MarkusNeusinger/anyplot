@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 82
 review:
   strengths:
   - Each phase region is shaded between its own boundaries with geom_ribbon (interpolated
@@ -27,7 +27,7 @@ review:
   weaknesses:
   - 'DE-02 (both): a thin four-sided frame (INK_SOFT) encloses the panel, with top
     and right edges the style guide''s spine rule removes → only the left and bottom
-    axis lines. Likely cause: panel_background=element_rect(fill=PAGE_BG) draws its
+    axis lines. Likely cause: panel_background=element_rect(fill=PAGE_BG) draws lets-plot''s
     default border; set size=0.'
   - 'Suggestion: the triple-point annotation sits about 1.6 decades below and 90 K
     right of its marker in the gas region; placing it closer to the diamond would
@@ -100,7 +100,7 @@ review:
         comment: 'Boundaries in Imprint canonical order from #009E73; backgrounds
           #FAF8F1 / #1A1A17; 15 % grid token; chrome theme-adaptive.'
     design_excellence:
-      score: 9
+      score: 7
       max: 20
       items:
       - id: DE-01
@@ -108,21 +108,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: four theme-adaptive region tints turn the panel into
-          a filled map of phase space, with bold muted region labels as a quiet typographic
-          layer beneath the curves and ink-colored annotations.'
+        comment: 'Beyond the baseline: four theme-adaptive region tints, which the
+          Notes do not ask for, turn the panel into a filled map of phase space, with
+          bold muted region labels as a quiet typographic layer beneath the curves.'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 0
         max: 6
         passed: false
-        comment: Fills run to the axes with no hard edges, but a thin four-sided panel
-          frame remains (defect line).
+        comment: A thin four-sided frame encloses the panel where nothing requires
+          it, short of the spine baseline (defect line).
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Regions, special points and the supercritical area are what the Notes
           prescribe; no further hierarchy chosen.
     spec_compliance:
@@ -182,9 +182,8 @@ review:
         passed: true
         comment: 'Checked: triple point 273.16 K / 611.73 Pa and critical point 647.1
           K / 22.06 MPa read off the render and taken from the ends of the computed
-          liquid-gas curve (latent heat derived so it ends on the critical point);
-          melting curve ends at ice Ih/III (251.16 K, 209.9 MPa); sublimation about
-          0.16 Pa at 200 K.'
+          liquid-gas curve; melting curve ends at ice Ih/III (251.16 K, 209.9 MPa);
+          sublimation about 0.16 Pa at 200 K.'
     code_quality:
       score: 10
       max: 10
@@ -232,22 +231,23 @@ review:
         max: 5
         passed: true
         comment: 'Standard grammar of graphics: layered geoms, geom_ribbon with ymin/ymax,
-          scale_y_log10 with limits and expand, labs, theme; default.'
+          scale_y_log10 with limits and expand, labs, theme; the default.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: layer_tooltips() gives per-layer hover details (boundary, T, P; point
-          type) in the HTML output, a lets-plot-specific feature.
+          type) in the HTML output, a lets-plot-specific feature not mandated by the
+          library prompt.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-11-30T22:46:09Z'
   last_kept:
-    pr: 17750
+    pr: 18450
     code: no_defect_improvement
-    note: '#17750 was kept because none of its visible changes fixed a defect the
+    note: '#18450 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
