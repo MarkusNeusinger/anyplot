@@ -43,18 +43,18 @@ sns.set_theme(
 ROUTE_TYPE_NAMES = {"regional": "Regional Express (RE)", "local": "Local Service (S)", "express": "Express (EX)"}
 
 # Columns: set these to your table's column names
-SOURCE = "source_id"  # role: routes
-TARGET = "target_id"  # role: extra
-ROUTE_ID = "route_id"  # role: extra
-DEPARTURE = "departure_time"  # role: extra
-ARRIVAL = "arrival_time"  # role: extra
-ROUTE_TYPE = "route_type"  # role: extra
-SOURCE_LABEL = "source_label"  # role: stations
-SOURCE_X = "source_x"  # role: extra
-SOURCE_Y = "source_y"  # role: extra
+SOURCE = "source_id"  # role: source
+TARGET = "target_id"  # role: target
+ROUTE_ID = "route_id"  # role: route_id
+DEPARTURE = "departure_time"  # role: departure_time
+ARRIVAL = "arrival_time"  # role: arrival_time
+ROUTE_TYPE = "route_type"  # role: route_type
+SOURCE_LABEL = "source_label"  # role: extra
+SOURCE_X = "source_x"  # role: source_x
+SOURCE_Y = "source_y"  # role: source_y
 TARGET_LABEL = "target_label"  # role: extra
-TARGET_X = "target_x"  # role: extra
-TARGET_Y = "target_y"  # role: extra
+TARGET_X = "target_x"  # role: target_x
+TARGET_Y = "target_y"  # role: target_y
 STATION_ID = "id"  # role: extra
 STATION_LABEL = "label"  # role: extra
 STATION_X = "x"  # role: extra
@@ -136,6 +136,10 @@ for route in df.itertuples(index=False):
     src, tgt = route[df.columns.get_loc(SOURCE)], route[df.columns.get_loc(TARGET)]
     x1, y1 = station_pos.loc[src]
     x2, y2 = station_pos.loc[tgt]
+    # A route with a missing station coordinate has no edge to draw; matplotlib's shrunk arrow
+    # raises on a NaN endpoint instead of skipping it, so the route is skipped here
+    if np.isnan([x1, y1, x2, y2]).any():
+        continue
 
     pair = frozenset((src, tgt))
     pair_count[pair] = pair_count.get(pair, 0) + 1
