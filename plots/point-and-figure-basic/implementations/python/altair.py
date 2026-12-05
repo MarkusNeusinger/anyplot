@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 point-and-figure-basic: Point and Figure Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-05
@@ -62,6 +62,9 @@ SYMBOL = "Symbol"
 KIND = "Direction"
 BULL_LABEL = "X rising"
 BEAR_LABEL = "O falling"
+TREND = "Trend line"
+SUPPORT_LABEL = "Support (rising)"
+RESIST_LABEL = "Resistance (falling)"
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
 # Box size scales with the price level ($2 for the sample)
@@ -172,26 +175,30 @@ pf_marks = (
     )
 )
 
-support_layer = (
-    alt.Chart(support_df)
-    .mark_line(strokeDash=[5, 3], strokeWidth=1.5, color=SUPPORT_COLOR, opacity=0.7)
-    .encode(
-        x=alt.X(col_field, type="ordinal"),
-        y=alt.Y(price_field, type="quantitative", scale=price_scale, axis=price_axis),
-    )
-)
+support_df[TREND] = SUPPORT_LABEL
+resist_df[TREND] = RESIST_LABEL
+trend_df = pd.concat([support_df, resist_df], ignore_index=True)
 
-resist_layer = (
-    alt.Chart(resist_df)
-    .mark_line(strokeDash=[5, 3], strokeWidth=1.5, color=RESIST_COLOR, opacity=0.7)
+trend_layer = (
+    alt.Chart(trend_df)
+    .mark_line(strokeDash=[5, 3], strokeWidth=2, opacity=0.8)
     .encode(
         x=alt.X(col_field, type="ordinal"),
         y=alt.Y(price_field, type="quantitative", scale=price_scale, axis=price_axis),
+        color=alt.Color(
+            TREND.translate(ESCAPE),
+            type="nominal",
+            title=TREND,
+            sort=None,
+            scale=alt.Scale(domain=[SUPPORT_LABEL, RESIST_LABEL], range=[SUPPORT_COLOR, RESIST_COLOR]),
+        ),
+        detail=alt.Detail(TREND.translate(ESCAPE), type="nominal"),
     )
 )
 
 chart = (
-    alt.layer(pf_marks, support_layer, resist_layer)
+    alt.layer(pf_marks, trend_layer)
+    .resolve_scale(color="independent")
     .properties(
         width=800,
         height=450,
