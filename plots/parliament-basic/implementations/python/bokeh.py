@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parliament-basic: Parliament Seat Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-05
@@ -61,7 +61,8 @@ radius = np.repeat(radii, per_row)
 sweep = np.lexsort((radius, -angle))
 x = (radius * np.cos(angle))[sweep]
 y = (radius * np.sin(angle))[sweep]
-seats = ColumnDataSource({"x": x, "y": y, "color": np.repeat(colors, counts)})
+labels = [f"{party} · {count} seats" for party, count in zip(df[PARTY], counts, strict=True)]
+seats = ColumnDataSource({"x": x, "y": y, "color": np.repeat(colors, counts), "label": np.repeat(labels, counts)})
 
 # Square data units: pixels per unit follows from the plot area and the vertical range
 W, H = 3200, 1800
@@ -83,22 +84,8 @@ p = figure(
     min_border_left=border,
     min_border_right=border,
 )
-p.scatter(x="x", y="y", source=seats, color="color", size=36, line_color=PAGE_BG, line_width=2)
-
-# Legend below the chamber: one colored seat per party with its name and seat count
-slot = 0.72
-for i, (party, count, color) in enumerate(zip(df[PARTY], counts, colors, strict=True)):
-    lx = (i - (len(df) - 1) / 2) * slot
-    p.scatter(x=[lx], y=[-0.5], color=color, size=36, line_color=PAGE_BG, line_width=2)
-    p.text(
-        x=[lx],
-        y=[-0.58],
-        text=[f"{party}\n{count} seats"],
-        text_align="center",
-        text_baseline="top",
-        text_font_size="24pt",
-        text_color=INK_SOFT,
-    )
+# One glyph for all seats; legend_field groups it by party in sweep order (left to right)
+p.scatter(x="x", y="y", source=seats, color="color", size=36, line_color=PAGE_BG, line_width=2, legend_field="label")
 
 p.text(
     x=[0],
@@ -121,6 +108,22 @@ p.ygrid.visible = False
 p.outline_line_color = None
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
+
+# Legend inside the empty band under the chamber, three parties per row
+p.legend.location = "bottom_center"
+p.legend.orientation = "horizontal"
+p.legend.ncols = 3
+p.legend.label_text_font_size = "34pt"
+p.legend.label_text_color = INK_SOFT
+# bokeh draws a scatter's legend key at a fraction of the glyph box: a larger box matches the seat size
+p.legend.glyph_height = 90
+p.legend.glyph_width = 90
+p.legend.label_standoff = 4
+p.legend.spacing = 48
+p.legend.padding = 20
+p.legend.margin = 30
+p.legend.background_fill_alpha = 0
+p.legend.border_line_color = None
 
 # Save HTML
 output_file(f"plot-{THEME}.html")
