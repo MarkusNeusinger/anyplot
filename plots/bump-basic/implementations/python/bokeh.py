@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bump-basic: Basic Bump Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-12-05
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, CustomJSTickFormatter, FixedTicker, Label
+from bokeh.models import ColumnDataSource, FactorRange, FixedTicker, Label
 from bokeh.plotting import figure
 from bokeh.resources import INLINE
 from selenium import webdriver
@@ -59,13 +59,10 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-period_order = list(df[PERIOD].unique())
-entity_order = list(df[ENTITY].unique())
+period_order = list(df[PERIOD].dropna().unique())
+entity_order = list(df[ENTITY].dropna().unique())
 best_rank = df[RANK].min()
 worst_rank = df[RANK].max()
-
-# Highlight the entities that led the standings at least once
-highlight = set(df.loc[df[RANK] == best_rank, ENTITY])
 
 # Title length → scale font size (floor 34pt)
 title_str = "F1 Constructor Standings · bump-basic · python · bokeh · anyplot.ai"
@@ -78,7 +75,9 @@ p = figure(
     width=3200,
     height=1800,
     title=title_str,
-    x_range=period_order,
+    # Half a band of padding each side gives the end labels room inside the frame,
+    # where bokeh draws (and clips) annotations
+    x_range=FactorRange(factors=period_order, range_padding=0.5, range_padding_units="absolute"),
     y_range=(float(worst_rank) + 0.8, float(best_rank) - 0.6),
     x_axis_label=f"{ENTITY} Standings by {PERIOD}",
     y_axis_label=RANK,
@@ -86,35 +85,30 @@ p = figure(
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=380,  # extra right margin for end-of-line team labels
+    min_border_right=80,
 )
 
-# Lines and markers for each entity with visual hierarchy
+# Lines and markers for each entity, one style for all
 for i, entity in enumerate(entity_order):
-    rows = df[df[ENTITY] == entity]
+    rows = df[df[ENTITY] == entity].dropna(subset=[PERIOD, RANK])
     source = ColumnDataSource(rows)
-    is_highlight = entity in highlight
-    lw = 10 if is_highlight else 5
-    alpha_line = 0.95 if is_highlight else 0.75
-    alpha_marker = 1.0 if is_highlight else 0.80
-    marker_size = 38 if is_highlight else 24
     color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
 
-    p.line(x=PERIOD, y=RANK, source=source, line_width=lw, line_color=color, line_alpha=alpha_line)
-    p.scatter(x=PERIOD, y=RANK, source=source, size=marker_size, color=color, alpha=alpha_marker)
+    p.line(x=PERIOD, y=RANK, source=source, line_width=8, line_color=color)
+    p.scatter(x=PERIOD, y=RANK, source=source, size=32, color=color)
 
-    # End-of-line label at the entity's last period (integer index for categorical axis)
+    # End-of-line label right of the last marker; a factor's band center on a
+    # categorical range sits at its index + 0.5
     last = rows.iloc[-1]
     label = Label(
-        x=period_order.index(last[PERIOD]),
+        x=period_order.index(last[PERIOD]) + 0.5,
         y=last[RANK],
         text=entity,
         text_font_size="28pt",
         text_color=color,
-        text_alpha=1.0,
-        text_font_style="bold" if is_highlight else "normal",
-        x_offset=40 if is_highlight else 22,
-        y_offset=-12,
+        text_font_style="bold",
+        text_baseline="middle",
+        x_offset=36,
     )
     p.add_layout(label)
 
@@ -147,14 +141,12 @@ p.ygrid.grid_line_color = INK
 p.ygrid.grid_line_alpha = 0.15
 p.ygrid.grid_line_dash = [6, 4]
 
-# Y-axis ordinal labels (1st, 2nd, 3rd…) via CustomJSTickFormatter
-p.yaxis.ticker = FixedTicker(ticks=list(range(int(best_rank), int(worst_rank) + 1)))
-p.yaxis.formatter = CustomJSTickFormatter(
-    code="""
-    const suffixes = {1: 'st', 2: 'nd', 3: 'rd', 4: 'th', 5: 'th'};
-    return tick + (suffixes[tick] || 'th');
-"""
-)
+# Y-axis ticks at whole ranks only, labelled as ordinals (1st, 2nd, 3rd…)
+rank_ticks = list(range(int(best_rank), int(worst_rank) + 1))
+p.yaxis.ticker = FixedTicker(ticks=rank_ticks)
+p.yaxis.major_label_overrides = {
+    r: f"{r}{'th' if 10 <= r % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(r % 10, 'th')}" for r in rank_ticks
+}
 
 # Background
 p.background_fill_color = PAGE_BG
@@ -184,6 +176,11 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in PAGE_BG so the browser's white page doesn't show through
+# the anti-aliased canvas edge as a light 1 px line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
