@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Span
 from bokeh.plotting import figure
@@ -28,7 +29,13 @@ BRAND = "#009E73"  # position 1 — inside funnel (first series)
 BLUE = "#4467A3"  # position 3 — summary effect line
 RED = "#AE3030"  # semantic anchor — outside funnel (bad/error)
 
-# Data — Meta-analysis of 15 RCTs comparing drug vs placebo (log odds ratios)
+# Columns: set these to your table's column names
+STUDY = "Study"  # role: study
+EFFECT = "Log Odds Ratio"  # role: effect_size
+STD_ERROR = "Standard Error"  # role: std_error
+
+# Data: meta-analysis of 15 RCTs comparing drug vs placebo (log odds ratios); replace this block with your
+# own table, for example df = pd.read_csv("studies.csv")
 np.random.seed(42)
 
 n_studies = 15
@@ -43,18 +50,24 @@ effect_sizes = true_effect + np.random.normal(0, 1, n_studies) * std_errors
 small_study_mask = std_errors > 0.30
 effect_sizes[small_study_mask] += np.random.uniform(0.05, 0.20, small_study_mask.sum())
 
+df = pd.DataFrame({STUDY: [f"Study {i + 1}" for i in range(n_studies)], EFFECT: effect_sizes, STD_ERROR: std_errors})
+
+# Plot: reads only df and the constants above
+effect = df[EFFECT].to_numpy(dtype=float)
+se = df[STD_ERROR].to_numpy(dtype=float)
+
 # Summary effect (inverse-variance weighted)
-weights = 1 / std_errors**2
-summary_effect = np.sum(weights * effect_sizes) / np.sum(weights)
+weights = 1 / se**2
+summary_effect = np.nansum(weights * effect) / np.nansum(weights)
 
 # Marker sizes proportional to study weight (inverse variance)
-normalized_weights = weights / weights.max()
+normalized_weights = weights / np.nanmax(weights)
 marker_sizes = 14 + normalized_weights * 22  # range 14–36 px (tighter to reduce crowding)
 
 # Inside/outside funnel classification (semantic coloring + shape redundancy for CVD)
-expected_lower = summary_effect - 1.96 * std_errors
-expected_upper = summary_effect + 1.96 * std_errors
-outside_funnel = (effect_sizes < expected_lower) | (effect_sizes > expected_upper)
+expected_lower = summary_effect - 1.96 * se
+expected_upper = summary_effect + 1.96 * se
+outside_funnel = (effect < expected_lower) | (effect > expected_upper)
 marker_colors = np.where(outside_funnel, RED, BRAND)
 marker_types = np.where(outside_funnel, "diamond", "circle")
 
@@ -63,14 +76,11 @@ se_range = np.linspace(0, 0.55, 100)
 upper_limit = summary_effect + 1.96 * se_range
 lower_limit = summary_effect - 1.96 * se_range
 
-studies = [f"Study {i + 1}" for i in range(n_studies)]
-
-# Plot
 source = ColumnDataSource(
     data={
-        "effect_size": effect_sizes,
-        "std_error": std_errors,
-        "study": studies,
+        "effect_size": effect,
+        "std_error": se,
+        "study": df[STUDY].tolist(),
         "weight": np.round(weights, 1),
         "marker_size": marker_sizes,
         "marker_color": marker_colors.tolist(),
@@ -85,8 +95,8 @@ p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Log Odds Ratio",
-    y_axis_label="Standard Error",
+    x_axis_label=EFFECT,
+    y_axis_label=STD_ERROR,
     y_range=(0.60, -0.02),
     x_range=(-0.85, 1.15),
     toolbar_location=None,
@@ -136,7 +146,7 @@ scatter = p.scatter(
 hover = HoverTool(
     renderers=[scatter],
     tooltips=[
-        ("Study", "@study"),
+        (STUDY, "@study"),
         ("Effect Size", "@effect_size{0.3f}"),
         ("Std Error", "@std_error{0.3f}"),
         ("Weight", "@weight{0.1f}"),
@@ -179,7 +189,7 @@ p.add_layout(
     Label(
         x=-0.80,
         y=0.47,
-        text=f"● Inside funnel ({n_studies - n_outside} studies)",
+        text=f"● Inside funnel ({len(df) - n_outside} studies)",
         text_font_size="30pt",
         text_color=BRAND,
         text_align="left",
