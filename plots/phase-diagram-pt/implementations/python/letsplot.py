@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
@@ -55,12 +55,10 @@ FILL_SUPER = "#F6E6EF" if THEME == "light" else "#2E1A27"
 TEMPERATURE = "Temperature (K)"  # role: temperature
 PRESSURE = "Pressure (Pa)"  # role: pressure
 BOUNDARY = "Phase Boundary"  # role: phase_boundary
-TRIPLE_POINT = "Triple point"  # role: triple_point
-CRITICAL_POINT = "Critical point"  # role: critical_point
 
 # Data: replace this block with your own table, for example df = pd.read_csv("boundaries.csv")
-# Water, Clausius-Clapeyron curves. One row per curve point; TRIPLE_POINT and CRITICAL_POINT
-# are True on the row that holds that point.
+# Water, Clausius-Clapeyron curves. One row per curve point; the triple and critical points
+# are the ends of the liquid-gas curve.
 # Triple point: 273.16 K, 611.73 Pa | Critical point: 647.1 K, 22.064 MPa
 triple_t, triple_p = 273.16, 611.73
 critical_t, critical_p = 647.1, 22.064e6
@@ -91,16 +89,13 @@ df = pd.DataFrame(
         + ["Solid–Liquid (Melting)"] * len(t_melt),
     }
 )
-is_vap = df[BOUNDARY] == "Liquid–Gas (Vaporization)"
-df[TRIPLE_POINT] = is_vap & (df[TEMPERATURE] == df.loc[is_vap, TEMPERATURE].min())
-df[CRITICAL_POINT] = is_vap & (df[TEMPERATURE] == df.loc[is_vap, TEMPERATURE].max())
 
 # Plot: reads only df and the constants above
 curves = [g for _, g in df.groupby(BOUNDARY, sort=False)]
 vap = max(curves, key=lambda g: g[TEMPERATURE].max())
 melt = max((g for g in curves if g is not vap), key=lambda g: g[PRESSURE].max(), default=vap)
-triple = pd.concat([df[df[TRIPLE_POINT]], vap.nsmallest(1, TEMPERATURE)]).iloc[0]
-critical = pd.concat([df[df[CRITICAL_POINT]], vap.nlargest(1, TEMPERATURE)]).iloc[0]
+triple = vap.nsmallest(1, TEMPERATURE).iloc[0]
+critical = vap.nlargest(1, TEMPERATURE).iloc[0]
 
 t_min, t_max = df[TEMPERATURE].min(), df[TEMPERATURE].max()
 sub = next((g for g in curves if g is not vap and g is not melt), melt)
@@ -135,7 +130,7 @@ points = pd.DataFrame(
             f"Triple Point\n({triple[TEMPERATURE]:.2f} K, {triple[PRESSURE]:.2f} Pa)",
             f"Critical Point\n({critical[TEMPERATURE]:.1f} K, {critical[PRESSURE] / 1e6:.2f} MPa)",
         ],
-        "point_type": [TRIPLE_POINT, CRITICAL_POINT],
+        "point_type": ["Triple point", "Critical point"],
     }
 )
 
@@ -161,7 +156,7 @@ phase_labels = pd.DataFrame(
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major=element_line(color=GRID, size=0.3),
     panel_border=element_blank(),
     panel_grid_minor=element_blank(),
