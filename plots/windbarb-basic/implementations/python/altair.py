@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-05
+Quality: 88/100 | Updated: 2026-12-05
 """
 
 import os
