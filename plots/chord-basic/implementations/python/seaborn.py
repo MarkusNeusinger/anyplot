@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from matplotlib.patches import PathPatch, Wedge
 from matplotlib.path import Path
@@ -19,14 +20,21 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
 # Imprint palette — one distinct hue per continent, first entity always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 sns.set_palette(IMPRINT_PALETTE)
 
-# Data — directed migration flows between 6 continents (thousands of people / year)
-continents = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
-flows = np.array(
+# Columns: set these to your table's column names
+ORIGIN = "Origin"  # role: source
+DESTINATION = "Destination"  # role: target
+MIGRANTS = "Migrants (thousands / year)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("migration.csv")
+# Directed migration flows between 6 continents (thousands of people / year), one row per
+# origin -> destination pair, written here as a matrix for readability
+names = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
+matrix = np.array(
     [
         [0, 120, 200, 90, 20, 15],  # from Africa
         [60, 0, 250, 180, 30, 90],  # from Asia
@@ -37,9 +45,25 @@ flows = np.array(
     ],
     dtype=float,
 )
+df = pd.DataFrame(
+    [(names[i], names[j], matrix[i, j]) for i in range(len(names)) for j in range(len(names)) if i != j],
+    columns=[ORIGIN, DESTINATION, MIGRANTS],
+)
+
+# Plot: reads only df and the constants above
+# Entities in the order they first appear; an absent pair carries no flow, so the flow
+# matrix starts empty and every edge with a value adds to its cell
+edges = df.dropna(subset=[ORIGIN, DESTINATION, MIGRANTS])
+continents = list(pd.unique(pd.concat([edges[ORIGIN], edges[DESTINATION]])))
+position = {name: k for k, name in enumerate(continents)}
+flows = np.zeros((len(continents), len(continents)))
+for origin, destination, migrants in edges[[ORIGIN, DESTINATION, MIGRANTS]].itertuples(index=False):
+    flows[position[origin], position[destination]] += migrants
 
 # Geometry — lay each continent on an arc proportional to its total outgoing flow
 n = len(continents)
+# seaborn's palette cycle: the spec allows up to 20 entities, more than the eight Imprint hues
+entity_colors = sns.color_palette(IMPRINT_PALETTE, n_colors=n)
 gap = np.deg2rad(4)  # angular gap between continent arcs
 group_total = flows.sum(axis=1)
 scale = (2 * np.pi - n * gap) / flows.sum()
@@ -64,7 +88,7 @@ for i in range(n):
 combined = flows + flows.T
 focal = np.unravel_index(np.argmax(np.triu(combined, 1)), combined.shape)
 
-# Plot — square canvas: figsize=(6, 6) dpi=400 -> 2400 x 2400 px
+# Figure — square canvas: figsize=(6, 6) dpi=400 -> 2400 x 2400 px
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 ax.set_aspect("equal")
@@ -125,7 +149,7 @@ for i in range(n):
         ax.add_patch(
             PathPatch(
                 Path(verts, codes),
-                facecolor=IMPRINT_PALETTE[src],
+                facecolor=entity_colors[src],
                 edgecolor=INK if is_focal else PAGE_BG,
                 linewidth=1.1 if is_focal else 0.4,
                 alpha=0.92 if is_focal else 0.5,
@@ -143,7 +167,7 @@ for i in range(n):
             theta1,
             theta2,
             width=ring_w,
-            facecolor=IMPRINT_PALETTE[i],
+            facecolor=entity_colors[i],
             edgecolor=PAGE_BG,
             linewidth=1.0,
         )
