@@ -1,18 +1,20 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 70/100 | Updated: 2026-06-02
 """
 
 import os
+import re
 import sys as _sys
+from xml.etree import ElementTree as etree
 
 
 # Prevent this file (pygal.py) from shadowing the installed pygal package
 _sys.path = [p for p in _sys.path if p not in ("", os.path.dirname(os.path.abspath(__file__)))]
 del _sys
 
-import cairosvg
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -24,51 +26,36 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic assignments for decision tree node roles
-DECISION_CLR = "#4467A3"  # blue (Imprint #3)
-CHANCE_CLR = "#BD8233"  # ochre (Imprint #4)
-GAIN_CLR = "#009E73"  # brand green (Imprint #1, semantic: gain/profit)
-LOSS_CLR = "#AE3030"  # matte red (Imprint #5, semantic: loss)
-AMBER = "#DDCC77"  # amber anchor — golden border for optimal outcome region
+# Imprint palette, semantic roles for the decision tree
+GAIN_CLR = "#009E73"  # position 1: optimal route and gains
+DECISION_CLR = "#4467A3"  # position 3
+CHANCE_CLR = "#BD8233"  # position 4
+LOSS_CLR = "#AE3030"  # position 5: losses and pruned marks
 
-FONT = "DejaVu Sans, sans-serif"
-W, H = 3200, 1800  # canvas: landscape 16:9, canonical Imprint size
+W, H = 3200, 1800  # canvas: landscape 16:9
 
-# Node shape sizes for 3200×1800 canvas
-DEC_HALF = 48  # decision square half-side
-CHC_R = 40  # chance circle radius
-TRI = 50  # terminal triangle half-side (larger for clear visibility)
+NODE_HALF = 75  # half side of the decision square, radius of the chance circle (plot px)
+TRI_W, TRI_STROKE = 34, 50  # terminal triangle: inner half-width and outline width
+BRANCH_RATIO = 0.28  # share of a branch's length before its vertical elbow
+MARGIN_BOTTOM = 40
 
-# SVG overlay font sizes at native 3200×1800 pixels
-FS = {"branch": 24, "prob": 23, "payoff": 28, "emv_hdr": 20, "emv_val": 23, "caption": 23}
+# Series titles, in legend order; helper series after the eighth carry no title and stay out of the legend
+OPTIMAL, FADED, CROSS = "Optimal route", "Pruned branch", "Pruned mark"
+DEC, CHC = "Decision node (EMV)", "Chance node (EMV)"
+GAIN, LOSS, FLAT = "Terminal: gain", "Terminal: loss", "Terminal: zero"
+TITLES = [OPTIMAL, FADED, CROSS, DEC, CHC, GAIN, LOSS, FLAT]
 
-# Decision tree — New Product Launch
-# EMV rollback: C1: 0.6×500 + 0.4×(-100) = 260K [OPTIMAL]
-#               C2: 0.7×250 + 0.3×50      = 190K [PRUNED]
-#               D1: max(260, 190, 0)       = 260K
-nodes = {
-    "D1": {"type": "decision", "x": 400, "y": 870, "emv": 260, "label": "Strategy\nChoice"},
-    "C1": {"type": "chance", "x": 1500, "y": 420, "emv": 260, "label": "Market\nOutcome"},
-    "C2": {"type": "chance", "x": 1500, "y": 1310, "emv": 190, "label": "License\nResult"},
-    "T1": {"type": "terminal", "x": 2567, "y": 240, "payoff": 500},
-    "T2": {"type": "terminal", "x": 2567, "y": 600, "payoff": -100},
-    "T3": {"type": "terminal", "x": 2567, "y": 1120, "payoff": 250},
-    "T4": {"type": "terminal", "x": 2567, "y": 1500, "payoff": 50},
-    "T5": {"type": "terminal", "x": 1500, "y": 1700, "payoff": 0},
+# Stroke per mark class: (width px, linecap, dash pattern). pygal's own .line rule beats the CSS stroke_style,
+# so the SVG filter below writes these as inline styles
+STROKES = {
+    OPTIMAL: (9, "round", None),
+    FADED: (5, "butt", "16,12"),
+    CROSS: (8, "round", None),
+    DEC: (2 * NODE_HALF, "butt", None),
+    GAIN: (TRI_STROKE, "round", None),
+    LOSS: (TRI_STROKE, "round", None),
+    FLAT: (TRI_STROKE, "round", None),
 }
-
-branches = [
-    ("D1", "C1", "Launch Product", None, False),
-    ("D1", "C2", "Sell License", None, True),
-    ("D1", "T5", "Do Nothing", None, True),
-    ("C1", "T1", "High Demand", 0.6, False),
-    ("C1", "T2", "Low Demand", 0.4, False),
-    ("C2", "T3", "Accepted", 0.7, True),
-    ("C2", "T4", "Rejected", 0.3, True),
-]
-
-# Imprint palette passed to pygal Style (first series = brand green)
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 style = Style(
     background=PAGE_BG,
@@ -76,218 +63,235 @@ style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(DECISION_CLR, CHANCE_CLR, GAIN_CLR, LOSS_CLR, INK_MUTED),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=(GAIN_CLR, INK_MUTED, LOSS_CLR, DECISION_CLR, CHANCE_CLR, GAIN_CLR, LOSS_CLR, INK_MUTED),
+    opacity="1",
+    opacity_hover="1",
     title_font_size=66,
     legend_font_size=44,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     value_font_size=36,
-    font_family=FONT,
+    font_family="DejaVu Sans, sans-serif",
 )
+OPTS = {
+    "width": W,
+    "height": H,
+    "style": style,
+    "title": "tree-decision · python · pygal · anyplot.ai",
+    "legend_at_bottom": True,
+    "legend_at_bottom_columns": 4,
+    "legend_box_size": 36,
+    "show_x_guides": False,
+    "show_y_guides": False,
+    "show_x_labels": False,
+    "show_y_labels": False,
+    "dots_size": 0,
+    "stroke": False,
+    "margin": 10,
+    "spacing": 12,
+    "range": (-100, 1100),
+    "xrange": (-100, 1100),
+}
+
+# Constants
+NODE_ID = "node_id"  # role: node_id
+NODE_TYPE = "node_type"  # role: node_type
+PARENT_ID = "parent_id"  # role: parent_id
+BRANCH = "branch_label"  # role: branch_label
+PROB = "probability"  # role: probability
+PAYOFF = "payoff"  # role: payoff
+EMV = "emv"  # role: emv
+PRUNED = "pruned"  # role: pruned
+
+# Data
+df = pd.DataFrame(
+    [
+        ("D1", "decision", None, None, None, None, 290, False),
+        ("C1", "chance", "D1", "Launch Product", None, None, 290, False),
+        ("D2", "decision", "C1", "High demand", 0.6, None, 550, False),
+        ("C3", "chance", "D2", "Expand capacity", None, None, 550, False),
+        ("T800", "terminal", "C3", "Strong uptake", 0.5, 800, None, False),
+        ("T300", "terminal", "C3", "Weak uptake", 0.5, 300, None, False),
+        ("TH", "terminal", "D2", "Keep scale", None, 450, None, True),
+        ("TL", "terminal", "C1", "Low demand", 0.4, -100, None, False),
+        ("C2", "chance", "D1", "Sell License", None, None, 190, True),
+        ("T250", "terminal", "C2", "Accepted", 0.7, 250, None, False),
+        ("T50", "terminal", "C2", "Rejected", 0.3, 50, None, False),
+        ("T0", "terminal", "D1", "Do Nothing", None, 0, None, True),
+    ],
+    columns=[NODE_ID, NODE_TYPE, PARENT_ID, BRANCH, PROB, PAYOFF, EMV, PRUNED],
+)
+
+
+# Plot
+def probe_render(count, bottom):
+    """Render count placeholder series: pygal's plot size and data-to-pixel scale."""
+    probe = pygal.XY(**OPTS)
+    probe.margin_bottom = bottom
+    for i in range(count):
+        probe.add(TITLES[i] if i < len(TITLES) else None, [(0, 0), (1000, 1000)], stroke=True)
+    return probe.render().decode()
+
+
+def plot_height(svg):
+    return float(re.search(r'class="plot"><rect x="0" y="0" width="[\d.]+" height="([\d.]+)"', svg).group(1))
+
+
+# pygal reserves legend room for every series, drawn ones or not: one series per polyline (branches, trunks,
+# cross strokes) and per node. The bottom margin gives back what the untitled helper series reserved.
+n_series = (len(df) - 1) + df[PARENT_ID].nunique() + 2 * int(df[PRUNED].sum()) + len(df)
+probe_svg = probe_render(len(TITLES), MARGIN_BOTTOM)
+row_height = plot_height(probe_svg) - plot_height(probe_render(len(TITLES) + 4, MARGIN_BOTTOM))  # one legend row
+margin_bottom = MARGIN_BOTTOM - row_height * (n_series // 4 - len(TITLES) // 4)
+PLOT_W, PLOT_H = (
+    float(v)
+    for v in re.search(r'class="plot"><rect x="0" y="0" width="([\d.]+)" height="([\d.]+)"', probe_svg).groups()
+)
+# the probe path runs from unit (0, 0) at (px0, py0) to unit (1000, 1000) at (px1, py1)
+px0, py0, px1, py1 = (
+    float(v) for v in re.search(r'd="M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+)"', probe_svg.split("serie-0")[1]).groups()
+)
+SX, SY = (px1 - px0) / 1000, (py0 - py1) / 1000
+
+
+def ux(px):
+    return (px - px0) / SX
+
+
+def uy(py):
+    return (py0 - py) / SY
 
 
 def fmt_k(v):
     return f"${v:,.0f}K" if v >= 0 else f"−${abs(v):,.0f}K"
 
 
-def elbow(x1, y1, x2, y2, ratio=0.55):
-    mx = x1 + (x2 - x1) * ratio
-    return f"M {x1},{y1} L {mx},{y1} L {mx},{y2} L {x2},{y2}", mx
+def text(x, y, s, size, fill, weight="normal", anchor="middle", italic=False):
+    node = etree.Element("text", x=f"{x:.1f}", y=f"{y:.1f}", fill=fill)
+    node.set("text-anchor", anchor)
+    node.set("font-size", str(size))
+    node.set("font-weight", weight)
+    if italic:
+        node.set("font-style", "italic")
+    node.text = s
+    return node
 
 
-def tx(x, y, s, size, fill=None, weight="normal", anchor="middle", italic=False):
-    fill = fill or INK
-    fs = ' font-style="italic"' if italic else ""
-    return (
-        f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="{size}" '
-        f'fill="{fill}" font-weight="{weight}" font-family="{FONT}"{fs}>{s}</text>'
-    )
+# Layout: depth gives x, leaves are spread evenly, a parent sits between its first and last child
+tree = df.drop_duplicates(NODE_ID)
+kids = {p: g[NODE_ID].tolist() for p, g in tree.dropna(subset=[PARENT_ID]).groupby(PARENT_ID, sort=False)}
+root = tree.loc[tree[PARENT_ID].isna(), NODE_ID].iloc[0]
+info = tree.set_index(NODE_ID)
+depth, order, stack = {root: 0}, [], [root]
+while stack:
+    node = stack.pop()
+    order.append(node)
+    for child in reversed(kids.get(node, [])):
+        depth[child] = depth[node] + 1
+        stack.append(child)
+leaves = [n for n in order if n not in kids]
+LEFT, RIGHT, TOP, BOTTOM = 160, PLOT_W - 380, 150, PLOT_H - 130
+step_x = (RIGHT - LEFT) / max(max(depth.values()), 1)
+xpos = {n: LEFT + d * step_x for n, d in depth.items()}
+ypos = {n: TOP + i * (BOTTOM - TOP) / max(len(leaves) - 1, 1) for i, n in enumerate(leaves)}
+for n in reversed(order):
+    if n in kids:
+        ypos[n] = (ypos[kids[n][0]] + ypos[kids[n][-1]]) / 2
+faded = {}
+for n in order:
+    faded[n] = bool(info.at[n, PRUNED]) or faded.get(info.at[n, PARENT_ID], False)
 
+# Branch paths (plot px); a pruned branch starts at the nearest sibling elbow, so no dashes lie on a solid trunk
+paths = {True: [], False: []}  # faded -> list of polylines
+crosses, notes = [], []
+trunk_done = set()
+for n in order[1:]:
+    p = info.at[n, PARENT_ID]
+    mx = xpos[p] + BRANCH_RATIO * (xpos[n] - xpos[p])
+    if p not in trunk_done:
+        paths[faded[p]].append([(xpos[p], ypos[p]), (mx, ypos[p])])
+        trunk_done.add(p)
+    lo, hi = sorted((ypos[p], ypos[n]))
+    between = [ypos[s] for s in kids[p] if s != n and lo < ypos[s] < hi]
+    start = ypos[p]
+    if between:
+        start = max(between) if ypos[n] > ypos[p] else min(between)
+    paths[faded[n]].append([(mx, start), (mx, ypos[n]), (xpos[n], ypos[n])])
+    if info.at[n, PRUNED]:
+        if abs(ypos[n] - start) >= 120:
+            crosses.append((mx, (start + ypos[n]) / 2))
+        else:
+            crosses.append((mx + 0.7 * (xpos[n] - mx), ypos[n]))
+    # branch name above the run, probability below it
+    ink = INK_MUTED if faded[n] else INK
+    notes.append(text(mx + 28, ypos[n] - 20, info.at[n, BRANCH], 40, ink, "normal" if faded[n] else "bold", "start"))
+    if pd.notna(info.at[n, PROB]):
+        notes.append(text(mx + 28, ypos[n] + 52, f"p = {info.at[n, PROB]:g}", 40, ink, anchor="start", italic=True))
 
-# Build pygal XY chart — provides native legend, tooltips, and themed background
-chart = pygal.XY(
-    width=W,
-    height=H,
-    style=style,
-    title="tree-decision · python · pygal · anyplot.ai",
-    show_legend=True,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=5,
-    legend_box_size=26,
-    show_x_guides=False,
-    show_y_guides=False,
-    show_x_labels=False,
-    show_y_labels=False,
-    dots_size=0,
-    stroke=False,
-    range=(0, H),
-    xrange=(0, W),
-    margin=10,
-    margin_bottom=5,
-    spacing=8,
-    tooltip_border_radius=8,
-    tooltip_fancy_mode=True,
-    value_formatter=fmt_k,
-)
-
-chart.add(
-    "Decision Node",
-    [
-        {
-            "value": (n["x"], n["y"]),
-            "label": n["label"].replace("\n", " "),
-            "xlink": {"title": f"EMV: ${n['emv']}K | Optimal: Launch Product"},
-        }
-        for n in nodes.values()
-        if n["type"] == "decision"
-    ],
-)
-chart.add(
-    "Chance Node",
-    [
-        {"value": (n["x"], n["y"]), "label": n["label"].replace("\n", " "), "xlink": {"title": f"EMV: ${n['emv']}K"}}
-        for n in nodes.values()
-        if n["type"] == "chance"
-    ],
-)
-chart.add(
-    "Terminal (Gain)",
-    [
-        {"value": (n["x"], n["y"]), "label": fmt_k(n["payoff"])}
-        for n in nodes.values()
-        if n["type"] == "terminal" and n["payoff"] > 0
-    ],
-)
-chart.add(
-    "Terminal (Loss)",
-    [
-        {"value": (n["x"], n["y"]), "label": fmt_k(n["payoff"])}
-        for n in nodes.values()
-        if n["type"] == "terminal" and n["payoff"] < 0
-    ],
-)
-chart.add(
-    "Terminal (Neutral)",
-    [
-        {"value": (n["x"], n["y"]), "label": fmt_k(n["payoff"])}
-        for n in nodes.values()
-        if n["type"] == "terminal" and n["payoff"] == 0
-    ],
-)
-
-base_svg = chart.render().decode("utf-8")
-
-# SVG defs: node gradients + drop-shadow filter
-defs = (
-    "<defs>"
-    '<filter id="sh" x="-20%" y="-20%" width="150%" height="150%">'
-    '<feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b"/>'
-    '<feOffset dx="2" dy="3" result="s"/>'
-    '<feFlood flood-color="#000" flood-opacity="0.18" result="c"/>'
-    '<feComposite in="c" in2="s" operator="in" result="shadow"/>'
-    '<feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>'
-    "</filter>"
-    f'<linearGradient id="g_d" x1="0%" y1="0%" x2="100%" y2="100%">'
-    f'<stop offset="0%" stop-color="#6688C8"/><stop offset="100%" stop-color="{DECISION_CLR}"/>'
-    "</linearGradient>"
-    f'<linearGradient id="g_c" x1="0%" y1="0%" x2="100%" y2="100%">'
-    f'<stop offset="0%" stop-color="#D8A060"/><stop offset="100%" stop-color="{CHANCE_CLR}"/>'
-    "</linearGradient>"
-    "</defs>"
-)
-
-# Amber golden border highlights the optimal outcome region (C1 subtree: T1 + T2).
-# Previous version used a light-blue fill matching altair — change request: golden accent instead.
-amber_box = (
-    f'<rect x="1440" y="155" width="1360" height="510" '
-    f'fill="{AMBER}" fill-opacity="0.05" stroke="{AMBER}" stroke-width="3" rx="14" opacity="0.7"/>'
-    + tx(2785, 182, "Optimal", 22, fill=AMBER, weight="bold", anchor="end")
-)
-
-g = ['<g id="dt">']
-g.append(amber_box)
-
-# Branch connectors
-for src, dst, label, prob, pruned in branches:
-    p, c = nodes[src], nodes[dst]
-    path_d, mx = elbow(p["x"], p["y"], c["x"], c["y"])
-    if pruned:
-        g.append(
-            f'<path d="{path_d}" fill="none" stroke="{INK_MUTED}" '
-            f'stroke-width="2" opacity="0.45" stroke-dasharray="14,8"/>'
-        )
+# Marks of each node type (plot px) and the text on them
+decision_marks, chance_marks, term = [], [], {GAIN: [], LOSS: [], FLAT: []}
+for n in order:
+    kind, x, y = info.at[n, NODE_TYPE], xpos[n], ypos[n]
+    if n not in kids:  # a leaf is a terminal node
+        payoff = info.at[n, PAYOFF]
+        key = GAIN if payoff > 0 else (LOSS if payoff < 0 else FLAT)
+        term[key].append([(x - TRI_W, y - 40), (x - TRI_W, y + 40), (x + TRI_W, y), (x - TRI_W, y - 40)])
+        notes.append(text(x + TRI_W + TRI_STROKE / 2 + 22, y + 15, fmt_k(payoff), 44, INK, "bold", "start"))
+        continue
+    is_decision = kind == info.at[root, NODE_TYPE]  # the root is a decision node
+    if is_decision:
+        decision_marks.append([(x - NODE_HALF, y), (x + NODE_HALF, y)])
     else:
-        g.append(f'<path d="{path_d}" fill="none" stroke="{GAIN_CLR}" stroke-width="4" opacity="0.9"/>')
+        chance_marks.append((x, y))
+    label_ink = "#FFFFFF" if is_decision else "#1A1A17"
+    notes.append(text(x, y - 8, "EMV", 30, label_ink, "bold"))
+    notes.append(text(x, y + 34, fmt_k(info.at[n, EMV]), 38, label_ink, "bold"))
+cross_marks = []
+for cx, cy in crosses:
+    cross_marks += [[(cx - 24, cy - 24), (cx + 24, cy + 24)], [(cx - 24, cy + 24), (cx + 24, cy - 24)]]
 
-    vy = p["y"] + (c["y"] - p["y"]) * 0.45
-    lc, fw = (INK_MUTED, "normal") if pruned else (INK, "bold")
-    g.append(tx(mx - 16, vy, label, FS["branch"], fill=lc, weight=fw, anchor="end"))
+# Every polyline is a pygal XY series; the first of each class carries the legend entry
+specs = [
+    (OPTIMAL, GAIN_CLR, [[(ux(x), uy(y)) for x, y in line] for line in paths[False]]),
+    (FADED, INK_MUTED, [[(ux(x), uy(y)) for x, y in line] for line in paths[True]]),
+    (CROSS, LOSS_CLR, [[(ux(x), uy(y)) for x, y in line] for line in cross_marks]),
+    (DEC, DECISION_CLR, [[(ux(x), uy(y)) for x, y in line] for line in decision_marks]),
+    (CHC, CHANCE_CLR, [[(ux(x), uy(y)) for x, y in chance_marks]]),
+    (GAIN, GAIN_CLR, [[(ux(x), uy(y)) for x, y in line] for line in term[GAIN]]),
+    (LOSS, LOSS_CLR, [[(ux(x), uy(y)) for x, y in line] for line in term[LOSS]]),
+    (FLAT, INK_MUTED, [[(ux(x), uy(y)) for x, y in line] for line in term[FLAT]]),
+]
+series_class = [title for title, _, lines in specs for _ in lines]
+style.colors = tuple(color for _, color, lines in specs for _ in lines)
 
-    if prob is not None:
-        pc = INK_MUTED if pruned else CHANCE_CLR
-        g.append(tx(mx + 16, vy, f"p = {prob}", FS["prob"], fill=pc, anchor="start", italic=True))
 
-    if pruned:
-        # X mark near top of vertical segment — avoids crowding with branch labels
-        sy = p["y"] + (c["y"] - p["y"]) * 0.10
-        g.append(
-            f'<line x1="{mx - 10}" y1="{sy - 9}" x2="{mx + 10}" y2="{sy + 9}" '
-            f'stroke="{LOSS_CLR}" stroke-width="3" opacity="0.7"/>'
-        )
-        g.append(
-            f'<line x1="{mx - 10}" y1="{sy + 9}" x2="{mx + 10}" y2="{sy - 9}" '
-            f'stroke="{LOSS_CLR}" stroke-width="3" opacity="0.7"/>'
-        )
+def finish_svg(root_el):
+    for g in root_el.iter():
+        cls = (g.get("class") or "").split()
+        if len(cls) > 1 and cls[1].startswith("serie-"):
+            width, cap, dash = STROKES.get(series_class[int(cls[1][6:])], (None, None, None))
+            for path in g.iter("path"):
+                css = f"stroke-width:{width}px;stroke-linecap:{cap};stroke-linejoin:round;stroke-opacity:1;"
+                path.set("style", css + (f"stroke-dasharray:{dash};" if dash else ""))
+        if cls[-1:] == ["text-overlay"]:
+            g.extend(notes)
+    return root_el
 
-# Nodes
-for nd in nodes.values():
-    x, y, ntype = nd["x"], nd["y"], nd["type"]
-    if ntype == "decision":
-        g.append(
-            f'<rect x="{x - DEC_HALF}" y="{y - DEC_HALF}" width="{DEC_HALF * 2}" '
-            f'height="{DEC_HALF * 2}" fill="url(#g_d)" stroke="{PAGE_BG}" '
-            f'stroke-width="3" rx="8" filter="url(#sh)"/>'
-        )
-        g.append(tx(x, y - 6, "EMV", FS["emv_hdr"], fill="white", weight="bold"))
-        g.append(tx(x, y + 18, f"${nd['emv']}K", FS["emv_val"], fill="white", weight="bold"))
-        for i, line in enumerate(nd["label"].split("\n")):
-            g.append(tx(x, y + DEC_HALF + 30 + i * 28, line, FS["caption"], fill=DECISION_CLR, weight="bold"))
-    elif ntype == "chance":
-        g.append(
-            f'<circle cx="{x}" cy="{y}" r="{CHC_R}" fill="url(#g_c)" '
-            f'stroke="{PAGE_BG}" stroke-width="3" filter="url(#sh)"/>'
-        )
-        g.append(tx(x, y - 5, "EMV", FS["emv_hdr"] - 2, fill="white", weight="bold"))
-        g.append(tx(x, y + 16, f"${nd['emv']}K", FS["emv_val"] - 2, fill="white", weight="bold"))
-        for i, line in enumerate(nd["label"].split("\n")):
-            g.append(tx(x, y + CHC_R + 28 + i * 26, line, FS["caption"], fill=CHANCE_CLR, weight="bold"))
-    elif ntype == "terminal":
-        payoff = nd["payoff"]
-        fill = GAIN_CLR if payoff > 0 else (LOSS_CLR if payoff < 0 else INK_MUTED)
-        pts_str = f"{x - TRI},{y - TRI} {x - TRI},{y + TRI} {x + TRI},{y}"
-        g.append(f'<polygon points="{pts_str}" fill="{fill}" stroke="{PAGE_BG}" stroke-width="2" filter="url(#sh)"/>')
-        g.append(tx(x + TRI + 18, y + 9, fmt_k(payoff), FS["payoff"], fill=fill, weight="bold", anchor="start"))
 
-g.append("</g>")
+chart = pygal.XY(**OPTS)
+chart.margin_bottom = margin_bottom
+chart.add_xml_filter(finish_svg)
+for title, _, lines in specs:
+    for i, pts in enumerate(lines):
+        if title == CHC:
+            chart.add(title if i == 0 else None, pts, dots_size=NODE_HALF)
+        else:
+            chart.add(title if i == 0 else None, pts, stroke=True)
 
-svg_out = base_svg.replace("</svg>", f"{defs}\n{chr(10).join(g)}\n</svg>")
-
-with open(f"plot-{THEME}.svg", "w") as f:
-    f.write(svg_out)
-
-cairosvg.svg2png(bytestring=svg_out.encode("utf-8"), write_to=f"plot-{THEME}.png")
-
-html_content = (
-    "<!DOCTYPE html>\n<html>\n<head>\n"
-    f"    <title>tree-decision &middot; python &middot; pygal &middot; anyplot.ai</title>\n"
-    f"    <style>\n"
-    f"        body {{ margin: 0; padding: 20px; background: {PAGE_BG}; font-family: sans-serif; }}\n"
-    f"        .container {{ max-width: 100%; margin: 0 auto; text-align: center; }}\n"
-    f"        object {{ width: 100%; max-width: {W}px; height: auto; }}\n"
-    f"    </style>\n</head>\n<body>\n"
-    '    <div class="container">\n'
-    f'        <object type="image/svg+xml" data="plot-{THEME}.svg">Decision tree</object>\n'
-    "    </div>\n</body>\n</html>"
-)
-with open(f"plot-{THEME}.html", "w") as f:
-    f.write(html_content)
+# Save
+chart.render_to_file(f"plot-{THEME}.svg")
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
