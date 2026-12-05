@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-12-05
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import sys
