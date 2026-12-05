@@ -2,57 +2,51 @@ library: letsplot
 language: python
 specification_id: line-arrhenius
 created: '2026-03-21T22:07:01Z'
-updated: '2026-06-24T09:57:55Z'
+updated: '2026-12-05T02:18:08Z'
 generated_by: claude-sonnet
-workflow_run: 28089465186
+workflow_run: 47465855816
 issue: 4408
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/python/letsplot/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - Regression line and band computed by lets-plot's geom_smooth(method='lm', se=True)
-  - Secondary temperature labels at the exact 1/T positions of round temperatures,
-    decreasing to the right
-  - Annotation next to the line ties the slope to −Ea/R and reports Ea and R² computed
-    from the fit
-  - Horizontal 1/T tick labels at the round temperature positions, easy to read
-  - layer_tooltips() with four custom lines for data inspection in the HTML output
+  - geom_smooth(method='lm', se=True) computes the regression line and its band in
+    the grammar
+  - Secondary temperature labels 300–600 K in 50 K steps at their exact 1/T positions,
+    decreasing to the right, matched to the primary x breaks
+  - Annotation beside the line ties the slope to −Ea/R and reports Ea and R² from
+    the fit
+  - Theme-adaptive chrome with the rgba grid token; markers with a page-colored ring
+    on top of the line in both themes
+  - layer_tooltips() with temperature, 1/T, ln(k) and k for data inspection in the
+    HTML output
   weaknesses:
-  - 'VQ-02 (both): the y = 14 grid line runs into the baseline of the secondary temperature
-    labels (600 K … 300 K) → keep the labels clear of any grid line. Likely cause:
-    y_top = y_max + 0.08·y_range lands next to the 14 break.'
-  - 'VQ-05 (both): the hand-built temperature axis lives inside the data panel, stretching
-    the y axis to 16 so the band from about 13 to 16 holds no data while carrying
-    ticks 14 and 16 → y limits fitted to the data, temperature labels outside the
-    panel. Likely cause: scale_y_continuous limits extended to y_top + 0.10·y_range.'
-  - 'DE-02 (both): the panel is boxed on all four sides, against the style guide''s
-    spine rule → no top and right spines. Likely cause: panel_background=element_rect(fill=PAGE_BG)
-    without size=0.'
-  - 'CQ-03 (code): `from lets_plot import *` pulls in the whole namespace and needs
-    a noqa F403/F405 on nearly every line → explicit imports of the names used. Likely
-    cause: the wildcard import on line 11.'
-  - 'Suggestion: give the geom_smooth confidence band an explicit fill (brand green
-    at low alpha) instead of the default gray.'
+  - 'Suggestion: the x tick labels in e-notation (1.67e-03 … 3.33e-03) could read
+    as 1.67 … 3.33 with the axis title in 10⁻³ K⁻¹.'
+  - 'Suggestion: center the italic ''Temperature (K)'' title over the span of its
+    labels instead of over 1/mean(T), which puts it above 450 K.'
+  - 'Suggestion: use the same minus sign in the annotation (−Ea/R = −8983 K) instead
+    of mixing U+2212 with a hyphen.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark title at about 50 % of the width; axis titles 1/T (K⁻¹) and ln(k) in dark ink; horizontal tick labels 1.67e-03 … 3.33e-03 at round temperature positions and y ticks -4 … 16 in soft ink; the panel is boxed on all four sides; secondary temperature labels 600, 500, 450, 400, 350, 300 K with ticks and an italic "Temperature (K)" title inside the top of the panel, the y = 14 grid line running into their baseline; annotation block (Slope = −Ea/R = -8983 K, Ea = 74.7 kJ/mol, R² = 0.9995) at lower right next to the line. All text readable.
-      Data: 11 #009E73 circles with page-colored outline on a thick green regression line with a faint gray band.
+      Background: warm off-white #FAF8F1 across the canvas.
+      Chrome: bold dark title 'line-arrhenius · python · letsplot · anyplot.ai' at about 50 % of the width; axis titles 1/T (K⁻¹) and ln(k) in dark ink; x ticks 1.67e-03 … 3.33e-03 at round temperature positions and y ticks -2 … 12 in soft ink; only the bottom axis line drawn; subtle horizontal grid; secondary temperature labels 600 K … 300 K (50 K steps) with short ticks and an italic 'Temperature (K)' title in a band above the y = 12 grid line; annotation (Slope = −Ea/R = -8983 K, Ea = 74.7 kJ/mol, R² = 0.9995) right-aligned at lower right beside the line. All text readable.
+      Data: 11 #009E73 circles with page-colored ring on a thick #009E73 regression line, faint green confidence band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, light-gray axis titles, ticks, temperature labels and annotation; gray four-sided panel frame. No dark-on-dark text.
-      Data: identical #009E73 markers and line.
+      Chrome: light title, light-gray axis titles, ticks, temperature labels and annotation; subtle light grid. No dark-on-dark text.
+      Data: identical #009E73 markers and line with dark ring.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,69 +54,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly; horizontal tick labels at round temperature
-          positions, all readable in both themes
+        comment: Sizes set explicitly (title 16, axis titles 12, ticks 10, geom_text
+          4–4.5 mm); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The y = 14 grid line runs into the baseline of the secondary temperature
-          labels (defect line)
+        passed: true
+        comment: Secondary temperature labels sit above the y = 12 grid line with
+          clearance; annotation block clear of line and markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11 sparse points at size 4 with page-colored outline, on top of the
-          line in both themes
+        comment: 11 sparse points at size 4 with page-colored ring, drawn on top of
+          the thick green line, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series
+        comment: Single green series, high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Temperature axis inside the panel stretches the y axis to 16, leaving
-          an empty band with ticks 14 and 16 (defect line)
+        passed: true
+        comment: Panel fills the canvas; y axis ticks stop at 12 with only the secondary-axis
+          band above; nothing overflows or clips
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 1/T (K⁻¹) with unit, ln(k)
+        comment: 1/T (K⁻¹) with unit, ln(k), Temperature (K)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 series, correct backgrounds and chrome in both renders'
+        comment: '#009E73 series; #FAF8F1 / #1A1A17 backgrounds; grid uses the 0.15
+          rgba token in both themes'
     design_excellence:
-      score: 7
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: Italic secondary-axis title distinguishes the hand-built temperature
+          scale from the primary axis titles (+1)
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 2
         max: 6
         passed: false
-        comment: Panel boxed on all four sides against the spine rule (defect line)
+        comment: Spine and grid baseline met; nothing beyond it
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data and fit shown; annotation is what the Notes require
+        comment: Data and fit shown; the annotation is what the Notes require
     spec_compliance:
       score: 15
       max: 15
@@ -138,20 +134,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Regression with R², −Ea/R annotation with Ea next to the line, secondary
-          temperatures at their 1/T positions, markers on top
+        comment: Regression with R², slope tied to −Ea/R with Ea next to the line,
+          temperatures 300–600 K at their 1/T positions, markers on top (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point at its own value; ticks readable
+        comment: Every point at its own 1/T and ln(k); x ticks at round temperature
+          positions; limits from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend N/A
+        comment: Title format correct; legend N/A (single series)
     data_quality:
       score: 15
       max: 15
@@ -161,22 +158,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points, fit, R², slope/Ea, temperature reference
+        comment: Points, fit with band, R², slope/Ea, temperature reference all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral decomposition kinetics
+        comment: Plausible, neutral first-order decomposition kinetics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values; Ea 74.7 kJ/mol from linregress vs generating 75
-          kJ/mol
+        comment: No Check values in the Notes; checked Ea 74.7 kJ/mol from linregress
+          vs the generating 75 kJ/mol, slope −8983 K vs −9021 K expected; ln(k) −2.3…12.5
+          matches 1e12·exp(−Ea/RT) at 300–600 K
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -190,26 +188,25 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Seed 42
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Wildcard import from lets_plot with noqa F403/F405 on every call
-          (defect line)
+        passed: true
+        comment: Explicit imports, all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Fit from geom_smooth and linregress
+        comment: Fit computed by geom_smooth and linregress; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html via ggsave, current API
     library_mastery:
       score: 6
       max: 10
@@ -219,33 +216,27 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: geom_smooth(method='lm', se=True) computes fit and band (+1)
+        comment: geom_smooth(method='lm', se=True) computes the fit and band in the
+          grammar (+1)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with four custom lines (+1)
+        comment: layer_tooltips() with four custom lines for the HTML output (+1)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  last_kept:
-    pr: 18041
-    code: regression
-    note: '#18041 was kept because the review found it worse than the live version
-      here: Bottom 1/T tick labels went from 6 horizontal labels at round temperature
-      positions to 11 labels at every data point in scientific notation, rotated 90°,
-      which read sideways (x axis tick labels, both. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T02:14:33Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
   dataprep:
@@ -253,3 +244,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
