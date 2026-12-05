@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-22
+Quality: 88/100 | Updated: 2026-12-05
 """
 
 import os
@@ -33,20 +33,26 @@ SHRINK_PX = 3  # gap between an edge end and the node outline
 EDGE_SPACING_PX = 15  # distance between parallel routes of one station pair
 
 # Columns: set these to your table's column names
-SOURCE_ID = "Source station"  # role: routes
-TARGET_ID = "Target station"  # role: extra
-ROUTE_ID = "Route"  # role: extra
-DEPARTURE = "Departure"  # role: extra
-ARRIVAL = "Arrival"  # role: extra
-ROUTE_TYPE = "Route type"  # role: extra
-STATION_ID = "Station"  # role: stations
+SOURCE_ID = "Source station"  # role: source
+TARGET_ID = "Target station"  # role: target
+ROUTE_ID = "Route"  # role: route_id
+DEPARTURE = "Departure"  # role: departure_time
+ARRIVAL = "Arrival"  # role: arrival_time
+ROUTE_TYPE = "Route type"  # role: route_type
+SOURCE_X = "Source x"  # role: source_x
+SOURCE_Y = "Source y"  # role: source_y
+TARGET_X = "Target x"  # role: target_x
+TARGET_Y = "Target y"  # role: target_y
+STATION_ID = "Station"  # role: extra
 STATION_LABEL = "Station name"  # role: extra
 X = "x position"  # role: extra
 Y = "y position"  # role: extra
+SOURCE_CODE = "Source code"  # role: extra
+TARGET_CODE = "Target code"  # role: extra
 
-# Data: regional rail network, one row per directed route; replace with your own tables,
-# for example df = pd.read_csv("routes.csv") and nodes = pd.read_csv("stations.csv")
-nodes = pd.DataFrame(
+# Data: regional rail network, one row per directed route with the coordinates of both stations;
+# replace with your own table, for example df = pd.read_csv("routes.csv")
+stations = pd.DataFrame(
     {
         STATION_ID: list("ABCDEFGHIJKL"),
         STATION_LABEL: [
@@ -66,7 +72,7 @@ nodes = pd.DataFrame(
         X: [400, 400, 700, 100, 400, 750, 700, 100, 550, 250, 550, 250],
         Y: [450, 100, 300, 300, 750, 100, 600, 600, 200, 200, 550, 550],
     }
-)
+).set_index(STATION_ID)
 df = pd.DataFrame(
     [
         # Express lines
@@ -97,12 +103,52 @@ df = pd.DataFrame(
         ("K", "A", "S1", "07:30", "07:42", "Local"),
         ("L", "A", "S2", "07:40", "07:52", "Local"),
     ],
-    columns=[SOURCE_ID, TARGET_ID, ROUTE_ID, DEPARTURE, ARRIVAL, ROUTE_TYPE],
+    columns=[SOURCE_CODE, TARGET_CODE, ROUTE_ID, DEPARTURE, ARRIVAL, ROUTE_TYPE],
 )
 
-# Plot: reads only df, nodes and the constants above
+for code, name, end_x, end_y in (
+    (SOURCE_CODE, SOURCE_ID, SOURCE_X, SOURCE_Y),
+    (TARGET_CODE, TARGET_ID, TARGET_X, TARGET_Y),
+):
+    st = stations.loc[df[code]]
+    df[name], df[end_x], df[end_y] = st[STATION_LABEL].to_numpy(), st[X].to_numpy(), st[Y].to_numpy()
+df = df[
+    [
+        SOURCE_ID,
+        TARGET_ID,
+        ROUTE_ID,
+        DEPARTURE,
+        ARRIVAL,
+        ROUTE_TYPE,
+        SOURCE_X,
+        SOURCE_Y,
+        TARGET_X,
+        TARGET_Y,
+        SOURCE_CODE,
+        TARGET_CODE,
+    ]
+]
+
+# Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-VIEW_W, VIEW_H = 540, 520
+CHART_SIZE = 600  # whole chart in px, saved at scale 4
+VIEW_W, VIEW_H = 580, 545  # plotting area left over by padding, title and fit
+LABEL_FONT = 9
+
+# One row per station, derived from the routes that start or end there
+nodes = (
+    pd.concat(
+        [
+            df[[code, name, x, y]].set_axis([STATION_ID, STATION_LABEL, X, Y], axis=1)
+            for code, name, x, y in (
+                (SOURCE_CODE, SOURCE_ID, SOURCE_X, SOURCE_Y),
+                (TARGET_CODE, TARGET_ID, TARGET_X, TARGET_Y),
+            )
+        ]
+    )
+    .drop_duplicates(STATION_ID)
+    .sort_values(STATION_ID, ignore_index=True)
+)
 
 # Equal scale on both axes: the view shows the station box plus a margin, centred
 pad = 60
@@ -119,19 +165,18 @@ NODE_SIZE = 560  # mark area in px^2
 node_radius = np.sqrt(NODE_SIZE / np.pi) * units_per_px  # in data units
 
 # Parallel routes between one station pair become offset edges
-pair = df[[SOURCE_ID, TARGET_ID]].apply(lambda r: "|".join(sorted(r)), axis=1)
+pair = df[[SOURCE_CODE, TARGET_CODE]].apply(lambda r: "|".join(sorted(r)), axis=1)
 pair_index = df.groupby(pair).cumcount()
-pair_count = df.groupby(pair)[SOURCE_ID].transform("size")
+pair_count = df.groupby(pair)[SOURCE_CODE].transform("size")
 offset = (pair_index - (pair_count - 1) / 2) * EDGE_SPACING_PX * units_per_px
 
-pos = nodes.set_index(STATION_ID)[[X, Y]]
-src, tgt = pos.loc[df[SOURCE_ID]].to_numpy(), pos.loc[df[TARGET_ID]].to_numpy()
+src, tgt = df[[SOURCE_X, SOURCE_Y]].to_numpy(), df[[TARGET_X, TARGET_Y]].to_numpy()
 delta = tgt - src
 length = np.hypot(delta[:, 0], delta[:, 1])
 ux, uy = delta[:, 0] / length, delta[:, 1] / length
 # Offset edges are perpendicular to the straight line; routes of one pair run opposite ways, so the
 # sign flips with direction and the two lines land on opposite sides
-sign = np.where(df[SOURCE_ID] < df[TARGET_ID], 1, -1)
+sign = np.where(df[SOURCE_CODE] < df[TARGET_CODE], 1, -1)
 px, py = -uy * offset.to_numpy() * sign, ux * offset.to_numpy() * sign
 trim = node_radius + SHRINK_PX * units_per_px
 
@@ -151,10 +196,38 @@ heading = np.degrees(np.arctan2(uy, ux))  # clockwise from +x on screen, because
 edges["head_x"] = edges["x2"] - ux * 5 * units_per_px
 edges["head_y"] = edges["y2"] - uy * 5 * units_per_px
 edges["head_angle"] = heading + 90  # the triangle shape points up at angle 0
-edges["mid_x"] = (edges["x1"] + edges["x2"]) / 2 - ux * 3 * units_per_px
-edges["mid_y"] = (edges["y1"] + edges["y2"]) / 2 - uy * 3 * units_per_px
 edges["text_angle"] = np.where(np.abs(heading) > 90, heading + 180, heading)  # keep text upright
-edges["label"] = edges[ROUTE_ID] + " | " + edges[DEPARTURE] + "→" + edges[ARRIVAL]
+edges["label"] = edges[ROUTE_ID] + " | " + edges[DEPARTURE] + "–" + edges[ARRIVAL]
+
+# Each label sits at a point along its own edge: the first of these fractions where its box (in px)
+# clears the labels already placed and the station nodes; the head end stays free for the arrowhead
+FRACTIONS = [0.5, 0.4, 0.6, 0.33, 0.67, 0.45, 0.55, 0.28, 0.72, 0.22, 0.78]
+half_w = edges["label"].str.len().to_numpy() * LABEL_FONT * 0.34 + 3
+half_h = LABEL_FONT * 0.7
+rad = np.radians(edges["text_angle"].to_numpy())
+ext_x = np.abs(np.cos(rad)) * half_w + np.abs(np.sin(rad)) * half_h
+ext_y = np.abs(np.sin(rad)) * half_w + np.abs(np.cos(rad)) * half_h
+ex1, ey1, ex2, ey2 = (edges[c].to_numpy() / units_per_px for c in ("x1", "y1", "x2", "y2"))
+node_px = nodes[[X, Y]].to_numpy() / units_per_px
+node_r_px = node_radius / units_per_px
+placed = []
+label_pos = []
+for i in range(len(edges)):
+    best = None
+    for t in FRACTIONS:
+        cx, cy = ex1[i] + (ex2[i] - ex1[i]) * t, ey1[i] + (ey2[i] - ey1[i]) * t
+        hit_label = any(abs(cx - ox) < ext_x[i] + ow and abs(cy - oy) < ext_y[i] + oh for ox, oy, ow, oh in placed)
+        hit_node = any(
+            abs(cx - nx) < ext_x[i] + node_r_px and abs(cy - ny) < ext_y[i] + node_r_px for nx, ny in node_px
+        )
+        if not (hit_label or hit_node):
+            best = (cx, cy)
+            break
+        best = best or (cx, cy)
+    placed.append((*best, ext_x[i], ext_y[i]))
+    label_pos.append(best)
+edges["mid_x"] = [p[0] * units_per_px for p in label_pos]
+edges["mid_y"] = [p[1] * units_per_px for p in label_pos]
 
 route_types = list(df[ROUTE_TYPE].unique())
 type_color = alt.Color(
@@ -214,7 +287,7 @@ node_ids = (
 )
 # Station names go on the side of the node that its routes leave free
 incident = {sid: [] for sid in nodes[STATION_ID]}
-for sid_a, sid_b, ex, ey in zip(df[SOURCE_ID], df[TARGET_ID], ux, uy, strict=True):
+for sid_a, sid_b, ex, ey in zip(df[SOURCE_CODE], df[TARGET_CODE], ux, uy, strict=True):
     incident[sid_a].append((ex, ey))
     incident[sid_b].append((-ex, -ey))
 # side: (unit vector on screen, text align, tie-break penalty); corners keep names clear of diagonal routes
@@ -253,24 +326,25 @@ for side, ((sx, sy), align, _) in SIDES.items():
 # Each route label sits on its own edge, rotated along it, over a halo in the page color
 label_halo = (
     alt.Chart(edges)
-    .mark_text(fontSize=7.5, fontWeight="bold", stroke=PAGE_BG, strokeWidth=3, strokeJoin="round")
+    .mark_text(fontSize=LABEL_FONT, fontWeight="bold", stroke=PAGE_BG, strokeWidth=3, strokeJoin="round")
     .encode(
         **xy("mid_x", "mid_y"), text="label:N", angle=alt.Angle("text_angle:Q", scale=None), color=alt.value(PAGE_BG)
     )
 )
 label_text = (
     alt.Chart(edges)
-    .mark_text(fontSize=7.5, fontWeight="bold")
+    .mark_text(fontSize=LABEL_FONT, fontWeight="bold")
     .encode(**xy("mid_x", "mid_y"), text="label:N", angle=alt.Angle("text_angle:Q", scale=None), color=alt.value(INK))
 )
 
 chart = (
     alt.layer(lines, heads, node_marks, node_ids, *name_layers, label_halo, label_text)
     .properties(
-        width=VIEW_W,
-        height=VIEW_H,
+        width=CHART_SIZE,
+        height=CHART_SIZE,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        padding={"left": 10, "right": 10, "top": 10, "bottom": 10},
+        padding=10,
         title=alt.Title("network-transport-static · python · altair · anyplot.ai", fontSize=16, color=INK),
     )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
