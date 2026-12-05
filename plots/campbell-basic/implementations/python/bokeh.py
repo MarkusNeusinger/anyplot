@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 campbell-basic: Campbell Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-27
@@ -34,6 +34,8 @@ ENGINE_ORDERS = [1, 2, 3]  # excitation lines: frequency (Hz) = order * speed (R
 
 # Columns: set these to your table's column names
 SPEED = "Rotational Speed (RPM)"  # role: speed
+ENGINE_ORDER = "Engine Order"  # role: engine_order
+CRITICAL_SPEEDS = "Critical Speed (RPM)"  # role: critical_speeds
 MODES = ["1st Bending", "2nd Bending", "1st Torsional", "Axial", "3rd Bending"]  # role: frequency_mode_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("modes.csv")
@@ -41,11 +43,11 @@ speeds = np.linspace(0, 6000, 100)
 df = pd.DataFrame(
     {
         SPEED: speeds,
-        MODES[0]: 25 + 0.008 * speeds + 3.5 * np.sin(speeds / 2800 * np.pi),
-        MODES[1]: 62 - 0.006 * speeds + 2.0 * np.sin(speeds / 2200 * np.pi),
-        MODES[2]: 85 + 0.005 * speeds,
-        MODES[3]: 110 - 0.004 * speeds + 2.5 * np.cos(speeds / 3200 * np.pi),
-        MODES[4]: 130 + 0.010 * speeds - 4.0 * np.cos(speeds / 2600 * np.pi),
+        MODES[0]: 40 + 0.0008 * speeds + 1.0 * np.sin(speeds / 2800 * np.pi),
+        MODES[1]: 65 - 0.0010 * speeds + 1.0 * np.sin(speeds / 2200 * np.pi),
+        MODES[2]: 90 + 0.0010 * speeds,
+        MODES[3]: 115 - 0.0012 * speeds + 1.5 * np.cos(speeds / 3200 * np.pi),
+        MODES[4]: 140 + 0.0016 * speeds - 2.0 * np.cos(speeds / 2600 * np.pi),
     }
 )
 
@@ -61,7 +63,7 @@ eo_names = {order: f"{order}x EO" for order in ENGINE_ORDERS}
 eo_freq = {order: order * speeds / 60 for order in ENGINE_ORDERS}
 
 # Critical speeds: sign-change interpolation where an engine order line crosses a mode curve
-crit_rpm, crit_freq, crit_label = [], [], []
+crit_rpm, crit_freq, crit_label, crit_order = [], [], [], []
 for order in ENGINE_ORDERS:
     for mode in modes:
         diff = eo_freq[order] - table[mode].to_numpy()
@@ -71,6 +73,7 @@ for order in ENGINE_ORDERS:
             freq = table[mode].to_numpy()[idx] + frac * (table[mode].to_numpy()[idx + 1] - table[mode].to_numpy()[idx])
             if speed_min < rpm < speed_max and freq < y_max:
                 crit_rpm.append(rpm)
+                crit_order.append(order)
                 crit_freq.append(freq)
                 crit_label.append(f"{order}x × {mode}")
 
@@ -140,7 +143,8 @@ for order in ENGINE_ORDERS:
 # Critical speed markers
 crit_source = ColumnDataSource(
     {
-        "rpm": crit_rpm,
+        CRITICAL_SPEEDS: crit_rpm,
+        ENGINE_ORDER: crit_order,
         "freq": crit_freq,
         "label": crit_label,
         "rpm_display": [f"{r:.0f}" for r in crit_rpm],
@@ -148,7 +152,7 @@ crit_source = ColumnDataSource(
     }
 )
 crit_scatter = p.scatter(
-    x="rpm",
+    x=CRITICAL_SPEEDS,
     y="freq",
     source=crit_source,
     marker="diamond",
@@ -162,7 +166,12 @@ legend_items.append(LegendItem(label="Critical Speed", renderers=[crit_scatter])
 p.add_tools(
     HoverTool(
         renderers=[crit_scatter],
-        tooltips=[("Intersection", "@label"), ("RPM", "@rpm_display"), ("Frequency", "@freq_display Hz")],
+        tooltips=[
+            ("Intersection", "@label"),
+            (CRITICAL_SPEEDS, "@rpm_display"),
+            (ENGINE_ORDER, f"@{{{ENGINE_ORDER}}}x"),
+            ("Frequency", "@freq_display Hz"),
+        ],
     )
 )
 
