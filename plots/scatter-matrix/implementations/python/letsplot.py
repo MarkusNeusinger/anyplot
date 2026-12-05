@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-26
@@ -20,17 +20,15 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# element_line has no alpha argument; lets-plot reads the alpha from an rgba() color
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette: all eight positions, one per group in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SEPAL_LENGTH = "Sepal Length (cm)"  # role: variables
-SEPAL_WIDTH = "Sepal Width (cm)"  # role: extra
-PETAL_LENGTH = "Petal Length (cm)"  # role: extra
-PETAL_WIDTH = "Petal Width (cm)"  # role: extra
-SPECIES = "Species"  # role: extra
-VARIABLES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
+VARIABLES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]  # role: variable_
+SPECIES = "Species"  # role: group
 
 # Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
 np.random.seed(42)
@@ -67,9 +65,9 @@ cell_theme = theme(
     axis_text=element_text(size=9, color=INK_SOFT),
     legend_position="none",
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_minor=element_blank(),
-    panel_grid_major=element_line(color=INK_SOFT, size=0.2),
+    panel_grid_major=element_line(color=GRID, size=0.3),
 )
 
 # Full-canvas background layer, drawn first so the margins carry the page color
