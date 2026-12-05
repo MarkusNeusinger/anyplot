@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -119,16 +119,19 @@ sns.scatterplot(
 )
 sns.move_legend(ax, "lower left", title=KIND, fontsize=8, title_fontsize=8, frameon=False, labelspacing=1.0)
 
-# Labels: leaves to the right of their node, inner nodes above it; the root is bold
-for name, x, y, leaf, level in zip(df[NODE], df["x"], df["y"], is_leaf, df[LEVEL], strict=True):
+# Labels: leaves to the right of their node, inner nodes on the side away from the incoming edge
+# (above when the parent sits lower, below when it sits higher); the root is bold
+parent_y = df[PARENT].map(coords["y"])
+for name, x, y, leaf, level, py in zip(df[NODE], df["x"], df["y"], is_leaf, df[LEVEL], parent_y, strict=True):
     is_root = level == df[LEVEL].min()
+    below = py > y
     ax.annotate(
         name,
         (x, y),
         textcoords="offset points",
-        xytext=(8, 0) if leaf else (0, 8),
+        xytext=(12, 0) if leaf else (0, -11 if below else 11),
         ha="left" if leaf else "center",
-        va="center" if leaf else "bottom",
+        va="center" if leaf else ("top" if below else "bottom"),
         fontsize=9 if is_root else 8,
         fontweight="bold" if is_root else "normal",
         color=INK,
