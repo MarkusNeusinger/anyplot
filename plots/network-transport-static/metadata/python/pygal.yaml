@@ -23,14 +23,13 @@ review:
     Imprint data colors'
   weaknesses:
   - 'VQ-01 (both): edge labels at 24 px and station names and legend entries at 28
-    px read small beside the 58 px title, below pygal''s 36 px value and 44 px legend
-    references → 36 px for edge labels and names, 40-44 px for the legend (+12 to
-    +16 px), chips widened to match. Likely cause: font-size "24" and "28" on the
-    label, name and legend text.'
+    px read small beside the 58 px title → 36 px for edge labels and names, 40 px
+    for the legend (+12 px), chips widened to match. Likely cause: font-size "24"
+    and "28" on the label, name and legend text.'
   - 'VQ-02, SC-02 (both): North Park''s name chip covers most of the RE 1 arrowhead
-    arriving from Central Station, and the edges leaving Airport, University and West
-    Valley run under their source''s name chip → keep arrowheads and edges clear of
-    the name chips. Likely cause: name chips drawn at a fixed y + NODE_R + 8 below
+    arriving from Central Station (C3), and the edges leaving Airport, University
+    and West Valley run under their source''s name chip → arrowheads and edges clear
+    of the name chips. Likely cause: name chips drawn at a fixed y + NODE_R + 8 below
     every node, on top of the edge group.'
   - 'VQ-05 (both): ''Tech Campus'' overflows its name chip on both sides, and an empty
     band of about 250 px lies between the subtitle and the topmost nodes → chip width
@@ -46,7 +45,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas
       Chrome: bold dark title 'network-transport-static · python · pygal · anyplot.ai' with a soft-ink subtitle 'Regional Rail Network - Morning Schedule'; station name chips and edge-label chips in dark ink on #FFFDF6 boxes; 'Route types' legend at the lower right. All readable, though edge labels (24 px) and names (28 px) are small
-      Data: 12 #009E73 circles lettered A-J with dark outline, 15 directed edges in RE #009E73, EX #C475FD and LO #4467A3 with filled arrowheads at destination borders; North Park's name chip covers the RE 1 arrowhead; 'Tech Campus' overflows its chip
+      Data: 12 #009E73 circles lettered A-J with dark outline, 15 directed edges in RE #009E73, EX #C475FD and LO #4467A3 with filled arrowheads at destination borders; North Park's name chip covers the RE 1 arrowhead; 'Tech Campus' overflows its chip; an empty band lies between subtitle and the topmost nodes
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -65,8 +64,7 @@ review:
         max: 8
         passed: false
         comment: Readable in both themes, but edge labels at 24 px and names and legend
-          entries at 28 px sit well below pygal's 36 px value and 44 px legend references
-          and read small (defect line)
+          entries at 28 px read small beside the 58 px title (defect line)
       - id: VQ-02
         name: No Overlap
         score: 4
@@ -117,8 +115,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised by one: a typographic hierarchy of bold title, soft subtitle,
-          bold station names and letter ids inside the nodes'
+        comment: 'Raised by one: a typographic hierarchy of bold title, soft subtitle
+          and bold station-name chips'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -161,8 +159,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; the 'Route types' legend names RE,
-          EX and LO with line-and-arrow glyphs
+        comment: Mandated title; the 'Route types' legend names RE, EX and LO with
+          line-and-arrow glyphs
     data_quality:
       score: 15
       max: 15
@@ -241,15 +239,15 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   rendered_at: '2026-11-22T13:32:28Z'
   last_kept:
-    pr: 17725
+    pr: 18438
     code: regression
-    note: '#17725 was kept because the review found it worse than the live version
-      here: The LO 21 label no longer sits on its own edge: it lies beside the South
-      Gate → West Valley edge, about 220 px from its West Valley → Riverside edge,
-      so it reads as the wrong route''s label (C4) (area; The legend gained a ''Station''
-      entry with the same #009E73 swatch as ''RE - Regional Express'', so it no longer
-      tells its entries apart, and it now sits against the left canvas edge (legend
-      top-left, bot. Keep these as the live version has them.'
+    note: '#18438 was kept because the review found it worse than the live version
+      here: The ''EX 11 | 08:10 → 08:30'' label now starts on the EX 10 arrowhead
+      arriving at University; before, it sat on its own edge clear of the arrowhead
+      (University node, both renders); Stray 1 px dots at every label anchor scatter
+      small specks across the plot that the predecessor did not have (plot area, e.g.
+      left of ''RE 1 | 06:00'' and above ''North Park'', both renders). Keep these
+      as the live version has them.'
   drawn_by_file: unused
 impl_tags:
   dependencies:
