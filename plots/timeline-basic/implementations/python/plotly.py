@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 timeline-basic: Event Timeline
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: pending | Updated: 2026-05-11
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-05
 """
 
 import os
