@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.patches import FancyArrowPatch
 
 
@@ -18,13 +19,19 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette for 4 departments
-GROUP_COLORS = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
-GROUP_NAMES = ["Engineering", "Research", "Marketing", "Design"]
+# Imprint palette: all eight positions, one per department in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRIDGE_COLOR = "#AE3030"  # Imprint palette position 5 (matte red) — cross-department highlight
 
-# Data: social network of 20 people across 4 company departments
-np.random.seed(42)
+# Columns: set these to your table's column names
+PERSON = "Person"  # role: source
+FRIEND = "Friend"  # role: target
+PERSON_DEPT = "Department"  # role: source_group
+FRIEND_DEPT = "Friend's department"  # role: target_group
+
+# Data: social network of 20 people across 4 company departments, one row per friendship;
+# replace this block with your own edge list, for example df = pd.read_csv("friendships.csv")
+departments = ["Engineering", "Research", "Marketing", "Design"]
 nodes = [
     {"id": 0, "label": "Alice", "group": 0},
     {"id": 1, "label": "Bob", "group": 0},
@@ -86,23 +93,39 @@ edges = [
     (8, 11),
     (13, 16),
 ]
-cross_edge_set = {(src, tgt) for src, tgt in edges if nodes[src]["group"] != nodes[tgt]["group"]}
+df = pd.DataFrame(
+    {
+        PERSON: [nodes[src]["label"] for src, _ in edges],
+        FRIEND: [nodes[tgt]["label"] for _, tgt in edges],
+        PERSON_DEPT: [departments[nodes[src]["group"]] for src, _ in edges],
+        FRIEND_DEPT: [departments[nodes[tgt]["group"]] for _, tgt in edges],
+    }
+)
+
+# Plot: reads only df and the constants above
+# Nodes in order of first appearance along the edge list; a node's department is the one it has
+# as a source, or as a target when it never starts an edge
+edges = list(zip(df[PERSON], df[FRIEND], strict=True))
+node_names = list(pd.unique(df[[PERSON, FRIEND]].to_numpy().ravel()))
+node_group = dict(zip(df[FRIEND], df[FRIEND_DEPT], strict=True))
+node_group.update(zip(df[PERSON], df[PERSON_DEPT], strict=True))
+groups = list(dict.fromkeys(node_group[name] for name in node_names))
+cross_edge_set = {(src, tgt) for src, tgt in edges if node_group[src] != node_group[tgt]}
 
 # Force-directed spring layout (Fruchterman-Reingold style, no networkx),
 # run independently within each department. Laying out each community on
-# its own — instead of one global simulation — guarantees 4 spatially
+# its own — instead of one global simulation — guarantees spatially
 # distinct clusters: cross-department bridge edges are drawn afterwards as
 # pure visual connectors and never distort the local layouts.
-quadrant_centers = {
-    0: np.array([-0.62, 0.62]),  # Engineering: upper-left
-    1: np.array([0.62, 0.62]),  # Research: upper-right
-    2: np.array([0.62, -0.62]),  # Marketing: lower-right
-    3: np.array([-0.62, -0.62]),  # Design: lower-left
-}
+# Department centres sit on a ring, the first upper-left and the rest clockwise
+# (four departments fill the four quadrants).
+ring_angles = 0.75 * np.pi - np.arange(len(groups)) * 2 * np.pi / len(groups)
+quadrant_centers = 0.62 * np.sqrt(2) * np.column_stack([np.cos(ring_angles), np.sin(ring_angles)])
 K_LOCAL = 0.45
+np.random.seed(42)  # fixed seed so the layout is the same on every run
 pos = {}
-for group in range(4):
-    group_nodes = [node["id"] for node in nodes if node["group"] == group]
+for group_index, group in enumerate(groups):
+    group_nodes = [name for name in node_names if node_group[name] == group]
     local_edges = [(src, tgt) for src, tgt in edges if (src, tgt) not in cross_edge_set and src in group_nodes]
     m = len(group_nodes)
     idx = {node_id: i for i, node_id in enumerate(group_nodes)}
@@ -131,24 +154,24 @@ for group in range(4):
                 local_pos[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.08 * cooling)
 
     local_pos -= local_pos.mean(axis=0)
-    radius = np.linalg.norm(local_pos, axis=1).max()
+    # a one-person department has radius 0 and sits at its centre
+    radius = max(np.linalg.norm(local_pos, axis=1).max(), 1e-9)
     local_pos = local_pos / radius * 0.44
     for node_id, i in idx.items():
-        pos[node_id] = quadrant_centers[group] + local_pos[i]
+        pos[node_id] = quadrant_centers[group_index] + local_pos[i]
 
-all_pos = np.array([pos[node["id"]] for node in nodes])
+all_pos = np.array([pos[name] for name in node_names])
 pos_min = all_pos.min(axis=0)
 pos_max = all_pos.max(axis=0)
-for node in nodes:
-    pos[node["id"]] = (pos[node["id"]] - pos_min) / (pos_max - pos_min) * 0.82 + 0.09
+for name in node_names:
+    pos[name] = (pos[name] - pos_min) / (pos_max - pos_min) * 0.82 + 0.09
 
 # Node degrees for size encoding
-degrees = {node["id"]: 0 for node in nodes}
+degrees = dict.fromkeys(node_names, 0)
 for src, tgt in edges:
     degrees[src] += 1
     degrees[tgt] += 1
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 fig.subplots_adjust(left=0.02, right=0.98, top=0.80, bottom=0.03)
 ax.set_facecolor(PAGE_BG)
@@ -169,17 +192,17 @@ for src, tgt in edges:
     ax.add_patch(patch)
 
 # Draw nodes (size encodes degree; large enough to fully contain the label below)
-for node in nodes:
-    x, y = pos[node["id"]]
-    size = 1000 + degrees[node["id"]] * 200
-    color = GROUP_COLORS[node["group"]]
+for name in node_names:
+    x, y = pos[name]
+    size = 1000 + degrees[name] * 200
+    color = IMPRINT_PALETTE[groups.index(node_group[name]) % len(IMPRINT_PALETTE)]
     ax.scatter(x, y, s=size, c=color, edgecolors=PAGE_BG, linewidths=2.5, alpha=0.93, zorder=2)
 
 # Draw labels inside nodes — fontsize kept small enough that even the
-# longest name ("Olivia") stays within the smallest-degree node's circle
-for node in nodes:
-    x, y = pos[node["id"]]
-    ax.text(x, y, node["label"], fontsize=9, fontweight="bold", ha="center", va="center", color=INK, zorder=3)
+# longest sample name (six letters) stays within the smallest-degree node's circle
+for name in node_names:
+    x, y = pos[name]
+    ax.text(x, y, name, fontsize=9, fontweight="bold", ha="center", va="center", color=INK, zorder=3)
 
 # Style
 title = "Social Network · network-basic · python · matplotlib · anyplot.ai"
@@ -191,14 +214,16 @@ ax.axis("off")
 # Legend — placed as a horizontal row in the reserved top margin, clear of
 # the network area, so it never overlaps a department cluster
 legend_handles = [
-    ax.scatter([], [], c=color, s=350, edgecolors=PAGE_BG, linewidths=2, label=name)
-    for color, name in zip(GROUP_COLORS, GROUP_NAMES, strict=True)
+    ax.scatter(
+        [], [], c=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], s=350, edgecolors=PAGE_BG, linewidths=2, label=group
+    )
+    for i, group in enumerate(groups)
 ]
 leg = fig.legend(
     handles=legend_handles,
     loc="upper center",
     bbox_to_anchor=(0.5, 0.885),
-    ncol=4,
+    ncol=len(groups),
     fontsize=10,
     title="Departments",
     title_fontsize=11,
