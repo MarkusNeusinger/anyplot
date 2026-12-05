@@ -1,7 +1,7 @@
 """ anyplot.ai
 sankey-basic: Basic Sankey Diagram
 Library: pygal 3.1.3 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-07-25
+Quality: pending | Updated: 2026-07-25
 """
 
 import math
