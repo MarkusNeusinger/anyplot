@@ -1,13 +1,14 @@
 """ anyplot.ai
 chord-basic: Basic Chord Diagram
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 85/100 | Created: 2026-06-17
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-05
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from matplotlib.patches import PathPatch, Wedge
 from matplotlib.path import Path
@@ -19,14 +20,21 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
 # Imprint palette — one distinct hue per continent, first entity always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 sns.set_palette(IMPRINT_PALETTE)
 
-# Data — directed migration flows between 6 continents (thousands of people / year)
-continents = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
-flows = np.array(
+# Columns: set these to your table's column names
+ORIGIN = "Origin"  # role: source
+DESTINATION = "Destination"  # role: target
+MIGRANTS = "Migrants (thousands / year)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("migration.csv")
+# Directed migration flows between 6 continents (thousands of people / year), one row per
+# origin -> destination pair, written here as a matrix for readability
+names = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
+matrix = np.array(
     [
         [0, 120, 200, 90, 20, 15],  # from Africa
         [60, 0, 250, 180, 30, 90],  # from Asia
@@ -37,9 +45,25 @@ flows = np.array(
     ],
     dtype=float,
 )
+df = pd.DataFrame(
+    [(names[i], names[j], matrix[i, j]) for i in range(len(names)) for j in range(len(names)) if i != j],
+    columns=[ORIGIN, DESTINATION, MIGRANTS],
+)
+
+# Plot: reads only df and the constants above
+# Entities in the order they first appear; an absent pair carries no flow, so the flow
+# matrix starts empty and every edge with a value adds to its cell
+edges = df.dropna(subset=[ORIGIN, DESTINATION, MIGRANTS])
+continents = list(pd.unique(pd.concat([edges[ORIGIN], edges[DESTINATION]])))
+position = {name: k for k, name in enumerate(continents)}
+flows = np.zeros((len(continents), len(continents)))
+for origin, destination, migrants in edges[[ORIGIN, DESTINATION, MIGRANTS]].itertuples(index=False):
+    flows[position[origin], position[destination]] += migrants
 
 # Geometry — lay each continent on an arc proportional to its total outgoing flow
 n = len(continents)
+# seaborn's palette cycle: the spec allows up to 20 entities, more than the eight Imprint hues
+entity_colors = sns.color_palette(IMPRINT_PALETTE, n_colors=n)
 gap = np.deg2rad(4)  # angular gap between continent arcs
 group_total = flows.sum(axis=1)
 scale = (2 * np.pi - n * gap) / flows.sum()
@@ -60,11 +84,7 @@ for i in range(n):
         a += flows[i, j] * scale
         sub_end[i, j] = a
 
-# Focal corridor — the largest bidirectional pair, highlighted to anchor the story
-combined = flows + flows.T
-focal = np.unravel_index(np.argmax(np.triu(combined, 1)), combined.shape)
-
-# Plot — square canvas: figsize=(6, 6) dpi=400 -> 2400 x 2400 px
+# Figure — square canvas: figsize=(6, 6) dpi=400 -> 2400 x 2400 px
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 ax.set_aspect("equal")
@@ -120,16 +140,8 @@ for i in range(n):
         verts.append((0.0, 0.0))
         codes.append(Path.CLOSEPOLY)
 
-        # emphasise the focal corridor; let the rest recede so the story reads
-        is_focal = {i, j} == {focal[0], focal[1]}
         ax.add_patch(
-            PathPatch(
-                Path(verts, codes),
-                facecolor=IMPRINT_PALETTE[src],
-                edgecolor=INK if is_focal else PAGE_BG,
-                linewidth=1.1 if is_focal else 0.4,
-                alpha=0.92 if is_focal else 0.5,
-            )
+            PathPatch(Path(verts, codes), facecolor=entity_colors[src], edgecolor=PAGE_BG, linewidth=0.4, alpha=0.5)
         )
 
 # Outer ring — one solid arc per continent for identity, plus a label
@@ -138,45 +150,28 @@ for i in range(n):
     theta2 = np.rad2deg(group_start[i] + group_total[i] * scale)
     ax.add_patch(
         Wedge(
-            (0, 0),
-            outer_r,
-            theta1,
-            theta2,
-            width=ring_w,
-            facecolor=IMPRINT_PALETTE[i],
-            edgecolor=PAGE_BG,
-            linewidth=1.0,
+            (0, 0), outer_r, theta1, theta2, width=ring_w, facecolor=entity_colors[i], edgecolor=PAGE_BG, linewidth=1.0
         )
     )
 
+    # anchor each label on its ring-facing side so long names grow away from the ring
     mid = np.deg2rad((theta1 + theta2) / 2)
+    cx, cy = np.cos(mid), np.sin(mid)
     ax.text(
-        1.16 * np.cos(mid),
-        1.16 * np.sin(mid),
+        1.07 * cx,
+        1.07 * cy,
         continents[i],
-        ha="center",
-        va="center",
+        ha="left" if cx > 0.15 else "right" if cx < -0.15 else "center",
+        va="bottom" if cy > 0.15 else "top" if cy < -0.15 else "center",
         fontsize=10,
         fontweight="medium",
         color=INK,
     )
 
-# Corner annotations — the inscribed circle leaves the canvas corners empty, so
-# use them for the focal insight (top-left) and the flow-magnitude scale (bottom-left)
-fa, fb = continents[focal[0]], continents[focal[1]]
+# Units note in the empty bottom-left corner left by the inscribed circle
 ax.text(
-    -1.28,
-    1.24,
-    f"Largest corridor\n{fa} ↔ {fb}: {int(combined[focal])}k / year",
-    ha="left",
-    va="top",
-    fontsize=9,
-    fontweight="medium",
-    color=INK,
-)
-ax.text(
-    -1.28,
-    -1.24,
+    -1.36,
+    -1.32,
     "Ribbon & arc width ∝ annual\nmigration (thousands of people)",
     ha="left",
     va="bottom",
@@ -185,13 +180,12 @@ ax.text(
     alpha=0.7,
 )
 
-ax.set_xlim(-1.3, 1.3)
-ax.set_ylim(-1.3, 1.3)
+ax.set_xlim(-1.38, 1.38)
+ax.set_ylim(-1.38, 1.38)
 
-# Title — scale fontsize off the 67-char baseline so the long title never overflows
+# Title — 11 pt keeps the 69-character title inside 90 % of the canvas width
 title = "Global Migration Flows · chord-basic · python · seaborn · anyplot.ai"
-title_fs = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
-ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=12)
+ax.set_title(title, fontsize=11, fontweight="medium", color=INK, pad=12)
 
 # Save — bbox_inches stays default (None) so figsize x dpi gives exactly 2400x2400
 fig.subplots_adjust(left=0.02, right=0.98, top=0.94, bottom=0.02)
