@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: letsplot 4.11.0 | Python 3.13.15
 Quality: 82/100 | Updated: 2026-09-30
@@ -45,52 +45,56 @@ RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 # Imprint palette — 8 hues, theme-independent, hybrid-v3 sort
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Columns
+PAYROLL = "Team Payroll (Million USD)"  # role: x
+WIN_PCT = "Win Rate (%)"  # role: y
+ATTENDANCE = "Avg. Attendance (K)"  # role: size
+CONFERENCE = "Conference"  # optional color grouping
+
 # Data - sports analytics: team payroll vs. win rate, bubble size = average attendance
-np.random.seed(42)
-
-conferences = ["Eastern", "Western"]
-win_pct_offset = {"Eastern": 0.0, "Western": 5.0}
+rng = np.random.default_rng(42)
 n_per_conference = 35
-
-rows = []
-for conference in conferences:
-    payroll_millions = np.random.uniform(90, 190, n_per_conference)
-    win_pct = np.clip(
-        18 + win_pct_offset[conference] + 0.28 * (payroll_millions - 90) + np.random.normal(0, 9, n_per_conference),
-        15,
-        78,
+conference_offset = {"Eastern": 0.0, "Western": 5.0}
+frames = []
+for conference, offset in conference_offset.items():
+    payroll = rng.uniform(90, 190, n_per_conference)
+    frames.append(
+        pd.DataFrame(
+            {
+                PAYROLL: payroll,
+                WIN_PCT: 32 + offset + 0.28 * (payroll - 90) + rng.normal(0, 6, n_per_conference),
+                ATTENDANCE: rng.gamma(18, 1.5, n_per_conference) + 1,
+                CONFERENCE: conference,
+            }
+        )
     )
-    attendance_thousands = np.clip(np.random.normal(28, 7, n_per_conference), 12, 45)
-    for payroll, win, attendance in zip(payroll_millions, win_pct, attendance_thousands, strict=True):
-        rows.append({"payroll": payroll, "win_pct": win, "attendance": attendance, "conference": conference})
-
-df = pd.DataFrame(rows)
+df = pd.concat(frames, ignore_index=True)
 
 # Plot
+GROUP = df.columns[-1]  # the group column, whatever the table calls it
 plot = (
-    ggplot(df, aes(x="payroll", y="win_pct", size="attendance", fill="conference"))
+    ggplot(df, aes(x=PAYROLL, y=WIN_PCT, size=ATTENDANCE, fill=GROUP))
     + geom_point(
         shape=21,
         color=INK_SOFT,
         stroke=0.4,
         alpha=0.55,
         tooltips=layer_tooltips()
-        .format("payroll", "${.0f}M")
-        .format("win_pct", "{.1f}%")
-        .format("attendance", "{.1f}K")
-        .line("@conference")
-        .line("Payroll|@payroll")
-        .line("Win Rate|@win_pct")
-        .line("Avg. Attendance|@attendance"),
+        .line(f"@{{{GROUP}}}")
+        .line(f"Payroll|@{{{PAYROLL}}}")
+        .line(f"Win Rate|@{{{WIN_PCT}}}")
+        .line(f"Avg. Attendance|@{{{ATTENDANCE}}}"),
     )
-    + scale_size_area(max_size=13, name="Avg. Attendance (K)", breaks=[15, 25, 35, 45])
-    + scale_fill_manual(values=IMPRINT_PALETTE[:2], name="Conference")
+    + scale_size_area(
+        max_size=13, breaks=np.round(np.linspace(df[ATTENDANCE].min(), df[ATTENDANCE].max(), 4), -1).tolist()
+    )
+    + scale_fill_manual(values=IMPRINT_PALETTE)
     + scale_x_continuous(expand=[0.02, 5])
     + guides(
-        fill=guide_legend(nrow=1, override_aes={"size": 7}),
+        fill=guide_legend(nrow=1, override_aes={"size": 7, "alpha": 0.55, "color": INK_SOFT}),
         size=guide_legend(nrow=1, override_aes={"fill": IMPRINT_PALETTE[0], "color": INK_SOFT, "alpha": 0.55}),
     )
-    + labs(x="Team Payroll (Million USD)", y="Win Rate (%)", title="bubble-basic · python · letsplot · anyplot.ai")
+    + labs(title="bubble-basic · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -107,6 +111,7 @@ plot = (
         legend_text=element_text(size=10, color=INK_SOFT),
         # color must match fill: legend frames are removed per the
         # decoration-removal checklist (no visible box border).
+        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         legend_background=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         panel_grid_major=element_line(size=0.3, color=RULE),
         panel_grid_minor=element_blank(),
