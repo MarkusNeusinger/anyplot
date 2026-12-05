@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Created: 2026-12-02
+Quality: 86/100 | Created: 2026-12-05
 """
 
 import sys
@@ -27,13 +27,16 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint categorical palette — first data series always #009E73
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+
+# Constants
+HUB_SHARE = 0.15  # the best-connected share of nodes counts as hubs and gets a printed name
 
 # Columns: set these to your table's column names
-SOURCE = "Source protein"  # role: edges
-TARGET = "Target protein"  # role: extra
-MODULE = "Functional module"  # role: nodes
-TARGET_MODULE = "Target module"  # role: extra
+SOURCE = "Source protein"  # role: source
+TARGET = "Target protein"  # role: target
+MODULE = "Functional module"  # role: source_group
+TARGET_MODULE = "Target module"  # role: target_group
 BRIDGE = "Cross-module"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("interactions.csv")
@@ -41,10 +44,20 @@ BRIDGE = "Cross-module"  # role: extra
 # edges = confirmed physical interactions from co-IP experiments). A protein without
 # interactions is a row with an empty target.
 np.random.seed(42)
-module_names = ["Metabolism", "Signaling", "Gene Regulation"]
-module_sizes = [15, 13, 10]
-module_of = [name for name, size in zip(module_names, module_sizes, strict=True) for _ in range(size)]
-bounds = np.cumsum([0, *module_sizes])
+proteins = {
+    "Metabolism": [
+        "HK1", "HK2", "GPI", "PFKM", "ALDOA", "TPI1", "GAPDH", "PGK1",
+        "PGAM1", "ENO1", "PKM", "LDHA", "G6PD", "PGD", "TKT",
+    ],
+    "Signaling": [
+        "EGFR", "GRB2", "SOS1", "HRAS", "RAF1", "MAP2K1", "MAPK1",
+        "MAPK3", "PIK3CA", "AKT1", "PTEN", "MTOR", "SHC1",
+    ],
+    "Gene Regulation": ["TP53", "MYC", "MAX", "SP1", "JUN", "FOS", "CREB1", "EP300", "CTNNB1", "STAT3"],
+}  # fmt: skip
+names = [p for group in proteins.values() for p in group]
+module_of = [module for module, group in proteins.items() for _ in group]
+bounds = np.cumsum([0, *(len(group) for group in proteins.values())])
 pairs = []
 for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):  # dense within functional groups
     for i in range(lo, hi):
@@ -54,19 +67,22 @@ for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):  # dense within functio
 # Sparse bridges: crosstalk between pathways
 pairs += [(i, j, True) for i, j in [(0, 15), (5, 18), (10, 22), (15, 28), (20, 32), (25, 35), (3, 30)]]
 linked = {p for pair in pairs for p in pair[:2]}
-rows = [(i, j, module_of[i], module_of[j], flag) for i, j, flag in pairs]
-rows += [(i, None, module_of[i], None, False) for i in range(len(module_of)) if i not in linked]
+rows = [(names[i], names[j], module_of[i], module_of[j], flag) for i, j, flag in pairs]
+rows += [(names[i], None, module_of[i], None, False) for i in range(len(names)) if i not in linked]
 df = pd.DataFrame(rows, columns=[SOURCE, TARGET, MODULE, TARGET_MODULE, BRIDGE])
 
 # Plot: nodes, degrees and the layout are derived from df
 linked_rows = df[df[TARGET].notna()]
-edges = [(int(s), int(t)) for s, t in zip(linked_rows[SOURCE], linked_rows[TARGET], strict=True)]
-bridge_edges = [e for e, flag in zip(edges, linked_rows[BRIDGE], strict=True) if flag]
+edges = list(zip(linked_rows[SOURCE], linked_rows[TARGET], strict=True))
+bridge_flags = [pd.notna(flag) and bool(flag) for flag in linked_rows[BRIDGE]]
 module_by_node = dict(zip(df[SOURCE], df[MODULE], strict=True))
-module_by_node.update(zip(linked_rows[TARGET].astype(int), linked_rows[TARGET_MODULE], strict=True))
-module_names = list(dict.fromkeys(module_by_node[p] for p in sorted(module_by_node)))
+module_by_node.update(zip(linked_rows[TARGET], linked_rows[TARGET_MODULE], strict=True))
+module_names = list(dict.fromkeys(module_by_node.values()))
 n = len(module_by_node)
-nodes = [{"id": p, "module": module_names.index(module_by_node[p])} for p in sorted(module_by_node)]
+nodes = [{"id": p, "module": module_names.index(module)} for p, module in module_by_node.items()]
+# Node ids are labels, not positions: the layout arrays are indexed by each node's place in `nodes`
+index_of = {node["id"]: i for i, node in enumerate(nodes)}
+edge_index = [(index_of[s], index_of[t]) for s, t in edges]
 
 # Force-directed layout (Fruchterman-Reingold) with a weak pull towards the centre
 positions = np.random.rand(n, 2) * 2 - 1
@@ -87,7 +103,7 @@ for iteration in range(iterations):
             displacement[j] -= repulsive_force
 
     # Attractive forces along edges
-    for src, tgt in edges:
+    for src, tgt in edge_index:
         diff = positions[src] - positions[tgt]
         dist = max(np.linalg.norm(diff), 0.01)
         attractive_force = (dist * dist / k) * (diff / dist)
@@ -116,7 +132,7 @@ for src, tgt in edges:
     degrees[tgt] += 1
 
 # Style — module series use Imprint positions 1-3; intra edges use INK_MUTED; bridge edges use Imprint[3]
-module_colors = tuple(IMPRINT[i] for i in range(len(module_names)))
+module_colors = tuple(IMPRINT[i % len(IMPRINT)] for i in range(len(module_names)))
 BRIDGE_COLOR = IMPRINT[3]  # #BD8233 amber — visually distinct cross-module connector
 series_colors = (*module_colors, INK_MUTED, BRIDGE_COLOR)  # nodes first → Metabolism gets #009E73
 
@@ -127,6 +143,8 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=series_colors,
+    value_colors=(INK,) * len(series_colors),
+    value_label_font_size=46,
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
@@ -144,6 +162,8 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="network-force-directed · python · pygal · anyplot.ai",
+    x_title="Node size = number of interactions (degree)",
+    print_labels=True,
     show_legend=True,
     show_x_guides=False,
     show_y_guides=False,
@@ -160,46 +180,36 @@ chart = pygal.XY(
     xrange=(0, span + 2 * margin),
 )
 
-# Node series added FIRST — Metabolism is series 0 and receives Imprint #009E73
+# Node series added FIRST — Metabolism is series 0 and receives Imprint #009E73.
+# Hubs (the top share of nodes by degree) carry a printed label; every node keeps its tooltip.
 min_radius, max_radius = 12, 35
-max_degree = max(degrees.values())
+max_degree = max(max(degrees.values()), 1)
+hub_count = max(1, round(HUB_SHARE * n))
+hub_degree = sorted(degrees.values(), reverse=True)[hub_count - 1]
 for mod_idx, mod_name in enumerate(module_names):
-    mod_nodes = [node for node in nodes if node["module"] == mod_idx]
     node_points = []
-    for node in mod_nodes:
+    for node in (node for node in nodes if node["module"] == mod_idx):
         x, y = pos[node["id"]]
         degree = degrees[node["id"]]
         radius = min_radius + (max_radius - min_radius) * (degree / max_degree)
-        label = f"Protein {node['id']} | {degree} interactions"
-        if degree >= 8:
-            label += " (Hub)"
-        node_points.append({"value": (x, y), "label": label, "node": {"r": round(radius, 1)}})
+        point = {
+            "value": (x, y),
+            "formatter": lambda _, p=node["id"], d=degree: f"{p} · {d} interactions",
+            "node": {"r": round(radius, 1)},
+        }
+        if degree >= hub_degree and degree > 0:
+            point["label"] = node["id"]
+        node_points.append(point)
     chart.add(mod_name, node_points, stroke=False)
 
-# Build intra-module edge set for fast lookup
-bridge_edge_set = set(map(tuple, bridge_edges))
-
-# Intra-module edges (series 3) — uses INK_MUTED via colors position 3
+# Edges as None-separated segments: intra-module in INK_MUTED, cross-module bridges in amber
 intra_edge_points = []
-for src, tgt in edges:
-    if (src, tgt) not in bridge_edge_set and (tgt, src) not in bridge_edge_set:
-        x1, y1 = pos[src]
-        x2, y2 = pos[tgt]
-        intra_edge_points.append((x1, y1))
-        intra_edge_points.append((x2, y2))
-        intra_edge_points.append(None)
+bridge_edge_points = []
+for (src, tgt), is_bridge in zip(edges, bridge_flags, strict=True):
+    segment = [tuple(pos[src]), tuple(pos[tgt]), None]
+    (bridge_edge_points if is_bridge else intra_edge_points).extend(segment)
 
 chart.add("Interactions", intra_edge_points, stroke=True, show_dots=False, fill=False)
-
-# Cross-module bridge edges (series 4) — amber #BD8233, dashed to signal inter-pathway crosstalk
-bridge_edge_points = []
-for src, tgt in bridge_edges:
-    x1, y1 = pos[src]
-    x2, y2 = pos[tgt]
-    bridge_edge_points.append((x1, y1))
-    bridge_edge_points.append((x2, y2))
-    bridge_edge_points.append(None)
-
 chart.add(
     "Cross-module Bridges",
     bridge_edge_points,
