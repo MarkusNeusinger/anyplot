@@ -1,7 +1,7 @@
 """anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-05
+Quality: pending | Updated: 2026-12-05
 """
 
 import os
