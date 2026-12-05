@@ -19,33 +19,33 @@ review:
     color bar titled Count
   - Counts take dark or white ink by fill luminance, readable on every cell in both
     themes
-  - Square grid of rounded cells with even gaps and a diagonal outline that flips
-    with the theme
+  - Square grid of rounded cells with even gaps fills the square canvas; diagonal
+    outline flips with the theme
   weaknesses:
-  - 'LM-01 (code): the file draws the data itself — a Graph subclass replaces _plot
-    and writes every cell, count and color bar step with self.svg.node (lines 108–190)
-    beside a placeholder chart.add('''', [0]) → hand the cells to pygal as a StackedBar
-    with one series per row and value dicts {''value'': 1, ''color'': ..., ''formatter'':
-    ...}. Likely cause: the ConfusionMatrixChart(Graph) route.'
+  - 'SC-03 (both): the color bar is labelled only at 5, 73 and 142, non-round values
+    a reader cannot read a count off → round ticks such as 25, 50, 75, 100, 125 through
+    the range. Likely cause: ticks at min, midpoint and max (lines 197-205).'
   - 'CQ-01 (code): line 49 `class ConfusionMatrixChart(Graph)` holds the whole drawing
     → move it to the top level, cell by cell, as a pygal StackedBar. Likely cause:
     a Graph subclass.'
-  - 'SC-03 (both): the color bar is labelled only 5, 73 and 142, non-round values
-    → round ticks such as 25, 50, 75, 100, 125 through the range. Likely cause: ticks
-    at min, midpoint and max.'
+  - 'LM-01 (code): the file draws the data itself - the Graph subclass replaces _plot
+    and writes every cell, count and color bar step with self.svg.node (lines 148-193)
+    beside a placeholder chart.add('''', [0]) (line 252) → hand the cells to pygal
+    as a StackedBar with one series per row and value dicts {''value'': 1, ''color'':
+    ..., ''formatter'': ...}. Likely cause: the ConfusionMatrixChart(Graph) route.'
   - 'Suggestion: the four short class names would fit horizontally under their columns,
-    which reads faster than the 45° rotation.'
+    which reads faster than the 45 degree rotation.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400×2400 square canvas.
-      Chrome: title dark at top centre; bold "True Label" rotated left of the grid and bold "Predicted Label" below it; bold class names on rows and rotated 45° under columns; continuous color bar on the right titled "Count" with ticks 142, 73, 5. All text dark and readable.
-      Data: 4×4 square grid of rounded cells with even small gaps on the imprint_seq fields ramp: low counts pale mint, 89 teal, 98 deep teal-blue, 125 navy, 142 dark violet; diagonal cells with a heavier dark outline; counts dark on mint and white on the dark diagonal.
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: title dark at top centre; bold 'True Label' rotated left of the grid and bold 'Predicted Label' below; bold class names on rows and rotated 45 degrees under columns; slim continuous color bar on the right titled 'Count' with ticks 142, 73, 5. All text dark and readable.
+      Data: 4x4 grid of rounded square cells with even thin gaps and thin outlines on the imprint_seq fields ramp: low counts pale mint, 89 teal, 98 deep teal-blue, 125 navy, 142 dark violet; diagonal cells with a heavier dark outline; counts bold, dark on mint and white on the dark diagonal.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, class names and color bar labels in light ink, all readable; no dark-on-dark text.
-      Data: dark fields stops — low counts olive, 28 dark green, 89 and 98 teal, 125 light blue, 142 pale lavender; diagonal outline in light ink; counts white on olive and dark on the bright diagonal cells.
+      Data: dark fields stops - low counts olive, 28 dark green, 89 and 98 teal, 125 light blue, 142 pale lavender; diagonal outline in light ink; counts white on olive and dark on the bright diagonal cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,28 +57,27 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Ticks 44 px bold, counts 52 px bold, axis titles 56 px; counts switch
-          dark/white by fill and read in both themes
+        comment: Bold 44 px class labels, 52 px bold counts, 56 px axis titles; counts
+          switch dark/white by fill, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; rotated column labels clear of Predicted Label, color
-          bar labels clear of the grid
+        comment: No collisions; rotated column labels clear of Predicted Label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large square cells, bold counts, visible diagonal outline in both
-          themes
+        comment: Large square rounded cells, bold counts, diagonal outline visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness and hue, numbers in every cell, no red-green
+        comment: Ramp varies in lightness and hue; numbers in every cell; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
@@ -92,14 +91,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: True Label / Predicted Label as the Notes ask; color bar titled Count
+        comment: True Label / Predicted Label as the Notes ask
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields stops per theme; correct backgrounds and theme
-          chrome
+        comment: 'imprint_seq fields stops per theme; #FAF8F1 / #1A1A17 backgrounds
+          and theme chrome correct'
     design_excellence:
       score: 9
       max: 20
@@ -109,15 +108,14 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline with bold class labels; nothing decided beyond
-          it
+        comment: Style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Rounded cells with even gaps and an outlined continuous color bar,
-          a refinement beyond the baseline
+        comment: Rounded cells with even thin gaps and an outlined slim color bar
+          beside the grid, a refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -139,21 +137,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square grid, axis titles, annotated cells, sequential colormap with
-          color bar, diagonal highlight; C1–C5 met
+        comment: Axis titles, every cell annotated, sequential colormap with color
+          bar, diagonal highlight; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Mapping correct; color bar ticks 5 / 73 / 142 are non-round (defect
-          line)
+        comment: Mapping correct; color bar labelled only 5, 73 and 142, non-round
+          values (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar titled Count; no legend needed
+        comment: Mandated title; color bar titled Count above the bar; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -169,13 +167,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Sentiment classifier, neutral and plausible
+        comment: Four-class sentiment classifier, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts 5–142 per cell, plausible; no Check values
+        comment: Counts 5-142 per cell, plausible for a test set; no Check values
+          in the spec
     code_quality:
       score: 7
       max: 10
@@ -185,8 +184,8 @@ review:
         score: 0
         max: 3
         passed: false
-        comment: A ConfusionMatrixChart Graph subclass holds the whole drawing (defect
-          line)
+        comment: line 49 class ConfusionMatrixChart(Graph) holds the whole drawing
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -233,17 +232,15 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   rendered_at: '2026-11-28T11:40:04Z'
   last_kept:
-    pr: 17596
+    pr: 18307
     code: regression
-    note: '#17596 was kept because the review found it worse than the live version
-      here: Square grid lost: cells became tall rectangles with wide column gaps and
-      hairline row gaps, breaking C1''s square grid (matrix, both renders); Layout
-      worse: an empty band of about 380 px now separates title and grid, and the True
-      Label title drifted far from its tick labels (top band and left margin, both
-      renders); Color bar coarsened from a smooth 50-step ramp beside the grid to
-      12 discrete steps behind a spacer column, its step colors no longer matching
-      the cells exactly (color bar, both renders). Keep these as the live version
-      has them.'
+    note: '#18307 was kept because the review found it worse than the live version
+      here: Layout: the grid shrank and sits between an empty band of about 460 px
+      under the title and about 400 px below the x-axis title, where the predecessor''s
+      grid filled the canvas (whole canvas, both rende; Color bar title ''Count''
+      moved from above the bar into the predicted-label tick row, where it reads as
+      a fifth predicted class (x tick row under the color bar, both renders). Keep
+      these as the live version has them.'
   drawn_by_file: no_data
 impl_tags:
   dependencies: []
