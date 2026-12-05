@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -26,7 +26,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 HC_EV_NM = 1239.84  # photon energy times wavelength, eV·nm
 IONIZATION = 0.0  # energy of the ionization limit (n → ∞), eV
-CROWDED = 0.08  # levels within this share of the ground-state depth of the limit are labelled together
+CROWDED = 0.05  # levels within this share of the ground-state depth of the limit are labelled together
 GREEK = "αβγδεζηθικλμνξοπρστυφχψω"  # the lines of a series by growing energy gap
 # Spectral regions by wavelength in nm, each below its upper bound, with the arrow color of the region. Semantic
 # exception of the style guide: UV purple, visible green, infrared red.
@@ -68,7 +68,7 @@ energies = dict(zip(range(1, len(level_energy) + 1), level_energy, strict=True))
 levels = dict(zip(range(1, len(level_energy) + 1), level_energy.index, strict=True))
 depth = IONIZATION - df[ENERGY].min()  # ground-state depth sets all vertical offsets
 crowded = [n for n, e in energies.items() if e > IONIZATION - CROWDED * depth]
-crowded_label = ", ".join(str(n) for n in crowded)
+crowded_label = ", ".join(levels[n] for n in crowded)
 
 fig = go.Figure()
 
@@ -97,7 +97,7 @@ fig.add_trace(
     )
 )
 
-# Separated levels get their own labels on both sides; the crowded ones share one label above the limit
+# Separated levels get their own labels on both sides; the crowded ones share one label, led to their lines
 for n, energy in energies.items():
     if n in crowded:
         continue
@@ -119,16 +119,21 @@ for n, energy in energies.items():
         xanchor="right",
         yanchor="middle",
     )
-fig.add_annotation(
-    x=LINE_RIGHT + 0.02,
-    y=IONIZATION,
-    yshift=8,
-    text=f"<b>n = {crowded_label}</b>",
-    showarrow=False,
-    font={"size": 11, "color": INK_SOFT},
-    xanchor="left",
-    yanchor="bottom",
-)
+if crowded:
+    fig.add_annotation(
+        x=LINE_RIGHT + 0.005,
+        y=sum(energies[n] for n in crowded) / len(crowded),
+        ax=44,
+        ay=-6,
+        text=f"<b>{crowded_label}</b>",
+        showarrow=True,
+        arrowhead=0,
+        arrowwidth=1,
+        arrowcolor=INK_MUTED,
+        font={"size": 11, "color": INK_SOFT},
+        xanchor="left",
+        yanchor="middle",
+    )
 fig.add_annotation(
     x=LINE_LEFT - 0.02,
     y=IONIZATION,
@@ -241,13 +246,16 @@ for lower, members in series.items():
         )
     )
 
-# Series group headers above the limit: the series' name and the spectral regions of its lines
+# Series captions under their columns, below the ground state: the series' name and the spectral regions of its lines
 for lower, members in series.items():
     name = names[lower][0]
     regions = " / ".join(dict.fromkeys(line["region"] for line in members if line["region"]))
     fig.add_annotation(
         x=centers[lower],
-        y=0.17 * depth,
+        y=0,
+        yref="paper",
+        yshift=-6,
+        yanchor="top",
         text=f"<b>{name}</b><br><i>{regions}</i>",
         showarrow=False,
         font={"size": 13, "color": INK},
@@ -266,7 +274,7 @@ fig.update_layout(
     yaxis={
         "title": {"text": ENERGY, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [IONIZATION - 1.04 * depth, IONIZATION + 0.23 * depth],
+        "range": [IONIZATION - 1.04 * depth, IONIZATION + 0.06 * depth],
         "zeroline": False,
         "showgrid": True,
         "gridcolor": GRID,
@@ -277,7 +285,7 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    margin={"l": 120, "r": 140, "t": 80, "b": 60},
+    margin={"l": 120, "r": 140, "t": 60, "b": 64},
     showlegend=False,
 )
 
