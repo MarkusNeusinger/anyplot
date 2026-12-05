@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -6,8 +6,12 @@ Quality: 85/100 | Updated: 2026-12-05
 
 import os
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib import rcParams
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import TextPath
 from plotnine import (
     aes,
     arrow,
@@ -55,17 +59,17 @@ TARGET_Y = "Target y"  # role: target_y
 # Fictional regional rail network: station name -> (x, y) schematic position
 stations = {
     "Marlow Central": (0.50, 0.50),
-    "Ashby North": (0.50, 0.85),
-    "Brenton South": (0.50, 0.15),
-    "Eastvale": (0.85, 0.50),
-    "Westmere": (0.15, 0.50),
-    "Fairhaven": (0.68, 0.75),
-    "Glenross": (0.25, 0.75),
-    "Holm Cross": (0.86, 0.22),
-    "Kelby Heath": (0.22, 0.18),
-    "Irwell Airport": (0.97, 0.80),
-    "Kestrel Univ.": (0.05, 0.30),
-    "Thornby Works": (0.64, 0.00),
+    "Ashby North": (0.50, 0.95),
+    "Brenton South": (0.50, 0.05),
+    "Eastvale": (0.86, 0.50),
+    "Westmere": (0.20, 0.50),
+    "Fairhaven": (0.74, 0.88),
+    "Glenross": (0.24, 0.88),
+    "Holm Cross": (0.88, 0.03),
+    "Kelby Heath": (0.14, 0.03),
+    "Irwell Airport": (1.00, 0.80),
+    "Kestrel Univ.": (0.33, 0.20),
+    "Thornby Works": (0.76, 0.23),
 }
 services = [
     ("Marlow Central", "Ashby North", "RE1", "06:00", "06:25"),
@@ -112,67 +116,169 @@ nodes = pd.concat(
     ]
 ).drop_duplicates("name")
 
+edges["text"] = edges[ROUTE] + "\n" + edges[DEPARTURE] + "→" + edges[ARRIVAL]
+
+STATION_PT = 8
+ROUTE_PT = 7
+STATION_PAD = 0.3  # box padding, in multiples of the font size
+x_pad = (nodes["x"].max() - nodes["x"].min()) * 0.09
+y_pad = (nodes["y"].max() - nodes["y"].min()) * 0.05
+
+station_layer = geom_label(
+    data=nodes,
+    mapping=aes(x="x", y="y", label="name"),
+    size=STATION_PT,
+    fontweight="bold",
+    color=INK,
+    fill=ELEVATED_BG,
+    label_size=0.5,
+    label_padding=STATION_PAD,
+    show_legend=False,
+)
+chrome = [
+    scale_color_manual(values=IMPRINT_PALETTE, limits=route_types, labels=[TYPE_NAMES.get(t, t) for t in route_types]),
+    scale_x_continuous(limits=(nodes["x"].min() - x_pad, nodes["x"].max() + x_pad)),
+    scale_y_continuous(limits=(nodes["y"].min() - y_pad, nodes["y"].max() + y_pad)),
+    guides(color=guide_legend(nrow=1)),
+    labs(title="network-transport-static · python · plotnine · anyplot.ai", color=ROUTE_TYPE),
+    theme_void(),
+    theme(
+        figure_size=(8, 4.5),
+        plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG),
+        plot_title=element_text(size=12, ha="center", weight="bold", color=INK, margin={"t": 10, "b": 4}),
+        legend_position="bottom",
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_title=element_text(size=9, weight="bold", color=INK),
+        legend_text=element_text(size=8, color=INK_SOFT),
+    ),
+]
+
+# Measure the drawn panel once, so the edge geometry below works in printed points:
+# station boxes, parallel-edge gaps and label offsets then match the rendered text
+probe = (
+    ggplot(edges)
+    + geom_segment(aes(x=SOURCE_X, y=SOURCE_Y, xend=TARGET_X, yend=TARGET_Y, color=ROUTE_TYPE))
+    + station_layer
+    + chrome
+)
+probe_fig = probe.draw()
+probe_fig.draw_without_rendering()  # run the layout so the panel has its final position
+panel = probe_fig.axes[0].get_position()
+plt.close(probe_fig)
+x_lo, x_hi = probe_fig.axes[0].get_xlim()
+y_lo, y_hi = probe_fig.axes[0].get_ylim()
+PT_X = panel.width * 8 * 72 / (x_hi - x_lo)  # points per data unit
+PT_Y = panel.height * 4.5 * 72 / (y_hi - y_lo)
+
+# Station box half sizes in points, from the bold label text itself
+bold = FontProperties(family=rcParams["font.family"], weight="bold", size=STATION_PT)
+half_w = pd.Series(nodes["name"].to_numpy(), index=nodes["name"]).map(
+    lambda s: TextPath((0, 0), str(s), prop=bold).get_extents().width / 2
+)
+half_w = half_w + STATION_PAD * STATION_PT + 1.5
+HALF_H = STATION_PT * 0.6 + STATION_PAD * STATION_PT + 1.5
+
 # One slot per service on a station pair, spread across the pair's line so every
 # service (both directions included) gets its own offset edge
 pair_key = edges.apply(lambda r: tuple(sorted((r[SOURCE], r[TARGET]))), axis=1)
 slot = edges.groupby(pair_key).cumcount()
 count = edges.groupby(pair_key)[ROUTE].transform("size")
-GAP = 0.035
+GAP = 12.0  # points between parallel edges
 canon_forward = np.where(edges[SOURCE] < edges[TARGET], 1.0, -1.0)
 
-dx = edges[TARGET_X] - edges[SOURCE_X]
-dy = edges[TARGET_Y] - edges[SOURCE_Y]
-length = np.hypot(dx, dy)
+sx, sy = edges[SOURCE_X] * PT_X, edges[SOURCE_Y] * PT_Y
+tx, ty = edges[TARGET_X] * PT_X, edges[TARGET_Y] * PT_Y
+length = np.hypot(tx - sx, ty - sy)
+ux, uy = (tx - sx) / length, (ty - sy) / length
 # The perpendicular is taken on the canonical direction, so opposite services separate
-nx = -dy / length * canon_forward
-ny = dx / length * canon_forward
+nx, ny = -uy * canon_forward, ux * canon_forward
 shift = (slot - (count - 1) / 2) * GAP
-x0 = edges[SOURCE_X] + nx * shift
-y0 = edges[SOURCE_Y] + ny * shift
-x1 = edges[TARGET_X] + nx * shift
-y1 = edges[TARGET_Y] + ny * shift
-
-# Trim both ends at the border of the station boxes so arrowheads stay visible
-half_w = nodes.set_index("name").index.to_series().str.len() * 0.0052 + 0.012
-half_h = 0.034
 
 
-def trim(names, ux, uy):
-    """Fraction of the edge that lies inside the station box of each end."""
+def box_exit(names, ux, uy):
+    """Distance from a station's centre to its box border along the edge direction."""
     hw = names.map(half_w).to_numpy()
-    return np.minimum(hw / np.maximum(np.abs(ux), 1e-9), half_h / np.maximum(np.abs(uy), 1e-9)) + 0.012
+    return np.minimum(hw / np.maximum(np.abs(ux), 1e-9), HALF_H / np.maximum(np.abs(uy), 1e-9))
 
 
-ex = (x1 - x0).to_numpy()
-ey = (y1 - y0).to_numpy()
-t_start = trim(edges[SOURCE], ex, ey)
-t_end = trim(edges[TARGET], ex, ey)
-edges["x0"] = x0 + ex * t_start
-edges["y0"] = y0 + ey * t_start
-edges["x1"] = x1 - ex * t_end
-edges["y1"] = y1 - ey * t_end
+d_start = box_exit(edges[SOURCE], ux, uy) + 2
+d_end = box_exit(edges[TARGET], ux, uy) + 2
+edges["x0"] = (sx + nx * shift + ux * d_start) / PT_X
+edges["y0"] = (sy + ny * shift + uy * d_start) / PT_Y
+edges["x1"] = (tx + nx * shift - ux * d_end) / PT_X
+edges["y1"] = (ty + ny * shift - uy * d_end) / PT_Y
 
-# Outer services of a pair (and lone services) carry their label beside the line,
-# on the side away from the pair's other lines; inner services label on the line
+# Each label runs parallel to its own edge. Outer services of a pair (and lone
+# services) sit just beside their line, on the side away from the pair's other
+# lines; inner services sit on the line, knocking it out behind the text.
 side = np.sign(shift).replace(0, 1.0)
-ox = nx * side
-oy = ny * side
+ox, oy = nx * side, ny * side
 lone = count == 1
 outer = lone | (shift.abs() >= shift.abs().groupby(pair_key).transform("max") - 1e-9)
-LABEL_GAP = 0.012
-# A lone service labels on its right or upper side
-flip = (ox < -1e-9) | ((ox.abs() < 1e-9) & (oy < 0))
-ox = ox.where(~(lone & flip), -ox)
-oy = oy.where(~(lone & flip), -oy)
-edges["lx"] = (edges["x0"] + edges["x1"]) / 2 + np.where(outer, ox * LABEL_GAP, 0)
-edges["ly"] = (edges["y0"] + edges["y1"]) / 2 + np.where(outer, oy * LABEL_GAP, 0)
-edges["outer"] = outer
-edges["ha"] = np.select([ox > 0.3, ox < -0.3], ["left", "right"], "center")
-edges["va"] = np.select([oy > 0.3, oy < -0.3], ["bottom", "top"], "center")
-edges["text"] = edges[ROUTE] + " | " + edges[DEPARTURE] + "→" + edges[ARRIVAL]
+offset = np.where(outer, ROUTE_PT * 1.4 + 2, 0)  # half a two-line label plus a gap
+# Inner labels alternate along the pair's canonical direction so neighbours never stack
+along = np.where(slot % 2 == 0, 0.24, 0.76)
+along = np.where(outer, 0.5, np.where(canon_forward > 0, along, 1 - along))
+ax_, ay_ = (edges["x0"] * PT_X).to_numpy(), (edges["y0"] * PT_Y).to_numpy()
+bx_, by_ = (edges["x1"] * PT_X).to_numpy(), (edges["y1"] * PT_Y).to_numpy()
+mid_x = ax_ + (bx_ - ax_) * along
+mid_y = ay_ + (by_ - ay_) * along
+lx = mid_x + ox.to_numpy() * offset
+ly = mid_y + oy.to_numpy() * offset
 
-x_pad = (nodes["x"].max() - nodes["x"].min()) * 0.09
-y_pad = (nodes["y"].max() - nodes["y"].min()) * 0.05
+# Station box centres and half sizes in points
+node_x, node_y = (nodes["x"] * PT_X).to_numpy(), (nodes["y"] * PT_Y).to_numpy()
+node_hw = nodes["name"].map(half_w).to_numpy()
+
+
+# A label's box as a grid of points, along and across its text
+LABEL_HALF_LEN, LABEL_HALF_H = ROUTE_PT * 3.6, ROUTE_PT * 1.35
+grid_a, grid_c = (g.ravel() for g in np.meshgrid(np.linspace(-1, 1, 9), np.linspace(-1, 1, 3)))
+
+
+def box_points(cx, cy, ex, ey):
+    """Sample points over label boxes centred at (cx, cy) running along (ex, ey)."""
+    cx, cy, ex, ey = (np.atleast_1d(v)[:, None] for v in (cx, cy, ex, ey))
+    px = cx + grid_a * LABEL_HALF_LEN * ex - grid_c * LABEL_HALF_H * ey
+    py = cy + grid_a * LABEL_HALF_LEN * ey + grid_c * LABEL_HALF_H * ex
+    return px.ravel(), py.ravel()
+
+
+def clearance(cx, cy, own):
+    """Score a label spot: fewest box points touching other edges, stations or labels, then the widest gap."""
+    px, py = box_points(cx, cy, ux.iloc[own], uy.iloc[own])
+    abx, aby = bx_ - ax_, by_ - ay_
+    t = np.clip(((px[:, None] - ax_) * abx + (py[:, None] - ay_) * aby) / (abx**2 + aby**2), 0, 1)
+    to_edges = np.hypot(px[:, None] - ax_ - t * abx, py[:, None] - ay_ - t * aby)
+    to_edges[:, own] = np.inf
+    gx = np.maximum(np.abs(px[:, None] - node_x) - node_hw, 0)
+    gy = np.maximum(np.abs(py[:, None] - node_y) - HALF_H, 0)
+    others = np.arange(len(lx)) != own
+    qx, qy = box_points(lx[others], ly[others], ux.to_numpy()[others], uy.to_numpy()[others])
+    to_labels = np.hypot(px[:, None] - qx, py[:, None] - qy) - 4  # grid spacing slack
+    to_own_tip = np.hypot(px - bx_[own], py - by_[own]) - 8  # the label's own arrowhead
+    gap = np.minimum.reduce([to_edges.min(axis=1), np.hypot(gx, gy).min(axis=1), to_labels.min(axis=1), to_own_tip])
+    return -(gap < 3.5).sum(), gap.min()  # 3.5 pt: half the grid spacing
+
+
+# Every outer label takes the spot along its line that leaves it the most room, and
+# a lone service also picks its side; the label stays beside its own edge either way.
+# Two passes let the first labels react to where the later ones went.
+for i in np.tile(np.flatnonzero(outer.to_numpy()), 2):
+    best = None
+    for t in (0.5, 0.4, 0.6, 0.3, 0.7, 0.25, 0.75):
+        for s in (1, -1) if lone.iloc[i] else (1,):
+            cx = ax_[i] + (bx_[i] - ax_[i]) * t + s * ox.iloc[i] * offset[i]
+            cy = ay_[i] + (by_[i] - ay_[i]) * t + s * oy.iloc[i] * offset[i]
+            room = clearance(cx, cy, i)
+            if best is None or room > best:
+                best, lx[i], ly[i] = room, cx, cy
+edges["lx"] = lx / PT_X
+edges["ly"] = ly / PT_Y
+angle = np.degrees(np.arctan2(uy, ux))
+edges["angle"] = (angle + 90) % 180 - 90  # keep text upright
 
 plot = (
     ggplot()
@@ -183,58 +289,18 @@ plot = (
         arrow=arrow(length=0.07, type="closed", angle=22),
     )
     + geom_label(
-        data=edges[~edges["outer"]],
-        mapping=aes(x="lx", y="ly", label="text"),
-        size=5.6,
+        data=edges,
+        mapping=aes(x="lx", y="ly", label="text", angle="angle"),
+        size=ROUTE_PT,
         color=INK,
         fill=PAGE_BG,
         label_size=0,
         label_padding=0.12,
         show_legend=False,
     )
-    + geom_label(
-        data=nodes,
-        mapping=aes(x="x", y="y", label="name"),
-        size=6.4,
-        fontweight="bold",
-        color=INK,
-        fill=ELEVATED_BG,
-        label_size=0.5,
-        label_padding=0.3,
-        show_legend=False,
-    )
-    + scale_color_manual(values=IMPRINT_PALETTE, limits=route_types, labels=[TYPE_NAMES.get(t, t) for t in route_types])
-    + scale_x_continuous(limits=(nodes["x"].min() - x_pad, nodes["x"].max() + x_pad))
-    + scale_y_continuous(limits=(nodes["y"].min() - y_pad, nodes["y"].max() + y_pad))
-    + guides(color=guide_legend(nrow=1))
-    + labs(title="network-transport-static · python · plotnine · anyplot.ai", color=ROUTE_TYPE)
-    + theme_void()
-    + theme(
-        figure_size=(8, 4.5),
-        plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
-        plot_title=element_text(size=12, ha="center", weight="bold", color=INK, margin={"t": 10, "b": 4}),
-        legend_position="bottom",
-        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
-        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
-        legend_title=element_text(size=9, weight="bold", color=INK),
-        legend_text=element_text(size=8, color=INK_SOFT),
-    )
+    + station_layer
+    + chrome
 )
-
-for (ha, va), group in edges[edges["outer"]].groupby(["ha", "va"]):
-    plot += geom_label(
-        data=group,
-        mapping=aes(x="lx", y="ly", label="text"),
-        size=5.6,
-        color=INK,
-        fill=PAGE_BG,
-        label_size=0,
-        label_padding=0.12,
-        ha=ha,
-        va=va,
-        show_legend=False,
-    )
 
 # Save
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
