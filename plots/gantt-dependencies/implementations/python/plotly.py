@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-05
@@ -122,22 +122,18 @@ for i, r in enumerate(rows):
 
 # Dependency connectors: out of the predecessor's end, along the row gap, into the successor's start
 span = max(r["end"] for r in rows) - min(r["start"] for r in rows)
-stub = span * 0.015
-half_bar = 0.225
+stub = span * 0.017
 lines = {True: ([], []), False: ([], [])}
 for task, deps in deps_of.items():
     for dep in deps:
         yp, ys = row_of[dep], row_of[task]
         xe, xs = end_of[dep], start_of[task]
-        if xs - xe >= 2 * stub:
-            xa, xb = xe + stub, xs - stub
-            between = [(r["start"], r["end"]) for r in rows[yp + 1 : ys]]
-            hits_a = sum(a <= xa <= b for a, b in between)
-            hits_b = sum(a <= xb <= b for a, b in between)
-            gap_y = ys - 0.5 if hits_a <= hits_b else yp + 0.5
-            pts = [(xe, yp), (xa, yp), (xa, gap_y), (xb, gap_y), (xb, ys), (xs, ys)]
-        else:
-            pts = [(xe, yp), (xs, yp), (xs, ys - half_bar)]
+        xa, xb = xe + stub, xs - stub
+        between = [(r["start"], r["end"]) for r in rows[yp + 1 : ys]]
+        hits_a = sum(a <= xa <= b for a, b in between)
+        hits_b = sum(a <= xb <= b for a, b in between)
+        gap_y = ys - 0.5 if hits_a <= hits_b else yp + 0.5
+        pts = [(xe, yp), (xa, yp), (xa, gap_y), (xb, gap_y), (xb, ys), (xs, ys)]
         is_cp_edge = (dep, task) in critical_edges
         for x, y in pts:
             lines[is_cp_edge][0].append(x)
