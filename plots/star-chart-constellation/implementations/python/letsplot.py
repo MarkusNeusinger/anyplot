@@ -519,11 +519,12 @@ STAR_COLOR = BRAND if THEME == "light" else INK
 
 
 # Azimuthal equidistant projection centred on the North Celestial Pole: the angular distance
-# from the pole is the radius, right ascension the bearing. RA grows counterclockwise, as the
-# sky looks from the ground, so no constellation is mirrored.
+# from the pole is the radius, right ascension the bearing. RA grows clockwise (0h at the top,
+# 6h on the right), as the sky looks from the ground facing the pole, so no constellation is
+# mirrored: the stars turn counterclockwise around the pole, against the growing RA.
 def sky_xy(ra_hours, dec):
     rho = 90.0 - np.asarray(dec, dtype=float)
-    bearing = -np.radians(np.asarray(ra_hours, dtype=float) * 15.0)
+    bearing = np.radians(np.asarray(ra_hours, dtype=float) * 15.0)
     return rho * np.sin(bearing), rho * np.cos(bearing)
 
 
