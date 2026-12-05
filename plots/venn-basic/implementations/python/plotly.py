@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -22,32 +22,40 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-SEPARATOR = " & "  # joins set names in the name of an overlap
 FILL_ALPHA = 0.45  # translucency of each circle, so overlaps read as blends
 
-# Columns: set these to your table's column names
-SETS = "Sets"  # role: set_labels
-SIZE = "Set size"  # role: set_sizes
-OVERLAP = "Overlap size"  # role: intersections
+# Columns: set these to your table's column names; each set column is named by its set label
+SET_A = "AWS"  # role: set_a
+SET_B = "Azure"  # role: set_b
+SET_C = "GCP"  # role: set_c
+SIZE = "Size"  # role: size
 
 # Data: replace this block with your own table, for example df = pd.read_csv("sets.csv")
-# One row per set (its size) or per overlap (its size, inclusive: AWS & Azure also counts the triple overlap).
+# One row per set or overlap: which sets it flags and its size, inclusive (AWS & Azure also counts the triple overlap).
 # Cloud platforms used by 100, 80 and 60 companies in a survey of engineering teams.
 df = pd.DataFrame(
     {
-        SETS: ["AWS", "Azure", "GCP", "AWS & Azure", "AWS & GCP", "Azure & GCP", "AWS & Azure & GCP"],
-        SIZE: [100, 80, 60, None, None, None, None],
-        OVERLAP: [None, None, None, 30, 20, 25, 10],
+        SET_A: [True, False, False, True, True, False, True],
+        SET_B: [False, True, False, True, False, True, True],
+        SET_C: [False, False, True, False, True, True, True],
+        SIZE: [100, 80, 60, 30, 20, 25, 10],
     }
 )
 
 # Plot: reads only df and the constants above
-sizes = pd.to_numeric(df[SIZE].fillna(df[OVERLAP]), errors="coerce")
-members = [tuple(str(name).split(SEPARATOR)) for name in df[SETS]]
-inclusive = {frozenset(m): float(s) for m, s in zip(members, sizes, strict=True) if pd.notna(s)}
-names = list(dict.fromkeys(m[0] for m in members if len(m) == 1 and frozenset(m) in inclusive))
+columns = [column for column in (SET_A, SET_B, SET_C) if column in df.columns]
+member = df[columns].fillna(False).astype(bool)
+names = [column for column in columns if member[column].any()]  # a set with no row is not drawn
 n = len(names)
-size_of = {name: inclusive[frozenset([name])] for name in names}
+count = pd.to_numeric(df[SIZE], errors="coerce")
+inclusive = {
+    frozenset(name for name in names if flags[name]): float(size)
+    for (_, flags), size in zip(member.iterrows(), count, strict=True)
+    if flags.any() and pd.notna(size)
+}
+# A set's size is its own row, or else the largest region that contains it
+size_of = {name: max(size for sets, size in inclusive.items() if name in sets) for name in names}
+inclusive = {**{frozenset([name]): size for name, size in size_of.items()}, **inclusive}
 radii = np.sqrt(np.array([size_of[name] for name in names]) / np.pi)
 
 # Exclusive count of each region by inclusion-exclusion over the inclusive sizes
