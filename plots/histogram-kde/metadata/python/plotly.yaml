@@ -2,46 +2,47 @@ library: plotly
 language: python
 specification_id: histogram-kde
 created: '2025-12-24T21:38:11Z'
-updated: '2026-08-05T03:50:22Z'
+updated: '2026-12-05T01:52:06Z'
 generated_by: claude-sonnet
-workflow_run: 30972593177
+workflow_run: 47463408258
 issue: 1823
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Native go.Histogram with histnorm='probability density' puts bars and the scipy
-    KDE on the same density scale, so the curve runs at the level of the bar tops
+  - Native go.Histogram with histnorm='probability density' puts contiguous bars (bargap=0)
+    and the scipy KDE on the same density scale, so the curve runs at the level of
+    the bar tops
   - 'Imprint palette applied correctly: #009E73 bars and #C475FD KDE identical in
     both themes, with theme-correct backgrounds and fully legible chrome'
   - x grid switched off in favour of one faint zero line at 0 % return
   - 'Plotly-native interactivity for the HTML view: per-trace hovertemplate, x-unified
     hover and across-spikes'
-  - Clean top-to-bottom script with a seeded RNG
+  - Clean top-to-bottom script with a seeded RNG, a column constant and a separated
+    Data block
   weaknesses:
-  - 'SC-02 (both): bars are separated by visible gaps from bargap=0.05 plus a 1 px
-    page-coloured edge, while the spec asks for contiguous histogram bars (C1) → gap
-    0 so adjacent bins touch. Likely cause: layout bargap=0.05 and marker.line width
-    1 in PAGE_BG.'
   - 'Suggestion: the KDE tozeroy fill sits over the bars, so in the dark render the
-    bar parts under the curve read darker teal than the tops above it; a lighter fill
-    or none would keep the histogram one colour.'
+    bar parts under the curve read slate-blue while the tops above it stay dark green;
+    a lighter fill or none would keep the histogram one colour.'
+  - 'Suggestion: set yaxis zerolinecolor from INK_SOFT as the library prompt''s chrome
+    mapping does; the default near-white zero line shows as a pale baseline under
+    the bars in the dark render.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'histogram-kde · python · plotly · anyplot.ai' centred in dark ink; axis titles 'Daily Return (%)' and 'Density', tick labels soft dark grey; faint horizontal y grid and a faint zero line at x=0; legend top-right in a cream box with a dark border. No annotations.
-      Data: about 37 semi-transparent #009E73 bars on a density axis (peak ~0.44 near x=0.25), separated by thin page-coloured gaps; #C475FD KDE line with a faint lavender fill following the skewed shape, tails ending near -3.2 and 3.6.
+      Chrome: title 'histogram-kde · python · plotly · anyplot.ai' centred in dark ink; axis titles 'Daily Return (%)' and 'Density', tick labels soft dark grey; faint horizontal y grid and a faint vertical zero line at x=0; legend top-right on a cream box without border.
+      Data: about 30 contiguous semi-transparent #009E73 bars (no gaps) on a density axis, peak ~0.43 near x=0.25, isolated outlier bin near 3.1; #C475FD 3.5 px KDE line with a faint lavender tozeroy fill following the skewed shape, tails ending near -3.2 and 3.6.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; legend on a dark fill with a light border.
-      Data: same #009E73 bars and #C475FD KDE as light, colours identical across themes; gaps between bars visible as dark lines.
+      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; legend on a dark elevated fill; a pale default zero line under the bars.
+      Data: same #009E73 bars and #C475FD KDE as light, categorical colours identical across themes; the KDE fill tints the bar parts under the curve slate-blue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -103,26 +104,24 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: Style-guide baseline plus a per-theme KDE fill alpha; nothing more
           decisive
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: x grid switched off in favour of a single faint zero line at 0 %
-          return, the reference a return distribution needs; nothing else beyond the
-          baseline
+          return, the reference a return distribution needs
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen through data or design (annotation
-          layers earn no credit)
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,19 +132,18 @@ review:
         comment: Histogram with KDE overlay, correct plot type
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Density-scaled y axis, semi-transparent bars, contrasting KDE color
-          present; bars separated by visible gaps instead of contiguous (C1, defect
-          line)
+        passed: true
+        comment: Contiguous bars (bargap=0) on a density axis, semi-transparent, contrasting
+          KDE color, bin count and smoothing agree (C1-C5 all shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Returns on x, density on y, full data range shown; marks at their
-          values
+          values; KDE tails end 0.5 past the data range (permitted)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,7 +173,7 @@ review:
         max: 4
         passed: true
         comment: Daily returns of about -3 % to +3 % with a density peak ~0.4 (bars
-          integrate to 1) are sensible; the spec has no Check values
+          integrate to 1); the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -185,7 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> Data -> Plot -> Save, top to bottom, no functions
+        comment: 'Imports -> constants -> # Data block binding df -> # Plot -> Save,
+          top to bottom, column constant RETURN, no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +218,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Native go.Histogram with histnorm='probability density' and nbinsx
           instead of manual binning
       - id: LM-02
@@ -232,19 +231,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 18020
-    code: regression
-    note: '#18020 was kept because the review found it worse than the live version
-      here: Two tail callouts were added and the ''Left tail: market drops'' text
-      runs over a bar and touches the KDE line; the predecessor had no text on the
-      data (left callout near x=-1.2 %, y=0.21, both renders). Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-05T01:48:58Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -253,4 +245,3 @@ impl_tags:
   - kde
   styling:
   - alpha-blending
-  - edge-highlighting
