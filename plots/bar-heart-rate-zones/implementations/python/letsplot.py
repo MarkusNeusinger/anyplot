@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-heart-rate-zones: Time in Heart Rate Zones Bar Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
@@ -104,7 +104,8 @@ plot = (
     + theme_classic()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG, size=0),
+        panel_border=element_blank(),
         panel_grid_major_y=element_line(color=RULE, size=0.5),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
