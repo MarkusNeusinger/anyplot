@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dot-matrix-proportional: Dot Matrix Chart for Proportional Counts
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-19
@@ -27,9 +27,24 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 NEUTRAL = "#8C8B84"  # remainder dots that belong to no listed category
+OTHER = "Other"  # legend key of the remainder
 
-# Imprint palette: all eight positions, one per category in order
+# Imprint palette, canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint diverging stops (marks): green pole, theme grey midpoint, red pole.
+# The responses are ordered levels, so they take steps of this ramp in their natural order.
+DIV_STOPS = [IMPRINT_PALETTE[0], "#6B6A63" if THEME == "light" else "#686762", IMPRINT_PALETTE[4]]
+
+
+def ramp_color(t):
+    """Hex color at position t (0..1) along DIV_STOPS."""
+    pos = t * (len(DIV_STOPS) - 1)
+    lo = min(int(pos), len(DIV_STOPS) - 2)
+    a, b = DIV_STOPS[lo], DIV_STOPS[lo + 1]
+    mix = [round(int(a[i : i + 2], 16) * (1 - pos + lo) + int(b[i : i + 2], 16) * (pos - lo)) for i in (1, 3, 5)]
+    return "#" + "".join(f"{c:02X}" for c in mix)
+
 
 # Columns: set this to your table's column name
 RESPONSE = "Response"  # role: category
@@ -52,8 +67,8 @@ units = [r for r, n in listed for _ in range(n)]
 # Units of the total that belong to no listed category stay in the grid as a neutral remainder
 total = max(int(pd.to_numeric(df[TOTAL], errors="coerce").max()), len(units))
 if total > len(units):
-    legend_label["Other"] = f"Other — {total - len(units)}"
-    units += ["Other"] * (total - len(units))
+    legend_label[OTHER] = f"{OTHER} — {total - len(units)}"
+    units += [OTHER] * (total - len(units))
 grid_cols = math.ceil(math.sqrt(total))
 dots = pd.DataFrame(
     {"unit": units, "col": [i % grid_cols for i in range(total)], "row": [i // grid_cols for i in range(total)]}
@@ -62,6 +77,9 @@ dots["label"] = dots["unit"].map(legend_label)
 
 title = "dot-matrix-proportional · python · altair · anyplot.ai"
 ratio = 67 / len(title) if len(title) > 67 else 1.0
+
+# Equal pitch in both directions: one column step = one row step, in pixels
+STEP = max(1, 430 // max(grid_cols, math.ceil(total / grid_cols)))
 
 chart = (
     alt.Chart(dots)
@@ -76,7 +94,10 @@ chart = (
             sort=None,
             scale=alt.Scale(
                 domain=list(legend_label.values()),
-                range=[NEUTRAL if k == "Other" else IMPRINT_PALETTE[i] for i, k in enumerate(legend_label)],
+                range=[
+                    NEUTRAL if k == OTHER else ramp_color(i / max(len(listed) - 1, 1))
+                    for i, k in enumerate(legend_label)
+                ],
             ),
             legend=alt.Legend(
                 orient="bottom",
@@ -86,7 +107,7 @@ chart = (
                 symbolSize=500,
                 symbolType="circle",
                 columnPadding=30,
-                columns=2,
+                columns=len(legend_label),
                 titleLimit=300,
                 labelLimit=200,
             ),
@@ -94,8 +115,10 @@ chart = (
         tooltip=[alt.Tooltip("label", type="nominal", title=RESPONSE)],
     )
     .properties(
-        width=400,
-        height=400,
+        width=alt.Step(STEP),
+        height=alt.Step(STEP),
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.TitleParams(
             text=title,
@@ -121,8 +144,9 @@ chart.save(f"plot-{THEME}.html")
 # Pad (never crop) to the canonical square canvas
 TARGET = 2400
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > TARGET or img.height > TARGET:
-    raise SystemExit(f"altair produced {img.width}x{img.height}, exceeds {TARGET}x{TARGET}; shrink width/height")
+scale = min(1.0, TARGET / img.width, TARGET / img.height)
+if scale < 1.0:
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
 canvas = Image.new("RGB", (TARGET, TARGET), PAGE_BG)
 canvas.paste(img, ((TARGET - img.width) // 2, (TARGET - img.height) // 2))
 canvas.save(f"plot-{THEME}.png")
