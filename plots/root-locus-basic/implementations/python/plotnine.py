@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
@@ -195,6 +195,9 @@ plot = (
     + geom_segment(
         seg_df, aes(x="x_start", y="y", xend="x_end", yend="y"), color=INK_SOFT, size=2.0, alpha=0.45, linetype="solid"
     )
+    # Axes (real and imaginary) sit under the branches so Branch 1 stays green along the real axis
+    + geom_hline(yintercept=0, color=INK_SOFT, size=0.4)
+    + geom_vline(xintercept=0, color=INK_SOFT, size=0.4)
     # Root locus branches — Imprint palette positions 1, 2, 3
     + geom_path(df, aes(x=REAL, y=IMAG, color=BRANCH, group=BRANCH), size=1.1, alpha=0.9)
     # Direction-of-increasing-gain arrows
@@ -214,9 +217,6 @@ plot = (
         nudge_y=0.3,
         fontweight="bold",
     )
-    # Axes (real and imaginary)
-    + geom_hline(yintercept=0, color=INK_SOFT, size=0.4)
-    + geom_vline(xintercept=0, color=INK_SOFT, size=0.4)
     + scale_color_manual(values=branch_colors)
     + scale_x_continuous(labels=sigma_fmt, breaks=[-5, -4, -3, -2, -1, 0, 1, 2])
     + scale_y_continuous(
