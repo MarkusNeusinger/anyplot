@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-05
+// Quality: 87/100 | Updated: 2026-12-05
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
