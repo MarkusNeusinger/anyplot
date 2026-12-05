@@ -15,37 +15,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/campbell-
 quality_score: 84
 review:
   strengths:
-  - 'All spec Notes met: EO lines from the origin with slope order/60, five named
-    modes with some rising and some falling, amber diamond critical-speed markers
-    computed by sign-change interpolation, direct 1x/2x/3x labels'
-  - 'Clear hierarchy: muted dashed excitation lines recede behind the Imprint-coloured
-    mode curves; amber diamonds with ink outline read in both themes'
-  - Legend placed outside the plot area on the right, leaving every curve unobstructed
-  - Single shared ColumnDataSource and LegendItem-built Legend are idiomatic Bokeh;
-    HoverTool exposes intersection name, RPM and frequency in the HTML
-  - Theme tokens threaded through all chrome; both renders theme-correct
+  - Engine order frequencies come from order*speed/60 and critical speeds from sign-change
+    interpolation, so every amber diamond sits on its crossing
+  - Muted grey dashed excitation lines recede behind the Imprint-coloured mode curves;
+    ink-outlined amber diamonds read in both themes
+  - One shared ColumnDataSource, a LegendItem-built external Legend, and Label models
+    at each EO line's exit point
+  - A HoverTool scoped to the critical-speed renderer shows intersection, RPM and
+    frequency in the HTML
+  - Theme tokens are applied to all chrome, and both renders are theme-correct
   weaknesses:
   - 'DQ-01 (both): the 1st Bending mode rises from 25 Hz to about 75 Hz (about +200
     %), 3rd Bending from 126 to about 188 Hz and 2nd Bending falls from 62 to about
-    27 Hz across 0-6000 RPM, not the slight speed dependence the spec asks for → keep
-    each mode within roughly ±15 % of its 0-RPM value (1st Bending slope about 0.002
-    Hz/RPM instead of 0.008). Likely cause: the 0.008, -0.006 and 0.010 linear terms
-    in MODES[0], MODES[1] and MODES[4] (lines 44, 45, 48).'
-  - 'Suggestion: collapse the three identical grey ''1x/2x/3x EO'' legend entries
-    into one ''Engine order'' entry, since the direct labels already name each order.'
-  - 'Suggestion: the order labels at 24pt are smaller than the 34pt tick labels; matching
-    them would strengthen the 1x/2x/3x identification.'
+    27 Hz across 0-6000 RPM, not the slight speed dependence C1 asks for → keep each
+    mode within roughly ±15 % of its 0-RPM value (1st Bending slope about 0.001 Hz/RPM
+    instead of 0.008). Likely cause: the 0.008, -0.006 and 0.010 linear terms in MODES[0],
+    MODES[1] and MODES[4].'
+  - 'Suggestion: the three identical grey ''1x/2x/3x EO'' legend entries could become
+    one ''Engine order'' entry, because the direct labels already name each order.'
+  - 'Suggestion: the 24pt order labels are smaller than the 34pt tick labels; a larger
+    size would make the 1x/2x/3x tags easier to spot.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold centred title 'campbell-basic · python · bokeh · anyplot.ai', italic axis titles 'Rotational Speed (RPM)' and 'Frequency (Hz)', dark-grey ticks 0-6000 / 0-200, subtle grid, left and bottom axis lines only; 9-entry legend on an elevated #FFFDF6 box outside the plot on the right. All readable.
-      Data: five solid mode curves - 1st Bending #009E73 (first series brand green, rising 25 to about 75 Hz), 2nd Bending #C475FD (falling 62 to 27 Hz), 1st Torsional #4467A3 (rising 85 to 115 Hz), Axial #BD8233 (falling 112 to 88 Hz), 3rd Bending #AE3030 (rising 126 to about 188 Hz); three grey dashed EO lines from the origin with bold 1x/2x/3x labels at their exit points; 14 amber diamonds with dark outline at the intersections.
+      Chrome: bold centred title 'campbell-basic · python · bokeh · anyplot.ai', italic axis titles 'Rotational Speed (RPM)' and 'Frequency (Hz)', dark-grey ticks 0-6000 / 0-200, subtle grid; 9-entry legend on an elevated box to the right of the plot. All readable.
+      Data: five solid mode curves: 1st Bending #009E73 (rising 25 to about 75 Hz), 2nd Bending #C475FD (falling 62 to 27 Hz), 1st Torsional #4467A3 (85 to 115 Hz), Axial #BD8233 (112 to 88 Hz), 3rd Bending #AE3030 (126 to about 188 Hz); three grey dashed EO lines from the origin with bold 1x/2x/3x labels; 13 amber diamonds with dark outlines at the intersections.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and ticks in light ink, clearly readable; legend box on #242420 with light labels. No dark-on-dark text.
-      Data: mode colours identical to the light render; EO lines in light muted grey; amber diamonds outlined in light ink, clearly visible.
+      Chrome: title, axis titles, ticks and legend labels in light ink, clearly readable; legend box on #242420. No dark-on-dark text.
+      Data: mode colours identical to the light render; EO lines in a lighter muted grey; amber diamonds outlined in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,34 +58,34 @@ review:
         max: 8
         passed: true
         comment: Title 50pt, axis titles 42pt, ticks and legend 34pt, order labels
-          24pt bold, all explicit and readable in both themes
+          24pt bold; all explicit and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend outside the plot area on the right; marker
-          bunching near crossings is permitted by the spec
+        comment: No text collisions; the legend sits outside the plot; marker bunching
+          at crossings is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Mode curves width 4, dashed EO lines width 3, amber diamonds with
-          ink outline visible in both themes; legend glyphs match the marks
+        comment: Mode curves width 4, dashed EO lines width 3, ink-outlined amber
+          diamonds visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five Imprint hues are CVD-distinct; EO lines told apart by dash style,
+        comment: Five CVD-distinct Imprint hues; EO lines told apart by dash style,
           markers by shape and amber fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas filled, legend in the right margin, nothing cut
+        comment: 3200x1800 canvas well used, legend in the right margin, nothing cut
           off
       - id: VQ-06
         name: Axis Labels & Title
@@ -98,8 +98,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Modes in Imprint positions 1-5 starting with #009E73; amber #DDCC77
-          warning anchor for critical speeds; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Modes use Imprint positions 1-5 starting with #009E73; the amber
+          #DDCC77 warning anchor marks the critical speeds; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -110,22 +111,22 @@ review:
         max: 8
         passed: false
         comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit font
-          sizes; nothing beyond'
+          sizes; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: order labels placed at each EO line''s exit point,
-          EO lines cut where they leave the plot, legend moved off the data'
+        comment: 'Beyond the baseline: order labels at each EO line''s exit point,
+          EO lines cut where they leave the plot, legend kept off the data'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Hierarchy chosen by the implementation: muted grey dashed excitation
-          lines recede while coloured modes and amber critical-speed diamonds carry
-          the focus'
+        comment: 'Hierarchy the implementation chose: muted grey dashed excitation
+          lines recede while the coloured modes and amber critical-speed diamonds
+          carry the focus'
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard Campbell diagram, no unasked layers
+        comment: Standard Campbell diagram with no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: EO slope order/60 from the origin, 5 named modes, distinct critical
-          speed markers, 1x/2x/3x labels, legend separating modes from EO lines
+        comment: EO lines from the origin with slope order/60, 5 named modes, distinct
+          critical-speed markers, 1x/2x/3x labels, and a legend that tells modes from
+          EO lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X speed, y frequency from 0, readable ticks; markers sit at interpolated
-          intersections
+        comment: Speed on x, frequency on y from 0, readable ticks; markers sit at
+          the interpolated intersections
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'campbell-basic · python · bokeh · anyplot.ai' correct; legend
-          entries are mode names, EO orders and Critical Speed
+        comment: Title 'campbell-basic · python · bokeh · anyplot.ai' is correct;
+          legend entries are mode names, EO orders and Critical Speed
     data_quality:
       score: 13
       max: 15
@@ -166,9 +168,9 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: 1st Bending triples from 25 to about 75 Hz, 3rd Bending rises from
-          126 to about 188 Hz and 2nd Bending falls from 62 to 27 Hz, not the slight
-          variation C1 asks for (defect line)
+        comment: '1st Bending triples from 25 to about 75 Hz, 3rd Bending rises from
+          126 to about 188 Hz and 2nd Bending falls from 62 to 27 Hz: not the slight
+          variation C1 asks for (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,9 +183,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: EO frequency = order*speed/60 (line 61), 1x reaches 100
-          Hz at 6000 RPM in the render; critical speeds come out of sign-change interpolation
-          (lines 64-75), not placed'
+        comment: 'Checked: EO frequency = order*speed/60 in code; the 1x line reaches
+          100 Hz at 6000 RPM in the render; critical speeds come from sign-change
+          interpolation and are not placed by hand'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, data, plot, save top to bottom; no functions
+        comment: Imports, data, plot, save from top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,8 +219,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium per the
-          library prompt; current Bokeh API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png through Selenium as
+          the library prompt asks; current Bokeh API
     library_mastery:
       score: 6
       max: 10
@@ -228,23 +230,23 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: One shared ColumnDataSource with named columns driving every line,
-          LegendItem-built external Legend, Range1d, Label models
+        comment: One shared ColumnDataSource with named columns drives every line;
+          LegendItem-built external Legend, Range1d and Label models
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool scoped to the critical-speed renderer with intersection
-          name, RPM and frequency fields in the HTML
+        comment: HoverTool scoped to the critical-speed renderer with intersection,
+          RPM, order and frequency fields in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
   rendered_at: '2026-11-27T16:34:32Z'
   last_kept:
-    pr: 17908
+    pr: 18297
     code: no_defect_improvement
-    note: '#17908 was kept because none of its visible changes fixed a defect the
+    note: '#18297 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies:
