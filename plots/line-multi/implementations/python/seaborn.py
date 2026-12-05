@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-multi: Multi-Line Comparison Plot
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: pending | Updated: 2026-08-05
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-05
 """
 
 import calendar
