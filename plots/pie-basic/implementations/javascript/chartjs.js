@@ -68,8 +68,8 @@ const sliceOffsets = shares.map((_, i) => (i === maxIdx ? 30 : 0));
 const total = shares.reduce((a, b) => a + b, 0);
 
 // Custom plugin — percent label at each slice's geometric midpoint. Slivers
-// (< 5%) defer to the legend, which spells out the percentage anyway, so the
-// narrow 3% / 4% wedges don't have to crowd their own digits.
+// (< 5%) get their label outside the circle, joined to the wedge by a short
+// leader line, so every slice carries its percentage without crowding.
 const percentLabels = {
   id: "percentLabels",
   afterDatasetsDraw(chart) {
@@ -82,13 +82,30 @@ const percentLabels = {
       '600 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
     meta.data.forEach((arc, i) => {
       const pct = (shares[i] / total) * 100;
-      if (pct < 5) return;
       const mid = (arc.startAngle + arc.endAngle) / 2;
+      const cos = Math.cos(mid);
+      const sin = Math.sin(mid);
+      if (pct < 5) {
+        const edge = arc.outerRadius;
+        ctx.strokeStyle = t.inkSoft;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(arc.x + cos * (edge - 4), arc.y + sin * (edge - 4));
+        ctx.lineTo(arc.x + cos * (edge + 36), arc.y + sin * (edge + 36));
+        ctx.stroke();
+        ctx.fillStyle = t.ink;
+        ctx.textAlign = cos < 0 ? "right" : "left";
+        ctx.fillText(
+          `${pct.toFixed(0)}%`,
+          arc.x + cos * (edge + 46),
+          arc.y + sin * (edge + 46),
+        );
+        ctx.textAlign = "center";
+        return;
+      }
       const r = (arc.innerRadius + arc.outerRadius) / 2;
-      const x = arc.x + Math.cos(mid) * r;
-      const y = arc.y + Math.sin(mid) * r;
       ctx.fillStyle = labelColors[i];
-      ctx.fillText(`${pct.toFixed(0)}%`, x, y);
+      ctx.fillText(`${pct.toFixed(0)}%`, arc.x + cos * r, arc.y + sin * r);
     });
     ctx.restore();
   },
@@ -118,7 +135,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 24, right: 24, bottom: 24, left: 24 } },
+    layout: { padding: { top: 24, right: 24, bottom: 24, left: 110 } },
     plugins: {
       title: {
         display: true,
@@ -132,7 +149,7 @@ new Chart(canvas, {
         align: "center",
         labels: {
           color: t.ink,
-          font: { size: 20 },
+          font: { size: 24 },
           boxWidth: 26,
           boxHeight: 20,
           padding: 20,
@@ -143,6 +160,7 @@ new Chart(canvas, {
               text: `${label} — ${arr[i]}%`,
               fillStyle: data.datasets[0].backgroundColor[i],
               strokeStyle: data.datasets[0].backgroundColor[i],
+              fontColor: t.ink,
               lineWidth: 0,
               index: i,
             }));
