@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-26
@@ -15,6 +15,7 @@ from lets_plot import (
     element_rect,
     geom_polygon,
     geom_text,
+    gggrid,
     ggplot,
     ggsave,
     ggsize,
@@ -39,43 +40,40 @@ RADIUS = 1.5
 CENTERS = [(-0.85, 0.50), (0.85, 0.50), (0.00, -1.00)]  # circles A, B, C
 NAME_OFFSETS = [(-1.3, 1.45), (1.3, 1.45), (0.00, -1.85)]  # category name, from each circle's center
 NAME_HJUST = [1.0, 0.0, 0.5]  # aligned away from the diagram's center
-OUTSIDE = "outside"
 MARGIN_X = 1.55  # empty space left and right of the circles
 HEADROOM = 1.3  # height above the circles for the kicker and title line
-NAME_ZONE = "name "  # zone prefix of a row that holds a circle's category name
 
 # Columns: set these to your table's column names
-LABEL = "label"  # role: label
-ZONE = "zone"  # role: zone
+ITEM = "item"  # role: item
+CIRCLE_A = "Overhyped"  # role: circle_a
+CIRCLE_B = "Actually Useful"  # role: circle_b
+CIRCLE_C = "Secretly Loved"  # role: circle_c
 X = "x"  # role: extra
 Y = "y"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("items.csv")
-# Zone codes: A, B, C, AB, AC, BC, ABC or outside; x and y are the label's place inside its zone
+# One row per item; the circle columns hold its membership, x and y are the label's place inside its zone
 df = pd.DataFrame(
     [
-        ("Overhyped", NAME_ZONE + "A", np.nan, np.nan),
-        ("Actually Useful", NAME_ZONE + "B", np.nan, np.nan),
-        ("Secretly Loved", NAME_ZONE + "C", np.nan, np.nan),
-        ("NFTs", "A", -1.60, 1.15),
-        ("Metaverse", "A", -1.60, 0.65),
-        ("Smart Fridges", "A", -1.60, 0.25),
-        ("Google Maps", "B", 1.60, 1.15),
-        ("Spreadsheets", "B", 1.60, 0.65),
-        ("Calendar Apps", "B", 1.60, 0.25),
-        ("Roller Skating", "C", 0.00, -1.65),
-        ("Soap Operas", "C", 0.00, -2.10),
-        ("ChatGPT", "AB", 0.00, 1.20),
-        ("Smartwatches", "AB", 0.00, 0.85),
-        ("Crocs", "AC", -0.95, -0.25),
-        ("Vinyl Records", "AC", -0.80, -0.65),
-        ("Podcasts", "BC", 0.90, -0.25),
-        ("Spotify", "BC", 0.95, -0.65),
-        ("Sourdough", "ABC", 0.00, 0.15),
-        ("TikTok", "ABC", 0.00, -0.30),
-        ("Beige Walls", OUTSIDE, -3.10, -2.50),
+        ("NFTs", True, False, False, -1.60, 1.15),
+        ("Metaverse", True, False, False, -1.60, 0.65),
+        ("Smart Fridges", True, False, False, -1.60, 0.25),
+        ("Google Maps", False, True, False, 1.60, 1.15),
+        ("Spreadsheets", False, True, False, 1.60, 0.65),
+        ("Calendar Apps", False, True, False, 1.60, 0.25),
+        ("Roller Skating", False, False, True, 0.00, -1.65),
+        ("Soap Operas", False, False, True, 0.00, -2.10),
+        ("ChatGPT", True, True, False, 0.00, 1.20),
+        ("Smartwatches", True, True, False, 0.00, 0.85),
+        ("Crocs", True, False, True, -0.95, -0.25),
+        ("Vinyl Records", True, False, True, -0.80, -0.65),
+        ("Podcasts", False, True, True, 0.90, -0.25),
+        ("Spotify", False, True, True, 0.95, -0.65),
+        ("Sourdough", True, True, True, 0.00, 0.15),
+        ("TikTok", True, True, True, 0.00, -0.30),
+        ("Beige Walls", False, False, False, -3.10, -2.50),
     ],
-    columns=[LABEL, ZONE, X, Y],
+    columns=[ITEM, CIRCLE_A, CIRCLE_B, CIRCLE_C, X, Y],
 )
 
 # Plot: reads only df and the constants above
@@ -88,9 +86,8 @@ mid_y = (content_top + content_bottom) / 2  # centre the whole block, titles inc
 xlim = [-half, half]
 ylim = [mid_y - half, mid_y + half]  # square panel: fills the square canvas
 
-is_name = df[ZONE].str.startswith(NAME_ZONE)
-names = df[is_name].drop_duplicates(ZONE)
-items = df[~is_name]
+names = [CIRCLE_A, CIRCLE_B, CIRCLE_C]
+items = df
 
 plot = ggplot() + coord_fixed(xlim=xlim, ylim=ylim)
 
@@ -102,10 +99,10 @@ for i, (cx, cy) in enumerate(CENTERS):
     )
 
 # Item labels (serif, INK)
-plot += geom_text(aes(x=X, y=Y, label=LABEL), data=items, size=5.5, family="serif", color=INK)
+plot += geom_text(aes(x=X, y=Y, label=ITEM), data=items, size=5.5, family="serif", color=INK)
 
 # Category names outside each circle, in the circle's color
-for i, name in enumerate(names[LABEL].head(len(CENTERS))):
+for i, name in enumerate(names):
     dx, dy = NAME_OFFSETS[i]
     plot += geom_text(
         x=CENTERS[i][0] + dx,
@@ -119,7 +116,7 @@ for i, name in enumerate(names[LABEL].head(len(CENTERS))):
     )
 
 # Hint above the outside items
-outside = items[items[ZONE] == OUTSIDE]
+outside = items[~items[names].any(axis=1)]
 if len(outside):
     plot += geom_text(
         x=outside[X].mean(),
@@ -152,7 +149,7 @@ plot += theme_void() + theme(
     panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     legend_position="none",
 )
-plot += ggsize(600, 600)
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
