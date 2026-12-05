@@ -2,9 +2,10 @@ library: bokeh
 language: python
 specification_id: alluvial-basic
 created: '2025-12-26T10:37:38Z'
-updated: '2026-11-20T00:28:44Z'
-generated_by: claude-sonnet
-workflow_run: 44644888003
+updated: '2026-12-05T20:33:57Z'
+generated_by: claude-opus-5-5
+adopted_from: e50cc41d143d46af21f66cff856e92387ba3aa69 (e50cc41d143d46af21f66cff856e92387ba3aa69)
+workflow_run: 47564883355
 issue: 1878
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,124 +13,144 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/bokeh/plot-dark.html
-quality_score: 49
+quality_score: 82
 review:
   strengths:
-  - Direct labels at every column replace a legend, with values on the end columns
-    (C4)
-  - Each category keeps one Imprint color at every time point, bands colored by source
-    at alpha 0.5 (C3)
-  - Correct 3200x1800 canvas via the CDP viewport pin
+  - 'Flows are internally consistent: every column sums to 100k customers, and each
+    block''s inflow equals its outflow (Free 50 → 39 → 30 → 22, Churned 5 → 11 → 17
+    → 22), so the block heights and the band widths carry the values exactly.'
+  - The bands are cubic Bézier ribbons with horizontal tangents (smoothstep in x),
+    drawn as bokeh patch glyphs at fill_alpha 0.5. They do not overshoot their end
+    values, and crossing bands stay distinguishable in both themes.
+  - Blocks get page-colored outlines and gaps between them, so stacked categories
+    stay separated without any extra chrome.
+  - Theme tokens reach every text element, including the outlined label boxes, whose
+    fill is the page color. Light and dark renders both read cleanly, with identical
+    Imprint category colors.
+  - The subtitle carries the unit ('Customers (thousands)'), and the end columns show
+    values next to the category names, so no axis is needed.
+  - 'Flat notebook structure with an adaptable Data block: VALUE is computed by a
+    groupby transform, and the drawing reads only df and the column constants.'
   weaknesses:
-  - 'DQ-02 (both): the scenario is real US party politics: Democratic and Republican
-    carry invented voter-migration numbers, which the content policy and the spec''s
-    Notes exclude → an invented non-political scenario such as customer plans across
-    quarters. Likely cause: the transitions dict in the Data block.'
-  - 'SC-02, DQ-03 (both): flows are not conserved, so bands leave from above their
-    source blocks (C2): 2016 Republican takes in 35M but sends 37M, 2016 Other 3M
-    vs 5M, 2020 Other 2M vs 4M → each middle block''s outflow equal to its inflow
-    (delta 0). Likely cause: the 2016→2020 and 2020→2024 rows of the transitions dict.'
-  - 'VQ-01 (both): category labels at 26pt, below the 34pt reference, read small beside
-    the 34pt headers → 34pt (+8 pt). Likely cause: label.update(text_font_size="26pt").'
-  - 'VQ-02 (both): the middle-column labels at 2016 and 2020 sit on crossing bands,
-    readable only through a 0.7 halo → place them where no band passes, e.g. inside
-    wider blocks. Likely cause: Label x = t_idx + node_width/2 + 0.03 for the middle
-    columns.'
-  - 'VQ-07 (dark): a light-gray 1 px frame runs around the dark render inset from
-    the edge → no frame, page color #1A1A17 throughout. Likely cause: the page background
-    is not painted in PAGE_BG before the screenshot.'
-  - 'LM-01 (code): every ribbon, block and label is a separate p.patch/p.quad/Label
-    call inside loops (lines 179-216) with no ColumnDataSource → one ColumnDataSource
-    each for ribbons, blocks and labels, drawn with p.patches, p.quad and p.text.
-    Likely cause: drawing inside the per-row loop.'
-  - 'Suggestion: add a column constant for the block value role so the Data block
-    can be swapped for a table with that column.'
+  - 'VQ-01 (both): the category labels at all four columns are set at 26 pt, below
+    the 34 pt tick/legend reference, and read small beside the 34 pt column headers
+    and subtitle even though they are the diagram''s main labelling → 32–34 pt (+6
+    to +8 pt). Likely cause: label.update(text_font_size="26pt") at line 228.'
+  - 'VQ-02 (both): the opaque label boxes in the middle columns (Q2, Q3) sit on top
+    of the outgoing bands and hide stretches of them, e.g. the Churned box at Q2 covers
+    the start of the Churned→Churned band and the thin Churned→Free ribbon that crosses
+    there → let the bands show through (background_fill_alpha about 0.6–0.75, tighter
+    padding) or keep the text on a page-colored halo only. Likely cause: background_fill_alpha=1.0
+    and padding=8 on the middle-column Label, lines 222–226.'
+  - 'VQ-05 (both): the x_range pads 1.25 units on each side, which leaves an empty
+    band of about 15 % of the width to the right of the Q4 labels and a wide strip
+    to the left of the Q1 labels, so the drawing is narrower than the canvas allows
+    → pad about 0.8–0.9 units per side, just enough for the end-column labels (about
+    −0.4 units). Likely cause: x_range=(-1.25, len(time_points) - 1 + 1.25) at line
+    130.'
+  - 'Suggestion: build the ribbons as one p.patches glyph fed by a ColumnDataSource
+    (xs/ys lists plus source, target and flow columns) and add a HoverTool reading
+    out ''Free → Basic: 8k'' in the HTML. That is one renderer instead of 39, and
+    it is native bokeh interactivity.'
+  - 'Suggestion: show the value in the middle-column labels too (e.g. ''Free (39)''),
+    so a reader can follow a category''s size across all four quarters without estimating
+    block heights.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: bold centered title, soft-ink subtitle 'Voter Migration Between Parties (values in millions)', bold year headers 2012-2024. End labels with values in soft ink; middle labels beside the narrow blocks on a page-colored 0.7 halo over the bands; all readable, category labels small at 26pt.
-      Data: four columns of narrow blocks: Democratic #009E73, Republican #C475FD, Independent #4467A3, Other #BD8233; translucent bands colored by source. Several bands leave from above their source blocks (2016 Republican, 2016 and 2020 Other).
+      Background: warm off-white, consistent with #FAF8F1 across the whole 3200x1800 canvas, no seam.
+      Chrome: bold near-black title "alluvial-basic · python · bokeh · anyplot.ai" centered at the top (~42% of the width); soft-grey subtitle "Customers (thousands) moving between plans" under it; bold column headers Q1, Q2, Q3, Q4 under each block column; category labels in INK_SOFT with values to the left of the Q1 blocks ("Churned (5)", "Pro (15)", "Basic (30)", "Free (50)") and to the right of the Q4 blocks ("Churned (22)", "Pro (26)", "Basic (30)", "Free (22)"); the Q2/Q3 labels are dark text in page-colored boxes outlined in the category color. No axes, no grid. All text readable; the category labels (26 pt) are noticeably smaller than the headers.
+      Data: four stacked block columns, Free #009E73 (bottom), Basic #C475FD, Pro #4467A3, Churned #BD8233 (top), with gaps between the blocks. Translucent Bézier bands (alpha 0.5) in the source category's color connect neighboring columns; thin crossing ribbons are visible (Free→Churned, Basic→Free, Churned→Free). Churned grows from 5 to 22, Free shrinks from 50 to 22, and Pro grows from 15 to 26. The opaque middle-column label boxes cover short stretches of the outgoing bands.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, with a thin light-gray frame inset around the plot.
-      Chrome: title, headers and middle labels light, subtitle and end labels soft gray; halos dark. No dark-on-dark text.
-      Data: block colors identical to light; bands darker through alpha but distinguishable.
+      Background: warm near-black, consistent with #1A1A17, no white seam.
+      Chrome: title and column headers in light ink (#F0EFE8), subtitle and end-column labels in light grey (#B8B7B0); the middle-column label boxes are filled with the dark page color and carry light text inside colored outlines. No dark-on-dark text anywhere.
+      Data: the block colors are identical to the light render (#009E73, #C475FD, #4467A3, #BD8233). The bands at alpha 0.5 read as darker blends over the near-black page but stay distinct per category, and the thin crossing ribbons remain visible. Brand green is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
-        passed: false
-        comment: Title 50pt, headers and subtitle 34pt; category labels at 26pt below
-          the 34pt reference (defect line)
+        passed: true
+        comment: All sizes set explicitly and readable in both themes; the category
+          labels at 26 pt read small beside the 34 pt headers (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
-        passed: false
-        comment: Middle-column labels sit on crossing bands behind a 0.7 halo (defect
-          line)
+        passed: true
+        comment: No text collides with other text; the opaque middle-column label
+          boxes hide stretches of the outgoing bands (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Narrow blocks and alpha-0.5 bands visible; thin bands permitted (C6)
+        comment: Blocks and bands sized well; even 1k ribbons are visible as thin
+          bands at alpha 0.5 with same-color outlines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues with direct labels
+        comment: Green/purple/blue/ochre are well separated in luminance and hue;
+          direct labels back every color
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 3200x1800, diagram fills the canvas, nothing cut off
+        comment: Balanced top to bottom, but the 1.25-unit x padding leaves empty
+          side bands (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; subtitle states the unit, headers name the years
+        comment: No axes by design; the column headers name the quarters, and the
+          subtitle states the unit (customers, thousands)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Imprint canonical order from #009E73, correct backgrounds, but a
-          light-gray frame line around the dark render (defect line)'
+        passed: true
+        comment: 'Imprint in canonical order with Free = #009E73; #FAF8F1 / #1A1A17
+          backgrounds; theme-correct chrome in both renders'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline typography, nothing beyond
+        passed: true
+        comment: 'Beyond the baseline: a three-level typographic hierarchy (50 pt
+          title, 34 pt soft subtitle, bold 34 pt headers) and middle-column labels
+          in page-filled boxes outlined in the category color'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Baseline; labels on bands need halos
+        passed: true
+        comment: Page-colored block outlines and gaps separate the categories; smoothstep
+          ribbons with matching thin outlines; values only at the end columns. Held
+          back by the label boxes covering bands and the wide side margins
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed, no hierarchy chosen
+        passed: true
+        comment: 'The chosen data carries a clear story: churn grows from 5 to 22
+          while Free shrinks from 50 to 22, and the end-column values make the shift
+          readable at a glance; no emphasis layer'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,28 +158,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic alluvial, no extra layers
+        comment: A true alluvial diagram, with bands between neighboring columns only
+          and no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: several bands leave from above their source blocks because
-          flows are not conserved (defect line)'
+        passed: true
+        comment: Columns in order Q1–Q4, stacked blocks sized by value, flow-proportional
+          bands, consistent category colors, transparency, column headers, and category
+          labels at every column
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Years left to right, heights and widths proportional
+        comment: 'Block heights equal inflow/outflow at each column (checked: each
+          column sums to 100); smoothstep curves do not overshoot'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title correct; direct labels replace a legend
+        comment: Correct title format; direct category labels replace a legend
     data_quality:
-      score: 8
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -166,21 +190,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stable, growing, shrinking categories and crossing transitions
+        comment: Shows retention, upgrades, downgrades, churn and reactivation; blocks
+          grow and shrink; bands cross; rare 1k transitions
       - id: DQ-02
         name: Realistic Context
-        score: 0
+        score: 5
         max: 5
-        passed: false
-        comment: 'Real US parties (Democratic, Republican) with invented voter numbers:
-          real politics, which the spec''s Notes exclude (defect line)'
+        passed: true
+        comment: Invented subscription plans (Free/Basic/Pro/Churned) over four quarters,
+          as in the spec example; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked conservation: 2016 Republican in 35/out 37, 2016 Other in
-          3/out 5, 2020 Other in 2/out 4 (defect line)'
+        passed: true
+        comment: Plausible plan sizes in thousands; flows conserve customers between
+          columns (checked for all three transitions)
     code_quality:
       score: 10
       max: 10
@@ -190,13 +215,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic, hard-coded transitions
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,51 +233,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact smoothstep ribbons
+        comment: Appropriate complexity; groupby transform for VALUE; the Bézier easing
+          is a two-line formula
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via Selenium
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium, as the
+          library prompt prescribes
     library_mastery:
-      score: 3
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: figure/patch/quad/Label, one call per glyph inside loops, no ColumnDataSource
-          (defect line)
+        passed: true
+        comment: Correct bokeh figure/patch/quad/Label use; no ColumnDataSource, one
+          glyph renderer per ribbon
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Generic glyph usage; Label background/border boxes are ordinary annotation
+          styling
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-11-20T00:25:01Z'
-  last_kept:
-    pr: 18251
-    code: regression
-    note: '#18251 was kept because the review found it worse than the live version
-      here: data scenario replaced on a -basic spec (data and labels of both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-05T20:30:41Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - bezier-curves
+  - annotations
   - html-export
   patterns:
-  - data-generation
+  - groupby-aggregation
   - iteration-over-groups
-  dataprep:
-  - cumulative-sum
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
