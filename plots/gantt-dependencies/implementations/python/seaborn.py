@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
@@ -47,6 +47,7 @@ TICK_EVERY_DAYS = 14  # spacing of the date ticks
 AXIS_PAD_DAYS = 2  # empty days left of the first bar
 AXIS_TAIL_DAYS = 7  # empty days right of the last bar
 DEPENDENCY_SEP = ";"  # separates the predecessor names inside one depends_on cell
+LINK_OFFSET_DAYS = 2.5  # horizontal run of an arrow out of a bar end and into a bar start
 
 # Columns: set these to your table's column names
 TASK = "task"  # role: task
@@ -232,16 +233,16 @@ for i in range(len(df)):
         pred_x, pred_y = task_end[dep], task_to_y[dep]
         step = 1 if succ_y > pred_y else -1
         gap_y = pred_y + step * 0.5
-        leave_x = pred_x + 0.4
+        leave_x = pred_x + LINK_OFFSET_DAYS
         between = [row_span[y] for y in range(pred_y + step, succ_y, step) if y in row_span]
-        drop_x = succ_x - 0.4
-        for candidate in np.arange(succ_x - 0.4, leave_x, -0.5):
-            clear_of_bars = all(not (lo - 0.3 <= candidate <= hi + 0.3) for lo, hi in between)
-            own_column = all(abs(candidate - used) >= 1.0 for used in drop_columns)
-            if clear_of_bars and own_column:
-                drop_x = candidate
-                break
-        drop_x = max(drop_x, leave_x)
+        # The drop column sits left of the successor's start; when the two bars nearly touch it
+        # lies left of leave_x and the link runs back along the gap before dropping.
+        # A column clear of the bars in between wins; where every nearby column crosses one (a group
+        # header spanning the whole phase), the link keeps a column of its own next to the successor.
+        candidates = np.arange(succ_x - LINK_OFFSET_DAYS, min(leave_x, succ_x - LINK_OFFSET_DAYS) - 5, -0.5)
+        own_columns = [c for c in candidates if all(abs(c - used) >= 1.5 for used in drop_columns)]
+        clear_columns = [c for c in own_columns if all(not (lo - 0.5 <= c <= hi + 0.5) for lo, hi in between)]
+        drop_x = (clear_columns or own_columns or [succ_x - LINK_OFFSET_DAYS])[0]
         drop_columns.append(drop_x)
         route = [
             (pred_x, pred_y),
@@ -253,7 +254,13 @@ for i in range(len(df)):
         ]
         ax.add_patch(
             FancyArrowPatch(
-                path=Path(route), arrowstyle="-|>", mutation_scale=7, color=INK_SOFT, linewidth=1.0, alpha=0.9, zorder=5
+                path=Path(route),
+                arrowstyle="-|>",
+                mutation_scale=11,
+                color=INK_SOFT,
+                linewidth=1.0,
+                alpha=0.9,
+                zorder=5,
             )
         )
 
@@ -307,12 +314,14 @@ ax.grid(True, axis="x", alpha=0.15, linewidth=0.8, color=INK)
 ax.grid(False, axis="y")
 ax.set_axisbelow(True)
 
-# Legend: phase color patches, dotted divider, then dependency arrow indicator
+# Legend: phase color patches, the phase-end diamond, then the dependency arrow
 legend_patches = [mpatches.Patch(color=phase_colors[g], alpha=0.85, label=g) for g in groups]
-divider = plt.Line2D([], [], linewidth=0.5, color=INK_SOFT, linestyle=":", alpha=0.6, label=" ")
+phase_end = plt.Line2D(
+    [], [], linestyle="none", marker="D", markersize=6, color=INK_SOFT, markeredgecolor=PAGE_BG, label="Phase end"
+)
 arrow_legend = plt.Line2D([0], [0], color=INK_SOFT, linewidth=1.5, marker=">", markersize=7, label="Dependency")
 ax.legend(
-    handles=legend_patches + [divider, arrow_legend],
+    handles=legend_patches + [phase_end, arrow_legend],
     loc="upper right",
     fontsize=8,
     framealpha=0.9,
