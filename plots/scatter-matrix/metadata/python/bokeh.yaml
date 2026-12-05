@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: scatter-matrix
 created: '2025-12-26T16:14:32Z'
-updated: '2026-12-04T09:26:16Z'
+updated: '2026-12-05T04:26:18Z'
 generated_by: claude-sonnet
-workflow_run: 47305009062
+workflow_run: 47477918149
 issue: 2035
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/bokeh/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Shared Range1d per variable keeps every column's x range and every row's y range
@@ -27,15 +27,15 @@ review:
     colors in order (Setosa #009E73), identical in both themes, with one legend for
     the whole grid'
   weaknesses:
-  - 'Suggestion: enabling pan/wheel-zoom tools would link every cell through the shared
-    Range1d objects in the HTML.'
+  - 'Suggestion: enabling pan/wheel-zoom tools would let the shared Range1d objects
+    link every cell interactively in the HTML.'
   - 'Suggestion: drawing petal widths from a distribution that stays positive (e.g.
     lognormal) would avoid the row of Setosa points piled at the 0.1 cm floor.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on the page and in every cell.
-      Chrome: bold dark title 'scatter-matrix · python · bokeh · anyplot.ai' at the top left; 4x4 grid of equal cells framed by thin grey outlines; dark axis titles with units (Sepal Length/Width, Petal Length/Width (cm)) on the left and bottom edges only; grey 26pt tick labels, about 4 per axis, including Sepal Length ticks on row 1 via a second axis; subtle grid; legend 'Species' (italic title) with Setosa/Versicolor/Virginica swatches in the top-left cell on an elevated box. All text readable.
-      Data: per-species histograms on the diagonal with faint fill and heavy colored outlines; small translucent points off-diagonal; Setosa #009E73, Versicolor #C475FD, Virginica #4467A3; shared ranges per row and column; all petal widths at or above 0.1 cm (lowest Setosa points sit on the 0.1 floor, none below 0).
+      Chrome: bold dark title 'scatter-matrix · python · bokeh · anyplot.ai' at the top left (about 46% of the width); 4x4 grid of equal cells framed by thin grey outlines; dark axis titles with units (Sepal Length/Width, Petal Length/Width (cm)) on the left and bottom edges only; grey 26pt tick labels, 3-4 per axis, including Sepal Length ticks on row 1 via a second axis; subtle grid; legend 'Species' (italic title) with Setosa/Versicolor/Virginica swatches in the top-left cell on an elevated box. All text readable, nothing clipped.
+      Data: per-species histograms on the diagonal with faint fill and heavy colored outlines; small translucent points off-diagonal; Setosa #009E73, Versicolor #C475FD, Virginica #4467A3; shared ranges per row and column, upper triangle mirrors lower.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -67,9 +67,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 9 px points at alpha 0.8 suit 150 points per cell; diagonal histograms
-          at fill_alpha 0.25 with 3 px colored outlines keep each species readable
-          where bars overlap; legend swatches match the histograms
+        comment: 9 px points at alpha 0.8 suit 50 points per species per cell; diagonal
+          histograms at fill_alpha 0.25 with 3 px colored outlines stay readable where
+          species overlap; legend swatches match the histograms in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -97,22 +97,22 @@ review:
         comment: 'Setosa #009E73, Versicolor #C475FD, Virginica #4467A3, identical
           in both themes; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: every cell framed by a half-alpha INK_SOFT outline
           at computed equal frame sizes for a crisp panel grid; outline-dominant histograms
           (faint fill, heavy colored edge) set apart from the solid points'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond baseline: frame_width/frame_height computed so all 16 plot
           areas align exactly despite the wider first column and taller last row;
           histogram headroom reserved for the legend'
@@ -131,15 +131,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 4x4 scatter matrix
+        comment: Correct 4x4 scatter plot matrix, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: square grid, per-species histograms on the diagonal,
-          shared ranges per row and column, names on left and bottom edges, small
-          translucent points, one legend for the grid'
+        comment: 'All Notes and C1-C4 met: square grid, per-species histograms on
+          the diagonal, shared ranges per row and column, names on left and bottom
+          edges, sparse ticks, small translucent points, one legend for the grid'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -177,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the species means/spreads (lines 40-45) against the axes:
-          Sepal Length 4.3-8.2, Sepal Width 2-4.4, Petal Length 1-6.8, Petal Width
-          0.1-2.6 cm, all plausible; the 0.1 cm floor keeps every length positive'
+        comment: 'No Check values in the Notes; checked the species means/spreads
+          (lines 37-42) against the axes: Sepal Length about 4.3-8.2, Sepal Width
+          2-4.4, Petal Length 1-6.8, Petal Width 0.1-2.6 cm, all plausible'
     code_quality:
       score: 10
       max: 10
@@ -214,8 +214,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Bokeh
-          3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html via the Selenium pattern
+          the library prompt mandates, current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -224,26 +224,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Shared Range1d objects across figures, frame_width/frame_height for
-          exact alignment, ColumnDataSource per group, legend_label, gridplot
+        passed: false
+        comment: 'Above default: shared Range1d objects across figures link the grid,
+          frame_width/frame_height for exact frame alignment, a ColumnDataSource per
+          group, legend_label, gridplot'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: extra_y_ranges with a named-range LinearAxis gives the diagonal cell
-          a second, variable-valued y axis beside its count range
+        comment: 'Above default: extra_y_ranges with a named-range LinearAxis gives
+          the top-left diagonal cell a second, variable-valued y axis beside its hidden
+          count range'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-04T09:23:20Z'
+  rendered_at: '2026-12-05T04:23:18Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - subplots
-  - twin-axes
   - layer-composition
   - html-export
   patterns:
@@ -254,4 +255,5 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
+  - edge-highlighting
   - grid-styling

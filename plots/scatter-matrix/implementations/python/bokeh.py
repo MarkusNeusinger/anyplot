@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import os
@@ -29,19 +29,16 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SEPAL_LENGTH = "Sepal Length (cm)"  # role: variable_
-SEPAL_WIDTH = "Sepal Width (cm)"  # role: variable_
-PETAL_LENGTH = "Petal Length (cm)"  # role: variable_
-PETAL_WIDTH = "Petal Width (cm)"  # role: variable_
+MEASURES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]  # role: variable_
 SPECIES = "Species"  # role: group
 
 # Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
 np.random.seed(42)
 stats = {
-    SEPAL_LENGTH: ([5.0, 5.9, 6.6], [0.35, 0.52, 0.64]),
-    SEPAL_WIDTH: ([3.4, 2.8, 3.0], [0.38, 0.31, 0.32]),
-    PETAL_LENGTH: ([1.5, 4.3, 5.6], [0.17, 0.47, 0.55]),
-    PETAL_WIDTH: ([0.2, 1.3, 2.0], [0.10, 0.20, 0.27]),
+    MEASURES[0]: ([5.0, 5.9, 6.6], [0.35, 0.52, 0.64]),
+    MEASURES[1]: ([3.4, 2.8, 3.0], [0.38, 0.31, 0.32]),
+    MEASURES[2]: ([1.5, 4.3, 5.6], [0.17, 0.47, 0.55]),
+    MEASURES[3]: ([0.2, 1.3, 2.0], [0.10, 0.20, 0.27]),
 }
 df = pd.DataFrame(
     {
@@ -55,7 +52,6 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-MEASURES = [SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
 species = [str(s) for s in df[SPECIES].unique()]
 n_vars = len(MEASURES)
 
