@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parliament-basic: Parliament Seat Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-05
@@ -26,6 +26,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 N_ROWS = 9  # concentric arcs of the chamber
 INNER_RADIUS = 2.5  # radius of the innermost arc
 ROW_SPACING = 0.45  # radial distance between arcs
+MAX_DOTS = 1000  # largest chamber drawn one dot per seat
 
 # Columns: set these to your table's column names
 PARTY = "Party"  # role: party
@@ -42,8 +43,14 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-seats = df[SEATS].round().astype(int).to_numpy()
-total_seats = int(seats.sum())
+seats = df[SEATS].fillna(0).round().astype(int).to_numpy()
+# One dot per seat; a chamber above MAX_DOTS is drawn to scale (largest remainder) so it still renders
+dots = seats
+if seats.sum() > MAX_DOTS:
+    share = seats * MAX_DOTS / seats.sum()
+    dots = np.floor(share).astype(int)
+    dots[np.argsort(dots - share, kind="stable")[: MAX_DOTS - dots.sum()]] += 1
+total_seats = int(dots.sum())
 # A party's color comes from the optional color column, else from the palette in data order
 party_colors = df[COLOR].tolist() if COLOR in df.columns else [IMPRINT_PALETTE[i] for i in range(len(df))]
 
@@ -60,7 +67,7 @@ layout = pd.DataFrame({"x": (seat_radii * np.cos(angles))[order], "y": (seat_rad
 
 # Each party takes one contiguous block of seats, in data order
 legend_labels = [f"{party} ({n})" for party, n in zip(df[PARTY], seats, strict=True)]
-layout["label"] = np.repeat(legend_labels, seats)
+layout["label"] = np.repeat(legend_labels, dots)
 
 # Equal scaling on both axes: the view's aspect follows the data extent
 pad = 0.35
@@ -104,7 +111,13 @@ chart = (
     )
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_title(color=INK)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
+    .configure_legend(
+        fillColor=ELEVATED_BG,
+        strokeColor=INK_SOFT,
+        labelColor=INK_SOFT,
+        titleColor=INK,
+        layout=alt.expr("{bottom: {anchor: 'middle'}}"),  # center the bottom legend under the chamber
+    )
 )
 
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
