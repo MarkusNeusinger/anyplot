@@ -21,9 +21,16 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — spin-allowed is position 1 (brand green), spin-forbidden position 2
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ALLOWED = "spin-allowed (quartet)"
 FORBIDDEN = "spin-forbidden (doublet)"
-SPIN_COLORS = {ALLOWED: "#009E73", FORBIDDEN: "#C475FD"}
+SPIN_COLORS = {ALLOWED: IMPRINT_PALETTE[0], FORBIDDEN: IMPRINT_PALETTE[1]}
+
+# Columns of the curve table
+DELTA_OVER_B = "delta_over_b"  # role: delta_over_b
+ENERGY_OVER_B = "energy_over_b"  # role: energy_over_b
+TERM = "term"  # role: term
+SPIN_CLASS = "spin_class"  # role: extra
 
 # Data — d7 (Co2+) in an octahedral field: the Tanabe-Sugano matrices in the
 # strong-field basis, written in units of B with Dq/B on the diagonal
@@ -118,10 +125,10 @@ curves = pd.concat(
     [
         pd.DataFrame(
             {
-                "delta_over_b": delta_over_b,
-                "energy_over_b": block_roots[block][:, root] - ground_energy,
-                "term": term,
-                "spin_class": spin_class,
+                DELTA_OVER_B: delta_over_b,
+                ENERGY_OVER_B: block_roots[block][:, root] - ground_energy,
+                TERM: term,
+                SPIN_CLASS: spin_class,
             }
         )
         for term, block, root, spin_class in terms
@@ -150,13 +157,13 @@ sns.set_theme(
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
 sns.lineplot(
     data=curves,
-    x="delta_over_b",
-    y="energy_over_b",
-    units="term",
+    x=DELTA_OVER_B,
+    y=ENERGY_OVER_B,
+    units=TERM,
     estimator=None,
-    hue="spin_class",
-    style="spin_class",
-    size="spin_class",
+    hue=SPIN_CLASS,
+    style=SPIN_CLASS,
+    size=SPIN_CLASS,
     hue_order=[ALLOWED, FORBIDDEN],
     palette=SPIN_COLORS,
     dashes={ALLOWED: "", FORBIDDEN: (4, 2)},
