@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -28,64 +28,57 @@ LINE_RANGE = (1.2, 9.0)  # edge width in points for the lightest and the heavies
 NODE_RANGE = (130, 800)  # node area in points squared for the lowest and the highest weighted degree
 
 # Columns: set these to your table's column names
-SOURCE = "Institute A"  # role: edges
-TARGET = "Institute B"  # role: extra
+SOURCE = "Institute A"  # role: source
+TARGET = "Institute B"  # role: target
 PAPERS = "Co-authored papers"  # role: weight
-INSTITUTE = "Institute"  # role: nodes
-FOCUS = "Research focus"  # role: extra
+FOCUS_A = "Research focus A"  # role: source_group
+FOCUS_B = "Research focus B"  # role: target_group
+FOCUS = "Research focus"  # legend title
 
-# Data: replace this block with your own edge list and node table, for example df = pd.read_csv("links.csv")
-focus_of = {
-    "Corvane": "Particle physics",
-    "Dessau": "Particle physics",
-    "Fenwick": "Particle physics",
-    "Kestrel": "Particle physics",
-    "Elmora": "Life sciences",
-    "Brightwell": "Life sciences",
-    "Pellier": "Life sciences",
-    "Santel": "Life sciences",
-    "Pikara": "Climate science",
-    "Norvik": "Climate science",
-    "Aldwyn": "Climate science",
-    "Mirel AI": "Computing",
-    "Cyrus Lab": "Computing",
-    "Ethos AI": "Computing",
-}
-nodes = pd.DataFrame({INSTITUTE: list(focus_of), FOCUS: list(focus_of.values())})
+# Data: replace this block with your own edge list, for example df = pd.read_csv("links.csv")
+PP, CO, LS, CL = "Particle physics", "Computing", "Life sciences", "Climate science"
 links = [
-    ("Corvane", "Dessau", 410),
-    ("Corvane", "Fenwick", 380),
-    ("Corvane", "Kestrel", 190),
-    ("Dessau", "Fenwick", 120),
-    ("Dessau", "Kestrel", 85),
-    ("Fenwick", "Kestrel", 60),
-    ("Corvane", "Ethos AI", 70),
-    ("Fenwick", "Cyrus Lab", 45),
-    ("Elmora", "Brightwell", 300),
-    ("Elmora", "Santel", 340),
-    ("Elmora", "Pellier", 210),
-    ("Brightwell", "Santel", 180),
-    ("Brightwell", "Pellier", 95),
-    ("Santel", "Pellier", 110),
-    ("Brightwell", "Cyrus Lab", 130),
-    ("Elmora", "Ethos AI", 55),
-    ("Pellier", "Mirel AI", 25),
-    ("Pikara", "Norvik", 230),
-    ("Pikara", "Aldwyn", 270),
-    ("Norvik", "Aldwyn", 90),
-    ("Aldwyn", "Elmora", 35),
-    ("Norvik", "Cyrus Lab", 40),
-    ("Pikara", "Ethos AI", 65),
-    ("Mirel AI", "Cyrus Lab", 240),
-    ("Mirel AI", "Ethos AI", 150),
-    ("Cyrus Lab", "Ethos AI", 100),
-    ("Dessau", "Ethos AI", 50),
-    ("Kestrel", "Mirel AI", 20),
+    ("Corvane", PP, "Dessau", PP, 410),
+    ("Corvane", PP, "Fenwick", PP, 380),
+    ("Corvane", PP, "Kestrel", PP, 190),
+    ("Elmora", LS, "Brightwell", LS, 300),
+    ("Elmora", LS, "Pellier", LS, 210),
+    ("Elmora", LS, "Santel", LS, 340),
+    ("Pikara", CL, "Norvik", CL, 230),
+    ("Pikara", CL, "Aldwyn", CL, 270),
+    ("Mirel AI", CO, "Cyrus Lab", CO, 240),
+    ("Mirel AI", CO, "Ethos AI", CO, 150),
+    ("Dessau", PP, "Fenwick", PP, 120),
+    ("Dessau", PP, "Kestrel", PP, 85),
+    ("Fenwick", PP, "Kestrel", PP, 60),
+    ("Corvane", PP, "Ethos AI", CO, 70),
+    ("Fenwick", PP, "Cyrus Lab", CO, 45),
+    ("Brightwell", LS, "Santel", LS, 180),
+    ("Brightwell", LS, "Pellier", LS, 95),
+    ("Santel", LS, "Pellier", LS, 110),
+    ("Brightwell", LS, "Cyrus Lab", CO, 130),
+    ("Elmora", LS, "Ethos AI", CO, 55),
+    ("Pellier", LS, "Mirel AI", CO, 25),
+    ("Norvik", CL, "Aldwyn", CL, 90),
+    ("Aldwyn", CL, "Elmora", LS, 35),
+    ("Norvik", CL, "Cyrus Lab", CO, 40),
+    ("Pikara", CL, "Ethos AI", CO, 65),
+    ("Cyrus Lab", CO, "Ethos AI", CO, 100),
+    ("Dessau", PP, "Ethos AI", CO, 50),
+    ("Kestrel", PP, "Mirel AI", CO, 20),
 ]
-df = pd.DataFrame(links, columns=[SOURCE, TARGET, PAPERS])
+df = pd.DataFrame(links, columns=[SOURCE, FOCUS_A, TARGET, FOCUS_B, PAPERS])
 
-# Plot: reads only df, nodes and the constants above
-names = list(nodes[INSTITUTE])
+# Plot: reads only df and the constants above
+# Nodes: every institute once, in order of first appearance along the rows
+ends = pd.concat(
+    [
+        df[[SOURCE, FOCUS_A]].set_axis(["name", "focus"], axis=1),
+        df[[TARGET, FOCUS_B]].set_axis(["name", "focus"], axis=1),
+    ]
+).sort_index(kind="stable")
+nodes = ends.drop_duplicates("name")
+names = list(nodes["name"])
 index = {name: i for i, name in enumerate(names)}
 src = df[SOURCE].map(index).to_numpy()
 tgt = df[TARGET].map(index).to_numpy()
@@ -118,8 +111,8 @@ for _ in range(400):
 unit = (pos - pos.min(axis=0)) / (pos.max(axis=0) - pos.min(axis=0))
 pos = np.array([0.27, 0.10]) + unit * np.array([0.69, 0.76])  # left column stays free for the legends
 
-groups = list(dict.fromkeys(nodes[FOCUS]))
-colors = [IMPRINT_PALETTE[groups.index(g)] for g in nodes[FOCUS]]
+groups = list(dict.fromkeys(nodes["focus"]))
+colors = [IMPRINT_PALETTE[groups.index(g) % len(IMPRINT_PALETTE)] for g in nodes["focus"]]
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -159,7 +152,7 @@ focus_handles = [
         marker="o",
         linestyle="",
         markersize=8,
-        markerfacecolor=IMPRINT_PALETTE[i],
+        markerfacecolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
         markeredgecolor=PAGE_BG,
         label=g,
     )
