@@ -9,6 +9,7 @@ import os
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 
 
@@ -21,7 +22,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — Retained uses the brand green, Churned uses the semantic
 # red anchor (bad/loss role), per the style guide's status semantic exception.
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="ticks",
@@ -47,25 +48,53 @@ sns.set_context("notebook", font_scale=1.0)
 sns.set_palette(IMPRINT)
 palette = sns.color_palette()
 
-# Data — customers acquired per channel, six months later split into retained/churned
-channels = ["Referral", "Organic Search", "Email", "Direct", "Paid Social"]
-retained_counts = np.array([663, 440, 280, 186, 122])
-churned_counts = np.array([187, 180, 150, 124, 168])
-channel_totals = retained_counts + churned_counts
-total_customers = channel_totals.sum()
+# Constants
+# Status semantics: retained customers keep the brand green, churned ones the semantic red
+# anchor; any other status takes the palette position of its order in the table.
+STATUS_POSITION = {"Retained": 0, "Churned": 4}
 
-fill_order = ["Retained", "Churned"]
-colors = [palette[0], palette[4]]
+# Columns: set these to your table's column names
+CHANNEL = "Acquisition Channel"  # role: x_category
+STATUS = "Status"  # role: fill_category
+CUSTOMERS = "Customers"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("retention.csv")
+# Customers acquired per channel, six months later split into retained/churned
+df = pd.DataFrame(
+    {
+        CHANNEL: [
+            "Referral",
+            "Referral",
+            "Organic Search",
+            "Organic Search",
+            "Email",
+            "Email",
+            "Direct",
+            "Direct",
+            "Paid Social",
+            "Paid Social",
+        ],
+        STATUS: ["Retained", "Churned"] * 5,
+        CUSTOMERS: [663, 187, 440, 180, 280, 150, 186, 124, 122, 168],
+    }
+)
+
+# Plot: reads only df and the constants above
+counts = df.pivot_table(index=CHANNEL, columns=STATUS, values=CUSTOMERS, aggfunc="sum", sort=False)
+channels = counts.index
+fill_order = counts.columns
+channel_totals = counts.sum(axis=1).to_numpy()
+total_customers = channel_totals.sum()
+colors = [palette[STATUS_POSITION.get(status, j)] for j, status in enumerate(fill_order)]
 
 widths = channel_totals / total_customers
 x_positions = np.cumsum(np.concatenate([[0], widths[:-1]]))
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 for i in range(len(channels)):
-    proportions = [retained_counts[i] / channel_totals[i], churned_counts[i] / channel_totals[i]]
+    proportions = counts.iloc[i].to_numpy() / channel_totals[i]
     bottom = 0.0
 
     for j, proportion in enumerate(proportions):
