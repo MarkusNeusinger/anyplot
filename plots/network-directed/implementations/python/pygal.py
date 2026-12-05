@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -29,8 +29,8 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Source module"  # role: edges
-TARGET = "Target module"
+SOURCE = "Source module"  # role: source
+TARGET = "Target module"  # role: target
 
 # Data: software module dependencies, one row per directed edge (source imports target)
 df = pd.DataFrame(
@@ -108,7 +108,7 @@ style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=tuple([EDGE_COLOR] * (2 * len(edges)) + [IMPRINT_PALETTE[i] for i in range(n_nodes)]),
+    colors=tuple([EDGE_COLOR] * (2 * len(edges)) + [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_nodes)]),
     title_font_size=60,
     label_font_size=44,
     major_label_font_size=44,
