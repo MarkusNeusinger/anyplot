@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-05
@@ -29,9 +29,14 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap — reversed so high energy (signal) maps to brand green,
-# low energy (noise floor) maps to blue; makes signal features stand out clearly.
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#4467A3", "#009E73"])
+# imprint_seq with the fields stops of the render's theme: the spectrogram cells fill
+# the plot, so the quiet floor recedes into the page and loud energy stands out.
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Columns: set these to your table's column names
 TIME = "Time (s)"  # role: sample_rate
@@ -130,7 +135,7 @@ img = ax.pcolormesh(
     np.arange(n_mels),
     mel_spectrogram_db,
     cmap=imprint_seq,
-    shading="gouraud",
+    shading="nearest",
     norm=Normalize(vmin=-80, vmax=0),
     rasterized=True,
 )
