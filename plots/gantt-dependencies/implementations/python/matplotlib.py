@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -138,7 +138,6 @@ n_tasks = len(tasks)
 task_y = {t: n_tasks - 1 - i for i, t in enumerate(tasks)}  # first row at the top
 task_end = dict(zip(df[TASK], df[END], strict=True))
 df_start = dict(zip(df[TASK], df[START], strict=True))
-task_group = dict(zip(df[TASK], df[GROUP], strict=True))
 task_deps = {
     t: [p.strip() for p in d.split(";") if p.strip()] if isinstance(d, str) else []
     for t, d in zip(df[TASK], df[DEPENDS_ON], strict=True)
@@ -185,7 +184,7 @@ ax.set_facecolor(PAGE_BG)
 ax.set_axisbelow(True)
 
 bar_height = 0.62
-group_bar_height = 0.38
+group_bar_height = 0.45
 
 # Alternating row bands improve scanability across the wide timeline
 for i in range(n_tasks):
@@ -198,7 +197,7 @@ for task, start, end, group in zip(df[TASK], df[START], df[END], df[GROUP], stri
     edge_clr = CRITICAL_COLOR if on_critical else INK_SOFT
     if is_phase:
         color, height, alpha = phase_colors[task], group_bar_height, 0.95
-        edge_w = 2.0 if on_critical else 1.2
+        edge_w = 1.2 if on_critical else 0.8
     else:
         color, height, alpha = phase_colors.get(group, IMPRINT_PALETTE[0]), bar_height, 0.85 if on_critical else 0.70
         edge_w = 1.8 if on_critical else 0.5
