@@ -1,9 +1,10 @@
 """ anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: 77/100 | Updated: 2026-06-03
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-05
 """
 
+import math
 import os
 import sys
 
@@ -12,40 +13,59 @@ import sys
 _script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _script_dir]
 
+import pandas as pd
 import pygal
 from pygal.style import Style
 
 
-# Theme tokens — Imprint palette, theme-adaptive chrome
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — canonical order, first series always #009E73
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — fruit production (thousands of tonnes), descending for visual hierarchy
-categories = ["Apples", "Oranges", "Bananas", "Grapes", "Mangoes"]
-values = [35, 22, 18, 15, 8]
-icon_unit = 5  # each dot represents 5 thousand tonnes
+# Constants
+ICON_UNIT = 5  # one icon stands for this many units of VALUE
 
-# Build dot matrix: 1.0 = full icon, fraction = proportional partial, None = empty
-max_icons = max(v // icon_unit + (1 if v % icon_unit else 0) for v in values)
-dot_data = {}
-for cat, val in zip(categories, values, strict=True):
-    full = val // icon_unit
-    remainder = val % icon_unit
-    row = [1.0] * full
-    if remainder:
-        row.append(remainder / icon_unit)  # proportional fraction for accurate partial
-    row += [None] * (max_icons - len(row))
-    dot_data[cat] = row
+# Columns: set these to your table's column names
+CATEGORY = "Fruit"  # role: category
+VALUE = "Production (thousand tonnes)"  # role: value
 
-# Title length-aware font size (baseline: 67 chars → size 66)
+# Data: replace this block with your own table, for example df = pd.read_csv("fruit.csv")
+df = pd.DataFrame({CATEGORY: ["Apples", "Oranges", "Bananas", "Grapes", "Mangoes"], VALUE: [35, 22, 18, 15, 8]})
+
+# Plot: one icon per ICON_UNIT, the remainder as a partly filled icon at the row's end
+n_rows = len(df)
+n_cols = math.ceil(df[VALUE].max() / ICON_UNIT)
+icons_label = f"1 icon = {ICON_UNIT}k t"  # the legend swatch (series color, rounded below) is the icon the rows use
+ICON_R = 100  # icon radius in px on the 3200 x 1800 canvas
+STROKE = 9
+
+points = []
+for row, value in enumerate(df[VALUE]):
+    y = n_rows - row
+    full, rest = divmod(value, ICON_UNIT)
+    points += [(col + 1, y) for col in range(int(full))]
+    if rest:
+        x = int(full) + 1
+        share = rest / ICON_UNIT
+        # empty outline of a whole icon, filled from the centre with the same share of its area
+        points.append(
+            {
+                "value": (x, y),
+                "node": {
+                    "r": ICON_R - STROKE / 2,
+                    "style": f"fill:{PAGE_BG};stroke:{IMPRINT_PALETTE[0]};stroke-width:{STROKE}",
+                },
+            }
+        )
+        points.append({"value": (x, y), "node": {"r": ICON_R * math.sqrt(share)}})
+
 title = "Fruit Production · pictogram-basic · python · pygal · anyplot.ai"
-title_n = len(title)
-title_fontsize = max(44, round(66 * (67 / title_n if title_n > 67 else 1.0)))
+title_fontsize = max(44, round(66 * (67 / len(title) if len(title) > 67 else 1.0)))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -56,49 +76,48 @@ custom_style = Style(
     colors=IMPRINT_PALETTE,
     title_font_size=title_fontsize,
     label_font_size=56,
-    major_label_font_size=44,
-    legend_font_size=44,
+    major_label_font_size=56,
+    legend_font_size=52,
     value_font_size=36,
     stroke_width=2.5,
+    opacity="1",
+    opacity_hover="1",
     font_family="Helvetica, Arial, sans-serif",
 )
 
-chart = pygal.Dot(
+chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
     title=title,
-    x_title="Thousands of tonnes  ·  each dot = 5k t",
+    stroke=False,
+    dots_size=ICON_R,
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=5,
-    legend_box_size=28,
+    legend_box_size=2 * 40,
+    css=["file://style.css", "file://graph.css", "inline:.legend rect { rx: 50%; ry: 50%; }"],
+    truncate_legend=-1,
     show_x_guides=False,
     show_y_guides=False,
-    show_x_labels=True,
-    spacing=35,
-    margin=50,
-    margin_left=110,
-    margin_right=80,
-    margin_top=80,
-    margin_bottom=170,
-    x_label_rotation=0,
-    truncate_label=-1,
-    truncate_legend=-1,
-    dot_size=46,
+    show_x_labels=False,
+    show_minor_x_labels=False,
+    margin=40,
+    margin_left=60,
+    margin_right=60,
+    margin_top=60,
+    margin_bottom=60,
+    xrange=(0.5, n_cols + 0.5),
+    range=(0.45, n_rows + 0.55),
+    include_x_axis=False,
     print_values=False,
-    stroke=False,
-    value_formatter=lambda v: f"{int(round(v * icon_unit))}k t" if v else "",
+    value_formatter=lambda v: f"{v:g}",
+    tooltip_border_radius=10,
 )
+chart.y_labels = [{"value": n_rows - i, "label": str(name)} for i, name in enumerate(df[CATEGORY])]
+chart.add(icons_label, points)
 
-# X-axis labels show cumulative scale in thousands
-chart.x_labels = [f"{(i + 1) * icon_unit}k" for i in range(max_icons)]
 
-# Add each category as a series — Imprint palette cycles in canonical order
-for cat in categories:
-    chart.add(cat, dot_data[cat])
-
-# Save — theme-suffixed filenames, PNG + interactive HTML
+# Save: theme-suffixed filenames, PNG + interactive HTML
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
     f.write(chart.render())
