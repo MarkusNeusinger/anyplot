@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -140,8 +140,11 @@ title_fontsize = max(11, round(16 * 67 / n_chars)) if n_chars > 67 else 16
 # Fit the map view to the extent of all hexagon corners
 lon_min, lon_max = ring_lons.min(), ring_lons.max()
 lat_min, lat_max = ring_lats.min(), ring_lats.max()
-view_lon, view_lat = (lon_min + lon_max) / 2, (lat_min + lat_max) / 2
-map_w, map_h = 800 - 80, 450 - 100  # approx. pixels left for the map inside the margins
+view_lon = (lon_min + lon_max) / 2
+view_lat = np.clip((lat_min + lat_max) / 2, -85, 85)  # Web Mercator's valid latitude band
+margin = {"l": 40, "r": 40, "t": 55, "b": 20}
+map_w = 800 - margin["l"] - margin["r"]  # pixels left for the map inside the margins
+map_h = 450 - margin["t"] - margin["b"]
 lon_span = np.radians(lon_max - lon_min)
 lat_span = np.log(np.tan(np.pi / 4 + np.radians(lat_max) / 2)) - np.log(np.tan(np.pi / 4 + np.radians(lat_min) / 2))
 zoom = np.log2(min(map_w / lon_span, map_h / lat_span) * 2 * np.pi / 512) - 0.1
@@ -176,7 +179,7 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
-    margin={"l": 40, "r": 40, "t": 80, "b": 20},
+    margin=margin,
 )
 
 # Save
