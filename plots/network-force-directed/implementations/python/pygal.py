@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Created: 2026-12-02
@@ -27,13 +27,13 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint categorical palette — first data series always #009E73
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
-SOURCE = "Source protein"  # role: edges
-TARGET = "Target protein"  # role: extra
-MODULE = "Functional module"  # role: nodes
-TARGET_MODULE = "Target module"  # role: extra
+SOURCE = "Source protein"  # role: source
+TARGET = "Target protein"  # role: target
+MODULE = "Functional module"  # role: source_group
+TARGET_MODULE = "Target module"  # role: target_group
 BRIDGE = "Cross-module"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("interactions.csv")
@@ -54,19 +54,42 @@ for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):  # dense within functio
 # Sparse bridges: crosstalk between pathways
 pairs += [(i, j, True) for i, j in [(0, 15), (5, 18), (10, 22), (15, 28), (20, 32), (25, 35), (3, 30)]]
 linked = {p for pair in pairs for p in pair[:2]}
-rows = [(i, j, module_of[i], module_of[j], flag) for i, j, flag in pairs]
-rows += [(i, None, module_of[i], None, False) for i in range(len(module_of)) if i not in linked]
+protein = [
+    *[
+        "PKM",
+        "HK2",
+        "LDHA",
+        "PFKP",
+        "G6PD",
+        "ACLY",
+        "FASN",
+        "IDH1",
+        "GAPDH",
+        "ENO1",
+        "PGK1",
+        "TPI1",
+        "ALDOA",
+        "MDH2",
+        "CS",
+    ],
+    *["EGFR", "GRB2", "SOS1", "KRAS", "BRAF", "MAP2K1", "MAPK1", "AKT1", "PIK3CA", "PTEN", "SRC", "STAT3", "JAK2"],
+    *["TP53", "MYC", "RB1", "E2F1", "CDK2", "CCND1", "HDAC1", "EP300", "SMAD3", "JUN"],
+]
+rows = [(protein[i], protein[j], module_of[i], module_of[j], flag) for i, j, flag in pairs]
+rows += [(protein[i], None, module_of[i], None, False) for i in range(len(module_of)) if i not in linked]
 df = pd.DataFrame(rows, columns=[SOURCE, TARGET, MODULE, TARGET_MODULE, BRIDGE])
 
 # Plot: nodes, degrees and the layout are derived from df
 linked_rows = df[df[TARGET].notna()]
-edges = [(int(s), int(t)) for s, t in zip(linked_rows[SOURCE], linked_rows[TARGET], strict=True)]
+edges = [(s, t) for s, t in zip(linked_rows[SOURCE], linked_rows[TARGET], strict=True)]
 bridge_edges = [e for e, flag in zip(edges, linked_rows[BRIDGE], strict=True) if flag]
 module_by_node = dict(zip(df[SOURCE], df[MODULE], strict=True))
-module_by_node.update(zip(linked_rows[TARGET].astype(int), linked_rows[TARGET_MODULE], strict=True))
-module_names = list(dict.fromkeys(module_by_node[p] for p in sorted(module_by_node)))
-n = len(module_by_node)
-nodes = [{"id": p, "module": module_names.index(module_by_node[p])} for p in sorted(module_by_node)]
+module_by_node.update(zip(linked_rows[TARGET], linked_rows[TARGET_MODULE], strict=True))
+module_names = list(dict.fromkeys([*df[MODULE], *module_by_node.values()]))
+node_ids = sorted(module_by_node)
+n = len(node_ids)
+nodes = [{"id": p, "module": module_names.index(module_by_node[p])} for p in node_ids]
+index = {node["id"]: i for i, node in enumerate(nodes)}
 
 # Force-directed layout (Fruchterman-Reingold) with a weak pull towards the centre
 positions = np.random.rand(n, 2) * 2 - 1
@@ -88,11 +111,11 @@ for iteration in range(iterations):
 
     # Attractive forces along edges
     for src, tgt in edges:
-        diff = positions[src] - positions[tgt]
+        diff = positions[index[src]] - positions[index[tgt]]
         dist = max(np.linalg.norm(diff), 0.01)
         attractive_force = (dist * dist / k) * (diff / dist)
-        displacement[src] -= attractive_force
-        displacement[tgt] += attractive_force
+        displacement[index[src]] -= attractive_force
+        displacement[index[tgt]] += attractive_force
 
     # Apply displacement with cooling schedule
     temperature = 1 - iteration / iterations
@@ -132,6 +155,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
+    value_colors=(INK,) * 5,
     stroke_width=2.5,
     opacity=0.9,
     opacity_hover=1.0,
@@ -145,6 +169,7 @@ chart = pygal.XY(
     style=custom_style,
     title="network-force-directed · python · pygal · anyplot.ai",
     show_legend=True,
+    print_values=True,
     show_x_guides=False,
     show_y_guides=False,
     show_x_labels=False,
@@ -155,6 +180,7 @@ chart = pygal.XY(
     legend_at_bottom=True,
     legend_at_bottom_columns=5,
     legend_box_size=24,
+    x_title="Node size = number of interactions (degree)",
     margin=60,
     range=(0, span + 2 * margin),
     xrange=(0, span + 2 * margin),
@@ -163,6 +189,7 @@ chart = pygal.XY(
 # Node series added FIRST — Metabolism is series 0 and receives Imprint #009E73
 min_radius, max_radius = 12, 35
 max_degree = max(degrees.values())
+hub_degree = max_degree  # only the best-connected proteins print a name
 for mod_idx, mod_name in enumerate(module_names):
     mod_nodes = [node for node in nodes if node["module"] == mod_idx]
     node_points = []
@@ -170,10 +197,14 @@ for mod_idx, mod_name in enumerate(module_names):
         x, y = pos[node["id"]]
         degree = degrees[node["id"]]
         radius = min_radius + (max_radius - min_radius) * (degree / max_degree)
-        label = f"Protein {node['id']} | {degree} interactions"
-        if degree >= 8:
+        label = f"{node['id']} | {degree} interactions"
+        if degree >= hub_degree:
             label += " (Hub)"
-        node_points.append({"value": (x, y), "label": label, "node": {"r": round(radius, 1)}})
+        # Only hubs print their name beside the node; every node keeps its hover tooltip
+        name = node["id"] if degree >= hub_degree else ""
+        node_points.append(
+            {"value": (x, y), "label": label, "node": {"r": round(radius, 1)}, "formatter": lambda _, name=name: name}
+        )
     chart.add(mod_name, node_points, stroke=False)
 
 # Build intra-module edge set for fast lookup
