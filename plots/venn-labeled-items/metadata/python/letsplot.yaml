@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: venn-labeled-items
 created: '2026-04-25T05:45:00Z'
-updated: '2026-11-26T11:37:22Z'
+updated: '2026-12-05T08:15:50Z'
 generated_by: claude-sonnet
-workflow_run: 45811120592
+workflow_run: 47497693431
 issue: 5364
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
   - 'Editorial serif hierarchy: bold-italic ''Chartgeist 2026'' kicker over a muted
@@ -22,6 +22,8 @@ review:
     colors identical in light and dark and every zone distinguishable on both surfaces
   - Every item label sits inside its zone, and the category names sit on each circle's
     outer side with hjust aligned away from the centre
+  - Data table follows the spec's shape (item plus one boolean membership column per
+    circle); the outside zone is derived from membership
   - Standalone HTML export alongside the PNG gives the interactive lets-plot view
   weaknesses:
   - 'Suggestion: a focal treatment for the triple-intersection items (Sourdough, TikTok),
@@ -51,7 +53,7 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (items 5.5, names 7, kicker 9, title line 5, caption
-          3.5); all text readable in both themes, no dark-on-dark
+          3.5); every text readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -64,7 +66,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Outlines at size 0.7 and alpha 0.22 fills visible in both themes;
+        comment: Outlines at size 0.7 and alpha 0.22 fills visible on both surfaces;
           no legend (N/A)
       - id: VQ-04
         name: Color Accessibility
@@ -78,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas for a square figure, fully painted page color;
-          diagram with names and outside item spans the width; nothing cut off
+        comment: Square 2400x2400 canvas fully painted page color; diagram, names
+          and outside item span the width; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,7 +96,7 @@ review:
         comment: 'Imprint positions 1-3 (#009E73, #C475FD, #4467A3), identical across
           themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -107,19 +109,17 @@ review:
           circle color'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: Labels stacked and centred per zone, names aligned away from the
-          centre with per-circle hjust, outside item set apart with a muted italic
-          caption
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The '(neither here nor there)' caption frames the outside zone; no
-          focal treatment of the triple overlap
+        comment: Names aligned away from the centre with per-circle hjust; outside
+          item set apart under a muted italic caption
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Items displayed per zone; no focal hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -203,8 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One circle loop, positional palette lookup; category names carried
-          as rows of the data table; nothing a named call replaces
+        comment: One circle loop, positional palette lookup; nothing a named call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,8 +220,9 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Standard grammar (geom_polygon + geom_text, coord_fixed, theme_void);
-          circles as three separate layers rather than one grouped layer
+        comment: Standard grammar (geom_polygon + geom_text, coord_fixed, theme_void,
+          one-panel gggrid wrap the library prompt mandates); circles as three separate
+          layers
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,12 +232,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-11-26T11:34:03Z'
-  last_kept:
-    pr: 18536
-    code: no_visible_improvement
-    note: '#18536 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-05T08:13:01Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -247,6 +243,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - publication-ready
+  - minimal-chrome
