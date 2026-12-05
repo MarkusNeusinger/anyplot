@@ -13,6 +13,7 @@ import os  # noqa: E402
 
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import pandas as pd
 import seaborn as sns  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
@@ -40,28 +41,39 @@ sns.set_theme(
 # Imprint sequential colormap (brand green -> blue) for height-based shading
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [BRAND, "#4467A3"])
 
-# Data - terrain ripple surface (24x24 keeps the mesh legible at the central peak)
+# Columns: set these to your table's column names
+EAST = "Distance East (m)"  # role: x
+NORTH = "Distance North (m)"  # role: y
+ELEVATION = "Terrain Elevation (m)"  # role: z
+
+# Data - terrain ripple surface (24x24 keeps the mesh legible at the central peak),
+# one row per grid point
 np.random.seed(42)
 x = np.linspace(-5, 5, 24)
 y = np.linspace(-5, 5, 24)
 X, Y = np.meshgrid(x, y)
 R = np.sqrt(X**2 + Y**2)
 Z = np.sin(R)
+df = pd.DataFrame({EAST: X.ravel(), NORTH: Y.ravel(), ELEVATION: Z.ravel()})
 
-# Plot
+# Plot: the grid is pivoted back from the long table, rows north and columns east
+grid = df.pivot_table(index=NORTH, columns=EAST, values=ELEVATION, sort=False)
+grid_x, grid_y = np.meshgrid(grid.columns.to_numpy(dtype=float), grid.index.to_numpy(dtype=float))
+grid_z = grid.to_numpy(dtype=float)
+
 fig = plt.figure(figsize=(8, 4.5), dpi=400)
 fig.patch.set_facecolor(PAGE_BG)
 ax = fig.add_subplot(111, projection="3d", facecolor=PAGE_BG)
 ax.set_box_aspect((1.3, 1.3, 0.8))
 
 # Faint height-mapped surface for depth cues, crisp wireframe on top for structure
-ax.plot_surface(X, Y, Z, cmap=imprint_seq, alpha=0.35, linewidth=0, antialiased=True, shade=False)
-ax.plot_wireframe(X, Y, Z, color=BRAND, linewidth=1.0, alpha=0.9, antialiased=True)
+ax.plot_surface(grid_x, grid_y, grid_z, cmap=imprint_seq, alpha=0.35, linewidth=0, antialiased=True, shade=False)
+ax.plot_wireframe(grid_x, grid_y, grid_z, color=BRAND, linewidth=1.0, alpha=0.9, antialiased=True)
 
 # Style
-ax.set_xlabel("Distance East (m)", fontsize=13, color=INK, labelpad=8)
-ax.set_ylabel("Distance North (m)", fontsize=13, color=INK, labelpad=8)
-ax.set_zlabel("Terrain Elevation (m)", fontsize=13, color=INK, labelpad=8)
+ax.set_xlabel(EAST, fontsize=13, color=INK, labelpad=8)
+ax.set_ylabel(NORTH, fontsize=13, color=INK, labelpad=8)
+ax.set_zlabel(ELEVATION, fontsize=13, color=INK, labelpad=8)
 ax.set_title("wireframe-3d-basic · python · seaborn · anyplot.ai", fontsize=15, fontweight="medium", color=INK, pad=14)
 
 # Tick styling
