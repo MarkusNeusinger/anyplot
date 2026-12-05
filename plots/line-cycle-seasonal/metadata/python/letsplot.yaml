@@ -2,17 +2,17 @@ library: letsplot
 language: python
 specification_id: line-cycle-seasonal
 created: '2026-06-15T03:52:11Z'
-updated: '2026-06-15T04:11:46Z'
+updated: '2026-12-05T07:54:34Z'
 generated_by: claude-sonnet
-workflow_run: 27522681388
+workflow_run: 47495883333
 issue: 8658
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - 'Every characteristic bullet met: 12 months in calendar order, each a thin chronological
@@ -25,9 +25,6 @@ review:
   - Theme tokens threaded through all text and the mean lines; data colors identical
     across themes
   weaknesses:
-  - 'DE-02 (both): the panel sits in lets-plot''s default dark border on all four
-    sides, four spines where the plot type needs none → no panel border, only the
-    axis line. Likely cause: panel_background=element_rect(fill=PAGE_BG) without size=0.'
   - 'Suggestion: the mean-value labels (an annotation the spec does not request) sit
     on the green subseries lines, e.g. 6.2°C, 17.3°C, 11.9°C; dropping them would
     clear the lines.'
@@ -35,15 +32,15 @@ review:
     add value in the HTML output.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the panel is enclosed by a dark grey border on all four sides.
-      Chrome: title top-left in dark ink; 'Temperature (°C)' and 'Month' axis titles and tick labels readable; subtle grid.
-      Data: 12 month groups Jan-Dec in calendar order, thin #009E73 30-year subseries, thick near-black mean segments per group, grey vertical dividers; small grey mean labels sit just above the mean lines, partly on the green lines.
+      Background: warm off-white #FAF8F1; no panel border, only the bottom axis line in INK_SOFT.
+      Chrome: title "line-cycle-seasonal · python · letsplot · anyplot.ai" top-left in dark ink; 'Temperature (°C)' and 'Month' axis titles and Jan-Dec / 0-25 tick labels readable; subtle grid.
+      Data: 12 month groups Jan-Dec in calendar order, thin #009E73 30-year subseries, thick near-black mean segments per group, grey vertical dividers in the 2-unit gaps; small grey mean labels just above each mean line, partly on the green lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; a grey four-sided panel border.
-      Chrome: title, axis titles and ticks in light tokens, readable; no dark-on-dark text.
-      Data: green subseries identical to light; mean segments near-white; dividers light grey; mean labels light grey.
+      Background: warm near-black #1A1A17; no panel border, a light bottom axis line.
+      Chrome: title, axis titles and ticks in light tokens, all readable; no dark-on-dark text.
+      Data: green subseries identical to the light render; mean segments near-white; dividers light grey; mean labels light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,34 +52,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks 10, mean labels 3.5 (~10 pt); readable
-          in both themes
+        comment: Title 16, axis titles 12, ticks 10, mean labels geom_text 3.5 mm
+          (~10 pt, at the tick reference); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text collision; the mean labels resting on the subseries
-          lines belong to an annotation the spec does not request (suggestion only)
+        comment: No text-on-text collision; the unrequested mean labels resting on
+          the subseries lines are a suggestion only (8a)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 360 points as 0.9-width green lines, mean segments 1.5 in INK, subtle
+        comment: 360 points as 0.9-width green lines, mean segments 1.5 in INK, thin
           dividers; single series, no legend needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series against INK mean lines; CVD-safe
+        comment: Single green series against INK mean lines; CVD-safe, high contrast
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 on both renders; 12 groups fill the width, nothing
+        comment: 3200x1800 canvas in both renders; 12 groups fill the width, nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -98,7 +96,7 @@ review:
         comment: 'Subseries #009E73, means in theme INK; #FAF8F1 / #1A1A17 backgrounds;
           data colors identical across themes'
     design_excellence:
-      score: 7
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -110,18 +108,18 @@ review:
           it'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 2
         max: 6
         passed: false
-        comment: The panel sits in lets-plot's default dark box on all four sides
-          (defect line); short of the spine baseline
+        comment: 'Style-guide baseline: panel border removed (size=0), only the x
+          axis line, subtle grid; nothing beyond it'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Green-vs-INK contrast follows the Notes' optional consistent mean
-          style; the unrequested value labels earn no credit
+        comment: Green-vs-INK mean contrast is the Notes' optional consistent mean
+          style (compliance); the unrequested value labels earn no credit
     spec_compliance:
       score: 15
       max: 15
@@ -137,8 +135,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Calendar order, chronological subseries, group-width mean lines,
-          shared y axis, gaps plus dividers, mean lines distinct (C1-C5 met)
+        comment: 'C1-C5 met: calendar order, chronological thin subseries, group-width
+          mean lines, shared y axis, gaps plus dividers, distinct mean style'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -176,7 +174,7 @@ review:
         max: 4
         passed: true
         comment: Jan about -0.5 °C, Jul about 22 °C, about 1.3 °C warming over 30
-          years; plausible; no Check values in the spec
+          years; plausible; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -204,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; pandas groupby/mean/cumcount compute positions
+        comment: Appropriate complexity; pandas groupby/agg/cumcount compute positions
           and means
       - id: CQ-05
         name: Output & API
@@ -233,20 +231,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  last_kept:
-    pr: 18373
-    code: no_defect_improvement
-    note: '#18373 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-05T07:51:35Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
-  - html-export
   patterns:
   - data-generation
   - groupby-aggregation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - grid-styling
+  - minimal-chrome
