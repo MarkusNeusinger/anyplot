@@ -33,12 +33,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 CULTIVAR = "Cultivar"  # role: labels
-ALCOHOL = "Alcohol (%)"  # role: features
-MALIC_ACID = "Malic acid (g/L)"  # role: extra
-FLAVANOIDS = "Flavanoids"  # role: extra
-COLOR = "Color intensity"  # role: extra
-PROLINE = "Proline (mg/L)"  # role: extra
-FEATURES = [ALCOHOL, MALIC_ACID, FLAVANOIDS, COLOR, PROLINE]
+FEATURES = ["Alcohol (%)", "Malic acid (g/L)", "Flavanoids", "Color intensity", "Proline (mg/L)"]  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("wines.csv")
 wine = load_wine(as_frame=True)
