@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:37:32Z'
-updated: '2026-12-05T20:50:07Z'
+updated: '2026-12-05T20:58:32Z'
 generated_by: claude-opus-5-5
 adopted_from: b0ee9cc1644c7d56590ddeead603a6d026a63f33 (b0ee9cc1644c7d56590ddeead603a6d026a63f33)
 workflow_run: 47567311229
@@ -13,104 +13,94 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-act
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 88
 review:
   strengths:
-  - Three concentric rings ordered Move (outer) → Exercise → Stand (inner) with equal
-    130 px strokes and constant 22 px gaps, rounded caps, starting at 12 o'clock and
-    sweeping clockwise exactly to 70 %, 83 % and 75 %
-  - Faint full-circle tracks in each ring's own color at 20 % opacity stay visible
-    on both the light and the dark surface, so remaining progress reads at a glance
-  - Center headline stacks each ring's percentage in its own ring color over a muted
-    metric name, with the leading metric (Exercise 83 %) set in bold as a focal point
-  - Bottom legend maps colors to metric names and carries value/goal with units (Move
-    420/600 kcal …); theme tokens thread through all text, so both renders read cleanly
-  - Data block is a tidy df behind column constants, and the plot code reads only
-    df, which adapts to other ring counts
+  - Rings are pygal XY series of polar points (r·sin a, r·cos a) starting at 12 o'clock
+    and running clockwise, with stroke_style linecap round giving the iconic rounded
+    end caps
+  - Faint tracks are computed per ring as the ring color laid over the page at 20
+    %, so they read in both themes and keep each ring's identity
+  - Outer-to-inner ordering, equal 140 px strokes and a constant 24 px gap derived
+    from the plot size keep the rings true, evenly spaced circles
+  - Center headline stacks each ring's percentage in the ring's own color over its
+    name, value and goal, replacing a legend and staying inside the innermost ring
+  - Fractions, percentages and the value/goal text are all computed from df; the sweep
+    is clamped at one full turn while the raw value/goal text still shows any excess
+  - Per-series formatters, value_colors and an inline CSS rule use pygal's own value
+    printing for the center labels, and the HTML keeps pygal's native tooltips
   weaknesses:
-  - 'LM-01 (code): pygal is never imported; lines 77–92 write every ring track and
-    progress arc as hand-built SVG <circle>/<path> markup rendered with cairosvg.svg2png,
-    so the file draws its data itself → hand the fractions to pygal with pygal.SolidGauge(inner_radius=…,
-    half_pie=False) and one chart.add(metric, [{"value": value, "max_value": goal}])
-    per ring, styled through Style(colors=IMPRINT_PALETTE, background=PAGE_BG, …),
-    and save with chart.render_to_png. Likely cause: the arc_d() SVG path builder
-    plus the manual els list.'
-  - 'VQ-01 (both): the metric names under the center percentages are set at 30 px,
-    well below the 44 px label reference for this canvas, and read small next to the
-    62 px percentages → about 40–44 px (+10 to +14 px). Likely cause: font-size="30"
-    on the center metric-name <text>.'
-  - 'VQ-05 (both): the legend row is off-center: it starts about 90 px from the left
-    edge and ends about 520 px from the right edge, and the gaps between entries differ
-    because each sits in a fixed 740 px slot regardless of its text width → center
-    the group with even spacing. Likely cause: lw = 740 fixed slot width and lx0 computed
-    from it.'
-  - 'Suggestion: when a metric exceeds its goal, show the unclipped percentage in
-    the center label (the code clips fractions before formatting the label, so an
-    over-goal ring would read 100 %).'
+  - 'VQ-01 (both): the title is set at 50 px, below the pygal reference of 66 px,
+    and reads small beside the 66 px center percentages → 66 px (+16 px), which fits
+    once the optional ''Daily Fitness Goals · '' prefix is dropped. Likely cause:
+    title_font_size=50 chosen to fit the long prefixed title.'
+  - 'Suggestion: a slightly larger gap between the ring tracks would separate the
+    faint track of one ring from the next more clearly in the dark render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 2400x2400 square canvas.
-      Chrome: title "Daily Fitness Goals · gauge-activity-rings · python · pygal · anyplot.ai" in dark ink centered at the top (~55 % of width); legend row at the bottom with colored dots and dark text "Move 420/600 kcal", "Exercise 25/30 min", "Stand 9/12 hr" (row sits left of center). No axes or grid (none expected). All text readable; the muted center metric names are small (30 px).
-      Data: three concentric thick rings, outermost Move in #009E73 (70 %), Exercise in #C475FD (83 %), innermost Stand in #4467A3 (75 %), each starting at 12 o'clock and sweeping clockwise with rounded caps over a 20 %-opacity track of its own color. Center stack: "70%" green / Move, "83%" purple bold / Exercise, "75%" blue / Stand.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
+      Chrome: title "Daily Fitness Goals · gauge-activity-rings · python · pygal · anyplot.ai" in dark ink at the top, about 73 % of the width, fully readable; no axes, ticks or grid (expected for this plot type).
+      Data: three concentric thick rings, outer Move in #009E73 (70 %, ending at about 7 o'clock), middle Exercise in #C475FD (83 %, ending at about 10 o'clock), inner Stand in #4467A3 (75 %, ending at 9 o'clock). All start at 12 o'clock, run clockwise and have rounded caps. Each ring has a pale tint of its own color as a full-circle track. The center stack shows 70% / 83% (bold) / 75% in the ring colors, each over a muted gray line "Move · 420/600 kcal", "Exercise · 25/30 min", "Stand · 9/12 hr".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend text in light ink #F0EFE8, metric names in muted #A8A79F; no dark-on-dark text anywhere.
-      Data: ring colors identical to the light render (#009E73, #C475FD, #4467A3); tracks are darker low-opacity tints of each ring color and remain visible against the dark page.
+      Chrome: title in light ink, readable; no dark-on-dark text anywhere. The center name lines render in the light muted gray and are readable.
+      Data: ring colors identical to the light render (#009E73, #C475FD, #4467A3); tracks are dark tints of each ring color over the dark page and remain visible. The blue 75% label has the lowest contrast but is clearly readable at its size.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: All text readable in both themes; center metric names at 30 px read
-          small (defect line)
+        comment: All text readable in both themes; title at 50 px is below the 66
+          px pygal reference and reads small beside the 66 px center percentages (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; center stack fits inside the innermost ring
+        comment: Center labels sit clear of the innermost ring; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick arcs and visible tracks in both themes; legend dots match ring
-          colors
+        comment: Thick arcs and tinted tracks clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue distinguishable, plus labels and legend
+        comment: Green, purple and blue are CVD-distinguishable, and each ring is
+          also named in the center text
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Rings fill the square canvas well; legend row off-center with uneven
-          spacing (defect line)
+        comment: Square canvas, the rings fill the plot area with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; legend carries units
+        comment: N/A for axes; center labels carry the units (kcal, min, hr)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First ring #009E73, Imprint order, correct backgrounds in both themes'
+        comment: 'Imprint positions 1-3 in order, first ring #009E73; correct theme
+          backgrounds and chrome'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -118,21 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Center typography hierarchy: ring-colored percentages over muted
-          names'
+        comment: 'Typographic hierarchy in the center stack: percentage in ring color
+          above a smaller muted value/goal line'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Thin page-colored gaps separate rings cleanly; legend carries value/goal
-          with units
+        comment: Tracks tinted over the page color per theme, page-colored gaps between
+          rings, center stack vertically centered
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Leading metric bolded in the center stack as a chosen focal point
+        comment: Bolds the percentage of the ring furthest along, a focal point the
+          Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -148,21 +139,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Top start, clockwise, rounded caps, tracks, outer-to-inner order,
-          equal strokes, legend, center headline inside innermost ring; over-goal
-          condition not met by the data
+        comment: Start at top, clockwise, rounded caps, faint full tracks, outer-to-inner
+          order, equal strokes, per-ring labels, center headline inside the innermost
+          ring, sweep clamped at a full turn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sweeps match 420/600, 25/30, 9/12
+        comment: Sweeps equal value/goal of a full turn; equal axis ranges keep the
+          rings circular
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; legend maps every color
+        comment: Mandated title with descriptive prefix; center rows map every color
+          to its metric
     data_quality:
       score: 15
       max: 15
@@ -172,19 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Canonical three rings with differing completion
+        comment: Three rings with different completions show the full form; no metric
+          exceeds its goal, a condition the data does not meet
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily fitness goals, neutral
+        comment: Daily fitness goals with real units
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked 70 %, 83 %, 75 % in labels and arc ends against the data
+        comment: 'Checked: 420/600 = 70 %, 25/30 = 83 %, 9/12 = 75 %, computed from
+          df and matching the arc ends'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; arc_d is a short helper above first use
+        comment: Top to bottom; blank, tint and label_anchor are short helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the hand-built drawing is scored by the route
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,39 +216,38 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 0
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: The file draws the data itself (hand-built SVG via cairosvg); pygal
-          not used (defect line)
+        passed: true
+        comment: Data goes in through chart.add on an XY chart; Style tokens, per-series
+          stroke_style linecap and formatters
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'Route: the file draws the data, so 0'
-  verdict: REJECTED
+        passed: true
+        comment: pygal's print_values with per-series formatters and value_colors,
+          inline CSS injection for text anchoring and weight, native HTML tooltips
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T20:47:27Z'
-  drawn_by_file: unused
+  rendered_at: '2026-12-05T20:55:46Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
-  - custom-svg
-  - annotations
   - custom-legend
+  - annotations
+  - html-export
   patterns:
-  - dataframe-input
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
   styling:
-  - alpha-blending
+  - custom-colormap
   - minimal-chrome

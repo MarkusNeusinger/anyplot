@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-05
+Quality: 88/100 | Updated: 2026-12-05
 """
 
 import math
