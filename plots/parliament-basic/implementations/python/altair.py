@@ -19,7 +19,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions, one per party in order
+# Imprint palette: all eight positions, one per party in order when df has no color column
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
@@ -44,6 +44,8 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 seats = df[SEATS].round().astype(int).to_numpy()
 total_seats = int(seats.sum())
+# A party's color comes from the optional color column, else from the palette in data order
+party_colors = df[COLOR].tolist() if COLOR in df.columns else [IMPRINT_PALETTE[i] for i in range(len(df))]
 
 # Seats per arc, proportional to the arc's radius; the remainder goes to the outer arcs
 radii = INNER_RADIUS + ROW_SPACING * np.arange(N_ROWS)
@@ -77,7 +79,7 @@ chart = (
             "label",
             type="nominal",
             sort=None,
-            scale=alt.Scale(domain=legend_labels, range=df[COLOR].tolist()),
+            scale=alt.Scale(domain=legend_labels, range=party_colors),
             legend=alt.Legend(
                 title=None,
                 labelFontSize=14,
