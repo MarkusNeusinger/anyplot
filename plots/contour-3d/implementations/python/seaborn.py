@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-3d: 3D Contour Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 74/100 | Updated: 2026-12-05
@@ -66,33 +66,38 @@ z_low, z_high = np.nanmin(Z), np.nanmax(Z)
 # Zero displacement (equilibrium) is a meaningful midpoint, so a diverging
 # Imprint colormap maps naturally onto "above rest" vs "below rest" whenever
 # the data cross it; data on one side of rest keep a plain linear scale.
-midpoint = PAGE_BG
-imprint_div = sns.blend_palette(["#AE3030", midpoint, "#4467A3"], as_cmap=True)
-norm = (
-    TwoSlopeNorm(vmin=z_low, vcenter=0, vmax=z_high) if z_low < 0 < z_high else Normalize(vmin=z_low, vmax=z_high)
+imprint_div = sns.blend_palette(["#AE3030", PAGE_BG, "#4467A3"], as_cmap=True)
+# Base-plane lines are marks on the page: a grey midpoint keeps near-zero rings visible
+imprint_div_marks = sns.blend_palette(
+    ["#AE3030", "#6B6A63" if THEME == "light" else "#686762", "#4467A3"], as_cmap=True
 )
+norm = TwoSlopeNorm(vmin=z_low, vcenter=0, vmax=z_high) if z_low < 0 < z_high else Normalize(vmin=z_low, vmax=z_high)
 
 # Figure — square canvas suits a cube-shaped 3D box better than 16:9 (avoids
 # the dead space a landscape figure leaves beside a centered 3D axes box)
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax = fig.add_subplot(111, projection="3d")
 ax.set_facecolor(PAGE_BG)
-ax.set_box_aspect((1, 1, 0.8), zoom=1.12)
+ax.set_box_aspect((1, 1, 0.8), zoom=0.98)
+# mplot3d sorts whole artists by depth, which buries the level-curve collection
+# behind the surface; a fixed draw order keeps the curves on top of the relief
+ax.computed_zorder = False
 
 # 3D surface
 surf = ax.plot_surface(
-    X, Y, Z, cmap=imprint_div, norm=norm, alpha=0.85, edgecolor="none", linewidth=0, antialiased=True
+    X, Y, Z, cmap=imprint_div, norm=norm, alpha=0.8, edgecolor="none", linewidth=0, antialiased=True, zorder=2
 )
 
-# On-surface contour lines — lifted a hair above the surface (z-fighting
-# otherwise hides segments behind surface polygons), bold ink color, fully
-# opaque so they read clearly against the semi-transparent diverging fill
-contour_lift = (z_high - z_low) * 0.006
-ax.contour(X, Y, Z + contour_lift, levels=12, colors=INK, alpha=1.0, linewidths=2.5)
+# 12 evenly spaced levels strictly inside the data range; on symmetric data the
+# step skips zero, whose level curve would be the flat nodal lines of the plate
+levels = np.linspace(z_low, z_high, 14)[1:-1]
 
-# Projected contours onto base plane — same colormap/norm as the surface for reference
+# On-surface level curves — ink color, opaque, drawn after the surface
+ax.contour(X, Y, Z, levels=levels, colors=INK, linestyles="solid", linewidths=1.4, zorder=3)
+
+# Projected contours onto the base plane — same levels, diverging marks ramp
 z_min = z_low - 0.8
-ax.contour(X, Y, Z, levels=12, zdir="z", offset=z_min, cmap=imprint_div, norm=norm, alpha=0.7, linewidths=1.6)
+ax.contour(X, Y, Z, levels=levels, zdir="z", offset=z_min, cmap=imprint_div_marks, norm=norm, linewidths=1.4, zorder=1)
 
 # Colorbar
 cbar = fig.colorbar(surf, ax=ax, pad=0.06, fraction=0.035, aspect=28)
@@ -145,7 +150,8 @@ ax.text(
     color=INK,
     bbox={"facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.9, "boxstyle": "round,pad=0.3"},
     ha="center",
+    zorder=4,
 )
 
-fig.subplots_adjust(left=0.06, right=0.90, top=0.90, bottom=0.06)
+fig.subplots_adjust(left=0.10, right=0.90, top=0.92, bottom=0.04)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
