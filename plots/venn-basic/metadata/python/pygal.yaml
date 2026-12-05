@@ -16,29 +16,28 @@ quality_score: 83
 review:
   strengths:
   - 'Area-proportional layout: radii from sqrt(size/pi) and centre distances solved
-    by bisection so each pairwise lens area matches its intersection size'
-  - Exclusive region counts derived by inclusion-exclusion from the inclusive boolean-flag
-    table (143/88/63/52/27/22/18, verified)
-  - Native pygal value labels (print_labels with per-point label dicts) placed at
-    each region's deepest interior point
+    so each pairwise lens area matches its inclusive intersection size'
+  - Exclusive region counts derived by inclusion-exclusion from the inclusive combination
+    table (143/88/63/52/27/22/18, verified against the render)
+  - Native pygal value labels (print_labels with per-point {'value','label'} dicts
+    on dot-less series) placed at each region's deepest interior point
   - Two-pass render sets equal data units on both axes, so circles stay round on the
     square canvas
-  - 'Clean theme adaptation: identical Imprint fills in both renders, ink flips cleanly,
-    all text readable'
+  - 'Clean theme adaptation: identical Imprint fills (#009E73, #C475FD, #4467A3) in
+    both renders, ink flips cleanly, all text readable on every fill'
   weaknesses:
   - 'CQ-01 (code): lines 166-209 `def build(xr, yr)` holds the whole chart construction
-    and is called twice → move its body to the top level as a two-pass loop (or one
-    construction with the measured ranges). Likely cause: the two-pass render was
-    wrapped in a builder function.'
+    and is called twice → move its body to the top level as a two-pass loop. Likely
+    cause: the two-pass render was wrapped in a builder function.'
   - 'Suggestion: the 10-line bisection in center_distance could be one scipy.optimize.brentq
     call on lens_area(d) - overlap.'
-  - 'Suggestion: the two-pass render that regex-parses the first SVG for the plot
-    rect could be replaced by fixed margins so the plot area is known up front.'
+  - 'Suggestion: the data table could use the spec''s boolean set_a/set_b/set_c flag
+    columns instead of joined combination names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 square canvas
       Chrome: title 'venn-basic · python · pygal · anyplot.ai' centred at top in dark ink; set labels 'Weekly Digest (240)' and 'Product Updates (180)' above and 'Community Forum (130)' below their circles; all readable
-      Data: three translucent circles, Weekly Digest #009E73 (largest), Product Updates #C475FD, Community Forum #4467A3 (smallest), with full-colour outlines; seven regions labelled 143, 88, 63, 52, 27, 22, 18; overlaps read as blends
+      Data: three translucent circles with full-colour outlines, Weekly Digest #009E73 (largest), Product Updates #C475FD, Community Forum #4467A3 (smallest); seven regions labelled 143, 88, 63, 52, 27, 22, 18 in dark ink; overlaps read as blends
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,16 +55,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, set labels and region counts 56-60 px on the 2400 px
-          canvas; all text readable in both themes, dark ink on light fills and light
-          ink on dark fills
+        comment: Title 66 px, set labels and counts 56-60 px on the 2400 px canvas;
+          readable in both themes on every fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; set labels sit clear of each other and of the
-          circles, counts sit inside their regions
+        comment: No text collisions; set labels clear of each other and the circles,
+          counts inside their regions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,15 +76,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue are CVD-distinguishable; region text contrasts
-          with every blend
+        comment: Green, purple and blue are CVD-distinguishable; text contrasts with
+          every blend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, diagram centred and filling it with balanced
-          margins; title ~67% of width
+        comment: Square 2400x2400 canvas, diagram centred and filling it with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,15 +108,14 @@ review:
         max: 8
         passed: false
         comment: 'Typographic hierarchy chosen beyond the baseline: set names with
-          their inclusive totals outside the circles, exclusive counts inside, one
-          consistent ink'
+          inclusive totals outside the circles, exclusive counts inside'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Each count is placed at the computed deepest point of its region,
-          so labels sit centred even in the small lens regions
+        comment: Each count placed at the computed deepest point of its region, so
+          labels sit centred even in the small lens regions
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,7 +138,7 @@ review:
         max: 4
         passed: true
         comment: 'C1-C5 met: seven regions, exclusive counts inside their regions,
-          area-proportional circles, distinct translucent colours with outlines, basic
+          area-proportional circles, translucent distinct colours with outlines, basic
           variant only'
       - id: SC-03
         name: Data Mapping
@@ -149,14 +146,13 @@ review:
         max: 3
         passed: true
         comment: Radii from sqrt(size/pi); centre distances solved so lens areas match
-          the pairwise sizes; equal units on both axes keep circles round
+          pairwise sizes; equal units keep circles round
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'venn-basic · python · pygal · anyplot.ai' correct; sets named
-          directly, no legend needed
+        comment: Title format correct; sets named directly, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -193,7 +189,7 @@ review:
         max: 3
         passed: false
         comment: Lines 166-209 `def build(xr, yr)` holds the whole chart construction
-          (style use, every series, labels) and is called twice (defect line)
+          and is called twice (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -240,9 +236,9 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   rendered_at: '2026-11-21T02:15:02Z'
   last_kept:
-    pr: 17818
+    pr: 18529
     code: no_visible_improvement
-    note: '#17818 was kept because the review saw no visible improvement over the
+    note: '#18529 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
