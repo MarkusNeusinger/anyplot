@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 62/100 | Updated: 2026-05-19
@@ -9,158 +9,126 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
+from PIL import Image
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Okabe-Ito position 1 — used for calm circles
 
-# Data — synthetic wind observations from a 6×5 grid of weather stations
-np.random.seed(42)
-x_coords = np.linspace(0, 10, 6)
-y_coords = np.linspace(0, 8, 5)
-xx, yy = np.meshgrid(x_coords, y_coords)
-x = xx.flatten()
-y = yy.flatten()
-u = np.random.uniform(-30, 30, len(x))
-v = np.random.uniform(-25, 25, len(x))
+# Imprint palette: position 1 for every barb and the calm circles
+BRAND = "#009E73"
 
-# Force calm conditions and high-wind (pennant) cases for feature coverage
-u[0], v[0] = 0.5, 0.3
-u[5], v[5] = 1.0, -0.8
-u[15], v[15] = 45.0, 35.0  # ~57 kt — one pennant + half barb
-u[20], v[20] = 55.0, 10.0  # ~56 kt — one pennant + half barb
+# Constants
+STAFF = 0.5  # staff length, as a share of the station spacing
+FULL = 0.25  # full barb length
+HALF = 0.125  # half barb length
+GAP = 0.085  # distance between neighbouring barbs along the staff
+PENNANT = 0.15  # pennant width along the staff
+CALM_LIMIT = 2.5  # knots; below this a station is drawn as an open circle
+VIEW_W, VIEW_H = 545.0, 500.0  # plotting area in chart pixels, so one data unit is as long in x as in y
+PAD = 0.75  # room around the outer stations for the longest barbs, in station spacings
 
-wind_speed = np.sqrt(u**2 + v**2)
-wind_direction = np.degrees(np.arctan2(-u, -v)) % 360  # FROM direction (meteorological)
+# Columns: set these to your table's column names
+LON = "Longitude (°E)"  # role: x
+LAT = "Latitude (°N)"  # role: y
+U_WIND = "Zonal wind u (kt)"  # role: u
+V_WIND = "Meridional wind v (kt)"  # role: v
 
-df = pd.DataFrame({"x": x, "y": y, "u": u, "v": v, "speed": wind_speed, "direction": wind_direction})
-calm_df = df[df["speed"] < 2.5].copy()
-barbed_df = df[df["speed"] >= 2.5].copy()
+# Data: replace this block with your own table, for example df = pd.read_csv("winds.csv")
+# Synthetic surface winds on a 6x5 station grid around a low-pressure centre (counter-clockwise flow)
+rng = np.random.default_rng(42)
+xx, yy = np.meshgrid(np.linspace(0, 10, 6), np.linspace(0, 8, 5))
+dx, dy = xx.ravel() - 4.0, yy.ravel() - 4.0
+radius = np.hypot(dx, dy)
+core = 1.8  # radius of the strongest winds
+tangential = 56.0 * (radius / core) * np.exp(1 - radius / core)
+u = -tangential * dy / np.maximum(radius, 1e-9) + rng.normal(0, 1.5, dx.size)
+v = tangential * dx / np.maximum(radius, 1e-9) + rng.normal(0, 1.5, dx.size)
+# Observed speeds are reported in 5-knot steps, the resolution of the barb notation
+speed = np.hypot(u, v)
+rounded = np.round(speed / 5) * 5
+scale = np.divide(rounded, speed, out=np.zeros_like(speed), where=speed > 0)
+df = pd.DataFrame({LON: xx.ravel(), LAT: yy.ravel(), U_WIND: u * scale, V_WIND: v * scale})
 
-# Staff: line from station toward wind source
-SCALE = 0.03
-barbed_df = barbed_df.copy()
-barbed_df["x2"] = barbed_df["x"] - barbed_df["u"] * SCALE
-barbed_df["y2"] = barbed_df["y"] - barbed_df["v"] * SCALE
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+wind = df.assign(speed=np.hypot(df[U_WIND], df[V_WIND]))
+wind["direction"] = np.degrees(np.arctan2(-wind[U_WIND], -wind[V_WIND])) % 360  # meteorological: from where
+calm = wind[wind["speed"] < CALM_LIMIT]
 
-# Build barb segments and pennant markers per station
-barb_records = []
-pennant_records = []
+# Barb sizes follow the station spacing, so the notation keeps its proportions on any grid
+gaps = np.concatenate([np.diff(np.unique(df[LON])), np.diff(np.unique(df[LAT]))])
+cell = gaps.min() if gaps.size else 1.0
+staff, full, half, gap, pennant, pad = (c * cell for c in (STAFF, FULL, HALF, GAP, PENNANT, PAD))
 
-for _, row in barbed_df.iterrows():
-    spd = row["speed"]
-    direction_rad = np.radians(row["direction"])
-    ux_s = np.sin(direction_rad)  # unit vector toward wind source
-    uy_s = np.cos(direction_rad)
-    px_s = -uy_s  # left-perpendicular (Northern Hemisphere convention)
-    py_s = ux_s
+# Barbs are built in data units; the isotropic axis domains below keep every direction true on screen
+segments, pennants = [], []
+for n, row in enumerate(wind[wind["speed"] >= CALM_LIMIT].itertuples(index=False)):
+    lon, lat, spd, bearing = row[0], row[1], row.speed, row.direction
+    along = np.array([np.sin(np.radians(bearing)), np.cos(np.radians(bearing))])  # towards the wind source
+    side = np.array([-along[1], along[0]])  # left of the staff, the Northern Hemisphere side
+    origin = np.array([lon, lat])
+    tip = origin + along * staff
+    meta = {"speed": spd, "direction": bearing, "lon": lon, "lat": lat}
+    segments.append({**meta, "x": lon, "y": lat, "x2": tip[0], "y2": tip[1]})
 
-    staff_len = spd * SCALE
-    remaining = spd
-    pos_offset = 0.0
+    flags, rest = min(int(spd // 50), 3), spd % 50
+    fulls, halves = int(rest // 10), int(rest % 10 >= 5)
+    cursor = gap if (flags + fulls == 0) else 0.0  # a lone half barb sits one step in from the tip
+    for _ in range(flags):
+        a, b = tip - along * cursor, tip - along * (cursor + pennant)
+        for k, p in enumerate([a, b, a + side * full]):
+            pennants.append({**meta, "id": f"{n}-{cursor:.2f}", "order": k, "x": p[0], "y": p[1]})
+        cursor += pennant + gap
+    for length in [full] * fulls + [half] * halves:
+        base = tip - along * cursor
+        end = base + side * length
+        segments.append({**meta, "x": base[0], "y": base[1], "x2": end[0], "y2": end[1]})
+        cursor += gap
+segments, pennants = pd.DataFrame(segments), pd.DataFrame(pennants)
 
-    num_pennants = int(remaining // 50)
-    for _ in range(min(num_pennants, 3)):
-        bpos = 0.85 - pos_offset
-        bx = row["x"] + ux_s * staff_len * bpos
-        by = row["y"] + uy_s * staff_len * bpos
-        pennant_records.append({"x": bx, "y": by, "angle": (row["direction"] + 270) % 360, "speed": spd})
-        pos_offset += 0.20
-    remaining -= num_pennants * 50
+# Equal pixels per data unit on both axes: one scale for x and y, each domain centred on the stations
+per_px = max((np.ptp(df[LON]) + 2 * pad) / VIEW_W, (np.ptp(df[LAT]) + 2 * pad) / VIEW_H)
+x_mid, y_mid = df[LON].mean(), df[LAT].mean()
+x_dom = [x_mid - per_px * VIEW_W / 2, x_mid + per_px * VIEW_W / 2]
+y_dom = [y_mid - per_px * VIEW_H / 2, y_mid + per_px * VIEW_H / 2]
+x_axis = alt.Axis(values=sorted(df[LON].unique().tolist()), format="d")
+y_axis = alt.Axis(values=sorted(df[LAT].unique().tolist()), format="d")
+x_enc = alt.X("x:Q", title=LON, scale=alt.Scale(domain=x_dom, nice=False), axis=x_axis)
+y_enc = alt.Y("y:Q", title=LAT, scale=alt.Scale(domain=y_dom, nice=False), axis=y_axis)
+tooltip = [
+    alt.Tooltip("lon:Q", title=LON, format=".0f"),
+    alt.Tooltip("lat:Q", title=LAT, format=".0f"),
+    alt.Tooltip("speed:Q", title="Wind speed (kt)", format=".0f"),
+    alt.Tooltip("direction:Q", title="Direction from (°)", format=".0f"),
+]
 
-    num_full = int(remaining // 10)
-    for _ in range(min(num_full, 5)):
-        bpos = 0.85 - pos_offset
-        bx = row["x"] + ux_s * staff_len * bpos
-        by = row["y"] + uy_s * staff_len * bpos
-        barb_records.append({"x": bx, "y": by, "x2": bx + px_s * 0.35, "y2": by + py_s * 0.35, "speed": spd})
-        pos_offset += 0.15
-    remaining -= num_full * 10
-
-    if remaining >= 5:
-        bpos = 0.85 - pos_offset
-        bx = row["x"] + ux_s * staff_len * bpos
-        by = row["y"] + uy_s * staff_len * bpos
-        barb_records.append({"x": bx, "y": by, "x2": bx + px_s * 0.18, "y2": by + py_s * 0.18, "speed": spd})
-
-barb_df = pd.DataFrame(barb_records) if barb_records else pd.DataFrame(columns=["x", "y", "x2", "y2", "speed"])
-pennant_df = pd.DataFrame(pennant_records) if pennant_records else pd.DataFrame(columns=["x", "y", "angle", "speed"])
-
-# Continuous speed color encoding — cividis for CVD-safe sequential scale
-speed_color = alt.Color(
-    "speed:Q",
-    scale=alt.Scale(scheme="cividis", domainMin=0, domainMax=60),
-    legend=alt.Legend(title="Wind Speed (kt)", orient="bottom-right"),
+staffs = (
+    alt.Chart(segments)
+    .mark_rule(strokeWidth=1.8, strokeCap="round", color=BRAND)
+    .encode(x=x_enc, y=y_enc, x2="x2:Q", y2="y2:Q", tooltip=tooltip)
 )
-
-# Layer 1: Staff lines
-staff = (
-    alt.Chart(barbed_df)
-    .mark_rule(strokeWidth=2.5)
-    .encode(
-        x=alt.X("x:Q", title="Longitude (°E)", scale=alt.Scale(domain=[-0.5, 11])),
-        y=alt.Y("y:Q", title="Latitude (°N)", scale=alt.Scale(domain=[-0.8, 9])),
-        x2="x2:Q",
-        y2="y2:Q",
-        color=speed_color,
-        tooltip=[
-            alt.Tooltip("x:Q", title="Longitude", format=".1f"),
-            alt.Tooltip("y:Q", title="Latitude", format=".1f"),
-            alt.Tooltip("speed:Q", title="Wind Speed (kt)", format=".1f"),
-            alt.Tooltip("direction:Q", title="Direction (° from N)", format=".0f"),
-        ],
-    )
+flags = (
+    alt.Chart(pennants)
+    .mark_line(interpolate="linear-closed", filled=True, fill=BRAND, stroke=BRAND, strokeWidth=1.2, strokeJoin="miter")
+    .encode(x=x_enc, y=y_enc, detail="id:N", order="order:Q", tooltip=tooltip)
 )
-
-# Layer 2: Barb line segments (full and half barbs)
-if len(barb_df) > 0:
-    barbs = (
-        alt.Chart(barb_df).mark_rule(strokeWidth=2.5).encode(x="x:Q", y="y:Q", x2="x2:Q", y2="y2:Q", color=speed_color)
-    )
-else:
-    barbs = alt.Chart(pd.DataFrame({"x": []})).mark_point()
-
-# Layer 3: Pennant markers — filled triangles oriented by wind direction
-if len(pennant_df) > 0:
-    pennants = (
-        alt.Chart(pennant_df)
-        .mark_point(shape="triangle", filled=True, size=700)
-        .encode(
-            x="x:Q",
-            y="y:Q",
-            angle=alt.Angle("angle:Q", scale=alt.Scale(domain=[0, 360], range=[0, 360])),
-            color=speed_color,
-        )
-    )
-else:
-    pennants = alt.Chart(pd.DataFrame({"x": []})).mark_point()
-
-# Layer 4: Calm wind indicators — open circles (< 2.5 kt)
 calm_circles = (
-    alt.Chart(calm_df)
-    .mark_point(shape="circle", filled=False, size=350, stroke=BRAND, strokeWidth=4)
-    .encode(
-        x="x:Q",
-        y="y:Q",
-        tooltip=[
-            alt.Tooltip("x:Q", title="Longitude", format=".1f"),
-            alt.Tooltip("y:Q", title="Latitude", format=".1f"),
-            alt.Tooltip("speed:Q", title="Wind Speed (kt)", format=".2f"),
-        ],
-    )
+    alt.Chart(calm.assign(x=calm[LON], y=calm[LAT]))
+    .mark_point(shape="circle", filled=False, size=260, stroke=BRAND, strokeWidth=2.2, opacity=1)
+    .encode(x=x_enc, y=y_enc, tooltip=[alt.Tooltip("x:Q", title=LON), alt.Tooltip("y:Q", title=LAT)])
 )
 
-# Chart assembly with theme-adaptive chrome
 chart = (
-    alt.layer(staff, barbs, pennants, calm_circles)
+    alt.layer(staffs, flags, calm_circles)
     .properties(
-        width=1600,
-        height=900,
+        width=600,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
             text="windbarb-basic · python · altair · anyplot.ai",
@@ -175,12 +143,20 @@ chart = (
         gridOpacity=0.10,
         labelColor=INK_SOFT,
         titleColor=INK,
-        labelFontSize=18,
-        titleFontSize=22,
+        labelFontSize=14,
+        titleFontSize=16,
     )
-    .configure_title(color=INK, subtitleColor=INK_SOFT, fontSize=28, subtitleFontSize=20)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
+    .configure_title(color=INK, subtitleColor=INK_SOFT, fontSize=17, subtitleFontSize=13, anchor="middle")
 )
 
-chart.save(f"plot-{THEME}.png", scale_factor=3.0)
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
+
+TW, TH = 2400, 2400
+_img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
+    _canvas.save(f"plot-{THEME}.png")
