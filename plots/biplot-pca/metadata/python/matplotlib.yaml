@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: biplot-pca
 created: '2026-01-09T13:17:48Z'
-updated: '2026-12-03T10:15:52Z'
+updated: '2026-12-05T00:22:56Z'
 generated_by: claude-sonnet
-workflow_run: 47083005534
+workflow_run: 47453111727
 issue: 3417
 language_version: 3.14.10
 library_version: 3.11.2
@@ -17,35 +17,40 @@ review:
   strengths:
   - Loadings scaled by one common factor (ARROW_REACH of the largest score distance),
     so relative arrow lengths follow the loadings and the arrows span the score cloud
-  - Equal aspect with adjustable='datalim' keeps arrow directions geometrically true
+    without leaving the plot
+  - set_aspect('equal', adjustable='datalim') keeps arrow directions geometrically
+    true while the square canvas stays filled
   - Angle-aware label placement splits the near-parallel Petal width / Petal length
-    labels above and below their tips, so each name stays attributable
-  - Explained variance in the axis labels comes straight from pca.explained_variance_ratio_
-    (73.0 % / 22.9 %)
+    labels above and below their tips, so each name stays attributable to its own
+    arrow
+  - Explained variance in the axis labels is computed by sklearn (73.0 % / 22.9 %),
+    not typed in
   - Theme tokens threaded through every chrome element; both renders read cleanly
+    with no dark-on-dark text
   weaknesses:
-  - 'VQ-02 (both): the ''Petal width (cm)'' label, lifted to about PC2 = 0.5, is set
-    over several Virginica points between PC1 1.85 and 2.3 (''P'', ''l'' and ''h''
-    sit on point edges) → no label text on a data mark; lower the point alpha or give
-    the label more lift so it clears the cluster, keeping it at its own tip. Likely
-    cause: the direction * 6 offset with LABEL_LIFT = 12.'
+  - 'VQ-02 (both): the ''Petal width (cm)'' label, lifted to about PC2 = 0.5, sits
+    on the Virginica cluster between PC1 1.85 and 2.3, and its 0.9-alpha page-colored
+    box now covers parts of about three score points there → no label or label box
+    over data marks; give the label more lift (or a smaller point alpha) so it clears
+    the cluster while staying at its own tip. Likely cause: the direction * 6 offset
+    with LABEL_LIFT = 12, plus the opaque bbox.'
   - 'Suggestion: the unit circle the Notes suggest is optional; a correlation-scaled
     circle would give the arrow lengths a reference.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title 'biplot-pca · python · matplotlib · anyplot.ai' in dark ink at the top (~60 % width); x label 'PC1 (73.0% of variance)', y label 'PC2 (22.9% of variance)'; tick labels -3..3 in soft ink; subtle grid; muted crosshair at the origin; left and bottom spines only; legend 'Species' lower right in a light elevated frame. All text readable.
-      Data: 150 score points at alpha 0.6 - Setosa #009E73 on the left, Versicolor #C475FD and Virginica #4467A3 overlapping on the right. Four dark-ink arrows from the origin, each labeled at its tip: Sepal width up-left, Sepal length up-right, Petal width (lifted above, about PC2 0.5) and Petal length (below, about PC2 -0.2) nearly parallel along +PC1. The Petal width label is set over several Virginica points; its halo keeps it readable.
+      Chrome: title 'biplot-pca · python · matplotlib · anyplot.ai' in dark ink at the top (~60 % of the width); x label 'PC1 (73.0% of variance)', y label 'PC2 (22.9% of variance)'; ticks -3..3 in soft ink; subtle grid; muted origin crosshair; left and bottom spines only; 'Species' legend lower right in a light elevated frame. All text readable.
+      Data: 150 score points (s=60, alpha 0.6, page-colored outline) - Setosa #009E73 on the left, Versicolor #C475FD and Virginica #4467A3 overlapping on the right. Four dark-ink arrows from the origin, each labeled at its tip: Sepal width up-left, Sepal length up-right, Petal width (lifted above, about PC2 0.5) and Petal length (below, about PC2 -0.2) nearly parallel along +PC1. The labels now sit on small page-colored boxes; the Petal width box covers parts of about three Virginica points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis labels in light ink, tick labels in soft light ink, subtle grid, legend frame on #242420 with light text. No dark-on-dark text.
-      Data: identical point colors to the light render; arrows and labels in light ink #F0EFE8.
+      Data: point colors identical to the light render (Imprint positions 1-3); arrows and labels in light ink #F0EFE8, label boxes in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -57,18 +62,19 @@ review:
           8 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: The 'Petal width (cm)' label, lifted to about PC2 = 0.5, is set over
-          several Virginica points around PC1 1.85-2.3 (defect line)
+        comment: The 'Petal width (cm)' label and its 0.9-alpha box sit on the Virginica
+          cluster around PC1 1.85-2.3 and cover parts of about three points (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 points at s=60, alpha 0.6 with a page-colored outline (100-300
-          band); ink arrows lw 1.6; legend glyphs match the marks in both themes
+        comment: 150 points at s=60, alpha 0.6 with a page-colored outline; ink arrows
+          lw 1.6; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -96,7 +102,7 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-3 in canonical order, first #009E73; #FAF8F1
-          / #1A1A17 backgrounds; theme-correct chrome in both renders'
+          / #1A1A17 backgrounds; theme-correct chrome'
     design_excellence:
       score: 9
       max: 20
@@ -113,8 +119,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: muted origin crosshair, zero-length ticks, angle-aware
-          above/below split for the labels of near-parallel arrows'
+        comment: 'Beyond baseline: muted origin crosshair and an angle-aware above/below
+          split for the labels of near-parallel arrows'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,8 +144,8 @@ review:
         max: 4
         passed: true
         comment: PC1 vs PC2, colored scores with legend, one arrow per variable labeled
-          at its tip, common scale factor, variance % in axis labels; unit circle
-          optional and not drawn
+          at its tip, common scale factor, variance % in axis labels (C1-C5 met);
+          unit circle optional and not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -213,7 +219,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi 400; current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -226,23 +232,15 @@ review:
           label placement, one scatter per group feeding the legend'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: patheffects.withStroke halos on the arrow labels
+        comment: 'Default: the rounded bbox behind the labels is generic annotation
+          styling, nothing distinctive beyond it'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-03T10:11:27Z'
-  last_kept:
-    pr: 17566
-    code: regression
-    note: '#17566 was kept because the review found it worse than the live version
-      here: The two petal labels moved about 200 px right and 140 px off their arrow
-      tips, past a band of points, so they are no longer at the tip or along their
-      arrow (C3) (Petal width and Petal length labels, b; The Petal length label now
-      runs past the right edge of the axes (Petal length label at the right axis edge,
-      both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-05T00:19:54Z'
 impl_tags:
   dependencies:
   - sklearn
@@ -251,11 +249,10 @@ impl_tags:
   patterns:
   - dataset-loading
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - pca
   - normalization
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
+  - minimal-chrome
