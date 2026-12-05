@@ -12,38 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 74
+quality_score: 75
 review:
   strengths:
   - Fruchterman-Reingold layout written out with numpy (networkx is not available)
   - Curved edges via FancyArrowPatch arc3, a native matplotlib idiom
   - 'Imprint positions 1-4 starting with #009E73 and theme-correct chrome in both
     renders'
-  - Node labels set inside halo-ringed circles
+  - Node size encodes degree, as the Notes allow
   weaknesses:
-  - 'VQ-01 (both): labels use the page ink on every fill, so near-white on lavender,
-    ochre and green (dark) and near-black on #4467A3 blue (light) have reduced contrast
+  - 'VQ-01 (both): labels use the page ink on every fill, so near-black on #4467A3
+    blue (light) and near-white on lavender, ochre and green (dark) have reduced contrast
     → pick the label ink per fill by contrast. Likely cause: ax.text(..., color=INK).'
-  - 'VQ-02 (both): node circles touch or overlap (Carol/Alice/Bob, Ryan/Tom, Olivia/Noah,
-    Ivy/Henry) and red edges cross labels (Quinn, Mia) → keep each pair apart by at
-    least the sum of their rendered radii. Likely cause: the spring layout treats
-    nodes as points and rescales positions without the marker size.'
+  - 'VQ-02 (both): node circles touch or overlap (Carol/Alice/Bob, Ivy/Henry, Olivia/Noah,
+    Ryan/Tom) and red edges run through the Quinn, Tom and Mia labels → keep each
+    pair apart by at least the sum of their rendered radii and edges clear of labels.
+    Likely cause: the spring layout treats nodes as points and rescales positions
+    without the marker size.'
   - 'SC-01 (both): cross-department edges are highlighted in thicker matte red, a
     highlight the basic variant excludes → draw every edge in the same soft ink. Likely
     cause: BRIDGE_COLOR and the is_cross linewidth/alpha switch.'
-  - 'SC-02 (both): bridges run under unrelated nodes (Eve-Olivia under Bob, Ivy-Leo
-    under Mia), so their endpoints are ambiguous, against the spec''s bullets that
-    each connection can be followed and labels stay clear of edges → one global layout
-    so bridges clear other nodes. Likely cause: fixed quadrant centers with per-department
-    layouts.'
+  - 'SC-02 (both): bridges run under unrelated nodes (e.g. Eve-Kate under Bob and
+    Olivia, Ivy-Leo under Mia), so their endpoints are ambiguous, against C3/C4 →
+    one global layout in which edges clear unrelated nodes. Likely cause: fixed quadrant
+    centers with per-department layouts.'
   - 'SC-04 (both): neither the red bridge edges nor node size by degree are named
     in a legend or caption → key each encoding used. Likely cause: the legend lists
     department colors only.'
+  - 'Suggestion: draw all nodes in one vectorized ax.scatter call instead of one call
+    per node.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; no axes or grid.
-      Chrome: title 'Social Network · network-basic · python · matplotlib · anyplot.ai' in dark ink at top; framed 'Departments' legend with four swatches below it; nothing clipped.
-      Data: 20 degree-sized circles with page-colored halos and bold near-black labels, laid out in four department quadrants (green Engineering upper-left, lavender Research upper-right, blue Marketing lower-right, ochre Design lower-left). Gray curved intra-department edges and thicker matte-red cross-department edges. Several circles touch or overlap (Carol/Alice/Bob, Ryan/Tom, Olivia/Noah, Ivy/Henry); red bridges pass under unrelated nodes (Eve-Olivia under Bob, Ivy-Leo under Mia) and cross the Quinn label. Near-black labels on the blue nodes read dim.
+      Chrome: title 'Social Network · network-basic · python · matplotlib · anyplot.ai' in dark ink; framed horizontal 'Departments' legend below it; nothing clipped.
+      Data: 20 degree-sized circles with page-colored halos and bold near-black labels in four department groups (green Engineering upper-left, lavender Research upper-right, blue Marketing lower-right, ochre Design lower-left); grey curved intra-department edges and thick matte-red cross-department edges. Several circles touch or overlap (Carol/Alice/Bob, Ivy/Henry, Olivia/Noah, Ryan/Tom); red bridges cross the Quinn and Tom labels and run under unrelated nodes. Near-black labels on blue read dim.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,7 +55,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -61,21 +63,23 @@ review:
         score: 7
         max: 8
         passed: false
-        comment: Explicit sizes; labels keep the page ink on every fill, lower contrast
-          near-white on lavender/ochre (dark) and near-black on blue (light)
+        comment: 'Explicit sizes; labels keep the page ink on every fill: near-black
+          on blue (light) and near-white on lavender/ochre/green (dark) read dim (defect
+          line)'
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Node circles overlap (Carol/Alice/Bob, Ryan/Tom, Olivia/Noah, Ivy/Henry)
-          and edges cross labels (Quinn, Mia)
+        comment: Node circles touch or overlap (Carol/Alice/Bob, Ivy/Henry, Olivia/Noah,
+          Ryan/Tom) and red edges run through the Quinn, Tom and Mia labels (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes and edges visible in both themes
+        comment: Nodes and edges visible in both themes; legend swatches visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,7 +91,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Network uses the canvas; nothing clipped
+        comment: Network and top legend use the canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,8 +103,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order starting with #009E73; red edges use Imprint position
-          5; correct backgrounds'
+        comment: 'Imprint 1-4 starting #009E73, red bridge is Imprint position 5;
+          correct backgrounds and chrome'
     design_excellence:
       score: 8
       max: 20
@@ -110,18 +114,19 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Halo rings and inside labels; baseline
+        comment: Halo rings and inside labels; the baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
-        comment: Spine and grid rules met; circles touch in most clusters
+        passed: true
+        comment: Spine and grid rules met; circles touch in most clusters, nothing
+          beyond baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Red bridge highlight is excluded by the basic variant and earns no
           credit
     spec_compliance:
@@ -133,15 +138,15 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Node-link diagram, but cross-department edges are highlighted in
-          thick red, which the basic variant excludes
+        comment: Node-link diagram, but cross-department edges highlighted in thick
+          red, which the basic variant excludes (defect line)
       - id: SC-02
         name: Required Features
         score: 2
         max: 4
         passed: false
-        comment: 'C3 and C4 missed: bridges run under unrelated nodes and edges cross
-          labels'
+        comment: 'C3/C4 missed: bridges run under unrelated nodes and through labels
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -153,7 +158,8 @@ review:
         score: 2
         max: 3
         passed: false
-        comment: Title correct; red bridges and degree-sized nodes not keyed
+        comment: Title correct; red bridges and degree-sized nodes not keyed (defect
+          line)
     data_quality:
       score: 15
       max: 15
@@ -175,7 +181,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes, 31 edges, degrees 2-4
+        comment: 'Checked: 20 nodes, 31 edges, degrees 2-4 computed from the edges'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script, top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,23 +225,23 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Axes methods, fig.legend; per-node scatter loop
+        comment: Axes methods and fig.legend, but one scatter call per node in a loop
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: FancyArrowPatch arc3 curved edges
+        comment: FancyArrowPatch arc3 curved edges, a matplotlib-specific idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
   last_kept:
-    pr: 17669
+    pr: 18412
     code: criterion_below
-    note: '#17669 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-03 5 < 6: Nodes and edges clearly visible; the degree size
-      encoding varies by about 7 % in radius and cannot be read (defect line). Do
-      not score lower than the live version on them.'
+    note: '#18412 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-01 2 < 3: Nested def turn() inside layout_cost() (defect
+      line); other helpers are short or pure layout helpers. Do not score lower than
+      the live version on them.'
 impl_tags:
   dependencies: []
   techniques:

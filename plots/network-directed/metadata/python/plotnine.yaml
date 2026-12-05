@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: network-directed
 created: '2026-08-24T22:51:08Z'
-updated: '2026-12-04T07:27:08Z'
+updated: '2026-12-05T03:03:42Z'
 generated_by: claude-sonnet
-workflow_run: 47288283996
+workflow_run: 47470602588
 issue: 2858
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Draws the whole network with plotnine geoms: geom_path with arrow() for the edges,
@@ -20,20 +20,15 @@ review:
     data frame'
   - 'The hierarchical tier layout reads bottom-up as build order, and tier color follows
     the Imprint canonical order starting at #009E73 for Foundation'
-  - Labels sit beside their nodes at 8 pt bold, and the label side is chosen from
-    the node's neighbours, which keeps incoming top-down edges out of the text
-  - Edges are trimmed by arc length and all bow by one curvature ratio, so the arrow
-    style stays consistent and parallel skip-tier edges fan apart
+  - 'Label placement is chosen per node: right of the node, left when every neighbour
+    lies to the right, and below for sink modules that only receive arrows, so incoming
+    edges stay out of the text'
+  - Edges are trimmed by arc length and all bow by one curvature ratio, so the closed
+    arrow style stays consistent and parallel skip-tier edges fan apart
   - Theme tokens reach the title, labels, legend and edges, so both renders are theme-correct;
     the horizontal bottom legend leaves the full width to the graph
   weaknesses:
-  - 'VQ-02, SC-02 (both): the arrowhead of http_client → logging ends on top of the
-    ''lo'' of the ''logging'' label, breaking C5 (edges and arrowheads kept out of
-    the text) → arrowhead clear of the label. Likely cause: END_MARGIN=0.032 is too
-    short for edges arriving from the label''s side; put the label on the side without
-    incoming edges (logging''s only incoming edges come from the right) or trim the
-    edge to the label''s extent.'
-  - 'Suggestion: arrowheads approaching horizontally stop about 40 px short of the
+  - 'Suggestion: arrowheads approaching horizontally stop about 35 px short of the
     node (user_service → auth, payment_service → database); an END_MARGIN measured
     in pixels rather than data units would land them at the border in every direction.'
   - 'Suggestion: map the optional edge weight to line width to use the Data''s weight
@@ -41,18 +36,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, grid or spines.
-      Chrome: centered dark-ink title 'network-directed · python · plotnine · anyplot.ai' at 12 pt; a horizontal 'Build tier' legend along the bottom on an elevated cream box (dark title, soft-ink entries). All text readable.
-      Data: 15 module nodes in five tier rows (Foundation #009E73 bottom, Data access #C475FD, Domain services #4467A3, Gateway #BD8233, Application #AE3030 top), 23 thin grey curved edges with closed arrowheads pointing to the imported module. Bold 8 pt dark node labels sit beside each node, to the right or to the left (web_app, api_gateway, auth, database, config). The http_client → logging arrowhead touches the top of the 'logging' label; elsewhere the labels are clear of edges. Horizontal arrivals (into auth, database, config) stop slightly short of the node.
+      Chrome: centered dark-ink title 'network-directed · python · plotnine · anyplot.ai' at 12 pt; horizontal 'Build tier' legend along the bottom on an elevated cream box (dark title, soft-ink entries). All text readable.
+      Data: 15 module nodes in five tier rows (Foundation #009E73 bottom, Data access #C475FD, Domain services #4467A3, Gateway #BD8233, Application #AE3030 top) joined by 23 thin grey curved edges with closed arrowheads pointing at the imported module. Bold 8 pt dark labels sit right of most nodes, left of web_app/api_gateway/auth/database, and below the three sink modules config, logging, types, so every arrowhead stays clear of the text. Arrowheads gather at notification_service and payment_service (expected fan-in).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, node labels and legend text in light ink; the legend box on the elevated dark fill. No dark-on-dark text.
-      Data: node colors and positions identical to the light render; edges a lighter grey, still thinner and lighter than the nodes; the same arrowhead touch on 'logging'.
+      Chrome: title, node labels and legend text in light ink; legend box on the elevated dark fill. No dark-on-dark text.
+      Data: node colors and positions identical to the light render; edges a lighter grey, still thinner and lighter than the nodes; sink labels below their nodes as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,11 +59,11 @@ review:
           and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The http_client → logging arrowhead touches the 'logging' label (defect
-          line); all other labels clear
+        passed: true
+        comment: All labels clear of edges and arrowheads; sink labels below their
+          nodes
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -105,7 +100,7 @@ review:
         comment: 'Foundation #009E73 first, Imprint canonical order, #FAF8F1 / #1A1A17
           backgrounds, theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -117,7 +112,7 @@ review:
           sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Edges trimmed by arc length with one uniform bow, and a per-node
@@ -128,10 +123,10 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Tier rows read bottom-up as build order, color repeating the tier,
-          so the layering is the focal structure
+        comment: Tier rows read bottom-up as build order with color repeating the
+          tier, so the layering is the focal structure
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,11 +137,10 @@ review:
         comment: Directed network graph with arrows
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2 and C4 met; C3 not applicable (no bidirectional pair); C5
-          broken once: the arrowhead on ''logging'' (defect line)'
+        passed: true
+        comment: C1, C2, C4, C5 met; C3 not applicable (no bidirectional pair)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -238,18 +232,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-04T07:23:35Z'
+  rendered_at: '2026-12-05T03:00:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - bezier-curves
-  - custom-layout
+  - layer-composition
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - hierarchical-layout
+  dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
   - alpha-blending
