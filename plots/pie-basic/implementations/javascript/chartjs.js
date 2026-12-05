@@ -25,15 +25,6 @@ const hexToRgb = (h) => [
   parseInt(h.slice(3, 5), 16),
   parseInt(h.slice(5, 7), 16),
 ];
-const blendRgb = (hex, bgHex, w) => {
-  const [r, g, b] = hexToRgb(hex);
-  const [br, bg, bb] = hexToRgb(bgHex);
-  return [
-    Math.round(r * w + br * (1 - w)),
-    Math.round(g * w + bg * (1 - w)),
-    Math.round(b * w + bb * (1 - w)),
-  ];
-};
 const relLuminance = ([r, g, b]) => {
   const norm = [r, g, b].map((c) => {
     const s = c / 255;
@@ -43,18 +34,12 @@ const relLuminance = ([r, g, b]) => {
 };
 
 // Imprint palette positions 1→6 — first slice (the AWS leader) is brand green.
-// The "Others" bucket is blended 60% toward the page background so it reads as
-// "rest", letting the named categories carry the narrative.
-const sliceRgb = shares.map((_, i) => {
-  const hex = t.palette[i % t.palette.length];
-  return labels[i] === "Others" ? blendRgb(hex, t.pageBg, 0.6) : hexToRgb(hex);
-});
+// Every slice keeps its own palette position, identical in both themes.
+const sliceRgb = shares.map((_, i) => hexToRgb(t.palette[i]));
 const sliceColors = sliceRgb.map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`);
 
 // Per-slice label color: white on dark wedges, dark ink on light wedges.
-// Threshold 0.3 routes lavender + cyan (and the bg-blended Others in light
-// theme) to dark ink — the borderline white-on-light-slice contrast called out
-// in the previous review.
+// Threshold 0.3 routes the lavender and cyan wedges to dark ink.
 const labelColors = sliceRgb.map((rgb) =>
   relLuminance(rgb) > 0.3 ? "#1A1A17" : "#FAF8F1",
 );
