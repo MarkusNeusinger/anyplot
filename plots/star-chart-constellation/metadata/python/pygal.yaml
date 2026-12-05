@@ -2,9 +2,10 @@ library: pygal
 language: python
 specification_id: star-chart-constellation
 created: '2026-03-18T21:26:00Z'
-updated: '2026-12-05T05:09:48Z'
-generated_by: claude-sonnet
-workflow_run: 47481370372
+updated: '2026-12-05T21:31:09Z'
+generated_by: claude-opus-5-5
+adopted_from: ca3c16bea5b3995fbbc549296a73b8567a9c8596 (ca3c16bea5b3995fbbc549296a73b8567a9c8596)
+workflow_run: 47569282489
 issue: 4560
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,49 +13,55 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Real catalogue coordinates and magnitudes for 24 constellations in an azimuthal-equidistant
-    projection with a circular boundary at Dec -30°; with north up, east lies left,
-    so the figures appear as in the sky
-  - Magnitude mapped to four dot-size tiers (28 -> 7 px) colored from the imprint_seq
-    marks stops of each theme via ramp_color, brightest largest, faintest still visible
-  - Constellation names start at each figure's centroid and are set in clear sky by
-    a clearance search, with page-colored halos; the stars never move
-  - All 24 stick figures in one pygal XY series through allow_interruptions and None
-    breaks; the ecliptic computed as a real great circle and drawn dashed via stroke_style
-  - 'pygal-native interactive HTML: fancy tooltips per star with magnitude, RA, Dec
-    and constellation'
+  - 'Correct sky orientation: azimuthal-equidistant projection centred on the north
+    celestial pole with 0h at the top and 6h on the right, so right ascension grows
+    clockwise as the spec requires; real catalog coordinates put Sirius, Betelgeuse,
+    Procyon and Polaris where they belong'
+  - 'Theme-specific star coloring: dark stars from the Imprint sequential marks ramp
+    on the light atlas ground, pale amber-to-white stars on the dark night sky, with
+    four magnitude tiers whose dot size falls clearly from 28 to 7 px'
+  - 'pygal XY used idiomatically: allow_interruptions with None breaks collapses all
+    stick-figure lines into one series, per-series dots_size and stroke_style (dashed
+    ecliptic, thin graticule), and per-point tooltip labels with star name, magnitude,
+    RA/Dec and constellation in the HTML output'
+  - 'Layering reads well: the graticule is faintest, the stick figures are thin grey
+    lines, and the stars lead; the ecliptic is a correctly computed great circle drawn
+    as a dashed ochre curve'
+  - Constellation names and Dec labels carry a page-colored halo and are placed in
+    clear sky by a cost search, and the stars themselves never move
   weaknesses:
-  - 'VQ-02 (both): a few names still sit on data: ''Orion'' ends on a field star,
-    ''Corona Borealis'' and ''Hercules'' each cover a field star, and the ''A'' of
-    ''Andromeda'' touches the Alpheratz-Algenib stick line → names fully in clear
-    sky. Likely cause: clash() weights field stars at 4 and line samples at 3 against
-    a 0.3-per-pixel distance cost, so a short move onto a faint star is cheaper than
-    a longer move into empty sky.'
-  - 'SC-02 (dark): only the brightest tier is pale (#CDD9FF); the mag 1–2, 2–3 and
-    3–5.5 tiers are teal, green and olive, not the white or pale-yellow stars the
-    spec asks for on the dark sky (C2) → pale stars in the dark render, with magnitude
-    carried by size. Likely cause: tier_colors sampled across the whole dark SEQ_MARKS
-    ramp down to the olive low end.'
-  - 'Suggestion: lower the constellation-line opacity (e.g. stroke_style opacity 0.5)
-    so the stick figures read more clearly as semi-transparent.'
+  - 'SC-02 (both): the ''Triangulum'' name sits above Aries'' two stars (about 90
+    px from its own figure at roughly 2h, +30°), and ''Aries'' sits between them,
+    so the two names read swapped, and ''Perseus'' lands beside Triangulum more than
+    100 px from its own figure → each name nearest its own figure''s centroid. Likely
+    cause: the label cost search (0.6 x distance) lets a longer name claim the neighbouring
+    figure''s clear patch first; weight the distance more heavily or forbid candidates
+    closer to another constellation''s centroid than to their own.'
+  - 'DQ-02 (both): the 160 background stars are random uniform positions labelled
+    ''Field star 1'' … ''Field star 160'' → catalogue-style ids (e.g. ''HIP …'') or
+    real faint stars. Likely cause: the n_bg random field-star block.'
+  - 'Suggestion: add the faint tiers first and the brightest last, so random field
+    dots are not drawn on top of Vega, Sirius, Betelgeuse and Procyon.'
+  - 'Suggestion: an optional faint Milky Way band behind the stars would add depth
+    to the sky.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark title at top; muted RA labels 0h-22h evenly just outside the rim and Dec labels +60°/+30°/0°/-30° on the parallels; italic soft-grey constellation names with page-colored halos; pale solid graticule; two-row bottom legend. All readable.
-      Data: printed-atlas style: brightest tier large dark violet, then deep blue, teal and small brand-green faint stars; thin grey stick figures; dashed ochre ecliptic. Labels sit in clear sky with a few touching field stars (Orion, Corona Borealis, Hercules, Andromeda).
+      Background: warm off-white #FAF8F1 across the canvas, no dark sky disc (printed-atlas style).
+      Chrome: title "star-chart-constellation · python · pygal · anyplot.ai" at the top in dark ink; RA labels 0h–22h every 2h just outside the rim, Dec labels +60°, +30°, 0°, −30° on the parallels, italic constellation names in soft grey; a 4-column legend at the bottom (RA / Dec grid, Constellations, Ecliptic, four magnitude tiers). All text is readable.
+      Data: about 260 stars in a north-polar azimuthal-equidistant disc; brightest tier is large dark purple (#351E45), then navy, teal, and the faintest tier small #009E73 green; thin grey stick figures for 24 constellations; a light grey graticule of concentric parallels and 12 RA spokes; a dashed ochre ecliptic off-centre toward 18h.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: light title, light-grey RA/Dec labels and names, dark-grey graticule, light legend text; no dark-on-dark text.
-      Data: tiers from the dark marks stops: brightest pale lavender-blue, then light teal, brand green and olive faint stars (the continuous ramp flips per theme, as allowed); light-grey stick lines; ochre dashed ecliptic. Only the brightest tier is pale.
+      Background: warm near-black #1A1A17.
+      Chrome: title, RA/Dec labels, constellation names and legend all in light inks; no dark-on-dark text. The graticule is a dark grey, subtle but visible.
+      Data: same layout; stars run from pale amber (#DDCC77, faintest) to near-white (brightest), as the spec asks for a night sky; the tier colors change per theme by design (ordered magnitude steps), the ecliptic ochre is identical; stick figures in light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,79 +69,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 56, names 42, RA/Dec 38, legend 40);
-          every label reads clearly in both themes, page-colored halos keep names
-          clean over the graticule.
+        comment: Title 56, labels 38-40, legend 40 on a 2400 px canvas; readable in
+          both themes, halos keep grid lines off the text
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Names and coordinate labels now sit in clear sky, but 'Orion', 'Corona
-          Borealis', 'Hercules' and 'Andromeda' still sit on a field star or a stick
-          line (defect line).
+        passed: true
+        comment: No text collides with text or stars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Four size tiers (28 -> 7 px), the faintest stars still visible on
-          both pages; legend swatches match the tier colors.
+        comment: Four dot sizes 28/20/13/7 px; faint stars still visible; legend swatches
+          match the tiers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Magnitude double-encoded by size and lightness; ecliptic distinguished
-          by dash as well as hue.
+        comment: Magnitude carried by size and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Round sky disc fills the square canvas; RA labels evenly just outside
-          the rim, '0h' and '12h' symmetric; legend below with breathing room.
+        comment: Square canvas, round sky disc fills the area, legend below, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: RA labels carry 'h', Dec labels '°'; legend names every layer.
+        comment: RA in hours and Dec in degrees with units on the grid labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Tiers sampled from the imprint_seq marks stops of each theme via
-          ramp_color (green -> deep blue -> violet on light, olive -> green -> pale
-          blue on dark); ecliptic Imprint ochre; backgrounds #FAF8F1 / #1A1A17.'
+        comment: Light tiers are steps of the Imprint marks ramp; dark tiers pale
+          amber to ink as the spec's night sky asks; correct page colors
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: false
-        comment: 'Typographic hierarchy decided beyond the baseline: italic INK_SOFT
-          constellation names against smaller muted coordinate labels, with page-colored
-          halos.'
+        passed: true
+        comment: Italic constellation names in a softer ink than the RA/Dec labels,
+          halos on all text, warm ochre ecliptic against the cool atlas stars
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Labels placed by a clearance search into empty sky, Dec labels set
-          on the clearest odd hour of each parallel, graticule density chosen for
-          the sky (2 h spokes, 30° parallels).
+        passed: true
+        comment: Dec labels placed at the clearest odd RA hour, RA labels outside
+          the rim, graticule solid and faint behind the lines
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Layered depth grid -> stick lines -> ecliptic -> stars makes the
-          bright named stars the focal layer.
+        passed: true
+        comment: 'Brightness hierarchy: the first-magnitude stars lead in the darkest/whitest
+          and largest dots'
     spec_compliance:
       score: 14
       max: 15
@@ -144,33 +144,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Star chart with stick figures in an azimuthal-equidistant projection
-          inside a circular boundary at Dec -30°.
+        comment: Azimuthal-equidistant star chart with stick figures
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: false
-        comment: 'C1, C3, C4, C5 met (names now start from the centroid of each figure).
-          C2 missed in the dark render: only the brightest tier is pale; the other
-          tiers are teal, green and olive rather than white or pale yellow (defect
-          line).'
+        passed: true
+        comment: All Notes met, but the Aries/Triangulum/Perseus names are not near
+          their own centroids (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stars at their RA/Dec, never moved (only labels move); with north
-          up, east (higher RA) is to the left, so figures are not mirrored.
+        comment: Stars at their RA/Dec, RA clockwise around the north pole, never
+          moved
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend names grid, constellations,
-          ecliptic and the four magnitude tiers.
+        comment: Mandated title; legend names grid, figures, ecliptic and magnitude
+          tiers
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -178,22 +175,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24 constellations, ~270 stars, magnitudes -1.46 to 5.5, branching
-          figures, ecliptic, field stars.
+        comment: 24 constellations, about 260 stars, magnitudes -1.5 to 5.5, ecliptic,
+          graticule
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Real catalogue stars for the figures; background stars neutrally
-          named 'Field star N'.
+        comment: Real named stars, but 160 random 'Field star N' background stars
+          (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: Sirius 6.75h/-16.72°/-1.46, Vega 18.62h/+38.78°/0.03,
-          Polaris 2.53h/+89.26°, obliquity 23.44°. No check values in the spec.'
+        comment: Checked Sirius (6.75h, -16.7°, -1.46), Betelgeuse, Procyon and Polaris
+          positions in the render; ecliptic reaches +23.4° at 6h
     code_quality:
       score: 10
       max: 10
@@ -203,33 +200,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; project, project_polar, ramp_color, add_text, clash
-          and to_svg are short helpers.
+        comment: Top-level flow with short helpers above first use (ramp_color as
+          the library prompt gives it, project, add_text, clash)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import is used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Label-placement search has a visible purpose; no fake UI; pygal has
-          no label-placement call to replace it.
+        comment: Label placement is long but has no library call to replace it; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API.
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -238,33 +235,38 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: pygal.XY with dict values and labels, allow_interruptions with None
-          breaks for 24 figures in one series, per-series dots_size/stroke overrides.
+        passed: true
+        comment: XY with allow_interruptions and None breaks to merge every stick
+          figure into one series; per-series dots_size and stroke_style
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: tooltip_fancy_mode per-star tooltips in the SVG/HTML, stroke_style
-          dasharray for the ecliptic.
+        comment: Per-point tooltip labels with star details in the interactive SVG,
+          tooltip_fancy_mode
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T05:05:26Z'
+  rendered_at: '2026-12-05T21:27:29Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
+  - custom-projection
   - annotations
-  - layer-composition
-  - hover-tooltips
+  - manual-label-placement
   - html-export
+  - hover-tooltips
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
+  - svg-post-processing
   dataprep:
+  - coordinate-transform
   - binning
   styling:
-  - minimal-chrome
-  - grid-styling
+  - alpha-blending
+  - dark-theme-adaptive
+  - text-halo
