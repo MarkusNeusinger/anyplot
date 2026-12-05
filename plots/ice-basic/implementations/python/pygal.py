@@ -1,7 +1,7 @@
 """ anyplot.ai
 ice-basic: Individual Conditional Expectation (ICE) Plot
-Library: pygal 3.1.3 | Python 3.13.15
-Quality: 86/100 | Updated: 2026-08-17
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-05
 """
 
 import importlib
@@ -9,6 +9,7 @@ import os
 import sys
 
 import numpy as np
+import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor
 
 
@@ -32,7 +33,13 @@ ICE_COLOR = IMPRINT_PALETTE[0]  # Imprint palette position 1 — ICE lines
 PDP_COLOR = IMPRINT_PALETTE[1]  # Imprint palette position 2 — PDP line
 PDP_HALO_COLOR = PAGE_BG  # background-colored outline so PDP reads through dense ICE bands
 
-# Data: house price predictions from GradientBoostingRegressor
+# Columns: set these to your table's column names
+SQFT = "Square Footage (sq ft)"  # role: feature_value
+PRICE = "Predicted Price ($ thousands)"  # role: prediction
+HOUSE = "House"  # role: observation_id
+
+# Data: replace this block with your own table, for example df = pd.read_csv("ice_curves.csv")
+# House price predictions from a GradientBoostingRegressor, one row per house and grid point
 np.random.seed(42)
 n_obs = 50
 n_grid = 75  # spec recommends 50-100 grid points
@@ -54,11 +61,19 @@ for i in range(n_obs):
     X_ice[:, 0] = sqft_grid
     ice_curves[i] = model.predict(X_ice) / 1_000  # convert to $K
 
-pdp_curve = ice_curves.mean(axis=0)
+df = pd.DataFrame(
+    {HOUSE: np.repeat(np.arange(1, n_obs + 1), n_grid), SQFT: np.tile(sqft_grid, n_obs), PRICE: ice_curves.ravel()}
+)
+
+# Plot: one ICE curve per house over the feature grid, and their average as the PDP
+curves = df.pivot_table(index=HOUSE, columns=SQFT, values=PRICE, sort=False)
+grid = curves.columns.to_numpy(dtype=float)
+n_curves, n_points = curves.shape
+pdp_curve = curves.mean(axis=0)
 
 # Style: ICE lines use brand green, PDP uses lavender for contrast; a background-colored
 # halo line is drawn just beneath the PDP line so it stays legible where curves converge
-colors_tuple = (ICE_COLOR,) * n_obs + (PDP_HALO_COLOR, PDP_COLOR)
+colors_tuple = (ICE_COLOR,) * n_curves + (PDP_HALO_COLOR, PDP_COLOR)
 
 custom_style = Style(
     background=PAGE_BG,
@@ -66,16 +81,28 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=colors_tuple,
     title_font_size=66,  # library-prompt canonical native-pixel sizing for 3200x1800
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=2.5,
+    stroke_width=2.5,  # ICE lines: thin and semi-transparent so dense stretches read darker
+    stroke_opacity=0.3,
 )
 
-# Plot — cubic interpolation gives smooth ICE curves (pygal-native feature)
+# pygal's per-path `.reactive` rule sets every line's width and opacity, which beats the
+# per-series stroke_style on the series group, so the PDP and its halo get their width
+# and full opacity through pygal's inline-CSS option, addressed by series index
+pdp_halo_index, pdp_index = n_curves, n_curves + 1
+pdp_css = (
+    f"inline:.series.serie-{pdp_halo_index} .reactive{{stroke-width:20px !important;stroke-opacity:1 !important}}"
+    f".series.serie-{pdp_index} .reactive{{stroke-width:12px !important;stroke-opacity:1 !important}}"
+)
+
+# Plot — straight segments between grid points, so tree-model steps are not smoothed past
 # legend stays off the bottom: pygal reserves bottom margin proportional to the
 # *total* series count (all 51 lines) regardless of which ones carry a legend
 # label, so legend_at_bottom here would still reserve ~40% of canvas height for
@@ -86,38 +113,36 @@ chart = pygal.Line(
     width=3200,
     height=1800,
     title="ice-basic · python · pygal · anyplot.ai",
-    x_title="Square Footage",
-    y_title="Predicted Price ($ thousands)",
+    x_title=SQFT,
+    y_title=PRICE,
     show_dots=False,
     show_y_guides=True,
     show_x_guides=False,
-    interpolate="cubic",
+    css=["file://style.css", "file://graph.css", pdp_css],
     x_label_rotation=30,
     truncate_legend=-1,  # disable truncation — only 2 legend rows are ever shown
 )
 
-# x-axis: label every 10th grid point to avoid crowding (75 total)
-x_labels = [""] * n_grid
-step = max(1, n_grid // 7)
-for idx in range(0, n_grid, step):
-    x_labels[idx] = str(int(sqft_grid[idx]))
+# x-axis: label about seven grid points, a step taken from the grid size, to avoid crowding
+x_labels = [""] * n_points
+step = max(1, n_points // 7)
+for idx in range(0, n_points, step):
+    x_labels[idx] = str(int(grid[idx]))
 chart.x_labels = x_labels
 
 # ICE lines — only the first carries a legend label; the rest use title=None
 # (not "") so pygal's _legend() skips their row entirely instead of rendering
-# 49 blank entries.
-chart.add(
-    f"ICE Curves (n={n_obs})", [round(float(v), 1) for v in ice_curves[0]], stroke_style={"width": 2, "opacity": 0.3}
-)
-for i in range(1, n_obs):
-    chart.add(None, [round(float(v), 1) for v in ice_curves[i]], stroke_style={"width": 2, "opacity": 0.3})
+# one blank entry per curve. A missing prediction is passed as None, a gap in its curve.
+chart.add(f"ICE Curves (n={n_curves})", [None if np.isnan(v) else round(float(v), 1) for v in curves.iloc[0]])
+for i in range(1, n_curves):
+    chart.add(None, [None if np.isnan(v) else round(float(v), 1) for v in curves.iloc[i]])
 
 # PDP line — a wide background-colored halo drawn first, then the bold, fully opaque
 # PDP curve on top; the halo keeps the average visible where ICE curves converge into
-# dense bands (e.g. sqft 1875-3443) instead of blending into the green mass
-pdp_values = [round(float(v), 1) for v in pdp_curve]
-chart.add(None, pdp_values, stroke_style={"width": 18, "opacity": 0.95})
-chart.add("PDP (average)", pdp_values, stroke_style={"width": 12, "opacity": 1.0})
+# dense bands instead of blending into the green mass
+pdp_values = [None if np.isnan(v) else round(float(v), 1) for v in pdp_curve]
+chart.add(None, pdp_values)
+chart.add("PDP (average)", pdp_values)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")

@@ -2,146 +2,139 @@ library: pygal
 language: python
 specification_id: ice-basic
 created: '2026-05-07T16:49:49Z'
-updated: '2026-08-17T23:15:19Z'
-generated_by: claude-sonnet
-workflow_run: 32077986575
+updated: '2026-12-05T21:02:46Z'
+generated_by: claude-opus-5-5
+adopted_from: b0ee9cc1644c7d56590ddeead603a6d026a63f33 (b0ee9cc1644c7d56590ddeead603a6d026a63f33)
+workflow_run: 47567697814
 issue: 5238
-language_version: 3.13.15
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - 'Title now correctly includes the {language} token: "ice-basic · python · pygal
-    · anyplot.ai" — the attempt-1 SC-04 defect is fixed'
-  - 'PDP average line now reads clearly even in the densest overlap band (sqft ~1875–3443,
-    price ~$540–548K): a background-colored halo (width 18) drawn beneath the bold
-    lavender PDP stroke (width 12) pixel-verified via crop to separate it cleanly
-    from the green ICE mass — directly resolves the attempt-1 VQ-03/DE-03 weakness'
-  - 'Correct Imprint palette order (first series #009E73, second #C475FD) and theme-adaptive
-    chrome threaded through the pygal Style object — both renders correctly themed,
-    no dark-on-dark or light-on-light failures, data colors pixel-identical across
-    themes'
-  - 'Idiomatic pygal usage: custom Style tokens, cubic interpolation for smooth ICE
-    curves, thinned x-axis tick labels (every ~10th of 75 grid points) to avoid crowding,
-    and a None-title trick to avoid a 50-row legend'
-  - Deterministic pipeline (np.random.seed(42), random_state=42) with a realistic,
-    neutral house-price-by-square-footage scenario and plausible value ranges
-  - Correct canvas (3200×1800, gate passed) and correct output artifacts (plot-{theme}.png
-    + plot-{theme}.html)
-  - 'No edge clipping: verified rightmost x-tick label ("3443") and top-left legend/title
-    corner both render with full margin, no chopped pixels'
+  - 'The partial dependence line is drawn in Imprint lavender #C475FD at 12 px and
+    full opacity over a 20 px page-colored halo series, so it stands out from the
+    50 green ICE curves in both themes and stays readable where curves converge into
+    dense bands.'
+  - ICE curves come from a real GradientBoostingRegressor and are drawn with straight
+    segments at 0.3 opacity. The tree-model steps, crossings, parallel levels and
+    darker overplotted bands all show, as the spec's characteristic section describes.
+  - Only the first ICE series and the PDP get a legend title; the other 49 series
+    use title=None, so pygal's own legend shows two clean rows instead of 50 entries.
+  - Per-series stroke width and opacity go through pygal's inline css option, addressed
+    by series index (.serie-N .reactive), which uses pygal's own styling hook instead
+    of post-editing the SVG.
+  - Theme tokens are threaded fully through Style (background, plot_background, foreground,
+    guide stroke colors), and both renders are theme-correct.
   weaknesses:
-  - Dashed grid lines are still fairly prominent against the dense curve field — the
-    attempt-1 note to mute them was not addressed; consider a lighter/more subtle
-    guide color or removing y-guides in the densest bands
-  - In the very top band (price ~575–580K, the tightest cluster of converged curves)
-    individual ICE lines are indistinguishable from one another — inherent to the
-    low-alpha overlap design the spec calls for, but still limits Element Visibility
-    slightly
-  - Optional spec-suggested enhancements (centered c-ICE variant, rug plot along the
-    x-axis, or color-coding by a second feature) remain unimplemented — not required,
-    but would deepen Feature/Data Coverage
-  - Beyond the new PDP halo, overall aesthetic customization is still close to the
-    pygal default template (no additional visual-refinement touches like spine/frame
-    treatment or a more distinctive layout)
+  - 'SC-03 (both): the x-axis ticks read 700, 1091, 1483, 1875, 2267, 2659, 3051,
+    3443, values off a 39.2 sq ft linspace step that a reader cannot read a value
+    off easily → round tick values (for example 1000, 1500, 2000 … or every 500 sq
+    ft). Likely cause: sqft_grid = np.linspace(700, 3600, 75) labelled every 10th
+    point; a grid with a round step (np.arange(700, 3601, 50), 59 points) puts round
+    values under the labels.'
+  - 'CQ-04 (code): lines 124–128 build a list of blank strings and fill every 10th
+    slot by hand to thin the x labels → pygal''s named form: chart.x_labels = grid
+    values with x_labels_major_every=step and show_minor_x_labels=False. Likely cause:
+    hand-thinned x_labels loop.'
+  - 'Suggestion: the ICE grid loop (lines 55–59) could come from sklearn.inspection.partial_dependence(model,
+    X, [0], kind=''individual'', custom_values={0: sqft_grid}), the call that computes
+    ICE curves.'
+  - 'Suggestion: the left legend column leaves the space below its two rows empty;
+    a shorter legend label or a narrower legend area would give the plot a little
+    more width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 (not pure white, not dark).
-      Chrome: title "ice-basic · python · pygal · anyplot.ai" centered in dark ink and fully legible; axis titles "Square Footage" and "Predicted Price ($ thousands)" dark and legible; rotated (30°) x tick labels and y tick labels dark-on-light and fully readable, none clipped (verified rightmost "3443" label has full margin from the canvas edge). Legend top-left ("ICE Curves (n=50)" green swatch, "PDP (average)" lavender swatch) readable and does not overlap the title.
-      Data: 50 ICE curves in brand green #009E73 at low opacity (0.3) form a dense translucent bundle showing overlap/density as the spec calls for. The lavender PDP overlay (#C475FD, opacity 1.0, width 12) is drawn over a background-colored halo (width 18) — pixel-verified via a zoomed crop of the densest band (sqft ~1875–3443, price ~$540–548K) that the PDP line now stands out clearly as a distinct thin lavender line against the green mass, fixing the attempt-1 visibility problem.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "ice-basic · python · pygal · anyplot.ai" centered top in dark ink, ~50% of the width; y-axis title "Predicted Price ($ thousands)" and x-axis title "Square Footage (sq ft)" in large dark text, balanced; y ticks 280–580 by 20, x ticks 700…3443 rotated 30°; dashed muted horizontal grid; legend top-left with "ICE Curves (n=50)" (green square) and "PDP (average)" (lavender square). All text readable, nothing clipped.
+      Data: 50 ICE curves in brand green #009E73 at low opacity; overlapping bands read darker; step-shaped tree-model curves rising from ~270–455K at 700 sq ft to ~467–582K beyond ~2500 sq ft, with crossings and parallel plateaus. Bold opaque lavender #C475FD PDP line runs through the middle from 370K to 543K.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 (not pure black, not light).
-      Chrome: title, axis titles, and tick labels rendered in light ink, clearly legible against the dark surface — no dark-on-dark failures anywhere (title, axis labels, ticks, legend all confirmed readable).
-      Data: colors (green #009E73, lavender #C475FD) are pixel-identical to the light render — only chrome flipped, as required. The PDP halo/line combination remains clearly visible in the dense band in this theme too (halo color adapts to the dark background token).
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and legend text in light ink (#F0EFE8), all clearly readable; no dark-on-dark text; grid dashed muted grey visible but subtle.
+      Data: identical green ICE curves (dimmer on dark but each line visible, dense bands brighter) and the same lavender PDP line; categorical colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes, all text readable in both themes, no dark-on-dark/light-on-light,
-          no clipping at canvas edges
+        comment: Native-pixel sizes (66/44) readable in both themes; title ~50% width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend, title, axis labels and tick labels do not collide with each
-          other or with data
+        comment: Rotated x ticks clear; legend outside the plot; line overplotting
+          is expected per spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: PDP halo fix makes the average curve clearly distinguishable in dense
-          bands (pixel-verified); the very tightest converged cluster still makes
-          individual ICE lines hard to tell apart, but that is inherent to the low-alpha
-          overlap design
+        comment: Thin translucent ICE lines suit 50 curves; PDP bold; legend glyphs
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is CVD-safe, not a red-green pairing, adequate
-          contrast against both backgrounds
+        comment: Green vs lavender is CVD-safe and differs in width and opacity too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), good proportions, nothing cut off
+        comment: Plot fills the canvas well; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (Square Footage, Predicted Price
-          ($ thousands))
+        comment: Both axes descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (correct Imprint order); backgrounds
-          #FAF8F1/#1A1A17; both renders theme-correct'
+        comment: 'First series #009E73, PDP Imprint position 2; correct backgrounds
+          in both themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Halo-behind-PDP technique adds real polish beyond font-size tuning,
-          but overall composition still close to the pygal default template
+        passed: true
+        comment: Considered hierarchy between the faint green bundle and the 12 px
+          lavender PDP, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Dashed grid lines still fairly prominent against the dense curve
-          field; attempt-1 note to mute them was not addressed
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: PDP average line now reads as a clear focal point thanks to the halo,
-          resolving the attempt-1 occlusion problem
+        comment: Page-colored halo separates the PDP from dense bands; x guides off,
+          y-only dashed grid
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: PDP emphasis is what the Notes require; no further hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -149,52 +142,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct ICE plot: one line per observation across a feature grid'
+        comment: ICE lines + PDP, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Low-alpha individual lines plus bold opaque PDP overlay, as required
+        comment: Semi-transparent lines reading darker where they pile up; bold opaque
+          PDP on top through the average
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = feature_value (sqft grid), Y = prediction, one line per observation_id
+        passed: false
+        comment: x ticks at non-round grid values 700, 1091, 1483 … (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title now correctly reads "ice-basic · python · pygal · anyplot.ai";
-          legend labels match the series
+        comment: Mandated title; legend names both line kinds
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Core ICE + PDP shown; optional c-ICE/rug/second-feature-coloring
-          enhancements from the spec notes not implemented
+        comment: Heterogeneous levels, crossings, kinks and dense bands all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral house-price-by-square-footage scenario via GradientBoostingRegressor
+        comment: House price vs square footage from a fitted GradientBoostingRegressor,
+          as the spec example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible price range ($270K-$580K) and square footage range (700-3600
-          sqft)
+        comment: 50 observations x 75 grid points within range; prices 270–580K plausible;
+          PDP is the computed mean (370K at 700 sq ft, 543K at the top), no Check
+          values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -202,33 +196,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and random_state=42
+        comment: np.random.seed(42), random_state=42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only numpy, sklearn, and pygal (via importlib) used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, halo trick clearly commented, no fake UI
+        passed: false
+        comment: Hand-thinned x_labels loop, lines 124–128 (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png and plot-{theme}.html correctly
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -236,25 +230,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Style object, cubic interpolation, x_labels thinning, truncate_legend
-          used idiomatically
+        comment: pygal.Line with the full Style; title=None series to keep the legend
+          at two rows
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Cubic interpolation, None-title legend-skip trick, and the halo-behind-line
-          technique are genuine pygal-specific/CSS-drawing techniques
+        comment: pygal's inline css option for per-series stroke width/opacity; interactive
+          HTML tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-05T20:59:41Z'
 impl_tags:
   dependencies:
-  - sklearn
+  - scikit-learn
   techniques:
-  - manual-ticks
+  - html-export
+  - hover-tooltips
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  - long-to-wide
+  dataprep:
+  - regression
   styling:
   - alpha-blending
+  - grid-styling
