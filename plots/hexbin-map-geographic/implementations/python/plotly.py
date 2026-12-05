@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-27
@@ -153,11 +153,11 @@ fig = px.choropleth_map(
     color=MEAN,
     color_continuous_scale=SEQ_FIELDS,
     opacity=0.75,
-    center={"lat": view_lat, "lon": view_lon},
     zoom=zoom,
     map_style=MAP_STYLE,
     hover_data={HEX_ID: False, COUNT: ":,", MEAN: ":$.2f", TOTAL: ":$,.0f"},
 )
+fig.update_layout(map_center_lat=view_lat, map_center_lon=view_lon)
 
 fig.update_traces(marker_line_width=1.5, marker_line_color=HEX_BORDER)
 
