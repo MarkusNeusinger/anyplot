@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wordcloud-basic: Basic Word Cloud
 Library: plotly 6.9.0 | Python 3.13.14
 Quality: 79/100 | Updated: 2026-08-04
@@ -6,6 +6,7 @@ Quality: 79/100 | Updated: 2026-08-04
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -16,79 +17,73 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette (colorblind-safe, canonical order) — one color per tool category
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#2ABCCD"]
+# Imprint palette, all eight positions in canonical order — one color per tool category
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - data-science tool ecosystem, grouped into categories (encoded via color)
-# word: (frequency, category index, x, y) — positions solved by a bounding-box
-# nearest-to-center packing pass so no two words overlap on the 800x450 canvas
-word_data = {
-    "NumPy": (95, 0, 0.500, 0.498),
-    "Pandas": (92, 0, 0.500, 0.677),
-    "SQL": (92, 0, 0.500, 0.320),
-    "Git": (88, 3, 0.393, 0.326),
-    "TensorFlow": (88, 1, 0.500, 0.843),
-    "PyTorch": (85, 1, 0.500, 0.154),
-    "Scikit-learn": (82, 1, 0.728, 0.333),
-    "Matplotlib": (80, 2, 0.267, 0.498),
-    "AWS": (80, 4, 0.638, 0.498),
-    "Jupyter": (78, 2, 0.298, 0.646),
-    "SciPy": (78, 0, 0.674, 0.646),
-    "Plotly": (75, 2, 0.688, 0.191),
-    "XGBoost": (75, 1, 0.298, 0.179),
-    "Google Cloud": (75, 4, 0.185, 0.357),
-    "Apache Spark": (72, 3, 0.736, 0.056),
-    "Keras": (70, 1, 0.739, 0.498),
-    "Docker": (70, 3, 0.275, 0.781),
-    "Tableau": (68, 2, 0.730, 0.775),
-    "Azure": (68, 4, 0.300, 0.050),
-    "Power BI": (65, 2, 0.736, 0.892),
-    "Kubernetes": (62, 3, 0.253, 0.898),
-    "OpenCV": (60, 4, 0.500, 0.025),
-    "Airflow": (58, 3, 0.528, 0.972),
-    "Hugging Face": (55, 1, 0.832, 0.609),
-    "Dask": (52, 0, 0.435, 0.965),
-    "MLflow": (50, 3, 0.618, 0.965),
-    "NLTK": (48, 4, 0.402, 0.038),
-    "Statsmodels": (45, 0, 0.326, 0.990),
-}
-categories = [
-    "Data Wrangling",
-    "ML & Deep Learning",
-    "Visualization & BI",
-    "Data Engineering & Ops",
-    "Cloud & AI Toolkits",
-]
+# Columns: set these to your table's column names
+WORD = "Tool"  # role: word
+FREQUENCY = "Mentions"  # role: frequency
+CATEGORY = "Category"  # role: extra
+FONT_SIZE = "Font size (px)"  # role: extra
+X = "x"  # role: extra
+Y = "y"  # role: extra
 
-# Scale font sizes for the 800x450 logical canvas (scale=4 -> 3200x1800 source px)
-min_size, max_size = 16, 40
-freqs_all = [v[0] for v in word_data.values()]
-min_freq, max_freq = min(freqs_all), max(freqs_all)
+# Data: replace this block with your own table, for example df = pd.read_csv("terms.csv")
+# Data-science tool ecosystem, one row per tool, grouped into categories (encoded via color).
+# Positions come from a spiral word-cloud layout run once on the sample (no word touches another);
+# the font size follows frequency linearly.
+df = pd.DataFrame(
+    [
+        ("NumPy", 95, "Data Wrangling", 35.2, 0.129, 0.836),
+        ("Pandas", 92, "Data Wrangling", 34.0, 0.439, 0.368),
+        ("SQL", 92, "Data Wrangling", 34.0, 0.609, 0.453),
+        ("SciPy", 78, "Data Wrangling", 28.4, 0.123, 0.380),
+        ("Dask", 52, "Data Wrangling", 18.0, 0.211, 0.282),
+        ("Statsmodels", 45, "Data Wrangling", 15.2, 0.677, 0.118),
+        ("TensorFlow", 88, "ML & Deep Learning", 32.4, 0.366, 0.250),
+        ("PyTorch", 85, "ML & Deep Learning", 31.2, 0.172, 0.684),
+        ("Scikit-learn", 82, "ML & Deep Learning", 30.0, 0.598, 0.958),
+        ("XGBoost", 75, "ML & Deep Learning", 27.2, 0.362, 0.631),
+        ("Keras", 70, "ML & Deep Learning", 25.2, 0.762, 0.400),
+        ("Hugging Face", 55, "ML & Deep Learning", 19.2, 0.087, 0.216),
+        ("Matplotlib", 80, "Visualization & BI", 29.2, 0.628, 0.726),
+        ("Jupyter", 78, "Visualization & BI", 28.4, 0.399, 0.738),
+        ("Plotly", 75, "Visualization & BI", 27.2, 0.386, 0.940),
+        ("Tableau", 68, "Visualization & BI", 24.4, 0.808, 0.305),
+        ("Power BI", 65, "Visualization & BI", 23.2, 0.688, 0.221),
+        ("Git", 88, "Data Engineering & Ops", 32.4, 0.853, 0.561),
+        ("Apache Spark", 72, "Data Engineering & Ops", 26.0, 0.304, 0.551),
+        ("Docker", 70, "Data Engineering & Ops", 25.2, 0.160, 0.461),
+        ("Kubernetes", 62, "Data Engineering & Ops", 22.0, 0.438, 0.839),
+        ("Airflow", 58, "Data Engineering & Ops", 20.4, 0.006, 0.065),
+        ("MLflow", 50, "Data Engineering & Ops", 17.2, 0.070, 0.725),
+        ("AWS", 80, "Cloud & AI Toolkits", 29.2, 0.752, 0.476),
+        ("Google Cloud", 75, "Cloud & AI Toolkits", 27.2, 0.269, 0.134),
+        ("Azure", 68, "Cloud & AI Toolkits", 24.4, 0.089, 0.531),
+        ("OpenCV", 60, "Cloud & AI Toolkits", 21.2, 0.162, 0.927),
+        ("NLTK", 48, "Cloud & AI Toolkits", 16.4, 0.068, 0.902),
+    ],
+    columns=[WORD, FREQUENCY, CATEGORY, FONT_SIZE, X, Y],
+)
 
-# Create figure — one trace per category so the legend groups words by theme
-# and doubles as a click-to-toggle filter (Plotly's native legend interactivity)
+# Plot: reads only df and the constants above
 fig = go.Figure()
-
-for cat_idx, cat_name in enumerate(categories):
-    entries = [(word, freq, x, y) for word, (freq, c, x, y) in word_data.items() if c == cat_idx]
-    words = [e[0] for e in entries]
-    freqs = [e[1] for e in entries]
-    xs = [e[2] for e in entries]
-    ys = [e[3] for e in entries]
-    sizes = [min_size + (f - min_freq) / (max_freq - min_freq) * (max_size - min_size) for f in freqs]
-    # Heavier weight for the most frequent tools adds a hierarchy cue beyond size alone
-    families = ["Arial Black" if f >= 75 else "Arial" for f in freqs]
-
+for i, (cat, rows) in enumerate(df.groupby(CATEGORY, sort=False)):
     fig.add_trace(
         go.Scatter(
-            x=xs,
-            y=ys,
+            x=rows[X],
+            y=rows[Y],
             mode="text",
-            text=words,
-            textfont=dict(size=sizes, family=families, color=IMPRINT[cat_idx]),
-            customdata=freqs,
-            hovertemplate="<b>%{text}</b><br>Frequency: %{customdata}<extra></extra>",
-            name=cat_name,
+            text=rows[WORD],
+            textposition="bottom right",
+            textfont=dict(
+                size=rows[FONT_SIZE].fillna(df[FONT_SIZE].min()),
+                family="DejaVu Sans, Arial, sans-serif",
+                color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+            ),
+            customdata=rows[FREQUENCY],
+            hovertemplate="<b>%{text}</b><br>Mentions: %{customdata}<extra></extra>",
+            name=cat,
         )
     )
 
@@ -100,15 +95,15 @@ fig.update_layout(
     title=dict(
         text="wordcloud-basic · python · plotly · anyplot.ai", font=dict(size=18, color=INK), x=0.5, xanchor="center"
     ),
-    xaxis=dict(showgrid=False, showticklabels=False, zeroline=False, range=[-0.02, 1.02]),
-    yaxis=dict(showgrid=False, showticklabels=False, zeroline=False, range=[-0.03, 1.03]),
+    xaxis=dict(showgrid=False, showticklabels=False, zeroline=False, range=[0, 1]),
+    yaxis=dict(showgrid=False, showticklabels=False, zeroline=False, range=[0, 1]),
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font=dict(color=INK),
-    margin=dict(l=30, r=30, t=80, b=25),
+    margin=dict(l=30, r=30, t=60, b=50),
     legend=dict(
         orientation="h",
-        y=-0.06,
+        y=-0.02,
         x=0.5,
         xanchor="center",
         bgcolor=ELEVATED_BG,
