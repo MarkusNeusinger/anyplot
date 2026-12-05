@@ -18,7 +18,7 @@ review:
   - Seat positions sorted left to right so each group is one contiguous block with
     stepped boundaries
   - Theme tokens threaded through sns.set_theme rc; both renders read cleanly with
-    identical Imprint colors
+    identical Imprint colors in canonical order
   - Large seats with page-colored edges read clearly
   weaknesses:
   - 'VQ-05 (both): the canvas is 4640x2821, not a canonical size → 3200x1800 (16:9)
@@ -28,29 +28,29 @@ review:
     the set_title string.'
   - 'SC-02 (both): the majority line is a horizontal dashed baseline at y=0 through
     the bottom seat of every arc; it marks no seat count and its ''Majority: 105 seats''
-    label sits far below-right of it (C4) → a line at the 105th seat, labelled next
-    to it and clear of the seats. Likely cause: ax.axhline(y=0) plus ax.text at axes
-    coordinates (0.85, 0.02).'
+    label sits far below-right of it (C4) → a line at the boundary of the 105th seat,
+    labelled next to it and clear of the seats. Likely cause: ax.axhline(y=0) plus
+    ax.text at axes coordinates (0.85, 0.02).'
   - 'SC-01 (both): a ''Total: 208 teams'' callout under the chart is an element the
-    basic variant excludes (C5) → remove it. Likely cause: the ax.text at (0.5, -0.08).'
+    basic variant excludes → remove it. Likely cause: the ax.text at (0.5, -0.08).'
   - 'DQ-02 (both): the groups are sports conferences labelled North, South, East,
     West, Central under a ''Conferences'' legend title, instead of invented party
-    names → names from a neutral noun plus a group word. Likely cause: the conferences
-    list.'
+    names → rename them to names from a neutral noun plus a group word. Likely cause:
+    the conferences list.'
   - 'CQ-04, LM-01 (code): the legend is built by hand from empty plt.scatter([], [])
     handles (lines 113-126) with legend=False on the scatterplot → let sns.scatterplot''s
     hue mapping build the legend from labels carrying the counts. Likely cause: legend=False.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; canvas 4640x2821.
-      Chrome: bold dark title 'parliament-basic · seaborn · anyplot.ai'; framed 'Conferences' legend upper left (North: 90 ... Central: 12); grey dashed horizontal line along the arc baseline through the bottom seats; 'Majority: 105 seats' lower right and 'Total: 208 teams' bottom centre. All readable.
+      Chrome: bold dark title 'parliament-basic · seaborn · anyplot.ai'; framed 'Conferences' legend upper left (North: 90, South: 54, East: 32, West: 20, Central: 12); grey dashed horizontal line along the arc baseline through the bottom seat of every arc; 'Majority: 105 seats' lower right and 'Total: 208 teams' bottom centre. All readable.
       Data: 208 dots in five concentric arcs, contiguous blocks left to right in #009E73, #C475FD, #4467A3, #BD8233, #AE3030.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: light title, legend text and annotations; no dark-on-dark text.
-      Data: same colors and layout as the light render.
+      Data: same categorical colors and layout as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,7 +62,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24 pt, legend 14 pt, notes 14-18 pt; readable in both themes
+        comment: Title 24 pt bold, legend 14 pt on a 16x9 in figure; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -229,11 +230,12 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   last_kept:
-    pr: 17746
-    code: regression
-    note: '#17746 was kept because the review found it worse than the live version
-      here: data scenario replaced on a -basic spec (data and labels of both renders).
-      Keep these as the live version has them.'
+    pr: 18448
+    code: criterion_below
+    note: '#18448 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-01 7 < 8: Title 12 pt, majority label 8 pt, legend title
+      8 pt; legend entries at 7 pt below the 8 pt reference (defect line). Do not
+      score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
