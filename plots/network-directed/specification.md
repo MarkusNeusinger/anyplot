@@ -34,5 +34,5 @@ A directed network graph visualizes relationships between entities using nodes c
 - A good version shows: a consistent arrow style throughout the graph, as the Notes ask; where edges differ in thickness, the difference encodes the optional weight by one rule, as the Data allows.
 - A good version shows: two nodes linked in both directions, if the data has such a pair, drawn so that both arrowheads can be told apart, for example as two curved edges, as the Notes suggest.
 - A good version shows: node positions from a force-directed, hierarchical or circular layout, as the Notes allow, not from data: no axes or grid, and edges thinner and lighter than the nodes they join.
-- A good version shows: node labels, where drawn, readable and attached to their nodes, with edges and arrowheads kept out of the text.
+- A good version shows: every node labeled with its name, as the Data asks, each label readable and attached to its node, with edges and arrowheads kept out of the text; a legend alone does not name the nodes.
 - Expected, not a defect: edge crossings, edges that run against the main direction where the data has cycles, arrowheads gathering around a node with many incoming edges, and nodes with only incoming or only outgoing edges.
