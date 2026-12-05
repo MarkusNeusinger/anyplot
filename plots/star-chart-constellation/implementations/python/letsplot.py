@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -32,13 +32,13 @@ MAG_LIMIT = 5.5  # faintest magnitude the size scale covers
 MAG_BREAKS = (0, 1, 2, 3, 4, 5)  # magnitudes named in the size key
 HALO_MAGS = (0.6, 1.2)  # stars brighter than these get a strong / soft glow halo
 DEC_RINGS = (60, 30, 0, -30)  # declination circles of the grid, in degrees
-DEC_LABEL_HOUR = 9.0  # Dec labels sit on this meridian, a sparse stretch of sky
+DEC_LABEL_HOUR = 9.7  # Dec labels sit on this meridian, a sparse stretch of sky
 RA_STEP_H = 2  # one meridian and one rim label every 2 hours of right ascension
 SKY_EDGE_DEC = -48.0  # declination of the circular sky boundary
 RIM_LABEL_GAP = 11.0  # distance of the RA hour labels beyond the sky boundary
 MERIDIAN_START = 22.0  # meridians start this far from the pole, clear of the Dec labels
 NAME_CHAR_W, NAME_H = 4.1, 7.6  # approximate size of an italic name in projected degrees, per character and tall
-NAME_PAD, NAME_STEP, NAME_MAX_OFFSET = 1.0, 2.0, 40.0  # clearance around a name, search step, farthest search
+NAME_PAD, NAME_STEP, NAME_MAX_OFFSET = 2.2, 1.5, 36.0  # clearance around a name, search step, farthest search
 CONSTELLATION_NAMES = {
     "Ori": "Orion",
     "UMa": "Ursa Major",
@@ -283,6 +283,87 @@ stars_data = [
     ("Rotanev", 20.63, 14.60, 3.63, ""),
     ("Sualocin", 20.66, 15.91, 3.77, ""),
     ("Meissa", 5.59, 9.93, 3.39, "Ori"),
+    # Fainter members of the drawn constellations (no stick lines)
+    ("Hatysa", 5.59, -5.91, 2.77, "Ori"),
+    ("Phi1 Ori", 5.62, 9.29, 4.39, "Ori"),
+    ("Pi3 Ori", 4.83, 6.96, 3.19, "Ori"),
+    ("Pi2 Ori", 4.80, 8.90, 4.36, "Ori"),
+    ("Pi4 Ori", 4.85, 5.61, 3.69, "Ori"),
+    ("Pi5 Ori", 4.91, 2.44, 3.72, "Ori"),
+    ("Alcor", 13.42, 54.99, 4.01, "UMa"),
+    ("Kappa UMa", 9.06, 47.16, 3.60, "UMa"),
+    ("Upsilon UMa", 9.85, 59.04, 3.80, "UMa"),
+    ("Chi UMa", 11.77, 47.78, 3.71, "UMa"),
+    ("Eta Cas", 0.82, 57.82, 3.44, "Cas"),
+    ("Iota Cas", 2.50, 67.40, 4.52, "Cas"),
+    ("Adhafera", 10.28, 23.42, 3.44, "Leo"),
+    ("Rasalas", 9.88, 26.01, 3.88, "Leo"),
+    ("Algenubi", 9.76, 23.77, 2.98, "Leo"),
+    ("Subra", 9.68, 9.89, 3.52, "Leo"),
+    ("Iota Leo", 11.40, 10.53, 3.94, "Leo"),
+    ("Iota Cyg", 19.49, 51.73, 3.79, "Cyg"),
+    ("Kappa Cyg", 19.29, 53.37, 3.77, "Cyg"),
+    ("Eta Cyg", 19.94, 35.08, 3.89, "Cyg"),
+    ("Zeta Cyg", 21.22, 30.23, 3.20, "Cyg"),
+    ("Tau Cyg", 21.21, 37.55, 3.72, "Cyg"),
+    ("Larawag", 16.84, -34.29, 2.29, "Sco"),
+    ("Mu1 Sco", 16.86, -38.05, 3.08, "Sco"),
+    ("Girtab", 17.71, -39.03, 2.41, "Sco"),
+    ("Iota1 Sco", 17.79, -40.13, 3.03, "Sco"),
+    ("Tau Sco", 16.60, -28.22, 2.82, "Sco"),
+    ("Pi Sco", 15.98, -26.11, 2.89, "Sco"),
+    ("Eta Sco", 17.20, -43.24, 3.33, "Sco"),
+    ("Propus", 6.25, 22.51, 3.28, "Gem"),
+    ("Alzirr", 6.75, 12.90, 3.35, "Gem"),
+    ("Kappa Gem", 7.74, 24.40, 3.57, "Gem"),
+    ("Delta2 Lyr", 18.91, 36.90, 4.22, "Lyr"),
+    ("Zeta1 Lyr", 18.74, 37.60, 4.36, "Lyr"),
+    ("Epsilon Lyr", 18.74, 39.67, 4.00, "Lyr"),
+    ("Delta Aql", 19.43, 3.11, 3.36, "Aql"),
+    ("Lambda Aql", 19.10, -4.88, 3.44, "Aql"),
+    ("Theta Aql", 20.19, -0.82, 3.23, "Aql"),
+    ("Theta2 Tau", 4.48, 15.87, 3.40, "Tau"),
+    ("Gamma Tau", 4.33, 15.63, 3.65, "Tau"),
+    ("Delta1 Tau", 4.38, 17.54, 3.76, "Tau"),
+    ("Ain", 4.48, 19.18, 3.53, "Tau"),
+    ("Lambda Tau", 4.01, 12.49, 3.47, "Tau"),
+    ("Delta Boo", 15.26, 33.31, 3.47, "Boo"),
+    ("Rho Boo", 14.53, 30.37, 3.58, "Boo"),
+    ("Zeta Boo", 14.69, 13.73, 3.78, "Boo"),
+    ("Xi Per", 3.98, 35.79, 4.04, "Per"),
+    ("Omicron Per", 3.75, 32.29, 3.83, "Per"),
+    ("Nu Per", 3.76, 42.58, 3.77, "Per"),
+    ("Chi Dra", 18.35, 72.73, 3.57, "Dra"),
+    ("Eta Dra", 16.40, 61.51, 2.74, "Dra"),
+    ("Theta Dra", 16.03, 58.57, 4.01, "Dra"),
+    ("Kappa Dra", 12.56, 69.79, 3.87, "Dra"),
+    ("Delta Cep", 22.49, 58.42, 3.75, "Cep"),
+    ("Kappa Cep", 20.14, 77.71, 4.39, "Cep"),
+    ("Matar", 22.72, 30.22, 2.94, "Peg"),
+    ("Biham", 22.17, 6.20, 3.53, "Peg"),
+    ("Sadalbari", 22.83, 24.60, 3.48, "Peg"),
+    ("Lambda Peg", 22.78, 23.57, 3.95, "Peg"),
+    ("Omicron Her", 18.12, 28.76, 3.83, "Her"),
+    ("Mu Her", 17.77, 27.72, 3.42, "Her"),
+    ("Theta Her", 17.94, 37.25, 3.86, "Her"),
+    ("Iota Her", 17.66, 46.01, 3.80, "Her"),
+    ("Xi Her", 17.97, 29.25, 3.70, "Her"),
+    ("Mu Sgr", 18.47, -21.06, 3.86, "Sgr"),
+    ("Omicron Sgr", 19.05, -21.02, 3.77, "Sgr"),
+    ("Xi2 Sgr", 18.96, -21.11, 3.51, "Sgr"),
+    ("Pi Sgr", 19.16, -21.02, 2.89, "Sgr"),
+    ("Minelauva", 12.93, 3.40, 3.38, "Vir"),
+    ("Zaniah", 12.33, -0.67, 3.89, "Vir"),
+    ("Mu Vir", 14.72, -5.66, 3.88, "Vir"),
+    ("41 Ari", 2.83, 27.26, 3.63, "Ari"),
+    ("Zeta Oph", 16.62, -10.57, 2.56, "Oph"),
+    ("Lambda Oph", 16.63, 1.98, 3.82, "Oph"),
+    ("Kappa Oph", 16.96, 9.38, 3.20, "Oph"),
+    ("Theta Oph", 17.36, -25.00, 3.27, "Oph"),
+    ("Nu Oph", 17.99, -9.77, 3.34, "Oph"),
+    ("Theta Cap", 21.10, -17.23, 4.07, "Cap"),
+    ("Zeta Cap", 21.44, -22.41, 3.74, "Cap"),
+    ("Iota Cap", 21.37, -16.83, 4.28, "Cap"),
 ]
 
 # Constellation stick-figure edges (pairs of star names)
@@ -501,7 +582,11 @@ df_ralab = pd.DataFrame({PX: rim_label_x, PY: rim_label_y, LABEL: [f"{h}h" for h
 
 # Constellation names: each name sits as near the centroid of its figure as it can without
 # touching a star, another name or the sky boundary; candidate spots grow outward in 8 directions
-star_xy = np.vstack([stars[[PX, PY]].to_numpy(), df_declab[[PX, PY]].to_numpy()])
+seg_t = np.linspace(0, 1, 12)[:, None]
+seg_x = (df_edges[PX].to_numpy() + seg_t * (df_edges[PX_END] - df_edges[PX]).to_numpy()).ravel()
+seg_y = (df_edges[PY].to_numpy() + seg_t * (df_edges[PY_END] - df_edges[PY]).to_numpy()).ravel()
+seg_xy = np.c_[seg_x, seg_y]
+star_xy = np.vstack([stars[[PX, PY]].to_numpy(), df_declab[[PX, PY]].to_numpy(), seg_xy])
 name_boxes = []
 name_rows = []
 for abbr, grp in named.groupby(CONSTELLATION):
@@ -513,16 +598,17 @@ for abbr, grp in named.groupby(CONSTELLATION):
         for t in np.arange(NAME_STEP, NAME_MAX_OFFSET, NAME_STEP)
         for a in np.radians(np.arange(0, 360, 45) + np.degrees(np.arctan2(cy, cx)))
     ]
+    # Cost of a spot: stars and line samples under the name, plus a heavy penalty for hitting
+    # another name or leaving the disc; the cheapest spot wins, the nearest to the centroid on ties
+    costs = []
     for x, y in spots:
-        on_star = (
+        n_hits = (
             (np.abs(star_xy[:, 0] - x) < half_w + NAME_PAD) & (np.abs(star_xy[:, 1] - y) < half_h + NAME_PAD)
-        ).any()
+        ).sum()
         on_name = any(abs(x - bx) < half_w + bw and abs(y - by) < half_h + bh for bx, by, bw, bh in name_boxes)
         in_disc = np.hypot(abs(x) + half_w, abs(y) + half_h) < r_bound - 4
-        if not on_star and not on_name and in_disc:
-            break
-    else:
-        x, y = spots[0]
+        costs.append(n_hits + 1000 * on_name + 1000 * (not in_disc))
+    x, y = spots[int(np.argmin(costs))]
     name_boxes.append((x, y, half_w, half_h))
     name_rows.append({PX: x, PY: y, NAME: name})
 df_names = pd.DataFrame(name_rows)
