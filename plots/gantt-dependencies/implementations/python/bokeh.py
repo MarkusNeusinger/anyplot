@@ -43,21 +43,21 @@ DEPENDS_ON = "depends_on"  # role: depends_on
 df = pd.DataFrame(
     [
         # Requirements phase
-        ("Requirements Gathering", "2026-01-06", "2026-01-10", "Requirements", []),
-        ("Stakeholder Review", "2026-01-13", "2026-01-15", "Requirements", ["Requirements Gathering"]),
-        ("Requirements Sign-off", "2026-01-16", "2026-01-17", "Requirements", ["Stakeholder Review"]),
+        ("Requirements Gathering", "2026-01-06", "2026-01-10", "Requirements", ""),
+        ("Stakeholder Review", "2026-01-13", "2026-01-15", "Requirements", "Requirements Gathering"),
+        ("Requirements Sign-off", "2026-01-16", "2026-01-17", "Requirements", "Stakeholder Review"),
         # Design phase
-        ("System Architecture", "2026-01-20", "2026-01-24", "Design", ["Requirements Sign-off"]),
-        ("Database Design", "2026-01-27", "2026-01-30", "Design", ["System Architecture"]),
-        ("UI/UX Design", "2026-01-27", "2026-01-31", "Design", ["System Architecture"]),
+        ("System Architecture", "2026-01-20", "2026-01-24", "Design", "Requirements Sign-off"),
+        ("Database Design", "2026-01-27", "2026-01-30", "Design", "System Architecture"),
+        ("UI/UX Design", "2026-01-27", "2026-01-31", "Design", "System Architecture"),
         # Development phase
-        ("Backend Core", "2026-02-03", "2026-02-14", "Development", ["Database Design"]),
-        ("Frontend Core", "2026-02-03", "2026-02-12", "Development", ["UI/UX Design"]),
-        ("API Integration", "2026-02-17", "2026-02-21", "Development", ["Backend Core", "Frontend Core"]),
+        ("Backend Core", "2026-02-03", "2026-02-14", "Development", "Database Design"),
+        ("Frontend Core", "2026-02-03", "2026-02-12", "Development", "UI/UX Design"),
+        ("API Integration", "2026-02-17", "2026-02-21", "Development", "Backend Core; Frontend Core"),
         # Testing phase
-        ("Unit Testing", "2026-02-17", "2026-02-21", "Testing", ["Backend Core"]),
-        ("Integration Testing", "2026-02-24", "2026-02-28", "Testing", ["API Integration", "Unit Testing"]),
-        ("User Acceptance", "2026-03-03", "2026-03-07", "Testing", ["Integration Testing"]),
+        ("Unit Testing", "2026-02-17", "2026-02-21", "Testing", "Backend Core"),
+        ("Integration Testing", "2026-02-24", "2026-02-28", "Testing", "API Integration; Unit Testing"),
+        ("User Acceptance", "2026-03-03", "2026-03-07", "Testing", "Integration Testing"),
     ],
     columns=[TASK, START, END, GROUP, DEPENDS_ON],
 )
@@ -68,16 +68,22 @@ df[END] = pd.to_datetime(df[END])
 df["duration"] = (df[END] - df[START]).dt.days
 row_of = {name: idx for idx, name in enumerate(df[TASK])}
 
+# Predecessors per task: the depends_on cell's task names, split at ";"; an empty or missing cell names none
+deps_of = {
+    task: [name.strip() for name in cell.split(";") if name.strip()] if isinstance(cell, str) else []
+    for task, cell in zip(df[TASK], df[DEPENDS_ON], strict=True)
+}
+
 # Critical path — forward/backward pass through the dependency graph
 successors = {name: [] for name in df[TASK]}
 for _, row in df.iterrows():
-    for dep in row[DEPENDS_ON]:
+    for dep in deps_of[row[TASK]]:
         if dep in successors:
             successors[dep].append(row[TASK])
 
 lp_to = {}
 for _, row in df.iterrows():
-    known = [lp_to[dep] for dep in row[DEPENDS_ON] if dep in lp_to]
+    known = [lp_to[dep] for dep in deps_of[row[TASK]] if dep in lp_to]
     lp_to[row[TASK]] = (max(known) if known else 0) + row["duration"]
 
 lp_from = {}
@@ -192,7 +198,7 @@ for group in groups:
         gstarts.append(row[START].strftime("%b %d, %Y"))
         gends.append(row[END].strftime("%b %d, %Y"))
         gdurations.append(f"{row['duration']} days")
-        deps = row[DEPENDS_ON]
+        deps = deps_of[row[TASK]]
         gdeps.append(", ".join(deps) if deps else "None")
         gcrit.append("★ Critical Path" if row[TASK] in critical_tasks else "")
     gsrc = ColumnDataSource(
@@ -241,7 +247,7 @@ for _, row in df.iterrows():
     task_start_ms = row[START].value / 1e6
     is_task_critical = task_name in critical_tasks
 
-    for dep_name in row[DEPENDS_ON]:
+    for dep_name in deps_of[task_name]:
         if dep_name in row_of:
             dep_row = df.iloc[row_of[dep_name]]
             dep_end_ms = dep_row[END].value / 1e6
