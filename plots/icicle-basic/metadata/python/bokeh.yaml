@@ -2,125 +2,121 @@ library: bokeh
 language: python
 specification_id: icicle-basic
 created: '2025-12-30T00:06:12Z'
-updated: '2026-05-13T22:47:36Z'
-generated_by: claude-haiku
-workflow_run: 25830567230
+updated: '2026-12-05T02:04:38Z'
+generated_by: claude-sonnet
+workflow_run: 47464514717
 issue: 2497
-python_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/bokeh/plot-dark.html
-quality_score: 73
+quality_score: 87
 review:
   strengths:
-  - Correct icicle layout with children inside their parent's extent and widths proportional
-    to the computed folder sizes
-  - Color by level in Imprint order with theme-adaptive chrome
-  - Every rectangle labelled, with the size shown where it fits
+  - Opaque Imprint level colors with page-colored borders give clean gaps identical
+    in both themes
+  - Labels sized to each rectangle's width and hidden when they would fall below 18pt,
+    with label ink chosen per fill by contrast
+  - Labels drawn as one text glyph on the ColumnDataSource with per-row font size
+    and color columns
+  - Level names placed on the y-axis via major_label_overrides, no value axis or grid
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800x2561, not a canonical size, and the title is
-    pressed against the top edge → 3200x1800 (−1600 × −761). Likely cause: figure
-    width=4800, height=2700 and no CDP viewport override in the screenshot step.'
-  - 'VQ-01 (both): the 28pt title and 16-24pt node labels read very small on the canvas,
-    and in the light render the dark labels on the #4467A3 leaves have weak contrast
-    → title 50pt, labels about 34pt, light ink on the blue fills. Likely cause: text_font_size
-    values and the single text_color=INK for every label.'
-  - 'VQ-07 (both): fill_alpha=0.9 blends the fills with the page, so green, purple
-    and blue differ between the light and dark renders → opaque fills (alpha 1). Likely
-    cause: fill_alpha=0.9 in p.rect.'
-  - 'SC-04 (both): the title ''icicle-basic · bokeh · anyplot.ai'' lacks the language
-    segment → ''icicle-basic · python · bokeh · anyplot.ai''. Likely cause: the title
-    string.'
-  - 'Suggestion: drawing the labels as one text glyph on the ColumnDataSource would
-    replace the loop of Label annotations.'
+  - 'Suggestion: a HoverTool showing each node''s path and size would add detail in
+    the HTML output.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, but the canvas is 4800x2561.
-      Chrome: 28pt title 'icicle-basic · bokeh · anyplot.ai' pressed against the top edge; level names Root / Categories / Subcategories at 20pt in soft ink on the left; no axes or grid.
-      Data: Root row in green, Documents 750 MB / Media 1600 MB / Code 950 MB in purple, nine leaves in blue, all at fill_alpha 0.9 with dark outlines; every node labelled in dark ink at 16-24pt, with weak contrast on the blue leaves.
-      Legibility verdict: PASS with small, low-contrast labels
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: 50pt bold title 'icicle-basic · python · bokeh · anyplot.ai' centered; y-axis title 'Hierarchy level' and level names Level 1-3 in dark ink; no value axis or grid.
+      Data: three opaque rows: Root 3300 MB in #009E73, Documents 750 / Media 1600 / Code 950 MB in #C475FD, nine leaves in #4467A3; page-colored borders separate siblings. Bold two-line labels (name, size) in dark ink on green and purple, light ink on blue; narrow leaves (Notes, Contracts, Data) with smaller labels that still fit.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and level names in light ink; no dark-on-dark text.
-      Data: same three levels, but the 0.9 alpha blends the fills with the dark page, so green, purple and blue read darker than in the light render; light labels and light outlines.
-      Legibility verdict: PASS with small labels
+      Chrome: title, axis title and level names in light ink; no dark-on-dark text.
+      Data: same opaque fills, identical to the light render; borders now near-black; label inks unchanged since they depend on the fill only.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
-        passed: false
-        comment: 28pt title and 16-24pt labels read very small on the 4800 px canvas;
-          dark labels on the blue leaves have weak contrast in light (defect line)
+        passed: true
+        comment: 50pt title, 34pt level names, 42pt axis title, bold node labels up
+          to 34pt sized to fit; readable in both themes, label ink picked per fill
+          by contrast
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No collisions; every label inside its own rectangle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All rectangles visible with outlines in both themes
+        comment: Opaque rectangles with page-colored gaps, clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Level colors CVD-distinguishable
+        comment: Green/purple/blue level colors CVD-distinguishable; label ink chosen
+          for contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2561, not canonical; title pressed against the top edge
-          (defect line)
+        passed: true
+        comment: 3200x1800, the icicle fills the plot area with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive level names, MB unit on values
+        comment: '''Hierarchy level'' axis title with Level 1-3 names; values carry
+          the MB unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: fill_alpha 0.9 makes the data colors differ between light and dark
-          (defect line)
+        passed: true
+        comment: 'Imprint positions 1-3 by level, opaque and identical in both renders;
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: 'Beyond baseline: two-line bold labels (name over value) sized to
+          each rectangle''s width, label ink chosen per fill by WCAG contrast'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Hidden axes and grid, nothing beyond
+        comment: 'Beyond baseline: page-colored borders read as clean gaps, level
+          names on the axis replace the value axis, tight purposeful margins'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Hierarchy displayed
+        comment: Hierarchy displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -128,26 +124,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal icicle, root on top
+        comment: Horizontal icicle, root on top, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Rows per level, proportional widths, color by level, labels in every
-          rectangle
+        comment: Rows per level, proportional widths, color by level, labels where
+          room (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Children within parent extent, widths proportional
+        comment: Children within parent extent, widths proportional to summed sizes;
+          no value axis
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line)
+        passed: true
+        comment: Title 'icicle-basic · python · bokeh · anyplot.ai'; color by level
+          keyed by the Level axis names
     data_quality:
       score: 15
       max: 15
@@ -157,19 +155,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three levels, 13 nodes, varied sizes
+        comment: Three levels, 13 nodes, varied sibling sizes incl. narrow leaves
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible file-system scenario
+        comment: Plausible file-system scenario with real folder names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked sums 750/1600/950 MB in the render, computed by calc_value
+        comment: 'Checked the sums in the render: Documents 750, Media 1600, Code
+          950, Root 3300 MB, computed from the leaves in the code'
     code_quality:
       score: 10
       max: 10
@@ -179,7 +178,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Three pure layout helpers, no drawing inside functions
+        comment: Linear Imports -> Data -> Plot -> Save; one short helper text_ink_on
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,48 +197,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity for a hand-computed layout bokeh has no call
+          for
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and .html, current Bokeh 3 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: rect glyph on a ColumnDataSource, labels as a loop of Label annotations
+        comment: rect and text glyphs on one ColumnDataSource with per-row fill, font
+          size and text color columns; major_label_overrides for the level names
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing distinctive
+        comment: Data-driven text_font_size and text_color columns on the text glyph
+          are a Bokeh vectorized-property idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  last_kept:
-    pr: 17364
-    code: regression
-    note: '#17364 was kept because the review found it worse than the live version
-      here: The Contracts and Notes leaves lost their labels although their names
-      fit, and five leaves lost their size values (level 3 row, Documents branch and
-      leaf labels, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-05T02:01:26Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - html-export
+  - manual-ticks
   - annotations
+  - html-export
   patterns:
   - data-generation
   - columndatasource
   dataprep: []
   styling:
-  - minimal-chrome
+  - edge-highlighting
+  - publication-ready

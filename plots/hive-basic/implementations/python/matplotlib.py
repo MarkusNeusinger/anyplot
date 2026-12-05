@@ -1,7 +1,7 @@
 """ anyplot.ai
 hive-basic: Basic Hive Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-05
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import os
@@ -161,7 +161,7 @@ for name, row in nodes.set_index("node").iterrows():
     )
 
 ax.set_xlim(-1.2, 1.2)
-ax.set_ylim(-0.95, 1.2)
+ax.set_ylim(-0.7, 1.2)
 ax.set_aspect("equal")
 ax.axis("off")
 

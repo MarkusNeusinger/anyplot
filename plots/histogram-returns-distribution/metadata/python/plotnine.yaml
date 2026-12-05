@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: histogram-returns-distribution
 created: '2026-01-16T22:16:44Z'
-updated: '2026-12-05T01:53:59Z'
+updated: '2026-12-05T02:00:37Z'
 generated_by: claude-sonnet
-workflow_run: 47463634716
+workflow_run: 47464359169
 issue: 3751
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - pd.cut tail classification mapped to the fill aesthetic, so the ±2σ tails are
@@ -24,17 +24,12 @@ review:
   - Stats box via annotate('label') on the ELEVATED_BG token, placed in empty space
     clear of bars and curve; theme tokens on every chrome element, both renders legible
   weaknesses:
-  - 'VQ-02 (both): the legend''s ''Normal fit'' and ''Right Tail'' labels run into
-    the right frame line of the legend box with no padding → no legend frame, as the
-    plotnine library prompt prescribes, or at least a few px of clearance (+4 px).
-    Likely cause: legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT)
-    instead of color="none".'
   - 'Suggestion: Left Tail and Right Tail share one color, so a single ''Tail (beyond
     ±2σ)'' legend entry would read more directly than two identical swatches.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'histogram-returns-distribution · python · plotnine · anyplot.ai' in dark INK (~64 % width); axis titles 'Daily returns (%)' and 'Frequency'; INK_SOFT ticks; L-shaped axis lines, faint grid. Stats box (Mean 0.01 %, Std Dev 1.82 %, Skewness 0.25, Exc. Kurtosis 3.61) on the elevated off-white fill right of the curve. Framed legend at right: 'Region' (Left Tail / Center / Right Tail) and 'Reference' (Normal fit solid blue, Mean dashed black, ±2σ dotted purple); 'Normal fit' touches the frame's right edge.
+      Chrome: title 'histogram-returns-distribution · python · plotnine · anyplot.ai' in dark INK (~64 % width); axis titles 'Daily returns (%)' and 'Frequency'; INK_SOFT ticks; L-shaped axis lines, faint grid. Stats box (Mean 0.01 %, Std Dev 1.82 %, Skewness 0.25, Exc. Kurtosis 3.61) on the elevated off-white fill right of the curve. Unframed legend at right on the elevated fill: 'Region' (Left Tail / Center / Right Tail) and 'Reference' (Normal fit solid blue, Mean dashed black, ±2σ dotted purple), text clear of every edge.
       Data: 30 equal-width bins; center bars #009E73 with page-colored outlines, tail bars beyond ±2σ in #C475FD; blue #4467A3 normal curve peaking near 31 against a 46-count peak bar; dashed mean at 0, dotted purple lines at about ±3.6 %; isolated tail bars out to about -8.4 % and +8.4 %.
       Legibility verdict: PASS
 
@@ -45,7 +40,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,27 +49,27 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, stats label
-          9 pt; all readable in both themes
+          9; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''Normal fit'' and ''Right Tail'' run into the legend''s right frame
-          line (defect line)'
+        passed: true
+        comment: No text collisions; legend text sits on its unframed fill with clearance;
+          stats box clear of bars and curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Single-count tail bars visible; curve reads over bars; legend swatches
-          and line samples match the marks in both themes
+        comment: Single-count tail bars visible; curve at size 1.2 reads over the
+          bars; legend swatches and line samples match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue CVD-safe; no red-green signal
+        comment: Green, purple and blue are CVD-distinct; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -92,8 +87,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Center #009E73, tails #C475FD, curve #4467A3, mean line INK; #FAF8F1
-          / #1A1A17 backgrounds'
+        comment: 'Center #009E73, tails #C475FD, curve #4467A3, mean line in INK;
+          #FAF8F1 / #1A1A17 backgrounds; categorical colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -104,21 +99,21 @@ review:
         max: 8
         passed: false
         comment: 'Raised by 1: the ±2σ boundaries are dotted in the tail purple, tying
-          the reference lines to the tail bars'
+          the reference lines to the tail bars they bound'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: 'Style-guide baseline: L-axis, faint grid; legend frame crowds its
-          text'
+        comment: 'Style-guide baseline: L-axis, faint grid, unframed legend; nothing
+          beyond'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Raised by 1: mean line plus ±2σ boundaries frame the fat-tail bars
-          as the focal point'
+        comment: 'Raised by 1: mean line plus ±2σ boundaries frame the isolated fat-tail
+          bars as the focal point'
     spec_compliance:
       score: 15
       max: 15
@@ -128,21 +123,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Histogram with fitted normal overlay
+        comment: Histogram with a fitted normal overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: equal-width bins on a % axis, fitted normal on the count
-          scale with the same binwidth, ±2σ tails in purple with the boundary at the
-          cut values, stats box clear of bars and curve'
+        comment: 'C1-C4 met: 30 equal-width bins on a % axis, normal fitted to mean/std
+          scaled by n*binwidth, ±2σ tails in purple with the boundary at the cut values,
+          stats box in empty space'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Returns on x, counts from 0 on y, all observations shown
+        comment: Returns on x, counts from 0 on y, all 252 observations shown
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,7 +155,7 @@ review:
         max: 6
         passed: true
         comment: Peaked center, isolated extreme bars on both sides, slight positive
-          skew
+          skew and excess kurtosis
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,7 +168,7 @@ review:
         max: 4
         passed: true
         comment: Std 1.82 %, extremes about ±8.5 %, excess kurtosis 3.61 computed
-          by scipy; no Check values in the spec
+          by scipy; the spec carries no Check values
     code_quality:
       score: 10
       max: 10
@@ -201,13 +196,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One bin_width feeds geom_histogram(binwidth=) and the curve scaling
+        comment: One bin_width feeds geom_histogram(binwidth=) and the curve scaling;
+          no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400)
+        comment: plot.save(f'plot-{THEME}.png', dpi=400); current API
     library_mastery:
       score: 6
       max: 10
@@ -229,19 +225,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-05T01:50:16Z'
+  rendered_at: '2026-12-05T01:57:36Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
+  - time-series
   dataprep:
   - binning
-  - normalization
-  - time-series
   styling:
   - alpha-blending
   - edge-highlighting
