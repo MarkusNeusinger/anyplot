@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-12-05
@@ -166,7 +166,7 @@ legend_y = HEIGHT - 40 - legend_h
 occupied = [(legend_x, legend_y, legend_x + legend_w, legend_y + legend_h)]
 
 edge_parts, label_parts, node_parts = [], [], []
-segments = []
+segments, arrow_points = [], []
 station_xy = {name: to_svg(sx, sy) for name, (sx, sy) in stations.items()}
 occupied += [(x - NODE_R, y - NODE_R, x + NODE_R, y + NODE_R) for x, y in station_xy.values()]
 
@@ -197,6 +197,13 @@ for i, route in df.iterrows():
     x1, y1 = x1 + ox + ux * NODE_R, y1 + oy + uy * NODE_R
     x2, y2 = x2 + ox - ux * NODE_R, y2 + oy - uy * NODE_R
     segments.append((x1, y1, x2, y2))
+    # The arrowhead (50 px long, 40 px wide at its base, tip 10 px past the line end) as a grid of
+    # points, so a name pill can steer clear of it
+    arrow_points += [
+        (x2 + ux * (10 - 50 * a) - uy * 20 * a * w, y2 + uy * (10 - 50 * a) + ux * 20 * a * w)
+        for a in (0, 0.25, 0.5, 0.75, 1)
+        for w in (-1, -0.5, 0, 0.5, 1)
+    ]
 
     label_text = f"{route[ROUTE_ID]} | {route[DEPARTURE]} → {route[ARRIVAL]}"
     edge_parts.append(
@@ -268,31 +275,19 @@ def pill_conflict(left, top, right, bottom):
         for sx1, sy1, sx2, sy2 in segments
         for t in range(41)
     )
+    arrows = sum(left - 6 <= ax <= right + 6 and top - 6 <= ay <= bottom + 6 for ax, ay in arrow_points)
     boxes = box_overlaps(left, top, right, bottom)
     outside = left < 20 or right > WIDTH - 20 or top < TITLE_BAND or bottom > HEIGHT - 20
-    return hits + 1000 * boxes + 10000 * outside
+    return hits + 100 * arrows + 1000 * boxes + 10000 * outside
 
 
 # Each station name goes on the side of its node (below, above, right, left) that its edges and labels leave free
-for n, (name, (x, y)) in enumerate(station_xy.items()):
+for name, (x, y) in station_xy.items():
     node_parts.append(
         el(
             "circle",
             {"cx": f"{x:.1f}", "cy": f"{y:.1f}", "r": NODE_R, "fill": IMPRINT[0], "stroke": INK, "stroke-width": 4},
             el("title", {}, esc(name)),
-        )
-        + el(
-            "text",
-            {
-                "x": f"{x:.1f}",
-                "y": f"{y + 12:.1f}",
-                "text-anchor": "middle",
-                "fill": PAGE_BG,
-                "font-size": 34,
-                "font-family": "sans-serif",
-                "font-weight": "bold",
-            },
-            chr(ord("A") + n % 26),
         )
     )
 
