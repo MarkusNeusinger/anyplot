@@ -2,7 +2,7 @@ library: plotnine
 language: python
 specification_id: network-directed
 created: '2026-08-24T22:51:08Z'
-updated: '2026-12-05T22:13:03Z'
+updated: '2026-12-05T22:19:15Z'
 generated_by: claude-opus-5-5
 adopted_from: fd47781dd0f825ef9326ef2d98c596aeabe86ae6 (fd47781dd0f825ef9326ef2d98c596aeabe86ae6)
 workflow_run: 47575175217
@@ -13,51 +13,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - Layered (hierarchical) layout puts the five build tiers in rows from Application
-    down to Foundation, so the import direction reads top to bottom and every arrow
-    runs downward or sideways within a tier
-  - Edges are drawn by plotnine itself as geom_path layers with a native arrow(type='closed')
-    end, one consistent closed-arrowhead style throughout, thinner and lighter (INK_SOFT,
-    alpha 0.6) than the nodes they join
-  - Endpoints are trimmed by arc length so arrowheads land visibly outside the target
-    node instead of beneath it, and a uniform curvature separates edges that would
-    otherwise overlap
-  - Label side is chosen from the node's neighbours and sink modules carry their labels
-    below the node, keeping almost all text clear of the edges
-  - 'Theme tokens thread through every element: both renders are readable, the legend
-    sits in an elevated-surface box, and the tier colors follow the Imprint order
-    starting with #009E73'
+  - Layered hierarchical layout puts the five build tiers on five rows (Application
+    on top, Foundation at the bottom), so the import direction reads top to bottom
+    and the node colors repeat the row structure
+  - Every edge is a geom_path with a closed grid arrow() at its end; the path is trimmed
+    by arc length so the line leaves the source node and the arrowhead lands at the
+    target node's border instead of under it
+  - Uniform curvature makes the edge style consistent and pulls apart edges that would
+    otherwise lie on top of each other
+  - Each node label takes the side (right, left, below, above) with the fewest edge
+    points, other nodes and earlier labels, so no label in either render collides
+    with an edge or arrowhead
+  - Edges are thin and drawn in INK_SOFT at alpha 0.6 under opaque Imprint-colored
+    nodes, so the nodes stand out and the edges sit behind them
+  - Theme tokens carry through every chrome element, and the legend sits on an elevated
+    panel; both renders read cleanly
   weaknesses:
-  - 'VQ-02 (both): at payment_service the public_api → payment_service arrowhead touches
-    the top of the ''pa'' of its label, and the outgoing payment_service → http_client
-    edge starts directly under the ''p'', so edges and an arrowhead meet the text
-    the spec asks to keep clear → keep the label clear of every edge end by a few
-    px (for example a larger nudge_x or a label below the node for nodes with edges
-    leaving on the label side). Likely cause: label_side only considers whether neighbours
-    lie left or right, not the angle at which edges leave and enter on the label side,
-    with nudge_x=0.022.'
-  - 'Suggestion: the arc-length trim is in data units while the x and y ranges are
-    scaled differently, so horizontal arrows stop farther from their target (user_service
-    → auth) than vertical ones; trimming in display proportions would make every arrowhead
-    sit the same distance from its node.'
+  - 'Suggestion: the arrowheads of worker→notification_service and public_api→notification_service
+    arrive at almost the same point on the node''s top edge; a slightly larger curvature
+    for that pair would separate them more.'
+  - 'Suggestion: a modest weight column (imports per module pair) mapped to edge width
+    would use the optional weight encoding the Data offers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no axes, ticks or grid.
-      Chrome: centered title "network-directed · python · plotnine · anyplot.ai" in dark ink; node labels in bold dark ink; horizontal "Build tier" legend at the bottom in a slightly elevated box, entries in soft ink. All text readable.
-      Data: 15 module nodes in five tier rows (Application red top, Gateway ochre, Domain services blue, Data access purple, Foundation #009E73 bottom); 23 gray curved edges with closed arrowheads ending just outside the target nodes. Labels to the right or left of nodes, sink modules (config, logging, types) labelled below. The public_api → payment_service arrowhead brushes the start of the "payment_service" label.
+      Background: warm off-white #FAF8F1 across the canvas; legend on a slightly lighter elevated panel at the bottom.
+      Chrome: centered title "network-directed · python · plotnine · anyplot.ai" in dark ink; no axes or grid; bold dark node labels (web_app, api_gateway, auth, database, config, ...) and a horizontal "Build tier" legend with muted entry text. Everything is readable.
+      Data: 15 module nodes on five tier rows; Foundation #009E73 (bottom row), Data access #C475FD, Domain services #4467A3, Gateway #BD8233, Application #AE3030 (top row). 23 thin grey curved edges, each ending in a closed arrowhead at the target node's border. Labels sit beside or below their nodes, clear of edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no pure black.
-      Chrome: title and bold node labels in light ink, legend box in the dark elevated tone with light-gray entries; no dark-on-dark text anywhere.
-      Data: node colors identical to the light render (same five Imprint colors in the same tier order); edges and arrowheads in the light soft-ink gray at the same alpha, clearly visible on the dark surface. Same layout and label placement.
+      Background: warm near-black #1A1A17; legend on an elevated dark panel.
+      Chrome: title, node labels and legend title in light ink; legend entries in light-grey INK_SOFT. No dark-on-dark text.
+      Data: node colors are identical to the light render (green, purple, blue, ochre, red in the same tiers); edges switch to the lighter INK_SOFT grey and stay visible; the arrowheads read clearly; the green Foundation nodes stand out.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,51 +59,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; title, bold node labels and legend readable in both
-          themes
+        comment: Title 12 pt, bold node labels and legend at their reference sizes;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: An arrowhead and an edge start touch the payment_service label (defect
-          line); the rest of the labels stay clear of edges
+        comment: No text collides with edges, nodes or other labels; arrowheads gathering
+          at notification_service and database are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes prominent, edges and closed arrowheads visible in both themes,
-          legend glyphs match the nodes
+        comment: Nodes prominent, edges thin but visible, arrowheads clear; legend
+          circles match the nodes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Tiers also separated by row position; no red-green-only signal
+        comment: Tier is also encoded by row position, so color is never the only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, graph fills the canvas with the legend below; nothing
-          cut off
+        comment: 3200x1800 canvas well filled; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (layout positions); legend title 'Build tier' is reader
-          text
+        comment: No axes by design (network layout); the legend title 'Build tier'
+          is written for a reader
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint colors in canonical order, first #009E73; correct backgrounds
-          in both themes'
+        comment: 'Imprint positions 1-5 in canonical order, first group #009E73; correct
+          backgrounds in both themes'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -117,22 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold node labels against regular legend text and a tinted legend
-          box give a clear type hierarchy beyond the baseline
+        comment: Bold node labels over muted legend text give a deliberate typographic
+          hierarchy; legend on an elevated panel
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Neighbour-aware label sides, sink labels below their nodes, arc-length
-          trimmed edge ends and uniform curvature
+        comment: Side-aware label placement keeps text clear of edges; edges trimmed
+          at both ends; uniform curvature
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Tier rows ordered by build order make the dependency direction read
-          top to bottom
+        comment: Rows ordered by build tier, with colors matching the rows, show the
+          dependency flow from application down to foundation
     spec_compliance:
       score: 15
       max: 15
@@ -142,28 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Directed network with arrows; group coloring is an optional Data
-          column
+        comment: Directed network graph with arrows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Arrowheads at target borders, consistent closed style, hierarchical
-          layout without axes, edges lighter than nodes, every node labeled; no bidirectional
-          pair in the data
+        comment: Arrowheads at target borders; consistent arrow style; layered layout
+          with no axes or grid; edges thinner and lighter than nodes; every node labeled;
+          no bidirectional pair in the data, so the curved-pair bullet does not apply
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; every edge drawn from source to target
+        comment: Every arrow runs source to target; positions come from the layout
+          (layout-positioned type)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; tier legend with reader labels
+        comment: Mandated title format; legend 'Build tier' with readable tier names
     data_quality:
       score: 15
       max: 15
@@ -173,19 +167,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 15 nodes, 23 edges, fan-in and fan-out, sources and sinks
+        comment: Fan-in and fan-out, sink-only and source-only nodes, groups, 15 nodes
+          and 23 edges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible web-service package import graph, neutral
+        comment: Plausible Python web-service import graph, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Node count within 10-50; no Check values in the spec
+        comment: 15 nodes, inside the spec's 10-50 range; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -195,13 +190,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Flat top-to-bottom script with no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data and layout
+        comment: Deterministic data and layout
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,14 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Bezier curve sampling is needed since plotnine has no geom_curve;
-          no fake UI
+        comment: The Bezier and label-placement code solves needs plotnine has no
+          call for
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800
+        comment: Saves plot-{THEME}.png
     library_mastery:
       score: 6
       max: 10
@@ -230,27 +225,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar of graphics with per-layer data frames, group aesthetic for
-          edges, ordered Categorical driving scale_color_manual
+        comment: Layered grammar with per-layer data frames, group aesthetic on geom_path,
+          scale_color_manual and coord_cartesian
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Native arrow() on geom_path for directed edges
-  verdict: REJECTED
+        passed: false
+        comment: Native arrow() on geom_path for closed arrowheads; nothing else distinctive
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-05T22:10:03Z'
+  rendered_at: '2026-12-05T22:16:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  - explicit-layout
+  dataprep:
+  - hierarchical-layout
   styling:
+  - publication-ready
   - alpha-blending
-  - minimal-chrome
