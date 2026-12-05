@@ -15,9 +15,8 @@ preview_html_dark: null
 quality_score: 88
 review:
   strengths:
-  - One sns.lineplot call maps hue and style to Product Line on the melted long table,
-    so every series gets its own Imprint color and marker shape and a matching auto-built
-    legend
+  - One sns.lineplot call maps hue and style to Product Line on a long table, so every
+    series gets its own Imprint color and marker shape and a matching auto-built legend
   - 'Imprint palette in canonical order with Electronics at #009E73; data colors identical
     in both renders while all chrome flips through theme tokens'
   - Page-colored marker edges keep markers legible where lines cross, and the translucent
@@ -34,8 +33,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'line-multi · python · seaborn · anyplot.ai' in dark ink; 'Month' and 'Sales (thousands USD)' axis titles, Jan-Dec and 0-140 tick labels in soft ink, all readable; subtle y-only grid; offset L-frame; legend 'Product Line' top-left on an elevated surface; callout box 'Holiday season lifts Electronics sharply' top-right with a leader line to the December Electronics point.
-      Data: four lines with markers - Electronics #009E73 circles with a translucent green underlay, rising 55 to 134; Apparel #C475FD x-markers peaking in April; Home & Garden #4467A3 squares peaking in August and falling to 5; Sports #BD8233 plus-markers drifting 39 to 23 to 30. Lines cross around May-Jun and Aug-Oct.
+      Chrome: title 'line-multi · python · seaborn · anyplot.ai' in dark ink; 'Month' and 'Sales (thousands USD)' axis titles, Jan-Dec and 0-140 tick labels in soft ink, all readable; subtle y-only grid; offset L-frame (despine offset); legend 'Product Line' top-left on an elevated surface; callout box 'Holiday season lifts Electronics sharply' in the top-right margin with a leader line to the December Electronics point.
+      Data: four lines with markers - Electronics #009E73 circles with a translucent green underlay, rising from about 55 to 134; Apparel #C475FD x-markers peaking in April; Home & Garden #4467A3 squares peaking in August and falling to 5; Sports #BD8233 plus-markers drifting from 39 to 23 and back to 30. Lines cross around May-Jun and Aug-Oct.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -83,9 +82,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); tight_layout fills the canvas, legend
-          in the empty upper-left area, the 'Holiday season lifts Electronics sharply'
-          callout fits in the top margin with nothing cut off
+        comment: 3200x1800 canvas (gate passed); the plot fills the canvas, legend
+          in the empty upper-left area, callout fits in the top margin with nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -118,7 +117,8 @@ review:
         max: 6
         passed: false
         comment: 'Raised one point: despine offset=6 detaches the L-frame from the
-          data, y-only grid, legend in the one empty quadrant on an elevated surface'
+          data, y-only grid, legend parked in the one empty quadrant on an elevated
+          surface'
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -136,7 +136,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-line comparison on one shared axis pair
+        comment: Correct multi-line comparison on one shared axis pair; not a -basic
+          id, so the callout is within scope
       - id: SC-02
         name: Required Features
         score: 4
@@ -229,7 +230,7 @@ review:
         passed: false
         comment: 'Raised to 4: one sns.lineplot call maps hue and style to the same
           column with markers=True, dashes=False, errorbar=None on a long table; sns.move_legend
-          for the auto-built legend'
+          repositions the auto-built legend'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -241,9 +242,9 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   last_kept:
-    pr: 18057
+    pr: 18376
     code: no_visible_improvement
-    note: '#18057 was kept because the review saw no visible improvement over the
+    note: '#18376 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []
