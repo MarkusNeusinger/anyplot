@@ -25,14 +25,43 @@ GRID_COLOR = "#E3E2DB" if THEME == "light" else "#2A2A27"
 GRAD_LOW = "#009E73"  # Imprint position 1 — first series / start
 GRAD_HIGH = "#4467A3"  # Imprint position 3 — end
 
-# Data — Lissajous figure: x = sin(3t), y = sin(2t), t ∈ [0, 2π]
+# Columns: set these to your table's column names
+T = "t (rad)"  # role: t
+X = "x"  # role: x
+Y = "y"  # role: y
+CURVE = "Curve"  # role: extra
+X_LABEL = "x label"  # role: extra
+Y_LABEL = "y label"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("curves.csv")
+# One row per sampled t, one panel per curve; each curve carries its panel title and axis labels.
+# Lissajous figure: x = sin(3t), y = sin(2t), t ∈ [0, 2π]
 t_lissajous = np.linspace(0, 2 * np.pi, 1000)
-df_lissajous = pd.DataFrame({"x": np.sin(3 * t_lissajous), "y": np.sin(2 * t_lissajous), "t": t_lissajous})
-
-# Data — Archimedean spiral: x = t·cos(t), y = t·sin(t), t ∈ [0, 4π]
+lissajous = pd.DataFrame(
+    {
+        CURVE: "Lissajous Figure  ·  3:2 frequency ratio, closed",
+        X_LABEL: "x(t) = sin(3t)",
+        Y_LABEL: "y(t) = sin(2t)",
+        T: t_lissajous,
+        X: np.sin(3 * t_lissajous),
+        Y: np.sin(2 * t_lissajous),
+    }
+)
+# Archimedean spiral: x = t·cos(t), y = t·sin(t), t ∈ [0, 4π]
 t_spiral = np.linspace(0, 4 * np.pi, 1000)
-df_spiral = pd.DataFrame({"x": t_spiral * np.cos(t_spiral), "y": t_spiral * np.sin(t_spiral), "t": t_spiral})
+spiral = pd.DataFrame(
+    {
+        CURVE: "Archimedean Spiral  ·  expanding outward",
+        X_LABEL: "x(t) = t·cos(t)",
+        Y_LABEL: "y(t) = t·sin(t)",
+        T: t_spiral,
+        X: t_spiral * np.cos(t_spiral),
+        Y: t_spiral * np.sin(t_spiral),
+    }
+)
+df = pd.concat([lissajous, spiral], ignore_index=True)
 
+# Plot: reads only df and the constants above
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -48,31 +77,29 @@ anyplot_theme = theme(
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
 )
 
-# Plot — Lissajous figure (closed curve: start ≡ end at origin, show only start)
-plot_lissajous = (
-    ggplot(df_lissajous, aes(x="x", y="y", color="t"))
-    + geom_path(size=1.5, alpha=0.9, tooltips=layer_tooltips().line("t = @t").format("t", ".2f"))
-    + geom_point(data=df_lissajous.iloc[[0]], mapping=aes(x="x", y="y"), color=GRAD_LOW, size=5, shape=16)
-    + scale_color_gradient(low=GRAD_LOW, high=GRAD_HIGH, name="t (rad)", format=".1f")
-    + coord_fixed()
-    + labs(x="x(t) = sin(3t)", y="y(t) = sin(2t)", title="Lissajous Figure  ·  3:2 frequency ratio, closed")
-    + anyplot_theme
-)
-
-# Plot — Archimedean spiral (open curve: show both start and end markers)
-plot_spiral = (
-    ggplot(df_spiral, aes(x="x", y="y", color="t"))
-    + geom_path(size=1.5, alpha=0.9, tooltips=layer_tooltips().line("t = @t").format("t", ".2f"))
-    + geom_point(data=df_spiral.iloc[[0]], mapping=aes(x="x", y="y"), color=GRAD_LOW, size=5, shape=16)
-    + geom_point(data=df_spiral.iloc[[-1]], mapping=aes(x="x", y="y"), color=GRAD_HIGH, size=5, shape=17)
-    + scale_color_gradient(low=GRAD_LOW, high=GRAD_HIGH, name="t (rad)", format=".1f")
-    + coord_fixed()
-    + labs(x="x(t) = t·cos(t)", y="y(t) = t·sin(t)", title="Archimedean Spiral  ·  expanding outward")
-    + anyplot_theme
-)
+# One panel per curve in the data's order. A closed curve (start ≡ end) shows only its start
+# marker; an open curve shows both start and end markers.
+panels = []
+for curve, part in df.groupby(CURVE, sort=False):
+    start, end = part.iloc[[0]], part.iloc[[-1]]
+    closed = np.isclose(start[X].iloc[0], end[X].iloc[0]) and np.isclose(start[Y].iloc[0], end[Y].iloc[0])
+    panel = (
+        ggplot(part, aes(x=X, y=Y, color=T))
+        + geom_path(size=1.5, alpha=0.9, tooltips=layer_tooltips().line("t = ^color"))
+        + geom_point(data=start, mapping=aes(x=X, y=Y), color=GRAD_LOW, size=5, shape=16)
+    )
+    if not closed:
+        panel += geom_point(data=end, mapping=aes(x=X, y=Y), color=GRAD_HIGH, size=5, shape=17)
+    panel += (
+        scale_color_gradient(low=GRAD_LOW, high=GRAD_HIGH, name=T, format=".1f")
+        + coord_fixed()
+        + labs(x=part[X_LABEL].iloc[0], y=part[Y_LABEL].iloc[0], title=curve)
+        + anyplot_theme
+    )
+    panels.append(panel)
 
 # Side-by-side layout with overall title
-grid_plot = gggrid([plot_lissajous, plot_spiral], ncol=2)
+grid_plot = gggrid(panels, ncol=2)
 title_str = "line-parametric · python · letsplot · anyplot.ai"
 final_plot = (
     grid_plot
