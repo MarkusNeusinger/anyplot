@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: area-elevation-profile
 created: '2026-03-15T21:50:48Z'
-updated: '2026-12-05T20:41:55Z'
+updated: '2026-12-05T20:51:47Z'
 generated_by: claude-opus-5-5
 adopted_from: b0ee9cc1644c7d56590ddeead603a6d026a63f33 (b0ee9cc1644c7d56590ddeead603a6d026a63f33)
 workflow_run: 47566523598
@@ -13,147 +13,128 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-elev
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/pygal/plot-dark.html
-quality_score: 75
+quality_score: 85
 review:
   strengths:
-  - 'Native pygal XY chart with fill=True and interpolate=''cubic'' draws the terrain
-    silhouette from the profile series, filled down to the bottom of the plot, in
-    Imprint #009E73 in both themes'
-  - Start and end points labeled with town names and elevations, each anchored at
-    its own end of the profile (start-anchored at 0 km, end-anchored at 120 km)
-  - 'Two-tier landmark labels: bold name above a muted elevation value, giving a clear
-    typographic hierarchy'
-  - Per-point dict values with labels and value/x formatters give useful pygal-native
-    tooltips ('55.0 km — 2009 m') in the HTML output
-  - 'Theme tokens threaded through Style: background, foreground and guides flip cleanly;
-    all chrome readable in both renders'
-  - Data block isolated behind column-name constants; deterministic with np.random.seed(42)
+  - 'pygal.XY with fill=True and interpolate=''cubic'' draws the profile as a continuous
+    filled terrain silhouette through all 200 samples, the first series in Imprint
+    #009E73'
+  - Landmarks are real pygal dot series, one per landmark type, so the native legend
+    keys each type color (summit red, pass ochre, valley lime, hut lavender, towns
+    blue)
+  - Start (Pinewood 1,160 m) and end (Lakeside 889 m) are labelled with name and elevation,
+    anchored at their own ends of the profile
+  - Every landmark has a dashed vertical marker line through its dot down to the plot
+    floor, with a bold name over a muted elevation label placed above both the dot
+    and the terrain under the label
+  - The vertical exaggeration (≈39×) is computed from the drawn data-to-pixel mapping
+    rather than hard-coded, and noted on the plot
+  - Per-point tooltip labels ('54.9 km — 2009 m') and tooltip_fancy_mode give the
+    HTML version real data inspection
+  - Theme tokens thread through Style and the SVG annotations, so both renders are
+    fully legible
   weaknesses:
-  - 'VQ-02 (both): the elevation values ''774 m'', ''1544 m'', ''1365 m'' and ''889
-    m'' sit on or touch their own landmark dots, and the ''Lauterbrunnen'' name runs
-    into the profile''s slope edge → keep each label at least ~10 px clear of its
-    dot and the profile (e.g. a larger negative offset). Likely cause: label_offsets
-    of -44 with the value line at y_off + 32 lands right on the 20 px dot.'
-  - 'VQ-02 (both): the italic note ''Vertical exaggeration ~10× for terrain visibility''
-    is drawn on top of the green fill between ~95 and 120 km → place it in empty space
-    off the data (e.g. top-left corner of the plot area or below the x-axis). Likely
-    cause: note_el at x=3080, y=plot_bottom_y+54.'
-  - 'DQ-03 (both): the note claims ~10× vertical exaggeration, but the render scales
-    ~75 m/px horizontally (120 km over ~2570 px) against ~1.9 m/px vertically (1400
-    m over ~1160 px), i.e. about 39× → state the exaggeration computed from the plot''s
-    actual km-per-px and m-per-px (−29× vs. the claim) or size the y-range so ~10×
-    holds. Likely cause: the hard-coded text ''~10×''.'
-  - 'VQ-03, SC-04 (both): landmark dots are colored by type (red summit, ochre pass,
-    lavender hut, lime valley, blue town) but the single ''Landmarks'' legend swatch
-    is lavender at 70 % opacity and explains none of these colors → either key the
-    type colors (one legend entry per type) or draw all landmark dots in one color
-    matching the swatch. Likely cause: circle fill overridden from TYPE_COLORS after
-    render while the series keeps Imprint position 2.'
-  - 'VQ-03 (both): the dashed landmark marker lines (2.5 px, 0.65 opacity, in the
-    landmark color) are barely visible on the green fill, especially in the light
-    render at Kleine Scheidegg and Lauterbrunnen → about 4 px and full opacity in
-    a color that contrasts with the fill (e.g. INK_SOFT). Likely cause: vline stroke-width
-    2.5 and opacity 0.65.'
-  - 'DQ-02 (both): real Bernese Oberland place names carry invented elevations — Kleine
-    Scheidegg shown at 1544 m (real ≈2061 m), Hohtürli Pass at 1580 m (≈2778 m), Blüemlisalp
-    Hut at 1365 m (≈2834 m), and the village Mürren typed as the 2009 m summit (≈1638
-    m) → use fictional place names or real elevations. Likely cause: the sites list
-    paired with the synthetic base_terrain.'
-  - 'CQ-05 (code): plot-{THEME}.html is rendered before the SVG post-processing, so
-    the interactive output lacks the start/end labels, landmark names, marker lines
-    and the exaggeration note the spec requires → write the HTML from the post-processed
-    SVG (or render the annotations in both outputs). Likely cause: chart.render_to_file()
-    called on the unmodified chart.'
-  - 'Suggestion: the optional slope-based coloring (green flat → red steep) the Notes
-    allow would make route difficulty readable at a glance.'
-  - 'Suggestion: the wide gap between the two bottom legend entries and the empty
-    band below them could be tightened.'
+  - 'SC-03 (both): the elevation axis labels 800, 1,000, 1,200, 1,600, 1,800 and 2,200
+    m and skips 1,400 and 2,000 m, so the grid steps are uneven (200 / 400 m) → one
+    regular 200 m step across the axis. Likely cause: y_labels_major_count=6 together
+    with min_scale/max_scale making pygal drop labels; pass explicit y_labels at 200
+    m steps.'
+  - 'VQ-01 (both): landmark names at 32 px and their elevations at 30 px read small
+    next to the 44 px tick labels, well below the style guide''s 44 px reference for
+    pygal → about 40–44 px (+10 px). Likely cause: font-size 32 and 30 in the labels_over
+    loop.'
+  - 'VQ-03 (both): the legend swatches are drawn at the Style opacity 0.70 and read
+    paler than the solid landmark dots they key (Town swatch pale blue against the
+    dark blue dots) → swatches in the dots'' full color. Likely cause: Style(opacity=0.70)
+    applied to the legend boxes of the dot series.'
+  - 'Suggestion: the optional slope coloring the Notes allow (green for flat, red
+    for steep) would show route difficulty at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct.
-      Chrome: title "Bernese Oberland Traverse · area-elevation-profile · python · pygal · anyplot.ai" in dark ink; axis titles "Distance (km)" / "Elevation (m)", ticks "0 km…120 km" and "600 m…2,000 m" all dark and readable; subtle dashed horizontal guides.
-      Data: #009E73 filled cubic profile from 0 to 120 km, filled to the plot bottom (~550 m); landmark dots colored by type (blue towns, ochre passes, red summit, lavender hut, lime valley) with bold colored names and muted elevation values; faint dashed vertical marker lines; italic exaggeration note at lower right drawn over the fill; legend at bottom with Elevation Profile (green) and Landmarks (lavender) swatches.
-      Legibility verdict: PASS (elevation values touch their dots; note sits on the fill)
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title "Alpine Ridge Traverse · area-elevation-profile · python · pygal · anyplot.ai" in dark ink, centred, ~63% width; axis titles "Distance (km)" and "Elevation (m)"; ticks 0–120 km and 800–2,200 m (1,400 and 2,000 m missing); subtle dashed horizontal grid; italic "Vertical exaggeration ≈39× for terrain visibility" bottom right; legend at the bottom (Elevation profile, Town, Pass, Valley, Summit, Hut). All readable.
+      Data: profile filled in #009E73 at 0.7 opacity down to the plot floor; seven landmark dots (Pinewood and Lakeside blue, Raven Pass and Cold Col ochre, Mill Valley lime, Eagle Summit red, Ridge Hut lavender) with dashed marker lines and bold name / muted elevation labels above. Legend swatches are paler than the dots.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and tick labels in light ink, all readable; guides subtle; no dark-on-dark text.
-      Data: same #009E73 fill (darker-looking due to 0.7 opacity over the dark page) and identical landmark colors; landmark names in their colors and values in light muted text, all readable; note readable in light gray.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, legend and landmark names in light ink; elevation values and exaggeration note in light muted grey; marker lines light dashed. No dark-on-dark text.
+      Data: same #009E73 fill (reads deeper on dark) and identical landmark dot colors to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: Title 55, axis titles 56, ticks 44, landmark labels 30-32 px; all
-          readable in both themes
+        comment: Title, axis and tick text readable in both themes; landmark labels
+          at 30–32 px read small (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Elevation values collide with their dots, Lauterbrunnen label on
-          the slope edge, exaggeration note over the fill (defect lines)
+        passed: true
+        comment: No text collisions; labels sit above dots and terrain
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 5
         max: 6
-        passed: false
-        comment: Landmark legend swatch does not match the type-colored dots; dashed
-          marker lines barely visible on the fill (defect lines)
+        passed: true
+        comment: Profile and dots prominent; legend swatches paler than the dots they
+          key (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Landmarks are named directly; no color is the sole signal
+        comment: Distinct hues with dot rims; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; nothing cut off
+        comment: Canvas well filled, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Distance (km), Elevation (m)
+        comment: Distance (km) and Elevation (m) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Profile #009E73, landmark colors from Imprint, backgrounds #FAF8F1/#1A1A17,
-          theme-correct chrome'
+        comment: 'First series #009E73, Imprint colors for landmark types, correct
+          backgrounds both themes'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Two-tier label typography (bold colored name, muted value) and italic
+        passed: true
+        comment: Bold name over muted value label hierarchy and italic exaggeration
           note beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Spine/grid baseline met; label crowding at dots keeps it at default
+        passed: true
+        comment: Labels lifted clear of the terrain under their width, page-colored
+          dot rims, marker lines layered under dots
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Summit in red as the focal point of the route
+        passed: true
+        comment: Semantic type colors make the red summit the focal point
     spec_compliance:
       score: 14
       max: 15
@@ -169,22 +150,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Fill, start/end labels with elevations, landmark lines and labels,
-          exaggeration note all present
+        comment: Fill, start/end names with elevations, landmark marker lines and
+          labels, exaggeration note, units all present
       - id: SC-03
         name: Data Mapping
+        score: 2
+        max: 3
+        passed: true
+        comment: Marks at their values; elevation ticks skip 1,400 and 2,000 m (defect
+          line)
+      - id: SC-04
+        name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Samples at their distance/elevation; y-axis off zero is permitted
-      - id: SC-04
-        name: Title & Legend
-        score: 2
-        max: 3
-        passed: false
-        comment: Title correct; landmark type colors have no key (defect line)
+        comment: Correct title format with descriptive prefix; legend keys each landmark
+          type
     data_quality:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -192,23 +175,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Climbs, descents, valley, summit, start/end, 7 labeled points
+        comment: Climbs, descents, summit, valley, passes all shown
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Real place names carry invented elevations (defect line)
+        passed: true
+        comment: Fictional alpine hiking trail, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked the exaggeration note against the render: ~39x actual vs
-          ''~10x'' claimed (defect line); elevations 650-2050 m plausible for an alpine
-          trail'
+        passed: true
+        comment: 774–2,009 m over 120 km is plausible alpine terrain; exaggeration
+          computed from the drawn mapping (checked ≈39× in render)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -216,7 +198,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom with one short xml_escape helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -234,14 +216,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: SVG post-processing appropriate for annotations pygal lacks
+        comment: SVG post-processing is the only way pygal takes these annotations
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: HTML saved before annotations are added, so it lacks the required
-          labels (defect line)
+        passed: true
+        comment: plot-{THEME}.png and .html
     library_mastery:
       score: 6
       max: 10
@@ -250,32 +231,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: pygal.XY with fill, interpolate='cubic', interpolation_precision,
-          per-point dict labels, formatters
+        passed: true
+        comment: XY with fill, cubic interpolation, per-value dict labels, value/x
+          formatters, legend_at_bottom_columns
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Cubic interpolation and per-point tooltip labels with fancy tooltip
-          mode in the HTML
-  verdict: REJECTED
+        comment: tooltip_fancy_mode with per-point labels for the interactive SVG
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T20:39:10Z'
+  rendered_at: '2026-12-05T20:48:45Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - annotations
-  - svg-post-processing
+  - custom-legend
   - html-export
   patterns:
   - data-generation
-  - column-constants
+  - iteration-over-groups
   dataprep:
   - interpolation
   styling:
   - alpha-blending
-  - theme-adaptive
+  - publication-ready
