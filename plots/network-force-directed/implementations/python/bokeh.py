@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-12-05
@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool
+from bokeh.models import ColumnDataSource, HoverTool, Title
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -36,7 +36,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — one position per community, in order of appearance
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-ANYPLOT_AMBER = "#DDCC77"  # bridge edges — cross-community connections
 
 # Columns: set these to your table's column names
 SOURCE = "Source"  # role: source
@@ -48,6 +47,13 @@ TARGET_GROUP = "Target team"  # role: target_group
 # your own edge list, for example df = pd.read_csv("friendships.csv")
 np.random.seed(42)
 
+people = [
+    "Ava", "Ben", "Chloe", "Daniel", "Elena", "Felix", "Grace", "Hugo", "Iris", "Jonas",
+    "Kira", "Leo", "Maya", "Nils", "Olivia", "Paul", "Quinn", "Rosa", "Sam", "Tara",
+    "Umar", "Vera", "Will", "Xenia", "Yusuf", "Zoe", "Aaron", "Bianca", "Carlos", "Dana",
+    "Emil", "Fiona", "Gabe", "Hana", "Ivan", "Julia", "Karl", "Lena", "Marco", "Nora",
+    "Oscar", "Priya", "Rafael", "Sofia", "Theo", "Uma", "Victor", "Wendy", "Yara", "Zack",
+]  # fmt: skip
 community_sizes = [18, 17, 15]
 community_names = ["Engineering", "Marketing", "Sales"]
 node_team = [name for name, size in zip(community_names, community_sizes, strict=True) for _ in range(size)]
@@ -66,14 +72,14 @@ for c in range(3):
 bridge_edges = [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
 df = pd.DataFrame(
     [
-        {SOURCE: src, TARGET: tgt, SOURCE_GROUP: node_team[src], TARGET_GROUP: node_team[tgt]}
+        {SOURCE: people[src], TARGET: people[tgt], SOURCE_GROUP: node_team[src], TARGET_GROUP: node_team[tgt]}
         for src, tgt in intra_edges + bridge_edges
     ]
 )
 
 # Plot: reads only df and the constants above
-# Nodes: the distinct endpoints in sorted order, each with the team its edges give it
-node_ids = sorted(set(df[SOURCE]) | set(df[TARGET]))
+# Nodes: the distinct endpoints in order of appearance, each with the team its edges give it
+node_ids = list(pd.unique(pd.concat([df[SOURCE], df[TARGET]])))
 node_group = dict(zip(df[TARGET], df[TARGET_GROUP], strict=True)) | dict(zip(df[SOURCE], df[SOURCE_GROUP], strict=True))
 groups = list(pd.unique(pd.concat([df[SOURCE_GROUP], df[TARGET_GROUP]])))
 index_of = {node: i for i, node in enumerate(node_ids)}
@@ -155,16 +161,29 @@ p.segment(
     line_width=1.5,
 )
 
-# Bridge edges — amber, dashed, more prominent to show cross-team connections
-p.segment(
+# Caption — names the size encoding
+p.add_layout(
+    Title(
+        text="Node size = number of connections · dashed lines link people across teams",
+        text_font_size="30pt",
+        text_font_style="normal",
+        text_color=INK_SOFT,
+        align="center",
+    ),
+    "above",
+)
+
+# Bridge edges — ink, dashed, heavier than the intra-team edges to show cross-team connections
+bridge_renderer = p.segment(
     x0=[positions[src][0] for src, _ in bridge_pairs],
     y0=[positions[src][1] for src, _ in bridge_pairs],
     x1=[positions[tgt][0] for _, tgt in bridge_pairs],
     y1=[positions[tgt][1] for _, tgt in bridge_pairs],
-    line_color=ANYPLOT_AMBER,
-    line_alpha=0.75,
+    line_color=INK,
+    line_alpha=0.6,
     line_width=3.0,
     line_dash="dashed",
+    legend_label="Cross-team link",
 )
 
 # Nodes — one renderer per community for legend and hover
@@ -183,7 +202,7 @@ for comm_idx, name in enumerate(groups):
             "y": y_vals,
             "size": size_vals,
             "degree": degree_vals,
-            "node_id": [str(node_ids[i]) for i in members],
+            "person": [str(node_ids[i]) for i in members],
             "team": [str(name)] * len(members),
         }
     )
@@ -203,9 +222,7 @@ for comm_idx, name in enumerate(groups):
 
 # Hover tool scoped to node renderers
 p.add_tools(
-    HoverTool(
-        renderers=node_renderers, tooltips=[("Team", "@team"), ("Node ID", "@node_id"), ("Connections", "@degree")]
-    )
+    HoverTool(renderers=node_renderers, tooltips=[("Name", "@person"), ("Team", "@team"), ("Connections", "@degree")])
 )
 
 # Spotlight — draw a glow ring around the single highest-degree hub node
@@ -218,34 +235,60 @@ p.scatter(
     y=[top_hub_y],
     size=[top_hub_size + 20],
     fill_color=None,
-    line_color=ANYPLOT_AMBER,
+    line_color=INK,
     line_width=4,
     line_alpha=0.85,
 )
 
-# Hub labels — threshold 9 keeps only the top hubs to avoid label crowding
-hub_x, hub_y, hub_labels = [], [], []
-for i in range(n):
-    if degrees[i] >= 9:
-        hub_x.append(positions[i][0])
-        hub_y.append(positions[i][1] + 0.045)
-        hub_labels.append("Top Hub" if i == top_hub_id else "Hub")
+# Hub labels — names of the best-connected people (about one in ten), each placed on the side of
+# its node with the most room, so no label covers a node
+node_px = positions * [3100 / 1.1, 1600 / 1.1]  # approximate screen pixels of the plot frame
+node_radius = (16 + degrees * 2) / 2
+hub_ids = list(np.argsort(-degrees, kind="stable")[: max(1, n // 10)])
+hub_x, hub_y, hub_dx, hub_dy, hub_labels = [], [], [], [], []
+placed_boxes = []
+for i in hub_ids:
+    label = str(node_ids[i])
+    half_w, half_h = len(label) * 10 + 6, 20
+    gap = node_radius[i] + (24 if i == top_hub_id else 10)  # the top hub's ring is 10 px wider
+    best = None
+    for ux, uy in [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)]:
+        cx = node_px[i][0] + ux * (gap + half_w)
+        cy = node_px[i][1] + uy * (gap + half_h)
+        # Clearance between this label box and every other node circle and placed label
+        dx = np.maximum(np.abs(node_px[:, 0] - cx) - half_w, 0)
+        dy = np.maximum(np.abs(node_px[:, 1] - cy) - half_h, 0)
+        clearance = np.delete(np.hypot(dx, dy) - node_radius, i).min()
+        for bx, by, bw, bh in placed_boxes:
+            box_gap = max(abs(bx - cx) - bw - half_w, abs(by - cy) - bh - half_h)
+            clearance = min(clearance, box_gap)
+        if best is None or clearance > best[0]:
+            # bokeh's screen offsets grow downwards, so the y offset flips sign
+            best = (clearance, cx, cy, ux * (gap + half_w), -uy * (gap + half_h))
+    placed_boxes.append((best[1], best[2], half_w, half_h))
+    hub_x.append(positions[i][0])
+    hub_y.append(positions[i][1])
+    hub_dx.append(best[3])
+    hub_dy.append(best[4])
+    hub_labels.append(label)
 
-if hub_x:
-    hub_source = ColumnDataSource(data={"x": hub_x, "y": hub_y, "text": hub_labels})
-    p.text(
-        x="x",
-        y="y",
-        text="text",
-        source=hub_source,
-        text_font_size="24pt",
-        text_font_style="bold",
-        text_align="center",
-        text_baseline="bottom",
-        text_color=INK,
-    )
+hub_source = ColumnDataSource(data={"x": hub_x, "y": hub_y, "dx": hub_dx, "dy": hub_dy, "text": hub_labels})
+p.text(
+    x="x",
+    y="y",
+    x_offset="dx",
+    y_offset="dy",
+    text="text",
+    source=hub_source,
+    text_font_size="24pt",
+    text_font_style="bold",
+    text_align="center",
+    text_baseline="middle",
+    text_color=INK,
+)
 
-# Legend — inside plot frame, top-left
+# Legend — inside plot frame, top-left; the cross-team edge entry goes below the teams
+p.legend.items = p.legend.items[1:] + p.legend.items[:1]
 p.legend.title = "Teams"
 p.legend.location = "top_left"
 p.legend.label_text_font_size = "34pt"
@@ -259,8 +302,10 @@ p.legend.border_line_alpha = 0.4
 p.legend.spacing = 12
 p.legend.padding = 20
 p.legend.margin = 28
-p.legend.glyph_height = 32
-p.legend.glyph_width = 32
+# bokeh draws a legend marker at 0.4 × the glyph box, so a 90 px box gives a 36 px key
+p.legend.glyph_height = 90
+p.legend.glyph_width = 90
+p.legend.label_standoff = 16
 
 # Save HTML (interactive artifact)
 output_file(f"plot-{THEME}.html", title="network-force-directed · python · bokeh · anyplot.ai")
@@ -283,6 +328,10 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme color so no default-white edge shows through the canvas border
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
