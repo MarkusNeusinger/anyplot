@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: hive-basic
 created: '2025-12-24T22:18:24Z'
-updated: '2026-12-05T01:57:37Z'
+updated: '2026-12-05T02:03:45Z'
 generated_by: claude-sonnet
-workflow_run: 47463857070
+workflow_run: 47464690039
 issue: 1879
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,40 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hive-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Node radius computed from the edge list (degree via pandas groupby) and the caption
-    names it, so positions follow a fixed rule and the same network always draws the
-    same way
+  - Node radius computed from the edge list (degree via pandas groupby, ranked per
+    axis) and named in the caption, so the same network always draws the same way
   - All edges in one LineCollection with per-edge source colors and import-count widths
-    at alpha 0.5; edges bow between their two axes and stay traceable
-  - Page-colored patheffects halos keep node labels legible where they sit on edges,
-    in both themes
-  - Theme tokens threaded through title, labels and caption; 2400x2400 canvas with
-    default bbox
+    at alpha 0.5; edges bow between their two axes and stay traceable in both themes
+  - Page-colored patheffects halos keep node labels legible where they sit on edges
+  - Theme tokens threaded through title, node labels and caption; Imprint colors identical
+    across themes
   weaknesses:
-  - 'VQ-05 (both): the hive sits high on the canvas and leaves an empty band of about
-    a fifth of the height between the Utility/Interface labels and the caption → lower
-    y-limit near -0.7 so the hive fills the square (about +0.25 data units). Likely
-    cause: ax.set_ylim(-0.95, 1.2).'
   - 'Suggestion: matplotlib.path.Path with CURVE3 codes in a PathCollection would
     draw each edge as an exact quadratic Bezier instead of 60 sampled points.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400 canvas.
-      Chrome: title "hive-basic · python · matplotlib · anyplot.ai" in dark ink at top; bold axis labels Core (green, top), Utility (lavender, lower left), Interface (blue, lower right); dark node labels with page-colored halos; grey caption at the bottom naming degree as the radial property and import count as edge width. All readable.
-      Data: three radial axes in #009E73, #C475FD, #4467A3; 20 nodes (7 Core, 7 Utility, 6 Interface) ranked outward by degree; 29 translucent curved edges colored by source group, widths by import count, bowing between axes. First series is #009E73.
+      Background: warm off-white #FAF8F1, 2400x2400.
+      Chrome: title in dark ink at top; bold group labels Core (green, top), Utility (lavender, lower left), Interface (blue, lower right); dark node labels with page-colored halos; grey caption naming degree as the radial property and import count as edge width. All readable.
+      Data: three radial axes in #009E73, #C475FD, #4467A3; 20 nodes (7/7/6) ranked outward by degree; 29 translucent curved edges colored by source group, widths by import count. First series is #009E73.
+      Layout: hive centered between title and caption, balanced margins.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, node labels in light ink, caption in light grey, group labels in their hues; no dark-on-dark text.
-      Data: identical Imprint colors to the light render; translucent edges read as darker green and blue bands but stay traceable; nodes outlined in the page color.
+      Chrome: title and node labels in light ink, caption light grey, group labels in their hues; no dark-on-dark text.
+      Data: Imprint colors identical to the light render; translucent edges read as darker green and blue bands but stay traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,15 +55,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Node labels clear of each other and of the axis labels; where they
-          sit on translucent edges a page-colored halo keeps them fully legible
+        comment: Node labels clear of each other and of the axis labels; page-colored
+          halos keep labels legible where translucent edges pass behind them
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 nodes at s=70 with page-colored outlines stand out; edges 0.6-2.9
-          pt at alpha 0.5 stay traceable in both themes
+        comment: 20 nodes at s=70 with page-colored outlines; edges 0.9-2.9 pt at
+          alpha 0.5 stay traceable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -77,12 +72,11 @@ review:
         comment: Green, lavender and blue separable; group also carried by axis position
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 2400x2400 canvas; the hive sits high and leaves an empty band of
-          about a fifth of the height between the lower axis labels and the caption
-          (defect line)
+        passed: true
+        comment: Square 2400x2400 canvas; hive, title and caption balanced vertically
+          with no dead band; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,7 +100,7 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Group labels in their axis hue and bold, node labels with page-colored
+        comment: 'Group labels bold in their axis hue, node labels with page-colored
           halo strokes, a muted INK_SOFT caption: a typographic hierarchy beyond the
           baseline'
       - id: DE-02
@@ -114,16 +108,15 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Labels placed on the side of each axis chosen by its angle, halos
-          instead of boxes, round axis caps
+        comment: Node labels placed on the side of each axis chosen by its angle,
+          halos instead of boxes, round axis caps
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Degree ranking puts the hubs (Engine, Parser, Gateway) at the outer
-          ends where the widest edge bands converge; edge color by source group shows
-          dependency direction
+        comment: Edges colored by source group show dependency direction; hubs (Engine,
+          Parser, Gateway) sit at the outer ends where the widest bands converge
     spec_compliance:
       score: 15
       max: 15
@@ -141,15 +134,15 @@ review:
         max: 4
         passed: true
         comment: C1 three labeled radial axes; C2 radius by degree rank with a caption
-          naming it; C3 curves bowing between axes, translucent; C4 basic variant
-          with edge width by weight
+          naming it; C3 translucent curves between axes; C4 basic variant with edge
+          width by weight
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each node on its group axis at its degree rank; only cross-group
-          edges, all visible
+        comment: Each node on its group axis at its degree rank by a fixed rule; all
+          cross-group edges drawn
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,19 +160,20 @@ review:
         max: 6
         passed: true
         comment: 20 nodes balanced 7/7/6 over three axes, 29 weighted edges covering
-          all axis pairs
+          all three axis pairs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module dependency network, plausible and neutral
+        comment: Software module dependency network with real-sounding module names;
+          plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Import counts 1-5 per edge; degrees 1-8; no Check values in the spec
+        comment: Import counts 1-5 per edge, degrees 1-8; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -195,7 +189,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hand-written edge list
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,7 +208,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 with default bbox
+        comment: Saves plot-{THEME}.png at dpi=400, current API
     library_mastery:
       score: 6
       max: 10
@@ -235,20 +229,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-05T01:53:44Z'
+  rendered_at: '2026-12-05T02:00:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
   - annotations
-  - line-collection
-  - path-effects
   patterns:
-  - data-generation
+  - groupby-aggregation
   - iteration-over-groups
   - explicit-figure
-  dataprep:
-  - groupby-aggregation
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
