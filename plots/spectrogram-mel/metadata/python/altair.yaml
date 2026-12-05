@@ -2,142 +2,126 @@ library: altair
 language: python
 specification_id: spectrogram-mel
 created: '2026-03-11T19:39:40Z'
-updated: '2026-06-03T18:29:59Z'
+updated: '2026-12-05T04:48:45Z'
 generated_by: claude-sonnet
-workflow_run: 26903021800
+workflow_run: 47479885753
 issue: 4672
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/altair/plot-dark.html
-quality_score: 67
+quality_score: 88
 review:
   strengths:
-  - Correct mel-spectrogram computation (STFT plus a triangular mel filter bank) with
-    standard parameters
-  - Idiomatic mark_rect x/x2/y/y2 tiles with labelExpr k-notation ticks and HTML tooltips
+  - 'A true mel axis without a hand-built transform: alt.Scale(type=''symlog'', constant=700)
+    is exactly mel(f) = 2595·log10(1 + f/700), so the Hz ticks (100 to 8k) sit at
+    their mel positions and equal Hz steps shrink toward the top'
+  - Idiomatic mark_rect x/x2/y/y2 tiles, one per band and frame, each band spanning
+    half a mel step either side of its center, so rows and columns tile the image
+    with no gaps or overlaps
+  - 'Continuous color uses the imprint_seq field stops of each theme, with a clamped
+    60 dB dynamic range: harmonics, the pulsed 440 Hz tone and the chirp stand out
+    sharply against the noise floor in both renders'
+  - 'Axes fitted to the data: the x domain runs from the first frame''s start to the
+    last frame''s end, the y domain from the lowest to the highest band edge'
+  - All chrome is threaded through the theme tokens (INK, INK_SOFT, ELEVATED_BG legend
+    box); every text is readable in both themes
+  - HTML output carries tooltips with time, band edges in Hz and power in dB
   weaknesses:
-  - 'VQ-01, VQ-07 (dark): tick labels, axis titles (''Time (s)'', ''Frequency (Hz)'')
-    and color bar labels render near-black on the #1A1A17 background → light INK /
-    INK_SOFT tokens. Likely cause: configure_axis and configure_legend set no label/title
-    colors from the theme tokens.'
-  - 'VQ-01 (both): annotation labels are white text under a 3 px #1a1a2e stroke, which
-    smears them into dark blobs (''Harmonic Sweep'' reads as ''Hamonlc Swoop'') with
-    stray spike artifacts → a thin page-colored halo under INK text. Likely cause:
-    mark_text strokeWidth=3 with hard-coded colors.'
-  - 'VQ-07 (both): the color scale is a two-color #009E73→#4467A3 range shared by
-    both themes, not imprint_seq with the theme''s field stops → the imprint_seq field
-    stops for each theme. Likely cause: alt.Scale(range=["#009E73", "#4467A3"]).'
-  - 'VQ-03 (both): the field is nearly uniform teal: the noise floor and the harmonic
-    tracks differ only slightly in hue (C4) → a clamped dynamic range (about 60 dB)
-    over a full sequential ramp. Likely cause: domain=[-80, 0] over a two-color range.'
-  - 'VQ-02 (both): the ''440 Hz Tone'' label at x=3.0 s sits over the fundamental
-    sweep track instead of the tone → place it on the tone band. Likely cause: hard-coded
-    annotation at (3.0, 350).'
-  - 'VQ-05 (both): an empty background strip runs between the last tile (~3.95 s)
-    and the 4.0 s end of the x domain → fit the domain to the last frame''s end. Likely
-    cause: Scale(domain=[0, duration]).'
-  - 'SC-02 (both): the y axis is a log scale, not a mel scale; log stretches 20-200
-    Hz far more than mel does (C1) → a mel-warped axis. Likely cause: alt.Scale(type="log");
-    symlog with constant=700 gives mel exactly.'
-  - 'SC-03 (both): each tile spans hz_edges[i] to hz_edges[i+2], so neighboring mel
-    rows overlap by half (C3) → one band interval per row. Likely cause: freq_hi =
-    hz_edges[mi + 2].'
-  - 'Suggestion: computing annotation positions from the data would keep them on their
-    events.'
+  - 'Suggestion: scipy.signal.stft(signal, fs=sample_rate, window=''hann'', nperseg=2048,
+    noverlap=1536) could replace the hand framing at lines 68-71.'
+  - 'Suggestion: the IMPRINT_PALETTE constant at line 23 is not used by this continuous
+    plot and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page.
-      Chrome: dark bold title and muted subtitle, axis titles and ticks readable; color bar 'Power (dB)' 0 to -80 readable.
-      Data: mark_rect tiles in a two-color green-to-blue ramp; the field is almost uniformly teal, and the harmonic tracks, pulsed 440 Hz tone and chirp show only as slightly bluer lines. Annotation labels are smeared into dark blobs with stray spikes; '440 Hz Tone' sits on the sweep track. A thin empty strip sits at the right edge before 4.0 s.
-      Legibility verdict: FAIL (annotation labels illegible)
+      Background: warm off-white #FAF8F1 page and view.
+      Chrome: dark bold title 'spectrogram-mel · python · altair · anyplot.ai' at top left; axis titles 'Time (s)' and 'Frequency (Hz, mel scale)' in INK; ticks 0.2-3.8 s and 100, 250, 500, 1k, 2k, 4k, 8k in INK_SOFT; color bar 'Power (dB)' 0 to -60 in an elevated box with an INK_SOFT frame. All readable.
+      Data: 128 mel rows x ~170 frames of tiles in the light imprint_seq field stops (mint floor at -60 dB, #009E73 mid, navy/purple peaks). The descending harmonic sweep (three tracks), the dashed pulsed 440 Hz tone and the rising chirp burst (1.5-2.5 s) stand out dark against the green noise floor. Three data-placed event markers (open INK circles) with INK labels on a page-colored halo: 'Harmonic sweep', 'Chirp burst', '440 Hz tone'. Mel warping visible: 100-500 Hz take as much room as 2k-4k.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and subtitle light and readable, but tick labels, axis titles and color bar labels are near-black on the dark background: dark-on-dark.
-      Data: identical colors to the light render (no theme stops); same illegible annotation blobs.
-      Legibility verdict: FAIL (dark-on-dark axis and legend text)
+      Chrome: title, axis titles in light INK, tick labels in light INK_SOFT, color bar box in #242420 with light labels; no dark-on-dark text anywhere.
+      Data: same tiles with the dark imprint_seq field stops (olive floor, #009E73 mid, pale blue #CDD9FF peaks), so the tracks read as bright lines; continuous ramp flips per theme as required. Event circles and labels in light INK on a dark halo, all readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 15
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: 'Dark render: tick labels, axis titles and color bar labels are near-black
-          on #1A1A17; annotation labels in both renders are smeared into dark blobs
-          with stray spikes (see the defect lines)'
+        passed: true
+        comment: Title 16, axis titles 13, ticks 11, legend 11/12 set explicitly;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: The '440 Hz Tone' label sits on top of the fundamental sweep track
-          (see the defect line)
+        comment: Event labels sit beside their markers on a halo; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'A nearly uniform teal field: the noise floor and the harmonic tracks
-          are hard to tell apart (C4; see the defect line)'
+        comment: Tiles contiguous; tracks clearly visible against the floor in both
+          themes; color bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness varies monotonically; safe for color-vision deficiency
+        comment: Monotonic lightness ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: An empty strip of background between the last frame (~3.95 s) and
-          the 4.0 s axis end (see the defect line)
+        comment: autosize fit fills 3200x1800; no empty strips, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s), Frequency (Hz), Power (dB) with units
+        comment: Time (s), Frequency (Hz, mel scale), Power (dB)
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Dark render chrome is wrong-theme (dark text on dark); the ramp
-          is a two-color #009E73→#4467A3 range, not imprint_seq stops (see the defect
-          line)'
+        passed: true
+        comment: 'imprint_seq field stops per theme; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 3
+        score: 5
         max: 8
-        passed: false
-        comment: Title hierarchy present; annotation styling is heavy and garbled
+        passed: true
+        comment: 'Compact left-anchored title, k-notation Hz ticks and page-colored
+          text halos: a deliberate typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Grid disabled; nothing beyond the baseline
+        passed: true
+        comment: View stroke removed, domain fitted to the frames, a 60 dB clamp chosen
+          so the field is not uniform
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Three event annotations guide the eye, though positions are hand-placed
-          and loose
+        comment: Event markers placed by rules over the computed spectrogram point
+          the eye to sweep, chirp and tone
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,26 +129,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct mel-spectrogram as tiled mark_rect
+        comment: Mel-spectrogram as a tiled heatmap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: The y axis is log, not mel (C1 partly missed; see the defect line)
+        comment: dB scale, sequential map, dB color bar, time in s, mel axis with
+          Hz labels (C1-C4 all met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Tiles span two band intervals so rows overlap by half (C3; see the
-          defect line)
+        comment: Each tile at its frame and band; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; color bar titled Power (dB)
+        comment: Mandated title; color bar titled Power (dB)
     data_quality:
       score: 15
       max: 15
@@ -174,19 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sweep with harmonics, AM tone, chirp, noise floor
+        comment: Harmonics, onsets of a pulsed tone, a chirp and a noise floor
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthesized test signal with named components; neutral
+        comment: Synthesized test signal as the spec's example asks; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standard audio parameters; dB range -80 to 0
+        comment: n_fft=2048, hop=512, 128 mels at 22050 Hz over 4 s; checked that
+          the symlog constant 700 reproduces the mel formula and the 440 Hz tone sits
+          between the 250 and 500 ticks; the Notes carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -196,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script; two short mel helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,15 +200,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Vectorized framing and filter bank; no mel filterbank call is available
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html, Altair 6 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -230,37 +216,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: mark_rect with x/x2/y/y2, alt.layer, configure_* chain
+        comment: mark_rect x/x2/y/y2, alt.layer, typed encodings, configure_* on the
+          layer
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: labelExpr k-notation and HTML tooltips
+        passed: true
+        comment: symlog scale with constant=700 as an exact mel warp, Vega labelExpr
+          k-notation, clamped rgb-interpolated scale, HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 15503
-    code: criterion_below
-    note: '#15503 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Dead code: f_mid and the SAMPLE_RATE/N_MELS constants
-      are never used (see the defect line). Do not score lower than the live version
-      on them.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-05T04:44:58Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
+  - colorbar
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - custom-colormap
+  - minimal-chrome
