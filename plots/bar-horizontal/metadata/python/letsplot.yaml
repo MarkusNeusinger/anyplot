@@ -2,40 +2,41 @@ library: letsplot
 language: python
 specification_id: bar-horizontal
 created: '2025-12-25T08:36:18Z'
-updated: '2026-08-05T17:29:29Z'
+updated: '2026-12-05T00:13:19Z'
 generated_by: claude-sonnet
-workflow_run: 31028837540
+workflow_run: 47452021109
 issue: 1946
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'Correct Imprint use: #009E73 bars with the leader in #4467A3, identical in both
     renders'
-  - Theme tokens threaded through all chrome; both renders pass the readability check
-  - Sorted ranking with value labels at the bar ends, clear of each other
+  - Theme tokens threaded through all chrome including the subtitle; both renders
+    pass the readability check
+  - Sorted ranking with value labels at the bar ends, clear of each other, and an
+    x range derived from the data
+  - Subtitle states the chart's takeaway, giving the accent bar its point
   - layer_tooltips() with custom lines for lets-plot-native hover detail in the HTML
     export
   weaknesses:
-  - 'Suggestion: a subtitle stating the leader''s margin would give the accent bar
-    its point'
   - 'Suggestion: the 75 tick label sits right at the canvas edge; a little right margin
     would give it breathing room'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1; not pure white.
-      Chrome: Title "bar-horizontal · python · letsplot · anyplot.ai" in dark ink, no subtitle; axis titles "Developers Using Language (%)" and "Programming Language" and ticks (0-75 by 5, language names) clearly readable. Subtle vertical gridlines only, no axis lines or ticks.
+      Chrome: Title "bar-horizontal · python · letsplot · anyplot.ai" in dark ink with a soft-gray subtitle "JavaScript leads adoption, used by more than 5x as many developers as Rust"; axis titles "Developers Using Language (%)" and "Programming Language" and ticks (0-75 by 5, language names) clearly readable. Subtle vertical gridlines only, no axis lines or ticks.
       Data: 10 horizontal bars sorted ascending bottom to top (Rust 11.8% to JavaScript 65.4%), all #009E73 except JavaScript in #4467A3; value labels past each bar end in soft gray, no collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17; not pure black.
-      Chrome: Same title, axis titles and ticks in light ink / soft light gray, all clearly readable; gridlines subtle but visible. No dark-on-dark text.
+      Chrome: Same title (light ink), subtitle, axis titles and ticks in light / soft light gray, all clearly readable; gridlines subtle but visible. No dark-on-dark text.
       Data: Same bars, order and categorical colors as the light render; value labels in light gray, readable.
       Legibility verdict: PASS
   criteria_checklist:
@@ -48,8 +49,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 19, axis titles 12, ticks 10, labels 4.2);
-          every text readable in both themes
+        comment: Explicit sizes (title 19, subtitle 11, axis titles 12, ticks 10,
+          value labels 4.2 mm); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -61,7 +62,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 bars at width 0.65, prominent; value labels clear
+        comment: 10 bars at width 0.65, prominent; value labels clear of the bar ends
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -73,8 +74,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills the canvas, nothing cut off; the 75 tick touches
-          the right edge with all pixels visible
+        comment: 3200x1800; the chart fills the canvas, nothing cut off; the 75 tick
+          touches the right edge with all pixels visible
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,19 +102,20 @@ review:
           nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: 'Beyond baseline: value labels in soft ink with a gap past the bar
-          ends, axis headroom chosen for the labels, y grid removed so only the value
-          grid remains, page-colored bar outlines'
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Accent on the leader gives a focal point; no stated insight beyond
-          it
+        comment: 'Beyond baseline: value labels in soft ink with a gap past the bar
+          ends, x headroom sized for the labels, y grid removed so only the value
+          grid remains, page-colored bar outlines'
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: false
+        comment: Accent on the leader plus a subtitle stating the insight (JavaScript
+          used by more than 5x as many developers as Rust) guide the reader to the
+          gap
     spec_compliance:
       score: 15
       max: 15
@@ -136,8 +138,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: x = value from 0, y = category; all 10 shown at their values; axis
-          0-75 for a 65.4 maximum
+        comment: x = value from 0, y = category; all 10 bars at their values; axis
+          0-75 for a 65.4 maximum; value labels offset by nudge_x, bars untouched
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,7 +169,8 @@ review:
         max: 4
         passed: true
         comment: 'No Check values in the spec; checked: values 11.8-65.4% plausible
-          for a developer survey, labels match the data, axis starts at 0'
+          for a developer survey, labels match the data (65.36 -> 65.4%), axis starts
+          at 0'
     code_quality:
       score: 10
       max: 10
@@ -203,7 +206,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html via ggsave, current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -215,27 +218,23 @@ review:
           geom_text); nothing beyond the library prompt's patterns
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with custom lines written for the values the chart
-          shows, in the HTML export
+        comment: layer_tooltips() with custom lines for the language and its formatted
+          value in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  last_kept:
-    pr: 17879
-    code: no_defect_improvement
-    note: '#17879 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-05T00:10:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
