@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 errorbar-basic: Basic Error Bar Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -41,39 +41,36 @@ sns.set_theme(
 # Columns
 DOSE = "Dose Group"  # role: x
 REDUCTION = "Symptom Reduction (%)"  # role: y
+SD = "Standard Deviation (%)"  # role: error
 
-# Data: clinical trial, symptom reduction (%) by dose group (n=30 per group)
+# Data: clinical trial, symptom reduction (%) by dose group (n=30 per group); mean and 1 SD per group
 np.random.seed(42)
 categories = ["Control", "Placebo", "10 mg", "25 mg", "50 mg", "100 mg"]
 means = [45.2, 46.8, 52.3, 57.4, 61.3, 58.9]
 stds = [4.5, 5.1, 6.2, 4.9, 5.8, 7.1]
 n_per_group = 30
 
-df = pd.DataFrame(
-    [
-        {DOSE: cat, REDUCTION: value}
-        for cat, mu, sigma in zip(categories, means, stds, strict=True)
-        for value in np.random.normal(mu, sigma, n_per_group)
-    ]
-)
+samples = [np.random.normal(mu, sigma, n_per_group) for mu, sigma in zip(means, stds, strict=True)]
+df = pd.DataFrame({DOSE: categories, REDUCTION: [s.mean() for s in samples], SD: [s.std(ddof=1) for s in samples]})
 
 # Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
 # One marker per group at the sample mean, with a +/- 1 SD whisker and caps drawn through it
-sns.pointplot(
-    data=df,
-    x=DOSE,
-    y=REDUCTION,
-    errorbar="sd",
-    linestyle="none",
-    marker="o",
+positions = np.arange(len(df))
+ax.errorbar(
+    positions,
+    df[REDUCTION],
+    yerr=df[SD],
+    fmt="o",
     markersize=9,
-    capsize=0.18,
+    capsize=6,
+    capthick=2.0,
+    elinewidth=2.0,
     color=IMPRINT_PALETTE[0],
-    err_kws={"linewidth": 2.0},
-    ax=ax,
 )
+ax.set_xticks(positions, df[DOSE])
+ax.set_xlim(-0.5, len(df) - 0.5)
 
 ax.set_title("errorbar-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.set_xlabel(DOSE, fontsize=10)
