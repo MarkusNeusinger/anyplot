@@ -30,10 +30,10 @@ review:
     10 px. Likely cause: the print_labels label anchored on the tip point while the
     head barbs fan out from it.'
   - 'VQ-05 (both): the Flavanoids arrow tip reaches about −3.0 on PC2, below the lowest
-    −2 gridline, and its head and label sit in the x tick-label row beside the ''2''
-    tick → keep every arrow tip inside the score range (about −10 % length). Likely
-    cause: loading_scale = 0.85 × the largest absolute score of either axis, which
-    exceeds the PC2 score range.'
+    −2 gridline, and its head and label sit in the x tick-label row → keep every arrow
+    tip inside the score range (about −10 % length). Likely cause: loading_scale =
+    0.85 × the largest absolute score of either axis, which exceeds the PC2 score
+    range.'
   - 'VQ-07 (dark): the dotted grid guides keep pygal''s default black and almost vanish
     on the #1A1A17 page → muted ink from INK_MUTED. Likely cause: guide_stroke_color
     and major_guide_stroke_color not set in the Style.'
@@ -42,8 +42,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title 'biplot-pca · python · pygal · anyplot.ai' centered at top; x-axis 'PC1 (42.9%)', y-axis 'PC2 (32.8%)'; tick labels -2..4 and -2..3; dotted horizontal guides, thin origin axes; two-row legend at bottom (Cultivar 1-3, then the five variables with units). All dark text, clearly readable.
-      Data: 178 wine observations as dots — Cultivar 1 #009E73 (right), Cultivar 2 #C475FD (left-lower), Cultivar 3 #4467A3 (upper); five open-headed arrows from the origin: Alcohol (#BD8233), Malic acid (#AE3030, up-left), Flavanoids (#2ABCCD, down-right), Color intensity (#954477, up-right), Proline (#99B314, right), each named at its tip in clear space. The Malic acid head barb touches its label; the Flavanoids tip runs below the -2 gridline into the x tick-label row.
+      Chrome: title 'biplot-pca · python · pygal · anyplot.ai' centered at top; x-axis 'PC1 (42.9%)', y-axis 'PC2 (32.8%)'; ticks -2..4 and -2..3; dotted horizontal guides, thin origin axes; two-row legend at bottom (Cultivar 1-3, then the five variables with units). All dark text, clearly readable.
+      Data: 178 wine observations as dots — Cultivar 1 #009E73 (right), Cultivar 2 #C475FD (lower left), Cultivar 3 #4467A3 (upper); five open-headed arrows from the origin: Alcohol (#BD8233), Malic acid (#AE3030, up-left), Flavanoids (#2ABCCD, down-right), Color intensity (#954477), Proline (#99B314, right), each named at its tip in clear space. The Malic acid head barb touches its label; the Flavanoids tip runs below the -2 gridline into the x tick-label row.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -61,7 +61,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, ticks 44/52, legend 44, arrow labels 40);
+        comment: Explicit sizes (title 66, ticks 52/44, legend 44, arrow labels 40);
           all text readable in both themes
       - id: VQ-02
         name: No Overlap
@@ -82,14 +82,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors distinct; arrows named at their tips, so color is
-          not the sole signal
+        comment: Imprint colors distinct; arrows named at their tips
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: The Flavanoids arrow tip runs below the −2 gridline, its head and
+        comment: The Flavanoids arrow tip runs below the -2 gridline, its head and
           label in the x tick-label row (defect line)
       - id: VQ-06
         name: Axis Labels & Title
@@ -142,9 +141,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: PC1 vs PC2, group coloring with legend, one arrow per variable from
-          the origin, names at the tips, common scaling, variance in axis labels (C1-C5
-          met)
+        comment: PC1 vs PC2, group coloring with legend, one arrow per variable, names
+          at the tips, common scaling, variance in axis labels (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -168,8 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Correlated (Alcohol/Proline), opposed (Malic acid vs Flavanoids)
-          loadings, three separated groups
+        comment: Correlated, opposed and orthogonal loadings; three separated groups
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Standardized PCA; 42.9% / 32.8% computed by sklearn, not placed;
-          no Check values in the spec
+        comment: Standardized PCA; 42.9% / 32.8% computed by sklearn; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -225,7 +222,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Per-point value dicts with print_labels name each arrow natively;
           per-series stroke/dots options on pygal.XY
       - id: LM-02
@@ -239,13 +236,13 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   rendered_at: '2026-11-22T07:49:29Z'
   last_kept:
-    pr: 17570
+    pr: 18291
     code: regression
-    note: '#17570 was kept because the review found it worse than the live version
-      here: Arrow labels now printed on top of score points: ''Malic acid'' over two
-      Cultivar 3 points and ''Proline'' over Cultivar 1 points, where the predecessor''s
-      labels sat in clear space (Malic acid and Proline. Keep these as the live version
-      has them.'
+    note: '#18291 was kept because the review found it worse than the live version
+      here: The shorter arrows put the ''Proline'' tip label inside the Cultivar 1
+      cloud, printed on top of score points; the predecessor''s label sat in clear
+      space (Proline label near PC1 2.0, PC2 -0.5, both rende. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - sklearn
