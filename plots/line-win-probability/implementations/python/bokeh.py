@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-win-probability: Win Probability Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-05
@@ -15,7 +15,6 @@ from bokeh.io import output_file, save
 from bokeh.models import (
     BoxAnnotation,
     ColumnDataSource,
-    CustomJS,
     HoverTool,
     Label,
     Legend,
@@ -183,11 +182,6 @@ hover = HoverTool(
     mode="vline",
 )
 p.add_tools(hover)
-
-# Crosshair that follows the hover in the HTML
-crosshair = Span(location=x.min(), dimension="height", line_color=HOME_COLOR, line_width=2, line_alpha=0.4)
-p.add_layout(crosshair)
-hover.callback = CustomJS(args={"span": crosshair}, code="span.location = cb_data.geometry.x;")
 
 # Scoring-event callouts, on the side the line came from (left), above a rise and below a fall
 p.scatter(x=x[picked], y=y[picked], size=16, fill_color=INK, line_color=PAGE_BG, line_width=3, alpha=0.9)
