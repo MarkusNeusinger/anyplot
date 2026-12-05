@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pie-basic: Basic Pie Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -21,20 +21,20 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SERVICE = "Service"  # role: category
-SHARE = "Market share (%)"  # role: value
+SERVICE = "Department"  # role: category
+SHARE = "Budget share (%)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("shares.csv")
-# Global streaming video platform market share (2024 estimates)
+# Annual budget allocation by department
 df = pd.DataFrame(
     {
-        SERVICE: ["Netflix", "Amazon Prime Video", "YouTube Premium", "Disney+", "Apple TV+", "Others"],
+        SERVICE: ["Engineering", "Marketing", "Operations", "Sales", "Research", "Administration"],
         SHARE: [29.5, 22.2, 18.6, 14.1, 7.8, 7.8],
     }
 )
 
 # Plot
-title = "Streaming Video Market · pie-basic · python · pygal · anyplot.ai"
+title = "Department Budget Allocation ·pie-basic · python · pygal · anyplot.ai"
 n = len(title)
 title_font_size = max(44, round(66 * 67 / n)) if n > 67 else 66
 
