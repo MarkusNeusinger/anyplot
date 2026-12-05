@@ -1583,6 +1583,9 @@ jobs:
           SPEC_ID: ${{ steps.pr.outputs.specification_id }}
           PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
           ATTEMPT: ${{ steps.attempts.outputs.display }}
+          # Foreground only, as in impl-generate: a session that ends its turn to wait for a
+          # background command or a Monitor watch is cut off before it writes its files.
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
           anthropic_api_key: ${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
           claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || steps.claude_auth.outputs.mode == 'subscription-2' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
@@ -1590,7 +1593,7 @@ jobs:
           anthropic_organization_id: ${{ steps.claude_auth.outputs.organization_id }}
           anthropic_service_account_id: ${{ steps.claude_auth.outputs.service_account_id }}
           anthropic_workspace_id: ${{ steps.claude_auth.outputs.workspace_id }}
-          claude_args: "--model ${{ steps.pr.outputs.review_model_alias }} --settings ${{ github.workspace }}/.claude/settings.json"
+          claude_args: "--model ${{ steps.pr.outputs.review_model_alias }} --settings ${{ github.workspace }}/.claude/settings.json --disallowedTools Monitor"
           allowed_bots: '*'
           prompt: |
             Read `prompts/workflow-prompts/ai-quality-review.md` and follow those instructions.

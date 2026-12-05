@@ -991,3 +991,28 @@ class TestFixedModels:
         assert claude_args, f"no Claude step found in {filename}"
         for args in claude_args:
             assert args.startswith("--model opus "), args
+
+
+# The pipeline's sessions that write and review an implementation: none may hand work
+# to the background, because a headless session that ends its turn to wait for it is
+# cut off with nothing pushed.
+FOREGROUND_STEPS = [
+    ("impl-generate.yml", "Run Claude Code to generate implementation"),
+    ("impl-generate.yml", "Retry Claude (on failure)"),
+    ("impl-repair.yml", "Run Claude Code to repair implementation"),
+    ("impl-repair.yml", "Retry Claude (on failure)"),
+    ("impl-review.yml", "Run AI Quality Review"),
+    ("review-retest.yml", "Run AI Quality Review"),
+]
+
+
+class TestForegroundSessions:
+    @pytest.mark.parametrize(("filename", "name"), FOREGROUND_STEPS)
+    def test_background_tasks_are_off(self, filename, name):
+        step = _step(filename, name)
+        assert (step.get("env") or {}).get("CLAUDE_CODE_DISABLE_BACKGROUND_TASKS") == "1"
+
+    @pytest.mark.parametrize(("filename", "name"), FOREGROUND_STEPS)
+    def test_the_monitor_tool_is_removed(self, filename, name):
+        args = _step(filename, name)["with"]["claude_args"]
+        assert args.split()[-2:] == ["--disallowedTools", "Monitor"], args

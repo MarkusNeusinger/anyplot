@@ -948,6 +948,12 @@ jobs:
         continue-on-error: true
         timeout-minutes: 60
         uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
+        env:
+          # A session here must finish its work in the foreground: sessions that started a
+          # background command or a Monitor watch and ended their turn to wait for it were
+          # cut off with nothing pushed. This removes run_in_background; the Monitor tool
+          # goes through --disallowedTools below.
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
           anthropic_api_key: ${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
           claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || steps.claude_auth.outputs.mode == 'subscription-2' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
@@ -955,7 +961,7 @@ jobs:
           anthropic_organization_id: ${{ steps.claude_auth.outputs.organization_id }}
           anthropic_service_account_id: ${{ steps.claude_auth.outputs.service_account_id }}
           anthropic_workspace_id: ${{ steps.claude_auth.outputs.workspace_id }}
-          claude_args: "--model ${{ steps.inputs.outputs.model }} --settings ${{ github.workspace }}/.claude/settings.json"
+          claude_args: "--model ${{ steps.inputs.outputs.model }} --settings ${{ github.workspace }}/.claude/settings.json --disallowedTools Monitor"
           # bulk-generate dispatches us from the github-actions bot; explicitly allow it.
           allowed_bots: '*'
           prompt: |
@@ -1033,6 +1039,9 @@ jobs:
         id: claude_retry
         timeout-minutes: 60
         uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
+        env:
+          # As the first attempt: foreground only (see "Run Claude Code to generate implementation").
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
           anthropic_api_key: ${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
           claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || steps.claude_auth.outputs.mode == 'subscription-2' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
@@ -1040,7 +1049,7 @@ jobs:
           anthropic_organization_id: ${{ steps.claude_auth.outputs.organization_id }}
           anthropic_service_account_id: ${{ steps.claude_auth.outputs.service_account_id }}
           anthropic_workspace_id: ${{ steps.claude_auth.outputs.workspace_id }}
-          claude_args: "--model ${{ steps.inputs.outputs.model }} --settings ${{ github.workspace }}/.claude/settings.json"
+          claude_args: "--model ${{ steps.inputs.outputs.model }} --settings ${{ github.workspace }}/.claude/settings.json --disallowedTools Monitor"
           # bulk-generate dispatches us from the github-actions bot; explicitly allow it.
           allowed_bots: '*'
           prompt: |

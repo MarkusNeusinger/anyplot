@@ -374,6 +374,8 @@ jobs:
           SPEC_ID: ${{ matrix.cell.spec_id }}
           PR_NUMBER: '0'
           ATTEMPT: '1'
+          # As impl-review's review step, which this mirrors: foreground only.
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
           anthropic_api_key: ${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
           claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || steps.claude_auth.outputs.mode == 'subscription-2' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
@@ -382,7 +384,7 @@ jobs:
           anthropic_service_account_id: ${{ steps.claude_auth.outputs.service_account_id }}
           anthropic_workspace_id: ${{ steps.claude_auth.outputs.workspace_id }}
           github_token: ${{ github.token }}
-          claude_args: "--model ${{ matrix.cell.model }} --settings ${{ github.workspace }}/automation/retest/claude-settings.json"
+          claude_args: "--model ${{ matrix.cell.model }} --settings ${{ github.workspace }}/automation/retest/claude-settings.json --disallowedTools Monitor"
           prompt: |
             Read `prompts/workflow-prompts/ai-quality-review.md` and follow those instructions.
 
