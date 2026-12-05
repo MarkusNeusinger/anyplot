@@ -2,7 +2,7 @@ library: seaborn
 language: python
 specification_id: donut-nested
 created: '2025-12-25T20:04:30Z'
-updated: '2026-12-05T21:28:40Z'
+updated: '2026-12-05T21:35:17Z'
 generated_by: claude-opus-5-5
 adopted_from: 44ba64c15fe0193df2aec65d55a72eb848360b67 (44ba64c15fe0193df2aec65d55a72eb848360b67)
 workflow_run: 47570914603
@@ -13,146 +13,125 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nes
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 68
+quality_score: 81
 review:
   strengths:
-  - Inner and outer rings share totals and start angle, so every region's children
-    span exactly its parent arc with aligned boundaries
-  - One Imprint hue per region (#009E73 first) with sns.light_palette tints for the
-    children; categorical colors identical in both renders and chrome correctly flipped
-  - Wedge edges drawn in the page color give an even ring gap and segment separation
-    all the way around in both themes
-  - Center total ($370M) gives the chart a focal anchor, and label ink switches between
-    dark and white by wedge luminance
-  - 'Values aggregate correctly: 120 + 95 + 105 + 50 = 370, each parent the sum of
-    its four children'
+  - 'Exact hierarchy: inner ring values are computed with a groupby sum and child
+    wedges align with their parent''s boundaries, with an even page-colored gap between
+    the rings'
+  - One Imprint hue per region (#009E73 first) with the same lightness step per category
+    in every region, so a category reads as the same shade around the whole ring
+  - Segment label ink is chosen per wedge from its luminance, keeping every label
+    readable on dark and light fills in both themes
+  - Thin slices (<6 % of the total) go unlabeled and are explained by a dedicated
+    shade key, so no labels collide
+  - 'Chrome is themed end to end: title, center total and legends flip correctly between
+    #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'VQ-01, VQ-02, SC-02 (both): inner-ring labels at INNER_LABEL_R = 0.49 sit 0.05
-    inside the ring''s outer edge (0.54), so ''Latin America'', ''North America'',
-    ''Asia Pacific $105M'' and ''Europe $95M'' run across the ring gap onto the page
-    and the outer wedges; white letters on the cream gap and the light-blue AP outer
-    wedge lose contrast in light, and the dark ''Europe $95M'' text crosses the near-black
-    gap in dark → keep each label inside its own wedge (radius about INNER_RADIUS
-    - INNER_WIDTH/2 = 0.405, or a smaller font / a line break). Likely cause: INNER_LABEL_R
-    = 0.49 with 7 pt bold two-line labels.'
-  - 'VQ-02 (both): the Latin America ''Salaries $18M'' label''s first letter crosses
-    the boundary into the neighbouring tan wedge, and the label sits right above ''Latin
-    America $50M'' → fit it inside its wedge. Likely cause: 7 pt bold label on an
-    18/370 (17.5°) wedge at OUTER_LABEL_R.'
-  - 'SC-04 (both): the category legend keys only the North America shades (''N. Am.
-    shades''); for Europe, Asia Pacific and Latin America the reader has to infer
-    the category from lightness rank, and the unlabeled outer wedges of those regions
-    have no key of their own → a key that does not depend on one region''s tints (for
-    example neutral lightness swatches per rank, or the category name labeled on each
-    larger segment). Likely cause: category_patches built from outer_colors of the
-    first region only.'
-  - 'VQ-05 (both): the donut fills only about 55 % of the canvas width, pushed right
-    of a left column that the two legends use only at top and bottom, leaving the
-    middle-left and a band of about 10 % at the bottom empty → enlarge the donut (OUTER_RADIUS
-    toward 1.0 with tighter limits) or place one legend beside it. Likely cause: OUTER_RADIUS
-    = 0.9 inside xlim/ylim ±1.25 plus the CX = 0.31 offset.'
-  - 'CQ-04 (code): lines 148-174 recompute every wedge''s mid-angle by hand (cumsum,
-    np.cos/np.sin) although ax.pie(labels=..., labeldistance=..., textprops=...) places
-    labels at the wedge midpoints, and lines 219-221/238-240 recolor legend texts
-    already set by labelcolor=INK → use pie''s labels/labeldistance (blank strings
-    for unlabeled wedges) and drop the redundant loops. Likely cause: manual label
-    placement after labels=None.'
-  - 'LM-01 (code): seaborn draws none of the data — both rings are matplotlib ax.pie
-    calls (lines 119-137) and seaborn is used only for set_theme, color_palette and
-    light_palette; seaborn has no call that takes the ring values, so the data is
-    drawn by matplotlib from this file. Likely cause: seaborn has no pie or donut
-    API.'
-  - 'Suggestion: a slightly larger font for the segment labels (7 pt) once they fit
-    inside their wedges would balance them with the 8 pt legend text.'
+  - 'LM-01, LM-02 (code): matplotlib''s ax.pie draws both rings, and ax.pie_label
+    labels them. seaborn contributes only sns.set_theme, sns.color_palette and sns.light_palette,
+    so the file draws the data itself → seaborn has no pie or donut plotting call
+    that takes these values, so no seaborn mark can carry the data here. Likely cause:
+    the spec''s chart type has no seaborn equivalent.'
+  - 'Suggestion: the gray shade key makes the reader map a lightness step back to
+    a category within each hue. For the unlabeled Latin America wedges, a note in
+    the key that the steps run from darkest to lightest in clockwise order could make
+    that mapping quicker.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold title "donut-nested · python · seaborn · anyplot.ai" at top (~77 % width), two legends with #FFFDF6 boxes ("Regions (Inner)" top-left, "Categories (Outer) (N. Am. shades)" bottom-left), center text "Total Budget $370M" in dark ink; all chrome readable.
-      Data: inner ring of four regions in Imprint order (North America #009E73, Europe #C475FD, Asia Pacific #4467A3, Latin America #BD8233); outer ring of 16 categories in tints of the parent hue, aligned with parent boundaries, separated by page-colored gaps. One label per region plus one on the largest child per region. Inner labels spill across the ring gap: "Latin America", "North America" and "Asia Pacific $105M" white letters partly over the cream gap / light-blue outer wedge lose contrast; LA "Salaries $18M" crosses into its neighbour wedge.
-      Legibility verdict: PASS for chrome; segment labels partly degraded where they leave their wedge.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
+      Chrome: bold dark title "donut-nested · python · seaborn · anyplot.ai" at the top; center text "Total Budget $370M" in dark ink; two framed legends below the donut ("Region (inner ring)" with four color swatches, "Category (outer ring shade)" with four gray steps), all clearly readable.
+      Data: inner ring of four regions: North America #009E73 ($120M), Europe purple ($95M), Asia Pacific blue ($105M), Latin America amber ($50M). The outer ring splits each region into four categories in progressively lighter shades of the parent hue, aligned with the parent boundaries. Larger wedges carry bold "Category $XM" labels (white on dark fills, near-black on light fills); thin wedges are unlabeled. Page-colored seams separate the wedges and the rings.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text, legend titles and center total in light ink; legend boxes #242420 with light edges; all chrome readable, no dark-on-dark chrome.
-      Data: categorical colors identical to the light render; gaps now near-black. "Europe $95M" in dark ink crosses into the near-black gap, so the lower part of "$95M" is partly dark-on-dark; other spills read better here than in light.
-      Legibility verdict: PASS for chrome; one segment label partly dark-on-dark.
+      Chrome: title, center total, legend titles and entries in light ink; legend frames on elevated #242420 with light outlines; no dark-on-dark text.
+      Data: identical region hues and shade steps to the light render; segment labels keep their per-wedge ink (they sit on the data fills, not the page), all readable. Wedge seams become dark and read as gaps.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
-        passed: false
-        comment: Chrome readable in both themes; inner-ring labels spill out of their
-          wedges, losing contrast (white on cream gap / light-blue wedge in light,
-          'Europe $95M' dark-on-dark in the gap) (defect line)
+        passed: true
+        comment: Explicit sizes (title 13 pt, center 11 pt, segment labels 7 pt bold,
+          legend 8/9 pt); segment label ink chosen per wedge by luminance, readable
+          on every fill in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Inner labels run across the ring gap onto outer wedges; LA 'Salaries
-          $18M' crosses a wedge boundary next to the LA region label (defect lines)
+        passed: true
+        comment: Every label sits inside its own wedge; legends clear of the rings
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All wedges, even the lightest tints, distinguishable on both backgrounds;
-          legend swatches outlined and visible
+        comment: All wedges visible, lightest shades still distinct from the page
+          and neighbors; legend swatches outlined and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue families plus lightness ranks; no red-green sole signal
+        comment: Distinct Imprint hues per region plus lightness steps; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Donut ~55 % of width, empty middle-left and bottom band (defect line)
+        passed: true
+        comment: Square 2400x2400, donut fills the upper canvas with legends below;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes on a ring layout; legend titles descriptive'
+        comment: 'No axes (ring layout); legend titles descriptive: ''Region (inner
+          ring)'', ''Category (outer ring shade)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order from #009E73, tints of each hue, correct backgrounds
-          in both themes'
+        comment: 'Imprint positions 1-4 in canonical order, first #009E73; children
+          as lighter steps of their parent hue; #FAF8F1 / #1A1A17 backgrounds, chrome
+          flips correctly'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline; label ink chosen by wedge luminance is a small
-          touch, offset by spilling labels
+        passed: true
+        comment: 'Beyond baseline: luminance-driven label ink per wedge, bold two-line
+          labels with values, page-colored wedge seams that read as a cut in both
+          themes'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Ring gap is what the Notes allow; label placement unrefined
+        passed: true
+        comment: Even ring gap all the way round, two balanced side-by-side legends
+          under the donut on elevated surface
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Center total $370M chosen as a focal anchor, beyond the Notes
+        passed: true
+        comment: Center total as focal anchor, and the same shade rank per category
+          in every region so categories can be compared across regions
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -160,28 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Two-level nested donut with empty center
+        comment: Two concentric rings around an empty center, parents inside
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Alignment, color families, ring spacing, legend present; labels not
-          kept on their own segments (defect line)
+        passed: true
+        comment: 'Color families per parent, children aligned with parent boundaries,
+          labels on larger segments with legend for small ones, ring spacing, two
+          levels: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angles proportional to values, each ring closes the circle, children
-          span parent arcs
+        comment: Wedge angles proportional to values; inner values are the summed
+          children
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; category legend keys only North America's tints (defect
-          line)
+        passed: true
+        comment: Title 'donut-nested · python · seaborn · anyplot.ai'; hue and shade
+          both keyed
     data_quality:
       score: 15
       max: 15
@@ -191,22 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 parents x 4 children with unequal shares
+        comment: Unequal parents and children, labelled large slices and legend-only
+          thin slices
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Regional budget by expense category, neutral
+        comment: Regional budget by expense category, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked sums in code and render: 120+95+105+50 = 370; each parent
-          = sum of children'
+        comment: 'Checked aggregation: NA 120, Europe 95, AP 105, LatAm 50, total
+          370 (M USD), computed by groupby sum and matching the labels'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -214,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; two short helpers above first use
+        comment: Top-to-bottom; only a short _label_color helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -229,17 +210,16 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-computed label angles (148-174) replace ax.pie labels/labeldistance;
-          redundant legend recolor loops (defect line)
+        passed: true
+        comment: Appropriate complexity, uses ax.pie_label for placement
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png without bbox_inches='tight'; current API
     library_mastery:
       score: 0
       max: 10
@@ -249,19 +229,18 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'The file draws the data: matplotlib ax.pie, seaborn only for theme
-          and palettes (defect line)'
+        comment: 'The file draws the data: the rings are matplotlib ax.pie; seaborn
+          supplies only set_theme and palettes (draw-route signal: yes)'
       - id: LM-02
         name: Distinctive Features
         score: 0
         max: 5
         passed: false
-        comment: The file draws the data; seaborn's light_palette is the only library
-          touch
-  verdict: REJECTED
+        comment: No seaborn plotting call shows the data
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-05T21:25:17Z'
+  rendered_at: '2026-12-05T21:32:07Z'
   drawn_by_file: unused
 impl_tags:
   dependencies: []
@@ -270,9 +249,9 @@ impl_tags:
   - custom-legend
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  - explicit-figure
+  dataprep: []
   styling:
-  - custom-colormap
+  - minimal-chrome
   - edge-highlighting
