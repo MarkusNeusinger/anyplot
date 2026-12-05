@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
@@ -33,23 +34,23 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — positions 1, 2, 3 for the three communities
+# Imprint palette — one position per community, in order of appearance
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"  # bridge edges — cross-community connections
 
-# Data — 50-node company social network with 3 communities
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_GROUP = "Source team"  # role: source_group
+TARGET_GROUP = "Target team"  # role: target_group
+
+# Data: 50-node company social network with 3 communities, one row per edge; replace this block with
+# your own edge list, for example df = pd.read_csv("friendships.csv")
 np.random.seed(42)
 
 community_sizes = [18, 17, 15]
 community_names = ["Engineering", "Marketing", "Sales"]
-community_colors = [IMPRINT_PALETTE[0], IMPRINT_PALETTE[1], IMPRINT_PALETTE[2]]
-
-nodes = []
-node_id = 0
-for comm_idx, size in enumerate(community_sizes):
-    for _ in range(size):
-        nodes.append({"id": node_id, "community": comm_idx})
-        node_id += 1
+node_team = [name for name, size in zip(community_names, community_sizes, strict=True) for _ in range(size)]
 
 # Intra-community edges (dense within each team)
 boundaries = [0, 18, 35, 50]
@@ -63,10 +64,27 @@ for c in range(3):
 
 # Inter-community bridge edges (sparse — highlight cross-team links)
 bridge_edges = [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
-all_edges = intra_edges + bridge_edges
+df = pd.DataFrame(
+    [
+        {SOURCE: src, TARGET: tgt, SOURCE_GROUP: node_team[src], TARGET_GROUP: node_team[tgt]}
+        for src, tgt in intra_edges + bridge_edges
+    ]
+)
+
+# Plot: reads only df and the constants above
+# Nodes: the distinct endpoints in sorted order, each with the team its edges give it
+node_ids = sorted(set(df[SOURCE]) | set(df[TARGET]))
+node_group = dict(zip(df[TARGET], df[TARGET_GROUP], strict=True)) | dict(zip(df[SOURCE], df[SOURCE_GROUP], strict=True))
+groups = list(pd.unique(pd.concat([df[SOURCE_GROUP], df[TARGET_GROUP]])))
+index_of = {node: i for i, node in enumerate(node_ids)}
+all_edges = [(index_of[src], index_of[tgt]) for src, tgt in zip(df[SOURCE], df[TARGET], strict=True)]
+# Bridge edges join two different teams
+is_bridge = (df[SOURCE_GROUP] != df[TARGET_GROUP]).to_numpy()
+intra_pairs = [edge for edge, bridge in zip(all_edges, is_bridge, strict=True) if not bridge]
+bridge_pairs = [edge for edge, bridge in zip(all_edges, is_bridge, strict=True) if bridge]
 
 # Force-directed layout (Fruchterman-Reingold)
-n = len(nodes)
+n = len(node_ids)
 positions = np.random.rand(n, 2) * 2 - 1
 k = 0.5
 iterations = 200
@@ -96,10 +114,9 @@ for iteration in range(iterations):
 pos_min = positions.min(axis=0)
 pos_max = positions.max(axis=0)
 positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.9 + 0.05
-pos = {node["id"]: positions[i] for i, node in enumerate(nodes)}
 
 # Node degrees
-degrees = {node["id"]: 0 for node in nodes}
+degrees = np.zeros(n, dtype=int)
 for src, tgt in all_edges:
     degrees[src] += 1
     degrees[tgt] += 1
@@ -129,10 +146,10 @@ p.outline_line_color = None
 
 # Intra-community edges — subtle, thin
 p.segment(
-    x0=[pos[src][0] for src, _ in intra_edges],
-    y0=[pos[src][1] for src, _ in intra_edges],
-    x1=[pos[tgt][0] for _, tgt in intra_edges],
-    y1=[pos[tgt][1] for _, tgt in intra_edges],
+    x0=[positions[src][0] for src, _ in intra_pairs],
+    y0=[positions[src][1] for src, _ in intra_pairs],
+    x1=[positions[tgt][0] for _, tgt in intra_pairs],
+    y1=[positions[tgt][1] for _, tgt in intra_pairs],
     line_color=INK_SOFT,
     line_alpha=0.22,
     line_width=1.5,
@@ -140,10 +157,10 @@ p.segment(
 
 # Bridge edges — amber, dashed, more prominent to show cross-team connections
 p.segment(
-    x0=[pos[src][0] for src, _ in bridge_edges],
-    y0=[pos[src][1] for src, _ in bridge_edges],
-    x1=[pos[tgt][0] for _, tgt in bridge_edges],
-    y1=[pos[tgt][1] for _, tgt in bridge_edges],
+    x0=[positions[src][0] for src, _ in bridge_pairs],
+    y0=[positions[src][1] for src, _ in bridge_pairs],
+    x1=[positions[tgt][0] for _, tgt in bridge_pairs],
+    y1=[positions[tgt][1] for _, tgt in bridge_pairs],
     line_color=ANYPLOT_AMBER,
     line_alpha=0.75,
     line_width=3.0,
@@ -152,13 +169,13 @@ p.segment(
 
 # Nodes — one renderer per community for legend and hover
 node_renderers = []
-for comm_idx, color, name in zip(range(3), community_colors, community_names, strict=True):
-    comm_nodes = [node for node in nodes if node["community"] == comm_idx]
-    x_vals = [pos[node["id"]][0] for node in comm_nodes]
-    y_vals = [pos[node["id"]][1] for node in comm_nodes]
-    size_vals = [16 + degrees[node["id"]] * 2 for node in comm_nodes]
-    degree_vals = [degrees[node["id"]] for node in comm_nodes]
-    node_ids = [node["id"] for node in comm_nodes]
+for comm_idx, name in enumerate(groups):
+    color = IMPRINT_PALETTE[comm_idx % len(IMPRINT_PALETTE)]
+    members = [i for i, node in enumerate(node_ids) if node_group[node] == name]
+    x_vals = [positions[i][0] for i in members]
+    y_vals = [positions[i][1] for i in members]
+    size_vals = [16 + int(degrees[i]) * 2 for i in members]
+    degree_vals = [int(degrees[i]) for i in members]
 
     source = ColumnDataSource(
         data={
@@ -166,8 +183,8 @@ for comm_idx, color, name in zip(range(3), community_colors, community_names, st
             "y": y_vals,
             "size": size_vals,
             "degree": degree_vals,
-            "node_id": node_ids,
-            "team": [name] * len(comm_nodes),
+            "node_id": [str(node_ids[i]) for i in members],
+            "team": [str(name)] * len(members),
         }
     )
 
@@ -180,7 +197,7 @@ for comm_idx, color, name in zip(range(3), community_colors, community_names, st
         fill_alpha=0.9,
         line_color=PAGE_BG,
         line_width=2,
-        legend_label=name,
+        legend_label=str(name),
     )
     node_renderers.append(renderer)
 
@@ -192,10 +209,10 @@ p.add_tools(
 )
 
 # Spotlight — draw a glow ring around the single highest-degree hub node
-top_hub_id = max(degrees, key=degrees.get)
-top_hub_x = pos[top_hub_id][0]
-top_hub_y = pos[top_hub_id][1]
-top_hub_size = 16 + degrees[top_hub_id] * 2
+top_hub_id = int(np.argmax(degrees))
+top_hub_x = positions[top_hub_id][0]
+top_hub_y = positions[top_hub_id][1]
+top_hub_size = 16 + int(degrees[top_hub_id]) * 2
 p.scatter(
     x=[top_hub_x],
     y=[top_hub_y],
@@ -208,11 +225,11 @@ p.scatter(
 
 # Hub labels — threshold 9 keeps only the top hubs to avoid label crowding
 hub_x, hub_y, hub_labels = [], [], []
-for node in nodes:
-    if degrees[node["id"]] >= 9:
-        hub_x.append(pos[node["id"]][0])
-        hub_y.append(pos[node["id"]][1] + 0.045)
-        hub_labels.append("Top Hub" if node["id"] == top_hub_id else "Hub")
+for i in range(n):
+    if degrees[i] >= 9:
+        hub_x.append(positions[i][0])
+        hub_y.append(positions[i][1] + 0.045)
+        hub_labels.append("Top Hub" if i == top_hub_id else "Hub")
 
 if hub_x:
     hub_source = ColumnDataSource(data={"x": hub_x, "y": hub_y, "text": hub_labels})
