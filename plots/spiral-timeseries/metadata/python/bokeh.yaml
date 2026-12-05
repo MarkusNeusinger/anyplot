@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: spiral-timeseries
 created: '2026-05-07T15:36:37Z'
-updated: '2026-12-05T20:38:42Z'
+updated: '2026-12-05T20:45:40Z'
 generated_by: claude-opus-5-5
 adopted_from: e50cc41d143d46af21f66cff856e92387ba3aa69 (e50cc41d143d46af21f66cff856e92387ba3aa69)
 workflow_run: 47566090459
@@ -13,58 +13,51 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 88
 review:
   strengths:
-  - One continuous Archimedean spiral from the 2019 center outward, with an angle
-    computed from the elapsed days over the cycle length, so every revolution is one
-    year and the same months line up along a radius
-  - 'Native bokeh pipeline: a single segment glyph on a ColumnDataSource with a LinearColorMapper
-    field transform, plus a ColorBar keyed to the same mapper'
-  - A HoverTool with a CustomJS callback moves a ring onto the hovered segment and
-    shows date and temperature in the HTML output
-  - 'Clear text hierarchy: bold ink year labels at each cycle start, muted month labels
-    around the rim, and dashed month dividers drawn lighter than the spiral'
+  - One continuous Archimedean spiral built from 1,825 bokeh segments, earliest data
+    at the center, each revolution exactly 365.25 days, so every January sits on the
+    12 o'clock radius and the seasons line up along radii in both renders
+  - Temperature is mapped through a LinearColorMapper field transform sampled from
+    the Imprint imprint_seq marks stops of each theme (green → navy → aubergine light,
+    olive → green → pale blue dark), with a matching ColorBar titled 'Temperature
+    (°C)'
+  - Bold year labels sit in the gap just above each revolution's Jan 1 start, and
+    the dashed month dividers at 25% alpha with muted rim labels stay clearly lighter
+    than the spiral
+  - match_aspect=True with DataRange1d keeps the spiral circular even though the color
+    bar narrows the frame
+  - HoverTool with line_policy='interp' and a CustomJS callback that rings the hovered
+    segment gives date and temperature inspection in the HTML output
+  - 'Theme tokens reach every text element: title, month labels, year labels and color
+    bar text are readable on #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'VQ-07 (both): the temperature ramp is a two-stop #009E73 → #4467A3 blend that
-    is the same in both themes, not imprint_seq. Its two ends are close in lightness,
-    so the seasonal swing reads as a faint green-to-teal shift → the theme''s SEQ_MARKS
-    stops (light: #009E73 → #024582 → #351E45; dark: #6F7E20 → #009E73 → #CDD9FF)
-    sampled at 256 steps with the library prompt''s ramp_color. Likely cause: the
-    IMPRINT_SEQ256 list built from _lerp_hex("#009E73", "#4467A3", …).'
-  - 'VQ-07 (dark): a thin light-grey frame line runs along the canvas edges and around
-    the plot frame on the #1A1A17 page → no light line. Likely cause: the Selenium
-    step never paints the document background with PAGE_BG (the library prompt''s
-    driver.execute_script background line is missing).'
-  - 'VQ-02 (both): the arc where each previous revolution ends runs through the lower
-    half of the 2020–2023 year labels, because the labels are vertically centered
-    on the starting radius just left of the Jan divider → keep the arc clear of the
-    text, for example by anchoring the labels with text_baseline="bottom" a little
-    above the radius or placing them right of the divider. Likely cause: Label(y=yr_r,
-    text_baseline="middle", x=-22).'
-  - 'SC-03 (both): equal 1640-unit x and y ranges sit in a frame about 1790 px wide
-    and 1860 px tall (the color bar takes width), so the spiral is stretched vertically.
-    The outermost revolution crosses the circular boundary ring between Dec and Jan,
-    and the radial spacing differs between the horizontal and the vertical → equal
-    pixel scale on both axes. Likely cause: no match_aspect=True, or fixed ranges
-    with a color bar placed on the right.'
-  - 'Suggestion: the 18pt ''warming, 2019 → 2023'' line under the center callout reads
-    small beside the 32–36pt labels around it.'
+  - 'DQ-03 (both): the synthetic daily average temperatures peak near 34–35 °C (color
+    bar top ≈ 34 °C) for a ''temperate city'', where summer daily means sit around
+    20–25 °C → keep the seasonal peak mean near 20–22 °C so daily extremes stay below
+    about 28 °C (about −6 °C). Likely cause: the seasonal amplitude 12.0 + 14.0·sin(...)
+    with noise sd 2.5.'
+  - 'Suggestion: the centre ''+1.3°C warming'' callout is an annotation the spec does
+    not request (the style guide keeps annotations to spec requests); dropping it
+    leaves the spiral''s colour to carry the trend.'
+  - 'Suggestion: the color bar sits tight in the top-right corner; centering it vertically
+    beside the spiral would balance the canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 everywhere; the color bar sits on a slightly lighter elevated panel at the top right.
-      Chrome: the title "spiral-timeseries · python · bokeh · anyplot.ai" is centered in dark ink. Twelve month labels (Jan at the top, running clockwise) are in muted grey, the bold dark year labels 2019–2023 sit at each cycle start left of the Jan divider, and the color bar is titled "Temperature (°C)" with ticks 0/10/20/30. All text is readable. A center callout reads "+1.3°C" over "warming, 2019 → 2023".
-      Data: a five-revolution Archimedean spiral from the center outward, colored by temperature from #009E73 (cold, near Jan) to a steel blue #4467A3 (warm, near Jul). The seasonal pattern lines up vertically, but the green-to-blue contrast is low. The outermost revolution crosses the grey boundary ring at the top left (Dec–Jan) because the x and y scales are unequal. The previous revolution's arc passes through the lower part of the 2020–2023 labels.
+      Background: warm off-white #FAF8F1, no pure white; color bar box on the elevated #FFFDF6 surface.
+      Chrome: title "spiral-timeseries · python · bokeh · anyplot.ai" centered at the top in dark ink (~55% of width); 12 month labels (Jan at 12 o'clock, clockwise) in muted grey around the rim; dashed light-grey month dividers and a thin grey outer ring; bold dark year labels 2019–2023 stacked just left of the Jan divider above each revolution's start; centre callout "+1.3°C / warming, 2019 → 2023"; color bar "Temperature (°C)" with ticks 0–30 at top right. All text readable.
+      Data: a 5-revolution Archimedean spiral starting near the center at Jan 2019 and expanding outward to Dec 2023, constant spacing, line about 9 px; colored by imprint_seq marks stops — green #009E73 for cold winter (top half), navy to dark aubergine for summer (bottom half), so seasons line up along radii.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; the color bar panel is the elevated #242420. A thin light-grey frame line runs along the canvas edges and around the plot frame.
-      Chrome: title, year labels and center callout are light ink, and the month labels and color bar ticks are light grey. All text is readable; nothing is dark on dark.
-      Data: the same #009E73 → #4467A3 ramp as in the light render. It does not use the dark theme's own marks stops, and the blue high end has lower contrast on the dark page. The spiral geometry and the arc crossing the year labels are identical to the light render.
+      Background: warm near-black #1A1A17; color bar box on #242420.
+      Chrome: title, year labels and callout in light ink; month labels and color bar ticks in light grey; dividers and outer ring subtle grey. No dark-on-dark text.
+      Data: same spiral geometry; the continuous ramp uses the dark stops — olive for the coldest days, green #009E73 around 0–5 °C, pale blue for summer — clearly visible on the dark surface; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -72,49 +65,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly (50pt title, 32pt months, 36pt years, 26–30pt
-          color bar) and readable in both themes
+        comment: All sizes set explicitly (title 50pt, months 32pt, years 36pt bold,
+          color bar 26/30pt); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The previous revolution's arc runs through the lower half of the
-          2020–2023 year labels (defect line)
+        comment: Year labels sit in the gaps between revolutions; no text collides
+          with the spiral or dividers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 9 px spiral line clearly visible; dividers subtle but visible
+        comment: 9 px segments keep the 1,826-day spiral distinct; dividers lighter
+          than the data
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single ramp, no red-green signal
+        comment: Single-hue-progression sequential ramp, lightness-ordered, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; nothing cut off
+        comment: Square 2400x2400 canvas well filled; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed; color bar title carries the unit (°C)
+        comment: Polar chart without axes; months label the angle, color bar title
+          carries the unit
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Custom two-stop #009E73→#4467A3 ramp instead of the theme''s imprint_seq
-          marks stops, the same in both themes; light frame line in the dark render
-          (defect lines)'
+        passed: true
+        comment: imprint_seq marks stops per theme; theme-correct backgrounds and
+          chrome
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -122,24 +116,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate hierarchy: bold ink year labels against muted month labels,
-          title in normal weight'
+        comment: 'Clear typographic hierarchy beyond baseline: bold ink year labels,
+          muted rim months, elevated color-bar surface'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Axes and grid removed for a polar layout, with dashed low-alpha month
-          dividers that stop short of the center
+        comment: Year labels placed in the inter-revolution gap off the arc, dashed
+          25%-alpha dividers stopping short of the hole, a faint outer ring framing
+          the rim
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default; the center warming callout is an unrequested annotation
-          and earns no credit
+        comment: Seasonal alignment follows from the spec; the centre callout is an
+          unrequested annotation and earns no credit
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -153,22 +148,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: One revolution per year, color encoding with a color bar, labeled
-          month dividers, cycle starts labeled, earliest data at the center
+        comment: One cycle per revolution, color encoding with color bar, month radial
+          grid labeled at rim, cycle starts labeled, earliest at center, constant
+          spacing — all met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Unequal x/y pixel scale stretches the spiral vertically (defect line)
+        comment: Angle = day within year, radius = elapsed time, continuous across
+          cycle boundaries
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; color bar titled Temperature (°C)
+        comment: Mandated title; color bar titled 'Temperature (°C)'
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -176,20 +173,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five full cycles with a clear seasonal pattern and a slight trend
+        comment: Five full cycles show seasonality and a slight warming trend
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily temperatures 2019–2023 for a temperate city; neutral
+        comment: Daily temperatures, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: About −5 to 34 °C daily means, with a summer peak near Jul; plausible.
-          No Check values in the spec
+        comment: 'Checked the color bar range: daily means up to ~34 °C are too hot
+          for a temperate city (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -199,7 +196,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; _lerp_hex is a short helper
+        comment: Flat top-to-bottom; ramp_color is the library prompt's helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,15 +214,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; CustomJS halo is real interactivity, not
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html through the mandated Selenium route
+        comment: plot-{THEME}.png and .html via Selenium per library prompt
     library_mastery:
-      score: 7
+      score: 8
       max: 10
       items:
       - id: LM-01
@@ -233,34 +231,35 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: One segment glyph on a ColumnDataSource with a LinearColorMapper
-          field transform, and a ColorBar driven by the same mapper
+        comment: ColumnDataSource + segment glyph with a field/transform color spec,
+          LinearColorMapper, ColorBar layout, match_aspect with DataRange1d
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: A HoverTool with a CustomJS callback that moves a highlight ring
-          onto the hovered segment through a second data source
-  verdict: REJECTED
+        comment: HoverTool with line_policy='interp' and a CustomJS callback driving
+          a halo glyph source — bokeh's JS-callback model
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-05T20:35:23Z'
+  rendered_at: '2026-12-05T20:42:33Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - colorbar
-  - annotations
   - hover-tooltips
+  - custom-js
+  - polar-coordinates
+  - annotations
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - columndatasource
-  - groupby-aggregation
   dataprep:
   - time-series
+  - coordinate-transform
   styling:
   - custom-colormap
   - minimal-chrome
