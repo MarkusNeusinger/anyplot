@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-05
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os

@@ -2,7 +2,7 @@ library: pygal
 language: python
 specification_id: biplot-pca
 created: '2026-01-09T13:18:36Z'
-updated: '2026-12-05T20:46:34Z'
+updated: '2026-12-05T20:52:14Z'
 generated_by: claude-opus-5-5
 adopted_from: b0ee9cc1644c7d56590ddeead603a6d026a63f33 (b0ee9cc1644c7d56590ddeead603a6d026a63f33)
 workflow_run: 47566918757
@@ -13,127 +13,123 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - Real multivariate data (UCI wine via sklearn) with PCA computed by StandardScaler
-    + PCA, so the scores, loadings and the 42.9 % / 32.8 % variance labels fall out
-    of the computation
-  - Five loading arrows start at the origin, scaled by one common factor so they span
-    the score cloud without running off the plot
-  - Each arrow is labeled at its own tip through pygal's per-value dict label and
-    print_labels, so the names stay attributable even for the neighbouring Alcohol
-    and Proline arrows
-  - Cultivar groups take Imprint positions 1-3 and the arrows positions 4-8, identical
-    in both themes, with a bottom legend naming groups and variables (with units)
-  - pygal XY with per-series stroke, dots_size and stroke_style options draws scores
-    and arrows as native series; the HTML output keeps pygal's hover tooltips
+  - 'Real data: the UCI wine data (three cultivars, five standardized chemical features)
+    gives clear group separation that the loading arrows explain — Cultivar 1 along
+    Proline/Alcohol, Cultivar 3 along Malic acid/Color intensity, Cultivar 2 opposite
+    Flavanoids'
+  - Loadings are scaled by one common factor so the five arrows sit alongside the
+    scores without running off the plot; each arrow is named at its own tip, clear
+    of the arrowhead
+  - 'Idiomatic pygal XY: arrows are pygal series (origin → tip plus a two-stroke head)
+    with allow_interruptions and a None break before a per-value dict label with node
+    r=0 and print_labels, so pygal draws every mark'
+  - Axis titles carry the component and its variance explained (PC1 (42.9%), PC2 (32.8%)),
+    computed from pca.explained_variance_ratio_
+  - 'Theme tokens thread through Style cleanly: text, guides and background flip correctly
+    in both renders, and the interactive HTML adds tooltips per point'
   weaknesses:
-  - 'VQ-02 (both): the ''Malic acid'' tip label starts on the right barb of its arrowhead,
-    the ''M'' touching the stroke near the top of the plot → clear of the barb by
-    a few px. Likely cause: print_labels places the label at the tip value with no
-    offset while the barb points toward it; draw the tip point last or put the label
-    on a point just beyond the tip.'
-  - 'VQ-05 (both): the Flavanoids arrow tip reaches the bottom edge of the plot area
-    and its label sits on the x tick-label row beside the ''2'' tick, reading like
-    a tick label → leave room below the lowest tip so the label stays inside the plot.
-    Likely cause: no range/ymin set on the XY chart, so the y range ends at the arrow
-    tip.'
-  - 'VQ-01 (both): tick labels show two sizes, the major labels (e.g. y ''0'', ''-1'')
-    at 44 px beside the others at 52 px → one size on each axis. Likely cause: label_font_size=52
-    with major_label_font_size=44 in the Style.'
-  - 'VQ-07 (dark): the grid guides keep pygal''s default near-black stroke and almost
-    vanish on #1A1A17 → muted grid from INK_MUTED. Likely cause: guide_stroke_color
-    and major_guide_stroke_color not set in the Style.'
-  - 'Suggestion: the legend repeats the five variable names already set at the arrow
-    tips; a legend for the cultivars alone would leave the arrows labeled directly.'
+  - 'SC-03 (both): the two PC axes are on unequal scales — one PC1 unit spans about
+    390 px while one PC2 unit spans about 170 px (≈2.3:1), so the drawn angles between
+    loading arrows and between arrows and the score cloud are distorted, which a biplot''s
+    arrow directions depend on → equal units per pixel on both axes (ratio 1:1). Likely
+    cause: xrange/range fitted independently to the data on a 3200×1800 canvas; use
+    the 2400×2400 square canvas and one shared symmetric range for both axes.'
+  - 'Suggestion: the arrows'' legend entries repeat the names already set at each
+    tip; dropping them (or giving them line glyphs) would leave the legend for the
+    cultivars only.'
+  - 'Suggestion: the arrow-tip labels at value_label_font_size=40 read slightly smaller
+    than the 52 px tick labels; matching them would balance the text hierarchy.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title "biplot-pca · python · pygal · anyplot.ai" centered in dark ink; axis titles "PC1 (42.9%)" and "PC2 (32.8%)"; tick labels -2..4 and -2..3 readable, though major ticks (0, -1) are slightly smaller than the rest; dotted horizontal grid subtle; zero axes drawn through the origin; bottom legend in two rows of four.
-      Data: 178 wine observations as dots - Cultivar 1 #009E73 (right, below zero), Cultivar 2 #C475FD (left), Cultivar 3 #4467A3 (upper middle). Five arrows from the origin with open arrowheads: Alcohol (ochre), Malic acid (red, up-left), Flavanoids (cyan, down-right), Color intensity (plum, up-right), Proline (lime, right), each labeled at its tip. 'Malic acid' label touches its arrowhead barb; 'Flavanoids' label sits on the x tick-label row.
+      Chrome: title "biplot-pca · python · pygal · anyplot.ai" centered in dark ink; axis titles "PC1 (42.9%)" and "PC2 (32.8%)"; tick labels -2…4 and -3…4; dotted horizontal guides in muted ink; thin origin axes. All readable.
+      Data: 178 observation points in three Imprint colors — Cultivar 1 #009E73 (right, below zero), Cultivar 2 #C475FD (left), Cultivar 3 #4467A3 (top). Five loading arrows from the origin with open heads, in amber (Alcohol), red (Malic acid), cyan (Flavanoids), purple (Color intensity), olive (Proline), each named at its tip. Bottom legend in four columns lists the three cultivars and the five features. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels, arrow labels and legend in light ink, all readable; no dark-on-dark text. The dotted grid guides are very faint (default dark stroke) but the zero axes are visible.
-      Data: same categorical colors as the light render for the three cultivars and five arrows; brand green clearly visible. Same layout and same label issues as light.
+      Chrome: title, axis titles, ticks and arrow labels in light ink; guides muted and visible; no dark-on-dark text.
+      Data: same positions and categorical colors as the light render; arrow strokes look marginally darker due to pygal stroke opacity on the dark page, but the hues are the same Imprint positions.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text readable in both themes; tick labels mix 44 and 52 px (defect
-          line)
+        passed: true
+        comment: Title 66, ticks 52, axis titles and legend explicit; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''Malic acid'' label touches its arrowhead barb (defect line)'
+        passed: true
+        comment: Arrow labels sit clear of arrows and points; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 178 dots at size 9 and 5 px arrows clearly visible; legend swatches
-          match
+        comment: Points at dots_size 9 suit 178 observations; arrows at width 5 visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions, distinct hues, labels carry the arrow identity
+        comment: Imprint hues, groups also separated by position; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Good canvas use; Flavanoids tip and label run into the tick-label
-          row (defect line)
+        passed: true
+        comment: Drawing fills the canvas; legend at bottom; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: PC1 (42.9%) / PC2 (32.8%)
+        comment: PC1 (42.9%), PC2 (32.8%)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint order, correct backgrounds; dark grid keeps pygal's default
-          stroke (defect line)
+        passed: true
+        comment: 'First series #009E73, Imprint order, correct theme backgrounds'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline; nothing beyond it
+        comment: Arrow labels shortened to the bare variable name with units kept
+          in the legend; arrows in distinct Imprint positions after the group colors
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Only horizontal guides; baseline
+        comment: Vertical guides off, horizontal dotted guides only, label points
+          offset beyond each arrowhead to clear its barbs
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed as the Notes ask; no hierarchy chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,26 +137,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'PCA biplot: scores plus loading arrows'
+        comment: 'PCA biplot: scores as points, loadings as arrows'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PC1 vs PC2, colored scores with legend, arrows from origin, tip labels,
-          common scale factor, variance in axis labels
+        comment: PC1 vs PC2, groups colored with legend, arrows from origin, each
+          labeled, common loading scale, variance in axis titles
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Scores at their PC coordinates, no displacement; all data in range
+        passed: false
+        comment: Unequal axis scales (~2.3:1) distort arrow angles (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names cultivars and variables
+        comment: Mandated title; legend names cultivars and features
     data_quality:
       score: 15
       max: 15
@@ -170,21 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three groups, correlated (Alcohol/Proline) and opposed arrows, varied
-          lengths
+        comment: Three separated groups, arrows of varied length, correlated and opposed
+          variables
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: UCI wine dataset, neutral
+        comment: UCI wine data, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standardized scores; variance percentages computed by PCA (no Check
-          values in spec)
+        comment: Standardized scores within ±4; variance shares computed by PCA; no
+          Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -194,13 +190,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Imports → constants → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic bundled dataset
+        comment: Deterministic real dataset
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,8 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: PCA via sklearn; arrowheads built from series points since pygal
-          has no arrow mark
+        comment: PCA and scaling via sklearn; arrow geometry compact
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,24 +224,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: pygal XY with per-series stroke/dots_size/stroke_style options instead
-          of global hacks
+        comment: XY series with allow_interruptions and a None break, per-value dict
+          with label and node r=0 rendered by print_labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-value dict labels with print_labels name the arrow tips natively
-  verdict: REJECTED
+        comment: Per-value label dicts printed in the static render plus pygal's native
+          SVG tooltips in the HTML
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T20:43:39Z'
+  rendered_at: '2026-12-05T20:49:24Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
   - annotations
-  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - dataset-loading
   - iteration-over-groups
@@ -254,4 +251,4 @@ impl_tags:
   - pca
   - normalization
   styling:
-  - publication-ready
+  - grid-styling
