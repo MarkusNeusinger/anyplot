@@ -1,10 +1,9 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 0/100 | Updated: 2026-12-05
 """
 
-import base64
 import os
 import time
 from pathlib import Path
@@ -12,17 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import (
-    Band,
-    BoxAnnotation,
-    ColumnDataSource,
-    CustomJSTickFormatter,
-    HoverTool,
-    Label,
-    Range1d,
-    Span,
-    Whisker,
-)
+from bokeh.models import BoxAnnotation, ColumnDataSource, HoverTool, Label, NumeralTickFormatter, Range1d, Span, Whisker
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -39,9 +28,6 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint categorical palette — canonical order, theme-independent
 BRAND = "#009E73"  # position 1 — always first series (photometric data)
 MODEL_COLOR = "#C475FD"  # position 2 — transit model curve
-
-# Constants
-MODEL_BAND = 0.0008  # half-width of the shaded band around the model, in normalized flux
 
 # Columns: set these to your table's column names
 TIME = "Time (days)"  # role: time
@@ -95,12 +81,10 @@ source_data = ColumnDataSource(
         "lower": obs_flux - obs_err,
     }
 )
-source_model = ColumnDataSource(
-    data={"phase": obs_phase, "model": model, "upper": model + MODEL_BAND, "lower": model - MODEL_BAND}
-)
+source_model = ColumnDataSource(data={"phase": obs_phase, "model": model})
 
-y_min = min(np.nanmin(obs_flux), np.nanmin(model)) - 0.003
-y_max = max(np.nanmax(obs_flux), np.nanmax(model)) + 0.003
+y_min = min(np.nanmin(obs_flux - obs_err), np.nanmin(model)) - 0.002
+y_max = max(np.nanmax(obs_flux + obs_err), np.nanmax(model)) + 0.003
 
 # The model's out-of-transit level is the baseline; the transit spans the phases where the model dips below it
 baseline_flux = np.nanmax(model)
@@ -136,24 +120,24 @@ if has_transit:
     transit_right = float(obs_phase[dipping].max())
     transit_box = BoxAnnotation(left=transit_left, right=transit_right, fill_color=BRAND, fill_alpha=0.06)
     p.add_layout(transit_box)
+    p.add_layout(
+        Label(
+            x=(transit_left + transit_right) / 2,
+            y=y_max,
+            y_offset=-12,
+            text="Transit window",
+            text_font_size="28pt",
+            text_color=INK_MUTED,
+            text_align="center",
+            text_baseline="top",
+        )
+    )
 
 # Baseline reference at the model's out-of-transit flux
 baseline = Span(
     location=baseline_flux, dimension="width", line_color=INK_SOFT, line_width=2, line_dash=[8, 6], line_alpha=0.4
 )
 p.add_layout(baseline)
-
-# Confidence band around transit model
-band = Band(
-    base="phase",
-    upper="upper",
-    lower="lower",
-    source=source_model,
-    fill_color=MODEL_COLOR,
-    fill_alpha=0.12,
-    line_color=None,
-)
-p.add_layout(band)
 
 # Error bars — increased alpha for visibility
 whisker = Whisker(
@@ -168,11 +152,10 @@ scatter_r = p.scatter(
     x="phase",
     y="flux",
     source=source_data,
-    size=8,
+    size=10,
     color=BRAND,
-    alpha=0.45,
-    line_color=PAGE_BG,
-    line_width=0.5,
+    alpha=0.7,
+    line_color=None,
     legend_label="Photometric Data",
 )
 
@@ -187,31 +170,26 @@ p.line(
     legend_label="Transit Model",
 )
 
-# Transit depth annotation — vertical line + label quantifying the dip, just right of the transit window
+# Transit depth annotation — a dotted level at the dip bottom, led out right of the transit window
+# into the empty space below the baseline scatter, with a label quantifying the dip
 if has_transit:
+    dip_bottom = baseline_flux - dip_depth
     p.line(
-        x=[transit_right + 0.018] * 2,
-        y=[baseline_flux, baseline_flux - dip_depth],
+        x=[transit_right + 0.008, transit_right + 0.035],
+        y=[dip_bottom, dip_bottom],
         line_color=MODEL_COLOR,
-        line_width=3,
-        line_alpha=0.7,
-    )
-    p.scatter(
-        x=[transit_right + 0.018] * 2,
-        y=[baseline_flux, baseline_flux - dip_depth],
-        size=10,
-        color=MODEL_COLOR,
-        marker="diamond",
-        alpha=0.8,
+        line_width=4,
+        line_dash="dashed",
     )
     depth_label = Label(
-        x=transit_right + 0.025,
-        y=baseline_flux - dip_depth / 2,
-        text=f"Transit depth\n{dip_depth / baseline_flux * 100:.1f}%",
+        x=transit_right + 0.042,
+        y=dip_bottom,
+        text=f"Transit depth {dip_depth / baseline_flux * 100:.1f}%",
         text_font_size="30pt",
         text_color=INK,
         text_font_style="italic",
         text_align="left",
+        text_baseline="middle",
     )
     p.add_layout(depth_label)
 
@@ -224,7 +202,7 @@ hover = HoverTool(
 p.add_tools(hover)
 
 # 4-decimal y-axis formatter for scientific precision
-p.yaxis.formatter = CustomJSTickFormatter(code="return tick.toFixed(4);")
+p.yaxis.formatter = NumeralTickFormatter(format="0.0000")
 
 # Typography — standard 3200×1800 sizes
 p.title.text_font_size = "50pt"
@@ -284,11 +262,14 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-time.sleep(3)
-# CDP screenshot at exact canvas dimensions — avoids viewport-height caps in headless Chrome
-result = driver.execute_cdp_cmd(
-    "Page.captureScreenshot", {"format": "png", "clip": {"x": 0, "y": 0, "width": W, "height": H, "scale": 1}}
+# Pin the viewport exactly: headless Chrome reserves a phantom title-bar height inside --window-size
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
-with open(f"plot-{THEME}.png", "wb") as fh:
-    fh.write(base64.b64decode(result["data"]))
+# Paint the page in the theme color so no browser-white shows at the canvas edges
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
+time.sleep(3)
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
