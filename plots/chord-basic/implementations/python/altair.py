@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -52,9 +52,9 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-# Internal layout domain (square). Mapped to a small Altair view + padded to 2400x2400.
+# Internal layout domain in data units; the scales below map it onto the view
 W, H = 1200, 1200
-CX, CY = W / 2, H / 2 + 20
+CX, CY = W / 2, H / 2 + 50  # raised so the space above the ring matches the space under the bottom label
 R_OUTER, R_INNER, R_CHORD = 440, 410, 398
 
 # Entity ordering: first appearance over the flows, one palette position each
@@ -95,9 +95,6 @@ for e in entities:
     source_off[e] = start
     target_off[e] = start + frac * arc_len
 
-# Visual hierarchy: top 30% of flows are "major"
-value_threshold = df[FLOW].quantile(0.7)
-
 # Build chord polygons with quadratic bezier curves
 N_BEZ = 35
 chords_rows = []
@@ -134,7 +131,6 @@ for _, row in df.iterrows():
     pts = np.vstack([arc_s, bez_1, arc_t, bez_2])
 
     chord_id = f"{src}->{tgt}"
-    is_major = val >= value_threshold
     for i in range(len(pts)):
         chords_rows.append(
             {
@@ -145,7 +141,6 @@ for _, row in df.iterrows():
                 "x": pts[i, 0],
                 "y": pts[i, 1],
                 "order": i,
-                "major": is_major,
                 "flow_label": f"{src} → {tgt}: {int(val)}k",
             }
         )
@@ -171,8 +166,11 @@ for e in entities:
 
 labels_df = pd.DataFrame(labels_rows)
 
-# Shared scales
-x_scale = alt.Scale(domain=[0, W])
+# Canvas: the whole chart fits 600x600 (2400x2400 at scale 4). The title takes height
+# from the view, so the x domain is widened by the view's aspect to keep the circle round.
+CANVAS, PAD, TITLE_BLOCK = 600, 10, 60
+view_aspect = (CANVAS - 2 * PAD) / (CANVAS - 2 * PAD - TITLE_BLOCK)
+x_scale = alt.Scale(domain=[CX - W / 2 * view_aspect, CX + W / 2 * view_aspect])
 y_scale = alt.Scale(domain=[0, H])
 
 # Interactive selection: hover over a chord to highlight it
@@ -191,33 +189,23 @@ arcs_layer = (
     )
 )
 
-# Chord encoding with interactive hover highlighting
-chord_base_encode = {
-    "x": alt.X("x:Q", scale=x_scale, axis=None),
-    "y": alt.Y("y:Q", scale=y_scale, axis=None),
-    "color": alt.Color("source:N", scale=color_scale, legend=None),
-    "detail": "chord_id:N",
-    "order": "order:Q",
-    "tooltip": [
-        alt.Tooltip("source:N", title=ORIGIN),
-        alt.Tooltip("target:N", title=DESTINATION),
-        alt.Tooltip("value:Q", title=FLOW),
-    ],
-}
-
-# Major chords (dominant flows) - higher opacity, highlighted on hover
-major_chords = (
-    alt.Chart(chords_df[chords_df["major"]])
+# Chords: one layer at one opacity; in the HTML the chord under the pointer brightens
+chords_layer = (
+    alt.Chart(chords_df)
     .mark_line(filled=True, strokeWidth=0)
-    .encode(**chord_base_encode, opacity=alt.condition(hover, alt.value(0.85), alt.value(0.6)))
-    .add_params(hover)
-)
-
-# Minor chords - lower opacity, but kept legible against the surface
-minor_chords = (
-    alt.Chart(chords_df[~chords_df["major"]])
-    .mark_line(filled=True, strokeWidth=0)
-    .encode(**chord_base_encode, opacity=alt.condition(hover, alt.value(0.7), alt.value(0.45)))
+    .encode(
+        x=alt.X("x:Q", scale=x_scale, axis=None),
+        y=alt.Y("y:Q", scale=y_scale, axis=None),
+        color=alt.Color("source:N", scale=color_scale, legend=None),
+        detail="chord_id:N",
+        order="order:Q",
+        opacity=alt.condition(hover, alt.value(0.75), alt.value(0.55)),
+        tooltip=[
+            alt.Tooltip("source:N", title=ORIGIN),
+            alt.Tooltip("target:N", title=DESTINATION),
+            alt.Tooltip("value:Q", title=FLOW),
+        ],
+    )
     .add_params(hover)
 )
 
@@ -260,48 +248,21 @@ totals_right = (
     .encode(**total_enc)
 )
 
-# Top-flow callout (top-left corner)
-top2 = df.nlargest(2, FLOW)
-annot_rows = []
-for i, (_, r) in enumerate(top2.iterrows()):
-    annot_rows.append({"x": 40, "y": H - 60 - i * 26, "text": f"{r[ORIGIN]} → {r[DESTINATION]}: {r[FLOW]}k"})
-
-annot_df = pd.DataFrame(annot_rows)
-annot_title = (
-    alt.Chart(pd.DataFrame([{"x": 40, "y": H - 28, "text": "Top Flows"}]))
-    .mark_text(fontSize=16, fontWeight="bold", align="left", color=INK)
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
-)
-center_annot = (
-    alt.Chart(annot_df)
-    .mark_text(fontSize=14, align="left", color=INK_SOFT)
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
-)
-
 # Direct color-coded labeling replaces a detached legend: each region name is
 # printed in its own entity color next to its arc (see labels_left/right above),
 # which is the color key — cleaner than a redundant separate legend box.
 
 # Compose all layers
 chart = (
-    alt.layer(
-        minor_chords,
-        major_chords,
-        arcs_layer,
-        labels_left,
-        labels_right,
-        totals_left,
-        totals_right,
-        annot_title,
-        center_annot,
-    )
+    alt.layer(chords_layer, arcs_layer, labels_left, labels_right, totals_left, totals_right)
     .properties(
-        width=535,
-        height=535,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        width=CANVAS,
+        height=CANVAS,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=PAD,
         title=alt.Title(
             text="chord-basic · python · altair · anyplot.ai",
-            subtitle="Migration between continents — dominant corridors highlighted",
+            subtitle="Migration between continents",
             fontSize=22,
             subtitleFontSize=13,
             color=INK,
