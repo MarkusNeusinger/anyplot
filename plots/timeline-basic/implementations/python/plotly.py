@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timeline-basic: Event Timeline
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -31,29 +31,29 @@ df = pd.DataFrame(
     {
         DATE: pd.to_datetime(
             [
-                "2018-12-26",
-                "2019-07-17",
-                "2020-03-16",
-                "2020-11-09",
-                "2021-03-11",
-                "2021-11-09",
-                "2022-03-16",
-                "2023-03-10",
-                "2024-01-10",
+                "2023-01-16",
+                "2023-02-27",
+                "2023-04-03",
+                "2023-05-22",
+                "2023-06-12",
+                "2023-10-09",
+                "2023-10-30",
+                "2024-02-12",
+                "2024-08-19",
             ]
         ),
         EVENT: [
-            "Market Bottom",
-            "Bull Run Begins",
-            "COVID Crash",
-            "Post-Election Rally",
-            "Recovery Accelerates",
-            "Peak Market Euphoria",
-            "Rate Hikes Begin",
-            "Bank Crisis Resolved",
-            "AI Boom Peaks",
+            "Project Kickoff",
+            "Requirements Signed Off",
+            "Architecture Review",
+            "Prototype Demo",
+            "Alpha Build",
+            "Beta Release",
+            "Security Audit",
+            "Public Launch",
+            "Version 2.0 Shipped",
         ],
-        CATEGORY: ["Market", "Market", "Crisis", "Recovery", "Recovery", "Expansion", "Correction", "Crisis", "Growth"],
+        CATEGORY: ["Planning", "Planning", "Design", "Design", "Development", "Testing", "Testing", "Launch", "Launch"],
     }
 )
 
@@ -127,8 +127,8 @@ fig.update_layout(
         tickfont=dict(size=10, color=INK_SOFT),
         type="date",
         range=x_range,
-        dtick="M12",
-        tickformat="%Y",
+        dtick="M3",
+        tickformat="%b %Y",
         showgrid=True,
         gridcolor=GRID,
         gridwidth=1,
