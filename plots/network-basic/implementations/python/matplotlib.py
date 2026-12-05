@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 75/100 | Updated: 2026-12-05
@@ -6,6 +6,7 @@ Quality: 75/100 | Updated: 2026-12-05
 
 import os
 
+import matplotlib.patheffects as path_effects
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -21,7 +22,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: all eight positions, one per department in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-BRIDGE_COLOR = "#AE3030"  # Imprint palette position 5 (matte red) — cross-department highlight
 
 # Columns: set these to your table's column names
 PERSON = "Person"  # role: source
@@ -110,129 +110,132 @@ node_names = list(pd.unique(df[[PERSON, FRIEND]].to_numpy().ravel()))
 node_group = dict(zip(df[FRIEND], df[FRIEND_DEPT], strict=True))
 node_group.update(zip(df[PERSON], df[PERSON_DEPT], strict=True))
 groups = list(dict.fromkeys(node_group[name] for name in node_names))
-cross_edge_set = {(src, tgt) for src, tgt in edges if node_group[src] != node_group[tgt]}
+node_index = {name: i for i, name in enumerate(node_names)}
+edge_index = np.array([(node_index[src], node_index[tgt]) for src, tgt in edges])
+n_nodes = len(node_names)
 
-# Force-directed spring layout (Fruchterman-Reingold style, no networkx),
-# run independently within each department. Laying out each community on
-# its own — instead of one global simulation — guarantees spatially
-# distinct clusters: cross-department bridge edges are drawn afterwards as
-# pure visual connectors and never distort the local layouts.
-# Department centres sit on a ring, the first upper-left and the rest clockwise
-# (four departments fill the four quadrants).
-ring_angles = 0.75 * np.pi - np.arange(len(groups)) * 2 * np.pi / len(groups)
-quadrant_centers = 0.62 * np.sqrt(2) * np.column_stack([np.cos(ring_angles), np.sin(ring_angles)])
-K_LOCAL = 0.45
-np.random.seed(42)  # fixed seed so the layout is the same on every run
-pos = {}
-for group_index, group in enumerate(groups):
-    group_nodes = [name for name in node_names if node_group[name] == group]
-    local_edges = [(src, tgt) for src, tgt in edges if (src, tgt) not in cross_edge_set and src in group_nodes]
-    m = len(group_nodes)
-    idx = {node_id: i for i, node_id in enumerate(group_nodes)}
-    local_pos = np.random.randn(m, 2) * 0.3
+# Force-directed spring layout (Fruchterman-Reingold, no networkx) over every edge, so
+# friends sit close together whatever their department; a weak pull to the centre keeps
+# loosely connected parts of the network on the canvas
+K = 1 / np.sqrt(n_nodes)
+N_ITER = 300
+np.random.seed(30)  # fixed seed so the layout is the same on every run
+xy = np.random.rand(n_nodes, 2)
+for iteration in range(N_ITER):
+    diff = xy[:, None, :] - xy[None, :, :]
+    dist = np.maximum(np.linalg.norm(diff, axis=2), 0.01)
+    displacement = (diff * (K**2 / dist**2)[:, :, None]).sum(axis=1)
+    delta = xy[edge_index[:, 0]] - xy[edge_index[:, 1]]
+    pull = delta * np.linalg.norm(delta, axis=1, keepdims=True) / K
+    np.add.at(displacement, edge_index[:, 0], -pull)
+    np.add.at(displacement, edge_index[:, 1], pull)
+    displacement -= 0.5 * (xy - xy.mean(axis=0))
+    step = 0.1 * (1 - iteration / N_ITER) + 0.002
+    norm = np.maximum(np.linalg.norm(displacement, axis=1, keepdims=True), 1e-9)
+    xy += displacement / norm * np.minimum(norm, step)
 
-    for iteration in range(150):
-        displacement = np.zeros((m, 2))
-        for i in range(m):
-            for j in range(i + 1, m):
-                diff = local_pos[i] - local_pos[j]
-                dist = max(np.linalg.norm(diff), 0.01)
-                force = (K_LOCAL * K_LOCAL / dist) * (diff / dist)
-                displacement[i] += force
-                displacement[j] -= force
-        for src, tgt in local_edges:
-            i, j = idx[src], idx[tgt]
-            diff = local_pos[i] - local_pos[j]
-            dist = max(np.linalg.norm(diff), 0.01)
-            force = (dist * dist / K_LOCAL) * (diff / dist)
-            displacement[i] -= force
-            displacement[j] += force
-        cooling = 1 - iteration / 150
-        for i in range(m):
-            disp_norm = np.linalg.norm(displacement[i])
-            if disp_norm > 0:
-                local_pos[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.08 * cooling)
+span = np.maximum(xy.max(axis=0) - xy.min(axis=0), 1e-9)
+xy = (xy - xy.min(axis=0)) / span * 0.88 + 0.06
+pos = dict(zip(node_names, xy, strict=True))
 
-    local_pos -= local_pos.mean(axis=0)
-    # a one-person department has radius 0 and sits at its centre
-    radius = max(np.linalg.norm(local_pos, axis=1).max(), 1e-9)
-    local_pos = local_pos / radius * 0.44
-    for node_id, i in idx.items():
-        pos[node_id] = quadrant_centers[group_index] + local_pos[i]
-
-all_pos = np.array([pos[name] for name in node_names])
-pos_min = all_pos.min(axis=0)
-pos_max = all_pos.max(axis=0)
-for name in node_names:
-    pos[name] = (pos[name] - pos_min) / (pos_max - pos_min) * 0.82 + 0.09
-
-# Node degrees for size encoding
-degrees = dict.fromkeys(node_names, 0)
-for src, tgt in edges:
-    degrees[src] += 1
-    degrees[tgt] += 1
+# Node size encodes degree (number of connections)
+degree = np.bincount(edge_index.ravel(), minlength=n_nodes)
+deg_min, deg_max = degree.min(), degree.max()
+SIZE_RANGE = [380, 820]
+node_sizes = np.interp(degree, [deg_min, deg_max], SIZE_RANGE)
+node_colors = [IMPRINT_PALETTE[groups.index(node_group[name]) % len(IMPRINT_PALETTE)] for name in node_names]
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-fig.subplots_adjust(left=0.02, right=0.98, top=0.80, bottom=0.03)
+fig.subplots_adjust(left=0.02, right=0.98, top=0.72, bottom=0.03)
 ax.set_facecolor(PAGE_BG)
 
-# Draw curved edges using FancyArrowPatch
+# Edges: one neutral style for every connection, thinner and lighter than the nodes
 for src, tgt in edges:
-    is_cross = (src, tgt) in cross_edge_set
-    patch = FancyArrowPatch(
-        tuple(pos[src]),
-        tuple(pos[tgt]),
-        connectionstyle="arc3,rad=0.18",
-        arrowstyle="-",
-        color=BRIDGE_COLOR if is_cross else INK_SOFT,
-        linewidth=2.5 if is_cross else 1.6,
-        alpha=0.80 if is_cross else 0.45,
-        zorder=1,
+    ax.add_patch(
+        FancyArrowPatch(
+            tuple(pos[src]),
+            tuple(pos[tgt]),
+            connectionstyle="arc3,rad=0.12",
+            arrowstyle="-",
+            color=INK_SOFT,
+            linewidth=1.3,
+            alpha=0.55,
+            zorder=1,
+        )
     )
-    ax.add_patch(patch)
 
-# Draw nodes (size encodes degree; large enough to fully contain the label below)
-for name in node_names:
-    x, y = pos[name]
-    size = 1000 + degrees[name] * 200
-    color = IMPRINT_PALETTE[groups.index(node_group[name]) % len(IMPRINT_PALETTE)]
-    ax.scatter(x, y, s=size, c=color, edgecolors=PAGE_BG, linewidths=2.5, alpha=0.93, zorder=2)
+# Nodes: one vectorised scatter, opaque so edges end cleanly at the node rim
+ax.scatter(xy[:, 0], xy[:, 1], s=node_sizes, c=node_colors, edgecolors=PAGE_BG, linewidths=1.8, zorder=2)
 
-# Draw labels inside nodes — fontsize kept small enough that even the
-# longest sample name (six letters) stays within the smallest-degree node's circle
-for name in node_names:
-    x, y = pos[name]
-    ax.text(x, y, name, fontsize=9, fontweight="bold", ha="center", va="center", color=INK, zorder=3)
+# Labels beside each node, on the side facing away from its nearest neighbours (measured in
+# inches on the page, so the wide axes don't skew the direction), with a page-colored halo
+# so a passing edge never cuts through the text
+axes_inches = ax.get_position().size * fig.get_size_inches()
+page_xy = xy * axes_inches
+away = page_xy[:, None, :] - page_xy[None, :, :]
+away_dist = np.maximum(np.linalg.norm(away, axis=2), 1e-6)[:, :, None]
+directions = (away / away_dist**3).sum(axis=1)
+directions /= np.maximum(np.linalg.norm(directions, axis=1, keepdims=True), 1e-9)
+halo = [path_effects.withStroke(linewidth=3, foreground=PAGE_BG)]
+for name, (x, y), s, direction in zip(node_names, xy, node_sizes, directions, strict=True):
+    offset = direction * (np.sqrt(s) / 2 + 2)
+    ax.annotate(
+        name,
+        (x, y),
+        xytext=tuple(offset),
+        textcoords="offset points",
+        ha="left" if direction[0] > 0.35 else "right" if direction[0] < -0.35 else "center",
+        va="bottom" if direction[1] > 0.35 else "top" if direction[1] < -0.35 else "center",
+        fontsize=8.5,
+        fontweight="bold",
+        color=INK,
+        path_effects=halo,
+        zorder=3,
+    )
 
 # Style
 title = "Social Network · network-basic · python · matplotlib · anyplot.ai"
 fig.suptitle(title, fontsize=14, fontweight="medium", color=INK, y=0.965)
-ax.set_xlim(-0.05, 1.05)
-ax.set_ylim(-0.05, 1.05)
+ax.set_xlim(-0.02, 1.02)
+ax.set_ylim(-0.04, 1.04)
 ax.axis("off")
 
-# Legend — placed as a horizontal row in the reserved top margin, clear of
-# the network area, so it never overlaps a department cluster
-legend_handles = [
-    ax.scatter(
-        [], [], c=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], s=350, edgecolors=PAGE_BG, linewidths=2, label=group
-    )
+# Legends side by side in the reserved top margin: department colors, node size by connections
+group_handles = [
+    ax.scatter([], [], c=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], s=200, edgecolors=PAGE_BG, label=group)
     for i, group in enumerate(groups)
 ]
-leg = fig.legend(
-    handles=legend_handles,
-    loc="upper center",
-    bbox_to_anchor=(0.5, 0.885),
-    ncol=len(groups),
-    fontsize=10,
-    title="Departments",
-    title_fontsize=11,
-    frameon=True,
-)
-leg.get_frame().set_facecolor(ELEVATED_BG)
-leg.get_frame().set_edgecolor(INK_SOFT)
-leg.get_frame().set_alpha(0.92)
-plt.setp(leg.get_texts(), color=INK_SOFT)
-leg.get_title().set_color(INK)
+size_handles = [
+    ax.scatter([], [], c=INK_SOFT, s=np.interp(d, [deg_min, deg_max], SIZE_RANGE), edgecolors=PAGE_BG, label=str(d))
+    for d in sorted({deg_min, (deg_min + deg_max) // 2, deg_max})
+]
+legend_style = {"fontsize": 9, "title_fontsize": 10, "frameon": True, "borderpad": 0.6}
+legends = [
+    fig.legend(
+        handles=group_handles,
+        loc="upper left",
+        bbox_to_anchor=(0.03, 0.9),
+        ncol=len(groups),
+        title=PERSON_DEPT,
+        columnspacing=1.2,
+        **legend_style,
+    ),
+    fig.legend(
+        handles=size_handles,
+        loc="upper right",
+        bbox_to_anchor=(0.97, 0.9),
+        ncol=len(size_handles),
+        title="Connections (node size)",
+        columnspacing=1.2,
+        handleheight=3.4,
+        handlelength=2.4,
+        **legend_style,
+    ),
+]
+for leg in legends:
+    leg.get_frame().set_facecolor(ELEVATED_BG)
+    leg.get_frame().set_edgecolor(INK_SOFT)
+    plt.setp(leg.get_texts(), color=INK_SOFT)
+    leg.get_title().set_color(INK)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)  # bbox_inches MUST stay default (None)
