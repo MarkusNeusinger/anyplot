@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-05
+Quality: 89/100 | Updated: 2026-12-05
 """
 
 import os
@@ -36,8 +36,15 @@ RA_STEP_H = 2  # one meridian and one rim label every 2 hours of right ascension
 SKY_EDGE_DEC = -48.0  # declination of the circular sky boundary
 RIM_LABEL_GAP = 11.0  # distance of the RA hour labels beyond the sky boundary
 MERIDIAN_START = 22.0  # meridians start this far from the pole, clear of the Dec labels
-NAME_CHAR_W, NAME_H = 4.1, 7.6  # approximate size of an italic name in projected degrees, per character and tall
-NAME_PAD, NAME_STEP, NAME_MAX_OFFSET = 4.5, 1.0, 26.0  # clearance around a name, search step, farthest search
+NAME_CHAR_W, NAME_H = 3.9, 6.5  # approximate size of an italic name in projected degrees, per character and tall
+NAME_LINE = 8.2  # line pitch of a two-line name in projected degrees
+NAME_PAD, NAME_GAP = 0.8, 3.0  # clearance between a name and a star or line, and between two names
+LINE_COST = 0.2  # cost of one stick-line sample under a name, relative to a star
+CROWD_RADIUS = 30.0  # marks within this distance of a figure's centroid count towards its crowding
+STAR_R_BASE, STAR_R_PER_MAG = 1.0, 0.45  # drawn star radius in projected degrees: base + per magnitude of brightness
+LINE_HALF = 0.8  # half width of a stick line in projected degrees
+DEC_LABEL_HALF = (8.0, 3.5)  # half width and half height of a Dec label in projected degrees
+NAME_STEP, NAME_MAX_OFFSET = 1.0, 34.0  # search step and farthest search from the figure's centroid
 CONSTELLATION_NAMES = {
     "Ori": "Orion",
     "UMa": "Ursa Major",
@@ -519,11 +526,12 @@ STAR_COLOR = BRAND if THEME == "light" else INK
 
 
 # Azimuthal equidistant projection centred on the North Celestial Pole: the angular distance
-# from the pole is the radius, right ascension the bearing. RA grows counterclockwise, as the
-# sky looks from the ground, so no constellation is mirrored.
+# from the pole is the radius, right ascension the bearing. RA grows clockwise (0h at the top,
+# 6h on the right), as the sky looks from the ground facing the pole, so no constellation is
+# mirrored: the stars turn counterclockwise around the pole, against the growing RA.
 def sky_xy(ra_hours, dec):
     rho = 90.0 - np.asarray(dec, dtype=float)
-    bearing = -np.radians(np.asarray(ra_hours, dtype=float) * 15.0)
+    bearing = np.radians(np.asarray(ra_hours, dtype=float) * 15.0)
     return rho * np.sin(bearing), rho * np.cos(bearing)
 
 
@@ -565,7 +573,7 @@ df_circles = pd.DataFrame(
     [{PX: (90.0 - d) * np.sin(a), PY: (90.0 - d) * np.cos(a), RING: f"d{d}"} for d in DEC_RINGS for a in angle]
 )
 r_bound = 90.0 - SKY_EDGE_DEC
-plot_limit = r_bound + RIM_LABEL_GAP + 12  # square window: sky disc, hour labels and a margin
+plot_limit = r_bound + RIM_LABEL_GAP + 6  # square window: sky disc and hour labels; the legend sits in a corner
 df_boundary = pd.DataFrame({PX: r_bound * np.sin(angle), PY: r_bound * np.cos(angle)})
 
 ra_hours = list(range(0, 24, RA_STEP_H))
@@ -574,46 +582,64 @@ rim_label_x, rim_label_y = rim_x * (1 + RIM_LABEL_GAP / r_bound), rim_y * (1 + R
 merid_x, merid_y = rim_x * MERIDIAN_START / r_bound, rim_y * MERIDIAN_START / r_bound
 df_merid = pd.DataFrame({PX: merid_x, PY: merid_y, PX_END: rim_x, PY_END: rim_y})
 
+# Points sampled along every stick line, so labels can keep clear of the lines too
+seg_t = np.linspace(0, 1, 16)[:, None]
+seg_x = (df_edges[PX].to_numpy() + seg_t * (df_edges[PX_END] - df_edges[PX]).to_numpy()).ravel()
+seg_y = (df_edges[PY].to_numpy() + seg_t * (df_edges[PY_END] - df_edges[PY]).to_numpy()).ravel()
+mark_xy = np.vstack([stars[[PX, PY]].to_numpy(), np.c_[seg_x, seg_y]])
+
 # Grid tick labels: Dec rings along one sparse meridian, RA hours around the rim
 dec_hours = np.arange(0, 24, 0.25)
 dec_hour = []
-for ring in DEC_RINGS:  # each Dec label takes the hour of its ring with the fewest stars under it
+for ring in DEC_RINGS:  # each Dec label takes the hour of its ring with the fewest stars and lines under it
     lx, ly = sky_xy(dec_hours, [ring] * len(dec_hours))
-    clutter = [((np.abs(stars[PX] - x) < 9) & (np.abs(stars[PY] - y) < 5.5)).sum() for x, y in zip(lx, ly, strict=True)]
+    clutter = [
+        ((np.abs(mark_xy[:, 0] - x) < 10) & (np.abs(mark_xy[:, 1] - y) < 6)).sum() for x, y in zip(lx, ly, strict=True)
+    ]
     dec_hour.append(dec_hours[int(np.argmin(clutter))])
 dec_x, dec_y = sky_xy(dec_hour, DEC_RINGS)
 df_declab = pd.DataFrame({PX: dec_x, PY: dec_y, LABEL: [f"{d}°" for d in DEC_RINGS]})
 df_ralab = pd.DataFrame({PX: rim_label_x, PY: rim_label_y, LABEL: [f"{h}h" for h in ra_hours]})
 
 # Constellation names: each name sits as near the centroid of its figure as it can without
-# touching a star, another name or the sky boundary; candidate spots grow outward in 8 directions
-seg_t = np.linspace(0, 1, 12)[:, None]
-seg_x = (df_edges[PX].to_numpy() + seg_t * (df_edges[PX_END] - df_edges[PX]).to_numpy()).ravel()
-seg_y = (df_edges[PY].to_numpy() + seg_t * (df_edges[PY_END] - df_edges[PY]).to_numpy()).ravel()
-seg_xy = np.c_[seg_x, seg_y]
-star_xy = np.vstack([stars[[PX, PY]].to_numpy(), df_declab[[PX, PY]].to_numpy(), seg_xy])
+# touching a star, a line, another name or the sky boundary; candidate spots fill a grid around it
+obst_xy = np.vstack([mark_xy, df_declab[[PX, PY]].to_numpy()])
+# Half extent of every obstacle: a star its drawn radius, a line sample its stroke, a Dec label its text box
+star_r = STAR_R_BASE + STAR_R_PER_MAG * stars[BRIGHTNESS].to_numpy()
+n_seg, n_dec = len(mark_xy) - len(stars), len(df_declab)
+obst_w = np.concatenate([star_r, np.full(n_seg, LINE_HALF), np.full(n_dec, DEC_LABEL_HALF[0])])
+obst_h = np.concatenate([star_r, np.full(n_seg, LINE_HALF), np.full(n_dec, DEC_LABEL_HALF[1])])
+# A star or Dec label under a name costs a full hit, one sample of a thin translucent line a fraction
+obst_cost = np.concatenate([np.ones(len(stars)), np.full(n_seg, LINE_COST), np.ones(n_dec)])
+grid = np.arange(-NAME_MAX_OFFSET, NAME_MAX_OFFSET + NAME_STEP, NAME_STEP)
+offsets = np.array([(dx, dy) for dx in grid for dy in grid if np.hypot(dx, dy) <= NAME_MAX_OFFSET])
 name_boxes = []
 name_rows = []
-for abbr, grp in named.groupby(CONSTELLATION):
-    name = CONSTELLATION_NAMES.get(abbr, abbr)
-    half_w, half_h = NAME_CHAR_W * len(name) / 2, NAME_H / 2
+# The most crowded figures choose their spot first, while the sky around them is still free
+centroids = named.groupby(CONSTELLATION)[[PX, PY]].mean()
+crowd = {
+    abbr: (np.hypot(obst_xy[:, 0] - c[PX], obst_xy[:, 1] - c[PY]) < CROWD_RADIUS).sum()
+    for abbr, c in centroids.iterrows()
+}
+for abbr, grp in sorted(named.groupby(CONSTELLATION), key=lambda g: -crowd[g[0]]):
+    # Two-word names stack on two lines, as on a printed star atlas, to fit between the figures
+    name = CONSTELLATION_NAMES.get(abbr, abbr).replace(" ", "\n")
+    lines = name.split("\n")
+    half_w, half_h = NAME_CHAR_W * max(map(len, lines)) / 2, (NAME_H + NAME_LINE * (len(lines) - 1)) / 2
     cx, cy = grp[PX].mean(), grp[PY].mean()
-    spots = [(cx, cy)] + [
-        (cx + t * np.cos(a), cy + t * np.sin(a))
-        for t in np.arange(NAME_STEP, NAME_MAX_OFFSET, NAME_STEP)
-        for a in np.radians(np.arange(0, 360, 45) + np.degrees(np.arctan2(cy, cx)))
-    ]
-    # Cost of a spot: stars and line samples under the name, plus a heavy penalty for hitting
-    # another name or leaving the disc; the cheapest spot wins, the nearest to the centroid on ties
-    costs = []
-    for x, y in spots:
-        n_hits = (
-            (np.abs(star_xy[:, 0] - x) < half_w + NAME_PAD) & (np.abs(star_xy[:, 1] - y) < half_h + NAME_PAD)
-        ).sum()
-        on_name = any(abs(x - bx) < half_w + bw and abs(y - by) < half_h + bh for bx, by, bw, bh in name_boxes)
-        in_disc = np.hypot(abs(x) + half_w, abs(y) + half_h) < r_bound - 4
-        costs.append(100 * n_hits + np.hypot(x - cx, y - cy) + 1e6 * on_name + 1e6 * (not in_disc))
-    x, y = spots[int(np.argmin(costs))]
+    sx, sy = cx + offsets[:, 0], cy + offsets[:, 1]
+    # Cost of a spot: marks under the name, plus a heavy penalty for hitting another name or
+    # leaving the disc; the cheapest spot wins, the nearest to the centroid on ties
+    # Only the marks within reach of the search area can lie under a name
+    near = np.hypot(obst_xy[:, 0] - cx, obst_xy[:, 1] - cy) < NAME_MAX_OFFSET + half_w + half_h + 10
+    ox, oy, ow, oh = obst_xy[near, 0], obst_xy[near, 1], obst_w[near], obst_h[near]
+    under = (np.abs(sx[:, None] - ox) < half_w + ow + NAME_PAD) & (np.abs(sy[:, None] - oy) < half_h + oh + NAME_PAD)
+    on_name = np.zeros(len(sx), dtype=bool)
+    for bx, by, bw, bh in name_boxes:
+        on_name |= (np.abs(sx - bx) < half_w + bw + NAME_GAP) & (np.abs(sy - by) < half_h + bh + NAME_GAP)
+    off_disc = np.hypot(np.abs(sx) + half_w, np.abs(sy) + half_h) >= r_bound - 4
+    costs = 100 * (under @ obst_cost[near]) + np.hypot(sx - cx, sy - cy) + 1e6 * (on_name | off_disc)
+    x, y = sx[np.argmin(costs)], sy[np.argmin(costs)]
     name_boxes.append((x, y, half_w, half_h))
     name_rows.append({PX: x, PY: y, NAME: name})
 df_names = pd.DataFrame(name_rows)
@@ -650,8 +676,9 @@ plot = (
         range=[1.4, 7],
         breaks=[MAG_LIMIT - m for m in MAG_BREAKS],
         labels=[str(m) for m in MAG_BREAKS],
-        name="Apparent magnitude (brighter = larger)",
+        name="Magnitude",
     )
+    + guides(size=guide_legend(ncol=2))
     # Constellation name labels
     + geom_text(aes(x=PX, y=PY, label=NAME), data=df_names, color=INK_SOFT, size=6, fontface="italic")
     # Grid tick labels
@@ -674,7 +701,9 @@ plot = (
         axis_title=element_blank(),
         plot_title=element_text(size=16, face="bold", color=INK),
         plot_caption=element_text(size=11, color=INK_MUTED),
-        legend_position="bottom",
+        # The square panel leaves its corners outside the round sky empty: the key goes there
+        legend_position=[1, 0],
+        legend_justification=[1, 0],
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_text=element_text(size=11, color=INK_SOFT),
         legend_title=element_text(size=12, color=INK),
