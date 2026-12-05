@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -27,8 +27,8 @@ LAYOUT_STEPS = 200  # iterations of the spring layout
 MIN_GAP = 0.22  # smallest distance between two nodes, in layout units
 
 # Columns: set these to your table's column names
-SOURCE = "Exporter"  # role: edges
-TARGET = "Importer"  # role: nodes
+SOURCE = "Exporter"  # role: source
+TARGET = "Importer"  # role: target
 WEIGHT = "Trade volume (billion USD)"  # role: weight
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("trade.csv")
