@@ -2,7 +2,7 @@ library: seaborn
 language: python
 specification_id: marimekko-basic
 created: '2025-12-23T15:14:11Z'
-updated: '2026-12-05T21:34:03Z'
+updated: '2026-12-05T21:40:58Z'
 generated_by: claude-opus-5-5
 adopted_from: a31fece791703c202d488fc3be1170becb073a8c (a31fece791703c202d488fc3be1170becb073a8c)
 workflow_run: 47571503126
@@ -13,104 +13,82 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 88
 review:
   strengths:
-  - Bar widths are exactly proportional to region totals (130/137/203/67/45 of 582)
-    and every bar runs to the full 100 % height, so segment areas carry the actual
-    values as the spec requires
-  - 'Imprint palette applied in canonical order (Electronics #009E73, Apparel #C475FD,
-    Food & Beverage #4467A3, Home Goods #BD8233), stacked in the same order in every
-    bar and identical in both renders'
-  - 'Theme tokens are threaded through sns.set_theme rc: warm off-white and warm near-black
-    pages, INK/INK_SOFT text, elevated legend box; all chrome reads in both themes'
-  - Region labels carry each column total ($130B ... $45B) under the variable-width
-    bars, so the width encoding can be read without an x scale
-  - Thin white separators between segments and bars keep adjacent fills distinct;
-    every segment carries a $-value label that fits inside it
-  - 'Data checks out: region totals in the labels match the per-product values, Electronics
-    (178) is the top product line, and the long tidy df is driven through column constants'
+  - 'The Marimekko is drawn by seaborn itself: a weighted sns.histplot whose bins
+    are the variable-width column edges and whose weights are the within-region shares,
+    with multiple=''stack'' and shrink=1, so bar widths are exactly proportional to
+    region totals and every bar reaches 100%'
+  - Hue order is reversed so Electronics (#009E73) sits at the bottom of every bar
+    and the legend order reads top-to-bottom in the same order as the stack
+  - Value labels on every segment use the ink with the higher WCAG contrast against
+    each fill (white on the blue, near-black on green, purple and ochre), legible
+    in both themes
+  - Region names with their totals are centered under each variable-width bar and
+    staggered in two rows so the narrow Latin America and Middle East labels stay
+    clear of each other
+  - 'Theme tokens threaded through sns.set_theme rc: correct #FAF8F1 / #1A1A17 backgrounds,
+    readable title, ticks, labels and legend in both renders'
+  - Realistic, neutral revenue-by-region-and-product-line scenario with bars of clearly
+    different widths (Asia Pacific $203B vs Middle East $45B)
   weaknesses:
-  - 'LM-01 (code): the data marks are matplotlib Rectangles added with ax.add_patch
-    in the region/product loop (lines 94-120); seaborn draws nothing, only sns.set_theme
-    / sns.set_palette / sns.color_palette / sns.despine are called → seaborn 0.13
-    has no Marimekko call, so the library draws none of the data (stacked variable-width
-    bars would need seaborn.objects Bar with per-row width, not available for varying
-    widths in 0.13). Likely cause: the plot type has no seaborn mark.'
-  - 'SC-01 (both): on a -basic spec the Asia Pacific column gets a bold ink outline
-    (lines 124-129), a bold/ink region label, and an italic story subtitle (''Asia
-    Pacific leads with $203B ... Electronics is the top product line globally'') —
-    a highlighted segment and a callout the spec''s characteristic section excludes
-    → remove the outline rectangle, render all region labels alike, and drop the subtitle.
-    Likely cause: the top_region / top_product emphasis block.'
-  - 'VQ-01 (both): bold white value labels on the Apparel #C475FD and Home Goods #BD8233
-    fills sit at low contrast (about 2.5-3:1) while the same labels on the green and
-    blue fills read clearly → pick the label color per fill (dark INK #1A1A17 on the
-    lavender and ochre fills, white on green/blue). Likely cause: color="white" fixed
-    for every segment label.'
-  - 'VQ-05 (both): an empty band of roughly 120 px separates the two-tier region labels
-    from the ''Region'' axis title, and the bottom margin (bottom=0.28) plus right
-    margin (right=0.78) leave the bars occupying only about 62 % of the canvas height
-    → tighten to bottom≈0.20 and labelpad≈40 (−22 pt) so the bars grow. Likely cause:
-    fig.subplots_adjust(bottom=0.28) with xlabel labelpad=62.'
-  - 'Suggestion: the two-tier stagger puts Europe and Latin America on a lower row
-    although only the narrow Latin America / Middle East pair needs it; staggering
-    only labels whose neighbour is too close would keep the row level.'
-  - 'Suggestion: np.random.seed(42) is unused because the data is a fixed table; it
-    can be dropped.'
+  - 'Suggestion: the legend outside the right edge leaves a band of empty canvas below
+    it; placing it in the free space under the legend column or tightening right=0.80
+    would give the bars a little more width.'
+  - 'Suggestion: a slightly lighter label weight than bold for the 20 segment values
+    would let the colors carry more of the visual weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1; legend box slightly lighter elevated surface with a soft grey frame.
-      Chrome: bold title "marimekko-basic · python · seaborn · anyplot.ai" at top (~56 % of width), italic grey subtitle below it; y-axis "Product Mix (%)" with 0%-100% ticks in quarter steps; region names with totals ($130B, $137B, $203B, $67B, $45B) under each bar on two staggered rows; x-axis title "Region (width ∝ total revenue)"; legend "Product Line" at upper right outside the axes. All dark text, readable. Left and bottom spines only.
-      Data: five variable-width full-height columns (North America, Europe, Asia Pacific widest, Latin America, Middle East narrowest) split into four segments: Electronics #009E73 at bottom, Apparel #C475FD, Food & Beverage #4467A3, Home Goods #BD8233 on top, white separators, bold white $ value labels in every segment. Asia Pacific column has a bold dark outline and a bold region label (highlight). White labels on lavender and ochre are lower in contrast than on green/blue.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold title "marimekko-basic · python · seaborn · anyplot.ai" centered, near-black; y-axis "Product Mix (%)" with 0%-100% ticks in INK_SOFT; x-axis title "Region (width ∝ total revenue)"; region names with totals ($130B, $137B, $203B, $67B, $45B) centered under each bar, staggered in two rows; framed legend "Product Line" to the right (Home Goods, Food & Beverage, Apparel, Electronics). Left and bottom spines only, subtle y grid hidden behind full-height bars. All text readable.
+      Data: five full-height columns whose widths follow the region totals (Asia Pacific widest, Middle East narrowest), stacked Electronics #009E73 at the bottom, Apparel #C475FD, Food & Beverage #4467A3, Home Goods #BD8233 on top, white segment separators; $ value labels centered in every segment, white on blue, near-black on the others.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17; legend box on a slightly lighter elevated surface with a light-grey frame.
-      Chrome: title, subtitle, axis titles, tick labels, region labels and legend text all light (#F0EFE8 / #B8B7B0) and clearly readable; no dark-on-dark text. The Asia Pacific outline (INK) turns light and is barely distinguishable from the white separators.
-      Data: segment colors identical to the light render (#009E73, #C475FD, #4467A3, #BD8233); brand green clearly visible; same layout and value labels.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title and axis titles in light ink #F0EFE8, ticks and region labels in #B8B7B0, legend on the elevated dark surface with light text and grey frame. No dark-on-dark text anywhere.
+      Data: identical categorical colors and segment geometry to the light render; value labels keep the same inks because the fills do not change; white separators and white legend-swatch outlines visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (12/10/8 pt) and readable in both themes;
-          white value labels on the lavender and ochre fills are low-contrast (defect
-          line)
+        comment: All font sizes set explicitly (12/10/8 pt); every label readable
+          in both themes, segment labels in a contrast-chosen ink
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Staggered region labels clear each other; value labels fit inside
-          their segments
+        comment: Staggered region labels keep the narrow bars' names apart; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 20 segments clearly visible, legend swatches match the fills
-          in both themes
+        comment: Full-height segments with white separators; legend swatches match
+          the fills in both themes; 20 value labels fit their segments
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues with distinct luminance, white separators, no red-green
-          pair
+        comment: Imprint colors, labels with WCAG-chosen ink; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty band between region labels and x title plus a wide bottom margin
-          shrink the bars (defect line)
+        comment: 3200x1800 canvas, chart fills it with the legend at the right; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -123,10 +101,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order starting #009E73, identical in both themes;
-          #FAF8F1 / #1A1A17 pages, theme-correct chrome'
+        comment: 'First series #009E73, Imprint canonical order, correct theme backgrounds'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -134,56 +111,53 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Region labels typeset as name plus total on two lines, white segment
-          separators: a typographic decision beyond the baseline; the subtitle is
-          an excluded callout and earns nothing'
+        comment: 'Beyond baseline: contrast-aware label ink per fill and region totals
+          typeset under each bar as a two-line label'
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: staggered category labels for narrow bars, legend
+          order matched to the stack order, white segment separators'
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Hairline y-grid at 0.4 lw, x ticks removed in favour of centred labels,
-          legend outside the bars; the label stagger and bottom whitespace are less
-          refined
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: true
-        comment: The focal point is the Asia Pacific outline and story subtitle, both
-          excluded on -basic, so no credit; otherwise data displayed
+        comment: Region totals under the bars let the reader read the width encoding
+          directly, a guide beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct Marimekko, but the highlighted Asia Pacific column and story
-          subtitle are variant creep on a -basic spec (defect line)
+        passed: true
+        comment: Correct Marimekko, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Widths ∝ totals, full-height bars with share segments, consistent
-          colors with legend, names centred under bars, value labels on segments
+        comment: Widths proportional to totals, full-height bars with within-bar shares,
+          one color per product with legend, names centered under bars, value labels
+          on segments
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Widths and heights computed from the data; y axis 0-100 % with readable
-          quarter ticks
+        comment: Widths span 0-1 by share of grand total, heights are shares; y axis
+          0-100% with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend 'Product Line' with the four product
-          names
+        comment: Mandated title; legend titled 'Product Line' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -193,23 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five regions of very different size (45-203) and varying product
-          mixes, so widths and boundaries both vary
+        comment: Widths differ strongly (45 to 203), shares vary between bars
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Revenue by world region and product line: real, neutral business
-          scenario'
+        comment: Revenue by region and product line, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: region totals 130/137/203/67/45 match the sums of the table
-          and the labels; Electronics 178 is the largest product total as the subtitle
-          states; plausible $B magnitudes'
+        comment: Totals in the tens to hundreds of billions are sensible; checked
+          label values and totals against the data dict (e.g. North America 45+32+28+25=130).
+          No Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -219,69 +191,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → theme → data → plot → save at top level, no functions or
-          classes
+        comment: Top to bottom; one short luminance helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed table
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, mpatches, plt, np, pd, sns all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the cumsum loop and unused seed are a few
-          lines (suggestion level)
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at 400 dpi, no bbox_inches
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: matplotlib Rectangle patches; seaborn only
-          sets theme and palette (defect line, drawing route)'
+        passed: true
+        comment: Axes-level seaborn on tidy df with hue/hue_order/palette, sns.set_theme
+          rc for theming, sns.despine; a weighted histplot with explicit bins is a
+          natural seaborn route to variable-width stacked bars
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: No seaborn plotting call; route answer is 'file'
-  verdict: REJECTED
+        comment: histplot's weights + multiple='stack' + list bins used as variable-width
+          columns, and sns.move_legend to place the hue legend
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-05T21:31:19Z'
-  drawn_by_file: unused
+  rendered_at: '2026-12-05T21:38:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - annotations
-  - custom-legend
-  - manual-ticks
   patterns:
+  - data-generation
   - iteration-over-groups
-  - groupby-aggregation
-  - explicit-figure
   dataprep:
   - normalization
-  - cumulative-sum
+  - aggregation
   styling:
+  - publication-ready
   - edge-highlighting
-  - grid-styling
