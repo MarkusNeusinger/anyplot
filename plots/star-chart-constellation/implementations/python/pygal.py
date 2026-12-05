@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
@@ -15,7 +15,7 @@ from itertools import pairwise
 _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _this_dir]
 
-import xml.etree.ElementTree as ET
+import re
 
 import cairosvg
 import numpy as np
@@ -69,14 +69,11 @@ def project(ra_h, dec_deg):
     return r * math.sin(az), r * math.cos(az)
 
 
-def project_polar(r, ra_h):
-    """Radius + RA -> planar (x, y) (for graticule/label placement)."""
-    az = math.radians(ra_h * 15.0)
-    return r * math.sin(az), r * math.cos(az)
-
-
 # Magnitude tiers: (legend label, mag_lo, mag_hi, dot radius). Brighter = larger.
-# Colors sampled from the Imprint sequential ramp (marks stops), brightest tier = high end.
+# Light theme (printed atlas): dark stars on the light ground, steps of the Imprint
+# sequential marks ramp, brightest tier = darkest end. Dark theme: a night sky wants
+# white to pale-yellow stars, so the tiers stay within pale tones, from the amber
+# anchor (faintest) to the neutral ink (brightest); size carries the magnitude.
 bright_size = 28
 tiers = [
     ("★ Mag < 1 (brightest)", -2.0, 1.0, bright_size),
@@ -84,7 +81,8 @@ tiers = [
     ("★ Mag 2–3", 2.0, 3.0, 13),
     ("★ Mag 3–5.5 (faintest)", 3.0, 6.5, 7),
 ]
-tier_colors = [ramp_color(SEQ_MARKS, 1 - j / (len(tiers) - 1)) for j in range(len(tiers))]
+STAR_RAMP = SEQ_MARKS if THEME == "light" else [(0.0, "#DDCC77"), (1.0, INK)]
+tier_colors = [ramp_color(STAR_RAMP, 1 - j / (len(tiers) - 1)) for j in range(len(tiers))]
 
 # Columns: set these to your table's column names
 STAR = "Star"  # role: star_id
@@ -345,13 +343,12 @@ for cname, members in df[in_constellation].groupby(CONST, sort=False):
 # can be turned off in favour of the clean solid sky grid the style guide wants.
 grid_points = []
 for dec in (60, 30, 0, -30):
-    r = 90.0 - dec
     for az_deg in range(0, 361, 4):
-        grid_points.append({"value": project_polar(r, az_deg / 15.0)})
+        grid_points.append({"value": project(az_deg / 15.0, dec)})
     grid_points.append(None)
 for ra_h in range(0, 24, 2):
-    grid_points.append({"value": project_polar(5.0, ra_h)})
-    grid_points.append({"value": project_polar(R_MAX, ra_h)})
+    grid_points.append({"value": project(ra_h, 85.0)})
+    grid_points.append({"value": project(ra_h, BOUNDARY_DEC)})
     grid_points.append(None)
 
 # Constellation stick-figure lines as ONE series: a None break after each line
@@ -445,47 +442,46 @@ chart.add("Ecliptic", ecliptic_points, dots_size=0, stroke_style={"dasharray": "
 for tname, _, _, size in tiers:
     chart.add(tname, tier_data[tname], dots_size=size, stroke=False)
 
-# Render SVG and add constellation + coordinate labels via XML post-processing.
-ET.register_namespace("", "http://www.w3.org/2000/svg")
-ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
-svg_bytes = chart.render()
-tree = ET.fromstring(svg_bytes)
-ns = {"svg": "http://www.w3.org/2000/svg"}
+# Render SVG; the constellation + coordinate labels are added to it as text below.
+svg_str = chart.render(is_unicode=True)
 
 # Use two brightest-star circles (r == bright_size) to build a linear data->pixel
 # map; pygal renders dots in add order, so circle order matches all_stars order.
 bright_stars_data = [xy[i] for i in unique_rows if df.at[i, MAG] < 1.0]
-circles = tree.findall(".//svg:circle", ns)
-ref_circles = [(float(c.get("cx")), float(c.get("cy"))) for c in circles if c.get("r") == str(bright_size)]
+circles = [dict(re.findall(r'(\w+)="([^"]*)"', tag)) for tag in re.findall(r"<circle\b[^>]*>", svg_str)]
+ref_circles = [(float(c["cx"]), float(c["cy"])) for c in circles if c.get("r") == str(bright_size)]
+labels_svg = []
 
 
-def add_text(group, x, y, text, size, fill, italic=False):
+def add_text(x, y, text, size, fill, italic=False):
     """Text centred on (x, y), with a page-colored halo so grid lines never cut through it."""
-    el = ET.SubElement(group, "text")
-    el.set("x", f"{x:.1f}")
-    el.set("y", f"{y + 0.35 * size:.1f}")
-    el.set("font-family", "Trebuchet MS, Helvetica, sans-serif")
-    el.set("font-size", str(size))
-    el.set("fill", fill)
-    el.set("text-anchor", "middle")
-    el.set("stroke", PAGE_BG)
-    el.set("stroke-width", str(size * 0.18))
-    el.set("stroke-linejoin", "round")
-    el.set("paint-order", "stroke")
-    if italic:
-        el.set("font-style", "italic")
-    el.text = text
+    style = ' font-style="italic"' if italic else ""
+    labels_svg.append(
+        f'<text x="{x:.1f}" y="{y + 0.35 * size:.1f}" font-family="Trebuchet MS, Helvetica, sans-serif" '
+        f'font-size="{size}" fill="{fill}" text-anchor="middle" stroke="{PAGE_BG}" '
+        f'stroke-width="{size * 0.18:.2f}" stroke-linejoin="round" paint-order="stroke"{style}>{text}</text>'
+    )
 
 
 def clash(x, y, w, h, obstacles, placed):
-    """Penalty for a w x h label centred on (x, y): obstacles it touches plus labels it overlaps."""
+    """Penalty per candidate for a w x h label centred on each (x, y) of the arrays x, y:
+    obstacles it touches plus labels it overlaps. Only obstacles near the candidates count."""
     ox, oy, orad, weight = obstacles
-    nx = np.clip(ox, x - w / 2, x + w / 2)
-    ny = np.clip(oy, y - h / 2, y + h / 2)
-    cost = float(np.sum(weight * (np.hypot(ox - nx, oy - ny) < orad)))
-    for px, py, pw, ph in placed:
-        if abs(x - px) < (w + pw) / 2 + 6 and abs(y - py) < (h + ph) / 2 + 4:
-            cost += 10000.0
+    near = (
+        (ox > x.min() - w / 2 - orad)
+        & (ox < x.max() + w / 2 + orad)
+        & (oy > y.min() - h / 2 - orad)
+        & (oy < y.max() + h / 2 + orad)
+    )
+    ox, oy, orad, weight = ox[near], oy[near], orad[near], weight[near]
+    cx, cy = x[:, None], y[:, None]
+    nx = np.clip(ox, cx - w / 2, cx + w / 2)
+    ny = np.clip(oy, cy - h / 2, cy + h / 2)
+    cost = (weight * (np.hypot(ox - nx, oy - ny) < orad)).sum(axis=1)
+    if placed:
+        px, py, pw, ph = np.array(placed).T
+        overlap = (np.abs(cx - px) < (w + pw) / 2 + 6) & (np.abs(cy - py) < (h + ph) / 2 + 4)
+        cost = cost + 10000.0 * overlap.sum(axis=1)
     return cost
 
 
@@ -505,26 +501,26 @@ if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
 
     # Labels live in a group with the transform of pygal's plot group, the frame the
     # circles above were measured in.
-    plot_group = tree.find(".//svg:g[@class='plot']", ns)
-    label_group = ET.SubElement(tree, "g")
-    label_group.set("class", "sky-labels")
-    label_group.set("transform", plot_group.get("transform", ""))
+    plot_transform = re.search(r'<g transform="([^"]*)" class="plot"', svg_str)
+    plot_transform = plot_transform.group(1) if plot_transform else ""
 
-    # Obstacles in pixels: constellation stars (heavy), field stars (light), stick-figure lines.
+    # Obstacles in pixels: every star and every stick-figure line costs more than the
+    # largest distance penalty below (0.6 x 300 px), so a name only lands on a mark when
+    # no clear sky exists within reach; constellation stars weigh most.
     obs_x, obs_y, obs_r, obs_w = [], [], [], []
     for i in unique_rows:
         sx, sy = to_svg(*xy[i])
         obs_x.append(sx)
         obs_y.append(sy)
-        obs_r.append(star_size.get(i, 7) + 5)
-        obs_w.append(50.0 if in_constellation[i] else 4.0)
+        obs_r.append(star_size.get(i, 7) + (10 if in_constellation[i] else 5))
+        obs_w.append(500.0 if in_constellation[i] else 200.0)
     for i, j, _ in figure_lines:
         (x0, y0), (x1, y1) = to_svg(*xy[i]), to_svg(*xy[j])
         for f in np.linspace(0.0, 1.0, max(2, int(math.hypot(x1 - x0, y1 - y0) / 8))):
             obs_x.append(x0 + f * (x1 - x0))
             obs_y.append(y0 + f * (y1 - y0))
-            obs_r.append(4)
-            obs_w.append(3.0)
+            obs_r.append(8)
+            obs_w.append(200.0)
     obstacles = (np.array(obs_x), np.array(obs_y), np.array(obs_r), np.array(obs_w))
     cx0, cy0 = to_svg(0.0, 0.0)
     disc_px = abs(a) * R_MAX
@@ -532,36 +528,42 @@ if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
 
     # RA hours sit just outside the rim, one per spoke.
     for ra_h in range(0, 24, 2):
-        sx, sy = to_svg(*project_polar(R_MAX + 9.0, ra_h))
-        add_text(label_group, sx, sy, f"{ra_h}h", 38, INK_MUTED)
+        sx, sy = to_svg(*project(ra_h, BOUNDARY_DEC - 9.0))
+        add_text(sx, sy, f"{ra_h}h", 38, INK_MUTED)
         placed.append((sx, sy, 38 * 0.6 * len(f"{ra_h}h"), 38))
 
     # Dec degrees: on each parallel, at the odd RA hour with the clearest sky.
     for dec in (60, 30, 0, -30):
         text = f"{dec:+d}°" if dec else "0°"
         w, h = 38 * 0.6 * len(text), 38
-        spots = [to_svg(*project_polar(90.0 - dec, ra_h)) for ra_h in np.arange(1.0, 24.0, 2.0)]
-        sx, sy = min(spots, key=lambda p: clash(p[0], p[1], w, h, obstacles, placed))
-        add_text(label_group, sx, sy, text, 38, INK_MUTED)
+        spots = np.array([to_svg(*project(ra_h, dec)) for ra_h in np.arange(1.0, 24.0, 2.0)])
+        sx, sy = spots[np.argmin(clash(spots[:, 0], spots[:, 1], w, h, obstacles, placed))]
+        add_text(sx, sy, text, 38, INK_MUTED)
         placed.append((sx, sy, w, h))
 
     # Constellation names: start at the centroid of the figure and move outward to the
-    # nearest clear patch of sky inside the disc; the stars themselves never move.
-    for cname in sorted(centroids, key=lambda n: -int((df[CONST] == n).sum())):
-        w, h = 42 * 0.55 * len(cname), 42
+    # nearest clear patch of sky, at most two lines past the rim so a figure on the rim
+    # can be named from outside; the stars themselves never move. The
+    # longest names, the hardest to fit, take their spots first.
+    # Candidate offsets: the centroid itself, then rings of 32 spots every 10 px out to 300 px.
+    ring_dist, ring_ang = np.meshgrid(np.arange(10, 301, 10), np.linspace(0, 2 * math.pi, 32, endpoint=False))
+    cand_dist = np.concatenate([[0.0], ring_dist.T.ravel()])
+    cand_dx = np.concatenate([[0.0], (ring_dist * np.cos(ring_ang)).T.ravel()])
+    cand_dy = np.concatenate([[0.0], (ring_dist * np.sin(ring_ang)).T.ravel()])
+    for cname in sorted(centroids, key=len, reverse=True):
+        w, h = 40 * 0.6 * len(cname), 40
         gx, gy = to_svg(*centroids[cname])
-        best = None
-        for dist in range(0, 441, 22):
-            for ang in np.linspace(0, 2 * math.pi, 16, endpoint=False) if dist else [0.0]:
-                x, y = gx + dist * math.cos(ang), gy + dist * math.sin(ang)
-                far = math.hypot(abs(x - cx0) + w / 2, abs(y - cy0) + h / 2)
-                cost = clash(x, y, w, h, obstacles, placed) + 0.3 * dist + (5000.0 if far > disc_px else 0.0)
-                if best is None or cost < best[0]:
-                    best = (cost, x, y)
-        add_text(label_group, best[1], best[2], cname, 42, INK_SOFT, italic=True)
-        placed.append((best[1], best[2], w, h))
+        x, y = gx + cand_dx, gy + cand_dy
+        far = np.hypot(np.abs(x - cx0) + w / 2, np.abs(y - cy0) + h / 2) > disc_px + 2 * h
+        cost = clash(x, y, w, h, obstacles, placed) + 0.6 * cand_dist + 5000.0 * far
+        best = np.argmin(cost)
+        add_text(x[best], y[best], cname, 40, INK_SOFT, italic=True)
+        placed.append((x[best], y[best], w, h))
 
-svg_str = ET.tostring(tree, encoding="unicode")
+    # Labels live in a group with the transform of pygal's plot group, the frame the
+    # circles above were measured in.
+    label_group = f'<g class="sky-labels" transform="{plot_transform}">{"".join(labels_svg)}</g>'
+    svg_str = svg_str.replace("</svg>", label_group + "</svg>")
 
 # Save interactive HTML (SVG) version.
 with open(f"plot-{THEME}.html", "w") as f:
