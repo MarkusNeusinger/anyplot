@@ -2,7 +2,7 @@ library: altair
 language: python
 specification_id: parliament-basic
 created: '2025-12-30T00:03:33Z'
-updated: '2026-12-05T14:41:28Z'
+updated: '2026-12-05T14:48:16Z'
 generated_by: claude-opus-5-5
 adopted_from: e739a19dc6087670535a5fea99a962800c12e7eb (e739a19dc6087670535a5fea99a962800c12e7eb)
 workflow_run: 47531266512
@@ -13,52 +13,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parliamen
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/python/altair/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - One equal-sized circle per seat, 300 in total, with each party's count matching
-    its data row. The layout spreads seats across 9 concentric arcs in proportion
-    to each arc's radius and sorts them by angle, so every party is one contiguous
-    wedge running left to right.
-  - 'The chart uses Altair''s declarative path: the computed seat layout is encoded
-    with mark_circle, and an explicit color scale domain and range maps the party
-    labels to the Imprint colors in data order. The axes are hidden with axis=None,
-    which fits a layout-positioned chart.'
-  - Equal scaling on both axes is derived from the data extent (view height follows
-    the radius range), so the chamber is a true half circle and not a squashed ellipse.
-  - The legend shows 'Party (seats)' labels in a framed, elevated box. All text uses
-    the INK and INK_SOFT tokens and reads cleanly in both themes.
-  - The tooltip on each seat shows its party in the HTML output, which is library-native
-    interactivity.
-  - 'The data is clearly fictional and neutral: six parties named from a neutral noun
-    plus a group word, 300 seats, colors in canonical Imprint order.'
+  - All 300 seats drawn as equal-size circles in nine concentric arcs; seats per arc
+    scale with the arc's radius, so the spacing is even from the inner to the outer
+    arc and the arcs together form a clean half circle with no axes or grid
+  - Seats are sorted by angle before the parties are assigned, so each party is one
+    contiguous wedge running left to right in data order, and every block's dot count
+    matches its seat count (95/82/45/38/28/12)
+  - The legend sits under the chamber in a centered three-column grid on an elevated
+    card with rounded corners, and it lists every party with its seat count, as the
+    Notes ask
+  - Imprint colors in canonical order, set through an explicit nominal scale domain/range
+    with sort=None, identical in both themes; chrome flips correctly (INK title, INK_SOFT
+    legend labels, ELEVATED_BG legend card)
+  - Clearly fictional party names built from a neutral noun plus a group word, made-up
+    seat counts, no political framing
+  - 'Native Vega-Lite idioms: a per-seat tooltip in the HTML output and a configure_legend
+    layout expression that centers the bottom legend'
   weaknesses:
-  - 'VQ-05 (both): the bottom legend box is left-aligned to the view and not centered
-    under the chamber. Its center sits about 210 px (full-size) left of the chamber''s
-    and title''s center axis, so the composition looks lopsided. Target: center the
-    legend on the chamber axis (about +210 px). Likely cause: alt.Legend(orient="bottom")
-    anchors to the view''s left edge; use legend orient="none" with legendX/legendY,
-    or configure_legend direction/anchor so the legend sits centered.'
-  - 'Suggestion: size the whole chart with autosize=alt.AutoSizeParams(type="fit",
-    contains="padding") as the library prompt shows, keeping equal x/y scaling, so
-    the chamber fills more of the canvas width than the current ~72 %.'
-  - 'Suggestion: the majority threshold the Notes allow (151 of 300) could be drawn
-    as a labeled line clear of the seats.'
+  - 'Suggestion: following the library prompt''s autosize=alt.AutoSizeParams(type=''fit'',
+    contains=''padding'') sizing would let Vega-Lite fill the 800x450 canvas directly
+    and make the PIL pad block a no-op'
+  - 'Suggestion: the optional majority line (151 of 300), labeled and kept clear of
+    the seats, would show at a glance which coalitions reach a majority'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, no pure white.
-      Chrome: centered bold title "parliament-basic · python · altair · anyplot.ai" in near-black INK; no axes or grid (correct for a layout-positioned chart); framed legend below the chamber on an elevated #FFFDF6 fill with a soft dark border, labels in dark gray, two rows of three: "Harbor Union (95)", "Meadow Alliance (82)", "Lantern Guild (45)", "Cedar Forum (38)", "Quarry Circle (28)", "Willow Front (12)". All text readable.
-      Data: 300 equal-sized circles in 9 concentric semicircular arcs forming a half circle. Contiguous wedges from left to right: green #009E73 (first series), purple #C475FD, blue #4467A3, ochre #BD8233, red #AE3030, cyan #2ABCCD, with stepped block boundaries. The legend box sits slightly left of the chamber's center axis.
+      Background: warm off-white #FAF8F1 (pixel 250,248,241), 3200x1800.
+      Chrome: bold near-black title "parliament-basic · python · altair · anyplot.ai" centered at the top, about 52% of the width; no axes or grid (correct for a layout chart); legend card in #FFFDF6 with a thin INK_SOFT border and dark-grey labels at 14 px, all readable.
+      Data: 300 equal-size circles in nine semicircular arcs. Contiguous left-to-right wedges: Harbor Union #009E73 (95), Meadow Alliance #C475FD (82), Lantern Guild #4467A3 (45), Cedar Forum #BD8233 (38), Quarry Circle #AE3030 (28), Willow Front #2ABCCD (12). Block boundaries are stepped, as the spec allows. No majority line (optional).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no pure black.
-      Chrome: title in light INK #F0EFE8; legend on an elevated #242420 fill with a light border and light-gray labels, all clearly readable; no dark-on-dark text anywhere.
-      Data: seat colors identical to the light render (same six Imprint positions in the same order); all colors, including the blue and red, stand out against the dark page. Same layout and same legend offset as in light.
+      Background: warm near-black #1A1A17 (pixel 26,26,23), 3200x1800.
+      Chrome: title in light #F0EFE8, legend card #242420 with a light-grey border and light-grey labels; nothing is dark on dark.
+      Data: same layout; the categorical party colors are identical to the light render. Brand green reads well, and the blue #4467A3 is still clearly visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,71 +60,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20 and legend labels 14 set explicitly; everything readable
-          in both themes
+        comment: Title at 20 and legend labels at 14 set explicitly; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; seats evenly spaced without overlapping
+        comment: No collisions; seats evenly spaced and the legend clear of the chamber
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 300 seats at size 135 clearly visible; legend symbols match the seat
-          marks
+        comment: '300 seats at size 135: prominent and distinct; legend swatches match
+          the marks in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adjacent blocks distinguishable; legend labels back up the color
+        comment: Adjacent blocks are distinct hues; the legend gives names with counts,
+          so color is not the only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Chamber uses the canvas well, but the legend box sits about 210 px
-          left of the chamber's center axis (defect line)
+        passed: true
+        comment: Chamber and legend fill the canvas in a balanced way; nothing cut
+          off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (layout chart); legend labels read as text for a reader
+        comment: 'N/A: no axes on a layout chart; legend labels are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-6 in canonical order, first #009E73; backgrounds
-          #FAF8F1/#1A1A17'
+        comment: 'Imprint in canonical order starting with #009E73; backgrounds #FAF8F1
+          and #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline; the framed elevated legend is clean but nothing
-          beyond the baseline
+        comment: Elevated rounded legend card in a centered 3-column grid under the
+          chamber, with a clear title > chamber > legend hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Seat spacing even, but the off-center legend undercuts the alignment;
-          nothing beyond the baseline
+        comment: Seats per arc proportional to the radius gives even dot spacing on
+          every arc; the legend is centered on the chamber's axis
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data shown as required; no hierarchy chosen beyond the Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -146,21 +141,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Arcs left to right, one dot per seat, contiguous party blocks, legend
-          with seat counts: all present; the optional threshold line is not drawn'
+        comment: Arcs left to right, one dot per seat, legend with names and counts,
+          contiguous blocks in data order; the optional majority line is not drawn
+          (no deduction)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seat counts per block equal the data; seat positions are layout,
-          so no axes
+        comment: Position is layout; each block's dot count equals its seat count
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend lists party names with seat counts
+        comment: Mandated title format; legend entries 'Party (seats)'
     data_quality:
       score: 15
       max: 15
@@ -170,21 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six parties from 95 down to a small 12-seat party; stepped boundaries
+        comment: Six parties of very different sizes, including a small 12-seat party;
+          stepped boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional parliament, neutral noun plus group word names, no ideology
-          labels
+        comment: Fictional neutral names (place/craft noun + group word); no real
+          politics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 300 seats, inside the 50-700 range; per-party counts sum correctly
-          (95+82+45+38+28+12=300)
+        comment: 300 seats, within the 50-700 range; checked that the 6 counts sum
+          to 300 and the dots equal the seats (no MAX_DOTS rescaling at 300)
     code_quality:
       score: 10
       max: 10
@@ -194,13 +190,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Flat top-to-bottom zones, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,14 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact vectorized layout with numpy (linspace, repeat, argsort)
+        comment: Compact vectorized layout (linspace per arc, argsort by angle, np.repeat
+          for party assignment)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with the current API; pads and never
-          crops
+        comment: plot-{THEME}.png and .html saved; current Altair 6 API
     library_mastery:
       score: 5
       max: 10
@@ -229,26 +225,26 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Declarative mark_circle encoding with an explicit scale domain and
-          range; baseline idiomatic
+        comment: Tidy DataFrame into mark_circle with a nominal color scale and an
+          explicit domain/range; standard usage
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Vega-Lite tooltip on each seat in the HTML output
-  verdict: REJECTED
+        comment: Per-seat tooltip in the HTML, plus a Vega expression (alt.expr) for
+          the legend layout that centers the bottom legend
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-05T14:38:53Z'
+  rendered_at: '2026-12-05T14:45:26Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
