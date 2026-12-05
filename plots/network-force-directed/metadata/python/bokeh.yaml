@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: network-force-directed
 created: '2025-12-23T15:14:44Z'
-updated: '2026-12-05T20:37:55Z'
+updated: '2026-12-05T20:49:17Z'
 generated_by: claude-opus-5-5
 adopted_from: e50cc41d143d46af21f66cff856e92387ba3aa69 (e50cc41d143d46af21f66cff856e92387ba3aa69)
 workflow_run: 47565885674
@@ -13,69 +13,58 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-dark.html
-quality_score: 76
+quality_score: 85
 review:
   strengths:
-  - Fruchterman-Reingold layout with a fixed seed separates the three teams into clearly
-    distinct clusters, with connected nodes close and a few peripheral nodes, as the
-    spec's characteristic section asks
-  - Intra-team edges are thin (1.5 px) and translucent (alpha 0.22), so the structure
-    reads without an edge hairball hiding the nodes
-  - Axes and grid hidden; title, legend and node colors thread theme tokens correctly,
-    readable in both renders
-  - HoverTool scoped to the node renderers shows team, node id and connection count
-    in the HTML output
-  - Highest-degree node singled out with a ring, giving the picture a focal point
-    beyond the spec's Notes
+  - Node positions come from a seeded Fruchterman-Reingold layout (200 iterations,
+    np.random.seed(42)) with axes and grid hidden, so the three teams separate into
+    irregular clusters joined only by eight cross-team links — the community structure
+    reads at a glance in both renders
+  - 'Node size encodes degree and node color encodes team, both named on the canvas:
+    a Teams legend with 36 px keys and a caption ''Node size = number of connections'''
+  - Hub labels (top ~10% by degree) are placed on the side of each node with the most
+    clearance, so none of the five names covers a node or another label
+  - 'Theme tokens are threaded through every chrome element: title INK, caption and
+    legend labels INK_SOFT, elevated legend panel, page-colored node outlines and
+    edges at INK_SOFT alpha 0.22 — the dark render has no dark-on-dark text'
+  - HoverTool scoped to the node renderers shows name, team and connection count in
+    the HTML output, while the edges stay out of the hover
   weaknesses:
-  - 'VQ-02 (both): the ''Top Hub'' label sits on a Sales node just above the top hub,
-    and the right ''Hub'' label covers an Engineering node near (2560, 990) px → place
-    each label clear of every node (at least the node radius plus a few px). Likely
-    cause: the fixed y offset positions[i][1] + 0.045 in the hub-label loop, which
-    ignores node size and neighbours.'
-  - 'VQ-03, SC-04 (both): the legend keys are specks of about 6 px next to the 34pt
-    team names, while the nodes they explain are 16–46 px → keys about as large as
-    the label (the library prompt''s 40 px glyph) with the nodes'' fill. Likely cause:
-    p.scatter with size=''size'' from the data, so the legend draws its default tiny
-    marker, plus glyph_height/glyph_width=32.'
-  - 'VQ-03, VQ-07 (light): the dashed bridge edges in amber #DDCC77 (contrast about
-    1.5:1 on #FAF8F1) are barely visible on the light page, and amber is the style
-    guide''s warning anchor, not a role for ''cross-team edge'' → an Imprint or ink-based
-    color with visible contrast in both themes. Likely cause: ANYPLOT_AMBER for the
-    bridge segments and the hub ring.'
-  - 'SC-02, SC-04 (both): node size encodes degree (16 + 2 × degree px) and dashed
-    amber edges mark cross-team links, but neither has a legend or caption, and the
-    spec asks that a size or color encoding be named → a size key or caption saying
-    ''node size = connections'' and a key entry for the bridge edges. Likely cause:
-    only the team scatter renderers carry legend_label.'
-  - 'DQ-02 (both): the people in the 50-node social network are integers 0–49 (Hover
-    ''Node ID''), and the hub labels read ''Hub''/''Top Hub'' instead of a name, though
-    the spec labels each node with its name → plausible person names as the source/target
-    values. Likely cause: edges built from range indices in the data block.'
-  - 'VQ-05 (dark): a grey frame rectangle around the plot area and a pale 1-px line
-    at the left canvas edge show on the #1A1A17 page → no frame, page color to the
-    edge. Likely cause: the HTML document background is not set to PAGE_BG before
-    the screenshot (the library prompt''s driver.execute_script background step is
-    missing).'
-  - 'Suggestion: hub labels could carry the hub''s name and degree instead of the
-    generic ''Hub'' text once names exist.'
-  - 'Suggestion: bokeh''s GraphRenderer with a StaticLayoutProvider would hold nodes
-    and edges in one renderer with linked edge/node hover.'
+  - 'SC-02 (both): the cross-team edges are drawn at line_width 3.0 against 1.5 for
+    the intra-team edges, so edge width varies without encoding weight, against the
+    spec''s ''edge width varies only when it encodes weight'' → give both edge sets
+    the same width and keep the dash and the darker ink as the cross-team cue (−1.5
+    px on the bridges). Likely cause: bridge_renderer p.segment(line_width=3.0).'
+  - 'SC-04 (both): the ring drawn around Uma, the highest-degree node, is a distinct
+    mark that neither the legend nor the caption explains → name it in the caption
+    (for example ''· ring = best-connected person'') or drop the ring. Likely cause:
+    the spotlight p.scatter(fill_color=None, line_width=4) has no legend_label and
+    the caption text does not mention it.'
+  - 'VQ-03 (both): the 50 nodes are drawn at 16 + 2·degree px (about 20–36 px) on
+    the 3200×1800 canvas, so the sparse nodes read as small dots and the degree size
+    encoding the caption announces is hard to see → roughly 24 + 4·degree px (about
+    +8 to +20 px) so both the nodes and the size differences stand out. Likely cause:
+    size_vals = 16 + degrees * 2.'
+  - 'Suggestion: bokeh''s GraphRenderer with a StaticLayoutProvider (node_renderer
+    / edge_renderer, NodesAndLinkedEdges hover policy) is the library''s own network
+    idiom and would highlight a node''s edges on hover in the HTML.'
+  - 'Suggestion: the 24 pt hub labels are a step below the 30 pt caption and 34 pt
+    legend; a slightly larger label size would give the named hubs more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no axes or grid.
-      Chrome: bold centered title "network-force-directed · python · bokeh · anyplot.ai" in near-black; "Teams" legend top-left on an elevated off-white box with dark grey labels Engineering / Marketing / Sales — all readable. Hub labels "Top Hub" and two "Hub" in bold near-black, readable but sitting on nodes.
-      Data: 50 nodes in three clusters — Sales (blue #4467A3) top-left, Marketing (lavender #C475FD) bottom-left, Engineering (green #009E73, first series) right. Node size grows with degree. Thin translucent grey intra-team edges; 8 dashed amber bridge edges between clusters, very faint on the light page. Amber ring around the top hub. Legend keys are tiny dots.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no axes, no grid, no outline.
+      Chrome: bold title "network-force-directed · python · bokeh · anyplot.ai" centred at top (~50% of width), grey caption "Node size = number of connections · dashed lines link people across teams" below it; legend top-left on an elevated off-white panel titled "Teams" with Engineering (green), Marketing (purple), Sales (blue) and a "Cross-team link" dashed sample. All text dark and readable.
+      Data: three clusters — Sales (blue #4467A3) lower left, Marketing (purple #C475FD) top centre, Engineering (green #009E73) lower right — joined by thin light-grey intra-team edges; eight darker dashed cross-team edges. Node sizes vary slightly with degree; Uma (top hub) has a dark ring; bold labels Uma, Kira, Ava, Hugo, Olivia sit beside their nodes without covering any node. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; a thin grey frame around the plot area and a pale 1-px line on the left canvas edge.
-      Chrome: title in light ink, legend on a dark elevated box with light grey labels, hub labels in light ink — all readable, no dark-on-dark text.
-      Data: identical node positions and identical categorical colors (#009E73, #C475FD, #4467A3) to the light render; grey edges at low alpha still visible, amber bridge edges read better than on light. Brand green clearly visible.
+      Background: warm near-black #1A1A17, no axes or grid.
+      Chrome: title in light ink, caption in soft light grey, legend on a #242420 elevated panel with light labels; no dark-on-dark text anywhere.
+      Data: node colors identical to the light render (green/purple/blue); intra edges a subtle grey, cross-team dashed edges light ink, Uma's ring light; hub labels in light bold ink. Layout identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -83,72 +72,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, legend 34pt, hub labels 24pt bold; all readable in both
-          themes
+        comment: Title 50pt, caption 30pt, legend 34pt, hub labels 24pt bold; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: '''Top Hub'' and a ''Hub'' label sit on nodes (defect line)'
+        passed: true
+        comment: Hub labels placed clear of nodes and each other; legend sits in empty
+          space
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 5
         max: 6
-        passed: false
-        comment: Legend keys are ~6 px specks; amber bridge edges barely visible on
-          light (defect lines)
+        passed: true
+        comment: Nodes at ~20-36 px are small for 50 sparse nodes and the degree size
+          range is hard to read (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Teams use well-separated Imprint hues; color is not the only cue
-          for clusters (position)
+        comment: Green/purple/blue Imprint positions are CVD-distinguishable; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Graph uses the canvas well; dark render shows a grey frame and a
-          pale edge line (defect line)
+        passed: true
+        comment: Network spans the canvas width and height with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (layout-positioned); title correct
+        comment: 'N/A: no axes on a force layout; title and caption descriptive'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint positions 1-3 in order, correct backgrounds; amber warning
-          anchor used for bridge edges and ring (defect line)
+        passed: true
+        comment: 'Imprint positions 1-3 in order, first #009E73; backgrounds #FAF8F1
+          / #1A1A17; categorical colors identical across themes'
     design_excellence:
-      score: 10
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: theme tokens, elevated legend, explicit sizes;
-          nothing beyond'
+        passed: true
+        comment: Title/caption hierarchy with a caption naming the size encoding,
+          elevated legend panel, page-colored node outlines
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Spine/grid rules met (no axes), nothing beyond
+        passed: true
+        comment: Clearance-based hub label placement, very light intra edges vs darker
+          dashed bridges, generous whitespace
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: 'Chose its own focal points: dashed bridge edges between teams and
-          a ring on the top hub'
+        passed: true
+        comment: Cross-team links singled out as dashed ink lines and the top hub
+          ringed give the viewer a focal point on how the teams connect
     spec_compliance:
       score: 13
       max: 15
@@ -158,30 +149,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Force-directed network graph
+        comment: Force-directed node-link graph
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: false
-        comment: Size encodes degree without legend or caption (A good version shows
-          bullet missed); other bullets met
+        passed: true
+        comment: Force layout, no axes, seed, degree size + team color with legend,
+          hub labels, thin light edges all met; bridge edges thicker without encoding
+          weight violates the edge-width bullet (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; positions from the force layout, all nodes
-          on canvas
+        comment: Layout-positioned type; every edge drawn between its endpoints
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
-        passed: false
-        comment: Title correct, team legend present; size encoding and dashed bridge
-          edges have no key (defect line)
+        passed: true
+        comment: Title format correct, legend entries match; the ring around the top
+          hub has no key (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -189,21 +180,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Communities, hubs, bridges, peripheral nodes all shown
+        comment: Communities, hubs, bridges and peripheral nodes all present; irregular
+          structure
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Company teams plausible, but people are integer ids 0-49 (defect
-          line)
+        passed: true
+        comment: 50-person company network with Engineering/Marketing/Sales teams
+          and named people; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50 nodes, degrees ~2-12 plausible for a friendship network; no Check
-          values in the spec
+        comment: 50 nodes within the 20-200 range; checked degrees computed from the
+          edge list, sizes follow them; no Check values in spec
     code_quality:
       score: 10
       max: 10
@@ -231,13 +223,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written FR layout is justified: networkx is not available'
+        comment: 'Hand-written Fruchterman-Reingold is allowed: networkx is not available
+          and no installed call computes it'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium, current
+          Bokeh 3 API
     library_mastery:
       score: 5
       max: 10
@@ -246,34 +240,35 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'ColumnDataSource, segment and scatter glyphs, legend_label per renderer:
-          standard bokeh'
+        passed: true
+        comment: ColumnDataSource per team, p.segment / p.scatter / p.text with legend_label;
+          default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: HoverTool scoped to node renderers with team/id/degree tooltips
-  verdict: REJECTED
+        passed: true
+        comment: HoverTool scoped to node renderers with name/team/degree tooltips;
+          screen-space x_offset/y_offset columns for labels
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-05T20:34:59Z'
+  rendered_at: '2026-12-05T20:46:19Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - network-graph
+  - annotations
   - hover-tooltips
   - html-export
-  - custom-legend
+  - layer-composition
+  - minimal-chrome
   patterns:
   - data-generation
   - iteration-over-groups
   - columndatasource
   dataprep:
-  - force-layout
-  - degree-centrality
+  - normalization
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
