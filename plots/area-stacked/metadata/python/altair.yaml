@@ -2,42 +2,41 @@ library: altair
 language: python
 specification_id: area-stacked
 created: '2025-12-25T17:39:41Z'
-updated: '2026-08-17T12:59:42Z'
+updated: '2026-12-05T07:30:57Z'
 generated_by: claude-sonnet
-workflow_run: 32031946735
+workflow_run: 47493889983
 issue: 2022
-language_version: 3.13.15
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'Imprint palette in canonical order from #009E73, identical in both themes, with
-    correct theme-adaptive chrome'
-  - Stack order set explicitly with alt.Order, largest at the bottom, zero baseline
-    via stack='zero'
-  - Opacity channel encodes a subtle back-to-front fill gradient while legend swatches
+    theme-adaptive chrome from INK / INK_SOFT tokens'
+  - Stack order derived from the data (largest total at the bottom) and set with alt.Order;
+    zero baseline via stack='zero'
+  - Opacity channel gives a subtle back-to-front fill gradient while legend swatches
     still match the bands
+  - autosize type='fit' lands the chart exactly on the 3200x1800 canvas
   - Interactive HTML with per-layer and total-revenue tooltips
   weaknesses:
-  - 'Suggestion: placing the ''Revenue decline begins'' label next to its Mar 2024
-    point, clear of the dashed total trace, would tie it to the marker.'
-  - 'Suggestion: a ''Total'' legend entry or direct label for the dashed trace would
-    name it for readers who miss the tooltip.'
+  - 'Suggestion: the dashed total trace repeats the top edge of the stack; drawing
+    it lighter or dropping it would leave the stack edge as the total.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title centered; y-axis 'Revenue ($ thousands)' 0-300 with a faint grid; x-axis 'Month' with -45 degree labels; legend right 'Product Category / ordered by size' with four entries. All dark text, readable.
-      Data: four stacked bands Software #009E73 (bottom), Hardware #C475FD, Services #4467A3, Support #BD8233; dark dashed total trace along the top; dark dot at Mar 2024 on the total and a bold 'Revenue decline begins' label over the Support band around Nov 2023-Jan 2024, crossed by the dashed trace.
+      Chrome: bold dark title 'area-stacked · python · altair · anyplot.ai' centered; y-axis 'Revenue ($ thousands)' 0-300 ticks with headroom to about 330 and a faint grid; x-axis 'Month' with -45 degree 'Mon YYYY' labels; legend on the right titled 'Product category / ordered by size' with four circles. All text dark and readable.
+      Data: four stacked bands, Software #009E73 at the bottom, then Hardware #C475FD, Services #4467A3, Support #BD8233; dark dashed total trace along the top edge; dark dot at the Aug 2023 peak (about 295k) with a bold 'Peak total' label clear above it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink, readable; no dark-on-dark.
-      Data: band colors identical to light; total trace, dot and callout in light ink, readable on the ochre band.
+      Chrome: title, axis titles, tick labels and legend in light ink, all readable; no dark-on-dark text.
+      Data: band colors identical to the light render; dashed total trace, peak dot and label in light ink, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,15 +48,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks/legend 10, callout 10 bold; readable
-          in both themes
+        comment: Title 16, axis titles 12, ticks and legend 10, callout 10 bold, as
+          the altair prompt sets them; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; the unrequested callout's placement
-          over the total trace is no rubric defect
+        comment: No text collides with other text; the 'Peak total' label sits clear
+          above its point
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -70,13 +69,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue/ochre Imprint hues are CVD-distinguishable
+        comment: Green, purple, blue and ochre Imprint hues are CVD-distinguishable;
+          no red-green pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the 3200x1800 canvas; nothing cut off
+        comment: Chart fills the 3200x1800 canvas with title, axes and legend; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -88,10 +89,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order from #009E73; correct backgrounds; data
-          colors identical across themes'
+        comment: 'Imprint canonical order from #009E73; #FAF8F1 / #1A1A17 backgrounds;
+          band colors identical in both themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -99,21 +100,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: back-to-front opacity gradient and a two-line legend
-          title stating the stack order'
+        comment: 'Above baseline: back-to-front opacity gradient across the layers
+          and a two-line legend title that states the stack order'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above baseline: x-grid off, faint y-grid, 1.5 px band edge strokes'
+        comment: 'Above baseline: x-grid off with only a faint y-grid, and 1.5 px
+          edge strokes in each band''s own color separating the layers'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Dashed total trace makes the total explicit; the decline callout's
-          label sits far from its point, so the focal point is weakly tied
+        passed: false
+        comment: Data displayed with the stack order stated in the legend; the dashed
+          total trace and the peak callout are unrequested annotation layers and earn
+          no credit
     spec_compliance:
       score: 15
       max: 15
@@ -123,27 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked area chart (stack='zero')
+        comment: Stacked area chart with stack='zero'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, largest-at-bottom order, semi-transparent
-          fills, zero baseline; C1-C4 shown
+        comment: Distinct colors, legend, largest series at the bottom, semi-transparent
+          fills, zero baseline; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on temporal x, revenue stacked from 0 to 300, past the highest
-          total
+        comment: Month on a temporal x, revenue stacked from 0, axis past the highest
+          total (about 295k)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend readable
+        comment: Mandated title format; legend names all four series
     data_quality:
       score: 15
       max: 15
@@ -153,19 +156,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four series of different size over 24 months, varying total
+        comment: Four series of different size over 24 months, layers changing thickness,
+          varying total
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly revenue by product line, neutral and plausible
+        comment: 'Monthly revenue by product line (Software, Hardware, Services, Support):
+          neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Totals about 240-295k $: plausible; the spec has no Check values'
+        comment: 'Totals about 238-295k $ per month: plausible; the spec has no Check
+          values'
     code_quality:
       score: 10
       max: 10
@@ -193,13 +199,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Stacking by Vega-Lite; no hand-rolled computation
+        comment: Stacking computed by Vega-Lite; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair API
     library_mastery:
       score: 6
       max: 10
@@ -209,22 +215,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: alt.Order, stack=''zero'', alt.layer composition'
+        comment: 'Above default: alt.Order for the stack order, stack=''zero'', alt.layer
+          composition of tidy long-form data'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Above default: data-driven Opacity channel with its own scale, per-layer
-          tooltips in the HTML'
+        comment: 'Above default: a data-driven Opacity channel with its own scale,
+          and per-layer tooltips in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 18264
-    code: no_defect_improvement
-    note: '#18264 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-05T07:27:34Z'
 impl_tags:
   dependencies:
   - pillow
@@ -232,11 +235,13 @@ impl_tags:
   - layer-composition
   - annotations
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - groupby-aggregation
+  - wide-to-long
   dataprep:
   - cumulative-sum
   - time-series
   styling:
   - alpha-blending
+  - publication-ready
