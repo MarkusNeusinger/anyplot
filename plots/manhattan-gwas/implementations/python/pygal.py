@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 manhattan-gwas: Manhattan Plot for GWAS
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 67/100 | Updated: 2026-05-15
@@ -7,200 +7,154 @@ Quality: 67/100 | Updated: 2026-05-15
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
 
-np.random.seed(42)
-
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+# Imprint palette: all eight positions, in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Chromosome lengths (simplified, in Mb)
-chrom_lengths = {
-    "1": 249,
-    "2": 243,
-    "3": 198,
-    "4": 191,
-    "5": 182,
-    "6": 171,
-    "7": 159,
-    "8": 146,
-    "9": 141,
-    "10": 136,
-    "11": 135,
-    "12": 134,
-    "13": 115,
-    "14": 107,
-    "15": 102,
-    "16": 90,
-    "17": 83,
-    "18": 80,
-    "19": 59,
-    "20": 64,
-    "21": 47,
-    "22": 51,
+# Constants
+GENOME_WIDE_P = 5e-8  # conventional genome-wide significance
+SUGGESTIVE_P = 1e-5  # conventional suggestive threshold
+
+# Columns: set these to your table's column names
+CHROMOSOME = "Chromosome"  # role: chromosome
+POSITION = "Position (bp)"  # role: position
+P_VALUE = "p-value"  # role: p_value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("gwas.csv")
+rng = np.random.default_rng(42)
+chrom_lengths_mb = [
+    249,
+    243,
+    198,
+    191,
+    182,
+    171,
+    159,
+    146,
+    141,
+    136,
+    135,
+    134,
+    115,
+    107,
+    102,
+    90,
+    83,
+    80,
+    59,
+    64,
+    47,
+    51,
+]
+n_snps_per_chrom = 500
+frames = []
+for number, length_mb in enumerate(chrom_lengths_mb, start=1):
+    position = np.sort(rng.uniform(0, length_mb * 1e6, n_snps_per_chrom)).astype(int)
+    p_value = rng.uniform(0, 1, n_snps_per_chrom)
+    # Associated loci: a few strong peaks on three chromosomes
+    if number in (6, 11, 16):
+        peak = rng.choice(n_snps_per_chrom, rng.integers(3, 8), replace=False)
+        p_value[peak] = 10 ** -rng.uniform(8, 15, len(peak))
+    # Weaker signals from one continuous range, almost all below genome-wide significance
+    weak = rng.choice(n_snps_per_chrom, rng.integers(5, 15), replace=False)
+    p_value[weak] = 10 ** -rng.uniform(2.5, 6.8, len(weak))
+    frames.append(pd.DataFrame({CHROMOSOME: str(number), POSITION: position, P_VALUE: p_value}))
+df = pd.concat(frames, ignore_index=True)
+
+# Plot: reads only df and the constants above
+neg_log_p = -np.log10(df[P_VALUE].astype(float))
+genome_wide = -np.log10(GENOME_WIDE_P)
+suggestive = -np.log10(SUGGESTIVE_P)
+
+# Chromosomes laid end to end: offset = span of all earlier chromosomes (in Mb)
+span_mb = df.groupby(CHROMOSOME, sort=False)[POSITION].max() / 1e6
+offset_mb = span_mb.cumsum() - span_mb
+x_mb = df[POSITION].astype(float) / 1e6 + df[CHROMOSOME].map(offset_mb)
+rank = df[CHROMOSOME].map({name: i for i, name in enumerate(span_mb.index)})
+total_mb = float(span_mb.sum())
+
+significant = neg_log_p >= genome_wide
+groups = {
+    "Odd chromosomes": ~significant & (rank % 2 == 0),
+    "Even chromosomes": ~significant & (rank % 2 == 1),
+    "Genome-wide hits": significant,
 }
 
-chromosomes = list(chrom_lengths.keys())
-n_snps_per_chrom = 500
-
-# Storage for data
-all_chroms = []
-all_cumulative_pos = []
-all_pvalues = []
-
-# Track chromosome boundaries for x-axis labels
-chrom_midpoints = []
-cumulative_offset = 0
-
-for chrom in chromosomes:
-    length = chrom_lengths[chrom]
-    positions = np.sort(np.random.uniform(0, length, n_snps_per_chrom))
-
-    # Store chromosome midpoint for x-axis label
-    chrom_midpoints.append(cumulative_offset + length / 2)
-
-    # Generate p-values: mostly uniform with some significant hits
-    pvalues = np.random.uniform(0, 1, n_snps_per_chrom)
-
-    # Add significant peaks on selected chromosomes
-    if chrom in ["6", "11", "16"]:
-        n_sig = np.random.randint(3, 8)
-        sig_indices = np.random.choice(n_snps_per_chrom, n_sig, replace=False)
-        pvalues[sig_indices] = 10 ** (-np.random.uniform(8, 15, n_sig))
-
-    # Add suggestive signals
-    n_sugg = np.random.randint(5, 15)
-    sugg_indices = np.random.choice(n_snps_per_chrom, n_sugg, replace=False)
-    pvalues[sugg_indices] = 10 ** (-np.random.uniform(5, 8, n_sugg))
-
-    cumulative_positions = positions + cumulative_offset
-    all_chroms.extend([chrom] * n_snps_per_chrom)
-    all_cumulative_pos.extend(cumulative_positions)
-    all_pvalues.extend(pvalues)
-
-    cumulative_offset += length
-
-# Convert to -log10 p-values
-neg_log_pvalues = -np.log10(np.array(all_pvalues))
-
-# Thresholds
-genome_wide_sig = -np.log10(5e-8)  # ~7.3
-suggestive_sig = 5.0  # -log10(1e-5)
-
-# Custom style with theme-adaptive colors
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT,
-    title_font_size=28,
-    label_font_size=22,
-    major_label_font_size=18,
-    legend_font_size=16,
-    value_font_size=14,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=IMPRINT_PALETTE,
+    title_font_size=66,
+    label_font_size=36,
+    major_label_font_size=36,
+    legend_font_size=40,
+    value_font_size=36,
+    stroke_width=2.5,
 )
 
-# Create XY scatter chart
 chart = pygal.XY(
-    width=4800,
-    height=2700,
+    width=3200,
+    height=1800,
     style=custom_style,
-    title="manhattan-gwas · pygal · anyplot.ai",
-    x_title="Chromosome",
-    y_title="-log₁₀(p-value)",
-    show_legend=True,
+    title="manhattan-gwas · python · pygal · anyplot.ai",
+    x_title=CHROMOSOME,
+    y_title="−log₁₀(p-value)",
     legend_at_bottom=True,
     legend_at_bottom_columns=5,
-    legend_box_size=16,
+    legend_box_size=32,
     stroke=False,
-    dots_size=4,
+    dots_size=3.5,
     show_x_guides=False,
     show_y_guides=True,
-    truncate_label=-1,
-    print_values=False,
     x_label_rotation=0,
-    range=(0, 16),
-    xrange=(0, cumulative_offset),
-    tooltip_border_radius=5,
+    range=(0, float(np.ceil(max(neg_log_p.max(), genome_wide))) + 1),
+    xrange=(0, total_mb),
     explicit_size=True,
-    spacing=20,
-    margin=50,
-    margin_bottom=150,
-    margin_top=80,
+    margin=40,
 )
 
-# Set x-axis labels at chromosome midpoints
-chart.x_labels = chrom_midpoints
+# Chromosome numbers centered under their own stretch of the axis
+chart.x_labels = [{"label": name, "value": float(offset_mb[name] + span_mb[name] / 2)} for name in span_mb.index]
 
+for name, mask in groups.items():
+    points = [
+        {"value": (float(x), float(y)), "label": f"Chr {c}: {pos / 1e6:.1f} Mb, −log₁₀(p) = {y:.2f}"}
+        for x, y, c, pos in zip(x_mb[mask], neg_log_p[mask], df[CHROMOSOME][mask], df[POSITION][mask], strict=True)
+    ]
+    chart.add(name, points, stroke=False, show_dots=True)
 
-def format_x_label(x_val):
-    """Find closest chromosome midpoint and return chromosome number."""
-    if not chrom_midpoints:
-        return ""
-    min_dist = float("inf")
-    closest_idx = 0
-    for i, pos in enumerate(chrom_midpoints):
-        dist = abs(x_val - pos)
-        if dist < min_dist:
-            min_dist = dist
-            closest_idx = i
-    # Only return label if close to midpoint
-    if min_dist < 50:
-        return str(closest_idx + 1)
-    return ""
+# Threshold lines: two points each, stroked and dashed
+dash = {"width": 7, "dasharray": "36, 20"}
+chart.add(
+    f"p = {GENOME_WIDE_P:.0e}",
+    [(0, genome_wide), (total_mb, genome_wide)],
+    stroke=True,
+    show_dots=False,
+    stroke_style=dash,
+)
+chart.add(
+    f"p = {SUGGESTIVE_P:.0e}",
+    [(0, suggestive), (total_mb, suggestive)],
+    stroke=True,
+    show_dots=False,
+    stroke_style=dash,
+)
 
-
-chart.x_value_formatter = lambda x: format_x_label(x)
-
-# Prepare data by chromosome with alternating colors
-odd_chrom_points = []
-even_chrom_points = []
-significant_points = []
-
-for idx, chrom in enumerate(chromosomes):
-    chrom_mask = [c == chrom for c in all_chroms]
-    chrom_x = [all_cumulative_pos[j] for j in range(len(all_chroms)) if chrom_mask[j]]
-    chrom_y = [neg_log_pvalues[j] for j in range(len(all_chroms)) if chrom_mask[j]]
-
-    for x, y in zip(chrom_x, chrom_y, strict=True):
-        point = {"value": (x, y), "label": f"Chr {chrom}: {x:.1f} Mb, -log₁₀(p)={y:.2f}"}
-        if y >= genome_wide_sig:
-            significant_points.append(point)
-        elif idx % 2 == 0:
-            odd_chrom_points.append(point)
-        else:
-            even_chrom_points.append(point)
-
-# Add data series
-chart.add("Odd chromosomes", odd_chrom_points, stroke=False, show_dots=True)
-chart.add("Even chromosomes", even_chrom_points, stroke=False, show_dots=True)
-chart.add("Significant (p<5×10⁻⁸)", significant_points, stroke=False, show_dots=True)
-
-# Add threshold lines
-n_line_points = 200
-threshold_x = np.linspace(10, cumulative_offset - 10, n_line_points)
-
-gw_line_points = [
-    {"value": (x, genome_wide_sig), "label": f"Genome-wide threshold: -log₁₀(5×10⁻⁸) = {genome_wide_sig:.1f}"}
-    for x in threshold_x
-]
-chart.add("p = 5×10⁻⁸ threshold", gw_line_points, stroke=True, show_dots=True, dots_size=2)
-
-sugg_line_points = [
-    {"value": (x, suggestive_sig), "label": f"Suggestive threshold: -log₁₀(1×10⁻⁵) = {suggestive_sig:.1f}"}
-    for x in threshold_x
-]
-chart.add("p = 1×10⁻⁵ threshold", sugg_line_points, stroke=True, show_dots=True, dots_size=2)
-
-# Save outputs
+# Save
 chart.render_to_file(f"plot-{THEME}.html")
 chart.render_to_png(f"plot-{THEME}.png")
