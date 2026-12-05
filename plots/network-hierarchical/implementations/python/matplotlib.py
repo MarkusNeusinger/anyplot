@@ -1,7 +1,7 @@
 """anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-22
+Quality: pending | Updated: 2026-11-22
 """
 
 import os
