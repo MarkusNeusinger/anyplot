@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 77/100 | Updated: 2026-06-21
@@ -15,6 +15,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.realpath(p) != os.path.realpath(_here)]
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -25,28 +26,55 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Soccer pitch background — semantic green (grass), adapts saturation per theme
-PITCH_BG = "#276b2e" if THEME == "light" else "#1b3b1f"
+# Pitch surface and markings — a pale (light) or dark (dark) grass tint that keeps every Imprint color readable
+PITCH_BG = "#E6EFDC" if THEME == "light" else "#222F20"
+PITCH_LINE = "#4C7A55" if THEME == "light" else "#9DBF9F"
 
-# Imprint palette — 8 event series in canonical order, first = brand green
-IMPRINT_EVENTS = (
-    "#009E73",  # Pass ✓ — brand green, first data series
-    "#C475FD",  # Pass ✗ — lavender
-    "#4467A3",  # Shot ✓ — blue
-    "#BD8233",  # Shot ✗ — ochre
-    "#AE3030",  # Tackle ✓ — matte red (semantic: defensive stop)
-    "#2ABCCD",  # Tackle ✗ — cyan
-    "#954477",  # Intercept ✓ — rose
-    "#99B314",  # Intercept ✗ — lime
-)
+# Imprint palette — one position per event type, in canonical order, first = brand green
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — synthetic match events on a FIFA 105 m × 68 m pitch
+# Constants — FIFA pitch geometry (meters) and marker conventions that hold for any match data
+PITCH_L, PITCH_W = 105.0, 68.0
+SUCCESS = "successful"  # outcome value drawn as a filled marker; every other outcome is hollow
+MARKERS = [("circle", 0.9), ("star", 2.0), ("triangle", 1.35), ("diamond", 1.3)]  # (shape, radius in m) by event order
+FILL_STEP = 0.3  # spacing (m) of the nested outlines that fill a marker
+HEAD_LEN, HEAD_ANGLE = 2.0, math.radians(25)  # arrowhead barb length (m) and half-opening
+UNIT_SHAPES = {
+    "circle": [(math.cos(a), math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)],
+    "star": [
+        (
+            (1.0 if k % 2 == 0 else 0.42) * math.cos(math.pi / 2 + k * math.pi / 5),
+            (1.0 if k % 2 == 0 else 0.42) * math.sin(math.pi / 2 + k * math.pi / 5),
+        )
+        for k in range(11)
+    ],
+    "triangle": [(0, 1.1), (-0.95, -0.6), (0.95, -0.6), (0, 1.1)],
+    "diamond": [(0, 1), (0.75, 0), (0, -1), (-0.75, 0), (0, 1)],
+}
+
+
+def arc(cx, cy, r, a0, a1, n=24):
+    """Points of a circular arc from angle a0 to a1 (radians)."""
+    return [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in np.linspace(a0, a1, n)]
+
+
+def ring(shape, cx, cy, r):
+    """Closed outline of a marker shape with radius r around (cx, cy)."""
+    return [(cx + r * u, cy + r * v) for u, v in UNIT_SHAPES[shape]]
+
+
+# Columns: set these to your table's column names
+X = "x (m)"  # role: x
+Y = "y (m)"  # role: y
+EVENT_TYPE = "Event type"  # role: event_type
+OUTCOME = "Outcome"  # role: outcome
+END_X = "End x (m)"  # role: end_x
+END_Y = "End y (m)"  # role: end_y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("events.csv")
 np.random.seed(42)
 
-n_passes = 35
-n_shots = 12
-n_tackles = 18
-n_interceptions = 14
+n_passes, n_shots, n_tackles, n_interceptions = 35, 12, 18, 14
 
 pass_x = np.random.uniform(10, 95, n_passes)
 pass_y = np.random.uniform(5, 63, n_passes)
@@ -68,42 +96,92 @@ interception_x = np.random.uniform(20, 80, n_interceptions)
 interception_y = np.random.uniform(8, 60, n_interceptions)
 interception_outcome = np.random.choice(["successful", "unsuccessful"], n_interceptions, p=[0.7, 0.3])
 
-# Pitch markings — FIFA standard coordinates
-pitch_outline = [(0, 0), (105, 0), (105, 68), (0, 68), (0, 0)]
-halfway_line = [(52.5, 0), (52.5, 68)]
-left_penalty = [(0, 13.84), (16.5, 13.84), (16.5, 54.16), (0, 54.16)]
-right_penalty = [(105, 13.84), (88.5, 13.84), (88.5, 54.16), (105, 54.16)]
-left_goal_area = [(0, 24.84), (5.5, 24.84), (5.5, 43.16), (0, 43.16)]
-right_goal_area = [(105, 24.84), (99.5, 24.84), (99.5, 43.16), (105, 43.16)]
+df = pd.concat(
+    [
+        pd.DataFrame({X: px, Y: py, EVENT_TYPE: name, OUTCOME: out, END_X: ex, END_Y: ey})
+        for name, px, py, out, ex, ey in [
+            ("Pass", pass_x, pass_y, pass_outcome, pass_end_x, pass_end_y),
+            ("Shot", shot_x, shot_y, shot_outcome, shot_end_x, shot_end_y),
+            ("Tackle", tackle_x, tackle_y, tackle_outcome, np.nan, np.nan),
+            ("Interception", interception_x, interception_y, interception_outcome, np.nan, np.nan),
+        ]
+    ],
+    ignore_index=True,
+)
 
-center_circle_angles = np.linspace(0, 2 * math.pi, 60)
-center_circle = [(52.5 + 9.15 * math.cos(a), 34 + 9.15 * math.sin(a)) for a in center_circle_angles]
+# Plot: pitch markings, then arrows, then markers, each one pygal series with None-breaks between shapes
+half_goal = 3.66
+box_y = (PITCH_W - 40.32) / 2
+six_y = (PITCH_W - 18.32) / 2
+spot_gap = math.acos((16.5 - 11) / 9.15)
+mid = PITCH_W / 2
+pitch_points = []
+for part in [
+    [(0, 0), (PITCH_L, 0), (PITCH_L, PITCH_W), (0, PITCH_W), (0, 0)],
+    [(PITCH_L / 2, 0), (PITCH_L / 2, PITCH_W)],
+    [(0, box_y), (16.5, box_y), (16.5, PITCH_W - box_y), (0, PITCH_W - box_y)],
+    [(PITCH_L, box_y), (PITCH_L - 16.5, box_y), (PITCH_L - 16.5, PITCH_W - box_y), (PITCH_L, PITCH_W - box_y)],
+    [(0, six_y), (5.5, six_y), (5.5, PITCH_W - six_y), (0, PITCH_W - six_y)],
+    [(PITCH_L, six_y), (PITCH_L - 5.5, six_y), (PITCH_L - 5.5, PITCH_W - six_y), (PITCH_L, PITCH_W - six_y)],
+    [
+        (-2.4, mid - half_goal),
+        (0, mid - half_goal),
+        (0, mid + half_goal),
+        (-2.4, mid + half_goal),
+        (-2.4, mid - half_goal),
+    ],
+    [
+        (PITCH_L + 2.4, mid - half_goal),
+        (PITCH_L, mid - half_goal),
+        (PITCH_L, mid + half_goal),
+        (PITCH_L + 2.4, mid + half_goal),
+        (PITCH_L + 2.4, mid - half_goal),
+    ],
+    arc(PITCH_L / 2, mid, 9.15, 0, 2 * math.pi, 60),
+    ring("circle", PITCH_L / 2, mid, 0.35),
+    ring("circle", 11, mid, 0.35),
+    ring("circle", PITCH_L - 11, mid, 0.35),
+    arc(11, mid, 9.15, -spot_gap, spot_gap),
+    arc(PITCH_L - 11, mid, 9.15, math.pi - spot_gap, math.pi + spot_gap),
+    arc(0, 0, 1, 0, math.pi / 2, 10),
+    arc(PITCH_L, 0, 1, math.pi / 2, math.pi, 10),
+    arc(PITCH_L, PITCH_W, 1, math.pi, 1.5 * math.pi, 10),
+    arc(0, PITCH_W, 1, 1.5 * math.pi, 2 * math.pi, 10),
+]:
+    pitch_points += part + [None]
 
-left_arc_angles = np.linspace(-0.65, 0.65, 20)
-left_penalty_arc = [(11 + 9.15 * math.cos(a), 34 + 9.15 * math.sin(a)) for a in left_arc_angles]
+series = [{"title": None, "points": pitch_points, "color": PITCH_LINE}]
+event_types = list(df[EVENT_TYPE].unique())
+glyphs = {"circle": "●", "star": "★", "triangle": "▲", "diamond": "◆"}
+arrow_series, marker_series = [], []
+for i, event in enumerate(event_types):
+    shape, radius = MARKERS[i % len(MARKERS)]
+    color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
+    rows = df[df[EVENT_TYPE] == event]
+    for filled in (True, False):
+        part = rows[(rows[OUTCOME] == SUCCESS) == filled]
+        arrows, markers = [], []
+        for x, y, ex, ey in zip(part[X], part[Y], part[END_X], part[END_Y], strict=True):
+            for r in np.arange(radius, 0, -FILL_STEP) if filled else [radius]:
+                markers += ring(shape, x, y, r) + [None]
+            if np.isfinite(ex) and np.isfinite(ey) and math.hypot(ex - x, ey - y) > radius + HEAD_LEN:
+                heading = math.atan2(ey - y, ex - x)
+                start = (x + radius * math.cos(heading), y + radius * math.sin(heading))
+                barbs = [
+                    (
+                        ex - HEAD_LEN * math.cos(heading + s * HEAD_ANGLE),
+                        ey - HEAD_LEN * math.sin(heading + s * HEAD_ANGLE),
+                    )
+                    for s in (1, -1)
+                ]
+                arrows += [start, (ex, ey), barbs[0], (ex, ey), barbs[1], None]
+        label = f"{event} {glyphs[shape]}" if filled else None
+        if arrows:
+            arrow_series.append({"title": None, "points": arrows, "color": color})
+        marker_series.append({"title": label, "points": markers, "color": color})
+series += arrow_series + marker_series
 
-right_arc_angles = np.linspace(math.pi - 0.65, math.pi + 0.65, 20)
-right_penalty_arc = [(94 + 9.15 * math.cos(a), 34 + 9.15 * math.sin(a)) for a in right_arc_angles]
-
-corner_angles_bl = np.linspace(0, math.pi / 2, 10)
-corner_bl = [(math.cos(a), math.sin(a)) for a in corner_angles_bl]
-corner_angles_br = np.linspace(math.pi / 2, math.pi, 10)
-corner_br = [(105 + math.cos(a), math.sin(a)) for a in corner_angles_br]
-corner_angles_tr = np.linspace(math.pi, 3 * math.pi / 2, 10)
-corner_tr = [(105 + math.cos(a), 68 + math.sin(a)) for a in corner_angles_tr]
-corner_angles_tl = np.linspace(3 * math.pi / 2, 2 * math.pi, 10)
-corner_tl = [(math.cos(a), 68 + math.sin(a)) for a in corner_angles_tl]
-
-# Goal posts — thin rectangles extending outward from each goal mouth
-goal_y_min = 34 - 3.66  # 30.34
-goal_y_max = 34 + 3.66  # 37.66
-left_goal_post = [(-2.4, goal_y_min), (0, goal_y_min), (0, goal_y_max), (-2.4, goal_y_max), (-2.4, goal_y_min)]
-right_goal_post = [(107.4, goal_y_min), (105, goal_y_min), (105, goal_y_max), (107.4, goal_y_max), (107.4, goal_y_min)]
-
-# Style — 16 white pitch-marking colors + 8 Imprint event colors
-PITCH_LINE = "#ffffffcc"
-COLORS = tuple([PITCH_LINE] * 16) + IMPRINT_EVENTS
-
+# Style
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
 title = "scatter-pitch-events · python · pygal · anyplot.ai"
 
@@ -114,189 +192,61 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
-    colors=COLORS,
+    major_guide_stroke_color=INK_MUTED,
+    colors=tuple(s["color"] for s in series),
     font_family=font,
     title_font_family=font,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     legend_font_family=font,
     value_font_size=36,
     tooltip_font_size=30,
     tooltip_font_family=font,
-    opacity=0.9,
+    opacity=1.0,
     opacity_hover=1.0,
-    stroke_opacity=0.9,
-    stroke_opacity_hover=1,
+    stroke_opacity=1.0,
+    stroke_opacity_hover=1.0,
+    stroke_width=7,  # one stroke width for every line, pitch markings, arrows and marker outlines alike
 )
 
-# Chart
+# Equal scale on both axes: the plot area keeps the 105:68 pitch ratio plus the same margin on each side
+PAD = 4.5
 chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
     title=title,
+    x_title="Filled marker = successful · hollow marker = unsuccessful · arrows show pass and shot direction",
     show_legend=True,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=4,
+    legend_at_bottom=False,
     legend_box_size=32,
     stroke=True,
     dots_size=0,
+    show_dots=False,
     show_x_guides=False,
     show_y_guides=False,
     show_x_labels=False,
     show_y_labels=False,
-    xrange=(-5, 110),
-    range=(-5, 73),
-    margin_bottom=120,
-    margin_left=20,
-    margin_right=20,
-    margin_top=60,
+    xrange=(-PAD, PITCH_L + PAD),
+    range=(-PAD, PITCH_W + PAD),
+    margin_bottom=20,
+    margin_left=280,
+    margin_right=240,
+    margin_top=20,
     print_values=False,
-    print_zeroes=False,
-    tooltip_border_radius=8,
-    tooltip_fancy_mode=True,
     js=[],
 )
-
-# Pitch markings as line series (None title = excluded from legend)
-thin = {"width": 4, "linecap": "round", "linejoin": "round"}
-
-chart.add(
-    None,
-    pitch_outline,
-    stroke=True,
-    show_dots=False,
-    stroke_style={"width": 6, "linecap": "round", "linejoin": "round"},
-)
-chart.add(None, halfway_line, stroke=True, show_dots=False, stroke_style=thin)
-chart.add(None, left_penalty, stroke=True, show_dots=False, stroke_style=thin)
-chart.add(None, right_penalty, stroke=True, show_dots=False, stroke_style=thin)
-chart.add(None, left_goal_area, stroke=True, show_dots=False, stroke_style=thin)
-chart.add(None, right_goal_area, stroke=True, show_dots=False, stroke_style=thin)
-chart.add(None, center_circle, stroke=True, show_dots=False, stroke_style=thin)
-chart.add(None, [(52.5, 34)], stroke=False, dots_size=6)
-chart.add(None, left_penalty_arc, stroke=True, show_dots=False, stroke_style=thin)
-chart.add(None, right_penalty_arc, stroke=True, show_dots=False, stroke_style=thin)
-chart.add(None, corner_bl, stroke=True, show_dots=False, stroke_style={"width": 3, "linecap": "round"})
-chart.add(None, corner_br, stroke=True, show_dots=False, stroke_style={"width": 3, "linecap": "round"})
-chart.add(None, corner_tr, stroke=True, show_dots=False, stroke_style={"width": 3, "linecap": "round"})
-chart.add(None, corner_tl, stroke=True, show_dots=False, stroke_style={"width": 3, "linecap": "round"})
-chart.add(
-    None,
-    left_goal_post,
-    stroke=True,
-    show_dots=False,
-    stroke_style={"width": 5, "linecap": "round", "linejoin": "round"},
-)
-chart.add(
-    None,
-    right_goal_post,
-    stroke=True,
-    show_dots=False,
-    stroke_style={"width": 5, "linecap": "round", "linejoin": "round"},
-)
-
-# Passes as directional line segments (pygal None-break technique)
-pass_succ_mask = pass_outcome == "successful"
-pass_succ_lines = []
-for sx, sy, ex, ey in zip(
-    pass_x[pass_succ_mask], pass_y[pass_succ_mask], pass_end_x[pass_succ_mask], pass_end_y[pass_succ_mask], strict=True
-):
-    pass_succ_lines.append({"value": (float(sx), float(sy)), "label": f"Pass → ({float(ex):.0f}, {float(ey):.0f})"})
-    pass_succ_lines.append((float(ex), float(ey)))
-    pass_succ_lines.append(None)
-chart.add(
-    "Pass ✓",
-    pass_succ_lines,
-    stroke=True,
-    show_dots=True,
-    dots_size=7,
-    stroke_style={"width": 2, "linecap": "round", "opacity": "0.85"},
-)
-
-pass_fail_mask = ~pass_succ_mask
-pass_fail_lines = []
-for sx, sy, ex, ey in zip(
-    pass_x[pass_fail_mask], pass_y[pass_fail_mask], pass_end_x[pass_fail_mask], pass_end_y[pass_fail_mask], strict=True
-):
-    pass_fail_lines.append({"value": (float(sx), float(sy)), "label": f"Pass ✗ → ({float(ex):.0f}, {float(ey):.0f})"})
-    pass_fail_lines.append((float(ex), float(ey)))
-    pass_fail_lines.append(None)
-chart.add(
-    "Pass ✗",
-    pass_fail_lines,
-    stroke=True,
-    show_dots=True,
-    dots_size=7,
-    stroke_style={"width": 2, "linecap": "round", "dasharray": "8,6", "opacity": "0.75"},
-)
-
-# Shots as directional lines (prominent — key events)
-shot_succ_mask = shot_outcome == "successful"
-shot_succ_lines = []
-for sx, sy, ex, ey in zip(
-    shot_x[shot_succ_mask], shot_y[shot_succ_mask], shot_end_x[shot_succ_mask], shot_end_y[shot_succ_mask], strict=True
-):
-    shot_succ_lines.append({"value": (float(sx), float(sy)), "label": "⚽ Goal!"})
-    shot_succ_lines.append((float(ex), float(ey)))
-    shot_succ_lines.append(None)
-chart.add(
-    "Shot ✓ (goal)",
-    shot_succ_lines,
-    stroke=True,
-    show_dots=True,
-    dots_size=22,
-    stroke_style={"width": 7, "linecap": "round", "opacity": "0.65"},
-)
-
-shot_fail_mask = ~shot_succ_mask
-shot_fail_lines = []
-for sx, sy, ex, ey in zip(
-    shot_x[shot_fail_mask], shot_y[shot_fail_mask], shot_end_x[shot_fail_mask], shot_end_y[shot_fail_mask], strict=True
-):
-    shot_fail_lines.append({"value": (float(sx), float(sy)), "label": "Shot missed"})
-    shot_fail_lines.append((float(ex), float(ey)))
-    shot_fail_lines.append(None)
-chart.add(
-    "Shot ✗",
-    shot_fail_lines,
-    stroke=True,
-    show_dots=True,
-    dots_size=14,
-    stroke_style={"width": 5, "linecap": "round", "dasharray": "6,4", "opacity": "0.65"},
-)
-
-# Tackles as scatter dots
-tackle_succ_mask = tackle_outcome == "successful"
-tackle_succ_pts = [
-    {"value": (float(x), float(y)), "label": "Tackle won"}
-    for x, y in zip(tackle_x[tackle_succ_mask], tackle_y[tackle_succ_mask], strict=True)
-]
-chart.add("Tackle ✓", tackle_succ_pts, stroke=False, dots_size=18)
-
-tackle_fail_mask = ~tackle_succ_mask
-tackle_fail_pts = [
-    {"value": (float(x), float(y)), "label": "Tackle lost"}
-    for x, y in zip(tackle_x[tackle_fail_mask], tackle_y[tackle_fail_mask], strict=True)
-]
-chart.add("Tackle ✗", tackle_fail_pts, stroke=False, dots_size=12)
-
-# Interceptions as scatter dots
-int_succ_mask = interception_outcome == "successful"
-int_succ_pts = [
-    {"value": (float(x), float(y)), "label": "Interception"}
-    for x, y in zip(interception_x[int_succ_mask], interception_y[int_succ_mask], strict=True)
-]
-chart.add("Intercept ✓", int_succ_pts, stroke=False, dots_size=16)
-
-int_fail_mask = ~int_succ_mask
-int_fail_pts = [
-    {"value": (float(x), float(y)), "label": "Intercept missed"}
-    for x, y in zip(interception_x[int_fail_mask], interception_y[int_fail_mask], strict=True)
-]
-chart.add("Intercept ✗", int_fail_pts, stroke=False, dots_size=11)
+for s in series:
+    chart.add(
+        s["title"],
+        s["points"],
+        stroke=True,
+        show_dots=False,
+        allow_interruptions=True,
+        stroke_style={"linecap": "round", "linejoin": "round"},
+    )
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
