@@ -30,7 +30,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Create 15x15 crossword grid with 180-degree rotational symmetry
+# Data: a 15x15 crossword grid with 180-degree rotational symmetry; replace the black cells with your own pattern
 size = 15
 
 grid = np.zeros((size, size), dtype=int)
@@ -68,6 +68,7 @@ for r, c in black_positions:
     grid[r, c] = 1
     grid[size - 1 - r, size - 1 - c] = 1
 
+# Plot: reads only the grid above
 # Build tile DataFrame
 data = []
 for r in range(size):
