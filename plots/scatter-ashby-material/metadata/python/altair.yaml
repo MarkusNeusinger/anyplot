@@ -2,113 +2,115 @@ library: altair
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T14:58:25Z'
-updated: '2026-06-03T16:07:03Z'
-generated_by: claude-sonnet
-workflow_run: 26896204624
+updated: '2026-12-05T20:29:16Z'
+generated_by: claude-opus-5-5
+adopted_from: f273bc26283c14f0eda1851289b6ba5dc9e7fd41 (f273bc26283c14f0eda1851289b6ba5dc9e7fd41)
+workflow_run: 47564420712
 issue: 4677
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-dark.html
-quality_score: 77
+quality_score: 84
 review:
   strengths:
-  - Padded scipy ConvexHull envelopes in log space with basis-closed smoothing enclose
-    each family's points
-  - Theme tokens threaded through every chrome element; correct backgrounds in both
-    renders
-  - 'Altair-native hover highlight: selection_point on pointerover drives size and
-    opacity via alt.condition'
-  - Two parallel dashed E/ρ guide lines, lighter than the regions and labeled with
-    their index
+  - Padded convex-hull envelopes per family are drawn as filled closed lines with
+    Vega-Lite's cardinal-closed interpolation at 0.2 fill opacity, so overlapping
+    Metals/Ceramics/Composites regions and their points stay visible in both themes
+  - Family labels in bold ink with a page-coloured halo sit beside the envelope vertex
+    farthest from other families, readable and attributable to one region each
+  - Both axes are logarithmic with property names and units (Density (kg/m³), Young’s
+    Modulus (GPa)); every material sits at its handbook values
+  - Constant-E/ρ guide lines are straight, parallel, dashed in a muted ink lighter
+    than the regions, and labelled along their slope
+  - selection_point on pointerover enlarges the hovered family, and tooltips list
+    material, family, density and modulus in the HTML output
+  - 'Realistic, neutral dataset: 64 materials across six families with plausible room-temperature
+    values (e.g. Tungsten Carbide 620 GPa, Lead 16 GPa, Melamine Foam 0.0002 GPa)'
   weaknesses:
-  - 'VQ-01, SC-02 (both): the Metals label is green text on the green Metals fill
-    among Metals points and cannot be read, nearly invisible in the dark render (C3)
-    → place it beside its envelope on the page surface. Likely cause: labels at the
-    family''s log centroid with label_nudge offsets.'
-  - 'VQ-02 (both): the Polymers label overlaps a Polymers point near (1,000, 1.5)
-    and the Elastomers label touches a point near (1,200, 0.013) → set each label
-    clear of its family''s points. Likely cause: hand-tuned label_nudge offsets from
-    the centroid.'
-  - 'VQ-05 (both): the drawing sits inside a padded frame with empty bands of about
-    100 px above the title and 80 px below the x-axis title (display scale) → let
-    the chart fill the canvas. Likely cause: fixed width=620, height=320 view padded
-    up to 3200×1800 instead of autosize type=''fit''.'
-  - 'DQ-02 (code): each named material gets a random density and modulus drawn from
-    its family range, so Tungsten (real density about 19,300 kg/m³) and Magnesium
-    (about 1,740 kg/m³) both land between 2,700 and 8,900 kg/m³ → give each named
-    material its handbook density and modulus. Likely cause: 10 ** np.random.uniform(...)
-    per material in the Data block.'
-  - 'CQ-03 (code): altair, numpy, pandas and scipy are loaded through importlib.import_module
-    after rewriting sys.path (lines 7–19) → plain import statements. Likely cause:
-    a workaround for a script name shadowing the package.'
+  - 'DE-02 (both): the log axes draw a grid line at every minor subdivision (2–9 of
+    each decade on both axes, about 90 lines), so the grid competes with the envelopes
+    and points, against the style guide''s ''never a grid that competes with data''
+    → grid at the decades only. Likely cause: configure_axis(grid=True) on log scales
+    with Vega''s default tick set; set alt.Axis(values=[10**k ...]) or tickCount per
+    decade for the grid.'
+  - 'CQ-04 (code): lines 7–19 strip the script directory from sys.path and load altair,
+    numpy, pandas and scipy through importlib.import_module → the plain `import altair
+    as alt`, `import numpy as np`, `import pandas as pd`, `from scipy.spatial import
+    ConvexHull` the library prompt names. Likely cause: a workaround for the file
+    name shadowing the package that the harness does not need.'
+  - 'Suggestion: give the guide labels their unit, e.g. ''E/ρ = 0.1 GPa/(Mg/m³)'',
+    so the index value reads without the code comment.'
+  - 'Suggestion: the ''Foams'' label sits in the bottom-left axis corner beside the
+    envelope tip; a spot nearer the body of the Foams region would tie it closer to
+    its points.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the drawing sits in a padded frame with empty bands above the title and below the x-axis title
-      Chrome: title and subtitle in dark ink; axis titles 'Density (kg/m³)' and 'Young’s Modulus (GPa)'; log ticks 10–20,000 and 0.001–1,000 readable; legend 'Material Family' at right
-      Data: six smoothed envelopes in Imprint order with ringed points; the Metals label sits inside the green Metals cloud, green on green and unreadable; Polymers and Elastomers labels touch their own points; two dashed E/ρ guides with italic labels
-      Legibility verdict: FAIL (Metals label unreadable on its fill)
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "scatter-ashby-material · python · altair · anyplot.ai" in dark ink with grey subtitle; axis titles "Density (kg/m³)" and "Young’s Modulus (GPa)" bold dark; log tick labels 10…20,000 and 0.0001…1,000 in soft dark grey; legend "Material Family" in an elevated box at right. All readable. Grid lines at every log subdivision are visible and busy.
+      Data: six translucent hull envelopes with points — Metals #009E73 (first), Polymers #C475FD, Ceramics #4467A3, Composites #BD8233, Elastomers #AE3030, Foams #2ABCCD; bold haloed family labels beside each region; two grey dashed parallel E/ρ = 0.1 and 0.01 guide lines with italic sloped labels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: all chrome text in light ink, no dark-on-dark chrome
-      Data: categorical colors identical to the light render; the Metals label is green on the green Metals fill and practically invisible
-      Legibility verdict: FAIL (Metals label)
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, tick labels and legend text all in light tokens; legend box on #242420; no dark-on-dark text. Grid light and equally dense.
+      Data: identical Imprint family colors to the light render; point outlines switch to the dark page color; envelopes at 0.2 opacity read as deep tints; family labels in light ink with dark halo; guide lines and labels in muted light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: The Metals label is green on the green Metals fill among its points
-          and cannot be read, worst in dark (defect line)
+        comment: All text explicitly sized and readable in both themes; title, subtitle,
+          axis titles, ticks, legend, haloed family labels
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Metals label under Metals points; Polymers and Elastomers labels
-          touch points of their family (defect line)
+        comment: No text collisions; halos keep family labels clear of guide lines
+          and envelopes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Points ringed, envelopes, guides and legend glyphs visible in both
-          themes
+        comment: 64 points at size 70 with page-coloured outline; legend glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe
+        comment: Imprint colors plus direct labels; color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Fixed 620x320 view padded up to the canvas leaves empty bands above
-          the title and below the x-axis title (defect line)
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Density (kg/m³), Young’s Modulus (GPa)
+        comment: Density (kg/m³) and Young’s Modulus (GPa) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Metals #009E73 first, canonical Imprint order, correct backgrounds'
+        comment: 'Metals #009E73 first, Imprint order, theme backgrounds correct,
+          identical data colors in both renders'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -116,22 +118,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy, family-colored bold labels, size-weighted
-          envelope fill
+        comment: Haloed bold region labels and a subtitle add a typographic hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 1
         max: 6
-        passed: false
-        comment: Labels inside the point clouds; nothing beyond the baseline
+        passed: true
+        comment: Grid at every log subdivision competes with the data (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed, guides are the Notes' optional feature
+        passed: true
+        comment: Data displayed with the Notes' optional guides; no further focal
+          point chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,28 +142,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Log-log scatter with family envelopes
+        comment: Log-log Ashby chart with family envelopes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C3 missed: the Metals label is not readable against its fill and
-          points (defect line)'
+        comment: Log axes, colored hull regions, family labels, axis units, distinct
+          colors, labelled parallel guide lines lighter than regions
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes log, points at their values
+        comment: Every point at its property values; axes span all envelopes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend lists six families
+        comment: Mandated title; legend 'Material Family' with readable entries
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,20 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six families, overlapping regions, two guides
+        comment: Six families, overlapping and isolated regions, wide extents over
+          seven decades
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Real material names carry random values from family ranges (defect
-          line)
+        comment: Real engineering materials with handbook values; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Family ranges plausible; no Check values in the spec
+        comment: Values plausible (Steel 7850 kg/m³ 200 GPa, CFRP 1550/110, foams
+          9–400 kg/m³); guide E/ρ=0.1 reads 0.1 GPa at 1,000 kg/m³ on the axis. No
+          Check values in the spec
     code_quality:
       score: 9
       max: 10
@@ -191,32 +196,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top level throughout, no functions
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
-        score: 1
-        max: 2
-        passed: true
-        comment: Libraries loaded through importlib after rewriting sys.path (defect
-          line)
-      - id: CQ-04
-        name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: scipy ConvexHull; nothing a named call replaces
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 1
+        max: 2
+        passed: false
+        comment: sys.path/importlib workaround at lines 7–19 instead of plain imports
+          (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html, current Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -226,36 +231,35 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Declarative layering on shared scales, configure_* chain, resolve_scale
+        comment: Layered charts, shared scales, escaped field names, mark_line(filled=True,
+          interpolate='cardinal-closed') for smooth envelopes
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: selection_point pointerover with alt.condition, fillOpacity channel
+        comment: selection_point hover highlight with alt.condition, Vega interpolation
+          for closed envelopes, tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 18470
-    code: regression
-    note: '#18470 was kept because the review found it worse than the live version
-      here: The E/ρ = 0.01 guide line is gone while its label remains, so the label
-      names a line that is not drawn (C4) (right half of the plot below the E/ρ =
-      0.1 line, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-05T20:26:13Z'
 impl_tags:
   dependencies:
   - scipy
-  - pillow
   techniques:
   - layer-composition
+  - convex-hull
   - hover-tooltips
-  - html-export
   - annotations
+  - custom-legend
+  - log-scale
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  - dataset-loading
+  dataprep:
+  - convex-hull
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - text-halo
