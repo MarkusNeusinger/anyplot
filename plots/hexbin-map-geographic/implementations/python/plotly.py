@@ -31,8 +31,8 @@ SEQ_FIELDS = (
 HEX_SIZE = 0.004  # hexagon size in local-degree units (~0.3 km cells at NYC latitude)
 
 # Columns: set these to your table's column names
-LAT = "lat"  # role: lat
-LON = "lon"  # role: lon
+LAT = "Latitude"  # role: lat
+LON = "Longitude"  # role: lon
 FARE = "Fare"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("pickups.csv")
