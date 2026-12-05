@@ -1,7 +1,7 @@
 """ anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-28
+Quality: 88/100 | Updated: 2026-12-05
 """
 
 import os
@@ -22,7 +22,7 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
-    scale_color_identity,
+    scale_color_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -38,6 +38,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 
 # Imprint categorical palette — canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -46,67 +47,79 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 HC_EV_NM = 1239.84  # photon energy (eV) times wavelength (nm)
 VISIBLE_NM = (380, 750)  # visible window; the series that falls in it is drawn thicker
 SERIES_NAMES = ["Lyman (UV)", "Balmer (Visible)", "Paschen (IR)"]  # by lower level, ground state first
-N_SERIES = 3  # the lowest levels that end a transition series
-MAX_JUMP = 3  # how many levels above its end level a series is drawn
 POWER = 0.33  # nonlinear energy axis: spreads the levels converging on the ionization limit
 
 # Columns: set these to your table's column names
 LEVEL = "Level"  # role: level
 ENERGY = "Energy (eV)"  # role: energy
+TRANSITION_TO = "Transition to"  # role: transition_to
+WAVELENGTH = "Wavelength (nm)"  # role: wavelength
 
 # Data: replace this block with your own table, for example df = pd.read_csv("levels.csv")
-# Hydrogen atom: E_n = -13.6 / n² eV for n = 1..6
-df = pd.DataFrame({LEVEL: [f"n={n}" for n in range(1, 7)], ENERGY: [-13.6 / n**2 for n in range(1, 7)]})
+# Hydrogen atom: E_n = -13.6 / n² eV for n = 1..6, and the emission lines that end on n = 1, 2 and 3
+# (Lyman, Balmer, Paschen), each fed by the three levels just above its end level
+energy_ev = {n: -13.6 / n**2 for n in range(1, 7)}
+lines_to = {2: [1], 3: [1, 2], 4: [1, 2, 3], 5: [2, 3], 6: [3]}  # upper level -> the levels its lines end on
+df = pd.DataFrame(
+    [
+        {
+            LEVEL: f"n={n}",
+            ENERGY: energy,
+            TRANSITION_TO: None if lower is None else f"n={lower}",
+            WAVELENGTH: None if lower is None else HC_EV_NM / (energy - energy_ev[lower]),
+        }
+        for n, energy in energy_ev.items()
+        for lower in lines_to.get(n, [None])
+    ]
+)
 
 # Plot: reads only df and the constants above
-df = df.sort_values(ENERGY).reset_index(drop=True)
-df["y"] = -((-df[ENERGY]) ** POWER)  # level energies are negative below the ionization limit
-df["energy_label"] = df[ENERGY].map(lambda e: f"{e:.2f} eV")
-n_levels = len(df)
+# One row per level; a level's energy is the same on each of its rows
+levels = df.groupby(LEVEL, sort=False)[ENERGY].first().sort_values().reset_index()
+levels["y"] = -((-levels[ENERGY]) ** POWER)  # level energies are negative below the ionization limit
+levels["energy_label"] = levels[ENERGY].map(lambda e: f"{e:.2f} eV")
 ion_y = 0.0
-y_span = ion_y - df["y"].min()
+y_span = ion_y - levels["y"].min()
 
 # Schematic horizontal layout (not data)
-x_start, x_end = 0.08, 0.56
+x_start, x_end = 0.08, 0.70
 x_label_right = x_end + 0.04
-df["x_start"], df["x_end"], df["x_label_right"], df["x_label_left"] = x_start, x_end, x_label_right, x_start - 0.012
+levels["x_start"], levels["x_end"] = x_start, x_end
+levels["x_label_right"], levels["x_label_left"] = x_label_right, x_start - 0.012
 
-# Emission transitions: each of the lowest levels ends a series fed by the levels just above it
-series_gap = (x_end - x_start - 0.06) / N_SERIES
-arrow_rows = []
-for s in range(min(N_SERIES, n_levels - 1)):
-    for k, hi in enumerate(range(s + 1, min(s + 1 + MAX_JUMP, n_levels))):
-        delta = df.loc[hi, ENERGY] - df.loc[s, ENERGY]
-        arrow_rows.append(
-            {
-                "series_idx": s,
-                "series": SERIES_NAMES[s] if s < len(SERIES_NAMES) else f"to {df.loc[s, LEVEL]}",
-                "x": x_start + 0.06 + s * series_gap + k * 0.045,
-                "y_from": df.loc[hi, "y"],
-                "y_to": df.loc[s, "y"],
-                "wavelength_nm": HC_EV_NM / delta,
-                "transition": f"{df.loc[hi, LEVEL]} → {df.loc[s, LEVEL]}",
-                "is_last": hi == min(s + MAX_JUMP, n_levels - 1),
-                "color": IMPRINT_PALETTE[s],
-            }
-        )
-arrow_df = pd.DataFrame(arrow_rows)
-arrow_df["wavelength"] = arrow_df["wavelength_nm"].map(lambda w: f"{w:.1f} nm")
-in_visible = arrow_df["wavelength_nm"].between(*VISIBLE_NM)
+# Transitions: every row that names a target is one arrow from its level to that target, drawn when
+# both levels are drawn. A series gathers the arrows that share a lower level, ordered by the upper one
+rank_of = {level: rank for rank, level in enumerate(levels[LEVEL])}
+arrow_df = df.loc[df[TRANSITION_TO].notna(), [LEVEL, TRANSITION_TO, WAVELENGTH]].copy()
+arrow_df["from_rank"] = arrow_df[LEVEL].map(rank_of)
+arrow_df["to_rank"] = arrow_df[TRANSITION_TO].map(rank_of)
+arrow_df["y_from"] = arrow_df["from_rank"].map(levels["y"])
+arrow_df["y_to"] = arrow_df["to_rank"].map(levels["y"])
+arrow_df = arrow_df.dropna(subset=["y_from", "y_to"])
+arrow_df["lower"] = arrow_df[["from_rank", "to_rank"]].min(axis=1).astype(int)
+arrow_df["upper"] = arrow_df[["from_rank", "to_rank"]].max(axis=1)
+arrow_df = arrow_df.sort_values(["lower", "upper"]).reset_index(drop=True)
+arrow_df["series_idx"] = arrow_df.groupby("lower").ngroup()
+arrow_df["k"] = arrow_df.groupby("lower").cumcount()
+series_gap = (x_end - x_start - 0.06) / max(arrow_df["series_idx"].nunique(), 1)
+arrow_df["x"] = x_start + 0.06 + arrow_df["series_idx"] * series_gap + arrow_df["k"] * 0.045
+arrow_df["series"] = arrow_df["lower"].map(
+    lambda r: SERIES_NAMES[r] if r < len(SERIES_NAMES) else f"to {levels.loc[r, LEVEL]}"
+)
+arrow_df["transition"] = arrow_df[LEVEL] + " → " + arrow_df[TRANSITION_TO]
+arrow_df["is_last"] = arrow_df["k"] == arrow_df.groupby("series_idx")["k"].transform("max")
+series_order = list(arrow_df.drop_duplicates("series_idx")["series"])
+arrow_df["wavelength_label"] = arrow_df[WAVELENGTH].map(lambda w: f"{w:.1f} nm")
+in_visible = arrow_df[WAVELENGTH].between(*VISIBLE_NM)
 arrow_df["size"] = (
     arrow_df["series_idx"].map(in_visible.groupby(arrow_df["series_idx"]).any()).map({True: 2.2, False: 1.4})
 )
 
 # Wavelength annotation beside the last (rightmost) transition of each series,
-# halfway between its end level and the level just above it, clear of the other arrows
+# halfway between its lower level and the level just above it, clear of the other arrows
 alpha_arrows = arrow_df[arrow_df["is_last"]].copy()
-alpha_arrows["y_mid"] = (alpha_arrows["y_to"] + alpha_arrows["series_idx"].map(lambda s: df.loc[s + 1, "y"])) / 2
+alpha_arrows["y_mid"] = (alpha_arrows["lower"].map(levels["y"]) + (alpha_arrows["lower"] + 1).map(levels["y"])) / 2
 alpha_arrows["x_label"] = alpha_arrows["x"] + 0.015
-
-# Manual legend in the sparse upper right, one row per series
-legend_df = arrow_df.drop_duplicates("series_idx")[["series", "color"]].reset_index(drop=True)
-legend_df["x_seg"], legend_df["xend_seg"], legend_df["x_text"] = 0.68, 0.74, 0.755
-legend_df["y"] = ion_y - y_span * (0.15 + 0.15 * legend_df.index)
 
 # Ionization limit line, label and continuum band above it
 ion_df = pd.DataFrame({"x": [x_start], "xend": [x_end], "y": [ion_y], "yend": [ion_y]})
@@ -114,14 +127,14 @@ ion_label_df = pd.DataFrame({"x": [x_label_right], "y": [ion_y], "label": ["0 eV
 ion_band_df = pd.DataFrame({"xmin": [x_start], "xmax": [x_end], "ymin": [ion_y], "ymax": [ion_y + 0.1 * y_span]})
 
 # Y-axis ticks at actual energy values (transformed positions, eV labels)
-ticks = pd.DataFrame({"y": [*df["y"], ion_y], "label": [f"{e:.3g}" for e in df[ENERGY]] + ["0"]})
+ticks = pd.DataFrame({"y": [*levels["y"], ion_y], "label": [f"{e:.3g}" for e in levels[ENERGY]] + ["0"]})
 ticks = ticks.dropna().drop_duplicates("y")
 y_limits = [ticks["y"].min() - 0.05 * y_span, ion_y + 0.1 * y_span + 0.02 * y_span]
 
 # Theme — fully adaptive chrome
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     axis_text_x=element_blank(),
     axis_ticks_x=element_blank(),
     axis_title_x=element_blank(),
@@ -137,7 +150,12 @@ anyplot_theme = theme(
     panel_grid_major_y=element_blank(),
     panel_border=element_blank(),
     panel_grid_minor_y=element_blank(),
-    legend_position="none",
+    legend_position=[0.98, 0.42],
+    legend_justification=[1, 0.5],
+    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
+    legend_key=element_rect(fill=ELEVATED_BG, size=0),
+    legend_title=element_text(size=11, color=INK),
+    legend_text=element_text(size=10, color=INK_SOFT),
 )
 
 plot = (
@@ -152,7 +170,7 @@ plot = (
     )
     # Energy level horizontal lines
     + geom_segment(
-        data=df,
+        data=levels,
         mapping=aes(x="x_start", xend="x_end", y="y", yend="y"),
         size=2.0,
         color=INK,
@@ -160,7 +178,7 @@ plot = (
     )
     # Quantum state labels (left of each level line)
     + geom_text(
-        data=df, mapping=aes(x="x_label_left", y="y", label=LEVEL), hjust=1, size=4.2, color=INK, fontface="bold"
+        data=levels, mapping=aes(x="x_label_left", y="y", label=LEVEL), hjust=1, size=4.2, color=INK, fontface="bold"
     )
     # Ionization limit dashed line and label
     + geom_segment(
@@ -173,10 +191,10 @@ plot = (
 for width in sorted(arrow_df["size"].unique()):
     plot = plot + geom_segment(
         data=arrow_df[arrow_df["size"] == width],
-        mapping=aes(x="x", xend="x", y="y_from", yend="y_to", color="color"),
+        mapping=aes(x="x", xend="x", y="y_from", yend="y_to", color="series"),
         size=width,
         arrow=arrow(angle=28, length=9, type="open"),
-        tooltips=layer_tooltips().line("@series series").line("@transition").line("λ = @wavelength"),
+        tooltips=layer_tooltips().line("@series series").line("@transition").line("λ = @wavelength_label"),
     )
 
 plot = (
@@ -184,15 +202,13 @@ plot = (
     # Wavelength labels on the last transition of each series
     + geom_text(
         data=alpha_arrows,
-        mapping=aes(x="x_label", y="y_mid", label="wavelength"),
+        mapping=aes(x="x_label", y="y_mid", label="wavelength_label"),
         hjust=0,
         size=3.8,
         color=INK_MUTED,
         fontface="italic",
     )
-    + scale_color_identity()
-    + geom_segment(data=legend_df, mapping=aes(x="x_seg", xend="xend_seg", y="y", yend="y", color="color"), size=2.5)
-    + geom_text(data=legend_df, mapping=aes(x="x_text", y="y", label="series", color="color"), hjust=0, size=4)
+    + scale_color_manual(values=IMPRINT_PALETTE[: len(series_order)], limits=series_order, name="Emission series")
     + scale_x_continuous(limits=[-0.05, 1.05], expand=[0, 0])
     + scale_y_continuous(breaks=list(ticks["y"]), labels=list(ticks["label"]), limits=y_limits)
     + labs(
