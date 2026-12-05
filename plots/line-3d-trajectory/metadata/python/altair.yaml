@@ -12,27 +12,29 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/altair/plot-dark.html
-quality_score: 69
+quality_score: 66
 review:
   strengths:
   - An oblique projection (azimuth 135, elevation 20) shows both Lorenz wings
-  - Per-segment mark_rule with x2/y2 gives a smooth gradient along the 1500-point
-    path
+  - Per-segment mark_rule with x2/y2 gives a gradient along the 1500-point path
   - HTML output has scale-bound pan/zoom and tooltips with the original X, Y and Z
     values
   weaknesses:
   - 'VQ-05 (both): the canvas is 5340x2979, not a canonical size → 3200x1800 (−2140
     × −1179). Likely cause: width=1600, height=900 at scale_factor=3.0 without autosize
-    fit or the pad-to-target block.'
+    fit.'
   - 'VQ-07 (both): continuous time is colored with viridis → the imprint_seq marks
     ramp with the theme''s stops. Likely cause: alt.Scale(scheme=''viridis'').'
   - 'VQ-03 (dark): the early time steps in dark viridis purple nearly vanish on #1A1A17
     → a ramp whose low end keeps 3:1 against the page (the dark marks ramp starts
     at #6F7E20). Likely cause: the viridis low end (#440154).'
   - 'SC-02 (both): no x, y, z axes are drawn in the projected space, so the ''all
-    three axes drawn and labeled'' property is missed → draw the three projected axis
-    lines with X, Y and Z labels. Likely cause: only the data is projected; the screen
-    axes are the chart''s own.'
+    three axes drawn and labeled'' property (C2) is missed → draw the three projected
+    axis lines with X, Y and Z labels. Likely cause: only the data is projected; the
+    screen axes are the chart''s own.'
+  - 'SC-02 (both): the outermost early loop shows visible corners where the Euler
+    step is large, so it does not read as a smooth curve (C1) → more points along
+    the fast segments (smaller dt, more steps). Likely cause: dt=0.01 with 1500 points.'
   - 'SC-03 (both): the axes show projected screen coordinates (''X-Y Projection'',
     ''Z Projection''), so no x, y or z value can be read off them → ticks along the
     projected x, y and z axes. Likely cause: the Vega-Lite x/y axes of the projection
@@ -50,19 +52,19 @@ review:
   - 'Suggestion: coarser tick steps would make the axes calmer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, but the canvas is 5340x2979
-      Chrome: title 'line-3d-trajectory · altair · anyplot.ai' in dark ink; axis titles 'X-Y Projection (Horizontal)' and 'Z Projection (Vertical)' with dense 2-unit tick labels; a faint grid; a 'Time Step' legend (0 to 1,400) at the top right. All text readable.
-      Data: the Lorenz attractor as connected segments colored with viridis (purple early to yellow late); both wings visible; scattered circular dots sit on the path
+      Background: warm off-white #FAF8F1, but the canvas is 5340x2979, not a canonical size.
+      Chrome: title 'line-3d-trajectory · altair · anyplot.ai' in dark ink; axis titles 'X-Y Projection (Horizontal)' and 'Z Projection (Vertical)' with dense 2-unit ticks; faint grid; 'Time Step' legend (0 to 1,400) at the top right. All text readable.
+      Data: the Lorenz attractor as connected segments in viridis (purple early to yellow late); both wings visible; the outermost early loop shows visible corners; scattered circular dots sit on the path.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: light ink title, axis titles and tick labels, all readable; no dark-on-dark text
-      Data: the same viridis colors; the early dark-purple segments (outer left loop, lower spiral) nearly vanish against the background
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles and tick labels, all readable; no dark-on-dark text.
+      Data: the same viridis colors; the early dark-purple segments (outer left loop, lower spiral) nearly vanish against the background.
       Legibility verdict: PASS for text, FAIL for the visibility of the early data
   criteria_checklist:
     visual_quality:
-      score: 22
+      score: 21
       max: 30
       items:
       - id: VQ-01
@@ -80,11 +82,11 @@ review:
         comment: No text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Early dark-purple segments nearly vanish on the dark background (defect
-          line)
+        passed: true
+        comment: The early time steps in dark viridis purple nearly vanish on the
+          dark background (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -123,16 +125,16 @@ review:
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Dense 2-unit grid; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The data is displayed, with no hierarchy chosen
+        passed: false
+        comment: Data displayed, no hierarchy chosen
     spec_compliance:
-      score: 11
+      score: 9
       max: 15
       items:
       - id: SC-01
@@ -143,13 +145,14 @@ review:
         comment: A single continuous 3D trajectory as connected segments
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 1
         max: 4
         passed: false
-        comment: 'C2 missed: no x, y, z axes are drawn in the projection (defect line)'
+        comment: 'C2 missed: no x, y, z axes drawn in the projection; C1 partly missed:
+          the outermost loop shows visible corners (defect lines)'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 1
         max: 3
         passed: false
         comment: The ticks show projected screen coordinates, from which no x, y or
@@ -158,8 +161,8 @@ review:
         name: Title & Legend
         score: 2
         max: 3
-        passed: false
-        comment: The title lacks the language segment (defect line)
+        passed: true
+        comment: Title lacks the language segment (defect line)
     data_quality:
       score: 15
       max: 15
@@ -169,7 +172,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: A smooth 1500-point path with a sequence gradient, both wings
+        comment: Both wings, a 1500-point path with a sequence gradient
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,7 +193,7 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: false
+        passed: true
         comment: 'No # Plot marker after the Data block and no column constants (defect
           line)'
       - id: CQ-02
@@ -209,7 +212,7 @@ review:
         name: Code Elegance
         score: 1
         max: 2
-        passed: false
+        passed: true
         comment: A Python loop builds a list of dicts that array slices replace (defect
           line)
       - id: CQ-05
@@ -232,19 +235,20 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Scale-bound selection_interval for pan/zoom and tooltips with the
           original X, Y, Z values
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
   last_kept:
-    pr: 17373
-    code: regression
-    note: '#17373 was kept because the review found it worse than the live version
-      here: The new bold ''X'' axis label is drawn on top of three trajectory strands;
-      the predecessor had no text over the data (''X'' label at the lower edge of
-      the right wing, both renders). Keep these as the live version has them.'
+    pr: 18368
+    code: criterion_below
+    note: '#18368 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-02 4 < 6: The trajectory crosses the Z-axis tick label ''20'',
+      and the ''-20'' and ''20'' tick labels at the axis corner sit on the trajectory
+      and crowd each other (defect line). Do not score lower than the live version
+      on them.'
 impl_tags:
   dependencies: []
   techniques:
