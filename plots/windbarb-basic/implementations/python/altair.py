@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -40,8 +40,8 @@ V_WIND = "Meridional wind v (kt)"  # role: v
 # Data: replace this block with your own table, for example df = pd.read_csv("winds.csv")
 # Synthetic surface winds on a 6x5 station grid around a low-pressure centre (counter-clockwise flow)
 rng = np.random.default_rng(42)
-xx, yy = np.meshgrid(np.linspace(0, 10, 6), np.linspace(0, 8, 5))
-dx, dy = xx.ravel() - 4.0, yy.ravel() - 4.0
+xx, yy = np.meshgrid(np.linspace(0, 10, 6), np.linspace(45, 53, 5))
+dx, dy = xx.ravel() - 4.0, yy.ravel() - 49.0
 radius = np.hypot(dx, dy)
 core = 1.8  # radius of the strongest winds
 tangential = 56.0 * (radius / core) * np.exp(1 - radius / core)
@@ -54,7 +54,6 @@ scale = np.divide(rounded, speed, out=np.zeros_like(speed), where=speed > 0)
 df = pd.DataFrame({LON: xx.ravel(), LAT: yy.ravel(), U_WIND: u * scale, V_WIND: v * scale})
 
 # Plot: reads only df and the constants above
-ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 wind = df.assign(speed=np.hypot(df[U_WIND], df[V_WIND]))
 wind["direction"] = np.degrees(np.arctan2(-wind[U_WIND], -wind[V_WIND])) % 360  # meteorological: from where
 calm = wind[wind["speed"] < CALM_LIMIT]
