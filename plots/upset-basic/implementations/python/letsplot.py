@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -68,32 +68,27 @@ def ramp_color(stops, t):
 MAX_INTERSECTIONS = 12  # columns shown, largest first
 
 ELEMENT = "User"  # role: element
-SETS = "Channels"  # role: extra
+SETS = ["Email", "Social", "Search", "Referral", "Direct"]  # role: set_
 
 # Data: user acquisition channels; replace with your own table, one row per element,
-# for example df = pd.DataFrame({ELEMENT: ids, SETS: [("Email", "Social"), ...]})
+# one boolean column per set, for example df = pd.DataFrame({ELEMENT: ids, "Email": [True, ...], ...})
 np.random.seed(42)
-channels = ["Email", "Social", "Search", "Referral", "Direct"]
 n_users = 1000
 probs = [0.42, 0.55, 0.38, 0.25, 0.32]
 member = np.column_stack([np.random.random(n_users) < p for p in probs])
-df = pd.DataFrame(
-    {
-        ELEMENT: [f"user-{i + 1}" for i in range(n_users)],
-        SETS: [tuple(c for c, m in zip(channels, row, strict=False) if m) for row in member],
-    }
-)
-df = df[df[SETS].str.len() > 0].reset_index(drop=True)
+df = pd.DataFrame(member, columns=SETS)
+df.insert(0, ELEMENT, [f"user-{i + 1}" for i in range(n_users)])
+df = df[df[SETS].any(axis=1)].reset_index(drop=True)
 
 # Plot
-set_sizes = df[SETS].explode().value_counts()
-set_names = sorted(set_sizes.index)
+set_sizes = df[SETS].sum()
 
 # Intersections sorted by size
-inter = df.groupby(df[SETS].apply(frozenset)).size().rename("count").reset_index()
+combo = df[SETS].apply(lambda row: frozenset(row.index[row]), axis=1).rename("combo")
+inter = combo.groupby(combo).size().rename("count").reset_index()
 inter = inter.sort_values("count", ascending=False).head(MAX_INTERSECTIONS).reset_index(drop=True)
 inter["idx"] = range(len(inter))
-inter["degree"] = inter[SETS].apply(len)
+inter["degree"] = inter["combo"].apply(len)
 inter["degree_str"] = inter["degree"].astype(str)
 
 # Set ordering: smallest size at bottom (y=0), largest at top
@@ -103,13 +98,13 @@ set_y = {s: i for i, s in enumerate(ordered_sets)}
 
 # Dot matrix and connecting lines
 dot_df = pd.DataFrame(
-    [{"x": row["idx"], "y": set_y[s], "active": s in row[SETS]} for _, row in inter.iterrows() for s in ordered_sets]
+    [{"x": row["idx"], "y": set_y[s], "active": s in row["combo"]} for _, row in inter.iterrows() for s in ordered_sets]
 )
 line_df = pd.DataFrame(
     [
         {"x": row["idx"], "ymin": min(ys), "ymax": max(ys)}
         for _, row in inter.iterrows()
-        if len(ys := [set_y[s] for s in ordered_sets if s in row[SETS]]) > 1
+        if len(ys := [set_y[s] for s in ordered_sets if s in row["combo"]]) > 1
     ]
 )
 
