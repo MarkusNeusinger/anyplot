@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
-Library: seaborn 0.13.2 | Python 3.13.15
-Quality: pending | Updated: 2026-09-27
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 75/100 | Updated: 2026-12-05
 """
 
 import os
