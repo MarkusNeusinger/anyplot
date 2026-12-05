@@ -1,7 +1,7 @@
 """ anyplot.ai
 hive-basic: Basic Hive Plot
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-04
+Quality: 83/100 | Updated: 2026-12-05
 """
 
 import os
@@ -41,118 +41,67 @@ FIRST_AXIS_ANGLE = 90  # degrees; the first group points up, the others follow c
 INNER_RADIUS = 0.1  # distance from the center of the lowest degree
 OUTER_RADIUS = 0.95  # distance from the center of the highest degree
 
-# Columns: set these to your tables' column names
-NODE = "Module"  # role: nodes
-GROUP = "Module type"  # role: axis_attribute
-DEGREE = "Degree"  # role: extra
-EDGE_ENDS = ["Source", "Target"]  # role: edges
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: source
+SOURCE_GROUP = "Source group"  # role: source_group
+TARGET = "Target"  # role: target
+TARGET_GROUP = "Target group"  # role: target_group
+NODE = "Module"  # derived below: every distinct source or target
+GROUP = "Module type"  # derived below: the axis a node sits on
+DEGREE = "Degree"  # derived below: number of connections
 
-# Data: replace this block with your own tables, for example df = pd.read_csv("edges.csv")
-nodes = pd.DataFrame(
-    {
-        NODE: [
-            "auth",
-            "db",
-            "core",
-            "session",
-            "kernel",
-            "runtime",
-            "engine",
-            "cache",
-            "logger",
-            "config",
-            "validator",
-            "crypto",
-            "parser",
-            "queue",
-            "api",
-            "web",
-            "cli",
-            "router",
-            "http",
-            "grpc",
-            "websocket",
-        ],
-        GROUP: ["core"] * 7 + ["utility"] * 7 + ["interface"] * 7,
-    }
-)
+# Data: one row per edge; a module without connections has an empty target
 df = pd.DataFrame(
-    {
-        EDGE_ENDS[0]: [
-            "api",
-            "api",
-            "api",
-            "web",
-            "web",
-            "web",
-            "cli",
-            "cli",
-            "auth",
-            "auth",
-            "auth",
-            "db",
-            "db",
-            "cache",
-            "logger",
-            "config",
-            "validator",
-            "core",
-            "core",
-            "core",
-            "router",
-            "router",
-            "session",
-            "session",
-            "http",
-            "crypto",
-            "grpc",
-            "websocket",
-            "kernel",
-            "runtime",
-        ],
-        EDGE_ENDS[1]: [
-            "auth",
-            "db",
-            "logger",
-            "auth",
-            "session",
-            "router",
-            "config",
-            "logger",
-            "db",
-            "crypto",
-            "session",
-            "cache",
-            "logger",
-            "logger",
-            "config",
-            "validator",
-            "logger",
-            "db",
-            "cache",
-            "logger",
-            "http",
-            "auth",
-            "cache",
-            "crypto",
-            "parser",
-            "parser",
-            "auth",
-            "session",
-            "runtime",
-            "engine",
-        ],
-    }
+    [
+        ("auth", "core", "db", "core"),
+        ("auth", "core", "crypto", "utility"),
+        ("api", "interface", "auth", "core"),
+        ("api", "interface", "db", "core"),
+        ("api", "interface", "logger", "utility"),
+        ("web", "interface", "auth", "core"),
+        ("web", "interface", "session", "core"),
+        ("web", "interface", "router", "interface"),
+        ("cli", "interface", "config", "utility"),
+        ("cli", "interface", "logger", "utility"),
+        ("auth", "core", "session", "core"),
+        ("db", "core", "cache", "utility"),
+        ("db", "core", "logger", "utility"),
+        ("cache", "utility", "logger", "utility"),
+        ("logger", "utility", "config", "utility"),
+        ("config", "utility", "validator", "utility"),
+        ("validator", "utility", "logger", "utility"),
+        ("core", "core", "db", "core"),
+        ("core", "core", "cache", "utility"),
+        ("core", "core", "logger", "utility"),
+        ("router", "interface", "http", "interface"),
+        ("router", "interface", "auth", "core"),
+        ("session", "core", "cache", "utility"),
+        ("session", "core", "crypto", "utility"),
+        ("http", "interface", "parser", "utility"),
+        ("crypto", "utility", "parser", "utility"),
+        ("grpc", "interface", "auth", "core"),
+        ("websocket", "interface", "session", "core"),
+        ("kernel", "core", "runtime", "core"),
+        ("runtime", "core", "engine", "core"),
+        ("queue", "utility", None, None),
+    ],
+    columns=[SOURCE, SOURCE_GROUP, TARGET, TARGET_GROUP],
 )
 
-# Plot: reads only df, nodes and the constants above
+# Plot: reads only df and the constants above
+# Nodes: the distinct modules of both edge ends, in order of appearance, each with its group
+ends = pd.DataFrame(
+    {NODE: df[[SOURCE, TARGET]].to_numpy().ravel(), GROUP: df[[SOURCE_GROUP, TARGET_GROUP]].to_numpy().ravel()}
+).dropna()
+nodes = ends.drop_duplicates(NODE).reset_index(drop=True)
+edges = df.dropna(subset=[TARGET])
 groups = nodes[GROUP].unique().tolist()
 angles = {g: np.radians(FIRST_AXIS_ANGLE + 360 * i / len(groups)) for i, g in enumerate(groups)}
-group_colors = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
+group_colors = {g: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, g in enumerate(groups)}
 
 # Node positions: on the axis of the group, distance from the center set by degree
-# degree = number of edges a module appears in, counted from the edge list
-degree_counts = pd.concat([df[EDGE_ENDS[0]], df[EDGE_ENDS[1]]]).value_counts()
+# degree = number of edge ends at a module, counted from the edge list
+degree_counts = pd.concat([edges[SOURCE], edges[TARGET]]).value_counts()
 top_degree = degree_counts.max()
 pos = nodes.copy()
 pos[DEGREE] = pos[NODE].map(degree_counts).fillna(0)
@@ -163,14 +112,18 @@ pos["y"] = pos["radius"] * np.sin(pos["angle"])
 
 # Perpendicular label positions beside each node
 # (alternating sides along the axis keeps neighbouring labels apart)
-label_offset = 0.075
+label_offset = 0.06
 rank = pos.groupby(GROUP)[DEGREE].rank(method="first")
 side = np.where(rank % 2 == 0, 1, -1)
-dist = label_offset + 0.11 * (((rank - 1) // 2) % 2)  # every other pair sits further out
+dist = label_offset
 pos["lx"] = pos["x"] + side * dist * np.cos(pos["angle"] + np.pi / 2)
 pos["ly"] = pos["y"] + side * dist * np.sin(pos["angle"] + np.pi / 2)
+# a third node at the same degree steps outward along the axis, so tied labels stay apart
+tie_index = pos.groupby([GROUP, DEGREE]).cumcount()
+along = 0.08 * (tie_index // 2)
+pos["lx"] += along * np.cos(pos["angle"])
+pos["ly"] += along * np.sin(pos["angle"])
 # text grows away from the axis, so same-side neighbours never run into each other
-pos["ha"] = np.where(pos["lx"] >= pos["x"], "left", "right")
 
 # Axes and axis labels
 axis_len = 1.0
@@ -197,7 +150,7 @@ lookup = pos.set_index(NODE)
 n_steps = 20
 t = np.linspace(0, 1, n_steps + 1)
 curves = []
-for src, tgt in zip(df[EDGE_ENDS[0]], df[EDGE_ENDS[1]], strict=True):
+for src, tgt in zip(edges[SOURCE], edges[TARGET], strict=True):
     p0 = lookup.loc[src, ["x", "y"]].to_numpy(dtype=float)
     p2 = lookup.loc[tgt, ["x", "y"]].to_numpy(dtype=float)
     same_axis = lookup.loc[src, GROUP] == lookup.loc[tgt, GROUP]
@@ -215,8 +168,8 @@ plot = (
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend", color=GROUP), data=edge_df, size=0.55, alpha=0.5)
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend", color=GROUP), data=axis_df, size=1.3, alpha=0.8)
     + geom_point(aes(x="x", y="y", color=GROUP, size=DEGREE), data=pos, alpha=0.95)
-    + geom_text(aes(x="lx", y="ly", label=NODE), data=pos[pos["ha"] == "left"], size=7, color=INK, ha="left")
-    + geom_text(aes(x="lx", y="ly", label=NODE), data=pos[pos["ha"] == "right"], size=7, color=INK, ha="right")
+    + geom_text(aes(x="lx", y="ly", label=NODE), data=pos[pos["lx"] >= pos["x"]], size=7, color=INK, ha="left")
+    + geom_text(aes(x="lx", y="ly", label=NODE), data=pos[pos["lx"] < pos["x"]], size=7, color=INK, ha="right")
     + geom_text(aes(x="x", y="y", label="label", color=GROUP), data=label_df, size=11, fontweight="bold")
     + scale_color_manual(values=group_colors, limits=groups)
     + scale_size_continuous(range=(2.5, 8))
