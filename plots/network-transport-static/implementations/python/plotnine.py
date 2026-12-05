@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-transport-static: Static Transport Network Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -41,15 +41,15 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 TYPE_NAMES = {"RE": "RE (Express)", "RB": "RB (Regional)", "AE": "AE (Airport)", "S": "S (Local)"}
 
 # Columns: set these to your table's column names
-SOURCE = "Source station"  # role: routes
-TARGET = "Target station"  # role: extra
-ROUTE = "Route"  # role: extra
-DEPARTURE = "Departure"  # role: extra
-ARRIVAL = "Arrival"  # role: extra
-SOURCE_X = "Source x"  # role: extra
-SOURCE_Y = "Source y"  # role: extra
-TARGET_X = "Target x"  # role: extra
-TARGET_Y = "Target y"  # role: extra
+SOURCE = "Source station"  # role: source
+TARGET = "Target station"  # role: target
+ROUTE = "Route"  # role: route_id
+DEPARTURE = "Departure"  # role: departure_time
+ARRIVAL = "Arrival"  # role: arrival_time
+SOURCE_X = "Source x"  # role: source_x
+SOURCE_Y = "Source y"  # role: source_y
+TARGET_X = "Target x"  # role: target_x
+TARGET_Y = "Target y"  # role: target_y
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("routes.csv")
 # Fictional regional rail network: station name -> (x, y) schematic position
@@ -120,8 +120,8 @@ count = edges.groupby(pair_key)[ROUTE].transform("size")
 GAP = 0.035
 canon_forward = (edges[SOURCE] < edges[TARGET]).map({True: 1.0, False: -1.0})
 
-dx = edges[TARGET_X] - edges[SOURCE_X]
-dy = edges[TARGET_Y] - edges[SOURCE_Y]
+dx = (edges[TARGET_X] - edges[SOURCE_X]).astype(float)
+dy = (edges[TARGET_Y] - edges[SOURCE_Y]).astype(float)
 length = np.hypot(dx, dy)
 # The perpendicular is taken on the canonical direction, so opposite services separate
 nx = -dy / length * canon_forward
@@ -133,14 +133,14 @@ x1 = edges[TARGET_X] + nx * shift
 y1 = edges[TARGET_Y] + ny * shift
 
 # Trim both ends at the border of the station boxes so arrowheads stay visible
-half_w = nodes.set_index("name").index.to_series().str.len() * 0.0052 + 0.012
+half_w = nodes.set_index("name").index.to_series().str.len() * 0.0046 + 0.010
 half_h = 0.034
 
 
 def trim(names, ux, uy):
     """Fraction of the edge that lies inside the station box of each end."""
     hw = names.map(half_w).to_numpy()
-    return np.minimum(hw / np.maximum(np.abs(ux), 1e-9), half_h / np.maximum(np.abs(uy), 1e-9)) + 0.012
+    return np.minimum(hw / np.maximum(np.abs(ux), 1e-9), half_h / np.maximum(np.abs(uy), 1e-9)) + 0.004
 
 
 ex = (x1 - x0).to_numpy()
@@ -160,15 +160,23 @@ oy = ny * side
 lone = count == 1
 outer = lone | (shift.abs() >= shift.abs().groupby(pair_key).transform("max") - 1e-9)
 LABEL_GAP = 0.012
+LONE_LABEL_T = 0.5
 # A lone service labels on its right or upper side
 flip = (ox < -1e-9) | ((ox.abs() < 1e-9) & (oy < 0))
 ox = ox.where(~(lone & flip), -ox)
 oy = oy.where(~(lone & flip), -oy)
-edges["lx"] = (edges["x0"] + edges["x1"]) / 2 + np.where(outer, ox * LABEL_GAP, 0)
-edges["ly"] = (edges["y0"] + edges["y1"]) / 2 + np.where(outer, oy * LABEL_GAP, 0)
+# Lone services carry their label nearer the departure end, which keeps labels of
+# edges that cross in the same region apart
+along = pd.Series(np.where(lone, LONE_LABEL_T, 0.5), index=edges.index)
+edges["lx"] = edges["x0"] + (edges["x1"] - edges["x0"]) * along + np.where(outer, ox * LABEL_GAP, 0)
+edges["ly"] = edges["y0"] + (edges["y1"] - edges["y0"]) * along + np.where(outer, oy * LABEL_GAP, 0)
 edges["outer"] = outer
-edges["ha"] = np.select([ox > 0.3, ox < -0.3], ["left", "right"], "center")
-edges["va"] = np.select([oy > 0.3, oy < -0.3], ["bottom", "top"], "center")
+edges["ha"] = np.select(
+    [(ox > 0.3).to_numpy(dtype=bool), (ox < -0.3).to_numpy(dtype=bool)], ["left", "right"], "center"
+)
+edges["va"] = np.select(
+    [(oy > 0.3).to_numpy(dtype=bool), (oy < -0.3).to_numpy(dtype=bool)], ["bottom", "top"], "center"
+)
 edges["text"] = edges[ROUTE] + " | " + edges[DEPARTURE] + "→" + edges[ARRIVAL]
 
 x_pad = (nodes["x"].max() - nodes["x"].min()) * 0.09
@@ -185,7 +193,7 @@ plot = (
     + geom_label(
         data=edges[~edges["outer"]],
         mapping=aes(x="lx", y="ly", label="text"),
-        size=5.6,
+        size=6.2,
         color=INK,
         fill=PAGE_BG,
         label_size=0,
@@ -226,7 +234,7 @@ for (ha, va), group in edges[edges["outer"]].groupby(["ha", "va"]):
     plot += geom_label(
         data=group,
         mapping=aes(x="lx", y="ly", label="text"),
-        size=5.6,
+        size=6.2,
         color=INK,
         fill=PAGE_BG,
         label_size=0,
