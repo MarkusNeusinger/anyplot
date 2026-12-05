@@ -30,22 +30,37 @@ IMPRINT_SEQ = (
     else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
 
-# Columns: set these to your table's labels
+# Constants
+COUNT = "Count"  # colour bar title: every cell counts test samples
+
+# Columns: set these to your table's column names
 TRUE_LABEL = "True Label"  # role: true_labels
 PREDICTED_LABEL = "Predicted Label"  # role: predicted_labels
-CLASS_NAME = "Class"  # role: class_names
-COUNT = "Count"  # role: extra
 
-# Data: replace this block with your own matrix, for example df = pd.read_csv("matrix.csv", index_col=0)
-class_names = ["Positive", "Neutral", "Negative", "Mixed"]
+# Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
+# One row per test sample: its true class and the class the model predicted
+classes = ["Positive", "Neutral", "Negative", "Mixed"]
+counts = [[142, 12, 5, 8], [18, 98, 15, 22], [7, 9, 125, 11], [14, 28, 18, 89]]
 df = pd.DataFrame(
-    [[142, 12, 5, 8], [18, 98, 15, 22], [7, 9, 125, 11], [14, 28, 18, 89]],
-    index=pd.Index(class_names, name=CLASS_NAME),
-    columns=class_names,
+    [
+        (true, predicted)
+        for true, row in zip(classes, counts, strict=True)
+        for predicted, n in zip(classes, row, strict=True)
+        for _ in range(n)
+    ],
+    columns=[TRUE_LABEL, PREDICTED_LABEL],
+)
+
+# Plot: the matrix is counted from df; both axes list the classes in the order they first appear
+class_order = pd.concat([df[TRUE_LABEL], df[PREDICTED_LABEL]]).dropna().unique()
+matrix = pd.crosstab(
+    pd.Categorical(df[TRUE_LABEL], categories=class_order),
+    pd.Categorical(df[PREDICTED_LABEL], categories=class_order),
+    dropna=False,
 )
 
 
-# Plot: pygal has no heatmap, so a custom Graph subclass draws the cells; it reads only df and the constants
+# pygal has no heatmap, so a custom Graph subclass draws the cells
 class ConfusionMatrixChart(Graph):
     """Custom Confusion Matrix Chart for pygal - displays classification results."""
 
@@ -237,7 +252,7 @@ chart = ConfusionMatrixChart(
         font_family="sans-serif",
     ),
     title="confusion-matrix · python · pygal · anyplot.ai",
-    matrix=df,
+    matrix=matrix,
     colormap=IMPRINT_SEQ,
     x_axis_title=PREDICTED_LABEL,
     y_axis_title=TRUE_LABEL,
