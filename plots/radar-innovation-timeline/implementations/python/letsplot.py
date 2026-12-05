@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-innovation-timeline: Innovation Radar with Time-Horizon Rings
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -17,12 +17,12 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_label,
+    geom_label_repel,
     geom_path,
     geom_point,
     geom_polygon,
     geom_segment,
     geom_text,
-    geom_text_repel,
     gggrid,
     ggplot,
     ggsave,
@@ -92,8 +92,8 @@ rings = list(df[RING].unique())
 sectors = list(df[SECTOR].unique())
 sector_colors = dict(zip(sectors, IMPRINT_PALETTE, strict=False))
 
-# Ring k spans radius k + 0.5 .. k + 1.5; the 270-degree arc leaves the top open for ring names
-R_IN = 0.5
+# Ring k spans radius R_IN + k .. R_IN + k + 1; the 270-degree arc leaves the top open for ring names
+R_IN = 1.5
 R_OUT = R_IN + len(rings)
 ARC_START = math.pi * 5 / 6
 ARC_SPAN = math.pi * 4 / 3
@@ -192,14 +192,19 @@ plot += geom_point(
 )
 
 # Item names, repelled from each other and from the markers
-plot += geom_text_repel(
-    aes("x", "y", label=NAME, color=SECTOR),
+plot += geom_label_repel(
+    aes("x", "y", label=NAME),
     data=df,
     size=4.5,
+    color=INK,
+    fill=PAGE_BG,
+    alpha=0.85,
+    label_size=0,
+    label_padding=0.15,
     point_size=4,
-    box_padding=0.9,
-    point_padding=0.8,
-    max_iter=4000,
+    box_padding=0.25,
+    point_padding=0.5,
+    max_iter=800,
     segment_color=INK_MUTED,
     segment_alpha=0.5,
     seed=7,
