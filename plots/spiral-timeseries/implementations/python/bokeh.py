@@ -1,12 +1,14 @@
-""" anyplot.ai
+"""anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
 """
 
+import math
 import os
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 
@@ -19,7 +21,7 @@ for _p in ("", ".", _impl_dir):
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, CustomJS, HoverTool, Label, LinearColorMapper
+from bokeh.models import ColorBar, ColumnDataSource, CustomJS, DataRange1d, HoverTool, Label, LinearColorMapper
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -34,17 +36,29 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 
-# Imprint sequential colormap (brand green -> blue) for continuous, single-polarity
-# (magnitude) data — temperature here is an intensity value, not a signed deviation,
-# so imprint_seq is the correct choice over imprint_div.
-def _lerp_hex(c0, c1, t):
-    r0, g0, b0 = (int(c0[i : i + 2], 16) for i in (1, 3, 5))
-    r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
-    r, g, b = (int(round(a + (b - a) * t)) for a, b in ((r0, r1), (g0, g1), (b0, b1)))
-    return f"#{r:02X}{g:02X}{b:02X}"
+# Imprint sequential ramp, marks stops of the current theme — temperature is a
+# single-polarity magnitude drawn as a line on the page, so imprint_seq for marks.
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 
-IMPRINT_SEQ256 = [_lerp_hex("#009E73", "#4467A3", t / 255.0) for t in range(256)]
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# LinearColorMapper takes evenly spaced colors, so sample the stops at 256 even steps
+ANYPLOT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
 # Constants
 DAYS_PER_YEAR = 365.25
@@ -111,59 +125,57 @@ source = ColumnDataSource({"x0": x0, "y0": y0, "x1": x1, "y1": y1, "temp": seg_t
 
 # Color mapper (Imprint sequential ramp for continuous temperature values)
 t_min, t_max = float(np.nanmin(temperature_vals)), float(np.nanmax(temperature_vals))
-mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=t_min, high=t_max)
+mapper = LinearColorMapper(palette=ANYPLOT_SEQ256, low=t_min, high=t_max)
 
-# Figure
+# Figure — match_aspect keeps one data unit the same number of pixels on both
+# axes, so the spiral stays circular although the color bar narrows the frame
 p = figure(
     width=2400,
     height=2400,
     title="spiral-timeseries · python · bokeh · anyplot.ai",
     toolbar_location=None,
-    x_range=(-820, 820),
-    y_range=(-820, 820),
+    match_aspect=True,
+    x_range=DataRange1d(range_padding=0.08),
+    y_range=DataRange1d(range_padding=0.08),
 )
 
-# Month radial dividers and labels (one per month, at fixed angular positions)
-for doy_offset, mname in zip(MONTH_DAY_OFFSETS, MONTH_NAMES, strict=True):
-    ang = phi0 - 2 * np.pi * doy_offset / DAYS_PER_YEAR
-    r_inner_line = inner_r * 0.82
-    r_outer_line = outer_r * 1.07
-    p.line(
-        [r_inner_line * np.cos(ang), r_outer_line * np.cos(ang)],
-        [r_inner_line * np.sin(ang), r_outer_line * np.sin(ang)],
-        line_color=INK_SOFT,
-        line_alpha=0.25,
-        line_width=2,
-        line_dash="dashed",
-    )
-    label_r = outer_r * 1.17
-    p.add_layout(
-        Label(
-            x=label_r * np.cos(ang),
-            y=label_r * np.sin(ang),
-            text=mname,
-            text_align="center",
-            text_baseline="middle",
-            text_color=INK_MUTED,
-            text_font_size="32pt",
-        )
-    )
+# Month radial dividers and rim labels (one per month, at fixed angular positions)
+month_ang = phi0 - 2 * np.pi * np.array(MONTH_DAY_OFFSETS) / DAYS_PER_YEAR
+r_inner_line, r_outer_line, label_r = inner_r * 0.82, outer_r * 1.07, outer_r * 1.17
+p.multi_line(
+    xs=[[r_inner_line * np.cos(a), r_outer_line * np.cos(a)] for a in month_ang],
+    ys=[[r_inner_line * np.sin(a), r_outer_line * np.sin(a)] for a in month_ang],
+    line_color=INK_SOFT,
+    line_alpha=0.25,
+    line_width=2,
+    line_dash="dashed",
+)
+p.text(
+    x=label_r * np.cos(month_ang),
+    y=label_r * np.sin(month_ang),
+    text=MONTH_NAMES,
+    text_align="center",
+    text_baseline="middle",
+    text_color=INK_MUTED,
+    text_font_size="32pt",
+)
 
 # Outer boundary ring — annotates the final revolution's edge more prominently
 p.circle(x=0, y=0, radius=outer_r * 1.02, fill_color=None, line_color=INK_SOFT, line_alpha=0.35, line_width=2.5)
 
-# Cycle labels — right-anchored just left of the Jan 1 divider (x=0), vertically
-# centered on each revolution's starting radius for a cleaner, less cramped read
-# than the previous fixed x=65 offset.
+# Cycle labels — right-anchored just left of the Jan 1 divider (x=0) and sitting
+# on top of each revolution's starting radius, in the gap to the next revolution,
+# so the arc that closes the previous revolution never runs through the text
+rev_gap = (outer_r - inner_r) / num_rev
 for yi, cycle in enumerate(cycles):
-    yr_r = inner_r + (outer_r - inner_r) * yi / num_rev
+    yr_r = inner_r + rev_gap * yi
     p.add_layout(
         Label(
             x=-22,
-            y=yr_r,
+            y=yr_r + 0.14 * rev_gap,
             text=str(cycle),
             text_align="right",
-            text_baseline="middle",
+            text_baseline="bottom",
             text_color=INK,
             text_font_size="36pt",
             text_font_style="bold",
@@ -294,6 +306,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # (and thus the screenshot) would otherwise come out short of H.
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color, so no white shows through the canvas's anti-aliased edge
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
