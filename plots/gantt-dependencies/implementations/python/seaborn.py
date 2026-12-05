@@ -46,6 +46,7 @@ sns.set_theme(
 TICK_EVERY_DAYS = 14  # spacing of the date ticks
 AXIS_PAD_DAYS = 2  # empty days left of the first bar
 AXIS_TAIL_DAYS = 7  # empty days right of the last bar
+DEPENDENCY_SEP = ";"  # separates the predecessor names inside one depends_on cell
 
 # Columns: set these to your table's column names
 TASK = "task"  # role: task
@@ -57,20 +58,20 @@ DEPENDS_ON = "depends_on"  # role: depends_on
 # Data: replace this block with your own table, for example df = pd.read_csv("tasks.csv")
 tasks_data = [
     # Requirements Phase
-    {TASK: "Requirements Gathering", START: "2024-01-01", END: "2024-01-14", GROUP: "Requirements", DEPENDS_ON: []},
+    {TASK: "Requirements Gathering", START: "2024-01-01", END: "2024-01-14", GROUP: "Requirements", DEPENDS_ON: ""},
     {
         TASK: "Requirements Review",
         START: "2024-01-15",
         END: "2024-01-21",
         GROUP: "Requirements",
-        DEPENDS_ON: ["Requirements Gathering"],
+        DEPENDS_ON: "Requirements Gathering",
     },
     {
         TASK: "Requirements Sign-off",
         START: "2024-01-22",
         END: "2024-01-25",
         GROUP: "Requirements",
-        DEPENDS_ON: ["Requirements Review"],
+        DEPENDS_ON: "Requirements Review",
     },
     # Design Phase
     {
@@ -78,69 +79,56 @@ tasks_data = [
         START: "2024-01-26",
         END: "2024-02-08",
         GROUP: "Design",
-        DEPENDS_ON: ["Requirements Sign-off"],
+        DEPENDS_ON: "Requirements Sign-off",
     },
     {
         TASK: "Database Design",
         START: "2024-02-09",
         END: "2024-02-20",
         GROUP: "Design",
-        DEPENDS_ON: ["System Architecture"],
+        DEPENDS_ON: "System Architecture",
     },
-    {
-        TASK: "UI/UX Design",
-        START: "2024-02-09",
-        END: "2024-02-22",
-        GROUP: "Design",
-        DEPENDS_ON: ["System Architecture"],
-    },
+    {TASK: "UI/UX Design", START: "2024-02-09", END: "2024-02-22", GROUP: "Design", DEPENDS_ON: "System Architecture"},
     {
         TASK: "Design Review",
         START: "2024-02-23",
         END: "2024-02-28",
         GROUP: "Design",
-        DEPENDS_ON: ["Database Design", "UI/UX Design"],
+        DEPENDS_ON: "Database Design;UI/UX Design",
     },
     # Development Phase
-    {TASK: "Backend Core", START: "2024-02-29", END: "2024-03-18", GROUP: "Development", DEPENDS_ON: ["Design Review"]},
-    {
-        TASK: "API Development",
-        START: "2024-03-19",
-        END: "2024-04-05",
-        GROUP: "Development",
-        DEPENDS_ON: ["Backend Core"],
-    },
+    {TASK: "Backend Core", START: "2024-02-29", END: "2024-03-18", GROUP: "Development", DEPENDS_ON: "Design Review"},
+    {TASK: "API Development", START: "2024-03-19", END: "2024-04-05", GROUP: "Development", DEPENDS_ON: "Backend Core"},
     {
         TASK: "Frontend Components",
         START: "2024-04-06",
         END: "2024-04-22",
         GROUP: "Development",
-        DEPENDS_ON: ["UI/UX Design", "API Development"],
+        DEPENDS_ON: "UI/UX Design;API Development",
     },
     {
         TASK: "Integration",
         START: "2024-04-23",
         END: "2024-05-06",
         GROUP: "Development",
-        DEPENDS_ON: ["API Development", "Frontend Components"],
+        DEPENDS_ON: "API Development;Frontend Components",
     },
     # Testing Phase
-    {TASK: "Unit Testing", START: "2024-03-19", END: "2024-04-05", GROUP: "Testing", DEPENDS_ON: ["Backend Core"]},
+    {TASK: "Unit Testing", START: "2024-03-19", END: "2024-04-05", GROUP: "Testing", DEPENDS_ON: "Backend Core"},
     {
         TASK: "Integration Testing",
         START: "2024-05-07",
         END: "2024-05-17",
         GROUP: "Testing",
-        DEPENDS_ON: ["Integration", "Unit Testing"],
+        DEPENDS_ON: "Integration;Unit Testing",
     },
-    {TASK: "UAT", START: "2024-05-20", END: "2024-05-31", GROUP: "Testing", DEPENDS_ON: ["Integration Testing"]},
-    {TASK: "Bug Fixes", START: "2024-06-03", END: "2024-06-14", GROUP: "Testing", DEPENDS_ON: ["UAT"]},
+    {TASK: "UAT", START: "2024-05-20", END: "2024-05-31", GROUP: "Testing", DEPENDS_ON: "Integration Testing"},
+    {TASK: "Bug Fixes", START: "2024-06-03", END: "2024-06-14", GROUP: "Testing", DEPENDS_ON: "UAT"},
 ]
 
 df = pd.DataFrame(tasks_data)
 df[START] = pd.to_datetime(df[START])
 df[END] = pd.to_datetime(df[END])
-df[DEPENDS_ON] = df[DEPENDS_ON].apply(tuple)
 
 # Plot: reads only df and the constants above
 ref_date = df[START].min()
@@ -224,6 +212,11 @@ sns.scatterplot(
 # Each link leaves the predecessor's right edge, runs along the half-row gap next to it, drops
 # in a column that no bar of the rows in between occupies, and enters the successor from the left.
 task_end = dict(zip(df[TASK], end_num, strict=True))
+# Each depends_on cell is text naming the predecessors; an empty or missing cell has none
+predecessors = [
+    [] if pd.isna(cell) else [name.strip() for name in str(cell).split(DEPENDENCY_SEP) if name.strip()]
+    for cell in df[DEPENDS_ON]
+]
 row_span = {task_to_y[t]: (s, e) for t, s, e in zip(df[TASK], start_num, end_num, strict=True)}
 for group in groups:
     in_group = df[GROUP] == group
@@ -233,7 +226,7 @@ drop_columns = []  # vertical drop columns already used, so every link keeps its
 for i in range(len(df)):
     succ_y = task_to_y[df[TASK].iloc[i]]
     succ_x = start_num.iloc[i]
-    for dep in df[DEPENDS_ON].iloc[i]:
+    for dep in predecessors[i]:
         if dep not in task_end:  # a dependency that names no row of the table draws no arrow
             continue
         pred_x, pred_y = task_end[dep], task_to_y[dep]
