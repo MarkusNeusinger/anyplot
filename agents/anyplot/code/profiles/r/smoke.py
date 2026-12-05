@@ -116,17 +116,20 @@ def _same_file(name: str, script: Path) -> bool:
 def r_error(stderr: str, script: Path) -> tuple[str | None, int | None]:
     """Extract R's first error message (`Error in ...` / `Error: ...`) and, when present, its line in `script`."""
     clean = _ANSI_RE.sub("", stderr)
+    lines = clean.splitlines()
+    starts = [idx for idx, text in enumerate(lines) if _ERROR_START.match(text.strip())]
+    start = starts[0] if starts else None
+    scope = "\n".join(lines[: starts[1]]) if len(starts) > 1 else clean
+
     line: int | None = None
-    for match in _FILE_LINE.finditer(clean):
+    for match in _FILE_LINE.finditer(scope):
         if _same_file(match["file"], script):
             line = int(match["line"])
     if line is None:
-        parse_match = _PARSE_LINE.search(clean)
+        parse_match = _PARSE_LINE.search(scope)
         if parse_match is not None:
             line = int(parse_match["line"])
 
-    lines = clean.splitlines()
-    start = next((idx for idx, text in enumerate(lines) if _ERROR_START.match(text.strip())), None)
     message: str | None = None
     if start is not None:
         parts = [lines[start].strip()]
@@ -176,7 +179,7 @@ def constant_values(source: str) -> dict[str, str | list[str]]:
         return {}
     values: dict[str, str | list[str]] = {}
     for constant in column_constants(src):
-        if constant.role == EXTRA_ROLE or constant.role in values:
+        if constant.role == EXTRA_ROLE:
             continue
         unwrapped = r_unwrap(constant.value)
         single = r_string_value(src, unwrapped)
@@ -576,12 +579,20 @@ def _run(
         smoke.error = f"no Rscript interpreter at {executable!r}"
         return
 
-    root = Path(tempfile.mkdtemp(prefix="anyplot-r-smoke-")) if keep is None else keep
+    root = Path(tempfile.mkdtemp(prefix="anyplot-r-smoke-")) if keep is None else keep.resolve()
     root.mkdir(parents=True, exist_ok=True)
     try:
         sample = _probe(smoke.source, record, library, resolved_rscript, root / "00-sample", timeout)
         smoke.sample = sample.as_dict()
         if sample.df is None:
+            smoke.status, smoke.why = "fail", "sample_failed"
+            return
+        if shape == "matrix" and any(
+            not is_numeric_dtype(sample.df[col]) or is_bool_dtype(sample.df[col]) for col in sample.df.columns
+        ):
+            sample.df = None
+            sample.error = "smoke_run: matrix df must have numeric columns"
+            smoke.sample = sample.as_dict()
             smoke.status, smoke.why = "fail", "sample_failed"
             return
         items = perturbations(sample.df, sample.columns, roles, shape, record.color_role)
@@ -612,8 +623,8 @@ def _probe(source: str, record: Record, library: str, rscript: str, directory: P
     plot_line = record.block[1]
     directory.mkdir(parents=True, exist_ok=True)
     head = "".join(source.splitlines(keepends=True)[: plot_line - 1])
-    classes_path = directory / CLASSES_FILE
-    rows_path = directory / ROWS_FILE
+    classes_path = (directory / CLASSES_FILE).resolve()
+    rows_path = (directory / ROWS_FILE).resolve()
     script = directory / f"{library}.R"
     script.write_text(head + _probe_epilogue(classes_path, rows_path), encoding="utf-8")
     execution = execute([rscript, script.name], directory, execution_env(PROBE_THEME), timeout)

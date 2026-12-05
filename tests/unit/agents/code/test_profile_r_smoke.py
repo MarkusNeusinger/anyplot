@@ -130,7 +130,7 @@ TYPED_R_PASSING = (
           Value = c(10.5, 20.25, 15.0, 30.75, 12.0, 18.5),
           Count = 1:6,
           Active = c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE),
-          Day = as.Date(c("2024-01-01", "2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05", "2024-01-06")),
+          Day = as.Date(c("2024-01-01", "2024-01-01", "2024-01-02", "2024-01-04", "2024-01-07", "2024-01-10")),
           Stamp = as.POSIXct(
             c(
               "2024-01-01 00:00:00",
@@ -254,6 +254,8 @@ class TestRunFormAndConstants:
         assert syntax_problems(Source(rewritten, "r").tree) == []
         assert rewrite_columns(source, {}) == source
         assert constant_values(rewritten) == {"category": "Column 1 renamed", "y": ['Value "1" (k EUR)', "KeepMe"]}
+        dup = 'A <- "First"  # role: x\nB <- "Second"  # role: x\n'
+        assert constant_values(dup) == {"x": "Second"}
 
     def test_smoke_source_replaces_block_with_readr_loader_and_renames_constants(self) -> None:
         roles = parse_roles(["`category` (categorical) - x", "`group` (categorical) - g", "`value` (numeric) - y"])
@@ -590,9 +592,12 @@ class TestRecordsSkipsAndSelfcheckWithoutR:
 
 class TestExecutionWithR:
     @needs_readr
-    def test_typed_probe_and_perturbations_round_trip_through_rscript(self, tmp_path: Path) -> None:
+    def test_typed_probe_and_perturbations_round_trip_through_rscript(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         impl = _catalogue(tmp_path, TYPED_R_PASSING, spec_id="typed-table", spec_text=TYPED_SPEC)
-        keep_dir = tmp_path / "kept"
+        monkeypatch.chdir(tmp_path)
+        keep_dir = Path("kept_rel")
         smoke = run(impl, themes=LIGHT, keep=keep_dir)
         record = smoke.to_dict()
         assert (smoke.status, smoke.why, smoke.exit_code(), smoke.failed) == ("pass", "-", 0, [])
@@ -614,7 +619,7 @@ class TestExecutionWithR:
         names = [str(r["name"]) for r in smoke.results]
         assert "renamed" in names and "scaled" in names and "missing_number" in names and "missing_nullable" in names
         assert _result(smoke, "renamed")["canvas"] == {"light": "3200x1800"}
-        kept_scripts = list(keep_dir.glob("*-renamed-light/ggplot2.R"))
+        kept_scripts = list((tmp_path / keep_dir).glob("*-renamed-light/ggplot2.R"))
         assert len(kept_scripts) == 1
         kept_code = kept_scripts[0].read_text(encoding="utf-8")
         assert 'readr::read_csv(\n  "data.csv",' in kept_code
@@ -648,6 +653,27 @@ class TestExecutionWithR:
         renamed = _result(smoke, "renamed")
         assert renamed["status"] == "fail"
         assert renamed["error"] == "canvas 3000x1700, target 3200x1800 (+-16 px)"
+
+    @needs_readr
+    def test_exit_zero_without_writing_png_fails_execution(self, tmp_path: Path) -> None:
+        lines = [line for line in BASE_R_PASSING.splitlines() if not line.startswith(("grDevices::", "graphics::"))]
+        no_png = "\n".join(lines) + "\n"
+        smoke = run(_catalogue(tmp_path, no_png), themes=LIGHT)
+        assert (smoke.status, smoke.why, smoke.exit_code()) == ("fail", "perturbation_failed", 1)
+        renamed = _result(smoke, "renamed")
+        assert renamed["status"] == "fail"
+        assert renamed["error"] == "no plot-light.png written"
+
+    @needs_readr
+    def test_dark_theme_failure_is_reported_under_both_themes(self, tmp_path: Path) -> None:
+        dark_fail = BASE_R_PASSING.replace(
+            "grDevices::png(", 'if (THEME == "dark") stop("dark theme broken")\ngrDevices::png('
+        )
+        smoke = run(_catalogue(tmp_path, dark_fail), themes=("light", "dark"))
+        assert (smoke.status, smoke.why, smoke.exit_code()) == ("fail", "perturbation_failed", 1)
+        renamed = _result(smoke, "renamed")
+        assert renamed["status"] == "fail" and renamed["theme"] == "dark"
+        assert "Error: dark theme broken" in str(renamed["error"])
 
     @needs_readr
     def test_missing_nullable_failure_is_advisory_in_real_execution(self, tmp_path: Path) -> None:
@@ -702,9 +728,21 @@ class TestExecutionWithR:
         diff = pair(new_file, prev_file, tmp_path / "pair_diff", themes=LIGHT)
         assert (diff["status"], diff["why"], pair_exit_code(diff)) == ("different", "identity_light", 1)
 
+        prev_file.write_text(BASE_R_PASSING.replace("#1A1A17", "#000000"), encoding="utf-8")
+        dark_diff = pair(new_file, prev_file, tmp_path / "pair_dark_diff", themes=("light", "dark"))
+        assert (dark_diff["status"], dark_diff["why"], pair_exit_code(dark_diff)) == ("different", "identity_dark", 1)
+
         prev_file.write_text('stop("broken predecessor")\n', encoding="utf-8")
         broken = pair(new_file, prev_file, tmp_path / "pair_err", themes=LIGHT)
         assert (broken["status"], broken["why"], pair_exit_code(broken)) == ("error", "prev_render_failed", 2)
+
+    @needs_rscript
+    def test_non_numeric_matrix_df_fails_sample_instead_of_runner_error(self, tmp_path: Path) -> None:
+        matrix_spec = "# heatmap-correlation: Correlation Matrix\n\n## Data\n\n- `correlation_matrix` (matrix) - m\n"
+        impl = _catalogue(tmp_path, BASE_R_PASSING, spec_id="heatmap-correlation", spec_text=matrix_spec)
+        smoke = run(impl, themes=LIGHT)
+        assert (smoke.status, smoke.why, smoke.exit_code()) == ("fail", "sample_failed", 1)
+        assert smoke.sample is not None and "numeric columns" in str(smoke.sample["error"])
 
     @needs_ggplot2
     def test_ggplot2_and_ragg_smoke_run_passes(self, tmp_path: Path) -> None:
