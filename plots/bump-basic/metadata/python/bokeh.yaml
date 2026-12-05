@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: bump-basic
 created: '2025-12-23T09:19:07Z'
-updated: '2026-12-05T20:28:37Z'
+updated: '2026-12-05T20:36:08Z'
 generated_by: claude-opus-5-5
 adopted_from: e50cc41d143d46af21f66cff856e92387ba3aa69 (e50cc41d143d46af21f66cff856e92387ba3aa69)
 workflow_run: 47565089694
@@ -13,62 +13,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bump-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/bokeh/plot-dark.html
-quality_score: 77
+quality_score: 85
 review:
   strengths:
-  - Rank axis inverted with a FixedTicker at whole ranks only and a CustomJSTickFormatter
-    that writes them as ordinals (1st, 2nd …), a bokeh-native way to make the rank
-    axis read as standings
-  - 'Every entity is identified both by its Imprint color and by a direct end-of-line
-    label, so no legend is needed; Red Bull Racing takes #009E73 as the first series'
-  - One ColumnDataSource per entity feeding line + scatter glyphs by column-name constants,
-    so the plot block reads only df and the constants
-  - Realistic F1 constructor scenario with crossings, flat runs and a two-rank jump
-    (Ferrari Race 3 → 4), showing what a bump chart is for
-  - Theme chrome threaded through INK / INK_SOFT tokens; all text readable in both
-    renders
+  - Direct end-of-line labels in each constructor's own color replace a legend, so
+    every line is identified at its final rank in both themes
+  - Rank axis inverted with FixedTicker at whole ranks only and major_label_overrides
+    turning them into ordinals (1st … 5th)
+  - Lines and markers are drawn by bokeh glyphs from a ColumnDataSource per entity
+    on a FactorRange categorical x-axis, with markers centered on every rank
+  - 'Theme tokens threaded through title, axis labels, ticks and grid; Imprint colors
+    identical in both renders, first series #009E73'
+  - Real-feeling F1 constructor scenario with several overtakes and a flat run, matching
+    the spec's example
   weaknesses:
-  - 'SC-01 (both): the entities that led at least once (Red Bull Racing, McLaren,
-    Ferrari) get 10 px lines, 38 px markers and bold labels while Mercedes and Aston
-    Martin are faded to 5 px lines at alpha 0.75 with 24 px markers — highlighted/faded
-    lines are excluded from the basic variant by the spec → one line width, marker
-    size and alpha for every entity. Likely cause: the `highlight` set and the `is_highlight`
-    branches for lw, alpha_line, alpha_marker, marker_size, text_font_style and x_offset.'
-  - 'VQ-02 (both): the end-of-line labels sit on top of the Race 6 markers and lines
-    instead of beside them — the Race 6 marker covers the last letters of ''Red Bull
-    Racing'' and ''McLaren'', and the Aston Martin line runs straight through ''Aston
-    Martin'' → each label fully right of its last marker, clear by at least 15 px.
-    Likely cause: `Label(x=period_order.index(...))` uses the integer index 5, which
-    on a bokeh categorical range is the left edge of the ''Race 6'' band (its center
-    is 5.5); use x=last[PERIOD] (the factor) or index + 0.5.'
-  - 'VQ-05 (both): the 380 px right border reserved for the end labels stays empty,
-    about 12 % of the canvas width blank right of the plot frame, because the labels
-    are drawn inside the plot → once the labels sit right of the last markers they
-    fill that margin; otherwise shrink min_border_right. Likely cause: the label x
-    position above.'
-  - 'VQ-07 (dark): a 1 px light-grey line (rgb 197,197,196) runs along the top and
-    left canvas edge and a lighter 1 px frame (rgb 83,83,80) outlines the plot area,
-    off-theme chrome on the #1A1A17 page → no visible edge lines. Likely cause: the
-    page is not painted in PAGE_BG before the screenshot; add the library prompt''s
-    `driver.execute_script("document.documentElement.style.background = arguments[0];
-    document.body.style.background = arguments[0];", PAGE_BG)`.'
-  - 'Suggestion: the x-axis title ''Constructor Standings by Race'' restates the chart
-    title; ''Race'' alone would label the axis more directly.'
+  - 'CQ-04 (code): the closing PIL block (lines 186–196) re-pads the PNG to 3200×1800,
+    but the CDP setDeviceMetricsOverride above already pins the viewport, so the block
+    never changes either render → delete it and its late `from PIL import Image` import.
+    Likely cause: a defensive fallback left in after the CDP fix.'
+  - 'Suggestion: the half-band padding on the left of Race 1 leaves an empty strip
+    beside the y-axis; padding only the right side (for the end labels) would use
+    the width more evenly.'
+  - 'Suggestion: a HoverTool showing constructor, race and position would add value
+    to the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: bold title "F1 Constructor Standings · bump-basic · python · bokeh · anyplot.ai" top-left in near-black; italic axis titles "Championship Position" (y) and "Constructor Standings by Race" (x); y ticks 1st–5th (rank 1 at top), x ticks Race 1–Race 6 in INK_SOFT; subtle dashed horizontal grid at each rank, no x grid, no spines. All readable.
-      Data: five lines with markers — Red Bull Racing #009E73, McLaren #C475FD, Ferrari #4467A3 (all thick, large markers, bold labels), Mercedes #BD8233 and Aston Martin #AE3030 (thin, smaller markers, semi-transparent). Colored entity labels at Race 6 overlap the last markers ('Red Bull Racing', 'McLaren') and the Aston Martin line runs through its label. Empty right margin beyond the plot.
-      Legibility verdict: PASS (text readable; label/marker collisions noted under VQ-02)
+      Background: warm off-white #FAF8F1, no white edge.
+      Chrome: bold title "F1 Constructor Standings · bump-basic · python · bokeh · anyplot.ai" in dark ink across ~70% of the width; italic axis titles "Championship Position" (y) and "Constructor Standings by Race" (x); tick labels Race 1–6 and 1st–5th in soft dark grey; faint dashed horizontal grid at each rank; no spines or ticks. All readable.
+      Data: five lines with round markers at each race — Red Bull Racing #009E73, McLaren #C475FD, Ferrari #4467A3, Mercedes #BD8233, Aston Martin #AE3030; rank 1 at top; bold colored end labels right of Race 6, not colliding.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; a 1 px light line along the top/left canvas edge and a faint lighter frame around the plot area.
-      Chrome: title and axis titles light (#F0EFE8), tick labels light grey; no dark-on-dark text. Dashed grid subtle but visible.
-      Data: same five Imprint colors as the light render, identical assignment; same highlight hierarchy and the same label/marker collisions at Race 6. Aston Martin red is darker against the page but distinguishable.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, tick labels in light grey, grid faint but visible; no dark-on-dark text.
+      Data: identical Imprint colors and positions to the light render; end labels readable on the dark surface, brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -76,33 +58,31 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Bokeh native sizes (title ~49pt, 42pt axis titles, 34pt ticks, 28pt
-          labels); all readable in both themes
+        comment: Explicit pt sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: 'End labels sit on the Race 6 markers and lines: Red Bull Racing
-          / McLaren covered by markers, Aston Martin struck by its line (defect line)'
+        comment: End labels sit at distinct ranks, no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers and lines prominent for 30 points; all visible in both themes
+        comment: 8 px lines and 32 px markers suit 30 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus direct labels; no color-only red-green signal
+        comment: Imprint hues plus direct labels; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 380 px right border reserved for labels stays empty (defect line)
+        comment: Plot fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,65 +91,63 @@ review:
         comment: Descriptive axis titles
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette, first series #009E73, correct backgrounds; dark
-          render has light 1 px canvas-edge line and plot frame (defect line)'
+        comment: 'Imprint order, first #009E73, correct backgrounds'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Ordinal tick labels (1st, 2nd …) chosen beyond the baseline
+        passed: false
+        comment: Ordinal tick labels and bold entity-colored end labels go beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Dashed rank grid only; label placement collides with markers, nothing
-          beyond the baseline
+        comment: Dashed horizontal grid only at rank lines, ticks removed, end labels
+          aligned at a fixed offset
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The leader highlight is an excluded addition and earns no credit
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Bump chart, but highlighted/faded lines are excluded from the basic
-          variant (defect line)
+        comment: Basic bump chart, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Inverted rank axis, whole-rank ticks, distinct colors + labels, markers
-          at each period, lines through every period
+        comment: Inverted y, distinct colors and labels, markers, connected lines;
+          all characteristic bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their ranks, range from data, ticks only at whole ranks
+        comment: Marks at their ranks; whole-number ticks only
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; every entity directly
-          labeled
+        comment: Title format correct with prefix; direct labels key every line
     data_quality:
       score: 15
       max: 15
@@ -179,7 +157,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Crossings, flat runs, a multi-rank jump, multiple lead changes
+        comment: Overtakes, multi-crossings, flat holds and a three-rank jump
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,10 +169,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 5 entities x 6 periods, ranks 1–5 each period form a permutation
-          (checked each race)
+        comment: Each race is a permutation of ranks 1–5 (checked in the data block);
+          no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -202,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save
+        comment: Top-to-bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,45 +195,44 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity
+        passed: false
+        comment: Dead PIL re-padding block after the CDP viewport pin (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png + .html, Bokeh 3 API
+        comment: plot-{THEME}.png and .html, Bokeh 3 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource per entity, line + scatter glyphs by column name,
-          categorical x_range from data
+        passed: false
+        comment: ColumnDataSource per entity on a FactorRange, Label annotations,
+          FixedTicker
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: CustomJSTickFormatter for ordinal rank labels with FixedTicker; HTML
-          output keeps bokeh interactivity
-  verdict: REJECTED
+        comment: major_label_overrides for ordinal rank ticks
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-05T20:25:25Z'
+  rendered_at: '2026-12-05T20:33:28Z'
 impl_tags:
   dependencies:
   - selenium
   - pillow
   techniques:
-  - manual-ticks
   - annotations
+  - custom-tick-labels
   - html-export
   patterns:
   - data-generation
@@ -263,5 +240,5 @@ impl_tags:
   - columndatasource
   dataprep: []
   styling:
-  - alpha-blending
+  - minimal-chrome
   - grid-styling
