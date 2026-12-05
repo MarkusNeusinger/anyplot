@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 
 
@@ -30,6 +31,10 @@ sns.set_theme(
 # Drives the title's font size below (plt.rcParams["axes.titlesize"]) so the
 # text scale is governed by seaborn's context system, not a bare literal.
 sns.set_context("notebook", font_scale=1.0)
+
+# Columns: set these to your table's column names
+SKILL = "Skill"  # role: word
+MENTIONS = "Respondents"  # role: frequency
 
 # Data - tech-skill mentions from a developer survey (frequency = respondent count).
 # Brand/product names and acronyms keep their established casing (Python, AWS, SQL,
@@ -86,17 +91,20 @@ word_frequencies = {
     "Pulumi": 3,
     "Istio": 2,
 }
-
-# Sort largest-frequency-first so big words claim the center before small ones fill the gaps
-words = sorted(word_frequencies, key=word_frequencies.get, reverse=True)
-frequencies = np.array([word_frequencies[w] for w in words], dtype=float)
-
-min_freq, max_freq = frequencies.min(), frequencies.max()
-font_sizes = 8 + (frequencies - min_freq) / (max_freq - min_freq) * 22
+df = pd.DataFrame(list(word_frequencies.items()), columns=[SKILL, MENTIONS])
 
 # Plot — collision-aware spiral placement (checks each word's real rendered
 # bounding box against every word already placed, instead of a fixed spiral
 # offset that lets neighbors overlap)
+
+# Sort largest-frequency-first so big words claim the center before small ones fill the gaps
+ranked = df.sort_values(MENTIONS, ascending=False, kind="stable")
+words = ranked[SKILL].tolist()
+frequencies = ranked[MENTIONS].to_numpy(dtype=float)
+
+min_freq, max_freq = frequencies.min(), frequencies.max()
+font_sizes = 8 + (frequencies - min_freq) / (max_freq - min_freq) * 22
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
