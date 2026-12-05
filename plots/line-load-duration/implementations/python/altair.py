@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
-Library: altair 6.2.1 | Python 3.13.13
-Quality: 73/100 | Updated: 2026-06-10
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -19,173 +19,185 @@ import pandas as pd
 from PIL import Image
 
 
-# Theme-adaptive chrome — Imprint palette
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — load duration regions (positions 1–3)
-PEAK_COLOR = "#009E73"  # position 1: brand green
-INTER_COLOR = "#C475FD"  # position 2: lavender
-BASE_COLOR = "#4467A3"  # position 3: blue
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# ── Data ──────────────────────────────────────────────────────────────────────
+# The year has 8,760 hours; the sorted curve is drawn from every one of them
+alt.data_transformers.disable_max_rows()
+
+# Constants
+REGIONS = ["Peak", "Intermediate", "Base"]  # drawn in this order, left to right
+TIER_SHARES = [0.88, 0.72, 0.44]  # capacity tiers as shares of the highest load: peak, intermediate, base
+
+# Columns: set these to your table's column names
+HOUR = "Hours of year (ranked)"  # role: hour
+LOAD = "Power demand (MW)"  # role: load_mw
+REGION = "Load region"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("load.csv")
 np.random.seed(42)
-HOURS = 8760
-t = np.arange(HOURS)
-
-load_mw = (
-    400
-    + 350
+n_hours = 8760
+t = np.arange(n_hours)
+raw_load = (
+    750
     + 200 * np.sin(2 * np.pi * (t % 24 - 6) / 24)
     + 250 * np.cos(2 * np.pi * (t / 24 - 30) / 365)
     + np.where((t // 24) % 7 < 5, 80, 0)
-    + np.random.normal(0, 50, HOURS)
+    + np.random.normal(0, 50, n_hours)
 )
-load_mw = np.clip(load_mw, 380, 1250)
-load_sorted = np.sort(load_mw)[::-1]
+# Scale to a 380 to 1,250 MW utility, then rank the hours from highest to lowest load
+raw_load = 380 + (raw_load - raw_load.min()) / (raw_load.max() - raw_load.min()) * (1250 - 380)
+df = pd.DataFrame({HOUR: t, LOAD: np.sort(raw_load)[::-1]})
 
-PEAK_CAP = 1100
-INTER_CAP = 900
-BASE_CAP = 550
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+hour_f, load_f, region_f = (c.translate(ESCAPE) for c in (HOUR, LOAD, REGION))
 
-peak_end = int(np.searchsorted(-load_sorted, -PEAK_CAP))
-inter_end = int(np.searchsorted(-load_sorted, -BASE_CAP))
-total_gwh = np.trapezoid(load_sorted) / 1000
+load_max = df[LOAD].max()
+peak_cap, inter_cap, base_cap = (load_max * s for s in TIER_SHARES)
+total_gwh = df[LOAD].sum() / 1000  # one sample per hour: MW x 1 h = MWh
 
-# Downsample 8760 → ~877 points for Vega performance
-step = 10
-idx = np.unique(np.append(np.arange(0, HOURS, step), HOURS - 1))
-load_ds = load_sorted[idx]
-hour_ds = idx.astype(float)
+# Region of each hour: peak above the peak tier, base below the base tier
+df[REGION] = np.select([df[LOAD] >= peak_cap, df[LOAD] >= base_cap], [REGIONS[0], REGIONS[1]], default=REGIONS[2])
 
-# Per-region DataFrames for coloured fills (non-overlapping in x)
-pm = hour_ds <= peak_end
-peak_df = pd.DataFrame({"hour": hour_ds[pm], "load_mw": load_ds[pm]})
+# Each region repeats the last point of its left neighbour so the fills meet without a gap
+joins = df[df[REGION] != df[REGION].shift(1)].index[1:]
+left_neighbours = df.shift(1).loc[joins]
+left_neighbours[REGION] = df.loc[joins, REGION]
+fills = pd.concat([df, left_neighbours]).sort_values(HOUR, kind="stable")
 
-im = (hour_ds >= peak_end) & (hour_ds <= inter_end)
-inter_df = pd.DataFrame(
-    {
-        "hour": np.concatenate([[float(peak_end)], hour_ds[im]]),
-        "load_mw": np.concatenate([[np.interp(peak_end, hour_ds, load_ds)], load_ds[im]]),
-    }
-)
+hour_max = df[HOUR].max()
+y_scale = alt.Scale(domain=[0, load_max * 1.1])
+x_scale = alt.Scale(domain=[0, hour_max], nice=False)
 
-bm = hour_ds >= inter_end
-base_df = pd.DataFrame(
-    {
-        "hour": np.concatenate([[float(inter_end)], hour_ds[bm]]),
-        "load_mw": np.concatenate([[np.interp(inter_end, hour_ds, load_ds)], load_ds[bm]]),
-    }
-)
-
-full_df = pd.DataFrame({"hour": hour_ds, "load_mw": load_ds})
-
-# ── Chart layers ──────────────────────────────────────────────────────────────
-Y_DOM = alt.Scale(domain=[0, 1400])
-
-peak_area = (
-    alt.Chart(peak_df)
-    .mark_area(opacity=0.5, color=PEAK_COLOR)
-    .encode(x=alt.X("hour:Q"), y=alt.Y("load_mw:Q", scale=Y_DOM))
-)
-inter_area = (
-    alt.Chart(inter_df)
-    .mark_area(opacity=0.5, color=INTER_COLOR)
-    .encode(x=alt.X("hour:Q"), y=alt.Y("load_mw:Q", scale=Y_DOM))
-)
-base_area = (
-    alt.Chart(base_df)
-    .mark_area(opacity=0.5, color=BASE_COLOR)
-    .encode(x=alt.X("hour:Q"), y=alt.Y("load_mw:Q", scale=Y_DOM))
+areas = (
+    alt.Chart(fills)
+    .mark_area(opacity=0.5)
+    .encode(
+        x=alt.X(hour_f, type="quantitative", title=HOUR, scale=x_scale, axis=alt.Axis(format=",d", grid=False)),
+        y=alt.Y(load_f, type="quantitative", title=LOAD, scale=y_scale, stack=None),
+        color=alt.Color(
+            region_f,
+            type="nominal",
+            title=REGION,
+            sort=None,
+            scale=alt.Scale(domain=REGIONS, range=IMPRINT_PALETTE),
+            legend=None,
+        ),
+    )
 )
 
 line = (
-    alt.Chart(full_df)
+    alt.Chart(df)
     .mark_line(color=INK, strokeWidth=2.0)
     .encode(
-        x=alt.X("hour:Q", title="Hours of Year (ranked)", axis=alt.Axis(format=",d")),
-        y=alt.Y("load_mw:Q", title="Power Demand (MW)", scale=Y_DOM),
+        x=alt.X(hour_f, type="quantitative", title=HOUR, scale=x_scale),
+        y=alt.Y(load_f, type="quantitative", title=LOAD, scale=y_scale),
         tooltip=[
-            alt.Tooltip("hour:Q", title="Hour Rank", format=",d"),
-            alt.Tooltip("load_mw:Q", title="Load (MW)", format=",.0f"),
+            alt.Tooltip(hour_f, type="quantitative", title=HOUR, format=",d"),
+            alt.Tooltip(load_f, type="quantitative", title=LOAD, format=",.0f"),
         ],
     )
 )
 
-# Horizontal dashed capacity tier lines
-tier_df = pd.DataFrame(
-    {"y": [PEAK_CAP, INTER_CAP, BASE_CAP], "label": ["Peak cap. 1,100 MW", "Inter. cap. 900 MW", "Base cap. 550 MW"]}
+# Horizontal dashed capacity tiers; the intermediate label sits under its line so the curve never crosses it
+tiers = pd.DataFrame(
+    {
+        LOAD: [peak_cap, inter_cap, base_cap],
+        HOUR: 0.12 * hour_max,
+        "label_y": [peak_cap, inter_cap - 0.1 * load_max, base_cap],
+        "label": [
+            f"{name} capacity {cap:,.0f} MW" for name, cap in zip(REGIONS, (peak_cap, inter_cap, base_cap), strict=True)
+        ],
+    }
 )
 tier_rules = (
-    alt.Chart(tier_df)
-    .mark_rule(strokeDash=[8, 4], strokeWidth=1.5, opacity=0.6)
-    .encode(y=alt.Y("y:Q", scale=Y_DOM), color=alt.value(INK_SOFT))
+    alt.Chart(tiers)
+    .mark_rule(strokeDash=[8, 4], strokeWidth=1.5, opacity=0.7, color=INK_SOFT)
+    .encode(y=alt.Y(load_f, type="quantitative", scale=y_scale))
 )
 tier_labels = (
-    alt.Chart(tier_df)
-    .mark_text(align="right", dx=-4, dy=-8, fontSize=11, fontWeight="bold", color=INK_SOFT)
-    .encode(x=alt.value(614), y=alt.Y("y:Q", scale=Y_DOM), text="label:N")
+    alt.Chart(tiers)
+    .mark_text(align="left", dx=0, dy=-8, fontSize=11, fontWeight="bold", color=INK_SOFT)
+    .encode(
+        x=alt.X(hour_f, type="quantitative", scale=x_scale),
+        y=alt.Y("label_y", type="quantitative", scale=y_scale),
+        text=alt.Text("label", type="nominal"),
+    )
 )
 
-# Region identity labels inside each coloured fill
-peak_lbl = (
-    alt.Chart(pd.DataFrame({"hour": [peak_end / 2], "load_mw": [1150.0], "t": ["Peak"]}))
-    .mark_text(fontSize=10, fontWeight="bold", fontStyle="italic", color=PEAK_COLOR, opacity=0.9)
-    .encode(x="hour:Q", y=alt.Y("load_mw:Q", scale=Y_DOM), text="t:N")
+# Region labels sit in ink inside each fill, under the curve; the sliver of peak hours is labelled beside its spike
+spans = df.groupby(REGION, sort=False)[HOUR].agg(["min", "max"])
+centres = (spans["min"] + spans["max"]) / 2
+labels = pd.DataFrame(
+    {
+        HOUR: [0.1 * hour_max if name == REGIONS[0] else centres[name] for name in spans.index],
+        LOAD: [load_max * 0.99 if name == REGIONS[0] else base_cap * 0.5 for name in spans.index],
+        "label": list(spans.index),
+    }
 )
-inter_lbl = (
-    alt.Chart(pd.DataFrame({"hour": [(peak_end + inter_end) / 2], "load_mw": [760.0], "t": ["Intermediate"]}))
-    .mark_text(fontSize=10, fontWeight="bold", fontStyle="italic", color=INTER_COLOR, opacity=0.9)
-    .encode(x="hour:Q", y=alt.Y("load_mw:Q", scale=Y_DOM), text="t:N")
+region_labels = (
+    alt.Chart(labels)
+    .mark_text(fontSize=12, fontWeight="bold", color=INK)
+    .encode(
+        x=alt.X(hour_f, type="quantitative", scale=x_scale),
+        y=alt.Y(load_f, type="quantitative", scale=y_scale),
+        text=alt.Text("label", type="nominal"),
+    )
 )
-base_lbl = (
-    alt.Chart(pd.DataFrame({"hour": [(inter_end + HOURS) / 2], "load_mw": [480.0], "t": ["Base Load"]}))
-    .mark_text(fontSize=10, fontWeight="bold", fontStyle="italic", color=BASE_COLOR, opacity=0.9)
-    .encode(x="hour:Q", y=alt.Y("load_mw:Q", scale=Y_DOM), text="t:N")
+energy = pd.DataFrame(
+    {HOUR: [hour_max / 2], LOAD: [base_cap * 0.2], "label": [f"Total energy: {total_gwh:,.0f} GWh/yr"]}
 )
-energy_lbl = (
-    alt.Chart(pd.DataFrame({"hour": [5200.0], "load_mw": [220.0], "t": [f"Total energy: {total_gwh:,.0f} GWh/yr"]}))
-    .mark_text(fontSize=11, color=INK_SOFT)
-    .encode(x="hour:Q", y=alt.Y("load_mw:Q", scale=Y_DOM), text="t:N")
+energy_label = (
+    alt.Chart(energy)
+    .mark_text(fontSize=12, color=INK_SOFT)
+    .encode(
+        x=alt.X(hour_f, type="quantitative", scale=x_scale),
+        y=alt.Y(load_f, type="quantitative", scale=y_scale),
+        text=alt.Text("label", type="nominal"),
+    )
 )
 
-# Crosshair selection for interactive HTML
-nearest = alt.selection_point(nearest=True, on="pointerover", fields=["hour"], empty=False)
-xhair_pt = (
-    alt.Chart(full_df)
+# Crosshair following the pointer (visible in the interactive HTML only); hover targets are thinned by a step
+# that comes from the row count, which keeps the nearest-point lookup fast
+hover = df.iloc[:: max(1, len(df) // 500)]
+nearest = alt.selection_point(nearest=True, on="pointerover", fields=[HOUR], empty=False)
+crosshair_pt = (
+    alt.Chart(hover)
     .mark_point(size=80, color=INK, filled=True)
-    .encode(x="hour:Q", y="load_mw:Q", opacity=alt.condition(nearest, alt.value(1), alt.value(0)))
+    .encode(
+        x=alt.X(hour_f, type="quantitative", scale=x_scale),
+        y=alt.Y(load_f, type="quantitative", scale=y_scale),
+        opacity=alt.condition(nearest, alt.value(1), alt.value(0)),
+    )
     .add_params(nearest)
 )
-xhair_rule = (
-    alt.Chart(full_df)
+crosshair_rule = (
+    alt.Chart(hover)
     .mark_rule(color=INK_SOFT, strokeDash=[4, 4], strokeWidth=1)
-    .encode(x="hour:Q", opacity=alt.condition(nearest, alt.value(0.6), alt.value(0)))
+    .encode(
+        x=alt.X(hour_f, type="quantitative", scale=x_scale),
+        opacity=alt.condition(nearest, alt.value(0.6), alt.value(0)),
+    )
 )
 
-TITLE = "line-load-duration · python · altair · anyplot.ai"
-STATIC_LAYERS = [
-    peak_area,
-    inter_area,
-    base_area,
-    line,
-    tier_rules,
-    tier_labels,
-    peak_lbl,
-    inter_lbl,
-    base_lbl,
-    energy_lbl,
-]
-
-# ── PNG (static) ──────────────────────────────────────────────────────────────
 chart = (
-    alt.layer(*STATIC_LAYERS)
-    .properties(width=620, height=320, background=PAGE_BG, title=alt.Title(TITLE, fontSize=16))
-    .configure_view(fill=PAGE_BG, strokeWidth=0, continuousWidth=620, continuousHeight=320)
+    alt.layer(areas, line, tier_rules, tier_labels, region_labels, energy_label, crosshair_pt, crosshair_rule)
+    .properties(
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
+        title=alt.Title("line-load-duration · python · altair · anyplot.ai", fontSize=16),
+    )
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
@@ -196,44 +208,20 @@ chart = (
         labelFontSize=10,
         titleFontSize=12,
     )
-    .configure_axisX(grid=False)
     .configure_title(color=INK)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
-)
-chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-# Pad to exact 3200 × 1800 canvas (vl-convert inner view is smaller)
-TW, TH = 3200, 1800
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        "Shrink chart .properties(width=, height=) and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
-
-# ── Interactive HTML ──────────────────────────────────────────────────────────
-inter_chart = (
-    alt.layer(*STATIC_LAYERS, xhair_pt, xhair_rule)
-    .properties(width=620, height=320, background=PAGE_BG, title=alt.Title(TITLE, fontSize=16))
-    .configure_view(fill=PAGE_BG, strokeWidth=0, continuousWidth=620, continuousHeight=320)
-    .configure_axis(
-        domainColor=INK_SOFT,
-        tickColor=INK_SOFT,
-        gridColor=INK,
-        gridOpacity=0.15,
-        labelColor=INK_SOFT,
-        titleColor=INK,
-        labelFontSize=10,
-        titleFontSize=12,
-    )
-    .configure_axisX(grid=False)
-    .configure_title(color=INK)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
     .interactive()
 )
-inter_chart.save(f"plot-{THEME}.html")
+
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+
+# Fit-to-canvas: only a chart that misses 3200 x 1800 lands here; never crop
+TW, TH = 3200, 1800
+_img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
+    _canvas.save(f"plot-{THEME}.png")
+
+chart.save(f"plot-{THEME}.html")
