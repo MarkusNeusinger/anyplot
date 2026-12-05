@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: violin-box
 created: '2025-12-30T11:22:35Z'
-updated: '2026-12-05T05:46:38Z'
+updated: '2026-12-05T05:52:58Z'
 generated_by: claude-sonnet
-workflow_run: 47485039320
+workflow_run: 47485629813
 issue: 2646
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,43 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-bo
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Four lots with deliberately different shapes (normal, bimodal, right-skewed, left-skewed)
-    show exactly what a violin adds over a plain box plot
-  - seaborn's native inner='box' with inner_kws (box_width, whis_width, median marker)
-    draws a narrow dark box with a white median dot that stands out against every
-    violin fill in both themes
+    show what a violin adds over a plain box plot
+  - seaborn's native inner='box' with inner_kws draws a narrow dark box with whiskers
+    and a white median dot that stands out against every violin fill in both themes
   - cut=0 ends every violin at its data range, so tails do not trail past the data
-    and the shared value axis is fitted to the data
+    on the shared value axis
   - 'Theme tokens threaded through sns.set_theme rc; correct #FAF8F1 / #1A1A17 surfaces
     and readable chrome in both renders'
-  - Tidy df with column constants passed straight to sns.violinplot via hue=LOT, palette=IMPRINT_PALETTE[:n_lots],
-    legend=False
+  - linecolor=INK_SOFT gives every violin an outline that reads on both backgrounds,
+    so Lot 2404's thin lower tail stays visible in the dark render
   weaknesses:
-  - 'VQ-03 (dark): the violin outlines are drawn in seaborn''s dark auto line color,
-    so Lot 2404''s thin lower tail (about 14 to 40) and Lot 2403''s top spike, where
-    the fill is narrower than the outline, nearly vanish on the #1A1A17 background
-    → an outline color that contrasts with the dark page (e.g. INK_SOFT) or the fill
-    color. Likely cause: sns.violinplot without linecolor=.'
   - 'Suggestion: outliers beyond the whiskers could be drawn as individual points,
     as the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, canvas 3200x1800
-      Chrome: title 'violin-box · python · seaborn · anyplot.ai' at 12 pt (about 42 % of the width), axis titles 'Production Lot' and 'Quality Score (0-100)', ticks Lot 2401–2404 and 20–100 in dark ink; subtle y grid; top and right spines removed; all readable
-      Data: four violins in #009E73, #C475FD, #4467A3, #BD8233 with dark outlines; each holds a narrow near-black box with whiskers and a white median dot; shapes are symmetric (2401), bimodal (2402), right-skewed (2403) and left-skewed with a long thin tail down to about 14 (2404); cut=0 ends tails at the data
+      Chrome: title 'violin-box · python · seaborn · anyplot.ai' at 12 pt, axis titles 'Production Lot' and 'Quality Score (0-100)', ticks Lot 2401-2404 and 20-100 in dark ink; subtle y grid; top and right spines removed; all readable
+      Data: four violins in #009E73, #C475FD, #4467A3, #BD8233 with soft dark-grey outlines; each holds a narrow near-black box with whiskers and a white median dot; symmetric (2401), bimodal (2402), right-skewed (2403), left-skewed with a long thin tail down to about 14 (2404); cut=0 ends tails at the data
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, axis titles and ticks in light ink, readable; no dark-on-dark text; grid subtle
-      Data: same four fill colors as the light render; dark boxes and white medians identical; the dark violin outlines are close to the page, so Lot 2404's thin lower tail (about 14–40) and Lot 2403's top spike nearly disappear
-      Legibility verdict: PASS (text); minor mark visibility issue on thin tails
+      Data: same four fill colors as the light render; dark boxes with white medians; outlines now light grey (INK_SOFT), so Lot 2404's thin lower tail and Lot 2403's top spike are clearly visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,8 +50,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, labels 10 pt, ticks 8 pt per the style guide; readable
-          in both themes
+        comment: Title 12 pt, labels 10 pt, ticks 8 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,36 +59,35 @@ review:
         comment: No collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dark outlines make the thin tails of Lot 2404 and 2403 nearly vanish
-          in the dark render (defect line)
+        comment: Outlines visible in both themes, including Lot 2404's thin lower
+          tail
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues, groups also separated by position
+        comment: Distinct Imprint hues; groups also separated by position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, tight_layout fills the canvas, nothing cut off
+        comment: 3200x1800, fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with scale
+        comment: Descriptive labels with scale (0-100)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order from #009E73, saturation=1.0, correct surfaces both
-          themes'
+        comment: 'Imprint order from #009E73, correct surfaces in both themes'
     design_excellence:
       score: 8
       max: 20
@@ -133,20 +125,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C4 met: centered narrow box, median, quartiles, whiskers, tails
-          end at data (cut=0)'
+        comment: 'C1-C4 met: centered narrow box, median dot, quartiles, whiskers,
+          tails end at the data (cut=0)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axis fitted to the data, all values shown, not forced to zero
+        comment: Shared value axis fitted to the data, not forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend N/A (groups labelled on the x-axis)
+        comment: Mandated title; legend N/A, groups labelled on the x-axis
     data_quality:
       score: 15
       max: 15
@@ -168,7 +160,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores in about 14–99 on a 0–100 scale; no Check values in the spec
+        comment: Scores about 14-99 on a 0-100 scale; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -178,7 +170,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save, no functions
+        comment: Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,13 +188,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Concise, 85 lines
+        comment: Concise, no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png without bbox_inches, current 0.13 API
+        comment: plot-{THEME}.png, current seaborn 0.13 API
     library_mastery:
       score: 6
       max: 10
@@ -211,19 +203,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Tidy df with hue=LOT, legend=False, cut=0 – seaborn 0.13 idioms
+        passed: false
+        comment: Tidy df with hue=LOT, legend=False, cut=0 and linecolor= - seaborn
+          0.13 idioms
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: inner_kws (box_width, whis_width, median marker) tunes seaborn's
-          built-in inner box
+        comment: inner='box' with inner_kws (box_width, whis_width, median marker)
+          tunes seaborn's built-in inner box
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-05T05:43:24Z'
+  rendered_at: '2026-12-05T05:50:25Z'
 impl_tags:
   dependencies: []
   techniques: []
@@ -232,4 +225,4 @@ impl_tags:
   dataprep:
   - kde
   styling:
-  - minimal-chrome
+  - publication-ready
