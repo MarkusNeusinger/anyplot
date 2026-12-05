@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper
 from bokeh.plotting import figure
@@ -33,7 +34,12 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data — simulated NYC taxi pickup GPS coordinates
+# Columns: set these to your table's column names
+LON = "Longitude"  # role: lon
+LAT = "Latitude"  # role: lat
+
+# Data: simulated NYC taxi pickup GPS coordinates; replace this block with your own table,
+# for example df = pd.read_csv("pickups.csv")
 np.random.seed(42)
 n_points = 8000
 
@@ -52,8 +58,11 @@ for cx, cy in cluster_centers:
     lon_list.extend(np.random.normal(cx, 0.018, n))
     lat_list.extend(np.random.normal(cy, 0.014, n))
 
-lon = np.array(lon_list)
-lat = np.array(lat_list)
+df = pd.DataFrame({LON: lon_list, LAT: lat_list})
+
+# Plot: reads only df and the constants above
+lon = df[LON].to_numpy(dtype=float)
+lat = df[LAT].to_numpy(dtype=float)
 
 # Web Mercator projection (EPSG:3857)
 K = 6378137.0
@@ -90,8 +99,8 @@ p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Longitude",
-    y_axis_label="Latitude",
+    x_axis_label=LON,
+    y_axis_label=LAT,
     x_axis_type="mercator",
     y_axis_type="mercator",
     x_range=x_range,
