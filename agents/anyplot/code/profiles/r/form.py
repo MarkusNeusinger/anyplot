@@ -185,6 +185,34 @@ THEME_SETUP_CALLS = frozenset({"theme_set", "theme_update", "theme_replace"})
 THEME_CALL = frozenset({"theme"})
 TITLE_CALLS = frozenset({"labs", "xlab", "ylab", "ggtitle"})
 COUNT_VERBS = frozenset({"count", "add_count", "tally", "add_tally"})
+FORMULA_AESTHETICS = frozenset({"x", "y"})
+FUNCTION_FACTORIES = frozenset(
+    {
+        "approxfun",
+        "splinefun",
+        "ecdf",
+        "stepfun",
+        "Vectorize",
+        "Negate",
+        "colorRamp",
+        "colorRampPalette",
+        "partial",
+        "compose",
+        "col_numeric",
+        "col_factor",
+        "col_bin",
+        "col_quantile",
+        "gradient_n_pal",
+        "div_gradient_pal",
+        "seq_gradient_pal",
+        "rescale_pal",
+        "hue_pal",
+        "brewer_pal",
+        "viridis_pal",
+        "manual_pal",
+        "area_pal",
+    }
+)
 FRAME_BUILDERS = frozenset(
     {
         "tibble",
@@ -1076,12 +1104,17 @@ def _reads_before_rebinding(
 
 
 def _block_functions(src: Source, body: Sequence[Node]) -> set[str]:
-    """Names the Data block binds to a function definition."""
+    """Names the Data block binds to a function: a definition or a call that returns one (`splinefun()`)."""
     names: set[str] = set()
     for stmt in body:
         for node in walk(stmt):
             asg = r_assignment(src, node)
-            if asg is not None and asg.name is not None and r_unwrap(asg.value).type == "function_definition":
+            if asg is None or asg.name is None:
+                continue
+            value = r_unwrap(asg.value)
+            if value.type == "function_definition" or (
+                value.type == "call" and (r_callee(src, value) or "").rsplit(":", 1)[-1] in FUNCTION_FACTORIES
+            ):
                 names.add(asg.name)
     return names
 
@@ -1147,14 +1180,16 @@ def _inside_call(src: Source, node: Node, callees: frozenset[str]) -> bool:
 def _resolves_past_the_block(src: Source, node: Node, name: str, functions: set[str], columns: set[str]) -> bool:
     """Whether R resolves this lookup of a name the Data block binds to something other than that binding.
 
-    A call skips bindings that are not functions; the names of a `formula =` argument are
-    aesthetics and those inside `after_stat()` computed stat variables; inside a data mask
-    (`aes()`, a dplyr verb) a column of the data comes first.
+    A call skips bindings that are not functions; `x` and `y` in a `formula =` argument are
+    the smoother's aesthetics and names inside `after_stat()` computed stat variables; inside
+    a data mask (`aes()`, a dplyr verb) a column of the data comes first. The mask set is
+    every frame's columns, not the one frame the call reads: a block scalar that shares its
+    name with a column made elsewhere is missed, which is rarer than `count()`'s `n`.
     """
     parent = node.parent
     if parent is not None and parent.type == "call" and parent.child_by_field_name("function") == node:
         return name not in functions
-    if _in_formula_argument(src, node) or _inside_call(src, node, STAT_HELPER_CALLS):
+    if (name in FORMULA_AESTHETICS and _in_formula_argument(src, node)) or _inside_call(src, node, STAT_HELPER_CALLS):
         return True
     return name in columns and _enclosing_nse_call(src, node) is not None
 

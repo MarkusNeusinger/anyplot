@@ -399,6 +399,19 @@ class TestInterface:
         assert by_class(record, "interface") == []
         assert any("`share`" in f.observed for f in by_class(record, "column-literal"))
 
+    def test_calling_a_function_the_block_built_fails_interface(self) -> None:
+        block = BLOCK.replace(
+            "df <- tibble::tibble(", "ramp <- stats::splinefun(1:3, c(2, 4, 3))\ndf <- tibble::tibble("
+        )
+        observed = [f.observed for f in by_class(check_r(r_source(block=block, extra="w <- ramp(2.5)\n")), "interface")]
+        assert observed == ["reads `ramp`, which the Data block binds"]
+
+    def test_formula_parameter_other_than_x_and_y_fails_interface(self) -> None:
+        block = BLOCK.replace("df <- tibble::tibble(", "x <- 1:12\ndeg <- 2\ndf <- tibble::tibble(")
+        extra = 'p <- p + geom_smooth(formula = y ~ poly(x, deg), method = "lm")\n'
+        observed = [f.observed for f in by_class(check_r(r_source(block=block, extra=extra)), "interface")]
+        assert observed == ["reads `deg`, which the Data block binds"]
+
     def test_block_scalar_inside_a_dplyr_verb_still_fails_interface(self) -> None:
         block = BLOCK.replace("df <- tibble::tibble(", "cutoff <- 300\ndf <- tibble::tibble(")
         extra = "top <- df |> filter(.data[[SALES]] > cutoff)\n"
