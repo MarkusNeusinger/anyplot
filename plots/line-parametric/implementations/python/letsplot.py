@@ -1,10 +1,12 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
 """
 
+import math
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -21,9 +23,27 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID_COLOR = "#E3E2DB" if THEME == "light" else "#2A2A27"
 
-# Imprint sequential colormap: brand green (t=0) → blue (t=max)
-GRAD_LOW = "#009E73"  # Imprint position 1 — first series / start
-GRAD_HIGH = "#4467A3"  # Imprint position 3 — end
+# Imprint sequential ramp for marks, with this theme's own stops (low t → high t)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+RAMP = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
 # Columns: set these to your table's column names
 T = "t (rad)"  # role: t
@@ -85,16 +105,17 @@ for curve, part in df.groupby(CURVE, sort=False):
     closed = np.isclose(start[X].iloc[0], end[X].iloc[0]) and np.isclose(start[Y].iloc[0], end[Y].iloc[0])
     panel = (
         ggplot(part, aes(x=X, y=Y, color=T))
-        + geom_path(size=1.5, alpha=0.9, tooltips=layer_tooltips().line("t = ^color"))
-        + geom_point(data=start, mapping=aes(x=X, y=Y), color=GRAD_LOW, size=5, shape=16)
+        + geom_path(size=1.5, tooltips=layer_tooltips().line("t = ^color"))
+        + geom_point(data=start, mapping=aes(x=X, y=Y), color=RAMP[0], size=5, shape=16)
     )
     if not closed:
-        panel += geom_point(data=end, mapping=aes(x=X, y=Y), color=GRAD_HIGH, size=5, shape=17)
+        panel += geom_point(data=end, mapping=aes(x=X, y=Y), color=RAMP[-1], size=5, shape=17)
     panel += (
-        scale_color_gradient(low=GRAD_LOW, high=GRAD_HIGH, name=T, format=".1f")
+        scale_color_gradientn(colors=RAMP, name=T, format=".1f")
         + coord_fixed()
         + labs(x=part[X_LABEL].iloc[0], y=part[Y_LABEL].iloc[0], title=curve)
         + anyplot_theme
+        + theme(legend_position="bottom")
     )
     panels.append(panel)
 
