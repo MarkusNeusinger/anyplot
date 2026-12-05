@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -42,20 +42,26 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-EDGES = ["Source", "Target"]  # role: edges
-NODES = ["Module", "Module type"]  # role: nodes
-SOURCE, TARGET = EDGES
-LABEL, GROUP = NODES
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_GROUP = "Source type"  # role: source_group
+TARGET_GROUP = "Target type"  # role: target_group
+LABEL = "Module"  # node label column of the node table derived below the Data block
+GROUP = "Module type"
 
-# Data: replace this block with your own edge list (df) and node table (nodes),
-# for example df = pd.read_csv("edges.csv")
-nodes = pd.DataFrame(
-    {
-        LABEL: ["App", "API", "Auth", "Database", "Cache", "Config", "Logger", "Utils", "HTTP Client", "Queue"],
-        GROUP: ["Application", "Core", "Core", "Core"]
-        + ["Infrastructure", "Utility", "Utility", "Utility", "Infrastructure", "Infrastructure"],
-    }
-)
+# Data: replace this block with your own edge list (df), for example df = pd.read_csv("edges.csv")
+group_of = {
+    "App": "Application",
+    "API": "Core",
+    "Auth": "Core",
+    "Database": "Core",
+    "Cache": "Infrastructure",
+    "HTTP Client": "Infrastructure",
+    "Queue": "Infrastructure",
+    "Config": "Utility",
+    "Logger": "Utility",
+    "Utils": "Utility",
+}
 df = pd.DataFrame(
     [
         ("App", "API"),
@@ -81,8 +87,14 @@ df = pd.DataFrame(
     ],
     columns=[SOURCE, TARGET],
 )
+df[SOURCE_GROUP] = df[SOURCE].map(group_of)
+df[TARGET_GROUP] = df[TARGET].map(group_of)
 
 # Plot: hierarchical layout, each module sits one layer below its deepest dependent
+# Nodes: the distinct values of source and target, in order of first appearance
+nodes = pd.DataFrame(
+    {LABEL: np.ravel(df[[SOURCE, TARGET]].to_numpy()), GROUP: np.ravel(df[[SOURCE_GROUP, TARGET_GROUP]].to_numpy())}
+).drop_duplicates(LABEL, ignore_index=True)
 layer = dict.fromkeys(nodes[LABEL], 0)
 for _ in range(len(nodes)):
     for src, tgt in zip(df[SOURCE], df[TARGET], strict=True):
@@ -93,6 +105,10 @@ nodes["slot"] = nodes.groupby("layer").cumcount()
 width = nodes.groupby("layer")["slot"].transform("size")
 nodes["x"] = (nodes["slot"] + 1) / (width + 1)
 nodes["y"] = 1 - nodes["layer"] / max(n_layers - 1, 1)
+# A node alone in its layer that several modules depend on sinks a little below them, which clears
+# the crossing of the edges passing it from the head of its incoming edge
+in_degree = nodes[LABEL].map(df[TARGET].value_counts()).fillna(0)
+nodes.loc[(width == 1) & (in_degree > 1), "y"] -= 0.1 / max(n_layers - 1, 1)
 pos = nodes.set_index(LABEL)[["x", "y"]]
 
 # Shorten edges in screen proportions so arrow tips land on the target node border
@@ -128,7 +144,7 @@ plot = (
         fontface="bold",
         nudge_y=-0.075,
     )
-    + scale_fill_manual(values=IMPRINT_PALETTE)
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=sorted(nodes[GROUP].unique()))
     + theme_void()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
