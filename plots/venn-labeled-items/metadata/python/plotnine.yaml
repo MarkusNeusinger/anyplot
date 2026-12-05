@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: venn-labeled-items
 created: '2026-04-25T05:30:42Z'
-updated: '2026-12-04T11:20:47Z'
+updated: '2026-12-05T05:42:03Z'
 generated_by: claude-sonnet
-workflow_run: 47323420903
+workflow_run: 47484666825
 issue: 5364
 language_version: 3.14.10
 library_version: 0.15.9
@@ -17,9 +17,9 @@ review:
   strengths:
   - Symmetric three-circle layout from an equilateral triangle of centers, equal radii,
     alpha-0.22 Imprint fills so all seven zones read through each other in both themes
-  - 'Item positions computed from the membership table: each zone''s anchor is the
-    mean of its circle centers pushed away from the other circles, items stacked on
-    an even ROW_GAP rhythm'
+  - 'Item positions computed from the circle_a/b/c membership columns: each zone''s
+    anchor is the mean of its circle centers pushed away from the other circles, items
+    stacked on an even ROW_GAP rhythm'
   - Category names in their circle's Imprint color, outside each circle on its outer
     side (above the upper pair, below the lower circle)
   - Theme tokens (PAGE_BG, ELEVATED_BG, INK, INK_SOFT, INK_MUTED) carried through
@@ -34,13 +34,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
       Chrome: bold italic title 'Food Trend Taxonomy' in near-black; muted grey id line 'venn-labeled-items · python · plotnine · anyplot.ai'; category names 'Peak Instagram' (#009E73) and 'Actually Nutritious' (#C475FD) above the upper circles, 'Surprisingly Addictive' (#4467A3) below the bottom circle. All readable.
-      Data: three equal circles in a symmetric triangle, alpha-0.22 fills with dark-grey outlines, first circle #009E73. 17 items in borderless #FFFDF6 boxes stacked evenly in each of the seven zones (3 per single zone, 2 per pairwise and triple zone). The lower pairwise labels (Cronuts / Dirty Soda, Greek Yogurt / Edamame) sit fully inside their lenses; the 'Greek Yogurt' box clears circle A's outline.
+      Data: three equal circles in a symmetric triangle, alpha-0.22 fills with dark-grey outlines, first circle #009E73. 17 items in borderless #FFFDF6 boxes stacked evenly in each of the seven zones (3 per single zone, 2 per pairwise and triple zone); every box inside its zone and clear of its neighbours.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title near-white, id line light grey, circle outlines light grey; category names in the same Imprint hues as light. No dark-on-dark text.
-      Data: circle colors identical to light (darker blend only from the page under the alpha); #242420 label boxes with light text at the same positions; zones distinguishable.
+      Data: circle colors identical to light (darker blend only from the page under the alpha); #242420 label boxes with light text at the same positions; all seven zones distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,8 +59,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; all 17 item boxes stand clear of
-          each other in both renders
+        comment: All 17 item boxes stand clear of each other and of the category names
+          in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -112,7 +112,8 @@ review:
         max: 6
         passed: true
         comment: 'Beyond baseline: labels stacked on one vertical rhythm per zone,
-          centered on computed zone anchors, generous whitespace around the diagram'
+          centered on computed zone anchors, lower lenses pushed outward to fit the
+          boxes'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,15 +135,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent fills, names outside circles, gridless page, every
-          item box inside its zone (C1-C4 met; C5 not applicable)
+        comment: Semi-transparent fills, names outside circles on their outer side,
+          gridless page, every item box inside its zone (C1-C4 met; C5 not applicable,
+          no outside items)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each item's zone computed from the membership table; anchors inside
-          the right zones; no displacement pass
+        comment: Each item's zone computed from the circle_a/b/c boolean columns;
+          anchors inside the right zones; no displacement pass
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -201,8 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Zone membership derived from a long table with groupby; no hand-rolled
-          algorithm a call replaces
+        comment: Wide boolean table matching the spec's Data columns; zone tuples
+          derived directly from it; no hand-rolled algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,20 +229,22 @@ review:
         score: 1
         max: 5
         passed: true
-        comment: geom_label with label_size=0 / label_padding is the only touch beyond
-          the mandated baseline; nothing distinctive
+        comment: 'Default: geom_label with label_size=0 / label_padding is the only
+          touch beyond the mandated baseline; nothing distinctive'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-04T11:17:33Z'
+  rendered_at: '2026-12-05T05:39:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - patches
   patterns:
-  - groupby-aggregation
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
