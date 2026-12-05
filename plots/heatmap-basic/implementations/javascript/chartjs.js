@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-05
+// Quality: 82/100 | Updated: 2026-12-05
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -48,6 +48,21 @@ const rampAt = (stops, v) => {
 };
 const cellColor = (v) => rampAt(t.divFields, (v + 1) / 2);
 
+// WCAG relative luminance of a "#rrggbb" color.
+const luminance = (hex) => {
+  const lin = (k) => {
+    const c = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2);
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+// In-cell text: whichever of the theme's ink and page color contrasts more with the fill.
+const textOn = (fill) => (contrast(fill, t.ink) >= contrast(fill, t.pageBg) ? t.ink : t.pageBg);
+
 const FONT_STACK =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
@@ -79,7 +94,7 @@ const annotations = {
     chart.data.datasets.forEach((_, j) => {
       chart.getDatasetMeta(j).data.forEach((bar, i) => {
         const v = matrix[i][j];
-        ctx.fillStyle = Math.abs(v) > 0.55 ? "#FAF8F1" : t.ink;
+        ctx.fillStyle = textOn(cellColor(v));
         ctx.fillText(v.toFixed(2), bar.x - bar.width / 2, bar.y);
       });
     });
