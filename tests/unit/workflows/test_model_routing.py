@@ -1002,6 +1002,7 @@ FOREGROUND_STEPS = [
     ("impl-repair.yml", "Run Claude Code to repair implementation"),
     ("impl-repair.yml", "Retry Claude (on failure)"),
     ("impl-review.yml", "Run AI Quality Review"),
+    ("review-retest.yml", "Run AI Quality Review"),
 ]
 
 

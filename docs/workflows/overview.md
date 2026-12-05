@@ -1412,7 +1412,7 @@ but its own wording can still quote one.
 
 The sessions that write and review an implementation run in the foreground
 only: the Claude steps of `impl-generate` and `impl-repair` (first attempt and
-retry) and the review step of `impl-review` set
+retry), the review step of `impl-review` and its mirror in `review-retest` set
 `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, which removes `run_in_background`,
 and pass `--disallowedTools Monitor`. A headless session that started a
 background command or a Monitor watch and ended its turn to wait for it was cut
