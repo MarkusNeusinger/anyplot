@@ -27,8 +27,8 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — canonical order, 7 positions for 7 material families
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette — canonical order, one position per material family
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="ticks",
@@ -46,6 +46,12 @@ sns.set_theme(
         "legend.edgecolor": INK_SOFT,
     },
 )
+
+# Columns: set these to your table's column names
+MATERIAL = "Material"  # role: material
+FAMILY = "Family"  # role: family
+DENSITY = "Density (kg/m³)"  # role: property_x
+MODULUS = "Young's Modulus (GPa)"  # role: property_y
 
 # Data — density (kg/m³) vs Young's modulus (GPa) for common engineering materials
 np.random.seed(42)
@@ -153,23 +159,26 @@ families = {
 
 rows = []
 for family, props in families.items():
-    for d, m in props["materials"]:
-        rows.append({"family": family, "density": d, "modulus": m})
+    points = list(props["materials"])
     extra_n = props["n"] - len(props["materials"])
     if extra_n > 0:
         log_d_min, log_d_max = np.log10(props["density"][0]), np.log10(props["density"][1])
         log_m_min, log_m_max = np.log10(props["modulus"][0]), np.log10(props["modulus"][1])
         extra_d = 10 ** np.random.uniform(log_d_min, log_d_max, extra_n)
         extra_m = 10 ** np.random.uniform(log_m_min, log_m_max, extra_n)
-        for d, m in zip(extra_d, extra_m, strict=True):
-            rows.append({"family": family, "density": d, "modulus": m})
+        points += zip(extra_d, extra_m, strict=True)
+    # each point is named after its family and its number within it
+    for k, (d, m) in enumerate(points, start=1):
+        rows.append({MATERIAL: f"{family} {k}", FAMILY: family, DENSITY: d, MODULUS: m})
 
 df = pd.DataFrame(rows)
-df["log_density"] = np.log10(df["density"])
-df["log_modulus"] = np.log10(df["modulus"])
 
-family_order = list(families.keys())
-palette = dict(zip(family_order, IMPRINT_PALETTE, strict=False))
+# Plot: reads only df and the constants above
+df["log_density"] = np.log10(df[DENSITY])
+df["log_modulus"] = np.log10(df[MODULUS])
+
+family_order = list(df[FAMILY].unique())
+palette = {family: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, family in enumerate(family_order)}
 
 # Canvas — landscape 3200×1800 px (figsize=(8, 4.5) × dpi=400, no bbox_inches="tight")
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -180,7 +189,7 @@ sns.kdeplot(
     data=df,
     x="log_density",
     y="log_modulus",
-    hue="family",
+    hue=FAMILY,
     hue_order=family_order,
     palette=palette,
     levels=2,
@@ -199,10 +208,10 @@ sns.scatterplot(
     data=df,
     x="log_density",
     y="log_modulus",
-    hue="family",
+    hue=FAMILY,
     hue_order=family_order,
     palette=palette,
-    style="family",
+    style=FAMILY,
     s=60,
     alpha=0.75,
     edgecolor=PAGE_BG,
@@ -270,7 +279,7 @@ label_offsets = {
 }
 
 for family in family_order:
-    subset = df[df["family"] == family]
+    subset = df[df[FAMILY] == family]
     color = palette[family]
     centroid_log_d = subset["log_density"].mean()
     centroid_log_m = subset["log_modulus"].mean()
@@ -305,8 +314,8 @@ ax.set_xticklabels([str(v) for v in density_ticks])
 ax.set_yticks([np.log10(v) for v in modulus_ticks])
 ax.set_yticklabels([str(v) for v in modulus_ticks])
 
-ax.set_xlabel("Density (kg/m³)", fontsize=10, color=INK)
-ax.set_ylabel("Young's Modulus (GPa)", fontsize=10, color=INK)
+ax.set_xlabel(DENSITY, fontsize=10, color=INK)
+ax.set_ylabel(MODULUS, fontsize=10, color=INK)
 ax.set_title("scatter-ashby-material · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
