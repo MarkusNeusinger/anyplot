@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-Library: seaborn 0.13.2 | Python 3.13.15
-Quality: 83/100 | Created: 2026-10-01
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
@@ -21,15 +21,25 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — spin-allowed is position 1 (brand green), spin-forbidden position 2
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ALLOWED = "spin-allowed (quartet)"
 FORBIDDEN = "spin-forbidden (doublet)"
-SPIN_COLORS = {ALLOWED: "#009E73", FORBIDDEN: "#C475FD"}
+SPIN_COLORS = {ALLOWED: IMPRINT_PALETTE[0], FORBIDDEN: IMPRINT_PALETTE[1]}
+
+# Constants
+E_WINDOW = 80  # E/B window of a Tanabe-Sugano diagram: terms above it are not drawn
+
+# Columns of the curve table
+DELTA_OVER_B = "delta_over_b"  # role: delta_over_b
+ENERGY_OVER_B = "energy_over_b"  # role: energy_over_b
+TERM = "term"  # role: term
+SPIN_CLASS = "spin_class"  # role: extra
 
 # Data — d7 (Co2+) in an octahedral field: the Tanabe-Sugano matrices in the
 # strong-field basis, written in units of B with Dq/B on the diagonal
 # (Tanabe & Sugano, J. Phys. Soc. Jpn. 9, 753 (1954); C/B is their d7 value).
 C_OVER_B = 4.633
-delta_over_b = np.linspace(0, 30, 301)
+delta_over_b = np.linspace(0, 40, 401)
 dq = delta_over_b / 10  # Delta_o = 10 Dq
 sqrt2, sqrt3 = np.sqrt(2), np.sqrt(3)
 
@@ -98,30 +108,46 @@ for block, (diagonal, off_diagonal) in ts_blocks.items():
         matrices[:, i, j] = matrices[:, j, i] = element
     block_roots[block] = np.linalg.eigvalsh(matrices)
 
-# Term symbol, its symmetry block, which root of that block, spin class
-terms = [
-    (r"$^{4}T_{1g}(F)$", "4T1", 0, ALLOWED),
-    (r"$^{4}T_{2g}$", "4T2", 0, ALLOWED),
-    (r"$^{4}A_{2g}$", "4A2", 0, ALLOWED),
-    (r"$^{4}T_{1g}(P)$", "4T1", 1, ALLOWED),
-    (r"$^{2}E_{g}$", "2E", 0, FORBIDDEN),
-    (r"$^{2}T_{1g}$", "2T1", 0, FORBIDDEN),
-    (r"$^{2}T_{2g}$", "2T2", 0, FORBIDDEN),
-    (r"$^{2}A_{1g}$", "2A1", 0, FORBIDDEN),
-    (r"$^{2}A_{2g}$", "2A2", 0, FORBIDDEN),
-]
-
 # Energies are measured from the ground term, which switches from the high-spin
 # 4T1g to the low-spin 2Eg at the crossover and kinks every curve there
-ground_energy = np.min([block_roots[block][:, root] for _, block, root, _ in terms], axis=0)
+ground_energy = np.min([roots[:, 0] for roots in block_roots.values()], axis=0)
+
+# Every root of every block that reaches the plotted window is its own term, so
+# both partners of each avoided crossing are kept. A repeated symbol carries its
+# parent free-ion term (the 4T1g pair) or its root index counted from below.
+block_symbols = {
+    "4T1": "^{4}T_{1g}",
+    "4T2": "^{4}T_{2g}",
+    "4A2": "^{4}A_{2g}",
+    "2A1": "^{2}A_{1g}",
+    "2A2": "^{2}A_{2g}",
+    "2E": "^{2}E_{g}",
+    "2T1": "^{2}T_{1g}",
+    "2T2": "^{2}T_{2g}",
+}
+parent_terms = {"4T1": ["(F)", "(P)"]}
+terms = [
+    (
+        f"${block_symbols[block]}"
+        + (parent_terms[block][root] if block in parent_terms else f"({root + 1})" if roots.shape[1] > 1 else "")
+        + "$",
+        block,
+        root,
+        ALLOWED if block.startswith("4") else FORBIDDEN,
+    )
+    for block, roots in block_roots.items()
+    for root in range(roots.shape[1])
+    if (roots[:, root] - ground_energy).min() < E_WINDOW
+]
+
 curves = pd.concat(
     [
         pd.DataFrame(
             {
-                "delta_over_b": delta_over_b,
-                "energy_over_b": block_roots[block][:, root] - ground_energy,
-                "term": term,
-                "spin_class": spin_class,
+                DELTA_OVER_B: delta_over_b,
+                ENERGY_OVER_B: block_roots[block][:, root] - ground_energy,
+                TERM: term,
+                SPIN_CLASS: spin_class,
             }
         )
         for term, block, root, spin_class in terms
@@ -150,13 +176,13 @@ sns.set_theme(
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
 sns.lineplot(
     data=curves,
-    x="delta_over_b",
-    y="energy_over_b",
-    units="term",
+    x=DELTA_OVER_B,
+    y=ENERGY_OVER_B,
+    units=TERM,
     estimator=None,
-    hue="spin_class",
-    style="spin_class",
-    size="spin_class",
+    hue=SPIN_CLASS,
+    style=SPIN_CLASS,
+    size=SPIN_CLASS,
     hue_order=[ALLOWED, FORBIDDEN],
     palette=SPIN_COLORS,
     dashes={ALLOWED: "", FORBIDDEN: (4, 2)},
@@ -167,26 +193,46 @@ sns.lineplot(
 # High-spin / low-spin crossover
 ax.axvline(crossover, color=INK_MUTED, linestyle=(0, (6, 4)), linewidth=1.6, zorder=0)
 ax.text(
-    crossover - 0.8,
-    71,
+    crossover + 0.6,
+    0.2,
     f"high-spin → low-spin\n$\\Delta_o/B$ = {crossover:.1f}",
-    ha="right",
+    transform=ax.get_xaxis_transform(),
+    ha="left",
     va="center",
     fontsize=8,
     color=INK_MUTED,
     linespacing=1.5,
 )
 
-# Term labels at the right edge, nudged apart where curves converge
-label_y = 0.0
-for end_energy, term, spin_class in sorted(
-    (float(block_roots[block][-1, root] - ground_energy[-1]), term, spin_class)
-    for term, block, root, spin_class in terms
-):
-    label_y = max(end_energy, label_y + 2.6)
+# Term labels: a curve that ends inside the window is labeled at the right edge,
+# one that leaves through the top above the frame where it exits; both rows are
+# nudged apart where curves converge (the top one in two staggered lines)
+x_max = curves[DELTA_OVER_B].max()
+label_gap = 0.125 * x_max
+exits = sorted(
+    (curve[DELTA_OVER_B].to_numpy()[above.argmax()], term, curve[SPIN_CLASS].iloc[0])
+    for term, curve in curves.groupby(TERM, sort=False)
+    if (above := curve[ENERGY_OVER_B].to_numpy() > E_WINDOW)[-1]
+)
+top_rows = [-np.inf, -np.inf]
+for exit_x, term, spin_class in exits:
+    row = next((i for i, last in enumerate(top_rows) if exit_x - last >= label_gap), int(np.argmin(top_rows)))
+    top_rows[row] = max(exit_x, top_rows[row] + label_gap)
     ax.text(
-        delta_over_b[-1] + 0.6, label_y, term, va="center", fontsize=9, color=SPIN_COLORS[spin_class], clip_on=False
+        top_rows[row],
+        E_WINDOW + 1.2 + 3.6 * row,
+        term,
+        ha="center",
+        va="bottom",
+        fontsize=8,
+        color=SPIN_COLORS[spin_class],
     )
+label_y = -np.inf
+right_labels = curves[curves[DELTA_OVER_B] == x_max].sort_values(ENERGY_OVER_B)
+for end_energy, term, spin_class in right_labels[[ENERGY_OVER_B, TERM, SPIN_CLASS]].itertuples(index=False):
+    if end_energy <= E_WINDOW:
+        label_y = max(end_energy, label_y + 2.6)
+        ax.text(x_max + 0.8, label_y, term, va="center", fontsize=8, color=SPIN_COLORS[spin_class], clip_on=False)
 
 # Style
 ax.set_title(
@@ -194,19 +240,20 @@ ax.set_title(
     fontsize=10,
     fontweight="medium",
     color=INK,
-    pad=12,
+    pad=40,
 )
 ax.set_xlabel("Ligand-field strength $\\Delta_o/B$", fontsize=10)
 ax.set_ylabel("Term energy above ground term $E/B$", fontsize=10)
-ax.set_xlim(0, 30)
-ax.set_ylim(-1.6, 78)
-ax.set_xticks(np.arange(0, 31, 5))
-ax.set_yticks(np.arange(0, 78, 10))
+ax.set_xlim(0, x_max)
+ax.set_ylim(-1.6, E_WINDOW)
+ax.set_yticks(np.arange(0, E_WINDOW + 1, 10))
 ax.tick_params(axis="both", labelsize=8, length=3)
 ax.grid(True, alpha=0.15, linewidth=0.8)
-ax.legend(*ax.get_legend_handles_labels(), title=None, fontsize=8, loc="upper left", borderpad=0.8)
+sns.move_legend(
+    ax, "upper center", bbox_to_anchor=(0.5, -0.1), ncol=2, title=None, fontsize=8, frameon=False, columnspacing=2.5
+)
 sns.despine(ax=ax)
-fig.subplots_adjust(left=0.1, right=0.87, top=0.93, bottom=0.09)
+fig.subplots_adjust(left=0.1, right=0.87, top=0.87, bottom=0.13)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
