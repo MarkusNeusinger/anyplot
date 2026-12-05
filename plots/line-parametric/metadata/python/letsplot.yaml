@@ -2,7 +2,7 @@ library: letsplot
 language: python
 specification_id: line-parametric
 created: '2026-03-20T10:36:59Z'
-updated: '2026-12-05T21:58:26Z'
+updated: '2026-12-05T22:05:01Z'
 generated_by: claude-opus-5-5
 adopted_from: 1de77088b4c20b645cb3eb78ef68c584c2b4bff2 (1de77088b4c20b645cb3eb78ef68c584c2b4bff2)
 workflow_run: 47573710668
@@ -13,54 +13,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-para
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Both required curves (Lissajous x=sin(3t), y=sin(2t) over [0, 2π] and Archimedean
-    spiral x=t·cos(t), y=t·sin(t) over [0, 4π]) are drawn with 1000 samples each as
-    one continuous geom_path, smooth through all self-intersections
-  - coord_fixed() gives every panel a true 1:1 aspect, so the spiral turns are round
-    and the Lissajous lobes keep their proportions
-  - The start (filled circle) and end (triangle) markers sit on the curves' true first
-    and last points, and the closed Lissajous correctly shows a single start marker
-  - Each panel has its own color bar titled 't (rad)' with its own range, and the
-    axis titles carry the parametric equations (x(t) = sin(3t)), which identifies
-    each curve precisely
-  - 'Idiomatic lets-plot composition: a gggrid of two ggplot panels, layer_tooltips()
-    showing t on hover in the HTML output, and theme tokens threaded through both
-    renders'
+  - Both curves are traced with geom_path through 1000 samples each, so the Lissajous
+    self-intersections and the tight inner spiral turns render smooth with no polygon
+    corners
+  - 'coord_fixed keeps a true 1:1 aspect on both panels: the Lissajous box is square
+    and the spiral turns are round'
+  - Direction of increasing t is carried by the Imprint sequential marks ramp (theme-specific
+    stops, sampled to 256 colors for scale_color_gradientn) with a per-panel color
+    bar titled 't (rad)'
+  - Start markers sit on the true first point in the ramp's low color; the open spiral
+    also gets a triangle at its true last point that reads as an arrowhead, while
+    the closed Lissajous correctly shows only its start
+  - Axis titles state the parametric formulas (x(t) = sin(3t), y(t) = t·sin(t)) and
+    panel subtitles explain each curve, giving a clear title hierarchy
+  - 'Native lets-plot interactivity: layer_tooltips shows the t value on hover in
+    the HTML output; gggrid composes the two panels with the page color painted on
+    the composite'
   weaknesses:
-  - 'VQ-07 (both): the t gradient uses the old two-stop ramp #009E73 → #4467A3 with
-    the same stops in both themes, at alpha 0.9 → the imprint_seq marks stops of each
-    theme (light: #009E73 → #024582 → #351E45; dark: #6F7E20 → #009E73 → #CDD9FF),
-    drawn opaque. Likely cause: scale_color_gradient(low=GRAD_LOW, high=GRAD_HIGH)
-    and geom_path(alpha=0.9); use scale_color_gradientn with the SEQ_MARKS stops sampled
-    by ramp_color, as the library prompt shows.'
-  - 'VQ-05 (both): two fixed-aspect panels are width-limited, yet their color bars
-    sit beside them, leaving empty bands above and below both panels (about 10 % of
-    the canvas height each) → put the legends below each panel (theme(legend_position=''bottom''))
-    so the panels grow, as the library prompt''s canvas rule asks. Likely cause: the
-    default right-hand legend position.'
-  - 'Suggestion: the two panel titles sit at different heights (the Lissajous title
-    about 50 px higher than the spiral title); aligning the panels would tidy the
-    composite.'
-  - 'Suggestion: small t labels next to the start and end markers would make the traversal
-    direction readable without the color bar.'
+  - 'Suggestion: the two panel subtitles and color bars sit at different heights (the
+    spiral''s subtitle about 35 px lower than the Lissajous one), so the panels do
+    not line up; aligning them would tidy the composite.'
+  - 'Suggestion: a small ''start'' / ''end'' text label next to the circle and triangle
+    markers would make their meaning explicit without relying on the color bar.'
+  - 'Suggestion: the color bars render as visible bands; a finer bin count would make
+    the t gradient read as continuous.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200×1800 canvas, no white strips.
-      Chrome: bold title "line-parametric · python · letsplot · anyplot.ai" at the top left (~52 % of width); bold panel titles "Lissajous Figure · 3:2 frequency ratio, closed" and "Archimedean Spiral · expanding outward"; axis titles x(t) = sin(3t), y(t) = sin(2t), x(t) = t·cos(t), y(t) = t·sin(t) in dark ink; grey tick labels; subtle light grid; color bars titled "t (rad)" on elevated boxes. All text readable.
-      Data: left panel, the Lissajous figure (equal aspect) colored by t from #009E73 green to #4467A3 blue, with a green start dot at the origin; right panel, the Archimedean spiral with two turns, green start dot at the center and a blue triangle at the end (≈12.6, 0). The gradient is the old two-stop ramp, not the imprint_seq marks stops. Empty bands above and below both panels.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no white strips.
+      Chrome: bold dark title "line-parametric · python · letsplot · anyplot.ai" top left; bold panel subtitles "Lissajous Figure · 3:2 frequency ratio, closed" and "Archimedean Spiral · expanding outward"; axis titles x(t) = sin(3t), y(t) = sin(2t), x(t) = t·cos(t), y(t) = t·sin(t) in dark ink; soft-grey tick labels; subtle light grid; two color bars titled "t (rad)" (0–6.0 and 0–12.0) on elevated cream boxes below each panel. All text readable.
+      Data: left panel a 3:2 Lissajous figure with equal aspect, gradient from #009E73 green at t=0 through blue #024582 to dark plum #351E45, a green start dot at the origin; right panel a two-turn Archimedean spiral with the same ramp, green start dot at the origin and a dark plum triangle at the outer end (x≈12.6, y=0) pointing up like an arrowhead. Lines smooth, round spiral turns.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no strips.
-      Chrome: title, panel titles and axis titles in light ink, tick labels light grey, grid subtle dark grey, color bar boxes on #242420 with light text. No dark-on-dark text.
-      Data: same curves and markers; the gradient is identical to the light render (#009E73 → #4467A3), where the dark theme's imprint_seq marks stops (olive → green → pale blue) were expected. The brand green start markers read well.
+      Background: warm near-black #1A1A17 across the whole canvas.
+      Chrome: title, subtitles and axis titles in light ink, tick labels light grey, grid faint but visible, color bar boxes on #242420 with light labels. No dark-on-dark text.
+      Data: same geometry; the continuous ramp uses the dark marks stops (olive #6F7E20 → #009E73 → pale blue #CDD9FF), so the gradient flips as intended for a continuous ramp; start dots olive, spiral end triangle pale blue, all clearly visible against the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,47 +62,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, panel titles 13, axis titles
-          12, ticks 10); readable in both themes
+        comment: Explicit sizes (title 16, subtitles 13, axis 12, ticks 10); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; self-intersections of the curve are expected
+        comment: No text collisions; curve self-crossings are the plot type
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.5 line width suits 1000-point curves; start/end markers prominent
+        comment: 1.5 line width on 1000-point paths, size-5 start/end markers visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue gradient, no red-green signal, good contrast
+        comment: Ramp varies in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Legends beside width-limited fixed-aspect panels leave empty bands
-          above and below (defect line)
+        comment: Canvas gate passed (3200x1800); two equal-aspect panels with legends
+          below fill the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles name the parametric equations; color bar 't (rad)' carries
-          the unit
+        comment: Axis titles state the parametric formulas; color bar titled t (rad)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Old two-stop #009E73→#4467A3 ramp, same in both themes, alpha 0.9
-          instead of imprint_seq marks stops (defect line); chrome correct'
+        comment: 'Imprint sequential marks ramp with theme-specific stops; #FAF8F1/#1A1A17
+          backgrounds; theme-adaptive chrome'
     design_excellence:
       score: 10
       max: 20
@@ -118,22 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Descriptive two-part panel titles and equation-based axis titles
-          give a clear typographic hierarchy beyond the baseline
+        comment: 'Raised: formula axis titles plus explanatory bold panel subtitles
+          under a larger main title form a deliberate typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
-        comment: Style-guide baseline (no axis lines or ticks, subtle grid); panel
-          titles misaligned, nothing beyond
+        passed: true
+        comment: Style-guide baseline; panel subtitles and color bars are not aligned
+          across the two panels
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Panel subtitles ('closed', 'expanding outward') and the circle/triangle
-          start-end pairing guide the reader to each curve's behavior
+        comment: 'Raised: subtitles (''3:2 frequency ratio, closed'', ''expanding
+          outward'') and closed-vs-open end-marker logic guide the reader beyond the
+          Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -149,20 +144,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Equal aspect, gradient with increasing t, Lissajous + spiral each
-          labeled, start/end markers, dense sampling: all present'
+        comment: 'Equal aspect, t gradient with color bar, Lissajous + spiral, start/end
+          markers on true points, dense sampling: all Notes and good-version bullets
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y mapped correctly, axes fit each curve's data, color bars readable
+        comment: x/y mapped correctly, marks at data values, axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; color bars titled 't (rad)'
+        comment: Title format correct; color bar titled t (rad); panel labels identify
+          each curve
     data_quality:
       score: 15
       max: 15
@@ -172,21 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Closed self-intersecting Lissajous and open expanding spiral show
-          loops, crossings and direction
+        comment: Shows looping/self-intersecting closed curve and an open spiral with
+          direction
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classical mathematical curves, neutral
+        comment: The spec's classical mathematical curves, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Lissajous spans ±1 on both axes with 3 x-lobes / 2 y-lobes;
-          spiral ends at t=4π ≈ 12.57 on the +x axis, both computed from t'
+        comment: 'Checked: Lissajous spans ±1 on both axes; spiral over t in [0,4π]
+          ends at x≈12.57, y=0 as read off the render; computed in code'
     code_quality:
       score: 10
       max: 10
@@ -196,19 +193,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; a for-loop builds the two panels, no functions
+        comment: Top-to-bottom; ramp_color is the library-prompt helper; panel loop
+          inline
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -220,9 +218,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html at scale 4
+        comment: plot-{THEME}.png and .html via ggsave, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,19 +228,18 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layers with groupby-driven panels composed via
-          gggrid and coord_fixed
+        comment: 'Raised: grammar layering with geom_path, scale_color_gradientn,
+          coord_fixed and gggrid composition with per-panel data'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: layer_tooltips().line('t = ^color') hover in HTML and gggrid composition
-          are lets-plot specific
-  verdict: REJECTED
+        comment: 'Raised: lets-plot layer_tooltips showing t on hover in the HTML'
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-05T21:55:35Z'
+  rendered_at: '2026-12-05T22:02:04Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,3 +253,4 @@ impl_tags:
   dataprep: []
   styling:
   - custom-colormap
+  - gradient-fill
