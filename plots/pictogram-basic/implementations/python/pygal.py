@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -40,7 +40,7 @@ df = pd.DataFrame({CATEGORY: ["Apples", "Oranges", "Bananas", "Grapes", "Mangoes
 # Plot: one icon per ICON_UNIT, the remainder as a partly filled icon at the row's end
 n_rows = len(df)
 n_cols = math.ceil(df[VALUE].max() / ICON_UNIT)
-icons_label = f"●  1 icon = {ICON_UNIT}k t"  # the glyph is the icon the rows use; pygal legend swatches are squares
+icons_label = f"1 icon = {ICON_UNIT}k t"  # the legend swatch (series color, rounded below) is the icon the rows use
 ICON_R = 100  # icon radius in px on the 3200 x 1800 canvas
 STROKE = 9
 
@@ -94,7 +94,8 @@ chart = pygal.XY(
     dots_size=ICON_R,
     show_legend=True,
     legend_at_bottom=True,
-    legend_box_size=1,
+    legend_box_size=2 * 40,
+    css=["file://style.css", "file://graph.css", "inline:.legend rect { rx: 50%; ry: 50%; }"],
     truncate_legend=-1,
     show_x_guides=False,
     show_y_guides=False,
