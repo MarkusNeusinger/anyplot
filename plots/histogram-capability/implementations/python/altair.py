@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-05
@@ -29,6 +29,7 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — semantic roles
 BRAND = "#009E73"  # histogram bars (brand green)
 COLOR_LIMIT = "#AE3030"  # LSL/USL lines (semantic: out-of-spec = bad/red)
+COLOR_LIMIT_TEXT = "#AE3030" if THEME == "light" else "#E8837F"  # lighter red keeps 3:1 on the dark out-of-spec tint
 COLOR_TARGET = "#4467A3"  # target / nominal line (blue)
 
 # Constants
@@ -136,7 +137,7 @@ label_df = pd.DataFrame(
         "y": [y_top * 0.94] * 4,
         "t": [f"LSL {lsl:.3f}", f"USL {usl:.3f}", f"Target {target:.3f}", f"x̄ = {mean_val:.3f}"],
         "align": ["right", "left", "right", "left"],
-        "color": [COLOR_LIMIT, COLOR_LIMIT, COLOR_TARGET, INK_MUTED],
+        "color": [COLOR_LIMIT_TEXT, COLOR_LIMIT_TEXT, COLOR_TARGET, INK_MUTED],
     }
 )
 label_encoding = {
