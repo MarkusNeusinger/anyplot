@@ -97,6 +97,19 @@ render pair impl-generate stages (``--adapt-new``, ``--adapt-prev``,
 ``--adapt-pair``) and never renders; without them the route and the
 regression are off, so every older caller decides as before.
 
+The *change-request path* (``change_request_problem``) carries a change
+that only the code shows: a change request exists, the review says it was
+applied and lists no visible improvement, and the render pair puts the two
+sources' renders within ``IDENTITY_BOUND`` in both themes
+(``render_identity_why``), whatever the records say about the adaptability
+check. With no carrier it carries like one, as long as the data scenario and
+the encodings stay unchanged and the line bound holds; then the tolerance and
+the criterion floor apply as to any merge, but without the lift an applied
+change request otherwise gives the floor, and the merge carries the code
+``change_request_identity``. A visible improvement the review lists, or
+renders beyond the bound, need a carrier as before. What remains is a visible
+change under the bound that the review does not list.
+
 The *readiness regression* (rule step P2b) turns a merge into keep the same
 way (``readiness_regression``): the agent chat's validator refuses the new
 source for something it did not refuse the predecessor for, so the chat could
@@ -261,6 +274,7 @@ REASON_CODES = (
     "merge",
     "adapt_identity",
     "adapt_form",
+    "change_request_identity",
     "script_crashed",
 )
 
@@ -956,6 +970,9 @@ ADAPT_IDENTITY = "adapt_identity"
 # The form path's merge (``adapt_form_problem``): a conversion the review saw
 # no visible improvement in, carried by the code alone.
 ADAPT_FORM = "adapt_form"
+# The change-request path's merge (``change_request_problem``): a change a
+# change request asked for and only the code shows, on identical renders.
+CHANGE_REQUEST_IDENTITY = "change_request_identity"
 ADAPT_REGRESSION = "adapt_regression"
 # ``v`` of the adapt records and of the pair record.
 ADAPT_RECORD_VERSION = 1
@@ -1324,8 +1341,7 @@ def review_regressions(inp: GateInput, payload: Mapping[str, Any]) -> list[dict[
         for item in (raw if isinstance(raw, list) else [])
         if isinstance(item, Mapping) and isinstance(item.get("what"), str) and item["what"].strip()
     ]
-    change_request_applied = inp.change_request_present and payload.get("change_request_applied") is True
-    if inp.spec_id.endswith("-basic") and not change_request_applied:
+    if inp.spec_id.endswith("-basic") and not change_request_claim(inp, payload):
         if payload.get("scenario_changed") is True:
             regressions.append(
                 {"what": "data scenario replaced on a -basic spec", "where_visible": "data and labels of both renders"}
@@ -1529,6 +1545,90 @@ def adapt_form_text(adapt: AdaptAssessment) -> str:
         f"the predecessor fails the adaptability check (static {prev.get('static') or 'n/a'}, smoke "
         f"{prev.get('smoke') or 'n/a'}) and the new source passes it (static {new.get('static') or 'n/a'}, smoke "
         f"{new.get('smoke') or 'n/a'}); {_score_text(adapt.prev_lines)} → {_score_text(adapt.new_lines)} lines"
+    )
+
+
+def change_request_claim(inp: GateInput, payload: Mapping[str, Any]) -> bool:
+    """A change request exists and the review says it was applied: the change-request path's claim."""
+    return inp.change_request_present and payload.get("change_request_applied") is True
+
+
+def render_identity_why(inp: GateInput) -> str | None:
+    """Why the render pair does not show the two sources' renders the same, or None when it does.
+
+    The adapt route's identity test (``adapt_assess``) without its claim about
+    the adaptability check, with the route's reasons (``ADAPT_WHY``): both
+    records valid Python records of this pair, a usable pair rendered from the
+    very sources they checked (``_pair_matches``), equal sizes, and both themes
+    within ``IDENTITY_BOUND`` (``_theme_holds``). Anything missing, malformed or
+    stale is a reason, never a sameness.
+    """
+    adapt = inp.adapt
+    if adapt.language not in (None, ADAPT_LANGUAGE):
+        return "not_python"
+    if adapt.new_error in (ABSENT, MISSING) or adapt.prev_error in (ABSENT, MISSING):
+        return "no_record"
+    if (
+        adapt.new_error is not None
+        or adapt.prev_error is not None
+        or adapt_record_problem(adapt.new, "new", inp.spec_id, adapt.library) is not None
+        or adapt_record_problem(adapt.prev, "prev", inp.spec_id, adapt.library) is not None
+    ):
+        return "record_invalid"
+    if adapt.pair_error is not None or pair_problem(adapt.pair, adapt.library) is not None:
+        return "pair_missing"
+    if adapt.pair["status"] == "error":
+        return "pair_error"
+    if not _pair_matches(adapt.pair, adapt.new, adapt.prev):
+        return "pair_stale"
+    identity = adapt.pair["identity"]
+    if any(_size(identity[t].get("old_size")) != _size(identity[t].get("new_size")) for t in ADAPT_THEMES):
+        return "size_changed"
+    failing = [t for t in ADAPT_THEMES if not _theme_holds(identity[t])]
+    if failing:
+        return "identity_both" if len(failing) == len(ADAPT_THEMES) else f"identity_{failing[0]}"
+    return None
+
+
+def change_request_problem(inp: GateInput, result: GateResult) -> str | None:
+    """Why a change request the review confirms applied does not carry, or None when it carries.
+
+    A change request may ask for a change only the code shows, such as
+    boundaries read from columns instead of a constant, or a table in the
+    shape the spec's Data asks for. The review confirms it and lists no visible
+    improvement (``_judge`` asks this only then), so nothing carries. Better
+    code is an improvement even when the picture stays the same
+    (``docs/decisions/2026-12-04-better-code-counts-as-an-improvement.md``), so
+    the confirmed request carries where the gate also measures the picture
+    close to unchanged: the render pair within ``IDENTITY_BOUND`` in both themes
+    (``render_identity_why``). Renders beyond the bound need a carrier as
+    before. As on the form path, the data scenario and the encodings stay
+    unchanged and the adapt route's line bound holds.
+    """
+    if result.scenario_changed or result.encodings_added:
+        return "the data scenario changed or encodings were added"
+    why = render_identity_why(inp)
+    if why is not None:
+        return f"the renders are not shown the same: {ADAPT_WHY_TEXT.get(why, why)}"
+    if result.prev_lines is None or result.new_lines is None:
+        return "the gate did not read both sources"
+    if not within_line_bound(result.prev_lines, result.new_lines):
+        return (
+            f"{result.prev_lines} → {result.new_lines} lines, "
+            f"over the bound of max(1.25 × prev, prev + {ADAPT_LINE_SLACK})"
+        )
+    return None
+
+
+def change_request_text(inp: GateInput, result: GateResult) -> str:
+    """What the change-request path rests on: the confirmed request, both themes' identity and the line counts."""
+    pair = inp.adapt.pair
+    fractions = _identity_fractions(pair) if isinstance(pair, Mapping) else {}
+    return (
+        f"the review confirms the change request applied, and the renders differ in "
+        f"{_percent(fractions.get('light'))} (light) and {_percent(fractions.get('dark'))} (dark) of their "
+        f"pixels, within {_percent(IDENTITY_BOUND)}; "
+        f"{_score_text(result.prev_lines)} → {_score_text(result.new_lines)} lines"
     )
 
 
@@ -2715,7 +2815,7 @@ def _adapt_instead(result: GateResult, adapt: AdaptAssessment | None) -> GateRes
     return result
 
 
-def criterion_floor(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
+def criterion_floor(inp: GateInput, payload: Mapping[str, Any], *, lift: bool = True) -> str | None:
     """Why a merge would trade one criterion for another, or None when none falls.
 
     Every criterion of the new review must score at least its re-score
@@ -2726,7 +2826,10 @@ def criterion_floor(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
     change request the review confirms applied lifts the floor for a criterion
     that fell (the change was asked for, so the loss is no trade the generator
     chose), never for missing scores: the floor's evidence must be complete
-    either way.
+    either way. ``lift=False`` holds the floor despite such a request: on the
+    change-request path the review lists nothing visible and the renders stay
+    within the identity bound, so no visible change was gained that a loss
+    could pay for.
     """
     prev = flat_scores(payload.get("prev_checklist"))
     missing = [cid for cid in CRITERIA if cid not in prev]
@@ -2735,7 +2838,7 @@ def criterion_floor(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
     absent = [cid for cid in CRITERIA if not _score_in_range(cid, inp.new_checklist.get(cid))]
     if absent:
         return f"criterion floor: the new checklist lacks {', '.join(absent)}, so the floor cannot be checked"
-    if inp.change_request_present and payload.get("change_request_applied") is True:
+    if lift and change_request_claim(inp, payload):
         return None
     if native_route(inp):
         return None  # what a file scored for drawing its data itself is no reason to keep it
@@ -2831,19 +2934,32 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     form = adapt_form_gain(adapt) and form_why is None
     if form_why:
         code_note += f" (form path: not counted — {form_why})"
+    # The change-request path: with no carrier, a change request the review
+    # confirms applied still carries where the renders stay within the identity
+    # bound (``change_request_problem``). The tolerance and the floor below apply
+    # to it, the floor without the change request's lift when nothing else carries.
+    # A counted adapt route keeps its own code and floor (``_adapt_instead``). The
+    # path only opens where the review lists nothing visible: a small visible change
+    # can stay inside the identity bound (new labels, a callout), and such a change
+    # needs a carrier, not the request alone.
+    claimed = change_request_claim(inp, payload) and not visible and not (adapt is not None and adapt.counted)
+    request_why = change_request_problem(inp, result) if claimed else None
+    request = claimed and request_why is None
+    if request_why:
+        code_note += f" (change-request path: not counted — {request_why})"
     # The native route: a chart the library draws replaces one the file draws
     # itself. It carries on its own, and the criterion floor does not hold.
     native = native_route(inp)
     if native:
         note += f" (the live file draws its data itself, {native}, so the criterion floor does not hold)"
 
-    if not visible and not code_counted and not ready and not native and not form:
+    if not visible and not code_counted and not ready and not native and not form and not request:
         detail = " (every improvement needs a non-empty where_visible)" if counted or not (cited or obsolete) else ""
         result.code = "no_visible_improvement"
         result.reason = f"no visible improvement{detail}{note}{code_note}"
         return _adapt_instead(result, adapt)
 
-    if not carriers and not code_counted and not ready and not native and not form:
+    if not carriers and not code_counted and not ready and not native and not form and not request:
         kinds = [
             (sum(1 for i in visible if i["basis"] == basis), label)
             for basis, label in (
@@ -2875,7 +2991,11 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     # The tolerance nets the criteria against each other, so a carrier's gain
     # could pay for a loss elsewhere; the floor keeps such a trade. The adapt
     # route has its own floor (the technical items), so it takes this keep over.
-    below = criterion_floor(inp, payload)
+    # A merge that rests on the change-request path alone gets the floor
+    # without the request's lift: nothing visible was gained that a loss could
+    # pay for.
+    request_alone = request and not (carriers or code_counted or ready or native or form)
+    below = criterion_floor(inp, payload, lift=not request_alone)
     if below:
         result.code = "criterion_below"
         result.reason = f"{below}{note}"
@@ -2905,6 +3025,13 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
         result.reason = (
             f"form path: {adapt_form_text(adapt)}, no carrier, no regressions, the data scenario and the "
             f"encodings unchanged, new score {inp.score} >= re-scored predecessor {prev_rescored} - 1{note}"
+        )
+    elif request and not ready:
+        result.code = CHANGE_REQUEST_IDENTITY
+        result.reason = (
+            f"change-request path: {change_request_text(inp, result)}, no carrier, no regressions, the data "
+            f"scenario and the encodings unchanged, no criterion below its re-score, new score {inp.score} >= "
+            f"re-scored predecessor {prev_rescored} - 1{note}"
         )
     else:
         result.reason = (
@@ -3472,7 +3599,8 @@ def render_summary(result: GateResult, prev_stored: str, score: int | None) -> s
     if result.prev_lines is not None and result.new_lines is not None:
         lines += ["", f"**Code size:** {result.prev_lines} → {result.new_lines} lines"]
     adapt = result.adapt
-    if adapt is not None and (adapt.requested or result.code in (ADAPT_IDENTITY, ADAPT_FORM, ADAPT_REGRESSION)):
+    adapt_codes = (ADAPT_IDENTITY, ADAPT_FORM, CHANGE_REQUEST_IDENTITY, ADAPT_REGRESSION)
+    if adapt is not None and (adapt.requested or result.code in adapt_codes):
         lines += ["", adapt_summary_line(adapt)]
     # Only with a verdict, so a caller without the readiness check prints the old block.
     if result.readiness.status != READINESS_MISSING:
@@ -3550,7 +3678,8 @@ WRITEBACK_CODES = ("opened", "unchanged", "no_rescore", "invalid", "stale", "fai
 # of the same pair may follow, judged by this same gate against the then-live
 # file:
 #
-# - ``repair`` -- the gate merged (``REPAIR_CODES``: ``merge``, ``adapt_identity`` or ``adapt_form``) and
+# - ``repair`` -- the gate merged (``REPAIR_CODES``: ``merge``, ``adapt_identity``, ``adapt_form`` or
+#   ``change_request_identity``) and
 #   the review that ran still names at least one defect line; impl-merge
 #   dispatches it once the winner is live, so the follow-up reads the winner's
 #   review the normal way. A merge without a review has no defect lines.
@@ -3568,7 +3697,7 @@ FOLLOW_UP_KINDS = (FOLLOW_UP_REPAIR, FOLLOW_UP_RETRY)
 FOLLOW_UP_NONE = "none"
 FOLLOW_UP_TRIGGERS = (*FOLLOW_UP_KINDS, FOLLOW_UP_NONE)
 # The merges a repair round may follow.
-REPAIR_CODES = frozenset({"merge", ADAPT_IDENTITY, ADAPT_FORM})
+REPAIR_CODES = frozenset({"merge", ADAPT_IDENTITY, ADAPT_FORM, CHANGE_REQUEST_IDENTITY})
 # The regression note's limits: at most this many regressions, each cut to
 # NOTE_ITEM_LIMIT characters, the whole note to NOTE_LIMIT.
 NOTE_ITEMS = 3
@@ -3608,7 +3737,8 @@ def follow_up_trigger(verdict: Any, code: Any, defect_lines: Any, follow_up_of: 
     """The follow-up a gate decision triggers: ``repair``, ``retry`` or ``none``.
 
     A follow-up never triggers another. ``repair`` needs a merge
-    (``REPAIR_CODES``: the adapt route's ``adapt_identity`` and the form path's ``adapt_form`` included) whose
+    (``REPAIR_CODES``: the adapt route's ``adapt_identity``, the form path's ``adapt_form`` and the
+    change-request path's ``change_request_identity`` included) whose
     review named at least one defect line, so a merge without a review, which
     has no defect lines, never triggers one; ``retry`` needs a keep for a
     regression (code ``regression``). Anything missing or malformed triggers
