@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-box: Violin Plot with Embedded Box Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-05
+Quality: 84/100 | Updated: 2026-12-05
 """
 
 import os
@@ -67,6 +67,7 @@ sns.violinplot(
     inner_kws={"box_width": 6, "whis_width": 2, "color": "#1A1A17", "marker": "o", "markersize": 4},
     cut=0,
     linewidth=1.2,
+    linecolor=INK_SOFT,
     saturation=1.0,
     legend=False,
     ax=ax,
