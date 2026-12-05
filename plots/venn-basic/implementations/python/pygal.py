@@ -1,7 +1,7 @@
 """ anyplot.ai
 venn-basic: Venn Diagram
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -25,36 +25,35 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-JOIN = " & "  # separates set names in a combination
 MIN_SETS = 2  # a third circle is placed only when the table has more sets than this
 CANVAS = 2400  # square canvas, in pixels
 
-# Columns: set these to your table's column names
-COMBINATION = "Subscribed to"  # role: set_labels
-RESPONDENTS = "Respondents (inclusive)"  # role: set_sizes
-SETS_COMBINED = "Lists combined"  # role: intersections
+# Columns: set these to your table's column names; each set column's name is the set's label
+DIGEST = "Weekly Digest"  # role: set_a
+UPDATES = "Product Updates"  # role: set_b
+FORUM = "Community Forum"  # role: set_c
+RESPONDENTS = "Respondents (inclusive)"  # role: size
 
 # Data: replace this block with your own table, for example df = pd.read_csv("overlaps.csv")
-# One row per combination of sets; the count is inclusive (a pair also counts the triple overlap).
+# One row per set and per overlap, flagging the sets it covers; the count is inclusive
+# (a pair also counts the triple overlap).
 df = pd.DataFrame(
     {
-        COMBINATION: [
-            "Weekly Digest",
-            "Product Updates",
-            "Community Forum",
-            "Weekly Digest & Product Updates",
-            "Weekly Digest & Community Forum",
-            "Product Updates & Community Forum",
-            "Weekly Digest & Product Updates & Community Forum",
-        ],
+        DIGEST: [True, False, False, True, True, False, True],
+        UPDATES: [False, True, False, True, False, True, True],
+        FORUM: [False, False, True, False, True, True, True],
         RESPONDENTS: [240, 180, 130, 70, 45, 40, 18],
-        SETS_COMBINED: [1, 1, 1, 2, 2, 2, 3],
     }
 )
 
 # Plot: reads only df and the constants above
-inclusive = {frozenset(name.split(JOIN)): size for name, size in zip(df[COMBINATION], df[RESPONDENTS], strict=True)}
-set_names = list(dict.fromkeys(df.loc[df[SETS_COMBINED] == df[SETS_COMBINED].min(), COMBINATION]))
+set_columns = [name for name in (DIGEST, UPDATES, FORUM) if name in df.columns]
+in_set = {name: df[name].fillna(False).astype(bool).tolist() for name in set_columns}
+inclusive = {
+    frozenset(name for name in set_columns if in_set[name][i]): size for i, size in enumerate(df[RESPONDENTS].tolist())
+}
+# A set gets a circle when the table holds its own row, the set's total size
+set_names = [name for name in set_columns if frozenset([name]) in inclusive]
 n_sets = len(set_names)
 
 # Exclusive count of every region by inclusion-exclusion over the inclusive sizes
@@ -104,7 +103,8 @@ dist = {
     for i, j in combinations(range(n_sets), 2)
 }
 centers = np.zeros((n_sets, 2))
-centers[1] = (dist[(0, 1)], 0.0)
+if n_sets > 1:
+    centers[1] = (dist[(0, 1)], 0.0)
 if n_sets > MIN_SETS:
     d01, d02, d12 = dist[(0, 1)], dist[(0, 2)], dist[(1, 2)]
     cx = (d01**2 + d02**2 - d12**2) / (2 * d01)
@@ -153,73 +153,63 @@ style = Style(
 title = "venn-basic · python · pygal · anyplot.ai"
 
 
-# pygal prints a label 60 px right of and 60 px below its point; nudge (in data units) cancels that
-nudge = (0.0, 0.0)
-
-
 def circle_points(c, r, baseline):
     """Closed ring that starts on the fill baseline, so pygal's fill adds no stray edge."""
     t0 = np.arcsin(np.clip((baseline - c[1]) / r, -1, 1))
     return [(c[0] + r * np.cos(t), c[1] + r * np.sin(t)) for t in t0 + np.linspace(0, 2 * np.pi, 361)]
 
 
-def build(xr, yr):
-    chart = pygal.XY(
-        width=CANVAS,
-        height=CANVAS,
-        style=style,
-        fill=True,
-        stroke=True,
-        show_dots=False,
-        show_legend=False,
-        print_labels=True,
-        print_values=False,
-        show_x_guides=False,
-        show_y_guides=False,
-        show_x_labels=False,
-        show_y_labels=False,
-        title=title,
-        margin=60,
-        explicit_size=True,
-        xrange=xr,
-        range=yr,
-        include_x_axis=False,
-        zero=float(centers[:, 1].mean()),
-        css=("file://style.css", "file://graph.css", "inline:.text-overlay text {text-anchor: middle}"),
-    )
-    baseline = float(centers[:, 1].mean())
-    for name, c, r in zip(set_names, centers, radii, strict=True):
-        ring = circle_points(c, r, baseline)
-        chart.add(name, ring, stroke_style={"stroke-width": 0, "stroke-opacity": 0})
-    # Outlines are separate unfilled series, so no fill baseline is stroked
-    for name, c, r in zip(set_names, centers, radii, strict=True):
-        ring = circle_points(c, r, baseline)
-        chart.add(f"{name} outline", ring, fill=False, stroke=True)
-    # Region counts and set names as native pygal value labels on invisible dots
-    counts = [
-        {"value": (anchors[m][0] - nudge[0], anchors[m][1] + nudge[1]), "label": str(count)}
-        for m, count in regions.items()
-    ]
-    chart.add("Counts", counts, fill=False, stroke=False, show_dots=True, dots_size=0)
-    names = [
-        {"value": (p[0] - nudge[0], p[1] + nudge[1]), "label": f"{name} ({inclusive[frozenset([name])]})"}
-        for name, p in zip(set_names, name_pos, strict=True)
-    ]
-    chart.add("Sets", names, fill=False, stroke=False, show_dots=True, dots_size=0)
-    return chart
+# Chart: circles as filled XY series on a fill baseline through the middle of the diagram
+baseline = float(centers[:, 1].mean())
+chart = pygal.XY(
+    width=CANVAS,
+    height=CANVAS,
+    style=style,
+    fill=True,
+    stroke=True,
+    show_dots=False,
+    show_legend=False,
+    print_labels=True,
+    print_values=False,
+    show_x_guides=False,
+    show_y_guides=False,
+    show_x_labels=False,
+    show_y_labels=False,
+    title=title,
+    margin=60,
+    explicit_size=True,
+    xrange=(x_lo, x_hi),
+    range=(y_lo, y_hi),
+    include_x_axis=False,
+    zero=baseline,
+    css=("file://style.css", "file://graph.css", "inline:.text-overlay text {text-anchor: middle}"),
+)
+for name, c, r in zip(set_names, centers, radii, strict=True):
+    chart.add(name, circle_points(c, r, baseline), stroke_style={"stroke-width": 0, "stroke-opacity": 0})
+# Outlines are separate unfilled series, so no fill baseline is stroked
+for name, c, r in zip(set_names, centers, radii, strict=True):
+    chart.add(f"{name} outline", circle_points(c, r, baseline), fill=False, stroke=True)
 
-
-# First pass reads the plot area; second pass sets equal units on both axes so circles stay round
-span_x, span_y = x_hi - x_lo, y_hi - y_lo
-probe = build((x_lo, x_hi), (y_lo, y_hi))
-plot_rect = re.search(r'class="plot">\s*<rect[^>]*>', probe.render().decode("utf-8")).group(0)
+# Equal units on both axes keep the circles round: read the plot area from a first render, then widen the ranges
+plot_rect = re.search(r'class="plot">\s*<rect[^>]*>', chart.render().decode("utf-8")).group(0)
 area_w, area_h = (float(re.search(f'{k}="([\\d.]+)"', plot_rect).group(1)) for k in ("width", "height"))
-unit = max(span_x / area_w, span_y / area_h)
+unit = max((x_hi - x_lo) / area_w, (y_hi - y_lo) / area_h)
 mid_x, mid_y = (x_lo + x_hi) / 2, (y_lo + y_hi) / 2
-xr = (mid_x - unit * area_w / 2, mid_x + unit * area_w / 2)
-yr = (mid_y - unit * area_h / 2, mid_y + unit * area_h / 2)
-nudge = (60 * unit, 60 * unit)
-chart = build(xr, yr)
+chart.xrange = (mid_x - unit * area_w / 2, mid_x + unit * area_w / 2)
+chart.range = (mid_y - unit * area_h / 2, mid_y + unit * area_h / 2)
+
+# Region counts and set names as native pygal value labels on invisible dots;
+# pygal prints a label 60 px right of and 60 px below its point, so the point is shifted back by that much
+nudge = 60 * unit
+counts = [
+    {"value": (anchors[m][0] - nudge, anchors[m][1] + nudge), "label": str(count)} for m, count in regions.items()
+]
+chart.add("Counts", counts, fill=False, stroke=False, show_dots=True, dots_size=0)
+names = [
+    {"value": (p[0] - nudge, p[1] + nudge), "label": f"{name} ({inclusive[frozenset([name])]})"}
+    for name, p in zip(set_names, name_pos, strict=True)
+]
+chart.add("Sets", names, fill=False, stroke=False, show_dots=True, dots_size=0)
 
 # Output
 svg_content = chart.render().decode("utf-8")
