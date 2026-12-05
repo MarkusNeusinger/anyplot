@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 0/100 | Updated: 2026-12-05
+Quality: 87/100 | Updated: 2026-12-05
 """
 
 import os
