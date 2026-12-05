@@ -32,18 +32,17 @@ review:
     has no key.'
   - 'SC-02 (both): no node carries a visible label; hubs are named only in the hover
     tooltip, so the static render shows no labels on hubs or key nodes (C5) → print
-    labels on the hub points only. Likely cause: the label is set on every point but
-    print_labels is not enabled.'
+    the names of the hub points only. Likely cause: the label is set on every point
+    but nothing is printed beside the dots.'
   - 'DQ-02 (code): proteins are named ''Protein 0'' ... ''Protein 37'', generic ids
     in a protein network → protein names (for example gene symbols such as TP53, MAPK1).
     Likely cause: the label built from the integer node index.'
-  - 'Suggestion: a tighter legend (fewer columns or centred) would sit closer to the
-    drawing.'
+  - 'Suggestion: a tighter, centred legend would sit closer to the drawing.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, no grid.
-      Chrome: title 'network-force-directed · python · pygal · anyplot.ai' in dark ink at the top, about half the width; one-row legend at the bottom (Metabolism, Signaling, Gene Regulation, Interactions, Cross-module Bridges) in dark text; all readable.
-      Data: 38 nodes in three communities - Metabolism #009E73 upper right, Signaling #C475FD lower centre-right, Gene Regulation #4467A3 on the left - sized by degree; thin grey intra-module edges and dashed amber #BD8233 bridges; one isolated small blue node upper left. No node labels in the static render.
+      Chrome: title 'network-force-directed · python · pygal · anyplot.ai' in dark ink at the top; one-row legend at the bottom (Metabolism, Signaling, Gene Regulation, Interactions, Cross-module Bridges) in dark text; all readable.
+      Data: 38 nodes in three communities - Metabolism #009E73 upper right, Signaling #C475FD lower centre-right, Gene Regulation #4467A3 on the left - sized by degree; thin grey intra-module edges and dashed amber #BD8233 bridges; one isolated small blue node upper left. No node labels in the static render and no key for node size.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -74,8 +73,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nodes at 12-35 px prominent; thin edges and legend swatches visible
-          in both themes
+        comment: Nodes 12-35 px prominent for 38 nodes; thin edges and legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -93,14 +92,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (no data axes); title in the mandated format
+        comment: N/A for data axes (layout-positioned); title in the mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Metabolism #009E73 first, then #C475FD, #4467A3; edges INK_MUTED
-          and #BD8233; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Metabolism #009E73, Signaling #C475FD, Gene Regulation #4467A3 identical
+          in both themes; edges INK_MUTED and #BD8233; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -109,8 +108,8 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: The style-guide baseline; nothing beyond
+        passed: false
+        comment: Style-guide baseline; nothing beyond
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -122,7 +121,7 @@ review:
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Dashed amber bridges against muted intra-module edges make pathway
           crosstalk the focal layer
     spec_compliance:
@@ -165,12 +164,13 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Communities, hubs, sparse bridges and a peripheral node
+        comment: Three communities, hubs, sparse bridges and a peripheral isolated
+          node
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Plausible protein-protein interaction scenario, but proteins are
           named 'Protein 0' ... 'Protein 37' (defect line)
       - id: DQ-03
@@ -178,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 38 nodes within 20-200; plausible density; no Check values in the
-          spec
+        comment: '38 nodes within the 20-200 range; plausible density. Checked: no
+          Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Top to bottom, no functions or classes; formatter lambdas are API
+          callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,13 +208,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Written-out layout needed: networkx not installed'
+        comment: 'Written-out layout is needed: networkx not available'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, .html, .svg with the pygal 3 API
+        comment: plot-{THEME}.png, .html and .svg with the pygal 3 API
     library_mastery:
       score: 7
       max: 10
@@ -222,13 +223,13 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: pygal.XY series with None breaks for edges; per-point value dicts
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Per-point node radius via {''node'': {''r'': ...}}, per-series dasharray,
           hover tooltips naming every protein with its interaction count'
   verdict: APPROVED
@@ -236,15 +237,14 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
   rendered_at: '2026-12-02T10:43:58Z'
   last_kept:
-    pr: 17696
-    code: regression
-    note: '#17696 was kept because the review found it worse than the live version
-      here: The new ''P24'' hub label overlaps a neighbouring node (text over a data
-      mark), where the predecessor had no overlap (P24 label in the Signaling cluster,
-      both renders); HTML hover tooltips lost the protein id and interaction count
-      on the 32 non-hub nodes (they now show only layout coordinates), and the hub
-      tooltips shrank to ''P7''-style ids (hover tooltips in plot-lig. Keep these
-      as the live version has them.'
+    pr: 18426
+    code: criterion_below
+    note: '#18426 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-02 5 < 6: The hub label ''ACLY'' runs onto the neighbouring
+      Metabolism node (defect line); edge crossings over other labels are permitted
+      (C2); VQ-05 3 < 4: Network fills the canvas, nothing cut off; the size caption
+      is drawn at title size (defect line). Do not score lower than the live version
+      on them.'
 impl_tags:
   dependencies: []
   techniques:
