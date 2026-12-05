@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pdp-basic: Partial Dependence Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -26,14 +26,16 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-FEATURE = "Feature 0 (standardized value)"  # role: feature_values
-ICE = "Predicted target (model units)"  # role: ice_curves
+FEATURE = "Living area (m²)"  # role: feature_values
+ICE = "Predicted price (k€)"  # role: ice_curves
 SAMPLE = "Observation"  # role: extra
 OBSERVED = "Observed feature value"  # role: extra
 
 # Data: replace this block with your own table, one row per observation and grid value
 np.random.seed(42)
 X, y = make_regression(n_samples=500, n_features=5, noise=15, random_state=42)
+X[:, 0] = 110 + 35 * X[:, 0]  # living area in m²
+y = 420 + 0.8 * y  # sale price in thousand euros
 model = GradientBoostingRegressor(n_estimators=100, max_depth=4, random_state=42).fit(X, y)
 sample = X[::5]
 pd_result = partial_dependence(model, sample, features=[0], kind="individual", grid_resolution=80, percentiles=(0, 1))
@@ -99,7 +101,7 @@ ax.margins(x=0.02)
 ymin, ymax = ax.get_ylim()
 ax.set_ylim(ymin, ymax + 0.3 * (ymax - ymin))  # headroom so the legend clears the curves
 ax.set_xlabel(FEATURE, fontsize=10, color=INK)
-ax.set_ylabel("Partial dependence (average predicted target)", fontsize=10, color=INK)
+ax.set_ylabel("Partial dependence (average predicted price, k€)", fontsize=10, color=INK)
 ax.set_title("pdp-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 
