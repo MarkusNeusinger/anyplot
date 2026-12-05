@@ -28,22 +28,21 @@ review:
   - 'SC-02, SC-03 (both): right ascension grows counterclockwise around the north-pole
     centre (6h on the left, 18h on the right), so every constellation is mirrored
     against the Notes and C1 → clockwise, 0h at the top and 6h on the right. Likely
-    cause: sky_xy uses bearing = -radians(ra*15) with x = rho*sin(bearing); drop the
-    minus sign (x = rho*sin(ra), y = rho*cos(ra)) and fix its comment, which claims
-    counterclockwise is the ground view.'
+    cause: sky_xy uses bearing = -radians(ra*15); drop the minus sign and fix its
+    comment, which claims counterclockwise is the ground view.'
   - 'VQ-02 (both): ''Sagittarius'' runs across two of its own stars, the ''C'' of
-    ''Canis Major'' sits on a field star, the ''B'' of ''Corona Borealis'' touches
-    a star, and ''Ursa Major'' ends about 3 px from ''Ursa Minor'' → every name clear
-    of stars and of other names by a few px. Likely cause: the name cost search still
-    accepts spots with n_hits > 0 and models the names with NAME_CHAR_W=4.1, narrower
-    than the rendered italic text.'
+    ''Canis Major'' sits on a field star, ''Corona Borealis'' crosses a star, and
+    ''Ursa Major'' ends about 3 px from ''Ursa Minor'' → every name clear of stars
+    and of other names by a few px. Likely cause: the name cost search accepts spots
+    with star hits at only 100 per hit and models the names with NAME_CHAR_W=4.1,
+    narrower than the rendered italic text.'
   - 'Suggestion: a dashed ecliptic, which the Notes allow, would add an orientation
     cue.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 over the full 2400x2400 canvas.
-      Chrome: bold dark title 'star-chart-constellation · python · letsplot · anyplot.ai'; RA hour labels 0h-22h around the boundary (0h top, 6h LEFT, 18h right: counterclockwise, mirrored); Dec labels -30°/0°/30° on the 0h meridian and 60° upper left; 28 italic constellation names in INK_SOFT; size legend 'Apparent magnitude (brighter = larger)' 0-5 on an elevated card; caption at the bottom. All readable.
-      Data: ~253 figure stars in #009E73 sized by inverted magnitude, soft green halos on the brightest, grey field stars, translucent green stick lines, faint grid. 'Sagittarius' crosses its stars, 'Canis Major' 'C' sits on a field star, 'Corona Borealis' touches a star, 'Ursa Major'/'Ursa Minor' nearly abut; 'Ursa Major' now sits beside the Big Dipper.
+      Chrome: bold dark title 'star-chart-constellation · python · letsplot · anyplot.ai'; RA hour labels 0h-22h around the boundary, 0h top, 6h LEFT, 18h right (counterclockwise, mirrored); Dec labels -30°/0°/30°/60°; 28 italic constellation names in INK_SOFT beside their figures; size legend 'Apparent magnitude (brighter = larger)' 0-5 on an elevated card; caption at the bottom. All readable.
+      Data: figure stars in #009E73 sized by inverted magnitude, soft green halos on the brightest, grey field stars, translucent green stick lines, faint grid. 'Sagittarius' crosses its stars, the 'C' of 'Canis Major' sits on a field star, 'Corona Borealis' crosses a star, 'Ursa Major'/'Ursa Minor' nearly abut.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -69,15 +68,15 @@ review:
         max: 6
         passed: false
         comment: '''Sagittarius'' runs across its own stars, the ''C'' of ''Canis
-          Major'' sits on a field star, ''Corona Borealis'' touches Alphecca''s neighbour,
-          ''Ursa Major'' and ''Ursa Minor'' almost abut (defect line)'
+          Major'' sits on a field star, ''Corona Borealis'' crosses a star, ''Ursa
+          Major'' and ''Ursa Minor'' almost abut (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stars sized by magnitude, faintest still visible; legend circles
-          visible and matching the marks in both themes
+        comment: Stars sized by inverted magnitude, faintest still visible; legend
+          circles visible and matching the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,8 +89,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas fully page-coloured via gggrid; disc centred
-          with hour labels, legend below, nothing cut off
+        comment: Square 2400x2400 canvas page-coloured via gggrid; disc centred with
+          hour labels, legend below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -123,15 +122,15 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Meridians start clear of the pole and the Dec labels; a cost search
-          places names off most stars
+        comment: Meridians start clear of the pole; Dec labels placed at the least
+          crowded hour of each ring
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Halos make the brightest stars focal; figure stars vs muted field
-          stars give a hierarchy
+        comment: Halos make the brightest stars focal; figure stars against muted
+          field stars give a hierarchy
     spec_compliance:
       score: 12
       max: 15
@@ -145,23 +144,19 @@ review:
           boundary and stick figures
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'The sky is drawn mirrored: right ascension runs counterclockwise
-          around the north-pole centre (6h on the left, 18h on the right), against
-          the Notes and C1 (clockwise, 6h on the right); the change request asked
-          for exactly this fix (defect line); names now sit beside their figures (Ursa
-          Major next to the Big Dipper)'
+        comment: 'The sky is drawn mirrored against the Notes and C1: RA runs counterclockwise
+          around the north-pole centre (6h on the left) (defect line); names sit beside
+          their figures'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 1
         max: 3
         passed: false
-        comment: 'The sky is drawn mirrored: right ascension runs counterclockwise
-          around the north-pole centre (6h on the left, 18h on the right), against
-          the Notes and C1 (clockwise, 6h on the right); the change request asked
-          for exactly this fix (defect line)'
+        comment: Every star is placed at the mirror image of its RA bearing (6h left,
+          18h right), so constellation shapes are reversed (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,7 +173,7 @@ review:
         max: 6
         passed: true
         comment: 253 stars over 28 constellations, figure and field stars, magnitudes
-          -1.46 to 4.95, a labelled RA/Dec grid
+          -1.46 to 4.95, labelled RA/Dec grid
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -222,7 +217,8 @@ review:
         max: 2
         passed: true
         comment: Native scale_size legend; length is mostly the star table and edge
-          list
+          list; the name-placement search is a layout computation geom_text_repel
+          would not reproduce
       - id: CQ-05
         name: Output & API
         score: 1
@@ -252,6 +248,14 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-12-05T09:47:53Z'
+  last_kept:
+    pr: 18576
+    code: regression
+    note: '#18576 was kept because the review found it worse than the live version
+      here: Several constellation names moved far from their own figures and next
+      to another one: ''Lyra'' beside Altair instead of Vega, ''Scorpius'' under the
+      Sagittarius Teapot instead of beside Antares, ''Cepheus''. Keep these as the
+      live version has them.'
 impl_tags:
   dependencies: []
   techniques:
