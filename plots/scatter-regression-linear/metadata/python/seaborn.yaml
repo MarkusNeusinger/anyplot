@@ -2,11 +2,11 @@ library: seaborn
 language: python
 specification_id: scatter-regression-linear
 created: '2025-12-24T21:29:45Z'
-updated: '2026-08-05T13:20:48Z'
+updated: '2026-12-05T08:13:27Z'
 generated_by: claude-sonnet
-workflow_run: 31008429540
+workflow_run: 47497512027
 issue: 1821
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/seaborn/plot-dark.png
@@ -15,9 +15,8 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - A single sns.regplot(x=..., y=..., ci=95) call draws the scatter, the OLS fit
-    and the bootstrapped 95% confidence band, which narrows near the centre and widens
-    toward both ends
+  - A single sns.regplot(ci=95) call draws the scatter, the OLS fit and the bootstrapped
+    95% confidence band, which narrows near the centre and widens toward both ends
   - 'Translucent #009E73 points (alpha 0.6, thin white edges) under a solid INK_SOFT
     fit line that contrasts with them in both themes'
   - The equation and R² (y = 2.68x + 40.2, R² = 0.802) sit in an ELEVATED_BG rounded
@@ -26,21 +25,23 @@ review:
     background and readable chrome
   - A neutral, realistic study-hours vs exam-score scenario with a strong but imperfect
     fit
+  - Column names are set once as constants above a data block that binds df, and regplot/rugplot
+    read them through data=df
   weaknesses:
   - 'Suggestion: a short ''95% CI'' line in the annotation box would tell the reader
     what the shaded band is'
   - 'Suggestion: one shared alpha for the two rugs would make them read as one accent'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold dark title 'scatter-regression-linear · python · seaborn · anyplot.ai' (~65% width); dark axis titles 'Study Hours per Week' and 'Exam Score (%)'; soft-grey ticks (x 0-20 step 2.5, y 30-100 step 10); subtle grid; L-shaped spines; cream rounded box top-left 'y = 2.68x + 40.2 / R² = 0.802', clear of points and line. All readable.
-      Data: ~100 #009E73 points at alpha 0.6 with white edges; solid dark-grey fit line from ~46 to ~93; light green translucent 95% CI band narrowest near x≈11, widening toward both ends; faint grey rugs inside the bottom and left edges.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold dark title 'scatter-regression-linear · python · seaborn · anyplot.ai' (~65% width); dark axis titles 'Study Hours per Week' and 'Exam Score (%)'; soft-grey ticks (x 0-20 step 2.5, y 30-100 step 10); subtle grid on both axes; L-shaped spines; cream rounded box top-left 'y = 2.68x + 40.2 / R² = 0.802', clear of points and line. All text readable.
+      Data: 100 #009E73 points at alpha 0.6 with thin white edges; solid dark-grey fit line rising from ~46 to ~93; translucent light-green 95% CI band, narrowest near x≈11 and widening toward both ends; faint grey rugs along the bottom and left edges inside the axes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: near-white title and axis titles, light-grey ticks, subtle light grid; annotation box with dark elevated fill, light text and light-grey border. No dark-on-dark text.
-      Data: same #009E73 points as light with white edges; fit line in light grey (dark INK_SOFT); CI band a translucent dark-green shading with points visible through it; light-grey rugs.
+      Data: the same #009E73 points as in the light render; fit line in light grey (dark INK_SOFT); CI band a translucent dark-green shading with points visible through it; light-grey rugs.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,8 +60,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: The equation box sits in the empty upper-left corner; overlapping
-          points stay distinguishable through alpha 0.6 and white edges
+        comment: Equation box sits in the empty upper-left corner; overlapping points
+          stay distinguishable through alpha 0.6 and white edges
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -103,7 +104,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond the baseline: CI band recoloured from the line grey to a
           translucent Imprint-green tint, thin white marker edges, statistics in a
           rounded ELEVATED_BG box'
@@ -111,7 +112,7 @@ review:
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Equation box placed in the one empty corner with padding and a low-contrast
           border; y range padded below the data so the bottom rug sits clear of the
           points
@@ -119,7 +120,7 @@ review:
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data and the statistics the Notes ask for; no hierarchy chosen beyond
           the Notes
     spec_compliance:
@@ -138,7 +139,8 @@ review:
         max: 4
         passed: true
         comment: R² and equation, solid contrasting line, semi-transparent 95% CI
-          band, points at alpha 0.6, axis labels; C1-C4 met (no legend drawn)
+          band, points at alpha 0.6, axis labels; C1-C4 met (title names the regression,
+          no legend drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,7 +164,7 @@ review:
         max: 6
         passed: true
         comment: Scatter around the line, outliers outside the band, CI narrowest
-          near x≈11 and widening toward both ends
+          near the centre and widening toward both ends
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -219,32 +221,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: sns.regplot does scatter, OLS fit and CI in one call, with sns.despine
-          and set_theme rc tokens
+        passed: false
+        comment: sns.regplot(data=df, x=..., y=...) does scatter, OLS fit and CI in
+          one call, with sns.rugplot(data=df), sns.despine and set_theme rc tokens
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: regplot's built-in bootstrapped CI band (ci=95) and sns.rugplot
+        passed: false
+        comment: regplot's built-in bootstrapped CI band (ci=95) and sns.rugplot marginal
+          ticks
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 18483
-    code: no_visible_improvement
-    note: '#18483 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-05T08:10:37Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

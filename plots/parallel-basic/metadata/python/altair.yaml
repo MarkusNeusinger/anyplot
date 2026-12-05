@@ -2,17 +2,17 @@ library: altair
 language: python
 specification_id: parallel-basic
 created: '2025-12-23T18:13:47Z'
-updated: '2026-07-24T11:01:06Z'
+updated: '2026-12-05T08:11:16Z'
 generated_by: claude-sonnet
-workflow_run: 30087011982
+workflow_run: 47496956593
 issue: 820
-language_version: 3.13.14
-library_version: 6.2.2
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'Plain parallel coordinates with min-max normalization, 0.40 transparency and
@@ -23,13 +23,16 @@ review:
     keep the original measurement units
   - Theme tokens threaded through background, axes, grid, title and legend; Imprint
     colors identical across the two renders
+  - autosize fit at 800x450 fills the 3200x1800 canvas without post-processing
   weaknesses:
   - 'Suggestion: a slightly heavier stroke for the Virginica lines would lift the
     blue bundle on the dark background, where #4467A3 at 0.40 opacity reads dimmest.'
+  - 'Suggestion: a thin vertical rule at each dimension position would make the six
+    parallel axes read as axes and not only as tick positions.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the 3200x1800 canvas, the drawing padded evenly
-      Chrome: bold near-black title 'parallel-basic · python · altair · anyplot.ai' with a gray subtitle; y-axis 'Normalized Value' with ticks 0.0-1.0; six dimension labels angled -20 degrees; Species legend on a rounded elevated card at the top right. All text readable, nothing clipped
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas, the chart filling it through autosize fit
+      Chrome: bold near-black title 'parallel-basic · python · altair · anyplot.ai' with a gray subtitle; y-axis 'Normalized Value' with ticks 0.0-1.0; six dimension labels angled -20 degrees; Species legend on a rounded elevated card at the top right. All text readable, nothing clipped (the leftmost dimension label sits close to the left edge but is complete)
       Data: 150 polylines at 0.40 opacity, Setosa #009E73 (first series), Versicolor #C475FD, Virginica #4467A3; Setosa drops to the floor on the petal axes, Versicolor and Virginica interleave on the sepal axes
       Legibility verdict: PASS
 
@@ -48,8 +51,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title 24, subtitle 14, 13-14 pt dimension labels,
-          y ticks 14, titles 17, legend 15-17; readable in both themes'
+        comment: 'Explicit sizes: title 24, subtitle 14, dimension labels 14, y ticks
+          14, axis/legend titles 17, legend labels 15; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -76,8 +79,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 580x300 view padded to 3200x1800; the drawing fills the canvas evenly,
-          nothing cut off
+        comment: 800x450 with autosize fit fills the 3200x1800 canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,22 +103,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Title, muted subtitle and legend card follow the style-guide baseline;
+        comment: Title, muted subtitle and legend card meet the style-guide baseline;
           nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Legend card with cornerRadius 4 and a 0.5 hairline, view stroke removed,
-          labelPadding 10 tuned for the angled labels
+        comment: Legend card with cornerRadius 4 and a 0.5 hairline on an elevated
+          fill, view stroke removed, labelPadding 10 tuned for the angled labels
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Axis order puts the petal axes together so Setosa's floor run reads
-          as one block; the subtitle names that finding
+        comment: The subtitle names the finding (Setosa separates on petal traits,
+          the other two overlap on sepal traits), a focal point beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -132,8 +135,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: evenly spaced named axes, min-max normalization, transparency,
-          category color with legend'
+        comment: 'C1-C4 met: six evenly spaced named axis positions, min-max normalization,
+          0.40 transparency, category color with legend'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -169,8 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: species means petal length 1.5/4.3/5.5 cm and sepal length
-          5.0/5.9/6.6 cm match real Iris; the spec has no Check values'
+        comment: 'Checked in the data code: species means petal length 1.5/4.3/5.5
+          cm and sepal length 5.0/5.9/6.6 cm match real Iris; the spec has no Check
+          values'
     code_quality:
       score: 10
       max: 10
@@ -180,8 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-level script after the sys.path self-shadowing guard: imports,
-          data, plot, save; no functions or classes'
+        comment: 'Top-level script: imports, data, plot, save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,7 +202,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized normalization and one melt; proportionate; no fake UI
+        comment: Vectorized normalization, one melt and a join for the original values;
+          proportionate; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -208,7 +212,7 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html through vl-convert,
           current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -216,26 +220,21 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Long-format melt with a detail channel per observation, the Vega-Lite
-          parallel-coordinates idiom
+        comment: Long-format melt with a detail channel per observation and a nominal
+          x sorted by the dimension list, the Vega-Lite parallel-coordinates idiom
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Legend-bound selection_point with conditional opacity, tooltips with
-          original units in the HTML
+          the original units in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 18446
-    code: no_visible_improvement
-    note: '#18446 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-05T08:08:18Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - hover-tooltips
   - html-export
