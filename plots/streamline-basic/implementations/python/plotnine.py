@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamline-basic: Basic Streamline Plot
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 72/100 | Updated: 2026-05-14
@@ -10,117 +10,126 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
+    arrow,
     coord_fixed,
     element_line,
     element_rect,
     element_text,
     geom_path,
-    geom_point,
+    geom_segment,
     ggplot,
     labs,
-    scale_color_cmap,
+    scale_color_gradientn,
     theme,
     theme_minimal,
 )
 from scipy.integrate import solve_ivp
-from scipy.interpolate import RegularGridInterpolator
+from scipy.interpolate import LinearNDInterpolator
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"
 
-np.random.seed(42)
+# Imprint sequential ramp for colored marks (lines), low to high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-nx, ny = 40, 40
-x = np.linspace(-3, 3, nx)
-y = np.linspace(-3, 3, ny)
-X, Y = np.meshgrid(x, y)
+# Constants
+N_RINGS = 8  # streamlines, one seed per ring, spread from centre to domain edge
+ARROWS_PER_LINE = 2  # direction arrowheads along each streamline
 
-U = -Y
-V = X
+# Columns: set these to your table's column names
+X = "X position (m)"  # role: x
+Y = "Y position (m)"  # role: y
+U = "Horizontal velocity (m/s)"  # role: u
+V = "Vertical velocity (m/s)"  # role: v
 
-u_interp = RegularGridInterpolator((y, x), U, bounds_error=False, fill_value=0)
-v_interp = RegularGridInterpolator((y, x), V, bounds_error=False, fill_value=0)
+# Data: replace this block with your own table, for example df = pd.read_csv("field.csv")
+grid = np.linspace(-3, 3, 40)
+gx, gy = np.meshgrid(grid, grid)
+df = pd.DataFrame({X: gx.ravel(), Y: gy.ravel(), U: -gy.ravel(), V: gx.ravel()})
 
-streamlines_data = []
-arrow_data = []
-streamline_id = 0
+# Plot: reads only df and the constants above
+pts = df.dropna(subset=[X, Y, U, V])
+u_interp = LinearNDInterpolator(pts[[X, Y]].to_numpy(), pts[U].to_numpy(), fill_value=0.0)
+v_interp = LinearNDInterpolator(pts[[X, Y]].to_numpy(), pts[V].to_numpy(), fill_value=0.0)
 
-start_points = []
 
-for sx in np.linspace(-2.8, -1.5, 4):
-    for sy in np.linspace(-2.5, 2.5, 6):
-        start_points.append((sx, sy))
+def velocity(_, pos):
+    return [u_interp(pos[0], pos[1]).item(), v_interp(pos[0], pos[1]).item()]
 
-for r in [0.6, 1.3, 2.2]:
-    for angle in np.linspace(0, 2 * np.pi, 6, endpoint=False):
-        start_points.append((r * np.cos(angle), r * np.sin(angle)))
 
-for x0, y0 in start_points:
-    try:
-        result = solve_ivp(
-            lambda t, pos: [u_interp([pos[1], pos[0]])[0], v_interp([pos[1], pos[0]])[0]],
-            [0, 4],
-            [x0, y0],
-            max_step=0.05,
-            dense_output=True,
-        )
-        if result.success and len(result.t) > 2:
-            t_eval = np.linspace(0, result.t[-1], 100)
-            trajectory = result.sol(t_eval)
+def left_domain(_, pos):
+    """Positive inside the data's extent, negative once the line leaves it."""
+    return min(pos[0] - pts[X].min(), pts[X].max() - pos[0], pos[1] - pts[Y].min(), pts[Y].max() - pos[1])
 
-            for j in range(len(t_eval)):
-                px, py = trajectory[0, j], trajectory[1, j]
-                if -3 <= px <= 3 and -3 <= py <= 3:
-                    speed = np.sqrt(px**2 + py**2)
-                    streamlines_data.append({"x": px, "y": py, "streamline": streamline_id, "order": j, "speed": speed})
 
-            arrow_idx = int(len(t_eval) * 0.6)
-            if arrow_idx < len(t_eval):
-                ax, ay = trajectory[0, arrow_idx], trajectory[1, arrow_idx]
-                if -3 <= ax <= 3 and -3 <= ay <= 3:
-                    arrow_speed = np.sqrt(ax**2 + ay**2)
-                    arrow_data.append({"x": ax, "y": ay, "speed": arrow_speed})
+left_domain.terminal = True
 
-            streamline_id += 1
-    except Exception:
-        pass
+# One seed per ring on the horizontal midline, from near the centre out to 95% of the domain
+cx, cy = pts[X].mean(), pts[Y].mean()
+seed_x = cx + np.linspace(0.12, 0.95, N_RINGS) * (pts[X].max() - cx)
+lines, heads = [], []
+for i, x0 in enumerate(seed_x):
+    speed0 = np.hypot(velocity(0, [x0, cy])[0], velocity(0, [x0, cy])[1])
+    if not speed0 > 0:
+        continue  # seed outside the data's extent or at a stagnation point
+    duration = 2 * np.pi * (x0 - cx) / speed0  # one full revolution closes the loop
+    sol = solve_ivp(
+        velocity,
+        [0, duration],
+        [x0, cy],
+        t_eval=np.linspace(0, duration, 400),
+        events=left_domain,
+        atol=1e-6 * (pts[X].max() - pts[X].min()),
+    )
+    px, py = sol.y
+    speed = np.hypot(u_interp(px, py), v_interp(px, py))
+    lines.append(pd.DataFrame({X: px, Y: py, "speed": speed, "line": i}))
+    for k in range(ARROWS_PER_LINE):
+        j = int(((k + 0.35 * (i % 3)) / ARROWS_PER_LINE + 0.1) % 1 * (len(px) - 2))
+        heads.append({X: px[j], Y: py[j], "xend": px[j + 1], "yend": py[j + 1], "speed": speed[j]})
 
-df = pd.DataFrame(streamlines_data)
-df_arrows = pd.DataFrame(arrow_data)
+df_lines = pd.concat(lines, ignore_index=True)
+df_heads = pd.DataFrame(heads)
 
 anyplot_theme = theme(
+    figure_size=(6, 6),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
+    panel_background=element_rect(fill=PAGE_BG),
+    panel_grid_major=element_line(color=INK, size=0.3, alpha=0.15),
     panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-    axis_title=element_text(size=20, color=INK),
-    axis_text=element_text(size=16, color=INK_SOFT),
-    plot_title=element_text(size=24, color=INK),
-    legend_text=element_text(size=16, color=INK_SOFT),
-    legend_title=element_text(size=18, color=INK),
-    figure_size=(16, 9),
+    axis_title=element_text(size=10, color=INK),
+    axis_text=element_text(size=8, color=INK_SOFT),
+    axis_line=element_line(color=INK_SOFT),
+    plot_title=element_text(size=12, color=INK),
+    legend_background=element_rect(fill=PAGE_BG, color="none"),
+    legend_key=element_rect(fill=PAGE_BG, color="none"),
+    legend_text=element_text(size=8, color=INK_SOFT),
+    legend_title=element_text(size=10, color=INK),
 )
 
 plot = (
-    ggplot(df, aes(x="x", y="y", group="streamline", color="speed"))
-    + geom_path(size=1.2, alpha=0.8)
-    + geom_point(
-        data=df_arrows,
-        mapping=aes(x="x", y="y", color="speed"),
-        shape=">",
-        size=4,
-        inherit_aes=False,
+    ggplot(df_lines, aes(x=X, y=Y, color="speed"))
+    + geom_path(aes(group="line"), size=1.0)
+    + geom_segment(
+        aes(x=X, y=Y, xend="xend", yend="yend", color="speed"),
+        data=df_heads,
+        size=1.0,
+        arrow=arrow(type="closed", length=0.09, angle=22),
         show_legend=False,
     )
-    + scale_color_cmap(cmap_name="viridis", name="Flow Speed")
-    + labs(x="X Position", y="Y Position", title="streamline-basic · plotnine · anyplot.ai")
+    + scale_color_gradientn(colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS], name="Flow speed (m/s)")
     + coord_fixed(ratio=1)
+    + labs(title="streamline-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + anyplot_theme
 )
 
-plot.save(f"plot-{THEME}.png", dpi=300, verbose=False)
+plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in", verbose=False)
