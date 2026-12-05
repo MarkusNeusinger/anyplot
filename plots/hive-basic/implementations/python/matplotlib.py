@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 70/100 | Updated: 2026-05-07
@@ -6,8 +6,10 @@ Quality: 70/100 | Updated: 2026-05-07
 
 import os
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.collections import LineCollection
 
 
@@ -17,173 +19,161 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette for axes (first 3 colors for 3 categories)
-AXIS_COLORS = ["#009E73", "#C475FD", "#4467A3"]
+# Imprint palette: all eight positions, one per axis in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Create software module dependency network data
-np.random.seed(42)
-nodes = [
-    # Core modules (axis 0)
-    {"id": "core_engine", "axis": 0, "order": 0.9, "label": "Engine"},
-    {"id": "core_config", "axis": 0, "order": 0.7, "label": "Config"},
-    {"id": "core_logger", "axis": 0, "order": 0.5, "label": "Logger"},
-    {"id": "core_cache", "axis": 0, "order": 0.3, "label": "Cache"},
-    # Utility modules (axis 1)
-    {"id": "util_parser", "axis": 1, "order": 0.85, "label": "Parser"},
-    {"id": "util_validator", "axis": 1, "order": 0.65, "label": "Validator"},
-    {"id": "util_formatter", "axis": 1, "order": 0.45, "label": "Formatter"},
-    {"id": "util_converter", "axis": 1, "order": 0.25, "label": "Converter"},
-    {"id": "util_helper", "axis": 1, "order": 0.15, "label": "Helper"},
-    # Interface modules (axis 2)
-    {"id": "iface_api", "axis": 2, "order": 0.95, "label": "API"},
-    {"id": "iface_web", "axis": 2, "order": 0.75, "label": "Web"},
-    {"id": "iface_cli", "axis": 2, "order": 0.55, "label": "CLI"},
-    {"id": "iface_sdk", "axis": 2, "order": 0.35, "label": "SDK"},
+# Columns: set these to your table's column names
+SOURCE = "Source module"  # role: source
+TARGET = "Target module"  # role: target
+SOURCE_GROUP = "Source type"  # role: source_group
+TARGET_GROUP = "Target type"  # role: target_group
+WEIGHT = "Import count"  # role: weight
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
+module_type = {
+    **dict.fromkeys(["Engine", "Config", "Logger", "Cache", "Scheduler", "Memory", "Kernel"], "Core"),
+    **dict.fromkeys(["Parser", "Validator", "Formatter", "Converter", "Helper", "Compressor", "Crypto"], "Utility"),
+    **dict.fromkeys(["API", "Web", "CLI", "SDK", "Gateway", "Mobile"], "Interface"),
+}
+dependencies = [
+    ("Engine", "Parser", 5),
+    ("Engine", "Validator", 4),
+    ("Config", "Parser", 3),
+    ("Logger", "Formatter", 4),
+    ("Cache", "Helper", 2),
+    ("Scheduler", "Converter", 2),
+    ("Memory", "Compressor", 3),
+    ("Kernel", "Crypto", 4),
+    ("Engine", "Helper", 2),
+    ("Logger", "Helper", 1),
+    ("Engine", "API", 5),
+    ("Config", "CLI", 3),
+    ("Kernel", "Gateway", 4),
+    ("Memory", "SDK", 2),
+    ("Web", "Logger", 2),
+    ("CLI", "Scheduler", 2),
+    ("Mobile", "Cache", 1),
+    ("Gateway", "Engine", 3),
+    ("API", "Parser", 5),
+    ("API", "Validator", 4),
+    ("Web", "Formatter", 3),
+    ("SDK", "Converter", 2),
+    ("CLI", "Helper", 3),
+    ("Gateway", "Compressor", 3),
+    ("Gateway", "Crypto", 4),
+    ("Web", "Parser", 2),
+    ("Mobile", "Formatter", 2),
+    ("API", "Crypto", 3),
+    ("Mobile", "Validator", 1),
 ]
+df = pd.DataFrame(dependencies, columns=[SOURCE, TARGET, WEIGHT])
+df[SOURCE_GROUP] = df[SOURCE].map(module_type)
+df[TARGET_GROUP] = df[TARGET].map(module_type)
 
-node_lookup = {n["id"]: n for n in nodes}
+# Plot: reads only df and the constants above
+groups = list(pd.unique(df[[SOURCE_GROUP, TARGET_GROUP]].to_numpy().ravel()))
+n_axes = len(groups)
+axis_angle = {g: np.pi / 2 + i * 2 * np.pi / n_axes for i, g in enumerate(groups)}
+axis_color = {g: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, g in enumerate(groups)}
+inner_radius, outer_radius = 0.12, 0.95
 
-# Dependencies between modules
-edges = [
-    ("core_engine", "util_parser"),
-    ("core_engine", "util_validator"),
-    ("core_config", "util_parser"),
-    ("core_logger", "util_formatter"),
-    ("core_cache", "util_helper"),
-    ("util_parser", "iface_api"),
-    ("util_validator", "iface_api"),
-    ("util_formatter", "iface_web"),
-    ("util_converter", "iface_sdk"),
-    ("util_helper", "iface_cli"),
-    ("core_engine", "iface_api"),
-    ("core_config", "iface_cli"),
-    ("core_logger", "iface_web"),
-    ("core_engine", "core_config"),
-    ("core_engine", "core_logger"),
-    ("util_parser", "util_validator"),
-    ("iface_api", "iface_sdk"),
-]
+# Nodes: one row per distinct module, ranked on its axis by degree (ties broken by name)
+ends = pd.concat(
+    [
+        df[[SOURCE, SOURCE_GROUP]].set_axis(["node", "group"], axis=1),
+        df[[TARGET, TARGET_GROUP]].set_axis(["node", "group"], axis=1),
+    ]
+)
+nodes = (
+    ends.groupby("node")
+    .agg(group=("group", "first"), degree=("group", "size"))
+    .reset_index()
+    .sort_values(["degree", "node"])
+)
+nodes["rank"] = nodes.groupby("group").cumcount()
+nodes["radius"] = inner_radius + (nodes["rank"] + 0.5) / nodes.groupby("group")["node"].transform("size") * (
+    outer_radius - inner_radius
+)
+nodes["x"] = nodes["radius"] * np.cos(nodes["group"].map(axis_angle))
+nodes["y"] = nodes["radius"] * np.sin(nodes["group"].map(axis_angle))
+pos = nodes.set_index("node")
 
-# Hive plot configuration
-n_axes = 3
-axis_angles = [np.pi / 2 + i * 2 * np.pi / n_axes for i in range(n_axes)]
-axis_labels = ["Core", "Utility", "Interface"]
-inner_radius = 0.15
-outer_radius = 0.85
+# Edges: quadratic curves between axes, control point on the angle between the two axes
+cross = df[df[SOURCE_GROUP] != df[TARGET_GROUP]]
+t = np.linspace(0, 1, 60)[:, None]
+curves = []
+for src, dst, src_group, dst_group in zip(
+    cross[SOURCE], cross[TARGET], cross[SOURCE_GROUP], cross[TARGET_GROUP], strict=True
+):
+    p0 = pos.loc[src, ["x", "y"]].to_numpy(dtype=float)
+    p2 = pos.loc[dst, ["x", "y"]].to_numpy(dtype=float)
+    spread = (axis_angle[dst_group] - axis_angle[src_group] + np.pi) % (2 * np.pi) - np.pi
+    mid_angle = axis_angle[src_group] + spread / 2
+    control_radius = 0.6 * (pos.loc[src, "radius"] + pos.loc[dst, "radius"]) / 2
+    p1 = control_radius * np.array([np.cos(mid_angle), np.sin(mid_angle)])
+    curves.append((1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t**2 * p2)
+edge_widths = 0.6 + 0.45 * cross[WEIGHT].to_numpy(dtype=float)
+edge_colors = cross[SOURCE_GROUP].map(axis_color).tolist()
 
-# Plot
-fig, ax = plt.subplots(figsize=(12, 12), facecolor=PAGE_BG)
+fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
+fig.subplots_adjust(left=0.02, right=0.98, top=0.93, bottom=0.07)
 
-# Draw axes as thick lines
-for i in range(n_axes):
-    angle = axis_angles[i]
-    x_inner = inner_radius * np.cos(angle)
-    y_inner = inner_radius * np.sin(angle)
-    x_outer = outer_radius * np.cos(angle)
-    y_outer = outer_radius * np.sin(angle)
-
-    ax.plot([x_inner, x_outer], [y_inner, y_outer], color=AXIS_COLORS[i], linewidth=6, solid_capstyle="round", zorder=1)
-
-    label_r = outer_radius + 0.08
-    label_x = label_r * np.cos(angle)
-    label_y = label_r * np.sin(angle)
+for g in groups:
+    angle = axis_angle[g]
+    ax.plot(
+        [inner_radius * np.cos(angle), outer_radius * np.cos(angle)],
+        [inner_radius * np.sin(angle), outer_radius * np.sin(angle)],
+        color=axis_color[g],
+        linewidth=2.5,
+        solid_capstyle="round",
+        zorder=1,
+    )
     ax.text(
-        label_x, label_y, axis_labels[i], fontsize=24, fontweight="bold", ha="center", va="center", color=AXIS_COLORS[i]
+        (outer_radius + 0.1) * np.cos(angle),
+        (outer_radius + 0.1) * np.sin(angle),
+        g,
+        fontsize=13,
+        fontweight="bold",
+        ha="center",
+        va="center",
+        color=axis_color[g],
     )
 
-# Draw edges as curved bezier curves
-edge_lines = []
-edge_colors = []
+ax.add_collection(LineCollection(curves, colors=edge_colors, linewidths=edge_widths, alpha=0.5, zorder=2))
 
-for source_id, target_id in edges:
-    source = node_lookup[source_id]
-    target = node_lookup[target_id]
+ax.scatter(nodes["x"], nodes["y"], s=70, c=nodes["group"].map(axis_color), edgecolors=PAGE_BG, linewidths=0.8, zorder=3)
 
-    angle1 = axis_angles[source["axis"]]
-    r1 = inner_radius + source["order"] * (outer_radius - inner_radius)
-    x1 = r1 * np.cos(angle1)
-    y1 = r1 * np.sin(angle1)
+# Node labels sit on the outer side of each axis, away from the edges
+for name, row in nodes.set_index("node").iterrows():
+    side = np.cos(axis_angle[row["group"]])
+    ax.annotate(
+        name,
+        (row["x"], row["y"]),
+        xytext=(-7 if side < -0.1 else 7, 0),
+        textcoords="offset points",
+        ha="right" if side < -0.1 else "left",
+        va="center",
+        fontsize=8.5,
+        color=INK,
+        path_effects=[pe.withStroke(linewidth=2.5, foreground=PAGE_BG)],
+        zorder=4,
+    )
 
-    angle2 = axis_angles[target["axis"]]
-    r2 = inner_radius + target["order"] * (outer_radius - inner_radius)
-    x2 = r2 * np.cos(angle2)
-    y2 = r2 * np.sin(angle2)
-
-    # Create bezier curve through center
-    t = np.linspace(0, 1, 50)
-    curve_x = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * 0 + t**2 * x2
-    curve_y = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * 0 + t**2 * y2
-
-    points = np.column_stack([curve_x, curve_y])
-    segments = np.array([points[:-1], points[1:]]).transpose(1, 0, 2)
-    edge_lines.extend(segments)
-    edge_colors.extend([AXIS_COLORS[source["axis"]]] * len(segments))
-
-lc = LineCollection(edge_lines, colors=edge_colors, linewidths=2.5, alpha=0.4, zorder=2)
-ax.add_collection(lc)
-
-# Draw nodes
-for node in nodes:
-    angle = axis_angles[node["axis"]]
-    r = inner_radius + node["order"] * (outer_radius - inner_radius)
-    x = r * np.cos(angle)
-    y = r * np.sin(angle)
-    color = AXIS_COLORS[node["axis"]]
-
-    ax.scatter(x, y, s=400, c=color, edgecolors=PAGE_BG, linewidths=2, zorder=3)
-
-    # Add node label with offset based on axis position
-    offset_dist = 0.08
-    if node["axis"] == 0:
-        ha = "left"
-        label_x = x + offset_dist
-        label_y = y
-    elif node["axis"] == 1:
-        ha = "right"
-        label_x = x - offset_dist * 0.5
-        label_y = y + offset_dist * 0.3
-    else:
-        ha = "left"
-        label_x = x + offset_dist * 0.5
-        label_y = y + offset_dist * 0.3
-
-    ax.text(label_x, label_y, node["label"], fontsize=18, ha=ha, va="center", color=INK)
-
-# Draw center point
-ax.scatter(0, 0, s=200, c=PAGE_BG, edgecolors=INK_SOFT, linewidths=2, zorder=4)
-
-# Styling
-ax.set_xlim(-1.1, 1.1)
-ax.set_ylim(-1.1, 1.1)
+ax.set_xlim(-1.2, 1.2)
+ax.set_ylim(-0.95, 1.2)
 ax.set_aspect("equal")
 ax.axis("off")
 
-# Title
-ax.set_title("hive-basic · matplotlib · anyplot.ai", fontsize=28, fontweight="medium", color=INK, pad=20)
-
-# Legend
-legend_elements = [
-    plt.Line2D(
-        [0],
-        [0],
-        marker="o",
-        color="w",
-        markerfacecolor=AXIS_COLORS[i],
-        markersize=18,
-        markeredgecolor=PAGE_BG,
-        markeredgewidth=2,
-        label=axis_labels[i],
-    )
-    for i in range(n_axes)
-]
-leg = ax.legend(
-    handles=legend_elements, loc="lower center", fontsize=18, frameon=True, ncol=3, bbox_to_anchor=(0.5, -0.05)
+ax.set_title("hive-basic · python · matplotlib · anyplot.ai", fontsize=13, fontweight="medium", color=INK, pad=6)
+ax.text(
+    0.5,
+    -0.02,
+    "Distance from center: node degree, lowest to highest outward · edge width: import count",
+    transform=ax.transAxes,
+    ha="center",
+    va="top",
+    fontsize=8.5,
+    color=INK_SOFT,
 )
-if leg:
-    leg.get_frame().set_facecolor(PAGE_BG)
-    leg.get_frame().set_edgecolor(INK_SOFT)
-    plt.setp(leg.get_texts(), color=INK_SOFT)
-
-plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
