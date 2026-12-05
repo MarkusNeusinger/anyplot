@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Quality: 84/100 | Updated: 2026-12-05
 """
 
 import os
@@ -40,9 +40,9 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-EMPLOYEE = "Employee"  # role: nodes
+EMPLOYEE = "Employee"  # role: node
 LEVEL = "Level"  # role: level
-MANAGER = "Reports to"  # role: edges
+MANAGER = "Reports to"  # role: parent
 
 # Data: replace this block with your own table, for example df = pd.read_csv("org.csv")
 # Small tech company organizational chart: 30 employees across 4 levels, one row per employee
@@ -140,7 +140,12 @@ nodes = df.copy()
 nodes["x"] = nodes[EMPLOYEE].map(x_pos)
 nodes["y"] = 1 - nodes[EMPLOYEE].map(depth) / max_depth
 nodes["size"] = 9 - nodes[EMPLOYEE].map(depth) * 1.5
-nodes["label_y"] = nodes["y"] + 0.04
+nodes["is_leaf"] = nodes[EMPLOYEE].map(lambda name: not children[name])
+# Labels go where no edge arrives: below a leaf, right of an inner node, clear of the node disc
+nodes["label_y"] = nodes["y"] - 0.05 * nodes["is_leaf"].astype(float)
+nodes["label_x"] = nodes["x"] + (nodes["size"] * 0.0021 + 0.0035) * (~nodes["is_leaf"]).astype(float)
+labels_leaf = nodes[nodes["is_leaf"]]
+labels_right = nodes[~nodes["is_leaf"]]
 
 edges = nodes[nodes[MANAGER].notna()].copy()
 edges["xend"] = edges["x"]
@@ -152,11 +157,14 @@ plot = (
     ggplot()
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=edges, color=INK_SOFT, size=0.6, alpha=0.6)
     + geom_point(aes(x="x", y="y", color=LEVEL, size="size"), data=nodes, stroke=1, alpha=0.95)
-    + geom_text(aes(x="x", y="label_y", label=EMPLOYEE), data=nodes, size=4, color=INK, fontface="bold")
+    + geom_text(aes(x="label_x", y="label_y", label=EMPLOYEE), data=labels_leaf, size=4, color=INK, fontface="bold")
+    + geom_text(
+        aes(x="label_x", y="label_y", label=EMPLOYEE), data=labels_right, size=3.5, color=INK, fontface="bold", hjust=0
+    )
     + scale_color_manual(values=IMPRINT_PALETTE)
     + scale_size_identity()
     + scale_x_continuous(limits=(-0.05, 1.05))
-    + scale_y_continuous(limits=(-0.08, 1.12))
+    + scale_y_continuous(limits=(-0.1, 1.08))
     + labs(title="network-hierarchical · python · letsplot · anyplot.ai")
     + ggsize(800, 450)
     + theme(

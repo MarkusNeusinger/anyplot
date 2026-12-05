@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: network-hierarchical
 created: '2026-01-08T22:37:41Z'
-updated: '2026-11-22T03:20:19Z'
+updated: '2026-12-05T03:20:30Z'
 generated_by: claude-sonnet
-workflow_run: 44979659168
+workflow_run: 47472075484
 issue: 3343
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,74 +12,67 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 74
+quality_score: 83
 review:
   strengths:
-  - Readable in both themes with theme tokens threaded through title, labels, outlines
-    and edges
-  - Imprint colors in canonical order with brand green for directories
-  - Tidy df with column constants passed to sns.scatterplot(data=df, hue=KIND, palette=...)
-  - Root centered at the top with one row per depth level
+  - 'Tree layout with siblings grouped: leaves take consecutive rows in tree order
+    and every parent sits at the mean of its children, so each subtree reads as one
+    block and no edge crosses another'
+  - Root at the left with one column per depth level, no axes or grid, matching the
+    left-to-right variant the spec allows
+  - Directory vs file encoded through sns.scatterplot(hue=KIND, palette=...) with
+    seaborn's own hue legend, placed frameless in the empty lower-left corner via
+    sns.move_legend
+  - 'Label placement chosen per node role: leaf labels to the right of their node,
+    inner-node labels above it, root bold'
+  - Theme tokens threaded through title, labels, outlines, edges and legend; readable
+    in both renders
   weaknesses:
-  - 'SC-02 (both): children are spread evenly across each row instead of grouped beside
-    their parent (C2): components/ at the far left reaches button.py..form.py while
-    models/ reaches user.py and data.py far to the right, and docs/ reaches guide.md
-    across the canvas; edges cross and are hard to trace (C3) → place each child under
-    its parent, e.g. leaves on consecutive slots in tree order and each parent at
-    the mean of its children. Likely cause: the per-level np.linspace spread ignores
-    the parent column.'
-  - 'VQ-06, SC-02 (both): left and bottom spines with axis titles ''Directory/File
-    Distribution'' and ''Directory Depth (Level)'' are drawn, though C2 asks for no
-    axes and neither position carries a value → remove both spines and both axis titles.
-    Likely cause: ax.set_xlabel/set_ylabel and only the top/right spines hidden.'
-  - 'SC-04 (both): node color encodes directory vs file but no legend explains it
-    → a two-entry hue legend at 8 pt. Likely cause: legend=False in sns.scatterplot.'
-  - 'VQ-01 (both): level-2 labels at 7 pt and level-3 labels at 6.5 pt fall below
-    the 8 pt reference → 8 pt (+1 to +1.5 pt). Likely cause: the depth-dependent fontsize
-    ternary in ax.annotate.'
-  - 'VQ-02 (both): the ''models/'' and ''settings.yaml'' labels nearly touch, and
-    the long edges from utils/ and models/ run through the level-2 label row → clear
-    gaps between neighbouring labels and edges. Likely cause: X_PER_NODE=1.5 with
-    the evenly spread rows.'
+  - 'VQ-02 (both): the edge from project/ to tests/ runs through the ''tests/'' label,
+    and the leaf labels (e.g. ''build/'', ''api/'', ''unit/'') start right at the
+    edge of their 200-size markers with no visible gap → keep labels clear of edges
+    and about 2-3 pt off the marker edge. Likely cause: xytext=(0, 8) above inner
+    nodes on a steep incoming edge and xytext=(8, 0) for leaves, about equal to the
+    marker radius at s=200.'
   - 'Suggestion: elbow (orthogonal) connectors would make the directory tree read
     like a file browser.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'network-hierarchical · python · seaborn · anyplot.ai' dark and centered; left and bottom spines with axis titles 'Directory Depth (Level)' and 'Directory/File Distribution'; no ticks, no grid. Node labels in dark ink below their nodes, root 'project/' bold; deepest labels small.
-      Data: 22 nodes on four rows (1/5/9/7) from the top, directories #009E73, files #C475FD, grey outlines, size shrinking with depth; grey straight edges at alpha 0.4, with long crossing edges from components/, utils/ and models/ to the evenly spread leaf row. No legend for the colors.
-      Legibility verdict: PASS (level-3 labels at 6.5 pt read small)
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title 'network-hierarchical · python · seaborn · anyplot.ai' dark and centered; no axes, spines, ticks or grid; frameless legend 'Entry type' (directory, file) in the lower left. Node labels in dark ink at 8 pt, root 'project/' bold 9 pt.
+      Data: 22 nodes in four columns from the left (project/ → 5 level-1 dirs → 9 level-2 → 7 leaves at level 3). Directories #009E73, files #C475FD, grey outlines; straight grey edges at alpha 0.4, no arrowheads. Siblings are grouped (config/ beside env.json and settings.yaml, src/ beside components/, models/, utils/), no edge crossings. Leaf labels to the right of their node, inner-node labels above. The project/→tests/ edge runs through the 'tests/' label; leaf labels sit flush against their markers.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and node labels in light ink, spines light grey; no dark-on-dark text.
-      Data: identical green/purple node colors; outlines and edges light grey, edges fainter but traceable.
+      Chrome: title, node labels and legend text in light ink; no dark-on-dark text.
+      Data: green and purple node fills identical to the light render; outlines and edges light grey, edges fainter but traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Level-2 labels at 7 pt and level-3 at 6.5 pt below the 8 pt reference
-          (defect line)
+        passed: true
+        comment: All labels 8 pt, root 9 pt bold, title 12 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
-        passed: false
-        comment: '''models/'' and ''settings.yaml'' nearly touch; long edges from
-          utils/ and models/ cross the level-2 label row (defect line)'
+        passed: true
+        comment: Edge through the 'tests/' label; leaf labels flush against their
+          markers (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes 115-300 with outlines, edges visible in both themes
+        comment: 22 nodes at s=200 with outlines, edges visible, legend glyphs match
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -91,22 +84,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced, nothing clipped
+        comment: Tree fills the canvas, legend in empty corner, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles 'Directory/File Distribution' and 'Directory Depth (Level)'
-          label axes that carry no values (defect line)
+        passed: true
+        comment: N/A axes (layout-positioned); title correct, legend title readable
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 / #C475FD, theme-correct backgrounds and chrome'
+        comment: 'Imprint #009E73 then #C475FD; theme-correct backgrounds'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -117,18 +109,19 @@ review:
         comment: 'Default: style-guide baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Default: spine and grid rules met, nothing beyond'
+        comment: Label placement chosen per node role (leaves right, inner nodes above)
+          and a frameless legend tucked into the empty lower-left space
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: data displayed'
+        comment: 'Default: structure displayed, no focal point beyond the bold root'
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,28 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hierarchical tree, top-down
+        comment: Hierarchical tree, left-to-right
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: C1 met; C2 broken (axes drawn, children spread evenly per row instead
-          of grouped under the parent); C3 traceability hurt by long crossing edges
-          (defect lines)
+        passed: true
+        comment: C1 root left, one column per level; C2 tree layout, no axes, siblings
+          grouped; C3 straight edges, no arrows, lighter than nodes; C4 nodes spaced,
+          labels beside their node
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; every node on its depth row
+        comment: Layout-positioned type; every node in its depth column
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; color encodes directory vs file without a legend (defect
-          line)
+        passed: true
+        comment: Title correct; hue legend 'Entry type' explains the colors
     data_quality:
       score: 15
       max: 15
@@ -167,19 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four levels, unequal branching, mixed node types
+        comment: Four levels, unequal branching and depth, two node types
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral project directory tree
+        comment: Neutral, plausible project directory tree
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 22 nodes over 4 levels; every parent one level above its child
+        comment: 22 nodes (within 10-50), every child one level below its parent;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,33 +182,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact
+        comment: Compact tidy-tree layout via groupby mean
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, dpi 400
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -223,32 +216,28 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: sns.scatterplot with data=df/hue/palette'
+        comment: 'Default: sns.scatterplot with data=df, hue, palette'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: 'Default: nothing beyond the mandated scatterplot'
+        comment: sns.move_legend repositions seaborn's own hue legend with styling
+          instead of rebuilding it
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-22T03:16:43Z'
-  last_kept:
-    pr: 17712
-    code: criterion_below
-    note: '#17712 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Hand-built Line2D legend (lines 157-176) where
-      scatterplot''s own hue legend + sns.move_legend serve (defect line). Do not
-      score lower than the live version on them.'
+  rendered_at: '2026-12-05T03:17:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - hierarchical-layout
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
