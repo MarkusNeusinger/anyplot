@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
@@ -22,7 +22,7 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
-    scale_color_identity,
+    scale_color_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -38,6 +38,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 
 # Imprint categorical palette — canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -81,7 +82,7 @@ ion_y = 0.0
 y_span = ion_y - levels["y"].min()
 
 # Schematic horizontal layout (not data)
-x_start, x_end = 0.08, 0.56
+x_start, x_end = 0.08, 0.70
 x_label_right = x_end + 0.04
 levels["x_start"], levels["x_end"] = x_start, x_end
 levels["x_label_right"], levels["x_label_left"] = x_label_right, x_start - 0.012
@@ -107,7 +108,7 @@ arrow_df["series"] = arrow_df["lower"].map(
 )
 arrow_df["transition"] = arrow_df[LEVEL] + " → " + arrow_df[TRANSITION_TO]
 arrow_df["is_last"] = arrow_df["k"] == arrow_df.groupby("series_idx")["k"].transform("max")
-arrow_df["color"] = arrow_df["series_idx"].map(lambda s: IMPRINT_PALETTE[s])
+series_order = list(arrow_df.drop_duplicates("series_idx")["series"])
 arrow_df["wavelength_label"] = arrow_df[WAVELENGTH].map(lambda w: f"{w:.1f} nm")
 in_visible = arrow_df[WAVELENGTH].between(*VISIBLE_NM)
 arrow_df["size"] = (
@@ -119,11 +120,6 @@ arrow_df["size"] = (
 alpha_arrows = arrow_df[arrow_df["is_last"]].copy()
 alpha_arrows["y_mid"] = (alpha_arrows["lower"].map(levels["y"]) + (alpha_arrows["lower"] + 1).map(levels["y"])) / 2
 alpha_arrows["x_label"] = alpha_arrows["x"] + 0.015
-
-# Manual legend in the sparse upper right, one row per series
-legend_df = arrow_df.drop_duplicates("series_idx")[["series", "color"]].reset_index(drop=True)
-legend_df["x_seg"], legend_df["xend_seg"], legend_df["x_text"] = 0.68, 0.74, 0.755
-legend_df["y"] = ion_y - y_span * (0.15 + 0.15 * legend_df.index)
 
 # Ionization limit line, label and continuum band above it
 ion_df = pd.DataFrame({"x": [x_start], "xend": [x_end], "y": [ion_y], "yend": [ion_y]})
@@ -138,7 +134,7 @@ y_limits = [ticks["y"].min() - 0.05 * y_span, ion_y + 0.1 * y_span + 0.02 * y_sp
 # Theme — fully adaptive chrome
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     axis_text_x=element_blank(),
     axis_ticks_x=element_blank(),
     axis_title_x=element_blank(),
@@ -154,7 +150,12 @@ anyplot_theme = theme(
     panel_grid_major_y=element_blank(),
     panel_border=element_blank(),
     panel_grid_minor_y=element_blank(),
-    legend_position="none",
+    legend_position=[0.98, 0.42],
+    legend_justification=[1, 0.5],
+    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
+    legend_key=element_rect(fill=ELEVATED_BG, size=0),
+    legend_title=element_text(size=11, color=INK),
+    legend_text=element_text(size=10, color=INK_SOFT),
 )
 
 plot = (
@@ -190,7 +191,7 @@ plot = (
 for width in sorted(arrow_df["size"].unique()):
     plot = plot + geom_segment(
         data=arrow_df[arrow_df["size"] == width],
-        mapping=aes(x="x", xend="x", y="y_from", yend="y_to", color="color"),
+        mapping=aes(x="x", xend="x", y="y_from", yend="y_to", color="series"),
         size=width,
         arrow=arrow(angle=28, length=9, type="open"),
         tooltips=layer_tooltips().line("@series series").line("@transition").line("λ = @wavelength_label"),
@@ -207,9 +208,7 @@ plot = (
         color=INK_MUTED,
         fontface="italic",
     )
-    + scale_color_identity()
-    + geom_segment(data=legend_df, mapping=aes(x="x_seg", xend="xend_seg", y="y", yend="y", color="color"), size=2.5)
-    + geom_text(data=legend_df, mapping=aes(x="x_text", y="y", label="series", color="color"), hjust=0, size=4)
+    + scale_color_manual(values=IMPRINT_PALETTE[: len(series_order)], limits=series_order, name="Emission series")
     + scale_x_continuous(limits=[-0.05, 1.05], expand=[0, 0])
     + scale_y_continuous(breaks=list(ticks["y"]), labels=list(ticks["label"]), limits=y_limits)
     + labs(
