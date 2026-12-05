@@ -17,18 +17,19 @@ review:
   strengths:
   - Deterministic Lorenz attractor with the standard parameters and 2000 steps
   - Theme tokens used for title, axis titles and ticks
-  - Thin, subtle grid that stays behind the trajectory
+  - Start circle and end cross mark the direction of time
   weaknesses:
-  - 'AR-09 (both): the Z axis title is chopped at the right canvas edge, its glyph
-    runs into the last pixel column → keep the label inside the canvas. Likely cause:
-    bbox_inches=''tight'' cropping plus the default zlabel position.'
+  - 'AR-09, VQ-05 (both): the Z axis title is chopped at the right canvas edge, its
+    glyph runs into the last pixel column → keep the label inside the canvas. Likely
+    cause: bbox_inches=''tight'' cropping plus the default zlabel position.'
   - 'VQ-05 (both): canvas is 2161x2298 instead of 2400x2400 → 2400x2400 (+239 x +102).
     Likely cause: figsize=(16, 9) at dpi=300 with bbox_inches=''tight''.'
-  - 'VQ-01, VQ-07 (dark): legend entries ''Trajectory Start'' / ''Trajectory End''
-    render black on the #1A1A17 legend box and cannot be read → INK text color. Likely
-    cause: legend text color not set from INK.'
-  - 'VQ-07 (both): time coloring uses viridis → imprint_seq with the marks stops of
-    the theme. Likely cause: plt.cm.viridis.'
+  - 'VQ-01 (dark): legend entries ''Trajectory Start'' / ''Trajectory End'' render
+    black on the #1A1A17 legend box and cannot be read → INK text colour. Likely cause:
+    legend text colour not set from INK.'
+  - 'VQ-07 (both): time colouring uses viridis → imprint_seq with the marks stops
+    of the theme; the grid renders opaque grey on the dark page → the theme grid token.
+    Likely cause: plt.cm.viridis; ax.grid colour not reaching mplot3d''s grid.'
   - 'VQ-06 (both): axis titles are bare X, Y, Z → name the quantities of the model.
     Likely cause: set_xlabel(''X'') etc.'
   - 'SC-04 (both): title ''line-3d-trajectory · seaborn · anyplot.ai'' lacks the language
@@ -39,25 +40,25 @@ review:
     fig.colorbar call.'
   - 'VQ-02 (both): x tick labels -20, -15 and -10 run into each other → fewer or smaller
     ticks. Likely cause: default x locator at 16 pt tick size.'
-  - 'CQ-04 (code): lines 47–48 draw the path with 1999 separate ax.plot calls → one
+  - 'CQ-04 (code): lines 47-48 draw the path with 1999 separate ax.plot calls → one
     Line3DCollection with set_array. Likely cause: per-segment loop.'
   - 'CQ-05 (code): savefig uses bbox_inches=''tight'' at dpi=300, which the seaborn
     prompt forbids → dpi=400 with the default bbox. Likely cause: savefig arguments.'
-  - 'LM-01 (code): lines 47–48 draw every data mark with matplotlib''s ax.plot and
+  - 'LM-01 (code): lines 47-48 draw every data mark with matplotlib''s ax.plot and
     seaborn is never imported; seaborn has no 3D plotting call that would take the
     data. Likely cause: the spec needs a 3D projection, which seaborn does not provide.'
   - 'Suggestion: transparent panes would reduce the chrome around the attractor.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on a 2161x2298 canvas, which is neither canonical size.
-      Chrome: title 'line-3d-trajectory · seaborn · anyplot.ai' in dark ink; bold single-letter axis titles X, Y, Z; the Z title is chopped at the right canvas edge (dark pixels run into the last pixel column); legend box top-left naming Trajectory Start and Trajectory End; x tick labels -20, -15 and -10 crowd into each other. Grid thin and light grey.
-      Data: Lorenz attractor as a thick line colored by viridis from purple to yellow; purple start circle and yellow end cross; no color bar.
+      Chrome: title 'line-3d-trajectory · seaborn · anyplot.ai' in dark ink; bold single-letter axis titles X, Y, Z at a large size; the Z title is chopped at the right canvas edge; legend top-left 'Trajectory Start' / 'Trajectory End'; x tick labels -20, -15 and -10 run into each other. Grid thin grey.
+      Data: Lorenz attractor as a thick line coloured by viridis from purple to yellow; purple start circle and yellow end cross; no color bar.
       Legibility verdict: FAIL (Z axis title clipped at the right edge)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, ticks and X/Y titles in light ink; the legend text 'Trajectory Start' / 'Trajectory End' is black on the dark legend box and nearly invisible; Z title clipped at the right edge.
-      Data: the same viridis colors as the light render.
+      Chrome: title, ticks and X/Y titles in light ink; the legend text is black on the dark legend box and nearly invisible; Z title clipped at the right edge; grid opaque light grey.
+      Data: the same viridis colours as the light render.
       Legibility verdict: FAIL (dark-on-dark legend text, clipped Z title)
   criteria_checklist:
     visual_quality:
@@ -69,20 +70,20 @@ review:
         score: 0
         max: 8
         passed: false
-        comment: Legend text renders black on the dark background and cannot be read
-          (defect line)
+        comment: 'Dark render: legend text ''Trajectory Start''/''Trajectory End''
+          black on the dark legend box, unreadable (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
         passed: false
-        comment: X tick labels -20, -15 and -10 run into each other (defect line)
+        comment: x tick labels -20, -15, -10 run into each other (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick line and markers clearly visible in both themes
+        comment: Thick line and large markers clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,8 +95,8 @@ review:
         score: 0
         max: 4
         passed: false
-        comment: Canvas 2161x2298 instead of a canonical size; Z title clipped at
-          the right edge (defect lines)
+        comment: Canvas 2161x2298, not a canonical size; Z axis title chopped at the
+          right edge (defect lines)
       - id: VQ-06
         name: Axis Labels & Title
         score: 1
@@ -107,8 +108,8 @@ review:
         score: 0
         max: 2
         passed: false
-        comment: viridis instead of imprint_seq; legend text wrong-theme in dark (defect
-          line)
+        comment: viridis instead of imprint_seq; grid opaque grey on the dark page
+          (defect line)
     design_excellence:
       score: 9
       max: 20
@@ -117,23 +118,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Default mplot3d styling with theme tokens; nothing beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Subtle grid; nothing beyond the baseline
+        passed: false
+        comment: Default grid and panes; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Start circle and end cross anchor the time progression, beyond the
           Notes
     spec_compliance:
-      score: 12
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -144,11 +145,11 @@ review:
         comment: 3D line trajectory
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'C3 missed: the color gradient has no color bar or legend naming
-          the variable (defect line)'
+        comment: 'C3 missed: the time gradient has no color bar or legend naming the
+          variable (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -182,7 +183,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sigma=10, rho=28, beta=8/3; z 0–about 48, x about -18..20
+        comment: 'Checked: sigma=10, rho=28, beta=8/3; z 0 to about 48, x about -18..20
           on the axes'
     code_quality:
       score: 8
@@ -205,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 1
@@ -218,7 +219,8 @@ review:
         score: 0
         max: 1
         passed: false
-        comment: savefig with bbox_inches='tight' at dpi=300 (defect line)
+        comment: savefig with bbox_inches='tight' at dpi=300, which the seaborn prompt
+          forbids (defect line)
     library_mastery:
       score: 0
       max: 10
@@ -228,8 +230,8 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: The file draws the data with matplotlib ax.plot; seaborn is not used
-          (defect line)
+        comment: The file draws the data with matplotlib's ax.plot; seaborn is never
+          imported (drawing route, defect line)
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -240,12 +242,12 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   last_kept:
-    pr: 17372
+    pr: 18364
     code: regression
-    note: '#17372 was kept because the review found it worse than the live version
-      here: The 3D grid went from thin, light grey lines to solid, high-contrast INK_SOFT
-      lines that compete with the trajectory (grid on all three panes, both renders).
-      Keep these as the live version has them.'
+    note: '#18364 was kept because the review found it worse than the live version
+      here: Segment joins of the alpha=0.9 collection show darker notches, a striped
+      texture the opaque predecessor line did not have (trajectory, most visible in
+      the right spiral, both renders). Keep these as the live version has them.'
   drawn_by_file: unused
 impl_tags:
   dependencies: []
