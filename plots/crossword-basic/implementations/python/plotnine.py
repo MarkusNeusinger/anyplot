@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 crossword-basic: Crossword Puzzle Grid
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-05
@@ -45,7 +45,6 @@ black_positions = [
     (2, 10),
     (3, 0),
     (3, 7),
-    (3, 11),
     (3, 12),
     (3, 13),
     (3, 14),
@@ -120,7 +119,7 @@ plot = (
     + coord_fixed(ratio=1)
     + labs(
         title="crossword-basic · python · plotnine · anyplot.ai",
-        subtitle="180° rotational symmetry · 79 numbered positions",
+        subtitle=f"180° rotational symmetry · {len(word_starts)} numbered positions",
     )
     + theme(
         figure_size=(6, 6),
