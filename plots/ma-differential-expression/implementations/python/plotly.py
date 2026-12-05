@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -78,7 +78,18 @@ fig.add_trace(
         mode="markers",
         marker={"size": 3, "color": INK_MUTED, "opacity": 0.15, "line": {"width": 0}},
         name="Not significant",
+        showlegend=False,
         hovertemplate="A: %{x:.1f}<br>M: %{y:.2f}<extra>Not significant</extra>",
+    )
+)
+# Legend-only entry: the faint trace opacity would make its legend glyph vanish on the dark page
+fig.add_trace(
+    go.Scatter(
+        x=[None],
+        y=[None],
+        mode="markers",
+        marker={"size": 6, "color": INK_MUTED, "opacity": 0.7},
+        name="Not significant",
     )
 )
 
