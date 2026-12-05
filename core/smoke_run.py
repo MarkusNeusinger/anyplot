@@ -16,7 +16,12 @@ Three commands (exit codes are for people; the workflows record the JSON and nev
   renamed through their role comments, and the whole file runs once per theme in a fresh
   directory, exactly as the generator's Step 3 runs it: `<python> -P {library}.py` with
   `ANYPLOT_THEME`, `MPLBACKEND=Agg`, `PYTHONHASHSEED=0` and `PYTHONDONTWRITEBYTECODE=1`,
-  in a process group that a timeout kills whole (bokeh and kaleido start Chrome). An
+  in a process group that a timeout kills whole (bokeh and kaleido start Chrome). On Linux
+  the memory limit kills it too: twice a second the runner sums the proportional set size
+  of the execution's processes and stops it above `MEMORY_LIMIT_MB`, because a perturbed
+  table can make a file allocate far more than its sample does, and a CI runner holds four
+  executions in 16 GB. `RLIMIT_AS` cannot do it: Chrome reserves address space far beyond
+  what it uses, and does not start under any useful bound. An
   execution passes when it exits 0 and writes `plot-{theme}.png` on the canvas; for
   matplotlib and seaborn the `renamed` table must also leave no drawn text that shows a
   retired sample category. The run passes when every binding table passes in every theme;
@@ -70,7 +75,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -101,6 +106,10 @@ RECORD_VERSION = 1
 THEMES = ("light", "dark")
 PROBE_THEME = "light"
 DEFAULT_TIMEOUT = 120
+MEMORY_LIMIT_MB = 3072
+"""The memory one execution may hold, in MiB: a renderer instance's 4 GiB less the 1 GiB it keeps free
+(`RENDERER_MIN_MEM_AVAILABLE_MB`), and four executions stay within a 16 GB CI runner."""
+MEMORY_POLL_SECONDS = 0.5
 DEFAULT_WORKERS = 4
 LIBRARY_WORKERS = {"bokeh": 2, "plotly": 2}
 """Libraries whose every execution starts a headless Chrome get fewer parallel executions."""
@@ -217,15 +226,27 @@ def execution_env(theme: str) -> dict[str, str]:
 
 @dataclass
 class Execution:
-    """One process: its exit code (None on a timeout), its stderr and its wall time."""
+    """One process: its exit code (None when stopped at a limit), its stderr, its wall time and peak memory."""
 
     returncode: int | None
     stderr: str
     seconds: float
+    peak_mb: int | None = None
+    """The largest memory measured over the execution's processes, in MiB; None where it cannot be measured."""
+    memory_limit_mb: int | None = None
+    """The limit the execution was stopped at, in MiB; None when no memory limit stopped it."""
 
     @property
     def timed_out(self) -> bool:
-        return self.returncode is None
+        return self.returncode is None and self.memory_limit_mb is None
+
+    def stopped(self, timeout: float) -> str | None:
+        """Why a limit stopped the execution, or None when it ran to its end."""
+        if self.memory_limit_mb is not None:
+            return f"used more than {self.memory_limit_mb:,} MB of memory ({self.peak_mb:,} MB measured)"
+        if self.timed_out:
+            return f"timed out after {timeout:g} s"
+        return None
 
 
 def _kill_group(pid: int) -> None:
@@ -235,27 +256,80 @@ def _kill_group(pid: int) -> None:
         pass
 
 
-def execute(argv: Sequence[str], cwd: Path, env: Mapping[str, str], timeout: float) -> Execution:
-    """Run `argv` in `cwd` in a new process group, killed whole on a timeout and after the run.
+_PROC = Path("/proc")
+
+
+def session_memory_mb(session: int, proc: Path = _PROC) -> int | None:
+    """The proportional set size of every process in `session`, in MiB, or None where `/proc` cannot tell.
+
+    The proportional size splits a shared page between the processes that map it, so a Chrome's
+    seven processes are not counted seven times for the libraries they share. Linux only.
+    """
+    if not (proc / "self" / "smaps_rollup").is_file():
+        return None
+    total_kb = 0
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text(encoding="utf-8", errors="replace")
+            # the process name may hold spaces and parentheses; the fields after its last ")" are fixed
+            fields = stat[stat.rindex(")") + 2 :].split()
+            if int(fields[3]) != session:
+                continue
+            rollup = (entry / "smaps_rollup").read_text(encoding="utf-8", errors="replace")
+        except OSError, ValueError, IndexError:
+            continue  # the process ended between the listing and the read, or is not ours to read
+        for line in rollup.splitlines():
+            if line.startswith("Pss:"):
+                total_kb += int(line.split()[1])
+                break
+    return total_kb // 1024
+
+
+def execute(
+    argv: Sequence[str],
+    cwd: Path,
+    env: Mapping[str, str],
+    timeout: float,
+    memory_limit_mb: int | None = MEMORY_LIMIT_MB,
+) -> Execution:
+    """Run `argv` in `cwd` in a new session, killed whole on a timeout, above the memory limit and after the run.
 
     stdout and stderr go to files in `cwd`: a pipe would let a straggler that inherited it (a
-    Chrome the script did not stop) hold the run until the timeout.
+    Chrome the script did not stop) hold the run until the timeout. `memory_limit_mb` None or 0
+    measures without a limit.
     """
     start = time.monotonic()
+    deadline = start + timeout
+    peak: int | None = None
+    stopped_at: int | None = None
     with (cwd / STDOUT_FILE).open("wb") as out, (cwd / STDERR_FILE).open("wb") as err:
         process = subprocess.Popen(
             list(argv), cwd=cwd, env=dict(env), stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True
         )
+        returncode: int | None = None
         try:
-            returncode: int | None = process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            returncode = None
-            _kill_group(process.pid)
-            process.wait()
+            while True:
+                try:
+                    returncode = process.wait(timeout=max(0.0, min(MEMORY_POLL_SECONDS, deadline - time.monotonic())))
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                used = session_memory_mb(process.pid)
+                if used is not None:
+                    peak = used if peak is None else max(peak, used)
+                    if memory_limit_mb and used > memory_limit_mb:
+                        stopped_at = memory_limit_mb
+                if stopped_at is not None or time.monotonic() >= deadline:
+                    _kill_group(process.pid)
+                    process.wait()
+                    returncode = None
+                    break
         finally:
             _kill_group(process.pid)
     stderr = (cwd / STDERR_FILE).read_text(encoding="utf-8", errors="replace")
-    return Execution(returncode, stderr, time.monotonic() - start)
+    return Execution(returncode, stderr, time.monotonic() - start, peak, stopped_at)
 
 
 def _same_file(name: str, script: Path) -> bool:
@@ -314,18 +388,28 @@ def _checkable(value: str) -> bool:
     return len(text) >= MIN_SAMPLE_CHARS and text.lower() not in PROSE_WORDS and not _NUMBER.match(text)
 
 
-def stale_labels(texts: Sequence[str], retired: frozenset[str]) -> list[tuple[str, str]]:
-    """`(text, retired category)` for each drawn text that shows a retired category as a whole word."""
+def stale_labels(
+    texts: Sequence[str], retired: frozenset[str], introduced: Iterable[str] = ()
+) -> list[tuple[str, str]]:
+    """`(text, retired category)` for each drawn text that shows a retired category as a whole word.
+
+    `introduced` are the names the perturbed table brought in itself (its column names, its new category
+    values): they are masked first, so a column title such as "Value no. 1 (k EUR)" is no stale "Value".
+    """
     patterns = [
         (value, re.compile(rf"(?<!\w){re.escape(value)}(?!\w)")) for value in sorted(retired) if _checkable(value)
     ]
+    masks = sorted({name for name in introduced if name}, key=len, reverse=True)
     found: list[tuple[str, str]] = []
     seen: set[str] = set()
     for text in texts:
         if text in seen or TITLE_MARK in text:
             continue
+        shown = text
+        for name in masks:
+            shown = shown.replace(name, " ")
         for value, pattern in patterns:
-            if pattern.search(text):
+            if pattern.search(shown):
                 found.append((text, value))
                 seen.add(text)
                 break
@@ -348,6 +432,7 @@ class _Task:
     canvas: str | None = None
     stale: list[str] = field(default_factory=list)
     seconds: float = 0.0
+    peak_mb: int | None = None
 
 
 @dataclass
@@ -591,8 +676,9 @@ def _probe(source: str, record: Record, library: str, python: str, directory: Pa
     script = directory / f"{library}.py"
     script.write_text(head + _probe_epilogue(record.constants, directory / SAMPLE_FILE), encoding="utf-8")
     execution = execute([python, "-P", script.name], directory, execution_env(PROBE_THEME), timeout)
-    if execution.timed_out:
-        return _Sample(None, {}, f"timed out after {timeout:g} s")
+    stopped = execution.stopped(timeout)
+    if stopped is not None:
+        return _Sample(None, {}, stopped)
     if execution.returncode != 0 or not (directory / SAMPLE_FILE).is_file():
         error, line = traceback_error(execution.stderr, script)
         return _Sample(
@@ -631,8 +717,10 @@ def _execute_task(task: _Task, source: str, library: str, python: str, root: Pat
         argv = [python, "-P", script.name]
     execution = execute(argv, directory, execution_env(theme), timeout)
     task.seconds = execution.seconds
-    if execution.timed_out:
-        task.error = f"timed out after {timeout:g} s"
+    task.peak_mb = execution.peak_mb
+    stopped = execution.stopped(timeout)
+    if stopped is not None:
+        task.error = stopped
         return
     if execution.returncode != 0:
         error, line = traceback_error(execution.stderr, script)
@@ -658,7 +746,7 @@ def _execute_task(task: _Task, source: str, library: str, python: str, root: Pat
             texts = json.loads((directory / TEXTS_FILE).read_text(encoding="utf-8"))
         except OSError, ValueError:
             texts = []
-        stale = stale_labels([str(text) for text in texts], item.retired)
+        stale = stale_labels([str(text) for text in texts], item.retired, [*item.renames.values(), *item.labels])
         if stale:
             task.stale = [text for text, _ in stale]
             text, value = stale[0]
@@ -683,6 +771,7 @@ def _result(item: Perturbation, tasks: Sequence[_Task], source: str | None) -> d
         "canvas": canvas or None,
         "stale_labels": failing.stale if failing else [],
         "seconds": round(sum(task.seconds for task in tasks), 1),
+        "peak_mb": max((task.peak_mb for task in tasks if task.peak_mb is not None), default=None),
     }
 
 
@@ -730,8 +819,9 @@ def _render_side(
         error: str | None = None
         line: int | None = None
         size: list[int] | None = None
-        if execution.timed_out:
-            error = f"timed out after {timeout:g} s"
+        stopped = execution.stopped(timeout)
+        if stopped is not None:
+            error = stopped
         elif execution.returncode != 0:
             error, line = traceback_error(execution.stderr, script)
             error = error or f"exit code {execution.returncode}"
@@ -745,7 +835,13 @@ def _render_side(
         if error is None:
             shutil.copyfile(png, out / f"plot-{theme}.png")
         status = "ok" if error is None else "fail"
-        return theme, {"status": status, "size": size, "seconds": seconds}, error, line
+        render_record: dict[str, object] = {
+            "status": status,
+            "size": size,
+            "seconds": seconds,
+            "peak_mb": execution.peak_mb,
+        }
+        return theme, render_record, error, line
 
     with ThreadPoolExecutor(max_workers=max(1, len(themes))) as pool:
         rendered = list(pool.map(render, themes))

@@ -274,10 +274,12 @@ It runs the head and the block, derives tables from the sample `df`, and for eac
 
 - renamed columns, one with spaces, units, and a dot, and renamed category values;
 - one more and one fewer category and group, within eight, and a single group where the spec's shape allows one (a paired, dumbbell, diverging or correlation spec needs two by definition, so the shape rule skips it);
-- a much smaller and a ten times larger row count, and values scaled by 1,000 and shifted;
+- a much smaller and a ten times larger row count, and values scaled by 1,000 and shifted. A number repeated on every row, such as a sample rate or a filter-bank count, is a parameter of the plot and keeps its value when other numbers vary: scaled, it tests the size of the computation instead of the data's range;
 - a missing value in each dtype the agent's loader produces: `NaN` in a `float64` number column, and `<NA>` in an `Int64`, `boolean` or `string` column (`agents/anyplot/code/loader.py` maps the column dtypes this way, and `tests/unit/agents/code/test_loader.py` pins it). No other dtype is perturbed. Whether catalogue code may carry `.astype(float)` for a nullable integer column, or the loader contract changes, is decided by the prototype run ([Open questions](#open-questions)).
 
-A run passes when it raises nothing, writes both PNGs on the canvas (`core/canvas.py`), and, for matplotlib and seaborn, leaves no text artist showing a renamed sample category. A prototype run of the example above on 2026-10-09, before the loader decision:
+Columns that hold one set of values, such as an edge list's two endpoints or a link's source and target group, change together: they get one renaming and one new category, counted against the eight over both, and when one of them colors the plot, neither multiplies its groups in the larger table. Otherwise a link would join two differently renamed nodes, and the target groups would pass eight colors although the plot draws the same groups.
+
+A run passes when it raises nothing, writes both PNGs on the canvas (`core/canvas.py`), and, for matplotlib and seaborn, leaves no text artist showing a renamed sample category. Names the renamed table brought in itself, its column titles and its new category values, never count as such a text. Each execution has a timeout and a memory limit (`MEMORY_LIMIT_MB` in `core/smoke_run.py`): the runner sums the memory of the execution's processes twice a second and stops it above the limit, so one file cannot exhaust the CI runner that holds four executions at once. A prototype run of the example above on 2026-10-09, before the loader decision:
 
 | Table | Result |
 |---|---|

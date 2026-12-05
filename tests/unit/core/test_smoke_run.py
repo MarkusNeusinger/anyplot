@@ -149,6 +149,7 @@ class TestRun:
                 "canvas",
                 "stale_labels",
                 "seconds",
+                "peak_mb",
             }
         json.dumps(record)  # serializable as it stands
 
@@ -426,6 +427,14 @@ class TestHelpers:
         texts = ["Near-tie in Q3", "Q30 forecast", "Total sales", "2024", "A", "Home & Garden", "x · anyplot.ai Q3"]
         assert stale_labels(texts, retired) == [("Near-tie in Q3", "Q3"), ("Home & Garden", "Home & Garden")]
 
+    def test_stale_labels_mask_the_names_the_table_brought_in(self) -> None:
+        """scatter-matrix/seaborn drew the renamed column "Value no. 1 (k EUR)" beside a retired "Value"."""
+        retired = frozenset({"Value", "Product"})
+        texts = ["Value no. 1 (k EUR)", "Product 2", "Product 2 vs Product"]
+        introduced = ["Value no. 1 (k EUR)", "Product 2"]
+        assert [text for text, _ in stale_labels(texts, retired)] == texts
+        assert stale_labels(texts, retired, introduced) == [("Product 2 vs Product", "Product")]
+
     def test_the_execution_env_is_the_pipelines(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("PYTHONPATH", "/runner/tools")
         env = execution_env("dark")
@@ -467,6 +476,41 @@ class TestHelpers:
         assert execution.timed_out and execution.seconds < 10
         time.sleep(1.5)
         assert not marker.exists()  # the grandchild died with the group
+
+    @pytest.mark.skipif(not Path("/proc/self/smaps_rollup").is_file(), reason="memory is measured through /proc")
+    def test_the_memory_limit_stops_an_execution(self, tmp_path: Path) -> None:
+        code = "import time; block = bytearray(400 * 1024 * 1024); time.sleep(30)"
+        execution = execute([sys.executable, "-c", code], tmp_path, execution_env("light"), 30, memory_limit_mb=200)
+        assert execution.returncode is None and not execution.timed_out and execution.seconds < 10
+        assert execution.memory_limit_mb == 200 and execution.peak_mb is not None and execution.peak_mb > 200
+        assert execution.stopped(30) == f"used more than 200 MB of memory ({execution.peak_mb:,} MB measured)"
+
+    @pytest.mark.skipif(not Path("/proc/self/smaps_rollup").is_file(), reason="memory is measured through /proc")
+    def test_an_execution_within_the_limit_reports_its_peak(self, tmp_path: Path) -> None:
+        code = "import time; block = bytearray(100 * 1024 * 1024); time.sleep(1.2)"
+        execution = execute([sys.executable, "-c", code], tmp_path, execution_env("light"), 30)
+        assert execution.returncode == 0 and execution.stopped(30) is None
+        assert execution.peak_mb is not None and 100 <= execution.peak_mb < smoke_run.MEMORY_LIMIT_MB
+
+    def test_a_timeout_reads_as_a_timeout(self) -> None:
+        assert smoke_run.Execution(None, "", 0.6).stopped(0.5) == "timed out after 0.5 s"
+        assert smoke_run.Execution(0, "", 0.1).stopped(0.5) is None
+
+    def test_session_memory_sums_one_session_from_proc(self, tmp_path: Path) -> None:
+        def process(pid: int, name: str, session: int, pss_kb: int) -> None:
+            entry = tmp_path / str(pid)
+            entry.mkdir()
+            (entry / "stat").write_text(f"{pid} ({name}) S 1 {session} {session} 0 -1 4194560 0 0", encoding="utf-8")
+            (entry / "smaps_rollup").write_text(f"Rss: {2 * pss_kb} kB\nPss: {pss_kb} kB\n", encoding="utf-8")
+
+        (tmp_path / "self").mkdir()
+        (tmp_path / "self" / "smaps_rollup").write_text("Pss: 1 kB\n", encoding="utf-8")
+        process(41, "python", 41, 300 * 1024)
+        process(42, "chrome (renderer) x", 41, 200 * 1024)  # a name with spaces and parentheses
+        process(43, "bash", 7, 900 * 1024)  # another session
+        (tmp_path / "44").mkdir()  # a process that ended between the listing and the read
+        assert smoke_run.session_memory_mb(41, tmp_path) == 500
+        assert smoke_run.session_memory_mb(41, tmp_path / "missing") is None
 
     def test_workers_are_fewer_for_chrome_libraries(self) -> None:
         assert smoke_run.LIBRARY_WORKERS == {"bokeh": 2, "plotly": 2}

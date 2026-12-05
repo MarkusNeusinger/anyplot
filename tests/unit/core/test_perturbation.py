@@ -20,6 +20,7 @@ from core.perturbation import (
     perturbations,
     single_group_allowed,
     smoke_source,
+    value_domains,
 )
 from core.spec_roles import parse_roles
 
@@ -164,6 +165,87 @@ class TestTablePerturbations:
         more = {i.name: i for i in perturbations(df, {"x": "x", "y": "y", "group": "g"}, roles, "table", "group")}
         assert set(more["more_rows"].df["g"]) == {0, 1}
         assert more["more_rows"].df["x"].nunique() == 2 * ROW_FACTOR
+
+    def test_scaled_keeps_a_value_repeated_on_every_row(self) -> None:
+        """A sample rate and a filter-bank count are parameters: scaled, a mel spectrogram took 15 GB."""
+        df = pd.DataFrame({"Amplitude": [0.1, -0.2, 0.3, -0.4], "Sample rate": [22050] * 4, "Mel bands": [128] * 4})
+        roles = parse_roles(["`audio_signal` (numeric array) - samples", "`sample_rate` (numeric) - Hz"])
+        columns = {"audio_signal": "Amplitude", "sample_rate": "Sample rate"}
+        item = {i.name: i for i in perturbations(df, columns, roles, "table")}["scaled"]
+        assert item.df["Amplitude"].tolist() == [v * SCALE + SHIFT for v in df["Amplitude"]]
+        assert item.df["Sample rate"].tolist() == [22050] * 4
+        assert item.df["Mel bands"].tolist() == [128] * 4
+        assert "'Sample rate', 'Mel bands' kept" in item.description
+
+    def test_scaled_scales_a_one_row_table_whole(self) -> None:
+        """A gauge's one row has no varying column, so nothing there is a parameter."""
+        df = pd.DataFrame({"Value": [72.0], "Max": [100.0]})
+        roles = parse_roles(["`value` (numeric) - reading", "`max_value` (numeric) - scale end"])
+        item = {i.name: i for i in perturbations(df, {"value": "Value", "max_value": "Max"}, roles, "table")}["scaled"]
+        assert item.df.iloc[0].tolist() == [72.0 * SCALE + SHIFT, 100.0 * SCALE + SHIFT]
+        assert "kept" not in item.description
+
+
+EDGE_ROLES = parse_roles(
+    [
+        "`source` (string) - node the link starts at",
+        "`target` (string) - node the link ends at",
+        "`source_group` (string) - team of the source, colours the node",
+        "`target_group` (string) - team of the target",
+    ]
+)
+EDGE_COLUMNS = {"source": "From", "target": "To", "source_group": "From team", "target_group": "To team"}
+
+
+class TestSharedValues:
+    """Columns that hold one set of values (an edge list's endpoints and their groups) are perturbed together."""
+
+    @pytest.fixture
+    def edges(self) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "From": ["Ana", "Ana", "Ben", "Cleo", "Dev"],
+                "To": ["Ben", "Cleo", "Dev", "Ana", "Ben"],
+                "From team": ["Core", "Core", "Core", "Tools", "Web"],
+                "To team": ["Core", "Tools", "Web", "Core", "Core"],
+                "Weight": [3.0, 1.0, 2.0, 4.0, 1.0],
+            }
+        )
+
+    def test_value_domains(self, edges: pd.DataFrame) -> None:
+        edges["Active"] = [True, False, True, True, False]
+        edges["Note"] = ["x", "y", "z", "x", "w"]
+        categorical = ["From", "To", "From team", "To team", "Active", "Note"]
+        assert value_domains(edges, categorical) == [["From", "To"], ["From team", "To team"], ["Note"]]
+
+    def test_a_single_shared_word_does_not_pair_columns(self) -> None:
+        df = pd.DataFrame({"Fruit": ["Apple", "Pear", "Plum", "Other"], "Shop": ["North", "South", "East", "Other"]})
+        assert value_domains(df, ["Fruit", "Shop"]) == [["Fruit"], ["Shop"]]
+
+    def test_renamed_gives_both_endpoints_one_mapping(self, edges: pd.DataFrame) -> None:
+        item = perturbations(edges, EDGE_COLUMNS, EDGE_ROLES, "table", "source_group")[0]
+        start, end = item.df[item.columns["source"]].tolist(), item.df[item.columns["target"]].tolist()
+        assert start[1:4] == [end[3], end[0], end[1]]  # Ana, Ben and Cleo carry one label each on both ends
+        shown = {value for role in EDGE_COLUMNS for value in item.df[item.columns[role]]}
+        assert item.labels == shown
+        assert not item.labels & item.retired
+
+    def test_more_rows_keeps_the_groups_of_the_colour_column_and_its_partner(self, edges: pd.DataFrame) -> None:
+        more = {i.name: i for i in perturbations(edges, EDGE_COLUMNS, EDGE_ROLES, "table", "source_group")}
+        table = more["more_rows"].df
+        assert set(table["From team"]) == set(table["To team"]) == {"Core", "Tools", "Web"}
+        assert table["From"].nunique() == 4 * ROW_FACTOR  # the nodes themselves still multiply
+
+    def test_more_categories_adds_one_shared_value_within_eight(self, edges: pd.DataFrame) -> None:
+        more = {i.name: i for i in perturbations(edges, EDGE_COLUMNS, EDGE_ROLES, "table", "source_group")}
+        table = more["more_categories"].df
+        teams = set(table["From team"]) | set(table["To team"])
+        assert teams == {"Core", "Tools", "Web", "Added From team"}
+        # seven teams across the pair: one more makes eight, where a value per column would have made nine
+        crowded = edges.assign(**{"From team": [f"T{i}" for i in range(5)], "To team": [f"T{i}" for i in range(2, 7)]})
+        grown = {i.name: i for i in perturbations(crowded, EDGE_COLUMNS, EDGE_ROLES, "table", "source_group")}
+        union = set(grown["more_categories"].df["From team"]) | set(grown["more_categories"].df["To team"])
+        assert len(union) == MAX_GROUPS
 
 
 MIXED_COLUMNS = {"category": "Quarter", "group": "Product line", "value": "Sales"}
