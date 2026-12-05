@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -55,8 +55,8 @@ FILL_SUPER = "#F6E6EF" if THEME == "light" else "#2E1A27"
 TEMPERATURE = "Temperature (K)"  # role: temperature
 PRESSURE = "Pressure (Pa)"  # role: pressure
 BOUNDARY = "Phase Boundary"  # role: phase_boundary
-TRIPLE_POINT = "Triple point"  # role: triple_point
-CRITICAL_POINT = "Critical point"  # role: critical_point
+TRIPLE_POINT = "Triple point"  # role: extra
+CRITICAL_POINT = "Critical point"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("boundaries.csv")
 # Water, Clausius-Clapeyron curves. One row per curve point; TRIPLE_POINT and CRITICAL_POINT
@@ -161,7 +161,7 @@ phase_labels = pd.DataFrame(
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major=element_line(color=GRID, size=0.3),
     panel_border=element_blank(),
     panel_grid_minor=element_blank(),
