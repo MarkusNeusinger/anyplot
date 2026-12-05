@@ -1,7 +1,7 @@
 """ anyplot.ai
 parliament-basic: Parliament Seat Chart
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-26
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
@@ -90,10 +90,12 @@ seats = pd.DataFrame(
     {"x": radius * np.cos(angle), "y": radius * np.sin(angle), "label": pd.Categorical(seat_party, categories=labels)}
 )
 
-# A party's own hex color wins; anything else falls back to the Imprint palette in order
+# A party's own hex color wins; anything else, or a table without the optional color column,
+# falls back to the Imprint palette in order
+own_colors = df[COLOR].tolist() if COLOR in df.columns else [None] * len(df)
 seat_colors = [
     c if re.fullmatch(r"#[0-9A-Fa-f]{6}", str(c)) else IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
-    for i, c in enumerate(df[COLOR])
+    for i, c in enumerate(own_colors)
 ]
 
 # Majority threshold: a radial line between the last seat of the majority and the next one,
