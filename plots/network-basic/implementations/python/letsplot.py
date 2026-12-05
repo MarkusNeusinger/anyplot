@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-05
@@ -19,10 +19,12 @@ from lets_plot import (
     geom_text,
     ggplot,
     ggsize,
+    guide_legend,
+    guides,
     labs,
     layer_tooltips,
     scale_color_manual,
-    scale_size_identity,
+    scale_size,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -42,6 +44,17 @@ EDGE_COLOR = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint categorical palette: all eight positions, one per department in order (first always #009E73)
 IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+CURVATURE = 0.15  # bend of the drawn edges, shared by geom_curve and the label placement
+
+
+def nearest_on_segments(points, a, b):
+    """Nearest point on each segment a[j]-b[j] to each point, shape (points, segments, 2)."""
+    ab = b - a
+    t = np.einsum("pjk,jk->pj", points[:, None, :] - a[None], ab) / np.maximum((ab * ab).sum(axis=1), 1e-9)
+    return a[None] + np.clip(t, 0, 1)[:, :, None] * ab[None]
+
 
 # Columns: set these to your table's column names
 SOURCE = "Source"  # role: source
@@ -111,73 +124,35 @@ department_by_node = {
     **dict(zip(df[TARGET], df[TARGET_GROUP], strict=True)),
 }
 node_department = [department_by_node[name] for name in names]
-department_order = list(pd.unique(pd.Series(node_department)))
-node_group = [department_order.index(department) for department in node_department]
 edges = [(index[s], index[t]) for s, t in zip(df[SOURCE], df[TARGET], strict=True)]
 
-# Layout: each group anchored to a cell of a grid over the canvas, force-directed within each group
-grid_cols = int(np.ceil(np.sqrt(len(department_order))))
-grid_rows = int(np.ceil(len(department_order) / grid_cols))
-anchor_x = np.linspace(0.18, 0.84, grid_cols) if grid_cols > 1 else np.array([0.51])
-anchor_y = np.linspace(0.77, 0.23, grid_rows) if grid_rows > 1 else np.array([0.5])
-group_corners = {g: np.array([anchor_x[g % grid_cols], anchor_y[g // grid_cols]]) for g in range(len(department_order))}
+# Layout: Fruchterman-Reingold spring layout over every edge, started on a circle so it is
+# deterministic; a short-range push keeps each node off the edges it does not belong to
+angles = 2 * np.pi * np.arange(n) / n
+positions = np.column_stack([np.cos(angles), np.sin(angles)]) * 0.5
+k = 1.0 / np.sqrt(n)
+iterations = 400
+src_idx = np.array([s for s, _ in edges])
+tgt_idx = np.array([t for _, t in edges])
+not_endpoint = (np.arange(n)[:, None] != src_idx[None]) & (np.arange(n)[:, None] != tgt_idx[None])
+for iteration in range(iterations):
+    diff = positions[:, None, :] - positions[None, :, :]
+    dist = np.maximum(np.linalg.norm(diff, axis=2), 1e-3)
+    displacement = ((k * k / dist**2)[:, :, None] * diff).sum(axis=1)
+    delta = positions[src_idx] - positions[tgt_idx]
+    pull = delta * np.linalg.norm(delta, axis=1, keepdims=True) / k
+    np.subtract.at(displacement, src_idx, pull)
+    np.add.at(displacement, tgt_idx, pull)
+    away = positions[:, None, :] - nearest_on_segments(positions, positions[src_idx], positions[tgt_idx])
+    gap = np.maximum(np.linalg.norm(away, axis=2), 1e-3)
+    push = np.where(not_endpoint & (gap < 0.6 * k), (0.6 * k - gap) * 4 * k / gap, 0.0)
+    displacement += (push[:, :, None] * away).sum(axis=1)
+    step = 0.1 * (1 - iteration / iterations) + 0.002
+    norm = np.maximum(np.linalg.norm(displacement, axis=1), 1e-9)
+    positions += displacement / norm[:, None] * np.minimum(norm, step)[:, None]
 
-# Place each group's nodes in a circle around their anchor
-group_node_map = {g: [i for i in range(n) if node_group[i] == g] for g in range(len(department_order))}
-positions = np.zeros((n, 2))
-for group_id, node_indices in group_node_map.items():
-    m = len(node_indices)
-    center = group_corners[group_id]
-    for idx, ni in enumerate(node_indices):
-        angle = (idx / m) * 2 * np.pi
-        positions[ni] = center + 0.14 * np.array([np.cos(angle), np.sin(angle)])
-
-# Intra-group spring layout with centroid anchor (200 iterations)
-k = 0.13
-for iteration in range(200):
-    displacement = np.zeros((n, 2))
-
-    # Repulsion between same-group nodes only
-    for i in range(n):
-        for j in range(i + 1, n):
-            if node_group[i] != node_group[j]:
-                continue
-            diff = positions[i] - positions[j]
-            dist = max(np.linalg.norm(diff), 0.001)
-            force = (k * k / dist) * (diff / dist)
-            displacement[i] += force
-            displacement[j] -= force
-
-    # Attraction along intra-group edges only
-    for src, tgt in edges:
-        if node_group[src] != node_group[tgt]:
-            continue
-        diff = positions[src] - positions[tgt]
-        dist = max(np.linalg.norm(diff), 0.001)
-        force = (dist * dist / k) * (diff / dist)
-        displacement[src] -= force
-        displacement[tgt] += force
-
-    # Strong centroid anchor keeps each group in its grid cell
-    for i in range(n):
-        center = group_corners[node_group[i]]
-        displacement[i] += 0.35 * (center - positions[i])
-
-    cooling = 1 - iteration / 200
-    for i in range(n):
-        disp_norm = np.linalg.norm(displacement[i])
-        if disp_norm > 0:
-            positions[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.025 * cooling)
-
-# The panel maps more pixels per data-unit horizontally than vertically (16:9
-# canvas minus the right-hand legend column), so an isotropic spring layout
-# renders each quadrant's circular cluster as a squashed ellipse. Stretch the
-# vertical spread around each group's centroid to compensate, without shrinking
-# the horizontal footprint that already fills the canvas width.
-Y_ASPECT_COMPENSATION = 1.45
-for i in range(n):
-    center = group_corners[node_group[i]]
-    positions[i][1] = center[1] + (positions[i][1] - center[1]) * Y_ASPECT_COMPENSATION
+# Fit the layout to the unit square on both axes so it fills the landscape panel
+positions = (positions - positions.min(axis=0)) / np.ptp(positions, axis=0)
 
 # Calculate node degrees for sizing and tooltips
 degrees = np.zeros(n, dtype=int)
@@ -187,7 +162,7 @@ for src, tgt in edges:
 
 # Plot frames: derived columns are named once here
 X, Y, X_END, Y_END = "x", "y", "xend", "yend"
-LABEL, DEPARTMENT, NODE_SIZE, CONNECTIONS = "label", "Department", "size", "Connections"
+LABEL, DEPARTMENT, CONNECTIONS = "label", "Department", "Connections"
 LABEL_X, LABEL_Y = "label_x", "label_y"
 
 df_edges = pd.DataFrame(
@@ -199,49 +174,53 @@ df_edges = pd.DataFrame(
     }
 )
 df_nodes = pd.DataFrame(
-    {
-        X: positions[:, 0],
-        Y: positions[:, 1],
-        LABEL: names,
-        DEPARTMENT: node_department,
-        # Wider spread than a flat linear term so hub nodes (higher degree)
-        # stand out as a clear focal point rather than a subtle size nudge.
-        NODE_SIZE: 6 + degrees * 1.8,
-        CONNECTIONS: degrees,
-    }
+    {X: positions[:, 0], Y: positions[:, 1], LABEL: names, DEPARTMENT: node_department, CONNECTIONS: degrees}
 )
 
+# Each edge as the arc geom_curve draws, sampled on both possible bends, so labels keep clear of the curve
+arc_t = np.linspace(0, 1, 9)
+edge_paths = []
+for src, tgt in edges:
+    a, b = positions[src], positions[tgt]
+    normal = np.array([a[1] - b[1], b[0] - a[0]])
+    for side in (-1, 1):
+        bulge = side * CURVATURE * 2 * arc_t * (1 - arc_t)
+        edge_paths.append(a + arc_t[:, None] * (b - a) + bulge[:, None] * normal)
 
-# Label placement: above, below, left or right of each node, whichever side keeps
-# the label centre farthest from every edge (straight-line approximation).
-def seg_dist(p, a, b):
-    ab, ap = b - a, p - a
-    t = np.clip(np.dot(ap, ab) / max(np.dot(ab, ab), 1e-9), 0, 1)
-    return np.linalg.norm(p - (a + t * ab))
-
-
+# Label placement: beside, above, below or diagonal to each node, the nearest side that keeps
+# the label clear of every edge, every other node and the labels already placed
+# Distances are measured in panel proportions: a data unit on y spans about 0.57 of the pixels one spans on x
+to_px = np.array([1.0, 0.57])
+arc_starts = np.concatenate([path[:-1] for path in edge_paths]) * to_px
+arc_ends = np.concatenate([path[1:] for path in edge_paths]) * to_px
 label_x, label_y = [], []
 for node in range(n):
     x, y = positions[node]
     label_len = len(str(names[node]))
-    half_w = 0.011 * label_len + 0.03
+    grow = 0.012 * (degrees[node] - degrees.min())  # bigger nodes push their label farther out
+    half_w = 0.0105 * label_len + 0.022 + grow
+    off_y = 0.062 + grow * 1.6
     best, best_score = None, -1.0
-    for dx, dy in [(0, 0.095), (0, -0.095), (-half_w, 0), (half_w, 0)]:
+    # nearest sides first; the first side that is clear enough wins, so labels stay beside their node
+    sides = [(half_w, 0), (-half_w, 0), (0, off_y), (0, -off_y)]
+    sides += [(sx * half_w * 0.6, sy * off_y * 0.75) for sx in (1, -1) for sy in (1, -1)]
+    for dx, dy in sides:
         p = np.array([x + dx, y + dy])
-        # sample along the label's width so a passing edge is detected anywhere on it
-        probes = [p + np.array([s * 0.011 * label_len / 2, 0]) for s in (-1, 0, 1)]
-        score = min(seg_dist(q, np.array(positions[s]), np.array(positions[t])) for q in probes for s, t in edges)
-        # also keep clear of other nodes and of labels already placed
-        others = [np.array(positions[o]) for o in range(n) if o != node]
-        others += [np.array([lx, ly]) for lx, ly in zip(label_x, label_y, strict=True)]
-        score = min(score, min(np.linalg.norm(q - o) * 0.6 for q in probes for o in others))
         # keep labels inside the panel
-        if not (-0.03 < p[0] < 1.03 and -0.1 < p[1] < 1.08):
+        if not (-0.04 < p[0] < 1.04 and -0.09 < p[1] < 1.09):
             continue
-        if score > best_score:
+        # sample across the label's width and height so a passing edge is detected anywhere on it
+        probes = np.array(
+            [(p + np.array([sx * 0.011 * label_len / 2, sy * 0.02])) * to_px for sx in (-1, 0, 1) for sy in (-1, 1)]
+        )
+        score = np.linalg.norm(probes[:, None, :] - nearest_on_segments(probes, arc_starts, arc_ends), axis=2).min()
+        others = np.vstack([np.delete(positions, node, axis=0), np.column_stack([label_x, label_y]).reshape(-1, 2)])
+        clearance = np.linalg.norm(probes[:, None, :] - (others * to_px)[None], axis=2).min() - 0.025
+        score = min(score, clearance, 0.03)
+        if score > best_score + 1e-6:
             best, best_score = (p[0], p[1]), score
     if best is None:  # no side fits inside the panel: the label goes above the node, clipped to the panel
-        best = (np.clip(x, -0.03, 1.03), np.clip(y + 0.095, -0.1, 1.08))
+        best = (np.clip(x, -0.04, 1.04), np.clip(y + 0.075, -0.09, 1.09))
     label_x.append(best[0])
     label_y.append(best[1])
 df_nodes[LABEL_X] = label_x
@@ -251,23 +230,30 @@ df_nodes[LABEL_Y] = label_y
 plot = (
     ggplot()
     + geom_curve(
-        aes(x=X, y=Y, xend=X_END, yend=Y_END), data=df_edges, color=EDGE_COLOR, size=1.5, alpha=0.6, curvature=0.15
+        aes(x=X, y=Y, xend=X_END, yend=Y_END),
+        data=df_edges,
+        color=EDGE_COLOR,
+        size=1.2,
+        alpha=0.55,
+        curvature=CURVATURE,
     )
     + geom_point(
-        aes(x=X, y=Y, color=DEPARTMENT, size=NODE_SIZE),
+        aes(x=X, y=Y, color=DEPARTMENT, size=CONNECTIONS),
         data=df_nodes,
         tooltips=layer_tooltips()
         .line(f"@{LABEL}")
         .line(f"{DEPARTMENT}|@{DEPARTMENT}")
         .line(f"{CONNECTIONS}|@{CONNECTIONS}"),
-        stroke=1.5,
         alpha=0.95,
     )
     + geom_text(aes(x=LABEL_X, y=LABEL_Y, label=LABEL), data=df_nodes, size=6, color=INK_SOFT, fontface="bold")
     + scale_color_manual(values=IMPRINT, name=DEPARTMENT)
-    + scale_size_identity()
-    + scale_x_continuous(limits=(-0.05, 1.05))
-    + scale_y_continuous(limits=(-0.12, 1.1))
+    + scale_size(range=[5, 13], name=CONNECTIONS, breaks=sorted(set(degrees.tolist())))
+    + guides(
+        color=guide_legend(override_aes={"size": 7}), size=guide_legend(override_aes={"color": INK_SOFT, "alpha": 0.8})
+    )
+    + scale_x_continuous(limits=(-0.07, 1.07))
+    + scale_y_continuous(limits=(-0.1, 1.1))
     + labs(title="Office Social Network · network-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)
     + theme(
