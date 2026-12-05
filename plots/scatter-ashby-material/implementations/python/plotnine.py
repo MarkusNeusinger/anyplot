@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 76/100 | Updated: 2026-06-03
@@ -39,10 +39,20 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — positions 1–6 for 6 material families
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Density (kg/m³) vs. Young's Modulus (GPa) for common engineering materials
+# Constants
+ELLIPSE_LEVEL = 0.90  # share of each family's points the envelope should hold
+GUIDE_INDICES = [0.001, 0.1, 10]  # constant E/ρ performance indices (GPa per kg/m³)
+
+# Columns: set these to your table's column names
+MATERIAL = "Material"  # role: material
+FAMILY = "Material Family"  # role: family
+DENSITY = "Density (kg/m³)"  # role: property_x
+MODULUS = "Young's Modulus (GPa)"  # role: property_y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
 np.random.seed(42)
 
 families = {
@@ -56,69 +66,57 @@ families = {
 
 materials = []
 for family, props in families.items():
-    log_d_min = np.log10(props["density"][0])
-    log_d_max = np.log10(props["density"][1])
-    log_m_min = np.log10(props["modulus"][0])
-    log_m_max = np.log10(props["modulus"][1])
-    density = 10 ** np.random.uniform(log_d_min, log_d_max, props["n"])
-    modulus = 10 ** np.random.uniform(log_m_min, log_m_max, props["n"])
-    for d, m in zip(density, modulus, strict=True):
-        materials.append({"family": family, "density": d, "modulus": m})
+    density = 10 ** np.random.uniform(np.log10(props["density"][0]), np.log10(props["density"][1]), props["n"])
+    modulus = 10 ** np.random.uniform(np.log10(props["modulus"][0]), np.log10(props["modulus"][1]), props["n"])
+    for i, (d, m) in enumerate(zip(density, modulus, strict=True), start=1):
+        materials.append({MATERIAL: f"{family} {i}", FAMILY: family, DENSITY: d, MODULUS: m})
 
 df = pd.DataFrame(materials)
-family_order = list(families.keys())
 
-# Label positions — group centroids in log space with nudges to reduce upper-right crowding
+# Plot: reads only df and the constants above
+groups = df[FAMILY].dropna().unique().tolist()
+palette = {group: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, group in enumerate(groups)}
+df[FAMILY] = pd.Categorical(df[FAMILY], categories=groups, ordered=True)
+
+# Family labels sit just above the top of each 90 % envelope, centred on the family's centroid in log space
+chi2_level = -2 * np.log(1 - ELLIPSE_LEVEL)  # chi-square quantile for 2 degrees of freedom
+stats = {}
+for group in groups:
+    log_pts = np.log10(df.loc[df[FAMILY] == group, [DENSITY, MODULUS]].to_numpy())
+    stats[group] = (log_pts.mean(axis=0), np.sqrt(chi2_level * log_pts[:, 1].var(ddof=1)))
 label_rows = []
-for family in family_order:
-    subset = df[df["family"] == family]
-    cx = np.log10(subset["density"].values).mean()
-    cy = np.log10(subset["modulus"].values).mean()
-
-    nudge_x, nudge_y = 0.0, 0.0
-    if family == "Ceramics":
-        nudge_y = 0.42  # push well above Metals cluster
-        nudge_x = -0.20
-    elif family == "Metals":
-        nudge_x = 0.28  # push right and slightly down from Ceramics
-        nudge_y = -0.22
-    elif family == "Composites":
-        nudge_y = -0.42  # push below the Ceramics/Metals zone
-        nudge_x = -0.15
-    elif family == "Foams":
-        nudge_x = -0.15
-
-    label_rows.append({"family": family, "density": 10 ** (cx + nudge_x), "modulus": 10 ** (cy + nudge_y)})
-
+for group, (centre, half_height) in stats.items():
+    # A family with a close, higher neighbour takes its label below the envelope, so neighbours don't collide
+    crowded = any(
+        abs(other[0] - centre[0]) < 0.5 and 0 < other[1] - centre[1] < 0.4
+        for o, (other, _) in stats.items()
+        if o != group
+    )
+    y = centre[1] - half_height - 0.12 if crowded else centre[1] + half_height + 0.12
+    label_rows.append({FAMILY: group, DENSITY: 10 ** centre[0], MODULUS: 10**y})
 df_labels = pd.DataFrame(label_rows)
-palette = dict(zip(family_order, IMPRINT, strict=True))
+df_labels[FAMILY] = pd.Categorical(df_labels[FAMILY], categories=groups, ordered=True)
 
-df["family"] = pd.Categorical(df["family"], categories=family_order, ordered=True)
-df_labels["family"] = pd.Categorical(df_labels["family"], categories=family_order, ordered=True)
-
-# E/ρ performance index guide lines: log10(E) = log10(ρ) + log10(C), slope=1 in log-log space
-guide_intercepts = [np.log10(c) for c in [0.001, 0.1, 10]]
+# E/ρ guide lines: log10(E) = log10(ρ) + log10(index), slope 1 on the log-log axes; labels at the left edge
+x_left = df[DENSITY].min() * 0.45
 guide_labels_df = pd.DataFrame(
     {
-        "density": [18.0, 18.0, 18.0],
-        "modulus": [18 * 0.001, 18 * 0.1, 18 * 10],
-        "label": ["E/ρ = 0.001", "E/ρ = 0.1", "E/ρ = 10"],
+        DENSITY: [x_left] * len(GUIDE_INDICES),
+        MODULUS: [x_left * index for index in GUIDE_INDICES],
+        "label": [f"E/ρ = {index:g}" for index in GUIDE_INDICES],
     }
 )
 
 title = "scatter-ashby-material · python · plotnine · anyplot.ai"
 
-# Plot
 plot = (
-    ggplot(df, aes(x="density", y="modulus"))
+    ggplot(df, aes(x=DENSITY, y=MODULUS))
     # E/ρ guide lines (behind data)
-    + geom_abline(intercept=guide_intercepts[0], slope=1, linetype="dashed", color=INK_MUTED, size=0.35, alpha=0.5)
-    + geom_abline(intercept=guide_intercepts[1], slope=1, linetype="dashed", color=INK_MUTED, size=0.35, alpha=0.5)
-    + geom_abline(intercept=guide_intercepts[2], slope=1, linetype="dashed", color=INK_MUTED, size=0.35, alpha=0.5)
+    + geom_abline(intercept=np.log10(GUIDE_INDICES), slope=1, linetype="dashed", color=INK_MUTED, size=0.35, alpha=0.5)
     + geom_text(
         guide_labels_df,
-        aes(x="density", y="modulus", label="label"),
-        size=2.5,
+        aes(x=DENSITY, y=MODULUS, label="label"),
+        size=5.5,
         color=INK_MUTED,
         fontstyle="italic",
         ha="left",
@@ -127,34 +125,24 @@ plot = (
     )
     # Family envelope ellipses — idiomatic plotnine for material region boundaries
     + stat_ellipse(
-        aes(fill="family", group="family"),
+        aes(fill=FAMILY, group=FAMILY),
         geom="polygon",
-        level=0.90,
+        level=ELLIPSE_LEVEL,
         alpha=0.12,
         color=INK_SOFT,
         size=0.3,
         linetype="solid",
     )
     # Scatter points
-    + geom_point(aes(color="family"), size=2.5, alpha=0.8, stroke=0.3)
-    + scale_x_log10()
-    + scale_y_log10()
-    + scale_color_manual(values=palette, name="Material Family")
-    + scale_fill_manual(values=palette)
-    + labs(
-        x="Density (kg/m³)",
-        y="Young's Modulus (GPa)",
-        title=title,
-        subtitle="Density vs. stiffness · E/ρ performance index lines",
-    )
-    # Family name labels at nudged centroids
+    + geom_point(aes(color=FAMILY), size=2.5, alpha=0.8, stroke=0.3)
+    + scale_x_log10(labels=lambda values: [f"{v:,.0f}" for v in values])
+    + scale_y_log10(labels=lambda values: [f"{v:g}" if v < 1 else f"{v:,.0f}" for v in values])
+    + scale_color_manual(values=palette, limits=groups)
+    + scale_fill_manual(values=palette, limits=groups)
+    + labs(title=title, subtitle="Density vs. stiffness · E/ρ performance index lines")
+    # Family name labels above each envelope
     + geom_text(
-        df_labels,
-        aes(x="density", y="modulus", label="family"),
-        size=3.5,
-        fontweight="bold",
-        color=INK,
-        show_legend=False,
+        df_labels, aes(x=DENSITY, y=MODULUS, label=FAMILY), size=8, fontweight="bold", color=INK, show_legend=False
     )
     + guides(color=guide_legend(override_aes={"size": 3, "alpha": 1}), fill="none")
     + theme_minimal()
