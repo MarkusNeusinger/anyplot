@@ -27,32 +27,39 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — canonical order, first series always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
-
-# Data — departmental budget allocation (ordered largest → smallest for readability)
-budget = pd.DataFrame(
-    {
-        "department": ["Engineering", "Sales", "Operations", "Marketing", "R&D", "HR"],
-        "amount": [520_000, 310_000, 240_000, 150_000, 95_000, 45_000],
-    }
-)
-total = budget["amount"].sum()
-budget["share"] = budget["amount"] / total * 100
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Theme — apply Imprint palette and background tokens via seaborn; set_context scales text proportionally
 sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 sns.set_context("notebook", font_scale=0.85)
-wedge_colors = sns.color_palette(IMPRINT_PALETTE, n_colors=len(budget)).as_hex()
 
-# Plot — square canvas 2400×2400 (figsize=(6, 6) @ dpi=400)
+# Columns: set these to your table's column names
+DEPARTMENT = "Department"  # role: category
+BUDGET = "Budget (USD)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
+# Departmental budget allocation (ordered largest → smallest for readability)
+df = pd.DataFrame(
+    {
+        DEPARTMENT: ["Engineering", "Sales", "Operations", "Marketing", "R&D", "HR"],
+        BUDGET: [520_000, 310_000, 240_000, 150_000, 95_000, 45_000],
+    }
+)
+
+# Plot: reads only df and the constants above
+total = df[BUDGET].sum()
+share = df[BUDGET] / total * 100
+wedge_colors = sns.color_palette(IMPRINT_PALETTE, n_colors=len(df)).as_hex()
+
+# Square canvas 2400×2400 (figsize=(6, 6) @ dpi=400)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Engineering segment emphasized with clearly visible explode offset
-explode = [0.07 if i == 0 else 0.0 for i in range(len(budget))]
+explode = [0.07 if i == 0 else 0.0 for i in range(len(df))]
 
 wedges, _ = ax.pie(
-    budget["amount"],
+    df[BUDGET],
     colors=wedge_colors,
     startangle=90,
     counterclock=False,
@@ -65,35 +72,35 @@ center_circle = mpatches.Circle((0, 0), radius=0.52, facecolor=ELEVATED_BG, edge
 ax.add_patch(center_circle)
 
 # External labels — staggered radii prevent crowding for small segments
-for wedge, dept, share in zip(wedges, budget["department"], budget["share"], strict=True):
+for wedge, dept, pct in zip(wedges, df[DEPARTMENT], share, strict=True):
     angle = (wedge.theta2 + wedge.theta1) / 2
     angle_rad = np.deg2rad(angle)
     cos_a, sin_a = np.cos(angle_rad), np.sin(angle_rad)
     ha = "left" if cos_a >= 0 else "right"
 
-    if share < 5:
+    if pct < 5:
         # Tiny segment: leader line + label at larger radius to clear adjacent text
         x_outer, y_outer = 1.03 * cos_a, 1.03 * sin_a
         r_label = 1.42
         x_label, y_label = r_label * cos_a, r_label * sin_a
         ax.plot([x_outer, x_label], [y_outer, y_label], color=INK_SOFT, lw=0.8, solid_capstyle="round")
-        offset = 0.04 if ha == "left" else -0.04
+        offset = 0.04 if cos_a >= 0 else -0.04
         ax.text(
             x_label + offset,
             y_label,
-            f"{dept}\n{share:.1f}%",
+            f"{dept}\n{pct:.1f}%",
             ha=ha,
             va="center",
             fontsize=8,
             color=INK,
             linespacing=1.3,
         )
-    elif share < 10:
+    elif pct < 10:
         radius = 1.28
         ax.text(
             radius * cos_a,
             radius * sin_a,
-            f"{dept}\n{share:.1f}%",
+            f"{dept}\n{pct:.1f}%",
             ha=ha,
             va="center",
             fontsize=9,
@@ -105,7 +112,7 @@ for wedge, dept, share in zip(wedges, budget["department"], budget["share"], str
         ax.text(
             radius * cos_a,
             radius * sin_a,
-            f"{dept}\n{share:.1f}%",
+            f"{dept}\n{pct:.1f}%",
             ha=ha,
             va="center",
             fontsize=10,
@@ -128,11 +135,12 @@ ax.text(
     zorder=3,
 )
 # Narrative callout: top-2 segments dominate budget
-top2_pct = budget["share"].iloc[:2].sum()
+top2_names = " + ".join(df[DEPARTMENT].iloc[:2])
+top2_pct = share.iloc[:2].sum()
 ax.text(
     0,
     -0.27,
-    f"Eng + Sales: {top2_pct:.0f}%",
+    f"{top2_names}: {top2_pct:.0f}%",
     ha="center",
     va="center",
     fontsize=7,
