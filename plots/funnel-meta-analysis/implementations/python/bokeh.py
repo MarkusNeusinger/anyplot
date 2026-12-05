@@ -1,7 +1,7 @@
 """ anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
-Library: bokeh 3.9.1 | Python 3.13.13
-Quality: 77/100 | Updated: 2026-06-10
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-05
 """
 
 import os
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Span
 from bokeh.plotting import figure
@@ -28,7 +29,13 @@ BRAND = "#009E73"  # position 1 — inside funnel (first series)
 BLUE = "#4467A3"  # position 3 — summary effect line
 RED = "#AE3030"  # semantic anchor — outside funnel (bad/error)
 
-# Data — Meta-analysis of 15 RCTs comparing drug vs placebo (log odds ratios)
+# Columns: set these to your table's column names
+STUDY = "Study"  # role: study
+EFFECT = "Log Odds Ratio"  # role: effect_size
+STD_ERROR = "Standard Error"  # role: std_error
+
+# Data: meta-analysis of 15 RCTs comparing drug vs placebo (log odds ratios); replace this block with your
+# own table, for example df = pd.read_csv("studies.csv")
 np.random.seed(42)
 
 n_studies = 15
@@ -43,34 +50,40 @@ effect_sizes = true_effect + np.random.normal(0, 1, n_studies) * std_errors
 small_study_mask = std_errors > 0.30
 effect_sizes[small_study_mask] += np.random.uniform(0.05, 0.20, small_study_mask.sum())
 
+df = pd.DataFrame({STUDY: [f"Study {i + 1}" for i in range(n_studies)], EFFECT: effect_sizes, STD_ERROR: std_errors})
+
+# Plot: reads only df and the constants above
+effect = df[EFFECT].to_numpy(dtype=float)
+se = df[STD_ERROR].to_numpy(dtype=float)
+
 # Summary effect (inverse-variance weighted)
-weights = 1 / std_errors**2
-summary_effect = np.sum(weights * effect_sizes) / np.sum(weights)
+weights = 1 / se**2
+summary_effect = np.nansum(weights * effect) / np.nansum(weights)
 
 # Marker sizes proportional to study weight (inverse variance)
-normalized_weights = weights / weights.max()
-marker_sizes = 14 + normalized_weights * 22  # range 14–36 px (tighter to reduce crowding)
+normalized_weights = weights / np.nanmax(weights)
+marker_sizes = 24 + normalized_weights * 30  # range 24–54 px on the 3200 px canvas
 
 # Inside/outside funnel classification (semantic coloring + shape redundancy for CVD)
-expected_lower = summary_effect - 1.96 * std_errors
-expected_upper = summary_effect + 1.96 * std_errors
-outside_funnel = (effect_sizes < expected_lower) | (effect_sizes > expected_upper)
+expected_lower = summary_effect - 1.96 * se
+expected_upper = summary_effect + 1.96 * se
+outside_funnel = (effect < expected_lower) | (effect > expected_upper)
 marker_colors = np.where(outside_funnel, RED, BRAND)
 marker_types = np.where(outside_funnel, "diamond", "circle")
+# Bokeh's diamond fills less area than a circle of the same size, so scale it up to read at equal weight
+marker_sizes = np.where(outside_funnel, marker_sizes * 1.7, marker_sizes)
 
 # Funnel pseudo-95% confidence limits
-se_range = np.linspace(0, 0.55, 100)
+se_max = np.nanmax(se) * 1.1
+se_range = np.linspace(0, se_max, 100)
 upper_limit = summary_effect + 1.96 * se_range
 lower_limit = summary_effect - 1.96 * se_range
 
-studies = [f"Study {i + 1}" for i in range(n_studies)]
-
-# Plot
 source = ColumnDataSource(
     data={
-        "effect_size": effect_sizes,
-        "std_error": std_errors,
-        "study": studies,
+        "effect_size": effect,
+        "std_error": se,
+        "study": df[STUDY].tolist(),
         "weight": np.round(weights, 1),
         "marker_size": marker_sizes,
         "marker_color": marker_colors.tolist(),
@@ -79,16 +92,24 @@ source = ColumnDataSource(
     }
 )
 
+# Axis ranges derived from the data so every study and both funnel limits stay on the canvas
+x_lo = min(np.nanmin(effect), lower_limit[-1])
+x_hi = max(np.nanmax(effect), upper_limit[-1])
+x_pad = (x_hi - x_lo) * 0.06
+x_lo, x_hi = x_lo - x_pad, x_hi + x_pad
+y_bottom = se_max * 1.08
+y_top = -se_max * 0.04
+
 title = "funnel-meta-analysis · python · bokeh · anyplot.ai"
 
 p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Log Odds Ratio",
-    y_axis_label="Standard Error",
-    y_range=(0.60, -0.02),
-    x_range=(-0.85, 1.15),
+    x_axis_label=EFFECT,
+    y_axis_label=STD_ERROR,
+    y_range=(y_bottom, y_top),
+    x_range=(x_lo, x_hi),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -136,7 +157,7 @@ scatter = p.scatter(
 hover = HoverTool(
     renderers=[scatter],
     tooltips=[
-        ("Study", "@study"),
+        (STUDY, "@study"),
         ("Effect Size", "@effect_size{0.3f}"),
         ("Std Error", "@std_error{0.3f}"),
         ("Weight", "@weight{0.1f}"),
@@ -148,8 +169,8 @@ p.add_tools(hover)
 # Summary effect label (top of chart, just below summary line)
 p.add_layout(
     Label(
-        x=summary_effect + 0.03,
-        y=0.03,
+        x=summary_effect + x_pad * 0.2,
+        y=y_top * 0.2,
         text=f"Summary: {summary_effect:.2f}",
         text_font_size="28pt",
         text_color=BLUE,
@@ -162,8 +183,8 @@ p.add_layout(
 # Null label
 p.add_layout(
     Label(
-        x=0.03,
-        y=0.03,
+        x=x_pad * 0.2,
+        y=y_top * 0.2,
         text="Null (0)",
         text_font_size="28pt",
         text_color=INK_SOFT,
@@ -173,13 +194,13 @@ p.add_layout(
     )
 )
 
-# Color-code legend annotations (lower-left, outside funnel region)
+# Status key in the top-left corner, where the narrow funnel apex leaves the canvas empty
 n_outside = int(outside_funnel.sum())
 p.add_layout(
     Label(
-        x=-0.80,
-        y=0.47,
-        text=f"● Inside funnel ({n_studies - n_outside} studies)",
+        x=x_lo + x_pad * 0.3,
+        y=se_max * 0.10,
+        text=f"● Inside funnel ({len(df) - n_outside} studies)",
         text_font_size="30pt",
         text_color=BRAND,
         text_align="left",
@@ -188,8 +209,8 @@ p.add_layout(
 )
 p.add_layout(
     Label(
-        x=-0.80,
-        y=0.52,
+        x=x_lo + x_pad * 0.3,
+        y=se_max * 0.18,
         text=f"◆ Outside funnel ({n_outside} studies)",
         text_font_size="30pt",
         text_color=RED,
