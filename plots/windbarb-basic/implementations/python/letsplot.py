@@ -82,7 +82,9 @@ segments = []
 pennants = []
 for i in np.flatnonzero(speed >= CALM_KNOTS):
     cos_a, sin_a = np.cos(angle[i]), np.sin(angle[i])
-    perp_cos, perp_sin = np.cos(angle[i] + np.pi / 2), np.sin(angle[i] + np.pi / 2)
+    # Feathers on the left of the staff looking downwind, as in the Northern Hemisphere:
+    # the north side for a westerly wind, the west side for a southerly one
+    perp_cos, perp_sin = np.cos(angle[i] - np.pi / 2), np.sin(angle[i] - np.pi / 2)
     x0, y0 = df[LON].iat[i], df[LAT].iat[i]
 
     # Staff
