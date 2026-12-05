@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -22,22 +22,20 @@ ZONE_LOW = "#AE3030"
 ZONE_MID = "#DDCC77"
 ZONE_HIGH = "#009E73"
 
-# Constants
-THRESHOLDS = [30, 70]  # zone boundaries: red up to 30, amber up to 70, green above
-
 # Columns: set these to your table's column names
 VALUE = "Sales target achieved (%)"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
+THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
-df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100]})
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
 
 # Plot
 value = df[VALUE].iloc[0]
 low = df[MIN_VALUE].iloc[0]
 high = df[MAX_VALUE].iloc[0]
-cuts = [low, *THRESHOLDS, high]
+cuts = [low, *df[THRESHOLDS].iloc[0], high]
 zone_colors = [ZONE_LOW, ZONE_MID, ZONE_HIGH]
 
 fig = go.Figure(
