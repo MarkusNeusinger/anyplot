@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dot-matrix-proportional: Dot Matrix Chart for Proportional Counts
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-05
@@ -72,6 +72,7 @@ chart = pygal.XY(
     range=(-0.6, rows - 0.4),
     margin_left=150,
     margin_right=150,
+    margin_bottom=70,
 )
 
 start = 0
