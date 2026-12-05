@@ -159,6 +159,16 @@ that say the predecessor fails and the new source passes still carry, when the
 data scenario and the encodings are unchanged and the line bound holds. The
 tolerance and the criterion floor then apply as to any merge, and the merge
 carries the code `adapt_form`, which a repair round may follow like `merge`.
+The change-request path (`change_request_problem`) carries a change only the
+code shows: a change request exists, the review says it was applied, and the
+render pair shows both themes within the identity bound (`render_identity_why`:
+the route's pair, records and bound, without its claim about the adaptability
+check). With no
+carrier it carries when the data scenario and the encodings are unchanged and
+the line bound holds; the tolerance applies, and the criterion floor applies
+without the lift an applied change request otherwise gives it. The merge
+carries the code `change_request_identity`, a repair code like `merge`. Renders
+that differ still need a carrier.
 With `--review-skipped` and no score, it merges on the route before the score
 checks. A merge whose predecessor passes and whose new source fails becomes keep
 with `adapt_regression`, and so does one whose predecessor passes the static

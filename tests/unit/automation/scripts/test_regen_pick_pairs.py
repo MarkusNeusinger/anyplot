@@ -412,9 +412,7 @@ class TestReturningKeeps:
         judged = {"no_visible_improvement", "no_defect_improvement", "below_tolerance", "criterion_below", "score_zero"}
         judged.add("route_regression")  # the live file is drawn by its library, so nothing is urgent
         merges = {"merge", "adapt_identity", "adapt_form", "change_request_identity"}
-        assert set(regen_gate.REASON_CODES) - merges == rp.RETURN_CODES | judged | {
-            "adapt_regression"
-        }
+        assert set(regen_gate.REASON_CODES) - merges == rp.RETURN_CODES | judged | {"adapt_regression"}
         assert "adapt_regression" not in rp.RETURN_CODES and not judged & rp.RETURN_CODES
         # Technical keeps: the renders were not of the code, or nothing tied them to it, which
         # says nothing about the code.
