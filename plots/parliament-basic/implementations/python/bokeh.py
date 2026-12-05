@@ -40,7 +40,9 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-df[COLOR] = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]  # Imprint positions in data order
+# Seat colors: the table's color column where it has one, else the Imprint positions in data order
+in_order = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]
+colors = df[COLOR].where(df[COLOR].notna(), in_order).tolist() if COLOR in df.columns else in_order
 counts = df[SEATS].fillna(0).round().astype(int).to_numpy()
 total = int(counts.sum())
 majority = total // 2 + 1
@@ -59,7 +61,7 @@ radius = np.repeat(radii, per_row)
 sweep = np.lexsort((radius, -angle))
 x = (radius * np.cos(angle))[sweep]
 y = (radius * np.sin(angle))[sweep]
-seats = ColumnDataSource({"x": x, "y": y, "color": np.repeat(df[COLOR].to_numpy(), counts)})
+seats = ColumnDataSource({"x": x, "y": y, "color": np.repeat(colors, counts)})
 
 # Square data units: pixels per unit follows from the plot area and the vertical range
 W, H = 3200, 1800
@@ -85,7 +87,7 @@ p.scatter(x="x", y="y", source=seats, color="color", size=36, line_color=PAGE_BG
 
 # Legend below the chamber: one colored seat per party with its name and seat count
 slot = 0.72
-for i, (party, count, color) in enumerate(zip(df[PARTY], counts, df[COLOR], strict=True)):
+for i, (party, count, color) in enumerate(zip(df[PARTY], counts, colors, strict=True)):
     lx = (i - (len(df) - 1) / 2) * slot
     p.scatter(x=[lx], y=[-0.5], color=color, size=36, line_color=PAGE_BG, line_width=2)
     p.text(
