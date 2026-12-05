@@ -2,7 +2,7 @@ library: plotnine
 language: python
 specification_id: network-transport-static
 created: '2026-01-10T01:56:09Z'
-updated: '2026-12-05T22:15:01Z'
+updated: '2026-12-05T22:31:14Z'
 generated_by: claude-opus-5-5
 adopted_from: fd47781dd0f825ef9326ef2d98c596aeabe86ae6 (fd47781dd0f825ef9326ef2d98c596aeabe86ae6)
 workflow_run: 47575375540
@@ -16,107 +16,98 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - Every one of the 24 services gets its own offset edge with its own arrowhead and
-    label, so both directions of a station pair (and RE3/AE1 sharing Marlow Central–Eastvale)
-    stay separate
-  - Stations sit exactly at their schematic coordinates as bold labels on elevated-fill
-    boxes; edges are trimmed at the box border so arrowheads stay visible
-  - Edge labels carry a page-colored backing (geom_label, label_size=0) that knocks
-    the lines out behind the text, and outer labels are pushed to the side away from
-    the pair's other lines
-  - Route type is derived from the route identifier and mapped to Imprint colors in
-    data order with a readable legend (RE (Express), RB (Regional), AE (Airport),
-    S (Local))
-  - Theme tokens are threaded through every element; both renders are fully legible
-    with identical route colors
-  - 'Pure grammar-of-graphics construction: geom_segment with arrow() and geom_label
-    layers, each with its own data frame, on theme_void'
+  - Every station sits at its given schematic coordinates; the station table is derived
+    from the edge list and drawn with geom_label boxes sized to the bold names, readable
+    in both themes
+  - Parallel services on the same station pair (RE1-RE4 both ways, RE3/AE1 on Marlow
+    Central-Eastvale, AE1 both ways to Irwell Airport) are drawn as separate offset
+    geom_segment edges, each with its own closed arrow() head ending at the destination
+    box border
+  - Each route label carries route id and departure/arrival time, is rotated along
+    its own edge via geom_label's angle aesthetic, and inner labels knock their line
+    out with the page fill so the pairing edge-label is unambiguous
+  - 'Route types mapped to the Imprint palette in canonical order (RE #009E73 first)
+    through scale_color_manual, named in a single-row bottom legend; chrome tokens
+    flip cleanly between themes'
   weaknesses:
-  - 'VQ-01 (both): edge labels at 5.6 pt and station labels at 6.4 pt sit below the
-    style guide''s 8 pt text reference and read small beside the 8 pt legend text
-    → about 7 pt for edge labels (+1.4 pt), 8 pt for station names (+1.6 pt). Likely
-    cause: geom_label size=5.6 and size=6.4.'
-  - 'VQ-02 (both): some route labels sit on other routes'' edges — ''S2 | 09:30→09:45''
-    lies on the Marlow Central→Thornby Works S2 line and the Kelby Heath→Westmere
-    RB4 line runs through ''S1 | 08:55→09:10'' → keep each outer label clear of crossing
-    edges (shorter LABEL_GAP-driven placement or smaller text). Likely cause: midpoint
-    + fixed LABEL_GAP placement without regard to crossing edges.'
-  - 'SC-02 (both): ''RB4 | 08:20→08:40'' sits next to the Marlow Central→Kestrel Univ.
-    S1 line, well away from its own Kelby Heath→Westmere edge, so it is not plain
-    which edge it belongs to → place it along its own edge. Likely cause: left-aligned
-    outer label (ha=''left'') extending away from a steep edge.'
-  - 'SC-02 (both): arrowheads into Kestrel Univ. and Irwell Airport stop about 50–90
-    px (display) short of the station boxes instead of at their border → end at the
-    box border. Likely cause: the half_w estimate (len*0.0052+0.012) in trim() overestimates
-    the box width for these names relative to x-range scaling.'
-  - 'Suggestion: the empty band between Thornby Works and the legend could be tightened
-    so the network fills more of the canvas height.'
+  - 'VQ-02 (both): the S2 label ''09:30→09:45'' (Thornby Works→Brenton South) sits
+    on the RB3 edge Brenton South→Holm Cross, its fill knocking a gap of about 40
+    px into that purple line, so the label reads as if it belonged to RB3 → keep the
+    label''s box clear of other edges by at least a few points. Likely cause: the
+    clearance() search accepts the best of only seven positions along the edge even
+    when its box still touches another edge; add more candidate positions or a second
+    offset distance for outer labels.'
+  - 'Suggestion: the Marlow Central-Eastvale bundle (RE3 both ways plus AE1 both ways)
+    is the densest spot; a slightly larger GAP between parallel edges would give its
+    inner labels more breathing room.'
+  - 'Suggestion: an optional route_type column read from the data instead of extracting
+    the letter prefix of the route id would keep the color mapping working for route
+    ids without a type prefix.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no grid or axes (theme_void).
-      Chrome: bold dark title "network-transport-static · python · plotnine · anyplot.ai" centred at ~66% width; legend "Route type" at the bottom on an elevated strip with RE (Express) green, RB (Regional) purple, AE (Airport) blue, S (Local) ochre; all readable.
-      Data: 12 station boxes (bold dark names on elevated fill with thin dark border) at schematic positions around hub Marlow Central; 24 directed colored arrows, paired services offset in parallel; each edge labelled "ID | dep→arr" in small dark text with page-colored backing. First series RE = #009E73.
-      Legibility verdict: PASS (edge labels small but readable; a few labels sit on other edges)
+      Background: warm off-white #FAF8F1 across the whole canvas, no axes (theme_void).
+      Chrome: bold dark title "network-transport-static · python · plotnine · anyplot.ai" centered at top (~66% of width); bottom legend "Route type" on an elevated #FFFDF6 strip with RE (Express), RB (Regional), AE (Airport), S (Local). All text dark and readable.
+      Data: 12 station boxes (bold dark names, elevated fill, thin dark border) at schematic coordinates with Marlow Central as the hub; 24 directed edges with closed arrowheads ending at station borders: RE in #009E73, RB in #C475FD, AE in #4467A3, S in #BD8233. Opposite-direction services run as parallel offset lines; each edge has a two-line label (route id, dep→arr) rotated along it. The S2 09:30→09:45 label sits on the RB3 line near Brenton South, cutting a gap into it.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, station names, edge labels and legend title in light ink; legend text in soft light grey; station boxes on #242420 with light border; no dark-on-dark text.
-      Data: route colors identical to the light render (green, purple, blue, ochre); arrows and labels in the same positions.
+      Chrome: title, route labels and station names in light ink; station boxes on #242420 with light borders; legend strip on elevated dark fill with light-grey entries. No dark-on-dark text anywhere.
+      Data: identical layout and identical categorical colors (#009E73, #C475FD, #4467A3, #BD8233) to the light render; arrowheads and offsets unchanged. Same S2/RB3 label collision.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; edge labels 5.6 pt and station
-          labels 6.4 pt read small beside 8 pt legend text (defect line)
+        comment: Title 12 pt, station names 8 pt bold, route labels 7 pt, legend 8-9
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: No text-on-text collisions; 'S2 | 09:30→09:45' sits on the S2 Marlow→Thornby
-          line and the RB4 edge runs through 'S1 | 08:55→09:10' (defect line)
+        comment: S2 09:30→09:45 label sits on the RB3 edge (defect line); all other
+          labels clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.0 lines with closed arrowheads clearly visible; legend line samples
-          match the edges
+        comment: Edges at 1.0 width with visible closed arrowheads; legend line glyphs
+          match edge colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues, every route also directly labelled
+        comment: Four distinct Imprint hues, every edge also carries a text label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network spans the canvas width; title and legend balanced; nothing
-          clipped
+        comment: Network fills the canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (schematic network); legend title 'Route type' readable
+        comment: 'N/A: no axes for a schematic network; legend title is reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in data order, RE = #009E73; correct backgrounds and theme
-          tokens in both renders'
+        comment: 'Imprint in canonical order with #009E73 first; #FAF8F1 / #1A1A17
+          backgrounds; identical data colors across themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -124,24 +115,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear typographic hierarchy: bold boxed station names on elevated
-          fill vs. small regular route labels'
+        comment: Typographic hierarchy of bold boxed station names over regular route
+          labels rotated along their edges, elevated station fills
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Page-colored label backing knocks lines out behind text; outer labels
-          placed on the side away from the pair; edges trimmed to box borders
+        comment: Arrows stop at measured box borders, evenly spaced parallel edges,
+          inner labels knock out their own line with the page fill
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Hub-and-spoke dataset puts Marlow Central at the centre with green
-          express spokes as the focal structure
+        passed: false
+        comment: Data displayed clearly; no hierarchy chosen beyond the spec's color-by-type
+          note
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,28 +140,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Directed transport network with labelled stations and edges
+        comment: Directed transport network with labeled nodes and edges
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Arrows, offset parallel edges, route+time labels and type legend
-          present; RB4 08:20 label is detached from its edge and two arrowheads stop
-          short of their station boxes (defect lines)
+        comment: Labels with id and times, arrowheads at destination borders, offset
+          parallel edges, color by type with legend, nodes sized to names
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stations at their provided coordinates; offsets only separate parallel
-          edges
+        comment: Stations at their provided coordinates; only the spec-requested edge
+          offsets
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names route types readably
+        comment: Mandated title; legend 'Route type' with readable entries
     data_quality:
       score: 15
       max: 15
@@ -180,22 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bidirectional pairs, a pair with two route types, hub convergence,
-          chained services
+        comment: 12 stations, 24 routes, hub, both-direction pairs and a shared pair
+          of two route types
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional regional rail network with plausible station names and
-          route families
+        comment: Fictional regional rail network with plausible names and route ids
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 stations, 24 services within spec range; every arrival after departure,
-          15-25 min legs; no Check values in Notes
+        comment: 'Checked: every arrival after its departure, 15-25 min legs, connecting
+          legs depart after the prior arrival'
     code_quality:
       score: 10
       max: 10
@@ -205,13 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short trim() helper above its use
+        comment: Top to bottom; box_exit, box_points, clearance are layout helpers
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -223,43 +213,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised geometry; per-(ha,va) loop needed because plotnine takes
-          ha/va as parameters
+        comment: Long geometry block, but plotnine has no edge-label or parallel-edge
+          call that computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 with current API
+        comment: Saves plot-{THEME}.png at 3200x1800
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Layered grammar with per-layer data frames, scale_color_manual with
-          limits and labels, guides(guide_legend(nrow=1))
+        comment: Layered grammar with geom_segment, geom_label, scale_color_manual,
+          theme_void; a probe draw via matplotlib measures the panel
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: geom_label with label_size/label_padding as knock-out text backing
-  verdict: REJECTED
+        passed: true
+        comment: plotnine arrow(type='closed') on geom_segment and geom_label's mapped
+          angle aesthetic with label_size=0 knockouts
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-05T22:12:09Z'
+  rendered_at: '2026-12-05T22:28:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   patterns:
-  - iteration-over-groups
-  - groupby-aggregation
+  - data-generation
   dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
