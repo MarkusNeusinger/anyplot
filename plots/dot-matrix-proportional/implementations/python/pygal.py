@@ -72,6 +72,7 @@ chart = pygal.XY(
     range=(-0.6, rows - 0.4),
     margin_left=150,
     margin_right=150,
+    margin_bottom=70,
 )
 
 start = 0
