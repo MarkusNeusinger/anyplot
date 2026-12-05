@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-basic: Basic Contour Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Quality: 85/100 | Updated: 2026-12-05
 """
 
 import os
@@ -10,8 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
-from scipy.stats import gaussian_kde
+from matplotlib.colors import LinearSegmentedColormap, to_rgba
+from matplotlib.ticker import MaxNLocator
 
 
 # Theme tokens
@@ -31,6 +31,10 @@ SEQ_FIELDS = (
     else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
+
+# Constants
+LEVELS = 12  # filled bands and isolines share these
+THRESH = 0.02  # lowest density share left unfilled
 
 # Columns: set these to your table's column names
 WIND = "Wind Speed (m/s)"  # role: x
@@ -72,25 +76,35 @@ sns.kdeplot(
     y=PRESSURE,
     fill=True,
     cmap=imprint_seq,
-    thresh=0.02,
-    levels=12,
+    thresh=THRESH,
+    levels=LEVELS,
     clip=((0, None), (None, None)),
     cbar=True,
     cbar_kws={"shrink": 0.85, "pad": 0.02, "label": "Reading Density"},
     ax=ax,
 )
 
-# Isoline overlay from a KDE grid: returns the ContourSet that ax.clabel needs
-valid = df[[WIND, PRESSURE]].dropna()
-x_vals = valid[WIND].to_numpy()
-y_vals = valid[PRESSURE].to_numpy()
-kde = gaussian_kde(np.vstack([x_vals, y_vals]))
-x_grid = np.linspace(max(x_vals.min() - 1, 0), x_vals.max() + 1, 80)
-y_grid = np.linspace(y_vals.min() - 2, y_vals.max() + 2, 80)
-XX, YY = np.meshgrid(x_grid, y_grid)
-ZZ = kde(np.vstack([XX.ravel(), YY.ravel()])).reshape(XX.shape)
-cs = ax.contour(XX, YY, ZZ, levels=10, colors=INK, alpha=0.4, linewidths=0.7)
+# Isolines: a second kdeplot on the same estimate and levels, so lines sit on the band edges
+sns.kdeplot(
+    data=df,
+    x=WIND,
+    y=PRESSURE,
+    fill=False,
+    levels=LEVELS,
+    thresh=THRESH,
+    clip=((0, None), (None, None)),
+    colors=[to_rgba(INK, 0.45)],
+    linewidths=0.7,
+    ax=ax,
+)
+cs = ax.collections[-1]
 ax.clabel(cs, levels=cs.levels[2::3], inline=True, fontsize=8, fmt="%.3f", colors=INK)
+
+# Axes end at the data; colorbar ticks at round densities
+ax.set_xlim(max(df[WIND].min(), 0), df[WIND].max())
+ax.set_ylim(df[PRESSURE].min(), df[PRESSURE].max())
+ax.collections[0].colorbar.locator = MaxNLocator(nbins=6, steps=[1, 2, 5, 10])
+ax.collections[0].colorbar.update_ticks()
 
 # Grid
 ax.yaxis.grid(True, color=INK, alpha=0.12, linewidth=0.6, linestyle="--")
