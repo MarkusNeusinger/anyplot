@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'Editorial serif hierarchy: bold-italic ''Chartgeist 2026'' kicker over a muted
@@ -30,14 +30,14 @@ review:
     mapping and scale_fill_manual would be the more idiomatic lets-plot grammar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas (corners and edges sampled; whole canvas painted), no axes or grid
+      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas, no axes or grid
       Chrome: bold-italic serif kicker 'Chartgeist 2026' in dark ink, muted serif title line 'venn-labeled-items · python · letsplot · anyplot.ai'; bold serif category names 'Overhyped' (green, upper left), 'Actually Useful' (lavender, upper right), 'Secretly Loved' (blue, below the bottom circle); muted italic '(neither here nor there)' over 'Beige Walls' at lower left - all readable
       Data: three equal circles in #009E73 (first series), #C475FD, #4467A3 with alpha 0.22 fills and solid outlines; 17 dark serif item labels across all seven zones, each inside its zone and clear of the outlines
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the full canvas
-      Chrome: kicker and item labels in light ink #F0EFE8, title line and caption in muted light grey; category names keep their Imprint colors and stay legible; no dark-on-dark text
+      Chrome: kicker and item labels in light ink, title line and caption in muted light grey; category names keep their Imprint colors and stay legible; no dark-on-dark text
       Data: circle colors identical to the light render; fills darken over the dark page and every zone remains distinguishable
       Legibility verdict: PASS
   criteria_checklist:
@@ -51,14 +51,14 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (items 5.5, names 7, kicker 9, title line 5, caption
-          3.5); every text readable in both themes, no dark-on-dark
+          3.5); all text readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; item labels clear of each other and of circle
-          outlines (Smartwatches, Vinyl Records, Calendar Apps checked)
+        comment: No text collisions; item labels clear of each other and of the circle
+          outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -71,16 +71,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender, blue are CVD-distinct; ink text high-contrast on
-          every fill
+        comment: Green, lavender and blue are CVD-distinct; ink text high-contrast
+          on every fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for a square figure; diagram, names and outside item
-          span the width, block centred vertically; full canvas painted page color;
-          nothing cut off
+        comment: Square 2400x2400 canvas for a square figure, fully painted page color;
+          diagram with names and outside item spans the width; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,17 +94,17 @@ review:
         comment: 'Imprint positions 1-3 (#009E73, #C475FD, #4467A3), identical across
           themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: false
         comment: 'Beyond baseline: bold-italic serif ''Chartgeist 2026'' kicker over
           a muted canonical title line, category names in bold serif tinted with their
-          circle color, three-level type hierarchy'
+          circle color'
       - id: DE-02
         name: Visual Refinement
         score: 4
@@ -119,8 +118,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Editorial voice beyond the Notes: the ''(neither here nor there)''
-          caption frames the outside zone; no focal treatment of the triple overlap'
+        comment: The '(neither here nor there)' caption frames the outside zone; no
+          focal treatment of the triple overlap
     spec_compliance:
       score: 15
       max: 15
@@ -137,7 +136,7 @@ review:
         max: 4
         passed: true
         comment: C1 equal symmetric circles, gridless; C2 semi-transparent fills;
-          C3 labels inside zones; C4 names outside on outer side; C5 outside item
+          C3 labels inside zones; C4 names outside on the outer side; C5 outside item
           in whitespace - all met
       - id: SC-03
         name: Data Mapping
@@ -234,9 +233,9 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-11-26T11:34:03Z'
   last_kept:
-    pr: 17826
+    pr: 18536
     code: no_visible_improvement
-    note: '#17826 was kept because the review saw no visible improvement over the
+    note: '#18536 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies: []

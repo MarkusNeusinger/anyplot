@@ -2,59 +2,53 @@ library: seaborn
 language: python
 specification_id: violin-box
 created: '2025-12-30T11:22:35Z'
-updated: '2026-05-12T15:16:57Z'
-generated_by: claude-haiku
-workflow_run: 25743443059
+updated: '2026-12-05T05:46:38Z'
+generated_by: claude-sonnet
+workflow_run: 47485039320
 issue: 2646
-python_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 83
 review:
   strengths:
-  - Data shows normal, bimodal, right- and left-skewed groups
-  - Theme tokens threaded through sns.set_theme rc; correct surfaces in both themes
-  - Dark box and white median mark stand out against every violin in both themes
+  - Four lots with deliberately different shapes (normal, bimodal, right-skewed, left-skewed)
+    show exactly what a violin adds over a plain box plot
+  - seaborn's native inner='box' with inner_kws (box_width, whis_width, median marker)
+    draws a narrow dark box with a white median dot that stands out against every
+    violin fill in both themes
+  - cut=0 ends every violin at its data range, so tails do not trail past the data
+    and the shared value axis is fitted to the data
+  - 'Theme tokens threaded through sns.set_theme rc; correct #FAF8F1 / #1A1A17 surfaces
+    and readable chrome in both renders'
+  - Tidy df with column constants passed straight to sns.violinplot via hue=LOT, palette=IMPRINT_PALETTE[:n_lots],
+    legend=False
   weaknesses:
-  - 'VQ-05 (both): canvas is 4748x2653 instead of 3200x1800 and the B, C and D violins
-    are cut at the top of the axis → figsize=(8, 4.5), dpi=400 without bbox_inches.
-    Likely cause: figsize=(16, 9), dpi=300 and bbox_inches=''tight''.'
-  - 'SC-03 (both): ylim(30, 100) hides Batch D values down to about 13 and clips the
-    violin tops → a y-range derived from the data. Likely cause: ax.set_ylim(30, 100).'
-  - 'SC-02 (both): violin tails trail far beyond the data (Batch B and C reach about
-    43 while their minima are about 52 and 50), missing C4 → tails ending near the
-    data range. Likely cause: default cut=2.'
-  - 'SC-04 (both): title ''violin-box · seaborn · anyplot.ai'' lacks the language
-    segment → ''violin-box · python · seaborn · anyplot.ai''. Likely cause: the title
-    string.'
-  - 'DQ-02 (both): groups labelled Batch A–D read generic → lot identifiers a plant
-    would use. Likely cause: the label list.'
-  - 'CQ-03 (code): matplotlib is imported (line 17) but never used → remove it. Likely
-    cause: leftover import.'
-  - 'CQ-04 (code): lines 7–21 strip sys.path and import through importlib → plain
-    import statements. Likely cause: a local-import workaround.'
-  - 'VQ-07 (both): saturation=0.9 renders the fills off the exact Imprint colors (#009E73
-    appears as a duller green) → saturation=1.0. Likely cause: saturation=0.9 in sns.violinplot.'
-  - 'Suggestion: outliers beyond the whiskers could be drawn as points, as the Notes
-    allow.'
+  - 'VQ-03 (dark): the violin outlines are drawn in seaborn''s dark auto line color,
+    so Lot 2404''s thin lower tail (about 14 to 40) and Lot 2403''s top spike, where
+    the fill is narrower than the outline, nearly vanish on the #1A1A17 background
+    → an outline color that contrasts with the dark page (e.g. INK_SOFT) or the fill
+    color. Likely cause: sns.violinplot without linecolor=.'
+  - 'Suggestion: outliers beyond the whiskers could be drawn as individual points,
+    as the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 4748x2653
-      Chrome: title 'violin-box · seaborn · anyplot.ai', axis titles 'Manufacturing Batch' and 'Quality Score (0-100)', ticks in dark ink, all readable; subtle y grid
-      Data: violins in slightly desaturated #009E73, #C475FD, #4467A3, #BD8233 with dark outlines; dark boxes with white median dashes; y fixed at 30-100 so Batch D's tail is cut at the bottom and the tops of B, C and D touch the axis top; B and C tails trail to about 43, below their data
+      Background: warm off-white #FAF8F1, canvas 3200x1800
+      Chrome: title 'violin-box · python · seaborn · anyplot.ai' at 12 pt (about 42 % of the width), axis titles 'Production Lot' and 'Quality Score (0-100)', ticks Lot 2401–2404 and 20–100 in dark ink; subtle y grid; top and right spines removed; all readable
+      Data: four violins in #009E73, #C475FD, #4467A3, #BD8233 with dark outlines; each holds a narrow near-black box with whiskers and a white median dot; shapes are symmetric (2401), bimodal (2402), right-skewed (2403) and left-skewed with a long thin tail down to about 14 (2404); cut=0 ends tails at the data
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, labels and ticks, readable; no dark-on-dark text
-      Data: same violin fills; dark boxes with white medians visible; same clipping at 30 and 100
-      Legibility verdict: PASS
+      Chrome: title, axis titles and ticks in light ink, readable; no dark-on-dark text; grid subtle
+      Data: same four fill colors as the light render; dark boxes and white medians identical; the dark violin outlines are close to the page, so Lot 2404's thin lower tail (about 14–40) and Lot 2403's top spike nearly disappear
+      Legibility verdict: PASS (text); minor mark visibility issue on thin tails
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,33 +56,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24 pt, labels 20 pt, ticks 16 pt on a 16x9 figure; readable
+        comment: Title 12 pt, labels 10 pt, ticks 8 pt per the style guide; readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Dark boxes with white medians visible in both themes
+        comment: Dark outlines make the thin tails of Lot 2404 and 2403 nearly vanish
+          in the dark render (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues
+        comment: Distinct Imprint hues, groups also separated by position
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4748x2653 instead of 3200x1800; violins cut at the top of
-          the axis (defect line)
+        passed: true
+        comment: 3200x1800, tight_layout fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,11 +91,11 @@ review:
         comment: Descriptive labels with scale
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: saturation=0.9 shifts the fills off the exact Imprint colors (defect
-          line)
+        passed: true
+        comment: 'Imprint order from #009E73, saturation=1.0, correct surfaces both
+          themes'
     design_excellence:
       score: 8
       max: 20
@@ -123,9 +117,9 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,28 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Violin with inner box
+        comment: Violin with embedded box
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 missed: tails trail far beyond the data (defect line)'
+        passed: true
+        comment: 'C1–C4 met: centered narrow box, median, quartiles, whiskers, tails
+          end at data (cut=0)'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: ylim(30, 100) hides Batch D values down to about 13 and clips violin
-          tops (defect line)
+        passed: true
+        comment: Axis fitted to the data, all values shown, not forced to zero
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line)
+        passed: true
+        comment: Mandated title; legend N/A (groups labelled on the x-axis)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,21 +156,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Normal, bimodal and skewed groups
+        comment: Normal, bimodal, right- and left-skewed groups
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Batch A-D labels generic (defect line)
+        passed: true
+        comment: Quality scores by production lot, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible 0-100 scores
+        comment: Scores in about 14–99 on a 0–100 scale; no Check values in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -184,63 +178,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear
+        comment: Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: matplotlib imported but unused (defect line)
+        passed: true
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: sys.path/importlib workaround instead of plain imports (defect line)
+        passed: true
+        comment: Concise, 85 lines
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: plot-{THEME}.png without bbox_inches, current 0.13 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'Default: high-level violinplot with hue, but importlib imports'
+        passed: true
+        comment: Tidy df with hue=LOT, legend=False, cut=0 – seaborn 0.13 idioms
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the library prompt
+        comment: inner_kws (box_width, whis_width, median marker) tunes seaborn's
+          built-in inner box
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 17512
-    code: regression
-    note: '#17512 was kept because the review found it worse than the live version
-      here: The median mark is no longer visible in the dark theme: white median on
-      the now off-white box (all four boxes, dark render). Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-05T05:43:24Z'
 impl_tags:
   dependencies: []
   techniques: []
   patterns:
   - data-generation
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - kde
   styling:
-  - grid-styling
+  - minimal-chrome
