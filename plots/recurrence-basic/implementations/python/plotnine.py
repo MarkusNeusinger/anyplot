@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 recurrence-basic: Recurrence Plot for Nonlinear Time Series
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 80/100 | Updated: 2026-06-10
@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
     coord_equal,
     element_blank,
     element_line,
@@ -21,7 +20,7 @@ from plotnine import (
     guide_colorbar,
     guides,
     labs,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -37,75 +36,58 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data — Logistic map near onset of chaos (r=3.82)
-np.random.seed(42)
+# imprint_seq (fields): colored cells fill the plot
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Constants
+EMBEDDING_DIM = 3  # Takens embedding dimension
+DELAY = 2  # embedding delay in time steps
+
+# Column constants
+TIME = "Time index (logistic map iterate)"  # role: time
+VALUE = "State x"  # role: value
+THRESHOLD = "Threshold"  # role: threshold
+TIME_J = "Time index (paired)"  # role: extra
+DISTANCE = "Euclidean\ndistance"  # role: extra
+
+# Data: logistic map near the onset of chaos (r = 3.82); replace with your own table, e.g. pd.read_csv("series.csv")
 n_steps = 200
 r = 3.82
 x = np.zeros(n_steps)
 x[0] = 0.1
 for i in range(1, n_steps):
     x[i] = r * x[i - 1] * (1 - x[i - 1])
+df = pd.DataFrame({TIME: np.arange(n_steps), VALUE: x, THRESHOLD: 0.12})
 
-# Time-delay embedding (dimension=3, delay=2) — wider delay reveals more structure
-embedding_dim = 3
-delay = 2
-n_embedded = n_steps - (embedding_dim - 1) * delay
-embedded = np.array([x[i * delay : i * delay + n_embedded] for i in range(embedding_dim)]).T
-
-# Distance matrix (Euclidean distance in embedding space) and proximity for color mapping
+# Plot
+# Time-delay embedding, then Euclidean distances between all embedded states
+series = df[VALUE].to_numpy()
+n_embedded = len(series) - (EMBEDDING_DIM - 1) * DELAY
+embedded = np.array([series[k * DELAY : k * DELAY + n_embedded] for k in range(EMBEDDING_DIM)]).T
 distance_matrix = cdist(embedded, embedded, metric="euclidean")
-threshold = 0.12
+threshold = df[THRESHOLD].iloc[0]
 
 row_idx, col_idx = np.where(distance_matrix < threshold)
-distances = distance_matrix[row_idx, col_idx]
-proximity = 1.0 - distances / threshold
+pairs = pd.DataFrame({TIME: row_idx, TIME_J: col_idx, DISTANCE: distance_matrix[row_idx, col_idx]})
 
-df = pd.DataFrame({"Time_i": row_idx, "Time_j": col_idx, "Proximity": proximity})
-
-# Laminar region (vertical/horizontal clusters near t=118-152)
-laminar_start, laminar_end = 118, 152
-
-# Plot — color-mapped recurrence plot with Imprint sequential colormap (imprint_seq)
 plot = (
-    ggplot(df, aes(x="Time_i", y="Time_j", fill="Proximity"))
+    ggplot(pairs, aes(x=TIME, y=TIME_J, fill=DISTANCE))
     + geom_tile(width=1.1, height=1.1)
-    + scale_fill_gradient(
-        low="#009E73",
-        high="#4467A3",
-        name="Recurrence\nStrength",
-        limits=(0, 1),
-        breaks=[0.0, 0.5, 1.0],
-        labels=["Weak", "Medium", "Strong"],
+    # reversed ramp: the smallest distances (main diagonal) take the strongest tone
+    + scale_fill_gradientn(
+        colors=[c for _, c in SEQ_FIELDS][::-1],
+        values=[1 - p for p, _ in SEQ_FIELDS][::-1],
+        limits=(0, threshold),
+        breaks=np.linspace(0, threshold, 4),
+        labels=lambda b: [f"{v:.2f}" for v in b],
     )
     + guides(fill=guide_colorbar(nbin=200))
-    + annotate(
-        "rect",
-        xmin=laminar_start,
-        xmax=laminar_end,
-        ymin=laminar_start,
-        ymax=laminar_end,
-        fill="none",
-        color="#AE3030",
-        size=1.2,
-        linetype="dashed",
-    )
-    + annotate(
-        "text",
-        x=laminar_end + 5,
-        y=laminar_end + 5,
-        label="Laminar\nregime",
-        ha="left",
-        va="bottom",
-        size=3.5,
-        color="#AE3030",
-        fontstyle="italic",
-    )
-    + scale_x_continuous(
-        name="Time Index  (Logistic Map, r = 3.82)", expand=(0.01, 0), breaks=range(0, n_embedded + 1, 40)
-    )
-    + scale_y_continuous(
-        name="Time Index  (Logistic Map, r = 3.82)", expand=(0.01, 0), breaks=range(0, n_embedded + 1, 40)
-    )
+    + scale_x_continuous(expand=(0.01, 0), breaks=range(0, n_embedded + 1, 40))
+    + scale_y_continuous(name=TIME, expand=(0.01, 0), breaks=range(0, n_embedded + 1, 40))
     + coord_equal(ratio=1)
     + labs(
         title="recurrence-basic · python · plotnine · anyplot.ai",
