@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -50,37 +50,47 @@ HALF_SPAN = 3.5  # the square plot area spans -HALF_SPAN..HALF_SPAN on both axes
 CENTERS = np.array([[-CENTER_GAP / 2, 0.5], [CENTER_GAP / 2, 0.5], [0.0, 0.5 - CENTER_GAP * np.sqrt(3) / 2]])
 
 # Columns: set these to your table's column names
-ITEM = "Item"  # role: label
-CIRCLE = "Circle"  # role: name
-ZONE = "zone"  # role: zone
+ITEM = "item"  # role: item
+CIRCLE_A = "Peak Instagram"  # role: circle_a
+CIRCLE_B = "Actually Nutritious"  # role: circle_b
+CIRCLE_C = "Surprisingly Addictive"  # role: circle_c
 
 # Data: replace this block with your own table, for example df = pd.read_csv("items.csv")
-# One row per item and circle it sits in: an item in two circles has two rows (its zone is that pair).
-# The first three circles in order of appearance are drawn.
-PI, AN, SA = "Peak Instagram", "Actually Nutritious", "Surprisingly Addictive"
-zone_items = {
-    (PI,): ["Cloud Bread", "Charcoal Ice Cream", "Butterfly Pea Tea"],
-    (AN,): ["Sardines", "Kimchi", "Lentil Soup"],
-    (SA,): ["Takis", "Boba Tea", "Funyuns"],
-    (PI, AN): ["Avocado Toast", "Overnight Oats"],
-    (PI, SA): ["Cronuts", "Dirty Soda"],
-    (AN, SA): ["Greek Yogurt", "Edamame"],
-    (PI, AN, SA): ["Sourdough", "Matcha"],
+# One row per item; each circle column says whether the item belongs to that circle.
+memberships = {
+    "Cloud Bread": (1, 0, 0),
+    "Charcoal Ice Cream": (1, 0, 0),
+    "Butterfly Pea Tea": (1, 0, 0),
+    "Sardines": (0, 1, 0),
+    "Kimchi": (0, 1, 0),
+    "Lentil Soup": (0, 1, 0),
+    "Takis": (0, 0, 1),
+    "Boba Tea": (0, 0, 1),
+    "Funyuns": (0, 0, 1),
+    "Avocado Toast": (1, 1, 0),
+    "Overnight Oats": (1, 1, 0),
+    "Cronuts": (1, 0, 1),
+    "Dirty Soda": (1, 0, 1),
+    "Greek Yogurt": (0, 1, 1),
+    "Edamame": (0, 1, 1),
+    "Sourdough": (1, 1, 1),
+    "Matcha": (1, 1, 1),
 }
 df = pd.DataFrame(
-    [(item, circle) for zone, items in zone_items.items() for item in items for circle in zone], columns=[ITEM, CIRCLE]
+    [(item, *map(bool, flags)) for item, flags in memberships.items()], columns=[ITEM, CIRCLE_A, CIRCLE_B, CIRCLE_C]
 )
 
 # Plot: reads only df and the constants above
-circle_names = df[CIRCLE].dropna().unique().tolist()[: len(CENTERS)]
-# Symmetric three-circle layout: centers form an equilateral triangle
+circle_names = [CIRCLE_A, CIRCLE_B, CIRCLE_C]
 centers = CENTERS[: len(circle_names)]
-colors = [IMPRINT_PALETTE[i] for i in range(len(circle_names))]
+colors = IMPRINT_PALETTE[: len(circle_names)]
 
 theta = np.linspace(0, 2 * np.pi, 240)
 circles_df = pd.concat(
     [
-        pd.DataFrame({CIRCLE: name, "x": cx + RADIUS * np.cos(theta), "y": cy + RADIUS * np.sin(theta), "fill": color})
+        pd.DataFrame(
+            {"circle": name, "x": cx + RADIUS * np.cos(theta), "y": cy + RADIUS * np.sin(theta), "fill": color}
+        )
         for name, (cx, cy), color in zip(circle_names, centers, colors, strict=False)
     ],
     ignore_index=True,
@@ -102,15 +112,17 @@ def zone_anchor(members):
     return inside + 0.45 * RADIUS * away / np.linalg.norm(away) * pull
 
 
-# An item's zone is the tuple of circle indices it belongs to
-member_rows = df[df[CIRCLE].isin(circle_names)]
-zone_of = member_rows.groupby(ITEM, sort=False)[CIRCLE].agg(lambda s: tuple(sorted(circle_names.index(c) for c in s)))
-items_df = zone_of.rename(ZONE).reset_index()
-anchors = {zone: zone_anchor(list(zone)) for zone in items_df[ZONE].unique()}
-row = items_df.groupby(ZONE, sort=False).cumcount()
-size = items_df.groupby(ZONE, sort=False)[ITEM].transform("count")
-items_df["x"] = items_df[ZONE].map(lambda z: anchors[z][0])
-items_df["y"] = items_df[ZONE].map(lambda z: anchors[z][1]) + ((size - 1) / 2 - row) * ROW_GAP
+# An item's zone is the tuple of circle indices it belongs to; items in no circle are not placed
+items_df = df[[ITEM]].copy()
+items_df["zone"] = [
+    tuple(i for i, name in enumerate(circle_names) if pd.notna(r[name]) and r[name]) for _, r in df.iterrows()
+]
+items_df = items_df[items_df["zone"].map(len) > 0].reset_index(drop=True)
+anchors = {zone: zone_anchor(list(zone)) for zone in items_df["zone"].unique()}
+row = items_df.groupby("zone", sort=False).cumcount()
+size = items_df.groupby("zone", sort=False)[ITEM].transform("count")
+items_df["x"] = items_df["zone"].map(lambda z: anchors[z][0])
+items_df["y"] = items_df["zone"].map(lambda z: anchors[z][1]) + ((size - 1) / 2 - row) * ROW_GAP
 
 # Category names sit outside each circle, on its outer side (above for the upper circles, below for the lower)
 above = centers[: len(circle_names), 1] > centroid[1]
@@ -137,7 +149,7 @@ subtitle_df = pd.DataFrame(
 plot = (
     ggplot()
     + geom_polygon(
-        data=circles_df, mapping=aes(x="x", y="y", group=CIRCLE, fill="fill"), color=INK_SOFT, alpha=0.22, size=0.6
+        data=circles_df, mapping=aes(x="x", y="y", group="circle", fill="fill"), color=INK_SOFT, alpha=0.22, size=0.6
     )
     # geom_label gives each item a clean background box, more readable in overlapping zones
     + geom_label(
