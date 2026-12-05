@@ -40,85 +40,90 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 EDGE_COLOR = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette (first series always #009E73)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint categorical palette: all eight positions, one per department in order (first always #009E73)
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: A small social network with 20 people in 4 departments
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+SOURCE_GROUP = "Source department"  # role: source_group
+TARGET_GROUP = "Target department"  # role: target_group
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("friendships.csv")
+# A small social network with 20 people in 4 departments, one row per friendship
 np.random.seed(42)
-
-nodes = [
-    {"id": 0, "label": "Alice", "group": 0},
-    {"id": 1, "label": "Bob", "group": 0},
-    {"id": 2, "label": "Carol", "group": 0},
-    {"id": 3, "label": "David", "group": 0},
-    {"id": 4, "label": "Eve", "group": 0},
-    {"id": 5, "label": "Frank", "group": 1},
-    {"id": 6, "label": "Grace", "group": 1},
-    {"id": 7, "label": "Henry", "group": 1},
-    {"id": 8, "label": "Ivy", "group": 1},
-    {"id": 9, "label": "Jack", "group": 1},
-    {"id": 10, "label": "Kate", "group": 2},
-    {"id": 11, "label": "Leo", "group": 2},
-    {"id": 12, "label": "Mia", "group": 2},
-    {"id": 13, "label": "Noah", "group": 2},
-    {"id": 14, "label": "Olivia", "group": 2},
-    {"id": 15, "label": "Paul", "group": 3},
-    {"id": 16, "label": "Quinn", "group": 3},
-    {"id": 17, "label": "Ryan", "group": 3},
-    {"id": 18, "label": "Sara", "group": 3},
-    {"id": 19, "label": "Tom", "group": 3},
-]
-
-edges = [
-    # Group 0 internal connections
-    (0, 1),
-    (0, 2),
-    (1, 2),
-    (1, 3),
-    (2, 4),
-    (3, 4),
-    # Group 1 internal connections
-    (5, 6),
-    (5, 7),
-    (6, 8),
-    (7, 8),
-    (7, 9),
-    (8, 9),
-    # Group 2 internal connections
-    (10, 11),
-    (10, 12),
-    (11, 13),
-    (12, 13),
-    (12, 14),
-    (13, 14),
-    # Group 3 internal connections
-    (15, 16),
-    (15, 17),
-    (16, 18),
-    (17, 18),
-    (17, 19),
-    (18, 19),
-    # Cross-group connections (bridges between communities)
-    (0, 5),
-    (4, 10),
-    (9, 15),
-    (14, 19),
-    (2, 6),
-    (8, 11),
-    (13, 16),
-]
-
-# Layout: each group anchored to a canvas quadrant, force-directed within each group
-n = len(nodes)
-group_corners = {
-    0: np.array([0.18, 0.77]),  # Research: top-left
-    1: np.array([0.84, 0.77]),  # Marketing: top-right
-    2: np.array([0.18, 0.23]),  # Engineering: bottom-left
-    3: np.array([0.84, 0.23]),  # Design: bottom-right
+departments = {
+    "Research": ["Alice", "Bob", "Carol", "David", "Eve"],
+    "Marketing": ["Frank", "Grace", "Henry", "Ivy", "Jack"],
+    "Engineering": ["Kate", "Leo", "Mia", "Noah", "Olivia"],
+    "Design": ["Paul", "Quinn", "Ryan", "Sara", "Tom"],
 }
+department_of = {person: department for department, people in departments.items() for person in people}
+friendships = [
+    # Research internal connections
+    ("Alice", "Bob"),
+    ("Alice", "Carol"),
+    ("Bob", "Carol"),
+    ("Bob", "David"),
+    ("Carol", "Eve"),
+    ("David", "Eve"),
+    # Marketing internal connections
+    ("Frank", "Grace"),
+    ("Frank", "Henry"),
+    ("Grace", "Ivy"),
+    ("Henry", "Ivy"),
+    ("Henry", "Jack"),
+    ("Ivy", "Jack"),
+    # Engineering internal connections
+    ("Kate", "Leo"),
+    ("Kate", "Mia"),
+    ("Leo", "Noah"),
+    ("Mia", "Noah"),
+    ("Mia", "Olivia"),
+    ("Noah", "Olivia"),
+    # Design internal connections
+    ("Paul", "Quinn"),
+    ("Paul", "Ryan"),
+    ("Quinn", "Sara"),
+    ("Ryan", "Sara"),
+    ("Ryan", "Tom"),
+    ("Sara", "Tom"),
+    # Cross-group connections (bridges between communities)
+    ("Alice", "Frank"),
+    ("Eve", "Kate"),
+    ("Jack", "Paul"),
+    ("Olivia", "Tom"),
+    ("Carol", "Grace"),
+    ("Ivy", "Leo"),
+    ("Noah", "Quinn"),
+]
+df = pd.DataFrame(friendships, columns=[SOURCE, TARGET])
+df[SOURCE_GROUP] = df[SOURCE].map(department_of)
+df[TARGET_GROUP] = df[TARGET].map(department_of)
 
-# Place each group's nodes in a circle around their quadrant center
-group_node_map = {g: [i for i, nd in enumerate(nodes) if nd["group"] == g] for g in range(4)}
+# Plot: reads only df and the constants above
+# Nodes are the distinct people of the edge list in order of first appearance, each with its department
+names = pd.unique(df[[SOURCE, TARGET]].to_numpy().ravel())
+n = len(names)
+index = {name: i for i, name in enumerate(names)}
+department_by_node = {
+    **dict(zip(df[SOURCE], df[SOURCE_GROUP], strict=True)),
+    **dict(zip(df[TARGET], df[TARGET_GROUP], strict=True)),
+}
+node_department = [department_by_node[name] for name in names]
+department_order = list(pd.unique(pd.Series(node_department)))
+node_group = [department_order.index(department) for department in node_department]
+edges = [(index[s], index[t]) for s, t in zip(df[SOURCE], df[TARGET], strict=True)]
+
+# Layout: each group anchored to a cell of a grid over the canvas, force-directed within each group
+grid_cols = int(np.ceil(np.sqrt(len(department_order))))
+grid_rows = int(np.ceil(len(department_order) / grid_cols))
+anchor_x = np.linspace(0.18, 0.84, grid_cols) if grid_cols > 1 else np.array([0.51])
+anchor_y = np.linspace(0.77, 0.23, grid_rows) if grid_rows > 1 else np.array([0.5])
+group_corners = {g: np.array([anchor_x[g % grid_cols], anchor_y[g // grid_cols]]) for g in range(len(department_order))}
+
+# Place each group's nodes in a circle around their anchor
+group_node_map = {g: [i for i in range(n) if node_group[i] == g] for g in range(len(department_order))}
 positions = np.zeros((n, 2))
 for group_id, node_indices in group_node_map.items():
     m = len(node_indices)
@@ -135,7 +140,7 @@ for iteration in range(200):
     # Repulsion between same-group nodes only
     for i in range(n):
         for j in range(i + 1, n):
-            if nodes[i]["group"] != nodes[j]["group"]:
+            if node_group[i] != node_group[j]:
                 continue
             diff = positions[i] - positions[j]
             dist = max(np.linalg.norm(diff), 0.001)
@@ -145,7 +150,7 @@ for iteration in range(200):
 
     # Attraction along intra-group edges only
     for src, tgt in edges:
-        if nodes[src]["group"] != nodes[tgt]["group"]:
+        if node_group[src] != node_group[tgt]:
             continue
         diff = positions[src] - positions[tgt]
         dist = max(np.linalg.norm(diff), 0.001)
@@ -153,9 +158,9 @@ for iteration in range(200):
         displacement[src] -= force
         displacement[tgt] += force
 
-    # Strong centroid anchor keeps each group in its quadrant
-    for i, node in enumerate(nodes):
-        center = group_corners[node["group"]]
+    # Strong centroid anchor keeps each group in its grid cell
+    for i in range(n):
+        center = group_corners[node_group[i]]
         displacement[i] += 0.35 * (center - positions[i])
 
     cooling = 1 - iteration / 200
@@ -170,45 +175,41 @@ for iteration in range(200):
 # vertical spread around each group's centroid to compensate, without shrinking
 # the horizontal footprint that already fills the canvas width.
 Y_ASPECT_COMPENSATION = 1.45
-for i, node in enumerate(nodes):
-    center = group_corners[node["group"]]
+for i in range(n):
+    center = group_corners[node_group[i]]
     positions[i][1] = center[1] + (positions[i][1] - center[1]) * Y_ASPECT_COMPENSATION
 
-pos = {node["id"]: positions[i] for i, node in enumerate(nodes)}
-
 # Calculate node degrees for sizing and tooltips
-degrees = {node["id"]: 0 for node in nodes}
+degrees = np.zeros(n, dtype=int)
 for src, tgt in edges:
     degrees[src] += 1
     degrees[tgt] += 1
 
-group_names = ["Research", "Marketing", "Engineering", "Design"]
+# Plot frames: derived columns are named once here
+X, Y, X_END, Y_END = "x", "y", "xend", "yend"
+LABEL, DEPARTMENT, NODE_SIZE, CONNECTIONS = "label", "Department", "size", "Connections"
+LABEL_X, LABEL_Y = "label_x", "label_y"
 
-# Build dataframes
-edge_data = []
-for src, tgt in edges:
-    x0, y0 = pos[src]
-    x1, y1 = pos[tgt]
-    edge_data.append({"x": x0, "y": y0, "xend": x1, "yend": y1})
-df_edges = pd.DataFrame(edge_data)
-
-node_data = []
-for node in nodes:
-    x, y = pos[node["id"]]
-    degree = degrees[node["id"]]
-    node_data.append(
-        {
-            "x": x,
-            "y": y,
-            "label": node["label"],
-            "group": group_names[node["group"]],
-            # Wider spread than a flat linear term so hub nodes (higher degree)
-            # stand out as a clear focal point rather than a subtle size nudge.
-            "size": 6 + degree * 1.8,
-            "degree": degree,
-        }
-    )
-df_nodes = pd.DataFrame(node_data)
+df_edges = pd.DataFrame(
+    {
+        X: [positions[s][0] for s, _ in edges],
+        Y: [positions[s][1] for s, _ in edges],
+        X_END: [positions[t][0] for _, t in edges],
+        Y_END: [positions[t][1] for _, t in edges],
+    }
+)
+df_nodes = pd.DataFrame(
+    {
+        X: positions[:, 0],
+        Y: positions[:, 1],
+        LABEL: names,
+        DEPARTMENT: node_department,
+        # Wider spread than a flat linear term so hub nodes (higher degree)
+        # stand out as a clear focal point rather than a subtle size nudge.
+        NODE_SIZE: 6 + degrees * 1.8,
+        CONNECTIONS: degrees,
+    }
+)
 
 
 # Label placement: above, below, left or right of each node, whichever side keeps
@@ -220,17 +221,18 @@ def seg_dist(p, a, b):
 
 
 label_x, label_y = [], []
-for node in nodes:
-    x, y = pos[node["id"]]
-    half_w = 0.011 * len(node["label"]) + 0.03
+for node in range(n):
+    x, y = positions[node]
+    label_len = len(str(names[node]))
+    half_w = 0.011 * label_len + 0.03
     best, best_score = None, -1.0
     for dx, dy in [(0, 0.095), (0, -0.095), (-half_w, 0), (half_w, 0)]:
         p = np.array([x + dx, y + dy])
         # sample along the label's width so a passing edge is detected anywhere on it
-        probes = [p + np.array([s * 0.011 * len(node["label"]) / 2, 0]) for s in (-1, 0, 1)]
-        score = min(seg_dist(q, np.array(pos[s]), np.array(pos[t])) for q in probes for s, t in edges)
+        probes = [p + np.array([s * 0.011 * label_len / 2, 0]) for s in (-1, 0, 1)]
+        score = min(seg_dist(q, np.array(positions[s]), np.array(positions[t])) for q in probes for s, t in edges)
         # also keep clear of other nodes and of labels already placed
-        others = [np.array(pos[o["id"]]) for o in nodes if o["id"] != node["id"]]
+        others = [np.array(positions[o]) for o in range(n) if o != node]
         others += [np.array([lx, ly]) for lx, ly in zip(label_x, label_y, strict=True)]
         score = min(score, min(np.linalg.norm(q - o) * 0.6 for q in probes for o in others))
         # keep labels inside the panel
@@ -238,31 +240,31 @@ for node in nodes:
             continue
         if score > best_score:
             best, best_score = (p[0], p[1]), score
+    if best is None:  # no side fits inside the panel: the label goes above the node, clipped to the panel
+        best = (np.clip(x, -0.03, 1.03), np.clip(y + 0.095, -0.1, 1.08))
     label_x.append(best[0])
     label_y.append(best[1])
-df_nodes["label_x"] = label_x
-df_nodes["label_y"] = label_y
+df_nodes[LABEL_X] = label_x
+df_nodes[LABEL_Y] = label_y
 
 # Plot — no coord_fixed so the network fills the full 16:9 landscape canvas
 plot = (
     ggplot()
     + geom_curve(
-        aes(x="x", y="y", xend="xend", yend="yend"),
-        data=df_edges,
-        color=EDGE_COLOR,
-        size=1.5,
-        alpha=0.6,
-        curvature=0.15,
+        aes(x=X, y=Y, xend=X_END, yend=Y_END), data=df_edges, color=EDGE_COLOR, size=1.5, alpha=0.6, curvature=0.15
     )
     + geom_point(
-        aes(x="x", y="y", color="group", size="size"),
+        aes(x=X, y=Y, color=DEPARTMENT, size=NODE_SIZE),
         data=df_nodes,
-        tooltips=layer_tooltips().line("@label").line("Department|@group").line("Connections|@degree"),
+        tooltips=layer_tooltips()
+        .line(f"@{LABEL}")
+        .line(f"{DEPARTMENT}|@{DEPARTMENT}")
+        .line(f"{CONNECTIONS}|@{CONNECTIONS}"),
         stroke=1.5,
         alpha=0.95,
     )
-    + geom_text(aes(x="label_x", y="label_y", label="label"), data=df_nodes, size=6, color=INK_SOFT, fontface="bold")
-    + scale_color_manual(values=IMPRINT, name="Department")
+    + geom_text(aes(x=LABEL_X, y=LABEL_Y, label=LABEL), data=df_nodes, size=6, color=INK_SOFT, fontface="bold")
+    + scale_color_manual(values=IMPRINT, name=DEPARTMENT)
     + scale_size_identity()
     + scale_x_continuous(limits=(-0.05, 1.05))
     + scale_y_continuous(limits=(-0.12, 1.1))
