@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-nested: Nested Donut Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-05
@@ -93,8 +93,8 @@ fig.add_trace(
         values=parents.values,
         labels=parents.index,
         text=inner_labels,
-        hole=0.533,
-        domain={"x": [0.3376, 0.6224], "y": [0.2468, 0.7532]},
+        hole=0.4,
+        domain={"x": [0.305, 0.655], "y": [0.189, 0.811]},
         marker={"colors": [parent_colors[name] for name in parents.index], "line": {"color": PAGE_BG, "width": 3}},
         pull=inner_pull,
         textinfo="text",
@@ -115,7 +115,7 @@ fig.add_trace(
         values=df[BUDGET],
         labels=df[CATEGORY],
         text=outer_labels,
-        hole=0.58,
+        hole=0.72,
         domain={"x": [0.12, 0.84], "y": [0.05, 0.95]},
         marker={"colors": child_colors, "line": {"color": PAGE_BG, "width": 2}},
         pull=outer_pull,
@@ -150,6 +150,7 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
+    uniformtext={"minsize": 11, "mode": "show"},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
