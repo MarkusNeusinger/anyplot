@@ -2,52 +2,46 @@ library: plotly
 language: python
 specification_id: biplot-pca
 created: '2026-01-09T13:18:16Z'
-updated: '2026-05-17T17:44:36Z'
-generated_by: claude-haiku
-workflow_run: 25997815712
+updated: '2026-12-05T00:27:03Z'
+generated_by: claude-sonnet
+workflow_run: 47453401536
 issue: 3417
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/plotly/plot-dark.html
-quality_score: 77
+quality_score: 84
 review:
   strengths:
-  - Arrows drawn from the exact origin with one common scale factor
-  - Equal-aspect axes via scaleanchor
-  - Theme tokens applied to all chrome; identical data colors across themes
-  - Every arrow name clear of points and of the other arrows
+  - Square 2400x2400 canvas with scaleanchor/scaleratio, so PC distances and arrow
+    directions are true to scale
+  - Arrow names anchored at their tips with xanchor and pixel shifts; the two near-parallel
+    petal arrows get their names above and below
+  - One common scale factor for all loading arrows, computed from the score spread
+  - Theme tokens on all chrome; identical Imprint data colors in both renders
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4800x2700, not one of the canonical sizes → 2400x2400
-    square for this equal-aspect plot. Likely cause: write_image(width=1600, height=900,
-    scale=3) → width=600, height=600, scale=4.'
-  - 'SC-04 (both): the title ''biplot-pca · plotly · anyplot.ai'' lacks the language
-    segment → ''biplot-pca · python · plotly · anyplot.ai''. Likely cause: the title
-    string.'
-  - 'SC-02 (both): the ''sepal length'' and ''petal length'' names float about 0.3-0.4
-    units from their arrow tips instead of at them (C3) → names anchored at the tips.
-    Likely cause: the hand-typed label_offsets dict.'
-  - 'CQ-04 (code): a per-variable label_offsets dict of hand-tuned data offsets is
-    rebuilt inside the arrow loop (lines 102-107) → anchor each name at its tip with
-    xanchor plus xshift/yshift. Likely cause: offsets tuned to this one dataset.'
-  - 'Suggestion: a legend title naming the grouping (Species).'
+  - 'Suggestion: add a legend title from the SPECIES constant (legend_title_text)
+    so the grouping is named.'
+  - 'Suggestion: the annotation with axref/ayref already draws the shaft from the
+    origin; dropping the separate line traces would remove the shaft end that pokes
+    past each arrowhead tip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, landscape 4800x2700 canvas
-      Chrome: title 'biplot-pca · plotly · anyplot.ai' (no language segment), axis titles 'PC1 (73.0%)' / 'PC2 (22.9%)', legend top-left in an elevated box; all text dark and readable
-      Data: Setosa #009E73, Versicolor #C475FD, Virginica #4467A3 at 14 px with a page outline; four dark-grey arrows from the origin; 'sepal length' and 'petal length' names float 0.3-0.4 units from their tips; x axis runs to about 6.4 because of the equal aspect on a wide canvas
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas
+      Chrome: title 'biplot-pca · python · plotly · anyplot.ai', axis titles 'PC1 (73.0%)' / 'PC2 (22.9%)', dark ticks, subtle grid, zero lines through the origin, legend in an elevated box in the lower-right quadrant; all text dark and readable
+      Data: Setosa #009E73, Versicolor #C475FD, Virginica #4467A3 at 9 px with a page outline; four dark-grey arrows from the origin with names at their tips (sepal width up-left, sepal length, petal width above, petal length below the near-parallel pair)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks and legend in light ink; no dark-on-dark
-      Data: categorical colors identical to the light render; light-grey arrows clearly visible
+      Chrome: title, axis titles, ticks, legend text in light ink; no dark-on-dark
+      Data: categorical colors identical to the light render; arrows and names in light grey, clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,21 +49,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28, axis titles 22, ticks and legend 18, arrow names 16 px;
-          readable in both themes
+        comment: Title 18, axis titles 15, ticks, legend and arrow names 12 px on
+          the 600x600 square; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every name clear of points and arrows
+        comment: No text collisions; 'petal width' and 'petal length' sit above and
+          below their nearly coinciding tips, clear of the nearby Virginica points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 14 px markers with page outline at alpha 0.8; arrows and legend glyphs
-          visible in both themes
+        comment: 150 points at 9 px, alpha 0.8, page-colored outline; arrows 2 px
+          with heads; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -78,10 +73,11 @@ review:
         comment: Green, violet and blue are CVD-distinguishable; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700 is off the canonical sizes (defect line)
+        passed: true
+        comment: 2400x2400 square for an equal-aspect biplot; plot area fills the
+          canvas; legend in the empty lower-right quadrant
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,7 +92,7 @@ review:
         comment: 'Imprint positions 1-3 starting at #009E73; #FAF8F1 / #1A1A17 backgrounds;
           theme-correct chrome'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,10 +103,11 @@ review:
         comment: 'Style-guide baseline: theme tokens, explicit sizes, nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Legend placed in the empty lower-right quadrant; arrow names placed
+          above or below by a rule that separates the two near-parallel petal arrows
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -118,7 +115,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -126,27 +123,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct PCA biplot: scores as points, loading arrows from the origin'
+        comment: 'PCA biplot: scores as points, loading arrows from the origin'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 partly missed: ''sepal length'' and ''petal length'' float 0.3-0.4
-          units from their tips (defect line)'
+        passed: true
+        comment: 'C1-C5 met: group colors with legend, arrows from origin, names at
+          the tips, one common scale factor, variance in axis labels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Scores at their PC coordinates, arrows from the exact origin, one
-          common scale factor
+        comment: Scores at their PC coordinates, equal aspect, arrows from the exact
+          origin scaled by one factor
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line); legend names the
+        passed: true
+        comment: Title 'biplot-pca · python · plotly · anyplot.ai'; legend names the
           species
     data_quality:
       score: 15
@@ -157,8 +154,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Group separation, correlated petal variables and the orthogonal sepal
-          width arrow all shown
+        comment: Group separation along PC1, correlated petal variables, near-orthogonal
+          sepal width arrow
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,7 +170,7 @@ review:
         comment: Checked PC1 73.0% and PC2 22.9% on the axes, computed by PCA on standardized
           iris (72.96 / 22.85)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -181,7 +178,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> Data -> Plot -> Save script
+        comment: Flat Imports -> constants -> Data -> Plot -> Save
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,19 +193,20 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-tuned per-variable label_offsets dict retyped inside the arrow
-          loop (defect line)
+        passed: true
+        comment: Labels anchored with xanchor/yanchor and pixel shifts, no hand-tuned
+          offsets; PCA from sklearn
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, autosize=False, current
+          API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -216,37 +214,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: graph_objects traces per group plus scaleanchor/scaleratio for a
-          true equal-aspect biplot
+        comment: graph_objects trace per group; yaxis scaleanchor/scaleratio gives
+          a true equal-aspect biplot
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Data-coordinate arrowheads via annotation axref/ayref; hover in HTML
-          with hoverinfo='skip' on shafts
+        comment: Nothing beyond the generic use; the annotation arrowheads are a file-drawn
+          extra and earn no credit
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 17567
-    code: regression
-    note: '#17567 was kept because the review found it worse than the live version
-      here: The ''petal width'' name now sits at the petal-length arrowhead and over
-      a Virginica point, so it reads as the label of the wrong arrow; the predecessor
-      set it above its own arrow, clear of everything (. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T00:23:26Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
   - annotations
-  - custom-legend
+  - html-export
   patterns:
-  - dataset-loading
   - iteration-over-groups
+  - dataset-loading
   dataprep:
   - pca
   - normalization
   styling:
+  - alpha-blending
   - edge-highlighting
