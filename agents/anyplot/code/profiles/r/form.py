@@ -28,9 +28,10 @@ The convention (`prompts/adaptable-code.md`, `prompts/library/ggplot2.md`) expec
      a single-assigned literal alias;
    - advisory (`sample-literal`, `statistic-text`, `data-coordinate`): sample values,
      literal statistics, and literal data coordinates derived cheaply from `coupling.py`.
-5. Palette (`palette`): all eight `IMPRINT` colors in canonical order (`core.palette`),
-   no literal slice of the palette (`IMPRINT[1:3]`, `c(1, 2)`, `head(...)`), and no
-   literal position index (`IMPRINT[1]`) when a colour-driving role is active.
+5. Palette (`palette`): when the spec has a colour-driving role, all eight `IMPRINT`
+   colors in canonical order (`core.palette`); across any spec, no literal slice of
+   the palette (`IMPRINT[1:3]`, `c(1, 2)`, `head(...)`), and no literal position index
+   (`IMPRINT[1]`) when a colour-driving role is active.
 
 `count-literal` and `constants` remain unimplemented here and do not affect `status`.
 
@@ -127,6 +128,7 @@ _COMPARISON_OPS = frozenset({"==", "!=", "%in%"})
 _SLICE_CALLS = frozenset({"c", "seq", "seq_len", "seq.int"})
 _STATISTIC = re.compile(r"(?<![\w.])(?:r|R|R²|R\^2|ρ|τ|p|n|μ|σ)\s*(?:=|≈|~|<|>|≤|≥)\s*[-−+]?\.?\d")
 _DATE_TEXT = re.compile(r"^\d{4}-\d{2}(?:-\d{2})?(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$")
+_PROPERTY_KEY = re.compile(r"^[a-z_][a-z0-9_]*$")
 
 NSE_AESTHETIC_CALLS = frozenset({"aes", "vars", "facet_wrap", "facet_grid"})
 TABLE_DPLYR_VERBS = frozenset(
@@ -193,9 +195,49 @@ FRAME_BUILDERS = frozenset(
         "rename",
     }
 )
-FRAME_RETURNING_VERBS = TABLE_DPLYR_VERBS | FRAME_BUILDERS | frozenset({"ungroup"})
+FRAME_COMBINERS = frozenset(
+    {
+        "rbind",
+        "cbind",
+        "bind_rows",
+        "bind_cols",
+        "merge",
+        "left_join",
+        "right_join",
+        "inner_join",
+        "full_join",
+        "semi_join",
+        "anti_join",
+        "as.data.frame",
+        "as_tibble",
+    }
+)
+FRAME_RETURNING_VERBS = TABLE_DPLYR_VERBS | FRAME_BUILDERS | FRAME_COMBINERS | frozenset({"ungroup"})
 FRAME_CONTROL_ARGS = frozenset(
     {"row.names", "check.rows", "check.names", "fix.empty.names", "stringsAsFactors", "rownames", "KEEP.OUT.ATTRS"}
+)
+_COMBINER_CONTROL_ARGS = FRAME_CONTROL_ARGS | frozenset(
+    {
+        "by",
+        "suffix",
+        "copy",
+        "keep",
+        "na_matches",
+        "multiple",
+        "unmatched",
+        "relationship",
+        ".id",
+        ".name_repair",
+        "deparse.level",
+        "make.row.names",
+        "factor.exclude",
+        "all",
+        "all.x",
+        "all.y",
+        "sort",
+        "incomparables",
+        "no.dups",
+    }
 )
 
 R_STYLE_KEYWORDS = STYLE_KEYWORDS | frozenset(
@@ -632,11 +674,100 @@ def _unwrap_bang_bang(src: Source, node: Node) -> str | None:
     return r_identifier(src, r_unwrap(rhs2))
 
 
-def _collect_df_columns(src: Source, stmt: Node, top_strings: Mapping[str, str], columns: set[str]) -> None:
+def _collect_builder_columns(src: Source, call: Node, top_strings: Mapping[str, str], columns: set[str]) -> None:
+    callee = (r_callee(src, call) or "").rsplit(":", 1)[-1]
+    if callee not in FRAME_BUILDERS:
+        return
+    for arg in r_arguments(src, call):
+        if arg.name is not None:
+            if not arg.name.startswith(".") and arg.name not in FRAME_CONTROL_ARGS:
+                columns.add(arg.name)
+            continue
+        if arg.value is None:
+            continue
+        val = r_unwrap(arg.value)
+        if val.type == "binary_operator" and r_operator(src, val) == ":=":
+            lhs = val.child_by_field_name("lhs")
+            if lhs is None:
+                continue
+            lhs_u = r_unwrap(lhs)
+            if lhs_u.type == "string":
+                text = r_string_value(src, lhs_u)
+                if text:
+                    columns.add(text)
+            elif lhs_u.type == "identifier":
+                ident = r_identifier(src, lhs_u)
+                if ident:
+                    columns.add(ident)
+            else:
+                ident = _unwrap_bang_bang(src, lhs_u)
+                if ident and ident in top_strings:
+                    columns.add(top_strings[ident])
+        elif callee == "tribble" and val.type == "unary_operator" and r_operator(src, val) == "~":
+            rhs = val.child_by_field_name("rhs")
+            if rhs is not None:
+                rhs_u = r_unwrap(rhs)
+                col = r_identifier(src, rhs_u) or r_string_value(src, rhs_u)
+                if col:
+                    columns.add(col)
+
+
+def _trace_frame_expr(src: Source, expr: Node, top_strings: Mapping[str, str], cols: set[str], deps: set[str]) -> None:
+    """Collect columns constructed in `expr` and upstream frame variables combined or piped into it."""
+    stack = [expr]
+    while stack:
+        node = r_unwrap(stack.pop())
+        if node.type == "identifier":
+            ident = r_identifier(src, node)
+            if ident:
+                deps.add(ident)
+        elif node.type in ("subset", "subset2"):
+            fn = node.child_by_field_name("function")
+            if fn is not None:
+                stack.append(fn)
+        elif node.type == "binary_operator" and r_operator(src, node) in _PIPE_OPS:
+            lhs = node.child_by_field_name("lhs")
+            rhs = node.child_by_field_name("rhs")
+            if lhs is not None:
+                stack.append(lhs)
+            if rhs is not None:
+                stack.append(rhs)
+        elif node.type == "call":
+            callee = (r_callee(src, node) or "").rsplit(":", 1)[-1]
+            if callee in FRAME_BUILDERS:
+                _collect_builder_columns(src, node, top_strings, cols)
+            if callee in FRAME_COMBINERS:
+                for arg in r_arguments(src, node):
+                    if arg.value is None or (arg.name is not None and arg.name in _COMBINER_CONTROL_ARGS):
+                        continue
+                    arg_u = r_unwrap(arg.value)
+                    if arg_u.type == "call" and (r_callee(src, arg_u) or "").rsplit(":", 1)[-1] == "list":
+                        stack.extend(inner.value for inner in r_arguments(src, arg_u) if inner.value is not None)
+                    else:
+                        stack.append(arg.value)
+            elif callee in TABLE_DPLYR_VERBS or callee == "ungroup":
+                args = r_arguments(src, node)
+                data_arg = r_argument(args, ".data") or r_argument(args, "data")
+                if data_arg is None and not _is_piped_rhs(src, node):
+                    positional = [a for a in args if a.name is None]
+                    data_arg = positional[0] if positional else None
+                if data_arg is not None and data_arg.value is not None:
+                    stack.append(data_arg.value)
+
+
+def _record_frame_stmt(
+    src: Source,
+    stmt: Node,
+    top_strings: Mapping[str, str],
+    frame_cols: dict[str, set[str]],
+    frame_deps: dict[str, set[str]],
+) -> None:
     for node in walk(stmt):
         asg = r_assignment(src, node)
-        if asg is None or asg.name != "df":
+        if asg is None or asg.name is None:
             continue
+        cols = frame_cols.setdefault(asg.name, set())
+        deps = frame_deps.setdefault(asg.name, set())
         target = r_unwrap(asg.target)
         if target.type == "extract_operator":
             lhs, op, rhs = (
@@ -644,71 +775,32 @@ def _collect_df_columns(src: Source, stmt: Node, top_strings: Mapping[str, str],
                 target.child_by_field_name("operator"),
                 target.child_by_field_name("rhs"),
             )
-            if (
-                lhs is not None
-                and op is not None
-                and rhs is not None
-                and src.text(op) == "$"
-                and r_identifier(src, r_unwrap(lhs)) == "df"
-            ):
-                col = r_identifier(src, rhs) or r_string_value(src, rhs)
-                if col:
-                    columns.add(col)
+            if lhs is not None and op is not None and rhs is not None and src.text(op) == "$":
+                frame_name = r_identifier(src, r_unwrap(lhs))
+                if frame_name is not None:
+                    col = r_identifier(src, rhs) or r_string_value(src, rhs)
+                    if col:
+                        frame_cols.setdefault(frame_name, set()).add(col)
         elif target.type in ("subset", "subset2"):
             fn = target.child_by_field_name("function")
-            if fn is not None and r_identifier(src, r_unwrap(fn)) == "df":
-                for arg in r_arguments(src, target):
-                    if arg.value is not None:
-                        text = r_string_value(src, r_unwrap(arg.value))
-                        if text:
-                            columns.add(text)
+            if fn is not None:
+                frame_name = r_identifier(src, r_unwrap(fn))
+                if frame_name is not None:
+                    for arg in r_arguments(src, target):
+                        if arg.value is not None:
+                            text = r_string_value(src, r_unwrap(arg.value))
+                            if text:
+                                frame_cols.setdefault(frame_name, set()).add(text)
         elif target.type == "call" and (r_callee(src, target) or "") in ("names", "colnames"):
             vec = _r_string_vector(src, asg.value)
             if vec is not None:
-                columns.update(vec)
+                cols.update(vec)
             else:
                 single = r_string_value(src, r_unwrap(asg.value))
                 if single:
-                    columns.add(single)
-
-        for call in walk(asg.value):
-            if call.type != "call":
-                continue
-            callee = (r_callee(src, call) or "").rsplit(":", 1)[-1]
-            if callee not in FRAME_BUILDERS:
-                continue
-            for arg in r_arguments(src, call):
-                if arg.name is not None:
-                    if not arg.name.startswith(".") and arg.name not in FRAME_CONTROL_ARGS:
-                        columns.add(arg.name)
-                    continue
-                if arg.value is None:
-                    continue
-                val = r_unwrap(arg.value)
-                if val.type == "binary_operator" and r_operator(src, val) == ":=":
-                    lhs = val.child_by_field_name("lhs")
-                    if lhs is None:
-                        continue
-                    lhs_u = r_unwrap(lhs)
-                    if lhs_u.type == "string":
-                        text = r_string_value(src, lhs_u)
-                        if text:
-                            columns.add(text)
-                    elif lhs_u.type == "identifier":
-                        ident = r_identifier(src, lhs_u)
-                        if ident:
-                            columns.add(ident)
-                    else:
-                        ident = _unwrap_bang_bang(src, lhs_u)
-                        if ident and ident in top_strings:
-                            columns.add(top_strings[ident])
-                elif callee == "tribble" and val.type == "unary_operator" and r_operator(src, val) == "~":
-                    rhs = val.child_by_field_name("rhs")
-                    if rhs is not None:
-                        rhs_u = r_unwrap(rhs)
-                        col = r_identifier(src, rhs_u) or r_string_value(src, rhs_u)
-                        if col:
-                            columns.add(col)
+                    cols.add(single)
+        if target.type == "identifier":
+            _trace_frame_expr(src, asg.value, top_strings, cols, deps)
 
 
 def _extract_sample(rsrc: _RSource, constants: Sequence[_Constant]) -> _Sample:
@@ -734,8 +826,10 @@ def _extract_sample(rsrc: _RSource, constants: Sequence[_Constant]) -> _Sample:
             columns.update(vec)
 
     strings: set[str] = set()
+    frame_cols: dict[str, set[str]] = {}
+    frame_deps: dict[str, set[str]] = {}
     for stmt in rsrc.block_body():
-        _collect_df_columns(src, stmt, top_strings, columns)
+        _record_frame_stmt(src, stmt, top_strings, frame_cols, frame_deps)
         for node in walk(stmt):
             if node.type == "call" and r_callee(src, node) == "c":
                 for arg in r_arguments(src, node):
@@ -749,6 +843,16 @@ def _extract_sample(rsrc: _RSource, constants: Sequence[_Constant]) -> _Sample:
                     text = r_string_value(src, r_unwrap(rhs))
                     if text is not None:
                         strings.add(text)
+
+    seen_frames = {"df"}
+    queue = ["df"]
+    while queue:
+        cur_frame = queue.pop()
+        columns.update(frame_cols.get(cur_frame, ()))
+        for dep in frame_deps.get(cur_frame, ()):
+            if dep not in seen_frames:
+                seen_frames.add(dep)
+                queue.append(dep)
 
     cleaned_strings = {text for text in strings - columns if text.strip() and not HEX_COLOR.fullmatch(text)}
     return _Sample(columns=columns, strings=cleaned_strings)
@@ -971,6 +1075,10 @@ def _in_output_call(src: Source, node: Node) -> bool:
 
 
 def _lookup_names_in(src: Source, node: Node) -> set[str]:
+    unwrapped = r_unwrap(node)
+    if unwrapped.type == "identifier":
+        name = r_identifier(src, unwrapped)
+        return {name} if name is not None else set()
     return {
         name for visit in visits(node) if r_is_lookup(visit) and (name := r_identifier(src, visit.node)) is not None
     }
@@ -1079,7 +1187,7 @@ def _r_literal_values(src: Source, value: Node, *, include_strings: bool) -> lis
             if text is not None:
                 if _DATE_TEXT.match(text):
                     found.append("date")
-                elif include_strings:
+                elif include_strings and text.strip():
                     found.append(text)
             continue
         if node.type == "binary_operator" and r_operator(src, node) == ":":
@@ -1100,7 +1208,7 @@ def _r_literal_values(src: Source, value: Node, *, include_strings: bool) -> lis
         if callee in DATE_CALLS and args and _strings_only(src, args[0]):
             found.append("date")
         elif callee in _COUPLING_RANGE_CALLS:
-            stack.extend(args)
+            stack.extend(reversed(args))
     return found
 
 
@@ -1151,6 +1259,8 @@ def _is_table_argument(src: Source, ident_node: Node, verb_call: Node) -> bool:
                 if _is_piped_rhs(src, verb_call):
                     return False
                 args = r_arguments(src, verb_call)
+                if any(a.name in (".data", "data") for a in args):
+                    return False
                 positional = [a for a in args if a.name is None]
                 return bool(positional) and positional[0].node == parent
         cur = parent
@@ -1160,7 +1270,6 @@ def _is_table_argument(src: Source, ident_node: Node, verb_call: Node) -> bool:
 def _enclosing_nse_call(src: Source, node: Node) -> tuple[Node, str] | None:
     """Return `(call_node, stripped_callee)` if `node` is evaluated inside an NSE data mask."""
     cur: Node | None = node.parent
-    last_child = node
     while cur is not None:
         if cur.type == "function_definition":
             # Stop at named helper definitions; inline lambdas passed to NSE verbs stay in the mask.
@@ -1179,10 +1288,9 @@ def _enclosing_nse_call(src: Source, node: Node) -> tuple[Node, str] | None:
             if callee in ENV_PRONOUN_CALLS or callee in STAT_HELPER_CALLS:
                 return None
             if callee in NSE_CALLS:
-                if callee in TABLE_DPLYR_VERBS and _is_table_argument(src, last_child, cur):
+                if callee in TABLE_DPLYR_VERBS and _is_table_argument(src, node, cur):
                     return None
                 return cur, callee
-        last_child = cur
         cur = cur.parent
     return None
 
@@ -1297,7 +1405,9 @@ def _coordinate_finding(src: Source, call: Node, *, allow_multi_limit: bool) -> 
             values_found.extend(_r_literal_values(src, cand, include_strings=True))
         else:
             values_found.extend(_without_padding(src, cand))
-    if not values_found or _exempt(values_found):
+    if not values_found:
+        return None
+    if not any(isinstance(v, str) and v != "date" for v in values_found) and _exempt(values_found):
         return None
     shown = ", ".join(str(int(v) if isinstance(v, float) and v == int(v) else v) for v in values_found[:4])
     if len(values_found) > 4:
@@ -1340,14 +1450,18 @@ def _check_literals(rsrc: _RSource, constants: Sequence[_Constant], sample: _Sam
                 text = r_string_value(src, node)
                 if text is None or "anyplot.ai" in text:
                     continue
+                is_arg_key = False
                 if visit.parent is not None and visit.parent.type == "argument":
                     if visit.field == "name":
-                        continue
-                    name_node = visit.parent.child_by_field_name("name")
-                    if name_node is not None:
-                        arg_name = r_identifier(src, name_node) or r_string_value(src, name_node)
-                        if arg_name in R_STYLE_KEYWORDS:
+                        if text in R_STYLE_KEYWORDS:
                             continue
+                        is_arg_key = True
+                    else:
+                        name_node = visit.parent.child_by_field_name("name")
+                        if name_node is not None:
+                            arg_name = r_identifier(src, name_node) or r_string_value(src, name_node)
+                            if arg_name in R_STYLE_KEYWORDS:
+                                continue
                 if visit.parent is not None and visit.parent.type == "extract_operator" and visit.field == "rhs":
                     continue
                 if sample is not None:
@@ -1364,6 +1478,7 @@ def _check_literals(rsrc: _RSource, constants: Sequence[_Constant], sample: _Sam
                         text in sample.strings
                         and len(text.strip()) >= MIN_SAMPLE_CHARS
                         and text.strip().lower() not in (PROSE_WORDS | STYLE_WORDS)
+                        and not (is_arg_key and _PROPERTY_KEY.match(text))
                     ):
                         found.append(
                             Finding(
@@ -1469,7 +1584,7 @@ def _palette_slice_kind(src: Source, arguments: list[Argument]) -> str | None:
         return "slice" if num < 0 else "index"
     if val.type == "binary_operator" and r_operator(src, val) == ":":
         lhs, rhs = val.child_by_field_name("lhs"), val.child_by_field_name("rhs")
-        if lhs is not None and rhs is not None and (r_number(src, lhs) is not None or r_number(src, rhs) is not None):
+        if lhs is not None and rhs is not None and r_number(src, lhs) is not None and r_number(src, rhs) is not None:
             return "slice"
         return None
     if val.type == "call":
@@ -1492,30 +1607,31 @@ def _check_palette(rsrc: _RSource, color: DataRole | None, record_constants: Map
     role = color.name if color is not None else None
     color_active = color is not None and (color.required or color.name in record_constants)
 
-    if palette is None:
-        if color is not None and color.required:
-            found.append(
-                Finding(
-                    "palette",
-                    None,
-                    f"has no IMPRINT vector while the spec's `{role}` role colors the marks",
-                    "colors come from elsewhere than the Imprint palette",
+    if color is not None:
+        if palette is None:
+            if color.required:
+                found.append(
+                    Finding(
+                        "palette",
+                        None,
+                        f"has no IMPRINT vector while the spec's `{role}` role colors the marks",
+                        "colors come from elsewhere than the Imprint palette",
+                    )
                 )
-            )
-    else:
-        entries = [entry.upper() for entry in palette.entries]
-        if entries != canonical:
-            what = (
-                f"lists {len(entries)} of 8 positions"
-                if entries == canonical[: len(entries)]
-                else "lists the Imprint colors out of canonical order"
-            )
-            cause = (
-                f"a palette sized to the sample's `{role}` values"
-                if role is not None
-                else "the Imprint palette must list all 8 positions in canonical order"
-            )
-            found.append(Finding("palette", palette.span.first_line, f"`{palette.name}` {what}", cause))
+        else:
+            entries = [entry.upper() for entry in palette.entries]
+            if entries != canonical:
+                what = (
+                    f"lists {len(entries)} of 8 positions"
+                    if entries == canonical[: len(entries)]
+                    else "lists the Imprint colors out of canonical order"
+                )
+                cause = (
+                    f"a palette sized to the sample's `{role}` values"
+                    if role is not None
+                    else "the Imprint palette must list all 8 positions in canonical order"
+                )
+                found.append(Finding("palette", palette.span.first_line, f"`{palette.name}` {what}", cause))
 
     for node in walk(src.root):
         if node.type in ("subset", "subset2"):

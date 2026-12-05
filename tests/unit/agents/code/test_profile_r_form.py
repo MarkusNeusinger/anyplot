@@ -386,9 +386,58 @@ class TestColumnLiteral:
         assert record.status == "fail"
         assert any("bare column name `Quarter` in `aes(...)`" in f.observed for f in by_class(record, "column-literal"))
 
-    def test_bare_symbol_in_facet_and_vars_fails(self) -> None:
-        record = check_r(r_source(extra="p <- p + facet_wrap(~Quarter)\n"))
-        assert any("`facet_wrap(...)`" in f.observed for f in by_class(record, "column-literal"))
+    @pytest.mark.parametrize(
+        ("extra", "expected_callee"),
+        [("p <- p + facet_wrap(~Quarter)\n", "facet_wrap"), ("p <- p + facet_grid(vars(Quarter))\n", "vars")],
+    )
+    def test_bare_symbol_in_facet_and_vars_fails(self, extra: str, expected_callee: str) -> None:
+        record = check_r(r_source(extra=extra))
+        assert any(f"`{expected_callee}(...)`" in f.observed for f in by_class(record, "column-literal"))
+
+    def test_dplyr_table_argument_is_not_flagged_while_named_data_still_checks_nse(self) -> None:
+        data_block = BLOCK.replace(
+            "# Plot: reads only df and the constants above\n",
+            "df$tbl <- seq_len(nrow(df))\n\n# Plot: reads only df and the constants above\n",
+        )
+        ok_extra = "tbl <- df\nout_ok <- dplyr::filter(tbl, .data[[QUARTER]] == .data[[QUARTER]])\n"
+        assert by_class(check_r(r_source(block=data_block, extra=ok_extra)), "column-literal") == []
+
+        bad_extra = "out_bad <- dplyr::filter(.data = df, tbl == 1)\n"
+        hits = by_class(check_r(r_source(block=data_block, extra=bad_extra)), "column-literal")
+        assert any("`tbl`" in f.observed for f in hits)
+
+    def test_intermediate_combined_frames_share_columns_without_leaking_helper_grids(self) -> None:
+        block = textwrap.dedent("""
+            # Data
+            cells <- expand.grid(helper_col = c("A", "B"), helper_num = 1:2, stringsAsFactors = FALSE)
+            acf_df <- data.frame(lag = seq_along(cells$helper_num), corr = c(0.4, 0.2), type = "ACF")
+            pacf_df <- data.frame(lag = seq_along(cells$helper_num), corr = c(0.1, -0.2), type = "PACF")
+            df <- rbind(acf_df, pacf_df)
+            df[[QUARTER]] <- rep(c("Q1", "Q2"), times = 2)
+            df[[PRODUCT_LINE]] <- rep("Electronics", 4)
+            df[[SALES]] <- c(10, 20, 30, 40)
+
+            # Plot
+        """)
+        no_helper_extra = "p2 <- ggplot(df, aes(x = lag, y = corr)) + geom_col()\n"
+        hits = by_class(check_r(r_source(block=block, extra=no_helper_extra)), "column-literal")
+        observed = [f.observed for f in hits]
+        assert any("`lag`" in text for text in observed)
+        assert any("`corr`" in text for text in observed)
+
+        helper_in_aes = "p2 <- ggplot(df, aes(x = helper_col, y = .data[[SALES]])) + geom_col()\n"
+        helper_hits = by_class(check_r(r_source(block=block, extra=helper_in_aes)), "column-literal")
+        assert not any("`helper_col`" in f.observed for f in helper_hits)
+
+    def test_quoted_vector_keys_flag_column_and_sample_literals_outside_property_keys(self) -> None:
+        col_key = 'named_cols <- c("Quarter" = IMPRINT_PALETTE[1])\n'
+        assert any("'Quarter'" in f.observed for f in by_class(check_r(r_source(extra=col_key)), "column-literal"))
+        sample_key = 'named_vals <- c("Electronics" = PAGE_BG)\n'
+        assert any(
+            "'Electronics'" in f.observed for f in by_class(check_r(r_source(extra=sample_key)), "sample-literal")
+        )
+        prop_key = 'opts <- list("plot_bg" = PAGE_BG)\n'
+        assert by_class(check_r(r_source(extra=prop_key)), "sample-literal") == []
 
     @pytest.mark.parametrize(
         "extra",
@@ -456,6 +505,19 @@ class TestDfComparison:
         """)
         assert any("peak_q" in f.observed for f in by_class(check_r(r_source(extra=extra)), "df-comparison"))
 
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            'df_copy <- df\nsub <- df_copy[df_copy[[QUARTER]] == "Q1", ]\n',
+            'q_vals <- df[[QUARTER]]\nhit <- q_vals[q_vals == "Q1"]\n',
+            'sub <- dplyr::filter(df, Quarter == "Q1")\n',
+        ],
+    )
+    def test_bare_df_alias_derived_scalar_and_nse_bare_column_comparisons(self, extra: str) -> None:
+        record = check_r(r_source(extra=extra))
+        assert record.status == "fail"
+        assert by_class(record, "df-comparison")
+
     def test_computed_bounds_inequality_and_neutral_values_pass(self) -> None:
         extra = textwrap.dedent("""\
             top_sales <- max(df[[SALES]])
@@ -500,8 +562,42 @@ class TestPalette:
         assert by_class(record, "palette")
 
     def test_dynamic_palette_subset_passes(self) -> None:
-        extra = "cols <- IMPRINT_PALETTE[seq_len(nlevels(df[[PRODUCT_LINE]]))]\n"
+        extra = (
+            "n_grp <- nlevels(df[[PRODUCT_LINE]])\n"
+            "cols_seq <- IMPRINT_PALETTE[seq_len(n_grp)]\n"
+            "cols_range <- IMPRINT_PALETTE[1:n_grp]\n"
+        )
         assert by_class(check_r(r_source(extra=extra)), "palette") == []
+
+    def test_short_palette_without_color_role_passes(self) -> None:
+        short_pal = 'IMPRINT_PALETTE <- c("' + '", "'.join(IMPRINT[:3]) + '")\n'
+        code = (
+            textwrap.dedent("""\
+                library(ggplot2)
+                library(ragg)
+
+                THEME <- Sys.getenv("ANYPLOT_THEME", "light")
+                PAGE_BG <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
+                INK <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
+                """)
+            + short_pal
+            + textwrap.dedent("""\
+                STUDY_HOURS <- "Study hours"  # role: x
+                EXAM_SCORE <- "Exam score"  # role: y
+
+                # Data
+                hours <- 1:5
+                df <- tibble::tibble(!!STUDY_HOURS := hours, !!EXAM_SCORE := hours * 2)
+
+                # Plot
+                p <- ggplot(df, aes(x = .data[[STUDY_HOURS]], y = .data[[EXAM_SCORE]])) +
+                  geom_point(color = IMPRINT_PALETTE[1])
+                """)
+            + TAIL
+        )
+        record = check_r(code, spec_id="scatter-basic", roles=SCATTER_ROLES)
+        assert record.status == "pass"
+        assert by_class(record, "palette") == []
 
 
 class TestExistingRulesMustStillWin:
@@ -536,6 +632,7 @@ class TestExistingRulesMustStillWin:
             ('p <- p + labs(subtitle = "Electronics")\n', "sample-literal"),
             ('p <- p + annotate("text", x = Inf, y = Inf, label = "r = 0.87")\n', "statistic-text"),
             ("p <- p + ylim(0, 500)\n", "data-coordinate"),
+            ('p <- p + scale_x_discrete(limits = c("Alpha", "Beta"))\n', "data-coordinate"),
         ],
     )
     def test_advisory_findings_keep_passing_status(self, extra: str, expected_cls: str) -> None:
@@ -544,6 +641,12 @@ class TestExistingRulesMustStillWin:
         hits = by_class(record, expected_cls)
         assert len(hits) == 1
         assert hits[0].advisory is True
+
+    def test_data_coordinate_keeps_source_argument_order(self) -> None:
+        extra = "p <- p + scale_y_continuous(breaks = c(100, 300, 600))\n"
+        hits = by_class(check_r(r_source(extra=extra)), "data-coordinate")
+        assert len(hits) == 1
+        assert "100, 300, 600" in hits[0].observed
 
 
 class TestCliAndFileApi:
