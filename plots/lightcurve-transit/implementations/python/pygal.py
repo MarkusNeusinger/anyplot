@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: pygal 3.1.3 | Python 3.13.14
 Quality: 80/100 | Updated: 2026-06-20
@@ -7,6 +7,7 @@ Quality: 80/100 | Updated: 2026-06-20
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -15,96 +16,100 @@ from pygal.style import Style
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — simulated exoplanet transit (phase-folded, Kepler-style)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+IN_TRANSIT_SHARE = 0.011  # model within this share of the dip depth of the baseline counts as out of transit
+
+# Columns: set these to your table's column names
+PHASE = "Orbital Phase"  # role: time
+PERIOD = "Orbital period (days)"  # role: period
+FLUX = "Relative Flux"  # role: flux
+FLUX_ERR = "Flux uncertainty"  # role: flux_err
+MODEL_FLUX = "Transit model"  # role: model_flux
+
+# Data: replace this block with your own table, for example df = pd.read_csv("lightcurve.csv")
+# Simulated exoplanet transit (phase-folded, Kepler-style, ~1 % depth)
 np.random.seed(42)
-
 n_points = 200
-phase = np.sort(np.random.uniform(0.0, 1.0, n_points))
-
 transit_center = 0.5
 transit_duration = 0.08
 transit_depth = 0.01
+transit_sigma = transit_duration / 3.5
 
-# Limb-darkened transit model (Gaussian approximation)
-model_phase = np.linspace(0.0, 1.0, 500)
-sigma = transit_duration / 3.5
-model_flux_curve = 1.0 - transit_depth * np.exp(-0.5 * ((model_phase - transit_center) / sigma) ** 2)
-
-model_flux = np.interp(phase, model_phase, model_flux_curve)
+phase = np.sort(np.random.uniform(0.0, 1.0, n_points))
+model = 1.0 - transit_depth * np.exp(-0.5 * ((phase - transit_center) / transit_sigma) ** 2)
 flux_err = np.random.uniform(0.0015, 0.003, n_points)
-flux = model_flux + np.random.normal(0, 1, n_points) * flux_err
+df = pd.DataFrame(
+    {PHASE: phase, FLUX: model + np.random.normal(0, 1, n_points) * flux_err, FLUX_ERR: flux_err, MODEL_FLUX: model}
+)
 
-in_transit = np.abs(phase - transit_center) < 3 * sigma
+# Plot
+df = df.dropna(subset=[PHASE, FLUX, FLUX_ERR, MODEL_FLUX]).sort_values(PHASE)  # pygal cannot draw a missing point
+baseline = df[MODEL_FLUX].max()
+depth = baseline - df[MODEL_FLUX].min()
+in_transit = df[MODEL_FLUX] < baseline - IN_TRANSIT_SHARE * depth
 
-# Scatter data points split by transit status
-out_transit_points = []
-in_transit_points = []
-for i in range(n_points):
-    pt = {
-        "value": (round(float(phase[i]), 5), round(float(flux[i]), 6)),
-        "label": f"φ={phase[i]:.3f}  F={flux[i]:.4f}±{flux_err[i]:.4f}",
+
+def point(row):
+    """Scatter point with a tooltip label for the interactive HTML."""
+    return {
+        "value": (round(row[PHASE], 5), round(row[FLUX], 6)),
+        "label": f"φ={row[PHASE]:.3f}  F={row[FLUX]:.4f}±{row[FLUX_ERR]:.4f}",
     }
-    if in_transit[i]:
-        in_transit_points.append(pt)
-    else:
-        out_transit_points.append(pt)
 
-# Error bar caps — sampled every 3rd point to reduce visual clutter (±1σ endpoint dots)
-err_cap_points = []
-for i in range(0, n_points, 3):
-    x = round(float(phase[i]), 5)
-    err_cap_points.append(
-        {"value": (x, round(float(flux[i] - flux_err[i]), 6)), "label": f"φ={phase[i]:.3f}  σ={flux_err[i]:.4f}"}
-    )
-    err_cap_points.append(
-        {"value": (x, round(float(flux[i] + flux_err[i]), 6)), "label": f"φ={phase[i]:.3f}  σ={flux_err[i]:.4f}"}
-    )
 
-# Dense model curve for smooth transit shape
-model_points = [
-    (round(float(model_phase[i]), 5), round(float(model_flux_curve[i]), 6)) for i in range(len(model_phase))
-]
+out_transit_points = [point(row) for _, row in df[~in_transit].iterrows()]
+in_transit_points = [point(row) for _, row in df[in_transit].iterrows()]
 
-# Style — Imprint palette, canonical order; error caps use INK_SOFT (secondary anchor)
+# One ±1σ segment per observation; None breaks the polyline between segments
+error_segments = []
+for _, row in df.iterrows():
+    x = round(row[PHASE], 5)
+    error_segments += [(x, round(row[FLUX] - row[FLUX_ERR], 6)), (x, round(row[FLUX] + row[FLUX_ERR], 6)), None]
+
+model_points = list(zip(df[PHASE].round(5), df[MODEL_FLUX].round(6), strict=True))
+
 title_str = "lightcurve-transit · python · pygal · anyplot.ai"
 n = len(title_str)
 default_title_fs = 66
 title_fs = max(44, round(default_title_fs * 67 / n)) if n > 67 else default_title_fs
 
+# Error bars take the muted ink and come first, so the points and the model draw over them
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=("#009E73", "#C475FD", "#4467A3", INK_SOFT),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=(INK_MUTED, *IMPRINT_PALETTE),
     title_font_size=title_fs,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
 )
 
-# Plot
-flux_min = float(np.min(flux)) - 0.003
-flux_max = float(np.max(flux)) + 0.003
-
+pad = 0.003
 chart = pygal.XY(
     style=custom_style,
     width=3200,
     height=1800,
     title=title_str,
-    x_title="Orbital Phase",
-    y_title="Relative Flux",
+    x_title=PHASE,
+    y_title=FLUX,
     show_x_guides=False,
     show_y_guides=True,
     dots_size=5,
-    range=(flux_min, flux_max),
+    range=(float((df[FLUX] - df[FLUX_ERR]).min()) - pad, float((df[FLUX] + df[FLUX_ERR]).max()) + pad),
     xrange=(0.0, 1.0),
+    allow_interruptions=True,
     margin_right=60,
     margin_left=60,
     margin_top=40,
@@ -116,17 +121,16 @@ chart = pygal.XY(
     y_value_formatter=lambda y: f"{y:.4f}",
 )
 
-# Out-of-transit observations — Imprint position 1 (#009E73)
+chart.add(
+    "Measurement Error (±1σ)",
+    error_segments,
+    stroke=True,
+    show_dots=False,
+    stroke_style={"width": 3, "opacity": "0.55"},
+)
 chart.add("Out-of-Transit", out_transit_points, stroke=False, dots_size=5)
-
-# In-transit observations — Imprint position 2 (#C475FD), larger for emphasis
 chart.add("In-Transit (dip)", in_transit_points, stroke=False, dots_size=8)
-
-# Best-fit transit model — Imprint position 3 (#4467A3), smooth line
-chart.add("Transit Model", model_points, stroke=True, show_dots=False, stroke_width=5)
-
-# Measurement error bounds (±1σ) — INK_SOFT secondary; small dots, sampled for clarity
-chart.add("Measurement Error (±1σ)", err_cap_points, stroke=False, dots_size=2)
+chart.add("Transit Model", model_points, show_dots=False, interpolate="cubic", stroke_style={"width": 7})
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
