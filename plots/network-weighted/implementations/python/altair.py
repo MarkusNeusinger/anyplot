@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-22
+Quality: 88/100 | Updated: 2026-12-05
 """
 
 import os
@@ -9,7 +9,6 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
-from PIL import Image
 
 
 # Theme tokens
@@ -23,92 +22,85 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Exporter"  # role: edges
-TARGET = "Importer"  # role: extra
+SOURCE = "Exporter"  # role: source
+TARGET = "Importer"  # role: target
 WEIGHT = "Trade volume (billion USD)"  # role: weight
-NODE = "Country"  # role: nodes
-REGION = "Region"  # role: extra
+SOURCE_GROUP = "Exporter region"  # role: source_group
+TARGET_GROUP = "Importer region"  # role: target_group
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("trade.csv")
 np.random.seed(42)
-nodes = pd.DataFrame(
-    {
-        NODE: [
-            "USA",
-            "China",
-            "Germany",
-            "Japan",
-            "UK",
-            "France",
-            "India",
-            "Italy",
-            "Brazil",
-            "Canada",
-            "S. Korea",
-            "Australia",
-            "Mexico",
-            "Spain",
-            "Netherlands",
-        ],
-        REGION: [
-            "Americas",
-            "Asia",
-            "Europe",
-            "Asia",
-            "Europe",
-            "Europe",
-            "Asia",
-            "Europe",
-            "Americas",
-            "Americas",
-            "Asia",
-            "Oceania",
-            "Americas",
-            "Europe",
-            "Europe",
-        ],
-    }
-)
-
-df = pd.DataFrame(
-    [
-        ("USA", "China", 560),
-        ("USA", "Germany", 185),
-        ("USA", "Japan", 210),
-        ("USA", "UK", 140),
-        ("USA", "Canada", 580),
-        ("USA", "Mexico", 490),
-        ("China", "Japan", 320),
-        ("China", "S. Korea", 280),
-        ("China", "Germany", 175),
-        ("China", "Australia", 145),
-        ("Germany", "France", 165),
-        ("Germany", "Italy", 130),
-        ("Germany", "Netherlands", 195),
-        ("Germany", "UK", 125),
-        ("Japan", "S. Korea", 85),
-        ("Japan", "Australia", 75),
-        ("UK", "France", 95),
-        ("UK", "Netherlands", 85),
-        ("France", "Italy", 80),
-        ("France", "Spain", 75),
-        ("India", "USA", 95),
-        ("India", "China", 110),
-        ("Brazil", "USA", 60),
-        ("Brazil", "China", 115),
-        ("Canada", "UK", 25),
-        ("S. Korea", "USA", 120),
-        ("Australia", "China", 190),
-        ("Mexico", "China", 45),
-        ("Spain", "France", 55),
-        ("Netherlands", "UK", 70),
-    ],
-    columns=[SOURCE, TARGET, WEIGHT],
-)
+region_of = {
+    "USA": "Americas",
+    "China": "Asia",
+    "Germany": "Europe",
+    "Japan": "Asia",
+    "UK": "Europe",
+    "France": "Europe",
+    "India": "Asia",
+    "Italy": "Europe",
+    "Brazil": "Americas",
+    "Canada": "Americas",
+    "S. Korea": "Asia",
+    "Australia": "Oceania",
+    "Mexico": "Americas",
+    "Spain": "Europe",
+    "Netherlands": "Europe",
+}
+edges = [
+    ("USA", "China", 560),
+    ("USA", "Germany", 185),
+    ("USA", "Japan", 210),
+    ("USA", "UK", 140),
+    ("USA", "Canada", 580),
+    ("USA", "Mexico", 490),
+    ("China", "Japan", 320),
+    ("China", "S. Korea", 280),
+    ("China", "Germany", 175),
+    ("China", "Australia", 145),
+    ("Germany", "France", 165),
+    ("Germany", "Italy", 130),
+    ("Germany", "Netherlands", 195),
+    ("Germany", "UK", 125),
+    ("Japan", "S. Korea", 85),
+    ("Japan", "Australia", 75),
+    ("UK", "France", 95),
+    ("UK", "Netherlands", 85),
+    ("France", "Italy", 80),
+    ("France", "Spain", 75),
+    ("India", "USA", 95),
+    ("India", "China", 110),
+    ("Brazil", "USA", 60),
+    ("Brazil", "China", 115),
+    ("Canada", "UK", 25),
+    ("S. Korea", "USA", 120),
+    ("Australia", "China", 190),
+    ("Mexico", "China", 45),
+    ("Spain", "France", 55),
+    ("Netherlands", "UK", 70),
+]
+df = pd.DataFrame(edges, columns=[SOURCE, TARGET, WEIGHT])
+df[SOURCE_GROUP] = df[SOURCE].map(region_of)
+df[TARGET_GROUP] = df[TARGET].map(region_of)
 
 # Plot: reads only df, nodes and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 TOTAL = "Total trade (billion USD)"
+REGION = "Region"
+NODE = "Country"
+ends = pd.concat(
+    [
+        df[[SOURCE, SOURCE_GROUP]].set_axis([NODE, REGION], axis=1),
+        df[[TARGET, TARGET_GROUP]].set_axis([NODE, REGION], axis=1),
+    ]
+)
+nodes = ends.drop_duplicates(NODE)
+# Layout seed order: listed countries first in this order, any other node after them
+LAYOUT_ORDER = ["USA", "China", "Germany", "Japan", "UK", "France", "India", "Italy", "Brazil", "Canada", "S. Korea"]
+LAYOUT_ORDER += ["Australia", "Mexico", "Spain", "Netherlands"]
+rank = {name: i for i, name in enumerate(LAYOUT_ORDER)}
+nodes = nodes.assign(rank=nodes[NODE].map(rank).fillna(len(rank))).sort_values("rank", kind="stable")
+nodes = nodes.drop(columns="rank").reset_index(drop=True)
 regions = list(dict.fromkeys(nodes[REGION]))
 names = list(nodes[NODE])
 index = {name: i for i, name in enumerate(names)}
@@ -143,15 +135,19 @@ np.add.at(strength, src, w)
 np.add.at(strength, tgt, w)
 
 node_df = pd.DataFrame({NODE: names, REGION: nodes[REGION], TOTAL: strength, "x": pos[:, 0], "y": pos[:, 1]})
+# One drawn edge per country pair: both directions summed
+pair = (
+    pd.DataFrame({"a": np.minimum(src, tgt), "b": np.maximum(src, tgt), WEIGHT: w})
+    .groupby(["a", "b"], as_index=False)
+    .sum()
+)
 edge_df = pd.DataFrame(
     {
-        WEIGHT: w,
-        "x": pos[src, 0],
-        "y": pos[src, 1],
-        "x2": pos[tgt, 0],
-        "y2": pos[tgt, 1],
-        SOURCE: df[SOURCE],
-        TARGET: df[TARGET],
+        WEIGHT: pair[WEIGHT],
+        "x": pos[pair["a"], 0],
+        "y": pos[pair["a"], 1],
+        "x2": pos[pair["b"], 0],
+        "y2": pos[pair["b"], 1],
     }
 )
 
@@ -172,7 +168,7 @@ edge_layer = (
             WEIGHT.translate(ESCAPE),
             type="quantitative",
             title="Trade (billion USD)",
-            scale=alt.Scale(domain=[float(w.min()), float(w.max())], range=[1, 7]),
+            scale=alt.Scale(domain=[float(edge_df[WEIGHT].min()), float(edge_df[WEIGHT].max())], range=[1, 7]),
             legend=alt.Legend(**legend_style, symbolStrokeColor=INK_SOFT, symbolType="stroke"),
         ),
         color=alt.value(INK_SOFT),
@@ -204,22 +200,39 @@ node_layer = (
     )
 )
 
+label_encoding = {
+    "x": alt.X("x", type="quantitative", axis=None, scale=x_scale),
+    "y": alt.Y("y", type="quantitative", axis=None, scale=y_scale),
+    "text": alt.Text(NODE.translate(ESCAPE), type="nominal"),
+}
+halo_layer = (
+    alt.Chart(node_df)
+    .mark_text(
+        fontSize=11,
+        fontWeight="bold",
+        dy=-17,
+        align="center",
+        color=PAGE_BG,
+        stroke=PAGE_BG,
+        strokeWidth=4,
+        strokeOpacity=0.9,
+    )
+    .encode(**label_encoding)
+)
 label_layer = (
     alt.Chart(node_df)
     .mark_text(fontSize=11, fontWeight="bold", dy=-17, align="center", color=INK)
-    .encode(
-        x=alt.X("x", type="quantitative", axis=None, scale=x_scale),
-        y=alt.Y("y", type="quantitative", axis=None, scale=y_scale),
-        text=alt.Text(NODE.translate(ESCAPE), type="nominal"),
-    )
+    .encode(**label_encoding)
 )
 
 chart = (
-    (edge_layer + node_layer + label_layer)
+    (edge_layer + node_layer + halo_layer + label_layer)
     .resolve_scale(size="independent", strokeWidth="independent", color="independent")
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "International trade flows · network-weighted · python · altair · anyplot.ai",
@@ -237,12 +250,3 @@ chart = (
 
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
-
-# Pad (never crop) to the canonical landscape canvas
-TW, TH = 3200, 1800
-img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > TW or img.height > TH:
-    raise SystemExit(f"altair render {img.width}x{img.height} exceeds target {TW}x{TH}; shrink width/height")
-canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
-canvas.save(f"plot-{THEME}.png")
