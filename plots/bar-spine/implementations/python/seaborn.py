@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 75/100 | Updated: 2026-12-05
@@ -6,11 +6,11 @@ Quality: 75/100 | Updated: 2026-12-05
 
 import os
 
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.ticker import PercentFormatter
 
 
 # Theme tokens
@@ -41,12 +41,6 @@ sns.set_theme(
     },
 )
 sns.set_context("notebook", font_scale=1.0)
-
-# Route the two fill colors through seaborn's palette machinery (matplotlib's
-# ax.bar draws the bars themselves — sns.barplot can't vary bar width per
-# category — but the color lookup for every segment is genuine seaborn usage).
-sns.set_palette(IMPRINT)
-palette = sns.color_palette()
 
 # Constants
 # Status semantics: retained customers keep the brand green, churned ones the semantic red
@@ -80,54 +74,38 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-counts = df.pivot_table(index=CHANNEL, columns=STATUS, values=CUSTOMERS, aggfunc="sum", sort=False)
-channels = counts.index
-fill_order = counts.columns
-channel_totals = counts.sum(axis=1).to_numpy()
-total_customers = channel_totals.sum()
-colors = [palette[STATUS_POSITION.get(status, j)] for j, status in enumerate(fill_order)]
+channel_totals = df.groupby(CHANNEL, sort=False)[CUSTOMERS].sum()
+fill_order = df[STATUS].unique()
+palette = {status: IMPRINT[STATUS_POSITION.get(status, j)] for j, status in enumerate(fill_order)}
 
-widths = channel_totals / total_customers
-x_positions = np.cumsum(np.concatenate([[0], widths[:-1]]))
+# Each channel spans its share of all customers on a 0-1 axis; one histogram bin per channel
+edges = np.concatenate([[0], channel_totals.cumsum().to_numpy() / channel_totals.sum()])
+centers = (edges[:-1] + edges[1:]) / 2
+channel_center = dict(zip(channel_totals.index, centers, strict=True))
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
 
-for i in range(len(channels)):
-    proportions = counts.iloc[i].to_numpy() / channel_totals[i]
-    bottom = 0.0
+# seaborn stacks the status segments of every bin and normalizes each bar to 100%
+sns.histplot(
+    data=df,
+    x=df[CHANNEL].map(channel_center),
+    weights=CUSTOMERS,
+    hue=STATUS,
+    hue_order=fill_order[::-1],  # seaborn stacks the last level at the bottom
+    palette=palette,
+    bins=edges.tolist(),
+    multiple="fill",
+    shrink=1,
+    alpha=1,
+    edgecolor=PAGE_BG,
+    linewidth=0.8,
+    ax=ax,
+)
 
-    for j, proportion in enumerate(proportions):
-        ax.bar(
-            x=x_positions[i],
-            height=proportion,
-            width=widths[i],
-            bottom=bottom,
-            color=colors[j],
-            align="edge",
-            edgecolor=PAGE_BG,
-            linewidth=0.8,
-        )
-
-        if proportion > 0.06:
-            ax.text(
-                x_positions[i] + widths[i] / 2,
-                bottom + proportion / 2,
-                f"{proportion:.0%}",
-                ha="center",
-                va="center",
-                fontsize=11,
-                color="white",
-                fontweight="bold",
-            )
-
-        bottom += proportion
-
-# X-axis labels centered under variable-width bars
-ax.set_ylim(-0.14, 1.05)
-for i, channel in enumerate(channels):
-    center = x_positions[i] + widths[i] / 2
-    ax.text(center, -0.05, f"{channel}\n(n={channel_totals[i]})", ha="center", va="top", fontsize=9, color=INK_SOFT)
+# Percentage labels inside every segment tall enough to hold one
+for container in ax.containers:
+    labels = [f"{bar.get_height():.0%}" if bar.get_height() > 0.06 else "" for bar in container]
+    ax.bar_label(container, labels=labels, label_type="center", fontsize=11, color="white", fontweight="bold")
 
 # Style
 title = "Customer Retention by Channel · bar-spine · python · seaborn · anyplot.ai"
@@ -135,21 +113,20 @@ title_fontsize = round(12 * min(1.0, 67 / len(title)))
 title_fontsize = max(title_fontsize, 8)
 
 ax.set_xlim(0, 1)
-ax.set_xticks([])
-ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
-ax.set_yticklabels(["0%", "25%", "50%", "75%", "100%"], fontsize=8, color=INK_SOFT)
+ax.set_ylim(0, 1)
+ax.set_xticks(centers, labels=[f"{channel}\n(n={n})" for channel, n in channel_totals.items()], fontsize=9)
+ax.tick_params(axis="x", length=0)
+ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))
+ax.tick_params(axis="y", labelsize=8)
+ax.set_xlabel(CHANNEL, fontsize=10, color=INK)
 ax.set_ylabel("Proportion of Customers", fontsize=10, color=INK)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
 
 sns.despine(ax=ax, bottom=True)
-ax.spines["left"].set_color(INK_SOFT)
-
 ax.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
+ax.set_axisbelow(True)
 
-legend_patches = [mpatches.Patch(color=colors[j], label=fill_order[j]) for j in range(len(fill_order))]
-ax.legend(
-    handles=legend_patches, loc="upper right", fontsize=8, frameon=True, facecolor=ELEVATED_BG, edgecolor=INK_SOFT
-)
+sns.move_legend(ax, "upper left", bbox_to_anchor=(1.01, 1), fontsize=8, title_fontsize=9, frameon=True, borderaxespad=0)
 
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
