@@ -2,7 +2,7 @@ library: plotly
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:02:46Z'
-updated: '2026-12-05T14:16:53Z'
+updated: '2026-12-05T14:22:03Z'
 generated_by: claude-opus-5-5
 adopted_from: 2ed3ab0df810eb24f358a217376563955062bdc8 (2ed3ab0df810eb24f358a217376563955062bdc8)
 workflow_run: 47529172345
@@ -13,53 +13,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Uses plotly's native go.Indicator gauge (mode='gauge+number') with gauge.steps
-    for the color zones, so the zones are drawn by the library at exactly 30 and 70
-    straight from the threshold columns
-  - 'Zone colors follow the traffic-light convention from the Imprint palette and
-    anchors: matte red #AE3030 for the bad range, amber #DDCC77 for caution and brand
-    green #009E73 for the good range, identical in both themes'
-  - The current value 72% is the dominant element, set at 48 px in INK and centered
-    at the base of the dial, and it agrees with the needle at 72
-  - The scale is fully readable, with % ticks every 10 from 0% to 100%, and both ends
-    of the arc are labeled
-  - 'Theme tokens are applied throughout: the dial face uses ELEVATED_BG with an INK_SOFT
-    border, the needle flips from near-black to near-white, and nothing reads dark-on-dark'
-  - A two-level title hierarchy (bold descriptive title over a smaller INK_SOFT spec
-    line) gives clear typographic structure
-  - The zone builder generalises to any number of threshold columns (red below the
-    first, amber between, green above the last) and drops missing boundaries
-  - Interactive HTML export includes plotly's native hover on the indicator
+  - 'Native go.Indicator in gauge+number mode carries the whole chart: the gauge axis
+    gives the evenly spaced 0–100% scale with both ends labeled, gauge.steps draws
+    the three zones and gauge.threshold serves as the needle'
+  - 'Zones change exactly at 30% and 70% and follow the semantic exception: matte
+    red #AE3030 for the bad range, amber #DDCC77 for caution, brand green #009E73
+    for the good range, identical in both renders'
+  - The needle uses the INK token, near-black on light and near-white on dark, so
+    it stands out against the green zone in both themes
+  - The 72% value label at 48 px is the clear focal number, centered below the arc
+    and agreeing with the needle position
+  - Zone and cut lists are derived from the min, threshold and max columns, so a different
+    number of thresholds still yields red, amber and green zones without code changes
+  - Theme tokens run through the title, the subtitle, the ticks, the dial border and
+    the elevated dial background; both renders read cleanly
   weaknesses:
-  - 'VQ-05 (both): the dial and title sit in the middle of the canvas, with an empty
-    band of about 13 % of the height above the title and about 12 % below the dial''s
-    baseline, so the gauge could be drawn noticeably larger → let the drawing use
-    the canvas height (title close to the top margin, the dial''s baseline close to
-    the bottom margin). Likely cause: domain y=[0.05, 0.85] together with margin t=70/b=40
-    leaves unused vertical space on top of the Indicator''s own title space.'
-  - 'Suggestion: a slightly heavier or longer needle (the threshold line at width
-    4) would make the pointer read faster against the green zone at thumbnail size.'
-  - 'Suggestion: plotly''s gauge.axis.tickvals could put labeled ticks exactly on
-    the zone boundaries plus both ends, so the scale ties to the thresholds instead
-    of a fixed dtick=10.'
+  - 'SC-04 (both): the title splits into a bold ''Sales Target Achievement'' line
+    and a separate ''gauge-basic · python · plotly · anyplot.ai'' subtitle line, so
+    it does not read as the mandated ''{Descriptive Title} · {spec-id} · python ·
+    plotly · anyplot.ai'' form → one line, ''Sales Target Achievement · gauge-basic
+    · python · plotly · anyplot.ai'', with the fontsize scaled to its length. Likely
+    cause: the ''<br><span ...>'' in the Indicator title text.'
+  - 'Suggestion: a value arc in place of the zero-thickness bar would remove the hidden
+    gauge.bar setting, though the threshold needle reads well as it is.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matching #FAF8F1; not pure white.
-      Chrome: bold near-black title "Sales Target Achievement" with a smaller dark-grey line "gauge-basic · python · plotly · anyplot.ai" below it; INK_SOFT tick labels 0%–100% every 10 around the outside of the arc, with both ends labeled. All text reads clearly.
-      Data: a semi-circular dial with three zones: matte red #AE3030 from 0 to 30, amber #DDCC77 from 30 to 70 and brand green #009E73 from 70 to 100, with a thin grey border. A near-black needle line crosses the band at 72, just inside the green zone. The large 72% value sits centered at the base of the dial.
+      Background: warm off-white #FAF8F1 across the canvas; the dial interior is the page color.
+      Chrome: bold near-black title "Sales Target Achievement" with a soft grey subtitle "gauge-basic · python · plotly · anyplot.ai" below it; tick labels 0%–100% every 10% in INK_SOFT grey around the arc, the 0% and 100% end labels fully visible at the bottom corners; a thin grey border around the dial. All readable.
+      Data: semi-circular 180° gauge, red #AE3030 from 0–30%, amber #DDCC77 from 30–70%, green #009E73 from 70–100%; a thick near-black needle stroke across the band at 72%, just inside the green zone; large "72%" number (48 px) centered at the bottom of the bowl.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matching #1A1A17; not pure black.
-      Chrome: the title switches to near-white and the spec line and tick labels to light grey; everything is readable, with no dark-on-dark text.
-      Data: the zone colors (red, amber, green) are identical to the light render. The needle switches to near-white and stays clearly visible on the green zone, and the 72% value is drawn in near-white.
+      Background: warm near-black #1A1A17.
+      Chrome: title in near-white, subtitle and tick labels in light grey #B8B7B0, dial border light grey; no dark-on-dark text anywhere.
+      Data: zone colors identical to the light render (red, amber, green); the needle flips to near-white and stays clearly visible on the green zone; "72%" in near-white.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,47 +61,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 16, spec line 11, ticks 10, value
-          48); everything reads clearly in both themes
+        comment: Explicit font sizes (16 title, 11 subtitle, 10 ticks, 48 number);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels sit clear outside the arc
+        comment: No text collisions; tick labels clear of the arc and the value number
+          clear of the dial
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: The needle, zones and dial border are visible in both themes
+        comment: Needle 4 px in the INK token, visible on green in both themes; zones
+          clearly distinct
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red, amber and green zones are backed by position on the scale and
-          the numeric label, so color is not the only signal
+        comment: Red and green zones are separated by amber and by position on the
+          arc, so color is not the only cue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty bands above the title and below the dial; the gauge could be
-          larger (defect line)
+        comment: Dial fills the landscape canvas; nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: The % unit is on the ticks and the value; descriptive title
+        comment: Descriptive title and percent-suffixed ticks give the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception applied correctly: #AE3030 / amber anchor #DDCC77
-          / #009E73; page backgrounds correct in both themes'
+        comment: 'Imprint semantic exception: #AE3030 bad, amber anchor #DDCC77 caution,
+          #009E73 good; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -117,24 +112,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Two-level title hierarchy (bold title, smaller INK_SOFT spec line)
-          and a 48 px hero number give a typographic hierarchy beyond the baseline
+        comment: 'Clear typographic hierarchy chosen beyond baseline: bold title,
+          soft subtitle, oversized 48 px value'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: The bar is hidden so a thin threshold line acts as the needle, and
-          the dial has an ELEVATED_BG face with a hairline INK_SOFT border
+        comment: Thin INK_SOFT dial border and elevated dial background separate zones
+          crisply; 10% tick step with % suffix
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The value label focal point is what the Notes prescribe; no hierarchy
-          chosen beyond that
+        comment: The prominent value and needle are what the Notes ask for; no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,29 +137,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semi-circular gauge with a single needle and no unasked layers
+        comment: Semi-circular gauge with needle, zones and value; no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes and ''A good version shows'' bullet is met: even scale
-          with labeled ends, needle at 72, zones changing exactly at 30 and 70 red
-          to green, value label centered at the base'
+        comment: Semi-circular dial, intuitive red/amber/green zones, prominent centered
+          value, needle at 72; all good-version properties met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: The range comes from min/max (0–100) and the needle sits at the data
-          value
+        comment: Range 0–100 from the data, zones at 30 and 70, needle at 72
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Descriptive title plus the mandated spec-id line; no legend needed
-          (N/A)
+        passed: false
+        comment: Title split over two lines without the ' · ' joiner (defect line);
+          legend N/A
     data_quality:
       score: 15
       max: 15
@@ -174,20 +167,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the dial, zones, needle and value
+        comment: Value, range, two thresholds and three zones all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sales target achievement in percent is a plausible, neutral KPI
+        comment: Sales target achievement in percent, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: value 72, range 0–100 and thresholds 30/70 match the spec
-          example; the needle and label agree'
+        comment: 'Checked: value 72, zones change at 30 and 70, range 0–100 match
+          the spec example in code and render'
     code_quality:
       score: 10
       max: 10
@@ -197,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom (imports, tokens, data, plot, save) with no functions
+        comment: Linear imports, tokens, data, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,21 +202,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, pandas and plotly are all used
+        comment: os, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact zone construction from the cuts list
+        comment: Steps built by one comprehension from the cut list; native threshold
+          used as needle
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html; current
+          API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -231,24 +226,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic go.Indicator with gauge.steps/threshold/axis dicts
+        comment: 'go.Indicator gauge+number with gauge.axis, steps and threshold:
+          plotly''s high-level gauge API'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Uses plotly's Indicator gauge, repurposing gauge.threshold as the
-          needle and zeroing bar thickness
-  verdict: REJECTED
+        passed: true
+        comment: Plotly-specific Indicator trace with number suffix, step bands and
+          threshold needle, plus HTML hover export
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-05T14:13:58Z'
+  rendered_at: '2026-12-05T14:19:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - html-export
   - hover-tooltips
-  patterns: []
+  patterns:
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
