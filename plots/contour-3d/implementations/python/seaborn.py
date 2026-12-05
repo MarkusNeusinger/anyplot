@@ -13,8 +13,9 @@ _here = sys.path.pop(0)
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
-from matplotlib.colors import TwoSlopeNorm, to_rgba
+from matplotlib.colors import Normalize, TwoSlopeNorm, to_rgba
 
 
 sys.path.insert(0, _here)
@@ -42,20 +43,36 @@ sns.set_theme(
     },
 )
 
-# Data — vibration displacement on a plate (physical science context)
+# Columns: set these to your table's column names
+X_POS = "x Position (cm)"  # role: x
+Y_POS = "y Position (cm)"  # role: y
+DISPLACEMENT = "Displacement (μm)"  # role: z
+
+# Data: replace this block with your own table, for example df = pd.read_csv("plate.csv")
+# Vibration displacement on a plate (physical science context), one row per grid point
 x = np.linspace(-5, 5, 40)
 y = np.linspace(-5, 5, 40)
-X, Y = np.meshgrid(x, y)
-Z_raw = np.exp(-(X**2 + Y**2) / 5) * np.cos(X) * np.sin(Y)
-Z = Z_raw * 10  # scale to micrometers
+x_grid, y_grid = np.meshgrid(x, y)
+z_raw = np.exp(-(x_grid**2 + y_grid**2) / 5) * np.cos(x_grid) * np.sin(y_grid)
+df = pd.DataFrame({X_POS: x_grid.ravel(), Y_POS: y_grid.ravel(), DISPLACEMENT: z_raw.ravel() * 10})  # micrometers
+
+# Plot: reads only df and the constants above
+# Back to the grid: rows are y, columns are x, both in ascending numeric order
+grid = df.pivot_table(index=Y_POS, columns=X_POS, values=DISPLACEMENT)
+X, Y = np.meshgrid(grid.columns.to_numpy(), grid.index.to_numpy())
+Z = grid.to_numpy()
+z_low, z_high = np.nanmin(Z), np.nanmax(Z)
 
 # Zero displacement (equilibrium) is a meaningful midpoint, so a diverging
-# Imprint colormap maps naturally onto "above rest" vs "below rest".
+# Imprint colormap maps naturally onto "above rest" vs "below rest" whenever
+# the data cross it; data on one side of rest keep a plain linear scale.
 midpoint = PAGE_BG
 imprint_div = sns.blend_palette(["#AE3030", midpoint, "#4467A3"], as_cmap=True)
-norm = TwoSlopeNorm(vmin=Z.min(), vcenter=0, vmax=Z.max())
+norm = (
+    TwoSlopeNorm(vmin=z_low, vcenter=0, vmax=z_high) if z_low < 0 < z_high else Normalize(vmin=z_low, vmax=z_high)
+)
 
-# Plot — square canvas suits a cube-shaped 3D box better than 16:9 (avoids
+# Figure — square canvas suits a cube-shaped 3D box better than 16:9 (avoids
 # the dead space a landscape figure leaves beside a centered 3D axes box)
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax = fig.add_subplot(111, projection="3d")
@@ -70,23 +87,23 @@ surf = ax.plot_surface(
 # On-surface contour lines — lifted a hair above the surface (z-fighting
 # otherwise hides segments behind surface polygons), bold ink color, fully
 # opaque so they read clearly against the semi-transparent diverging fill
-contour_lift = (Z.max() - Z.min()) * 0.006
+contour_lift = (z_high - z_low) * 0.006
 ax.contour(X, Y, Z + contour_lift, levels=12, colors=INK, alpha=1.0, linewidths=2.5)
 
 # Projected contours onto base plane — same colormap/norm as the surface for reference
-z_min = Z.min() - 0.8
+z_min = z_low - 0.8
 ax.contour(X, Y, Z, levels=12, zdir="z", offset=z_min, cmap=imprint_div, norm=norm, alpha=0.7, linewidths=1.6)
 
 # Colorbar
 cbar = fig.colorbar(surf, ax=ax, pad=0.06, fraction=0.035, aspect=28)
-cbar.set_label("Displacement (μm)", fontsize=10, color=INK, labelpad=10)
+cbar.set_label(DISPLACEMENT, fontsize=10, color=INK, labelpad=10)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 
 # Axis labels with physical units
-ax.set_xlabel("x Position (cm)", fontsize=10, color=INK, labelpad=8)
-ax.set_ylabel("y Position (cm)", fontsize=10, color=INK, labelpad=8)
-ax.set_zlabel("Displacement (μm)", fontsize=10, color=INK, labelpad=8)
+ax.set_xlabel(X_POS, fontsize=10, color=INK, labelpad=8)
+ax.set_ylabel(Y_POS, fontsize=10, color=INK, labelpad=8)
+ax.set_zlabel(DISPLACEMENT, fontsize=10, color=INK, labelpad=8)
 fig.suptitle("contour-3d · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, y=0.97)
 
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
@@ -117,7 +134,7 @@ for pane_axis in (ax.xaxis, ax.yaxis, ax.zaxis):
     pane_axis.pane.set_linewidth(0.5)
 
 # Peak annotation — identify and label the maximum displacement point
-peak_idx = np.unravel_index(np.argmax(Z), Z.shape)
+peak_idx = np.unravel_index(np.nanargmax(Z), Z.shape)
 peak_x, peak_y, peak_z = X[peak_idx], Y[peak_idx], Z[peak_idx]
 ax.text(
     peak_x,
