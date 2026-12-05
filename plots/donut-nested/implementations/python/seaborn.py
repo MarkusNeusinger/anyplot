@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-nested: Nested Donut Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 68/100 | Updated: 2026-12-05
@@ -6,12 +6,12 @@ Quality: 68/100 | Updated: 2026-12-05
 
 import os
 import sys
+import textwrap
 
 
 sys.path.pop(0)
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.colors import to_rgb
@@ -27,25 +27,14 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette - one position per parent category, in order
 IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-DARK_TEXT = (
-    "#1A1A17"  # fixed ink for label text on light wedges - data colors don't flip with theme, so neither should this
-)
-
-
-def _luminance(color):
-    """Relative (WCAG) luminance of a matplotlib color spec."""
-    r, g, b = to_rgb(color)
-
-    def channel(c):
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-
-    r, g, b = channel(r), channel(g), channel(b)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+DARK_TEXT = "#1A1A17"  # label ink on light wedges - data colors don't flip with theme, so neither does this
 
 
 def _label_color(wedge_color):
-    """White reads well on most Imprint hues, but lighter wedges (e.g. lavender) need dark text for AA contrast."""
-    return DARK_TEXT if _luminance(wedge_color) > 0.3 else "white"
+    """Dark ink on light wedges, white on dark ones, by WCAG relative luminance."""
+    channels = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(wedge_color)]
+    luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+    return DARK_TEXT if luminance > 0.3 else "white"
 
 
 # Set seaborn style with theme-adaptive colors (Imprint chrome mapping)
@@ -59,8 +48,6 @@ sns.set_theme(
         "text.color": INK,
         "xtick.color": INK_SOFT,
         "ytick.color": INK_SOFT,
-        "grid.color": INK,
-        "grid.alpha": 0.15,
         "legend.facecolor": ELEVATED_BG,
         "legend.edgecolor": INK_SOFT,
     },
@@ -82,167 +69,124 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
+df = df.dropna(subset=[REGION, CATEGORY, BUDGET])
 # Each region's rows in the data's order; the inner ring holds their totals
 region_groups = [rows for _, rows in df.groupby(REGION, sort=False)]
 regions = [rows[REGION].iloc[0] for rows in region_groups]
 inner_values = [rows[BUDGET].sum() for rows in region_groups]
 outer_values = [value for rows in region_groups for value in rows[BUDGET]]
+outer_categories = [category for rows in region_groups for category in rows[CATEGORY]]
 total_budget = sum(inner_values)
-# seaborn's palette cycle over all eight hues, one per region
-region_colors = sns.color_palette(IMPRINT, n_colors=len(regions))
 
-# Create figure (square for symmetric donut) — canonical 2400x2400 px
+# One hue per region; one lightness rank per category, the same rank in every region,
+# so a category reads as the same shade step around the whole ring
+region_colors = sns.color_palette(IMPRINT, n_colors=len(regions))
+categories = list(dict.fromkeys(df[CATEGORY]))
+category_rank = {category: rank for rank, category in enumerate(categories)}
+region_shades = [sns.light_palette(color, n_colors=len(categories) + 1, reverse=True)[:-1] for color in region_colors]
+outer_colors = [
+    region_shades[i][category_rank[category]] for i, rows in enumerate(region_groups) for category in rows[CATEGORY]
+]
+# Neutral ramp for the category key: the shade step, independent of any one region's hue;
+# fixed gray so the key keeps the data's lightness order in both themes
+category_key = sns.light_palette("#4A4A44", n_colors=len(categories) + 1, reverse=True)[:-1]
+
+# Donut geometry
+OUTER_RADIUS = 1.0
+OUTER_WIDTH = 0.32
+INNER_RADIUS = 0.645
+INNER_WIDTH = 0.3
+LABEL_MIN_SHARE = 0.06  # outer wedges below this share of the total are named only in the legend
+
+# Square canvas - canonical 2400x2400 px
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Create outer colors - lighter shades of each parent category color, one per child row
-outer_colors = []
-for i, rows in enumerate(region_groups):
-    parent_color = region_colors[i]
-    shades = sns.light_palette(parent_color, n_colors=len(rows) + 1, reverse=True)[:-1]
-    outer_colors.extend(shades)
-
-# Donut geometry - shrunk 10% from a full radius=1.0 ring to leave clearance
-# between the outer wedges and the "Categories (Outer)" legend box
-OUTER_RADIUS = 0.9
-OUTER_WIDTH = 0.315
-INNER_RADIUS = 0.54
-INNER_WIDTH = 0.27
-INNER_LABEL_R = 0.49  # biased toward the outer edge of the inner ring for center-text clearance
-OUTER_LABEL_R = OUTER_RADIUS - OUTER_WIDTH / 2  # midpoint of the outer ring
-
-# The legend column occupies the axes' left margin, so the donut is shifted right
-# of the data origin to balance the canvas whitespace evenly left-to-right.
-CX, CY = 0.31, 0.0
-
 # Outer ring (categories within regions)
-outer_wedges, _ = ax.pie(
+outer_ring = ax.pie(
     outer_values,
     radius=OUTER_RADIUS,
     colors=outer_colors,
     wedgeprops={"width": OUTER_WIDTH, "edgecolor": PAGE_BG, "linewidth": 2.5},
     startangle=90,
-    center=(CX, CY),
+    counterclock=False,
 )
 
 # Inner ring (regions)
-inner_wedges, inner_texts = ax.pie(
+inner_ring = ax.pie(
     inner_values,
     radius=INNER_RADIUS,
     colors=region_colors,
     wedgeprops={"width": INNER_WIDTH, "edgecolor": PAGE_BG, "linewidth": 2.5},
     startangle=90,
-    labels=None,
-    center=(CX, CY),
+    counterclock=False,
 )
 
-# Pin the viewport to the un-shifted symmetric range so the CX offset above
-# actually moves the donut within the axes instead of being auto-recentered.
-ax.set_xlim(-1.25, 1.25)
-ax.set_ylim(-1.25, 1.25)
+# Segment labels at the middle of each ring, centered on their wedges
+label_style = {"fontsize": 7, "fontweight": "bold", "linespacing": 1.1}
+inner_texts = ax.pie_label(
+    inner_ring,
+    [f"{textwrap.fill(region, 10)}\n${value:g}M" for region, value in zip(regions, inner_values, strict=True)],
+    distance=1 - INNER_WIDTH / 2 / INNER_RADIUS,
+    alignment="center",
+    textprops=label_style,
+)
+outer_texts = ax.pie_label(
+    outer_ring,
+    [
+        f"{category}\n${value:g}M" if value / total_budget >= LABEL_MIN_SHARE else ""
+        for category, value in zip(outer_categories, outer_values, strict=True)
+    ],
+    distance=1 - OUTER_WIDTH / 2 / OUTER_RADIUS,
+    alignment="center",
+    textprops=label_style,
+)
+for text, color in zip(inner_texts + outer_texts, list(region_colors) + outer_colors, strict=True):
+    text.set_color(_label_color(color))
 
-# Add center text
-ax.text(CX, CY, f"Total\nBudget\n${total_budget}M", ha="center", va="center", fontsize=11, fontweight="bold", color=INK)
+# Center total
+ax.text(0, 0, f"Total Budget\n${total_budget:g}M", ha="center", va="center", fontsize=11, fontweight="bold", color=INK)
 
-# Add labels for inner ring (regions with values)
-cumsum = 0
-for region, val, color in zip(regions, inner_values, region_colors, strict=True):
-    # matplotlib pie() sweeps counterclockwise from startangle by default — match that direction
-    angle = 90 + (cumsum + val / 2) / total_budget * 360
-    angle_rad = np.radians(angle)
-    x = CX + INNER_LABEL_R * np.cos(angle_rad)
-    y = CY + INNER_LABEL_R * np.sin(angle_rad)
-    ax.text(
-        x, y, f"{region}\n${val}M", ha="center", va="center", fontsize=7, fontweight="bold", color=_label_color(color)
-    )
-    cumsum += val
-
-# Add a direct label to the single largest outer (category) wedge per region,
-# so viewers aren't limited to the legend/position-parity to read the biggest segments
-cumsum = 0
-wedge_idx = 0  # position of the current outer wedge in outer_colors
-for rows in region_groups:
-    region_values = rows[BUDGET].tolist()
-    max_idx = region_values.index(max(region_values))
-    for c_idx, val in enumerate(region_values):
-        mid_angle = 90 + (cumsum + val / 2) / total_budget * 360
-        if c_idx == max_idx:
-            angle_rad = np.radians(mid_angle)
-            x = CX + OUTER_LABEL_R * np.cos(angle_rad)
-            y = CY + OUTER_LABEL_R * np.sin(angle_rad)
-            wedge_color = outer_colors[wedge_idx]
-            ax.text(
-                x,
-                y,
-                f"{rows[CATEGORY].iloc[c_idx]}\n${val}M",
-                ha="center",
-                va="center",
-                fontsize=7,
-                fontweight="bold",
-                color=_label_color(wedge_color),
-            )
-        cumsum += val
-        wedge_idx += 1
-
-# Create legend for regions (inner ring)
-region_patches = [
-    Patch(facecolor=region_colors[i], label=f"{regions[i]}", edgecolor=INK_SOFT, linewidth=1)
-    for i in range(len(regions))
-]
-
-# Create legend for categories, shown in the first region's shade family
-# (each region's outer wedges use its own tint of the same categories, in this order)
-first_region = region_groups[0]
-category_patches = [
-    Patch(
-        facecolor=outer_colors[i],
-        label=category,
-        edgecolor=INK_SOFT,
-        linewidth=1,
-    )
-    for i, category in enumerate(first_region[CATEGORY])
-]
-
-# Add legends
-legend1 = ax.legend(
-    handles=region_patches,
-    title="Regions (Inner)",
+# Legends below the donut: regions, and the category shade steps
+legend_style = {
+    "fontsize": 8,
+    "title_fontsize": 9,
+    "framealpha": 0.95,
+    "edgecolor": INK_SOFT,
+    "facecolor": ELEVATED_BG,
+    "labelcolor": INK,
+    "ncol": 2,
+    "columnspacing": 1.2,
+    "handlelength": 1.4,
+}
+region_legend = ax.legend(
+    handles=[
+        Patch(facecolor=color, edgecolor=INK_SOFT, linewidth=0.8, label=region)
+        for region, color in zip(regions, region_colors, strict=True)
+    ],
+    title="Region (inner ring)",
+    loc="upper right",
+    bbox_to_anchor=(0.49, -0.01),
+    **legend_style,
+)
+ax.add_artist(region_legend)
+category_legend = ax.legend(
+    handles=[
+        Patch(facecolor=color, edgecolor=INK_SOFT, linewidth=0.8, label=category)
+        for category, color in zip(categories, category_key, strict=True)
+    ],
+    title="Category (outer ring shade)",
     loc="upper left",
-    bbox_to_anchor=(-0.02, 1.0),
-    fontsize=8,
-    title_fontsize=9,
-    framealpha=0.95,
-    edgecolor=INK_SOFT,
-    facecolor=ELEVATED_BG,
-    labelcolor=INK,
+    bbox_to_anchor=(0.51, -0.01),
+    **legend_style,
 )
-for text in legend1.get_texts():
-    text.set_color(INK)
-legend1.get_title().set_fontsize(9)
-legend1.get_title().set_weight("bold")
-legend1.get_title().set_color(INK)
-ax.add_artist(legend1)
+for legend in (region_legend, category_legend):
+    legend.get_title().set_fontweight("bold")
+    legend.get_title().set_color(INK)
 
-legend2 = ax.legend(
-    handles=category_patches,
-    title="Categories (Outer)\n(N. Am. shades)",
-    loc="lower left",
-    bbox_to_anchor=(-0.02, 0.0),
-    fontsize=8,
-    title_fontsize=9,
-    framealpha=0.95,
-    edgecolor=INK_SOFT,
-    facecolor=ELEVATED_BG,
-    labelcolor=INK,
-)
-for text in legend2.get_texts():
-    text.set_color(INK)
-legend2.get_title().set_fontsize(9)
-legend2.get_title().set_weight("bold")
-legend2.get_title().set_color(INK)
+ax.set_title("donut-nested · python · seaborn · anyplot.ai", fontsize=13, fontweight="bold", pad=10, color=INK)
+ax.set_xlim(-1.02, 1.02)
+ax.set_ylim(-1.02, 1.02)
+fig.subplots_adjust(left=0.13, right=0.87, top=0.93, bottom=0.17)
 
-# Title
-ax.set_title("donut-nested · python · seaborn · anyplot.ai", fontsize=14, fontweight="bold", pad=16, color=INK)
-
-ax.set_aspect("equal")
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
