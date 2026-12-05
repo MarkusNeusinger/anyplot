@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -32,7 +33,21 @@ TYPE_COLORS = {
     "town": "#4467A3",  # blue — settlement / trailhead
 }
 
-# Data — Alpine hiking trail elevation profile (120 km transect)
+# Constants
+SMOOTHING_POINTS = 300  # cubic points drawn between two neighbouring samples
+CURVE_POINT_BUDGET = 60_000  # cairosvg parses a path in quadratic time, so a longer profile gets fewer points per gap
+
+# Columns: set these to your table's column names
+DISTANCE = "Distance (km)"  # role: distance
+ELEVATION = "Elevation (m)"  # role: elevation
+START = "Start"  # role: start_name
+END = "End"  # role: end_name
+LANDMARK = "Landmark"  # role: landmark_name
+LANDMARK_KM = "Landmark distance (km)"  # role: landmark_distance
+LANDMARK_TYPE = "Landmark type"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("transect.csv")
+# Alpine hiking trail elevation profile (120 km transect); a landmark sits on the sample nearest to it
 np.random.seed(42)
 distances_km = np.linspace(0, 120, 200)
 
@@ -48,19 +63,53 @@ noise = np.random.normal(0, 25, len(distances_km))
 elevation_m = base_terrain + noise
 elevation_m = np.maximum(elevation_m, 650)
 
-landmarks = [
-    {"name": "Grindelwald", "km": 0, "type": "town"},
-    {"name": "Kleine Scheidegg", "km": 22, "type": "pass"},
-    {"name": "Lauterbrunnen", "km": 38, "type": "valley"},
-    {"name": "Mürren", "km": 55, "type": "summit"},
-    {"name": "Blüemlisalp Hut", "km": 72, "type": "hut"},
-    {"name": "Hohtürli Pass", "km": 85, "type": "pass"},
-    {"name": "Kandersteg", "km": 120, "type": "town"},
+sites = [
+    ("Kleine Scheidegg", 22, "pass"),
+    ("Lauterbrunnen", 38, "valley"),
+    ("Mürren", 55, "summit"),
+    ("Blüemlisalp Hut", 72, "hut"),
+    ("Hohtürli Pass", 85, "pass"),
 ]
 
-for lm in landmarks:
-    idx = np.argmin(np.abs(distances_km - lm["km"]))
-    lm["elev"] = float(elevation_m[idx])
+landmark = [None] * len(distances_km)
+landmark_km = [np.nan] * len(distances_km)
+landmark_type = [None] * len(distances_km)
+landmark_type[0] = landmark_type[-1] = "town"  # both trailheads are towns
+for name, km, kind in sites:
+    idx = int(np.argmin(np.abs(distances_km - km)))
+    landmark[idx], landmark_km[idx], landmark_type[idx] = name, km, kind
+
+df = pd.DataFrame(
+    {
+        DISTANCE: distances_km,
+        ELEVATION: elevation_m,
+        START: "Grindelwald",
+        END: "Kandersteg",
+        LANDMARK: landmark,
+        LANDMARK_KM: landmark_km,
+        LANDMARK_TYPE: landmark_type,
+    }
+)
+
+# Plot: reads only df and the constants above
+profile = df.dropna(subset=[DISTANCE, ELEVATION]).sort_values(DISTANCE).reset_index(drop=True)
+
+# Landmarks: the named rows, with the start and end names on the transect's first and last sample
+names = profile[LANDMARK].astype(object)
+names.iloc[0] = profile[START].iloc[0]
+names.iloc[-1] = profile[END].iloc[-1]
+marked = profile.copy()
+marked[LANDMARK] = names
+marked = marked.dropna(subset=[LANDMARK])
+landmarks = [
+    {
+        "name": row[LANDMARK],
+        "km": row[DISTANCE] if pd.isna(row[LANDMARK_KM]) else row[LANDMARK_KM],
+        "type": row[LANDMARK_TYPE],
+        "elev": float(row[ELEVATION]),
+    }
+    for _, row in marked.iterrows()
+]
 
 # Title length: 80 chars → fontsize = round(66 × 67 / 80) = 55
 TITLE = "Bernese Oberland Traverse · area-elevation-profile · python · pygal · anyplot.ai"
@@ -96,8 +145,8 @@ chart = pygal.XY(
     width=3200,
     height=1800,
     title=TITLE,
-    x_title="Distance (km)",
-    y_title="Elevation (m)",
+    x_title=DISTANCE,
+    y_title=ELEVATION,
     style=custom_style,
     fill=True,
     show_dots=False,
@@ -110,7 +159,7 @@ chart = pygal.XY(
     value_formatter=lambda x: f"{x:,.0f} m",
     x_value_formatter=lambda x: f"{x:.0f} km",
     interpolate="cubic",
-    interpolation_precision=300,
+    interpolation_precision=max(1, min(SMOOTHING_POINTS, CURVE_POINT_BUDGET // len(profile))),
     min_scale=5,
     max_scale=10,
     margin_bottom=90,
@@ -135,7 +184,7 @@ chart = pygal.XY(
 # Elevation profile — first series uses Imprint position 1 (#009E73)
 profile_data = [
     {"value": (float(d), float(e)), "label": f"{d:.1f} km — {e:.0f} m"}
-    for d, e in zip(distances_km, elevation_m, strict=True)
+    for d, e in zip(profile[DISTANCE], profile[ELEVATION], strict=True)
 ]
 chart.add("Elevation Profile", profile_data)
 
@@ -163,12 +212,9 @@ circles = sorted(
 # Find plot bottom from horizontal guide paths (format: "M0.0 Y h...")
 plot_bottom_y = 0
 for path in root.iter(f"{{{SVG_NS}}}path"):
-    cls = path.get("class", "")
-    d_attr = path.get("d", "")
-    if "guide" in cls and " h" in d_attr:
-        m = re.match(r"M[\d.]+ ([\d.]+) h", d_attr)
-        if m:
-            plot_bottom_y = max(plot_bottom_y, float(m.group(1)))
+    m = re.match(r"M[\d.]+ ([\d.]+) h", path.get("d", ""))
+    if m and re.search("guide", path.get("class", "")):
+        plot_bottom_y = max(plot_bottom_y, float(m.group(1)))
 
 # Stagger closely-spaced labels to avoid overlap
 label_offsets = {
