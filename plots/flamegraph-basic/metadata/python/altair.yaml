@@ -2,7 +2,7 @@ library: altair
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:27:47Z'
-updated: '2026-12-05T20:18:50Z'
+updated: '2026-12-05T20:25:11Z'
 generated_by: claude-opus-5-5
 adopted_from: f273bc26283c14f0eda1851289b6ba5dc9e7fd41 (f273bc26283c14f0eda1851289b6ba5dc9e7fd41)
 workflow_run: 47564210811
@@ -13,101 +13,84 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegrap
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/altair/plot-dark.html
-quality_score: 77
+quality_score: 87
 review:
   strengths:
-  - 'Correct flame-graph layout: one row per stack depth with main at the bottom,
-    every callee packed within its caller''s x-span, and widths proportional to samples
-    on a 0–500 samples axis'
-  - Bars drawn natively by Altair as mark_rect with x/x2 on an ordinal depth axis,
-    with page-colored thin strokes and small corner radii so adjacent siblings stay
-    distinguishable in both themes
-  - transform_calculate derives the bar midpoint and a width threshold so only frames
-    wide enough get an in-bar label, keeping narrow frames unlabeled as the spec permits
-  - 'Library-native interactivity in the HTML: selection_point hover outline, rich
-    tooltips (function, samples, % total, full stack) and pan/zoom via .interactive()'
-  - 'Plausible, internally consistent web-request profile: every parent''s samples
-    are at least the sum of its children''s (main 500 ≥ 495, request_handler 420 ≥
-    415, db_query 140 ≥ 135)'
+  - 'Native icicle layout: frames are mark_rect with x/x2 from a packed span per frame,
+    so every callee sits on its caller within the caller''s width, root at the bottom,
+    siblings directly adjacent'
+  - 'Label fitting is a Vega expression in transform_calculate: a function name appears
+    only when its estimated width fits inside its own bar, so no label spills past
+    its frame in either theme'
+  - In-bar label ink is chosen per fill by WCAG contrast (dark ink on the amber/ochre
+    rows, light ink on the red rows), readable in both renders
+  - Warm amber → ochre → matte-red ramp built from Imprint members, as the spec's
+    warm-palette Note asks, with thin page-colored separators keeping adjacent frames
+    distinguishable on both backgrounds
+  - 'Library-native interactivity in the HTML: a pointerover selection_point drives
+    an ink outline on the hovered frame, tooltips carry function, samples, % of total
+    and full stack, and .interactive() adds pan and zoom'
+  - Plausible, internally consistent web-request profile (57 stacks, children always
+    within their parents' samples)
   weaknesses:
-  - 'SC-01, DE-03 (both): a hot path is emphasized on this -basic spec — non-hot frames
-    drop to opacity 0.55 and a subtitle callout spells out ''Hot path: main → request_handler
-    → …'', both of which the spec''s characteristic section excludes (''no … highlighted
-    frames or hot path, or callouts'') → remove the opacity emphasis and the hot-path
-    subtitle line, all frames at full opacity. Likely cause: the hot_path / is_hot
-    / opacity_val block (lines 124–135), the opacity encoding (line 157) and the first
-    subtitle entry (line 194).'
-  - 'VQ-01 (dark): in-bar labels are drawn in light ink #F0EFE8 on the light yellow
-    and ochre bars (main, request_handler, process_request, db_query), giving low
-    contrast that is hard to read → a label color that follows the fill (dark ink
-    on light fills, light ink on dark fills) in both themes. Likely cause: mark_text
-    color=INK (line 179) fixed per theme instead of conditioned on the bar''s fill
-    luminance.'
-  - 'VQ-02, SC-02 (both): the ''parse_query'' label is wider than its 35-sample bar
-    and spills left over the boundary into ''fetch_rows'', nearly touching that label;
-    ''mark_sweep'' spills right past its bar into the neighbor — the spec asks for
-    labels ''never spilling past their own bar'' → show a label only when the bar
-    is wider than its text (or truncate). Likely cause: the fixed 6 % width threshold
-    in transform_calculate (line 147) ignores the label length.'
-  - 'DQ-01 (code): the profile has 26 unique stacks, below the spec''s Data size of
-    50–500 unique stack traces → at least 50 stacks (+24), e.g. deeper template/db
-    subtrees and more leaf frames. Likely cause: the hand-written stacks dict (lines
-    35–62).'
-  - 'CQ-04 (code): dead code with no effect on either render — INK_MUTED is never
-    used (line 20), configure_legend styles a legend that does not exist (lines 216–223),
-    and the ''width'' column duplicates ''samples'' (lines 89, 113) → delete them.
-    Likely cause: template boilerplate carried over.'
-  - 'Suggestion: the ''Hover bars to highlight · drag to pan · scroll to zoom'' instruction
-    line describes HTML-only interactivity and could be dropped from the static render.'
+  - 'VQ-05 (both): the chart is sized as a 620×320 view without autosize and then
+    padded to 3200×1800, leaving an empty page-colored frame of roughly 9 % on the
+    left and right around the drawing → let the chart fill the canvas with width=800,
+    height=450, autosize=alt.AutoSizeParams(type="fit", contains="padding"), padding=10
+    on the layered chart, as the altair library prompt prescribes. Likely cause: VIEW_W,
+    VIEW_H = 620, 320 and the manual pad block in place of the fit sizing.'
+  - 'Suggestion: once the chart fills the canvas, the in-bar labels (8 px) grow with
+    it; a 9 px label could then fit a few more mid-width frames such as render_html.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: bold title "flamegraph-basic · python · altair · anyplot.ai" top-left, two grey subtitle lines (a "Hot path: main → … → execute_sql" callout and a hover/pan/zoom hint); y axis "Stack Depth (level)" 0–5, x axis "Samples (count)" 0–480 with dark ticks; no grid. All text readable.
-      Data: six rows of rectangles, main spanning the full width at depth 0, request_handler/gc_collect/logger above it, up to fetch_rows/parse_query at depth 5. Colors go from pale yellow (#DDCC77) at the root through ochre to matte red at the top; the hot path frames are fully opaque while all other frames are washed out at ~55 % opacity. Bold dark in-bar labels on wide frames; parse_query's label spills over into fetch_rows and mark_sweep's past its bar.
+      Background: warm off-white #FAF8F1 across the whole canvas, including the padded frame.
+      Chrome: left-anchored bold title "flamegraph-basic · python · altair · anyplot.ai" with a soft-grey subtitle "Hover bars to highlight · drag to pan · scroll to zoom"; y-axis "Stack Depth (level)" with ticks 0–6, x-axis "Samples (count)" with ticks 0–1,000; dark ink and soft-grey ticks, all readable. No grid.
+      Data: 57 frames as rounded rects in 7 depth rows, root "main" at the bottom spanning 0–1,000; colors run from pale amber (#DDCC77, depth 0) through ochre to matte red (#AE3030, depth 6). Thin page-colored separators between siblings. Labels inside the wide frames: main, request_handler, gc_collect, process_request, parse_headers, db_query, template_render, execute_sql (dark ink) and fetch_rows (light ink). Many narrow frames unlabeled, ragged top edge — expected.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitles, axis titles and tick labels in light ink, all readable; no dark-on-dark text in the chrome.
-      Data: same depth-based warm ramp as light; the dimmed non-hot frames now read as muddy browns against the dark page. In-bar labels are light ink: readable on the reds and browns, but low contrast on the light yellow/ochre bars (main, request_handler, process_request).
-      Legibility verdict: PASS with a VQ-01 deduction for light labels on light fills
+      Chrome: title in light ink, subtitle, axis titles and ticks in light/soft-grey ink, all readable; no dark-on-dark text. Axis domain line visible in soft grey.
+      Data: frame fills identical to the light render (the warm ramp does not flip); separators now near-black, still visible. In-bar labels identical in placement and ink, readable on their fills.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Chrome readable in both themes; dark render's light in-bar labels
-          are low contrast on the yellow/ochre bars (defect line)
+        comment: Title, axis titles, ticks and in-bar labels readable in both themes;
+          label ink chosen per fill
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: parse_query and mark_sweep labels spill past their bars into neighbours
-          (defect line)
+        comment: Labels only in bars wide enough; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All frames visible with page-colored separators
+        comment: All frames visible, separators distinguish siblings in both themes;
+          ~10 labels on 57 frames do not crowd
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Depth also encoded by position; no red-green signal
+        comment: Lightness ramp by depth plus separators; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Chart fills the canvas well, nothing cut off
+        comment: 620x320 view padded to canvas leaves an empty frame around the drawing
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -119,87 +102,88 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Warm ramp from Imprint amber/ochre/matte red as the spec requires;
-          theme backgrounds correct
+        comment: Spec-requested warm ramp from Imprint members (amber, ochre, matte
+          red); correct page backgrounds in both themes
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Left-anchored title/subtitle hierarchy, bold in-bar labels with per-fill
+          contrast ink
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Thin page-colored separators and small corner radii chosen for adjacent
-          frames
+        comment: Thin page-colored separators and small corner radius chosen for this
+          chart; grid off to keep frames clean
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Only focal device is the hot-path emphasis, an addition the -basic
-          variant excludes; no credit
+        passed: true
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct flame graph, but hot-path highlight and callout subtitle
-          are excluded additions on -basic (defect line)
+        passed: true
+        comment: Flame graph, single profile, no static highlights or callouts (hover
+          outline is HTML-only interactivity)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Rows per depth, adjacency, warm palette met; labels spill past their
-          own bar (defect line)
+        passed: true
+        comment: 'Root at bottom, callees within callers, adjacent siblings, warm
+          palette, fitted in-bar labels: all Notes and good-version bullets met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Widths at sample values, x axis 0 to total
+        comment: Width = samples on a 0–1,000 axis, depth as rows; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; no legend needed
+        comment: Mandated title; no legend needed (color is redundant with depth rows)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 26 stacks, below the spec's 50–500 (defect line)
+        comment: Wide and narrow frames, deep and shallow towers, self-time gaps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Web request handler profile
+        comment: Python web request handler profile with db, template, gc, logging
+          frames
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked parent ≥ sum of children for every frame; no Check values
-          in spec
+        comment: 57 stacks within 50–500; checked children sums ≤ parents (e.g. request_handler
+          790 ≤ 820, main 990 ≤ 1000)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -207,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom, no functions
+        comment: Top to bottom; only short color helpers above use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,11 +206,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused INK_MUTED, legend config without legend, duplicate width column
-          (defect line)
+        passed: true
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,7 +217,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -242,25 +225,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered mark_rect x/x2 + mark_text with transform_calculate for midpoints
-          and label threshold
+        comment: Layered mark_rect/mark_text with x/x2, transform_calculate for midpoints
+          and label gating, color scale=None for label ink
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: selection_point hover outline with alt.condition and rich tooltips
-          in HTML
-  verdict: REJECTED
+        comment: Vega expression label fitting, pointerover selection_point with condition-driven
+          hover outline, rich tooltips, .interactive()
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-05T20:15:50Z'
+  rendered_at: '2026-12-05T20:22:08Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
   - hover-tooltips
+  - annotations
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -268,4 +253,5 @@ impl_tags:
   - cumulative-sum
   styling:
   - custom-colormap
-  - alpha-blending
+  - edge-highlighting
+  - minimal-chrome
