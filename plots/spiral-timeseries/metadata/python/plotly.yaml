@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: spiral-timeseries
 created: '2026-05-07T15:38:02Z'
-updated: '2026-12-05T04:52:34Z'
+updated: '2026-12-05T05:00:44Z'
 generated_by: claude-sonnet
-workflow_run: 47480264896
+workflow_run: 47481010998
 issue: 5243
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,59 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - 'Correct Archimedean geometry: one revolution per year, Jan 1 at 12 o''clock,
-    earliest data at the center, constant ring spacing'
-  - 'imprint_seq marks stops per theme; the dark render runs olive to pale blue with
-    good contrast on #1A1A17'
-  - Year labels with per-cycle means sit on page-colored patches between revolutions;
-    trend callout placed in the free lower-left corner
-  - Ring guides at each cycle boundary and labeled month spokes stay lighter than
-    the ribbon in both themes
-  - Per-day hovertemplate on an invisible marker trace keeps raw daily temperatures
-    available in the HTML
-  - Plot block reads only df and the column constants; cycle count and color range
-    derive from the data
+  - 'Correct Archimedean geometry: one revolution per year, Jan 1 at 12 o''clock and
+    clockwise, 2019 at the center and the end of 2023 at the rim, constant ring spacing,
+    one continuous spiral with no step at the year boundaries'
+  - 'One go.Scatter marker trace colored by the daily temperature with marker.colorscale
+    carries the ribbon, the hover text and the native color bar at once: an unbroken
+    stroke, no seams and no dummy colorbar trace'
+  - 'imprint_seq marks stops per theme: green to deep blue to dark violet on the light
+    page, olive to green to pale blue on the dark page, both with good contrast against
+    the page'
+  - Year labels with each cycle's mean temperature sit on page-colored patches on
+    the Jan spoke between the revolutions; muted ink for the mean and bold for the
+    year give a clear typographic hierarchy
+  - Compact horizontal color bar on the elevated surface tucked into the lower-right
+    corner, so the square x/y range uses almost the whole canvas
+  - Faint ring guides at each cycle boundary and labeled month spokes stay lighter
+    than the ribbon in both themes
+  - 'Per-day hovertemplate ("Mar 04, 2021: 7.3°C") gives the raw daily value in the
+    HTML view'
+  - Plot block reads only df and the column constants; cycle count, color range and
+    yearly means all derive from the data
   weaknesses:
-  - 'VQ-03 (both): hairline light seams cross the 6 px ribbon at many of the color-run
-    joins (visible along every revolution, most on the outer ones) → one unbroken
-    stroke. Likely cause: hundreds of separately capped go.Scatter line traces, one
-    per color run, butted end to end.'
-  - 'VQ-05 (both): an empty band of about 9 % of the canvas height lies between the
-    title and the Jan label while the spiral is width-limited by the colorbar margin
-    → spiral enlarged toward the top (e.g. colorbar placed closer or thinner, less
-    right margin). Likely cause: square x/y ranges with scaleanchor inside a plot
-    area narrowed by margin r=60 plus the colorbar at x=1.03.'
-  - 'SC-03 (both): the ribbon color shows a 15-day rolling mean, not the daily values,
-    while the color bar reads ''Temp (°C)''; the bar''s range (about -3 to 24 °C)
-    is narrower than the data''s daily range → color from the daily TEMP values (noisy
-    color changes are permitted by the spec) or a color bar titled as the 15-day mean.
-    Likely cause: smooth_temp drives bin_idx and cmin/cmax.'
-  - 'DQ-03 (code): the synthetic warming trend of 0.4 °C per year (+1.6 °C in four
-    years, stated in the callout) is roughly ten times real regional warming rates
-    → about 0.03–0.05 °C/year, or interannual variation without a steep trend. Likely
-    cause: trend = years_since_start * 0.4.'
-  - 'Suggestion: remove the unused first_year variable and the no-op .interpolate()
-    after the min_periods=1 rolling mean.'
-  - 'Suggestion: a single marker trace with a colorscale (or a denser segment overlap)
-    could give a seamless gradient ribbon and drop the dummy colorbar trace.'
+  - 'Suggestion: the 7 px markers leave a slightly scalloped edge on the outer revolutions;
+    a marker size near the point spacing or a line underlay in the mean color would
+    give a smoother ribbon edge.'
+  - 'Suggestion: with the realistic +0.2 °C drift the lower-left trend callout says
+    little; it could be dropped or reworded to the seasonal amplitude.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: dark title "spiral-timeseries · python · plotly · anyplot.ai" at the top; dark month labels Jan–Dec around the rim on faint radial spokes; muted bold year labels "2019 · 10.0°C" … "2023 · 11.7°C" on the Jan spoke between revolutions on page-colored patches; soft-ink callout "2019 → 2023 avg: 10.0°C → 11.7°C (+1.6°C)" in the lower-left corner; colorbar "Temp (°C)" with ticks 0–20 in a bordered elevated box on the right. An empty band of about 9 % sits between the title and the Jan label. All text readable.
-      Data: Archimedean spiral ribbon, 2019 at the center to the end of 2023 at the rim, continuous, Jan at 12 o'clock and clockwise; imprint_seq light marks stops: green #009E73 for cold winters, navy #024582 through dark purple #351E45 for summers. Hairline seams visible at color-run joins.
+      Chrome: dark title "spiral-timeseries · python · plotly · anyplot.ai" at the top; dark month labels Jan–Dec around the rim at the end of faint radial spokes; bold muted year labels "2019 · 10.0°C", "2020 · 9.9°C", "2021 · 10.3°C", "2022 · 10.3°C", "2023 · 10.2°C" on page-colored patches on the Jan spoke between revolutions; soft-ink callout "2019 → 2023 avg: 10.0°C → 10.2°C (+0.2°C)" in the lower-left corner; compact horizontal color bar "Temp (°C)" with ticks 0, 10, 20 in a bordered elevated box in the lower-right corner. The spiral fills almost the whole square canvas. All text readable.
+      Data: Archimedean spiral ribbon of dense 7 px markers, 2019 at the center to the end of 2023 at the rim, continuous, Jan at 12 o'clock and clockwise, five evenly spaced revolutions; daily temperature colored with the imprint_seq light marks stops: brand green #009E73 for cold winters at the top, deep blue #024582 to dark violet #351E45 for summers at the bottom; seasons line up along the radii. No seams; outer edge slightly scalloped by the markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title, month labels and colorbar title in light ink; year labels, callout and ticks in light gray; spokes and rings faint but visible; colorbar box on the elevated dark surface. No dark-on-dark text.
-      Data: same geometry; the continuous ramp takes its dark stops (olive #6F7E20 → #009E73 → pale blue #CDD9FF), so winters are olive/green and summers pale blue; contrast against the background good throughout.
+      Chrome: title, month labels and color-bar title in light ink; year labels, callout and color-bar ticks in light gray; spokes and rings faint but visible; color-bar box on the elevated dark surface with a light border. No dark-on-dark text.
+      Data: same geometry; the continuous ramp takes its dark marks stops (olive #6F7E20 → #009E73 → pale blue #CDD9FF), so winters are olive/green with noisy flecks and summers pale blue; contrast against the background good throughout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,75 +64,77 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 16, month labels 12, year labels
-          10, colorbar 12/10, callout 11); readable in both themes
+          10, color bar 12/10, callout 11); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Year labels sit on page-colored patches between revolutions; the
-          trend callout is in the empty lower-left corner, clear of spiral and labels
+        comment: Year labels on page-colored patches between revolutions; callout
+          and color bar in the free lower corners, clear of the spiral and the month
+          labels
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Width-6 ribbon clearly visible, but hairline seams cross the ribbon
-          at many color-run joins (defect line)
+        passed: true
+        comment: Dense 7 px markers form one unbroken ribbon, clearly visible on both
+          pages; no seams
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Ramp runs in luminance (light: green to near-black purple; dark:
-          olive to pale blue), no red-green signal'
+        comment: 'Ramp runs in lightness (light: green to dark violet; dark: olive
+          to pale blue); no red-green signal'
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Spiral fills most of the square canvas; an empty band remains between
-          the title and the Jan label (defect line)
+        passed: true
+        comment: Spiral fills almost the whole square canvas; compact horizontal color
+          bar in a corner no longer narrows the plot area
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar 'Temp (°C)' with unit; month and year labels descriptive
+        comment: Color bar 'Temp (°C)' with unit; month and year labels descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq with the marks stops of each theme (light #009E73→#024582→#351E45,
-          dark #6F7E20→#009E73→#CDD9FF); backgrounds and chrome theme-correct'
+        comment: 'imprint_seq with the marks stops of each theme; backgrounds #FAF8F1
+          / #1A1A17 and chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold year plus muted per-cycle
-          mean, softer-ink callout, colorbar on the elevated surface'
+        passed: false
+        comment: 'Typographic hierarchy beyond the baseline: bold year plus muted
+          per-cycle mean, softer-ink callout, color bar on the elevated surface'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Year labels knocked out of the Jan spoke with page-colored patches,
-          faint ring guides at each cycle boundary, callout placed in the free corner
+          faint ring guides at each cycle boundary, color bar shrunk horizontally
+          into a free corner
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Per-cycle mean labels and the first-to-last callout surface the warming
-          drift beside the seasonal pattern
+        passed: false
+        comment: Per-cycle mean labels and the first-to-last callout set the multi-year
+          level beside the seasonal pattern
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -155,16 +148,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 and all Notes met: continuous spiral from center outward,
+        comment: 'C1–C5 and all Notes met: continuous spiral from the center outward,
           color by value with color bar, labeled month spokes lighter than the spiral,
           each cycle start labeled, constant spacing'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Angle and radius correct, but the color encodes a 15-day rolling
-          mean while the color bar reads 'Temp (°C)' (defect line)
+        passed: true
+        comment: Angle = day of year, radius = time; color is the daily value and
+          the color bar spans the daily range
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,7 +165,7 @@ review:
         passed: true
         comment: Mandated title; color bar titled with unit
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,8 +173,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five cycles with clear seasonal alignment along radii plus a multi-year
-          drift
+        comment: Five full cycles, 1826 days, seasonal alignment along radii, day-to-day
+          noise
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,13 +184,12 @@ review:
           neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: seasonal range about -3 to 24 °C on the color bar is plausible;
-          yearly means 10.0→11.7 °C computed from the data; but the built-in trend
-          of 0.4 °C/year is an order of magnitude above real warming rates (defect
-          line)'
+        passed: true
+        comment: 'Checked: color-bar range about -5 to 28 °C plausible for a temperate
+          site; yearly means 9.9–10.3 °C computed from the data; built-in trend 0.04
+          °C/year is realistic. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -219,20 +211,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Per-run line traces are needed because plotly lines cannot vary color;
-          sample_colorscale used for the ramp
+        comment: One marker trace with a colorscale replaces color-run binning; no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
       score: 6
       max: 10
@@ -242,34 +234,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatter traces hold the data; plotly.colors.sample_colorscale
-          samples the ramp; data-derived cmin/cmax on the colorbar trace
+        comment: go.Scatter holds the data; marker.colorscale with cmin/cmax and the
+          trace's own colorbar; scaleanchor for an equal aspect
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-day hovertemplate on an invisible marker trace gives raw daily
-          values in the HTML view
+        comment: Per-day hovertemplate and a horizontal colorbar (orientation='h')
+          placed in paper coordinates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-05T04:48:23Z'
+  rendered_at: '2026-12-05T04:57:11Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
   - hover-tooltips
-  - polar-projection
   - html-export
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
-  - columns-as-constants
+  - groupby-aggregation
   dataprep:
-  - rolling-window
-  - binning
+  - time-series
   styling:
-  - publication-ready
+  - custom-colormap
   - minimal-chrome
+  - grid-styling

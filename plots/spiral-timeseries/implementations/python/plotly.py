@@ -1,7 +1,7 @@
 """ anyplot.ai
 spiral-timeseries: Spiral Time Series Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-05
+Quality: 88/100 | Updated: 2026-12-05
 """
 
 import os
@@ -9,7 +9,6 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.colors import sample_colorscale
 
 
 # Theme tokens
@@ -40,7 +39,7 @@ dates = pd.date_range("2019-01-01", "2023-12-31", freq="D")
 day_of_year = dates.day_of_year.values.astype(float)
 years_since_start = (dates.year - dates.year.min()).values.astype(float)
 seasonal = -12.0 * np.cos(2 * np.pi * day_of_year / 365.25)  # cold Jan, warm Jul
-trend = years_since_start * 0.4  # gradual multi-year warming signal
+trend = years_since_start * 0.04  # gradual multi-year warming signal
 noise = np.random.normal(0, 1.8, len(dates))
 df = pd.DataFrame({DATE: dates, TEMP: 10.0 + seasonal + trend + noise, CYCLE: "year"})
 
@@ -64,22 +63,7 @@ y_sp = r * np.sin(theta)
 r_outer = R0 + n_cycles * SPACING  # outer boundary (end of the last cycle)
 r_label = r_outer + 0.55  # month-label ring
 
-# Smoothed color channel (15-day rolling mean) removes daily-noise flicker so
-# the ribbon reads as a polished gradient; raw daily values stay in hover text.
-NBINS = 40
-smooth_temp = (
-    pd.Series(temperature).rolling(15, center=True, min_periods=1).mean().interpolate(limit_direction="both").to_numpy()
-)
-vmin, vmax = float(np.nanmin(smooth_temp)), float(np.nanmax(smooth_temp))
-span = max(vmax - vmin, 1e-9)
-bin_idx = np.clip(((smooth_temp - vmin) / span * NBINS).astype(int), 0, NBINS - 1)
-run_breaks = np.flatnonzero(np.diff(bin_idx) != 0)
-run_starts = np.concatenate(([0], run_breaks + 1))
-# each run's end coincides with the next run's start so adjacent line traces
-# share a literal vertex — otherwise separately-capped traces leave visible
-# notches at every color transition
-run_ends = np.concatenate((run_breaks + 1, [len(df) - 1]))
-run_colors = sample_colorscale(imprint_seq, (bin_idx[run_starts] + 0.5) / NBINS)
+vmin, vmax = float(np.nanmin(temperature)), float(np.nanmax(temperature))
 
 # Figure
 fig = go.Figure()
@@ -123,59 +107,41 @@ for m, mname in enumerate(month_names):
         yanchor="middle",
     )
 
-# 3. Temperature-colored ribbon: one smooth line per constant-color run, so the
-# spiral reads as a continuous gradient stroke rather than a beaded scatter.
-for start, end, color in zip(run_starts, run_ends, run_colors, strict=True):
-    fig.add_trace(
-        go.Scatter(
-            x=x_sp[start : end + 1],
-            y=y_sp[start : end + 1],
-            mode="lines",
-            line=dict(color=color, width=6, shape="linear"),
-            hoverinfo="skip",
-            showlegend=False,
-        )
-    )
-
-# 4. Invisible per-day markers carry the rich hover tooltips (raw, unsmoothed
-# temperature) without reintroducing a visible dotted texture.
+# 3. Temperature-colored ribbon: one dense marker trace, colored per day by the
+# ramp. Consecutive markers overlap, so the spiral reads as one unbroken stroke,
+# and the same trace carries the hover text and the color bar.
 fig.add_trace(
     go.Scatter(
         x=x_sp,
         y=y_sp,
         mode="markers",
-        marker=dict(size=8, color="rgba(0,0,0,0)"),
-        text=[f"{d.strftime('%b %d, %Y')}: {t:.1f}°C" for d, t in zip(dates, temperature, strict=True)],
-        hovertemplate="%{text}<extra></extra>",
-        showlegend=False,
-    )
-)
-
-# 4b. Zero-size dummy trace: draws the colorbar for the ribbon's temperature scale
-fig.add_trace(
-    go.Scatter(
-        x=[None],
-        y=[None],
-        mode="markers",
         marker=dict(
-            size=0.1,
-            color=[vmin, vmax],
+            size=7,
+            color=temperature,
             colorscale=imprint_seq,
             cmin=vmin,
             cmax=vmax,
+            line=dict(width=0),
             showscale=True,
             colorbar=dict(
-                title=dict(text="Temp (°C)", font=dict(size=12, color=INK)),
+                title=dict(text="Temp (°C)", font=dict(size=12, color=INK), side="top"),
                 tickfont=dict(size=10, color=INK_SOFT),
+                orientation="h",
                 bgcolor=ELEVATED_BG,
                 bordercolor=INK_SOFT,
                 borderwidth=1,
-                thickness=14,
-                len=0.65,
-                x=1.03,
+                thickness=12,
+                len=0.18,
+                xpad=6,
+                ypad=6,
+                x=0.995,
+                xanchor="right",
+                y=0.01,
+                yanchor="bottom",
             ),
         ),
-        hoverinfo="skip",
+        text=[f"{d.strftime('%b %d, %Y')}: {t:.1f}°C" for d, t in zip(dates, temperature, strict=True)],
+        hovertemplate="%{text}<extra></extra>",
         showlegend=False,
     )
 )
@@ -233,7 +199,7 @@ fig.update_layout(
     ),
     xaxis=dict(range=[-ax_lim, ax_lim], scaleanchor="y", scaleratio=1, visible=False),
     yaxis=dict(range=[-ax_lim, ax_lim], visible=False),
-    margin=dict(l=10, r=60, t=40, b=10),
+    margin=dict(l=10, r=10, t=40, b=10),
     showlegend=False,
 )
 
