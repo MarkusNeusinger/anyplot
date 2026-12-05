@@ -2,9 +2,10 @@ library: bokeh
 language: python
 specification_id: energy-level-atomic
 created: '2026-02-27T20:46:26Z'
-updated: '2026-11-28T00:14:20Z'
-generated_by: claude-sonnet
-workflow_run: 46086057794
+updated: '2026-12-05T14:33:47Z'
+generated_by: claude-opus-5-5
+adopted_from: bbf310384dc9a480ad176e63c782df5f479d344d (bbf310384dc9a480ad176e63c782df5f479d344d)
+workflow_run: 47529812467
 issue: 4434
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,126 +13,131 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/energy-le
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 88
 review:
   strengths:
-  - 'Accurate hydrogen physics: levels computed from E_n = -13.6/n² eV, correct Lyman,
-    Balmer and Paschen wavelengths'
-  - Square-root compressed energy axis with ticks at the ground levels and round energies
-    separates the converging upper levels while staying readable in eV
-  - Faint level guides under the arrow columns let every arrow be followed from its
-    upper to its lower level
-  - Imprint colors by spectral region on arrows and series headers, identical in both
-    themes
-  - Bokeh HoverTool on a ColumnDataSource-backed level segment shows level, energy
-    and degeneracy in the HTML view
+  - The energy axis uses a square-root compression with a FixedTicker plus major_label_overrides,
+    so the converging n=4–6 levels separate and the ticks (0.0, -0.5, -1.0, -1.5,
+    -3.4, -5.0, -10.0, -13.6) show the nonlinearity
+  - 'Hydrogen data is physically exact: E_n = -13.6/n² eV and the ten Lyman, Balmer
+    and Paschen wavelengths (121.6, 102.6, 97.3, 656.3, 486.1, 434.0, 410.2, 1875,
+    1282, 1094 nm) are the real lines'
+  - Arrows are grouped into series columns with bold ink headers, every arrow starts
+    and ends on a faint guide of its level, and the levels carry their quantum number
+    and energy
+  - Arrow heads come from a bokeh Arrow annotation driven by the same ColumnDataSource
+    as the shafts, with per-row field colors, and the spectral-region key is built
+    from LegendItem index entries ordered ultraviolet to infrared
+  - HoverTools on the level lines (level, energy, degeneracy) and on the transitions
+    (series, line, wavelength, region) add real inspection value in the HTML
+  - Theme chrome is threaded through INK/INK_SOFT/INK_MUTED tokens; both renders sit
+    on the correct surfaces with identical data colors
   weaknesses:
-  - 'VQ-01 (both): the level labels (''n=3  (-1.51 eV)'') and the Ionization label
-    at 22 pt and the rotated wavelength labels at 20 pt read small beside the 34 pt
-    ticks → about 28-30 pt (+6 to +10 pt), keeping the n=5/n=6 labels clear of each
-    other. Likely cause: Label text_font_size=''22pt'' / ''20pt''.'
-  - 'VQ-02 (both): the Paα and Paβ wavelength labels are longer than their arrows
-    and run across the n=3 and n=4 level guides, and the Paβ label grazes its arrowhead
-    → labels that fit beside their arrows, clear of guides and heads. Likely cause:
-    rotated Labels centred on the arrow midpoint with x_offset=-8.'
-  - 'CQ-04 (code): on_left = series_name == series_names[0] in the transition loop
-    is assigned and never used → delete it. Likely cause: a left/right label rule
-    that was removed.'
-  - 'Suggestion: UV (Lyman) and violet (Hγ, Hδ) share #C475FD; a distinct UV color
-    would keep the two regions apart.'
+  - 'VQ-01 (dark): the wavelength labels drawn in the arrow colors read faint on #1A1A17
+    for the rose Ultraviolet (#954477, about 2.8:1) and matte red (#AE3030, about
+    2.7:1) arrows, so Lyα 121.6 nm, Lyβ 102.6 nm, Lyγ 97.3 nm and Hα 656.3 nm are
+    the dimmest text on the plot → at least 3:1 against the page, e.g. the labels
+    in INK_SOFT (the arrow carries the color) or the colored text over a page-colored
+    halo. Likely cause: LabelSet text_color="color".'
+  - 'VQ-05 (both): the ''Spectral region'' legend title ends about 11 px from the
+    right canvas edge while the left side keeps a 180 px border → a margin comparable
+    to the other sides (about +40 px). Likely cause: min_border_right=50 with the
+    legend added on the ''right'' side.'
+  - 'Suggestion: the Balmer wavelength labels sit midway between n=2 and n=1, about
+    150 px below their arrow heads; placing them alongside the arrow shafts (as for
+    Lyman) would tie each label to its arrow more directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'energy-level-atomic · python · bokeh · anyplot.ai' in dark ink; y-axis 'Energy (eV)' and ticks 0.0 … -13.6 in soft ink; subtle y grid; x axis hidden. Level labels 'n=1 (-13.60 eV)' … 'n=6 (-0.38 eV)' and 'Ionization (0 eV)' readable but small.
-      Data: six #009E73 level lines on a sqrt-compressed axis with faint green guides under both arrow columns; dotted ionization line at 0 eV. Lyman arrows (#C475FD) left; Balmer (red Hα, blue Hβ, violet Hγ/Hδ) and Paschen (#BD8233) right, all pointing down and ending on their levels, with small rotated wavelength labels; bold colored series headers on top.
+      Background: warm off-white #FAF8F1 across canvas, plot area and legend.
+      Chrome: title "energy-level-atomic · python · bokeh · anyplot.ai" in dark ink at top-left (~45% width); y-axis title "Energy (eV)" and ticks 0.0, -0.5, -1.0, -1.5, -3.4, -5.0, -10.0, -13.6 in dark grey on a square-root compressed axis; x-axis hidden; faint horizontal grid; bold series headers "Lyman (UV) series", "Balmer (Visible) series", "Paschen (IR) series"; "Spectral region" legend at the top right, its title close to the right edge. All text readable.
+      Data: six thick #009E73 level lines (n=1…n=6) in the middle third, labeled "n=k (E eV)", with faint green guides extending under the arrow columns; a dashed muted ionization line at 0 eV with an "Ionization (0 eV)" label; ten downward emission arrows: three rose Lyman arrows to n=1, Balmer arrows to n=2 in red (Hα), blue (Hβ) and lavender (Hγ, Hδ), three ochre Paschen arrows to n=3; each with a rotated wavelength label in its color.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis label and ticks in light ink; level and ionization labels light grey; no dark-on-dark text.
-      Data: level lines, guides and arrow colors identical to the light render.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17 throughout.
+      Chrome: title, axis title, ticks, series headers, level labels and legend switch to light ink tokens; no dark-on-dark text; grid subtle.
+      Data: identical categorical colors to the light render (green levels, rose/lavender/blue/red/ochre arrows); green levels and arrows clearly visible. The rose Lyman labels and red Hα label are the dimmest text (about 2.7–2.8:1) but still legible.
+      Legibility verdict: PASS (minor: rose/red wavelength labels faint)
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
-        passed: false
-        comment: Sizes set explicitly and readable in both themes, but level and ionization
-          labels at 22 pt and wavelength labels at 20 pt read small beside the 34
-          pt ticks (defect line)
+        passed: true
+        comment: All sizes set (50/42/34/30/28 pt); in the dark render the rose and
+          red wavelength labels read faint at about 2.7-2.8:1 (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Paα and Paβ wavelength labels run across the n=3/n=4 level guides
-          and the Paβ label grazes its arrowhead (defect line); level labels clear
-          of each other
+        passed: true
+        comment: No text collides with text or marks; level labels sit in the gap
+          between the level lines and the right guides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Level lines 8 px, arrows 4 px with 22 px heads, clearly visible in
-          both themes
+        comment: Thick level lines, 5 px shafts with 26 px heads, legend line glyphs
+          match the shafts in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct spectral colors and every arrow carries a direct wavelength
-          label, so color is never the sole signal
+        comment: Region colors are distinct hues and every arrow also carries a text
+          label; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); drawing spans the canvas, nothing
-          cut off; empty band above the ground state is permitted
+        comment: Diagram fills the canvas well, but the legend title nearly touches
+          the right canvas edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Energy (eV)'' with units; x axis hidden because horizontal position
-          is schematic'
+        comment: '''Energy (eV)'' with unit; schematic x-axis hidden'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Level lines #009E73; arrows in Imprint colors by spectral region
-          (red Hα, blue Hβ semantic); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Levels in #009E73; arrows in Imprint hues assigned by the semantic
+          exception (red for red light, blue for blue, lavender for violet); correct
+          surfaces in both themes'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: bold series headers colored by spectral region
-          over regular-weight level labels; heavy level lines vs faint guides'
+        passed: true
+        comment: 'Clear typographic hierarchy: bold series headers, muted ionization
+          label, level labels with energies, key ordered by wavelength'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Y ticks chosen at the ground levels plus round energies for the compressed
-          axis; x axis removed, y grid only
+        passed: true
+        comment: Faint level guides under the arrow columns, x-axis removed for the
+          schematic dimension, wavelength labels placed in the larger free gap beside
+          each target level
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Lyman placed left of the level column, Balmer and Paschen right,
-          so the three series read as separate spectral groups
+        passed: true
+        comment: Transitions organised into Lyman/Balmer/Paschen columns with headers,
+          so the series structure reads at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -141,28 +147,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct energy level diagram with emission arrows
+        comment: Energy level diagram with horizontal levels and transition arrows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Partial-width labeled levels, downward emission arrows ending on
-          level guides, spectral-region colors, dashed ionization line, sqrt nonlinear
-          axis
+        comment: Partial-width labeled levels, downward emission arrows on their levels,
+          color by spectral region, dashed labeled ionization line, nonlinear scale
+          with ticks showing it
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Levels and arrow ends at their sqrt-compressed energies; no displaced
-          marks
+        comment: Levels and arrow ends at their (compressed) energies; tick positions
+          verified against -sqrt(|E|)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title correct; arrows labeled directly, series named by headers
+        comment: Correct title format; 'Spectral region' key explains every arrow
+          color
     data_quality:
       score: 15
       max: 15
@@ -172,24 +179,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three series, 6 levels, 10 transitions, ionization limit, nonlinear
-          scale
+        comment: Six levels, ten transitions across three series, converging upper
+          levels, ionization limit
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real hydrogen spectroscopy, neutral
+        comment: Hydrogen atom spectral series, neutral and real
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked E_n = -13.6/n² computed in code (-13.60, -3.40, -1.51, -0.85,
-          -0.54, -0.38 eV on the labels) and Lyα 121.6, Hα 656.3, Hβ 486.1, Paα 1875
-          nm; spec gives no Check values
+        comment: Checked E_n=-13.6/n² (-13.60, -3.40, -1.51, -0.85, -0.54, -0.38 eV)
+          computed in code and on the axis, and all ten wavelengths against the known
+          lines
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,13 +204,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-down script, no functions
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic analytical data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,56 +219,55 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused variable on_left in the transition loop (defect line)
+        passed: true
+        comment: Shaft segment kept for hover and legend, Arrow for the heads; appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current Bokeh 3
-          API
+        comment: plot-{THEME}.html via output_file/save and plot-{THEME}.png via Selenium
+          as the library prompt prescribes
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: ColumnDataSource-backed segment with HoverTool, Arrow/NormalHead
-          annotations, Range1d
+        passed: true
+        comment: ColumnDataSource-driven segment glyphs, Arrow annotation and LabelSet
+          with field colors from the source
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Nonlinear axis via fixed ticker positions plus major_label_overrides;
-          HTML hover tooltip with level degeneracy
+        passed: true
+        comment: FixedTicker with major_label_overrides for the compressed axis, Arrow/NormalHead
+          annotations, LegendItem index entries, per-renderer HoverTools
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-11-28T00:10:50Z'
-  last_kept:
-    pr: 17599
-    code: regression
-    note: '#17599 was kept because the review found it worse than the live version
-      here: Enlarged level labels n=6 and n=5 now touch each other, and the Paβ arrowhead
-      now sits on the ''β'' of its label (level labels n=5/n=6 and the Paschen column,
-      both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-05T14:30:15Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
   - manual-ticks
+  - custom-legend
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
+  - columndatasource
   - iteration-over-groups
   dataprep: []
   styling:
+  - alpha-blending
   - minimal-chrome
+  - grid-styling

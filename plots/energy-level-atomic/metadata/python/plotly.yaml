@@ -2,9 +2,10 @@ library: plotly
 language: python
 specification_id: energy-level-atomic
 created: '2026-02-27T20:47:32Z'
-updated: '2026-12-03T23:37:51Z'
-generated_by: claude-sonnet
-workflow_run: 47227888024
+updated: '2026-12-05T14:26:40Z'
+generated_by: claude-opus-5-5
+adopted_from: 2ed3ab0df810eb24f358a217376563955062bdc8 (2ed3ab0df810eb24f358a217376563955062bdc8)
+workflow_run: 47529368676
 issue: 4434
 language_version: 3.14.10
 library_version: 7.1.0
@@ -15,31 +16,36 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/energy-le
 quality_score: 88
 review:
   strengths:
-  - Wavelengths computed from the level energies (λ = 1239.84 / ΔE); all nine match
-    the published hydrogen lines
-  - Arrows colored by spectral region from the Imprint palette (UV purple, visible
-    green, infrared red) with series columns headed by name and region
-  - 'Typographic hierarchy: bold series header over italic region, bold quantum label
-    right and energy value left of every resolved level, one shared label for the
-    crowded n=4–6'
-  - Native plotly arrow annotations in data coordinates (axref/ayref) and invisible
-    scatter hover targets that give per-transition tooltips in the HTML
-  - Theme-adaptive chrome threaded through every element; both renders fully readable
+  - 'Physically correct hydrogen data computed from E_n = -13.6/n² and λ = hc/ΔE:
+    level values -13.60, -3.40, -1.51, -0.85 eV and wavelengths Ly-α 122, Hα 656,
+    Hβ 486, Pa-α 1875 nm all fall out of the computation'
+  - Series laid out in their own columns with bold series names and italic spectral-region
+    captions underneath, which doubles as the direct key for the UV purple / visible
+    green / infrared red arrow colors
+  - 'Clear typographic hierarchy: bold level labels on the right, muted exact energies
+    on the left, an italic dashed ionization limit, and a leader label that groups
+    the crowded n = 5, n = 6 lines'
+  - Level lines are go.Scatter traces with per-level hovertemplate, plus hover targets
+    on each transition showing series, path, wavelength and ΔE in the HTML output
+  - Theme tokens threaded through every text element and line; both renders fully
+    readable
   weaknesses:
-  - 'Suggestion: the shared ''n = 4, 5, 6'' label sits above the dashed ionization
-    line next to ''Ionization limit''; placing it beside the crowded lines below the
-    limit would tie it to its levels.'
+  - 'Suggestion: the Balmer and Paschen wavelength labels hang below the n = 2 line,
+    away from their arrows above it; placing them beside the arrows as the Lyman labels
+    are would tie each label to its arrow more directly.'
+  - 'Suggestion: the y grid runs on to the right past the level lines into the label
+    column; ending the plot area at the level labels would tighten the right side.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'energy-level-atomic · python · plotly · anyplot.ai' centered in dark ink; y-axis 'Energy (eV)' with ticks every 2 eV from −14 to 2; x-axis hidden; subtle horizontal grid. Level labels 'n = 1/2/3' right, energy values '-13.60/-3.40/-1.51 eV' left, '0 eV' left of the dashed ionization line, italic 'Ionization limit' above its right end, shared 'n = 4, 5, 6' at the far right above the limit. Series headers Lyman/Ultraviolet, Balmer/Visible, Paschen/Infrared in dark ink. All readable.
-      Data: six partial-width level lines in INK_SOFT, dashed muted ionization line at 0 eV. Three purple Lyman arrows down to n=1 with vertical labels beside the shafts; four green #009E73 Balmer arrows down to n=2 and two red Paschen arrows (short, with visible shafts) down to n=3, their vertical wavelength labels in soft ink below n=2.
+      Chrome: centered title "energy-level-atomic · python · plotly · anyplot.ai" in dark ink; y-axis "Energy (eV)" with ticks 0 to −14; subtle horizontal grid; x-axis hidden (schematic). All text readable.
+      Data: six dark-grey level lines spanning part of the width (n = 1 at −13.60, n = 2 at −3.40, n = 3 at −1.51, n = 4 at −0.85, n = 5/6 crowded near 0 with a shared leader label), a dashed muted ionization line at 0 eV with italic label. Three Lyman arrows in purple (#C475FD) down to n = 1, four Balmer arrows in brand green #009E73 down to n = 2, two Paschen arrows in red #AE3030 down to n = 3; rotated wavelength labels; series captions "Lyman / Ultraviolet", "Balmer / Visible", "Paschen / Infrared" below the axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis title, ticks, headers and level labels in light ink; grid subtle; no dark-on-dark text.
-      Data: arrow colors identical to the light render (purple, green, red); level lines flip to light grey; wavelength labels in light soft ink.
+      Chrome: title, axis title, tick labels, level labels and captions in light ink; grid subtle and visible; no dark-on-dark text.
+      Data: level lines flip to light grey; arrow colors (purple, green, red) identical to the light render. Red Paschen arrows remain visible on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,77 +57,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (16/13/12/11/10 px); all labels in theme
-          ink tokens, readable in both themes
+        comment: All text sized explicitly (title 16, axis 12, ticks 10, labels 11-13)
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the '0 eV' label ends left of the level lines,
-          clear of the spine
+        comment: No text collisions; crowded n = 5/6 share one leader label; arrows
+          crossing intermediate levels is inherent
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Level lines and all arrows visible; the short Paschen arrows keep
-          a shaft with the smaller arrowhead
+        comment: Thick level lines and 2.5 px arrows visible in both themes, including
+          the short Paschen arrows
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Transitions are told apart by column position and direct labels as
-          well as color; no red-green as sole signal
+        comment: Region colors backed by column grouping and captions; not color-only
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the landscape canvas with room for series headers and
-          level labels; nothing cut off
+        comment: Good use of the 3200x1800 canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Energy (eV)'' with unit; x-axis hidden because horizontal position
-          is schematic'
+        comment: Energy (eV) with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Region colors from the Imprint palette by semantic exception (UV
-          purple, visible green, infrared red); backgrounds and chrome theme-correct
+        comment: Imprint colors in semantic-exception order (UV purple, visible green,
+          IR red); correct backgrounds both themes
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Typographic hierarchy beyond the baseline: bold series header over
-          italic spectral region, bold quantum label right and bold-value energy label
-          left of each resolved level'
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: bold level names, muted exact
+          energies, italic ionization label and region captions'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Wavelength labels set vertically on a shared baseline below n=2 for
-          the short series and alongside the Lyman shafts; crowded n=4–6 share one
-          label instead of colliding
+        passed: true
+        comment: Arrows padded off the lines, crowded upper levels grouped under one
+          leader label, hidden schematic x-axis
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: Columns per spectral series with region headers lead the reader from
-          UV through visible to infrared
+        passed: true
+        comment: Series split into columns with series name and spectral region, guiding
+          the reader from series to region
     spec_compliance:
       score: 15
       max: 15
@@ -131,29 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Energy level diagram with partial-width level lines and transition
-          arrows
+        comment: Energy level diagram with transition arrows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Level lines with quantum labels, downward emission arrows, region-colored
-          arrows (C3), dashed ionization line with label — all present
+        comment: 'Partial-width labeled levels, downward emission arrows, wavelength-region
+          colors, ionization line, energy to scale: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Energy axis increases upward to scale, arrow ends sit on their levels,
-          ticks every 2 eV
+        comment: Levels at their energies, range fitted from the ground-state depth,
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title in mandated format; no legend needed: series columns carry
-          headers and every transition is directly labelled'
+        comment: Correct title; region captions directly key the arrow colors
     data_quality:
       score: 15
       max: 15
@@ -163,22 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three spectral series, 6 levels, 9 transitions, ionization limit,
-          crowding near the limit
+        comment: Three series, crowding near the limit, large ground-state gap
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hydrogen atom spectral series, canonical and neutral
+        comment: Real hydrogen spectrum, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked E_n = -13.6/n² (−13.60, −3.40, −1.51 eV read off the labels)
-          and λ = 1239.84/ΔE: Ly-α 122, Ly-β 103, Ly-γ 97, Hα 656, Hβ 486, Hγ 434,
-          Hδ 410, Pa-α 1875, Pa-β 1282 nm all match published values'
+        comment: 'Checked: E_n = -13.6/n² gives -3.40/-1.51/-0.85 eV; Hα 656, Hβ 486,
+          Hγ 434, Hδ 410, Ly-α 122, Pa-α 1875 nm computed from hc/ΔE'
     code_quality:
       score: 10
       max: 10
@@ -188,54 +185,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → constants → Data → Plot → Save, no functions
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic closed-form data
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pandas, plotly.graph_objects all used
+        comment: os, pandas, graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: One SERIES table drives one transition loop; wavelengths computed,
-          not hardcoded
+        comment: Complexity serves table-driven layout; nothing a library call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png at 800×450×4 and write_html plot-{THEME}.html
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: Arrow annotations in data coordinates via axref/ayref, hovertemplate
-          on level traces, update_layout dict styling
+        passed: true
+        comment: go.Scatter traces for levels and data-referenced annotations (axref/ayref)
+          for arrows
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Invisible scatter hover targets give per-transition tooltips (series,
-          n→n, λ, ΔE) in the HTML
+        passed: true
+        comment: Rich hovertemplates per level and invisible hover targets per transition
+          in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T23:33:58Z'
+  rendered_at: '2026-12-05T14:23:51Z'
 impl_tags:
   dependencies: []
   techniques:
