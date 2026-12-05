@@ -2,7 +2,7 @@ library: letsplot
 language: python
 specification_id: network-force-directed
 created: '2025-12-23T15:17:41Z'
-updated: '2026-12-05T22:04:11Z'
+updated: '2026-12-05T22:14:27Z'
 generated_by: claude-opus-5-5
 adopted_from: 1de77088b4c20b645cb3eb78ef68c584c2b4bff2 (1de77088b4c20b645cb3eb78ef68c584c2b4bff2)
 workflow_run: 47574083740
@@ -13,57 +13,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/letsplot/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - 'The library draws the network: geom_segment makes the edges from an edge frame
-    and geom_point makes the nodes from a node frame. Identity scales pass precomputed
-    widths, alphas and sizes straight through without extra guides.'
-  - The seeded Fruchterman-Reingold layout separates the three teams into clear clusters.
-    Hubs, the 8 cross-team bridges and peripheral nodes are all visible, which reads
-    as an irregular, real-looking network.
-  - Edges are thinner and more transparent than the nodes, and their width and opacity
-    follow the friendship weight, so the clusters read without a hairball.
-  - 'Both themes are correct: the page colors are #FAF8F1 and #1A1A17, the title and
-    legend use INK and INK_SOFT, the edge ink flips with the theme, and the Imprint
-    team colors match across both renders.'
-  - The gggrid wrap paints the whole fixed-aspect canvas. The legend sits in the empty
-    upper-left corner of the panel, so the network keeps the full square.
-  - The layer_tooltips hover in the HTML output shows each node's team and connection
-    count.
+  - 'Node color maps team (Engineering #009E73, Marketing #C475FD, Sales #4467A3 in
+    Imprint order) and node size maps degree; a caption states every encoding, and
+    the legend names the teams.'
+  - The Fruchterman-Reingold layout is seeded and cooled over 200 iterations, so the
+    three communities separate cleanly and the few cross-team friendships appear as
+    long bridges. networkx is not available, so writing the layout out is legitimate.
+  - Labelling only the two best-connected people per team keeps the clusters clear
+    of text clutter, and the labels sit on elevated-surface boxes so they stay readable
+    over the edges in both themes.
+  - 'Native lets-plot layering: geom_segment edges with identity-scaled width and
+    alpha for weight, geom_point nodes, and geom_label hub names. layer_tooltips gives
+    each node''s name, team and connection count in the HTML output.'
+  - 'Theme tokens reach every chrome element: the warm page background, INK title,
+    INK_SOFT caption and legend text, and an elevated legend box. The gggrid wrap
+    paints the fixed-aspect strips, so neither render has transparent or white bands.'
   weaknesses:
-  - 'SC-02 (both): no node carries a label. Data says each node is labeled with its
-    name, and the spec''s good-version bullet asks for labels on hubs or key nodes
-    → label at least the highest-degree nodes per team (geom_text with a theme ink
-    color, placed so the labels stay readable inside the clusters). Likely cause:
-    the plot has no text layer.'
-  - 'SC-02, SC-04 (both): node size encodes degree, and edge width and opacity encode
-    weight, but neither has a legend or caption. The spec asks for a legend or caption
-    that says which property size encodes → keep a size key for Connections (or a
-    caption naming both encodings). Likely cause: scale_size_identity(guide="none")
-    and scale_alpha_identity(guide="none") with no caption in labs().'
-  - 'DQ-02 (both): the people in the ''social network with 50 nodes representing people''
-    are integer ids 0–49, which read as abstract placeholders → give the nodes person
-    names (for example first names) so the labels and tooltips name people. Likely
-    cause: the data block builds the edges from range indices.'
-  - 'Suggestion: the legend key column draws its own background (a darker strip behind
-    the glyphs inside the #242420 box in the dark render, and a grey one in the light
-    render). Setting legend_key to the ELEVATED_BG fill would make the box one surface.'
+  - 'VQ-02 (both): the ''Caleb'' hub label box sits over a neighbouring Marketing
+    node right of Caleb and hides most of it, and the ''Liam'' label clips the right
+    rim of the large node to its left. Hub labels should not cover other nodes → anchor
+    each label clear of neighbouring discs (for example hjust/vjust toward the emptier
+    side, or a larger vertical offset for hubs inside dense clusters). Likely cause:
+    every label is placed straight above its own node with LABEL_Y = y + size*0.0018
+    + 0.008, and neighbouring nodes are not considered.'
+  - 'Suggestion: nodes are drawn at alpha 0.92, so the edges beneath show through
+    the discs as faint lines; fully opaque nodes (alpha 1) with a thin page-colored
+    stroke would read cleaner.'
+  - 'Suggestion: the legend''s key column has its own background shade inside the
+    legend box (visible as a strip behind the dots in both themes); setting legend_key
+    to the legend''s fill would remove it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas, with no transparent strips.
-      Chrome: the bold near-black title "network-force-directed · python · letsplot · anyplot.ai" spans about 80% of the width at the top. There are no axes or grid (correct for a layout-positioned network). The "Team" legend in the upper left sits in a light elevated box with dark-grey entries: Engineering, Marketing, Sales. All text is clearly readable.
-      Data: 50 nodes in three clusters. Engineering is #009E73 at the top right, Marketing is #C475FD at the bottom right, and Sales is #4467A3 on the left as a looser, stringier group. Node size grows with degree. Grey semi-transparent edges vary in width and opacity by weight, and a few long bridges link the teams. No node labels are present.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, with no transparent or white strips.
+      Chrome: bold near-black title "network-force-directed · python · letsplot · anyplot.ai" at top-left, about 80 % of the width. No axes or grid. The 'Team' legend sits inset at upper left on an elevated off-white box. A grey caption at the bottom explains the encodings: node size = connections, edge width/opacity = friendship strength, labels = top two hubs per team. All text is readable.
+      Data: 50 nodes in three clusters. Engineering (#009E73, first series) is at upper right, Marketing (#C475FD) at lower right, and Sales (#4467A3) is the looser cluster at left-center. Node discs scale with degree. The edges are dark-grey translucent segments whose width varies with weight, and several long bridges connect the teams. Hub labels Paul, Liam, Yara, Priya, Sam and Caleb are bold on off-white label boxes. Caleb's label box covers part of a neighbouring node.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 across the full canvas.
-      Chrome: the title is in light ink (#F0EFE8), and the legend box is #242420 with light-grey entries and a light "Team" title. A slightly darker strip sits behind the legend glyphs. There is no dark-on-dark text, and everything is readable.
-      Data: the node positions and the team colors (green, purple, blue) are identical to the light render. The edges flip to light-grey ink at the same alpha and stay subordinate to the nodes. The brand green reads well.
+      Background: warm near-black #1A1A17 across the whole canvas.
+      Chrome: light title, light-grey caption and legend text, and a dark elevated legend box (#242420). No dark-on-dark text.
+      Data: identical layout, and the categorical colors are identical to the light render (#009E73, #C475FD, #4467A3). The edges flip to light-grey translucent lines and stay lighter and thinner than the nodes. Hub labels are light text on dark label boxes, readable, with the same Caleb overlap as in the light render. Brand green remains clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -71,72 +67,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 bold, legend 12/10, explicitly set; readable in both themes
+        comment: Title 16 pt bold, legend 10/12 pt, caption 10 pt and bold hub labels
+          are readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text collisions; node overlap inside dense clusters is expected
-          for a network
+        passed: false
+        comment: The Caleb label box covers a neighbouring Marketing node and the
+          Liam label clips the node to its left (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes prominent, edges thinner and lighter; legend glyphs visible
-          in both themes
+        comment: 50 nodes with prominent degree-scaled discs; edges thin and translucent;
+          legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue teams are CVD-distinguishable
+        comment: Green, purple and blue differ in lightness and hue; no red-green
+          pairing
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, network fills the panel, legend in the empty corner
+        comment: Square canvas, and the network fills the panel; the legend sits in
+          the empty upper-left area
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design; legend title 'Team' is reader text
+        comment: No axes, as the spec requires; the caption explains the encodings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order starting #009E73; correct backgrounds
-          in both themes'
+        comment: 'Imprint positions 1-3 in order, first series #009E73; correct page
+          backgrounds in both themes'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it
+        passed: true
+        comment: 'Hub labels as bold text on borderless elevated-surface boxes, plus
+          a caption that states all three encodings in one line: a typographic hierarchy
+          beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine/grid-free chrome as mandated; legend key strip slightly off
-          the box
+        passed: true
+        comment: Legend inset into the empty corner, so the panel keeps its full size;
+          label boxes without borders and with tight padding
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed; no focal point or hub emphasis chosen beyond the
-          Notes
+        passed: true
+        comment: Picking the top two hubs per team as the only labels makes the connectors
+          of each community the focal points
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,26 +148,28 @@ review:
         comment: Force-directed node-link graph
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: No node labels (Data + good-version bullet); no legend or caption
-          for the degree size encoding (defect lines)
+        passed: true
+        comment: Layout-based positions without axes or grid, fixed seed, irregular
+          structure, size=degree and color=team with legend and caption, labels only
+          on hubs, edges thinner and lighter than the nodes with width encoding weight
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; all nodes and edges shown
+        comment: Positions come from the layout (layout-positioned type, exempt);
+          edge endpoints sit on their nodes
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct, Team legend correct; node size and edge width
-          encodings have no key (defect line)
+        passed: true
+        comment: Mandated title format; the 'Team' legend has reader-friendly entries;
+          the size and width encodings are named in the caption
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,21 +177,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Communities, hubs, bridges, peripheral nodes all shown
+        comment: Shows community structure, hubs, bridges between communities, peripheral
+          nodes and weighted edges
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible team friendship network, but people are integer ids (defect
-          line)
+        passed: true
+        comment: A neutral 50-person workplace friendship network across Engineering,
+          Marketing and Sales
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50 nodes, ~30% intra-team density, weaker cross-team ties; no Check
-          values in spec
+        comment: '50 nodes, inside the 20-200 range; checked: weights 0.5-1.0 within
+          teams and 0.2-0.5 between them, degrees about 1-11, consistent with the
+          node sizes'
     code_quality:
       score: 10
       max: 10
@@ -198,31 +203,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions
+        comment: Reads top to bottom with no functions; the layout loop is at the
+          top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) seeds data and layout
+        comment: np.random.seed(42) covers both the data and the layout's initial
+          positions
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every imported name is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Written-out FR layout is fine: networkx is not available'
+        comment: 'The Fruchterman-Reingold layout is written out because networkx
+          is not available (quality-criteria: Available to compute with)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
+        comment: ggsave writes plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -231,29 +239,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Grammar layers with separate data frames, identity scales, gggrid
-          canvas wrap
+        passed: true
+        comment: Layered grammar with per-layer data frames, scale_size_identity and
+          scale_alpha_identity with guide='none' for precomputed encodings, and coord_fixed
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: layer_tooltips with custom lines for team and connections
-  verdict: REJECTED
+        passed: true
+        comment: layer_tooltips().title().line() gives rich per-node hover in the
+          HTML; geom_label with label_size/label_padding
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-05T22:01:13Z'
+  rendered_at: '2026-12-05T22:11:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
+  - force-directed-layout
   - normalization
   styling:
   - alpha-blending
