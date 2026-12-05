@@ -2,188 +2,185 @@ library: altair
 language: python
 specification_id: recurrence-basic
 created: '2026-03-14T22:45:50Z'
-updated: '2026-06-10T02:57:51Z'
+updated: '2026-12-05T04:05:45Z'
 generated_by: claude-sonnet
-workflow_run: 27249397358
+workflow_run: 47476114483
 issue: 4592
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/altair/plot-dark.html
-quality_score: 74
+quality_score: 86
 review:
   strengths:
-  - Square distance-colored recurrence matrix on ordinal mark_rect scales with zero
-    band padding; main diagonal filled and mirrored
-  - Takens embedding (d=3, tau=1) and vectorised Euclidean distance matrix; only recurrent
-    pairs passed
+  - Square distance-colored recurrence matrix drawn with mark_rect on ordinal x/y
+    scales with zero band padding, so the 198 × 198 cells tile seamlessly; main diagonal
+    filled along its whole length and the pattern mirrored across it
+  - Takens embedding (d=3, τ=1) and a vectorised Euclidean distance matrix; only the
+    recurrent pairs below ε are passed to the chart, so non-recurrent cells show the
+    page
+  - autosize type='fit' with contains='padding' makes the 600 × 600 chart fill the
+    2400 × 2400 canvas exactly, with horizontal ticks every 20 steps and a compact
+    color bar beside the matrix
+  - 200-step logistic map at r = 3.8284 shows a transient, period-3 laminar blocks
+    of diagonal lines and an intermittent burst around step 97-103 that splits the
+    matrix into quadrants
   - Theme tokens threaded through title, subtitle, axes and legend; chrome legible
-    in both themes
-  - selection_point hover with alt.condition opacity and tooltips in the HTML
+    in both themes; tooltips with i, j and distance in the HTML
   weaknesses:
-  - 'SC-01 (both): an annotation layer of three red dots and bold callout labels (''Main
-    diagonal (self-recurrence)'', ''Diagonal lines (determinism)'', ''Laminar phase'')
-    sits on the matrix; the basic variant excludes callouts on structures → remove
-    the layer. Likely cause: annotation_dots, annotation_shadow and annotation_marks
-    layered onto the heatmap.'
-  - 'VQ-02 (both): the callout labels are drawn on top of recurrence cells, and the
-    legend title ''Distance'' overruns its frame → no text over data and a legend
-    frame wide enough for its title. Likely cause: the mark_text layers at data positions
-    and the legend''s 10 pt title with default padding.'
-  - 'VQ-01 (both): x tick labels are rotated 90° though they are two-digit numbers,
-    and the red #AE3030 callout text over dark cells is hard to read in the dark render
-    → horizontal ticks (labelAngle=0) and no text on the cells. Likely cause: the
-    ordinal axis default label angle and the red mark_text layer.'
-  - 'VQ-07 (both): the distance ramp is the earlier two-stop #009E73 → #4467A3, identical
-    in both themes, at opacity 0.88 → imprint_seq with the theme''s marks stops (SEQ_MARKS),
-    cells opaque. Likely cause: color_scale range [SEQ_LOW, SEQ_HIGH] and opacity
-    alt.value(0.88).'
-  - 'DQ-01 (code): n_steps = 100 gives a 98×98 matrix, half the spec''s recommended
-    200-1000 time steps → at least 200 steps (+100). Likely cause: n_steps = 100.'
-  - 'Suggestion: subtitleFontSize 10 could rise to 12 to balance the 16 pt title.'
+  - 'VQ-07 (dark): the dark distance ramp is two stops, (0, #009E73) → (1, #CDD9FF),
+    so it drops the olive low end of imprint_seq''s dark marks stops → the listed
+    dark marks stops (0, #6F7E20), (0.21, #009E73), (1, #CDD9FF), as the light render
+    already uses its full marks stops. Likely cause: the dark branch of SEQ_MARKS
+    starts at brand green instead of the style guide''s list.'
+  - 'Suggestion: the subtitle''s reading guide could also name the far end of the
+    ramp (blue/violet = near the threshold) so it matches both ends of the color bar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; legend box on #FFFDF6.
-      Chrome: bold dark title in the mandated format, two muted subtitle lines (parameters; reading guide), axis titles 'Time Index (step)', y ticks 20-80 horizontal, x ticks 20-80 rotated 90°; the legend title 'Distance' runs past its frame.
-      Data: square 98x98 recurrence matrix, cells #009E73 to #4467A3 at opacity 0.88; main diagonal filled and mirrored, transient bands near steps 3-6 and 12-14, then a period-3 checkerboard of diagonals. Three red #AE3030 dots with bold red labels sit on top of the cells.
-      Legibility verdict: PASS for chrome (the red labels collide with the cells)
+      Background: warm off-white #FAF8F1; color-bar legend on the elevated #FFFDF6 with a thin INK_SOFT frame.
+      Chrome: bold dark title 'recurrence-basic · python · altair · anyplot.ai' at about 58 % of the width, two muted subtitle lines (logistic map r=3.8284, ε=0.17, Takens d=3, τ=1; a reading guide), both axes titled 'Time index (step)' with horizontal ticks 0-180 every 20, y origin at the top; color bar 'Distance' 0.00-0.15. All text readable.
+      Data: 198 × 198 recurrence matrix of opaque cells on the imprint_seq marks ramp, brand green #009E73 at distance 0 to deep blue / dark violet near ε; main diagonal filled and mirrored; transient bands at steps 0-16, large period-3 checkerboard blocks of diagonals, an empty cross at steps ~96-103 (intermittent burst) with a small dense cluster on the diagonal.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend box on #242420.
-      Chrome: title, subtitle, axis titles and ticks in light ink, no dark-on-dark.
-      Data: the same cell colors as the light render; the red callout text over dark cells reads poorly.
-      Legibility verdict: PASS for chrome; red callout labels hard to read
+      Background: warm near-black #1A1A17; legend on #242420 with a light frame.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink; no dark-on-dark text.
+      Data: the same matrix; low distances in brand green #009E73, high distances run to pale blue #CDD9FF (dark ramp, green → pale blue, without the olive low stop of the dark marks stops). Cells contrast clearly with the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: X tick labels rotated 90° for two-digit numbers; red callout text
-          over the cells reads poorly in the dark render (defect line)
+        passed: true
+        comment: All sizes set explicitly (title 16, subtitle 12, axis titles 14,
+          ticks 12, legend 12/11), horizontal ticks, readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Callout labels drawn over recurrence cells; the legend title 'Distance'
-          overruns its frame (defect line)
+        passed: true
+        comment: No text collisions; legend title sits inside its frame
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells clearly visible against the page in both themes, low end in
-          brand green
+        comment: Opaque cells tile the matrix; low and high ends visible against both
+          pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp, CVD-safe
+        comment: Green → blue ramp with a lightness change, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square matrix and legend fill the canvas; nothing cut off
+        comment: autosize fit fills the square canvas; legend beside the matrix; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes 'Time Index (step)', color bar 'Distance'
+        comment: '''Time index (step)'' on both axes, with the unit'
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Chrome theme-correct, but the ramp is the earlier two-stop #009E73
-          → #4467A3, identical in both themes, at opacity 0.88 (defect line)'
+        comment: Light uses the imprint_seq marks stops; the dark ramp drops the olive
+          low stop (defect line); chrome theme-correct
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: title and muted subtitle; the red callouts
-          are excluded and earn nothing'
+        passed: true
+        comment: 'Typographic hierarchy decided for this chart: bold title over a
+          two-line muted subtitle carrying parameters and a reading guide, left-anchored'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: 'Baseline: view stroke removed, no grid'
+        passed: true
+        comment: Zero band padding so cells tile without seams, round ticks every
+          20 on both axes, view stroke removed
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Default; the callout layer is an excluded addition and earns no credit
+        passed: true
+        comment: Data chosen near the intermittency onset so a burst splits the laminar
+          blocks into quadrants, a focal point the viewer sees at once
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Recurrence matrix plus an annotation layer of callouts on structures
-          that the basic variant excludes (defect line)
+        passed: true
+        comment: Single distance-colored recurrence matrix, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Embedding, Euclidean distance, threshold, filled diagonal, mirrored
-          pattern, color bar, square plot
+        comment: Takens embedding, Euclidean distance, threshold, filled diagonal,
+          mirrored pattern, color bar naming the distance, square equal axes (C1-C5
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their pair positions; both axes time indices
+        comment: Cells at their pair positions; axes cover 0-197; round ticks and
+          a color bar with round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar titled 'Distance'; subtitle key matches
-          the green low end
+        comment: Mandated title; color bar titled 'Distance'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Main diagonal, transient bands and period-3 diagonals shown; 98 embedded
-          steps, below the spec's 200-1000 range (defect line)
+        passed: true
+        comment: '200 steps: transient, diagonal lines, laminar blocks and an intermittent
+          burst'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Logistic map, canonical and neutral
+        comment: Logistic map, the spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: r = 3.8284, epsilon 0.17, d=3, tau=1, computed in code; no Check
-          values in the spec
+        comment: 'Checked: r = 3.8284 ≈ 1+√8 (period-3 intermittency onset), period-3
+          diagonals spaced 3 apart in the render, ε=0.17 in the subtitle from the
+          threshold variable; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script top to bottom
+        comment: 'Flat top to bottom: imports, tokens, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,54 +208,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised distance matrix, no fake UI
+        comment: Vectorised distances, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'Default: mark_rect on ordinal scales and configure_* theming; the
-          layer() serves the excluded callouts and earns nothing'
+        passed: true
+        comment: Long-form pairs table encoded with mark_rect on ordinal scales with
+          an explicit domain, field escaping, autosize fit
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: selection_point hover with alt.condition opacity and tooltips in
-          the HTML
+        passed: true
+        comment: Multi-stop quantitative scale with domain placed per stop and interpolate='rgb',
+          plus Vega-Lite tooltips with formatted distance in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 18129
-    code: regression
-    note: '#18129 was kept because the review found it worse than the live version
-      here: Near-zero-distance cells, the main diagonal included, now take the fields
-      ramp''s low end (#404C02 on dark, #66E2B2 on light) and fade toward the page,
-      where the predecessor drew them in brand green (m. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-05T04:01:52Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - hover-tooltips
-  - annotations
-  - layer-composition
+  - colorbar
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - time-delay-embedding
+  - distance-matrix
+  - thresholding
   styling:
   - custom-colormap
-  - alpha-blending
