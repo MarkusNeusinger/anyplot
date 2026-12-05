@@ -31,15 +31,15 @@ MARGIN_BOTTOM = 100
 ROUTE_TYPES = {"RE": "Regional Express", "EX": "Express", "LO": "Local"}
 
 # Column names
-SOURCE = "source"  # role: routes
-TARGET = "target"  # role: routes
-ROUTE_ID = "route_id"  # role: routes
-DEPARTURE = "departure_time"  # role: routes
-ARRIVAL = "arrival_time"  # role: routes
-SRC_X = "source_x"  # role: routes
-SRC_Y = "source_y"  # role: routes
-TGT_X = "target_x"  # role: routes
-TGT_Y = "target_y"  # role: routes
+SOURCE = "source"  # role: source
+TARGET = "target"  # role: target
+ROUTE_ID = "route_id"  # role: route_id
+DEPARTURE = "departure_time"  # role: departure_time
+ARRIVAL = "arrival_time"  # role: arrival_time
+SRC_X = "source_x"  # role: source_x
+SRC_Y = "source_y"  # role: source_y
+TGT_X = "target_x"  # role: target_x
+TGT_Y = "target_y"  # role: target_y
 
 # Data: regional rail network, one row per train service
 services = [
@@ -73,14 +73,18 @@ def to_svg(x_norm, y_norm):
 
 
 # Route type colors: Imprint positions 1-3, one per type found in the data
-# Stations derived from the routes: unique names with their position, in first-seen order
-stations = dict(
-    zip(
+# Stations derived from the routes: unique names with their position, in first-seen order;
+# a row without the station's coordinates places nothing
+stations = {
+    name: (x, y)
+    for name, x, y in zip(
         pd.concat([df[SOURCE], df[TARGET]]),
-        zip(pd.concat([df[SRC_X], df[TGT_X]]), pd.concat([df[SRC_Y], df[TGT_Y]]), strict=True),
+        pd.concat([df[SRC_X], df[TGT_X]]),
+        pd.concat([df[SRC_Y], df[TGT_Y]]),
         strict=True,
     )
-)
+    if pd.notna(x) and pd.notna(y)
+}
 
 route_types = list(dict.fromkeys(df[ROUTE_ID].str.split().str[0]))
 route_colors = {t: IMPRINT[i % len(IMPRINT)] for i, t in enumerate(route_types)}
@@ -143,6 +147,8 @@ pair_total = pair_key.map(pair_key.value_counts())
 pair_index = pair_key.groupby(pair_key).cumcount()
 
 for i, route in df.iterrows():
+    if pd.isna([route[SRC_X], route[SRC_Y], route[TGT_X], route[TGT_Y]]).any():
+        continue  # a route missing an end's coordinates has no line to draw
     x1, y1 = to_svg(route[SRC_X], route[SRC_Y])
     x2, y2 = to_svg(route[TGT_X], route[TGT_Y])
     prefix = route[ROUTE_ID].split()[0]
