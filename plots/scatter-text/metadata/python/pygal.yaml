@@ -2,105 +2,97 @@ library: pygal
 language: python
 specification_id: scatter-text
 created: '2026-05-17T23:33:26Z'
-updated: '2026-05-17T23:51:54Z'
-generated_by: claude-haiku
-workflow_run: 26005903448
+updated: '2026-12-05T04:38:08Z'
+generated_by: claude-sonnet
+workflow_run: 47479115552
 issue: 3482
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/pygal/plot-dark.html
-quality_score: 53
+quality_score: 83
 review:
   strengths:
-  - 'Theme-adaptive chrome: backgrounds and text tokens correct in both renders'
-  - 'Brand green #009E73 identical across themes'
+  - Uses pygal's own print_labels with per-point {'value', 'label'} dicts on pygal.XY,
+    stroke=False and zero-size dots, so pygal draws each product name as the mark
+  - Label text centered on its exact coordinate through pygal's css option (text-anchor
+    middle, dominant-baseline central), so the word marks the position
+  - 'Theme-adaptive chrome: INK text, INK_MUTED grid and the correct page in both
+    renders; all text readable'
+  - Axis ranges derived from the data with 15 % padding, and column constants above
+    a tidy df Data block
   weaknesses:
-  - 'SC-01 (both): the ten points are joined by a line in data order, a line chart
-    instead of a scatter of text labels → no connecting stroke. Likely cause: pygal.XY
-    default stroke=True.'
-  - 'SC-02 (both): no product name is drawn anywhere, so no item is shown as its text
-    label (C1, C2) → print every label at its (x, y). Likely cause: print_labels not
-    set.'
-  - 'VQ-01 (both): tick labels ~16 px and axis titles ~18 px on the 4800 px canvas
-    read tiny beside the plot → ticks ~44 px, axis titles ~56 px on a 3200 px canvas.
-    Likely cause: font sizes sized for an 800 px chart.'
-  - 'VQ-05 (both): canvas is 4800x2700, not a canonical size → 3200x1800 (−1600 ×
-    −900). Likely cause: width=4800, height=2700.'
-  - 'VQ-03 (both): the only data element is a thin 2 px line; the text marks the plot
-    type depends on are invisible → bold labels at ~48 px. Likely cause: show_dots=False
-    without print_labels.'
-  - 'SC-04 (both): title reads ''Python'' instead of the mandated lowercase ''python''
-    → ''scatter-text · python · pygal · anyplot.ai''. Likely cause: title string.'
-  - 'DQ-01 (both): the render shows none of the plot type''s aspects — no label, no
-    label density → text labels at all ten coordinates. Likely cause: labels never
-    printed.'
-  - 'LM-01 (code): pygal.XY used with its default stroke and without print_labels,
-    the library''s own way to print per-point labels → stroke=False, print_labels=True.
-    Likely cause: chart options.'
-  - 'Suggestion: a tighter y range around the data would remove the empty lower third.'
+  - 'DQ-01 (both): the example has 10 labels, below the spec''s recommended 20-100,
+    so the plot never shows label density or partly overlapping labels the type is
+    about → about 25-40 products (+15 to +30). Likely cause: the Data block''s 10-row
+    DataFrame.'
+  - 'Suggestion: color the labels by a product tier with a legend, as the Notes allow,
+    to add a second dimension.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 4800x2700
-      Chrome: small title 'scatter-text · Python · pygal · anyplot.ai'; tiny axis titles 'Price Competitiveness' / 'Feature Completeness' and ticks; dotted horizontal grid; all dark and readable but tiny
-      Data: one thin #009E73 line zigzagging through ten points in data order; no text labels; y axis 0-5.5
-      Legibility verdict: PASS (tiny but readable)
+      Background: warm off-white #FAF8F1, 3200x1800
+      Chrome: title 'scatter-text · python · pygal · anyplot.ai' at top center; axis titles 'Price Competitiveness' / 'Feature Completeness'; ticks 1-5 and 1.6-5.2; dotted INK_MUTED grid both ways; all dark text readable
+      Data: ten bold near-black product names (Basic Tier, Full Enterprise, Advanced Max, Performance Edge, ...) centered on their coordinates, no markers, no connecting line
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light ink title, axis titles, ticks; no dark-on-dark
-      Data: same #009E73 zigzag, no labels
-      Legibility verdict: PASS (tiny but readable)
+      Chrome: light ink title, axis titles and ticks; muted grid visible; no dark-on-dark
+      Data: the same ten labels at the same positions in light ink (theme INK); no categorical colors used, so nothing to flip but the text ink
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 17
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
-        passed: false
-        comment: Ticks ~16 px, axis titles ~18 px on a 4800 px canvas read tiny (defect
-          line)
+        passed: true
+        comment: Title 60, ticks 44, labels 48 px bold; all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap
+        comment: No label collides with another label or with chrome
       - id: VQ-03
         name: Element Visibility
-        score: 1
+        score: 6
         max: 6
-        passed: false
-        comment: No text labels; only a thin 2 px line (defect line)
+        passed: true
+        comment: Ten bold 48 px labels, prominent for a sparse set; markers hidden
+          (dots_size=0)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, good contrast
+        comment: Ink text on the page, high contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700, not canonical (defect line)
+        passed: true
+        comment: Plot fills the 3200x1800 canvas; padded ranges, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: Descriptive axis titles Price Competitiveness / Feature Completeness
+          (unitless scores)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Line #009E73, backgrounds correct'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17, Imprint palette passed, label text
+          in theme INK, grid INK_MUTED'
     design_excellence:
       score: 8
       max: 20
@@ -110,70 +102,74 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: Style-guide baseline with bold label text; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Nothing beyond the grid rules
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: No hierarchy
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 6
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 1
+        score: 5
         max: 5
-        passed: false
-        comment: A line chart through the points in data order, not a text scatter
-          (defect line)
+        passed: true
+        comment: 'Text scatter: each product drawn as its name, no marker, no connecting
+          stroke'
       - id: SC-02
         name: Required Features
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: No label drawn; C1, C2 missed (defect line)
+        passed: true
+        comment: C1 labels centered on (x, y) via text-anchor middle + dominant-baseline
+          central; C2 legible; C3/C4 not triggered (no dense region, no color)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at their values
+        comment: Labels centered on their values (checked Basic Tier 1.2/2.1, Advanced
+          Max 3.3/4.8 against the ticks); ranges fitted with 15 % padding
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title uses 'Python' (defect line)
+        passed: true
+        comment: Title 'scatter-text · python · pygal · anyplot.ai'; single series,
+          legend N/A
     data_quality:
-      score: 9
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 0
+        score: 5
         max: 6
         passed: false
-        comment: No labels, none of the plot type's aspects shown (defect line)
+        comment: Ten labels, below the spec's 20-100 range, so the type's label density
+          is not shown (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional product positioning
+        comment: Fictional product-positioning landscape, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible 1-5 scores
+        comment: Scores 1.2-4.8 on a 1-5 scale; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,60 +179,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear
+        comment: Imports -> theme -> columns -> Data -> Plot -> Save, top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Imports used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png/.html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 3
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: 'print_labels with per-point dict labels, stroke=False on pygal.XY,
+          range/xrange options: pygal''s own way to print text at points'
+      - id: LM-02
+        name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Default stroke left on, print_labels unused (defect line)
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
-        max: 5
-        passed: false
-        comment: Nothing beyond Style
+        comment: Inline CSS injected through pygal's css option to center the label
+          text; HTML tooltips per product
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  last_kept:
-    pr: 17456
-    code: criterion_below
-    note: '#17456 was kept because it scored below the live version''s re-score on
-      these criteria: SC-03 2 < 3: Every label is offset 48 px right and 64 px below
-      its value, about +0.08 x and -0.15 y in data units (defect line). Do not score
-      lower than the live version on them.'
+  rendered_at: '2026-12-05T04:34:43Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - annotations
+  - hover-tooltips
+  - html-export
   patterns: []
   dataprep: []
   styling: []

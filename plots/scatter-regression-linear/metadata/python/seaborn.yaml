@@ -16,12 +16,12 @@ quality_score: 86
 review:
   strengths:
   - A single sns.regplot(x=..., y=..., ci=95) call draws the scatter, the OLS fit
-    and the bootstrapped 95% confidence band, which narrows near the centre of the
-    data and widens toward both ends
+    and the bootstrapped 95% confidence band, which narrows near the centre and widens
+    toward both ends
   - 'Translucent #009E73 points (alpha 0.6, thin white edges) under a solid INK_SOFT
     fit line that contrasts with them in both themes'
-  - The regression equation and R² (y = 2.68x + 40.2, R² = 0.802) sit in an ELEVATED_BG
-    rounded box in the empty upper-left corner, covering neither points nor line
+  - The equation and R² (y = 2.68x + 40.2, R² = 0.802) sit in an ELEVATED_BG rounded
+    box in the empty upper-left corner, covering neither points nor line
   - Theme tokens pass through sns.set_theme rc params, so both renders have the right
     background and readable chrome
   - A neutral, realistic study-hours vs exam-score scenario with a strong but imperfect
@@ -29,19 +29,18 @@ review:
   weaknesses:
   - 'Suggestion: a short ''95% CI'' line in the annotation box would tell the reader
     what the shaded band is'
-  - 'Suggestion: the y-axis rug at the left spine is dense with 100 ticks; one shared
-    alpha for both rugs would make them read as one accent'
+  - 'Suggestion: one shared alpha for the two rugs would make them read as one accent'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1, not pure white. Canvas 3200x1800.
-      Chrome: Bold dark title "scatter-regression-linear · python · seaborn · anyplot.ai" centred at the top (about 65% of the width); dark axis titles "Study Hours per Week" and "Exam Score (%)"; soft-grey ticks (x 0–20 in steps of 2.5, y 30–100 in steps of 10); subtle grid on both axes; L-shaped spines; rounded cream annotation box at top left reading "y = 2.68x + 40.2 / R² = 0.802", clear of every point and of the line.
-      Data: About 100 #009E73 points at alpha 0.6 with white edges; a solid dark-grey fit line from about 46 to about 93; a light translucent green 95% CI band, narrowest around x≈11 and widening toward both ends; faint grey rugs along the bottom and left edges inside the axes.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: bold dark title 'scatter-regression-linear · python · seaborn · anyplot.ai' (~65% width); dark axis titles 'Study Hours per Week' and 'Exam Score (%)'; soft-grey ticks (x 0-20 step 2.5, y 30-100 step 10); subtle grid; L-shaped spines; cream rounded box top-left 'y = 2.68x + 40.2 / R² = 0.802', clear of points and line. All readable.
+      Data: ~100 #009E73 points at alpha 0.6 with white edges; solid dark-grey fit line from ~46 to ~93; light green translucent 95% CI band narrowest near x≈11, widening toward both ends; faint grey rugs inside the bottom and left edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Same layout with a near-white bold title, light axis titles, soft light-grey ticks and a subtle light grid; the annotation box has a dark elevated fill with light text and a light-grey border. No dark-on-dark text.
-      Data: The same #009E73 points as the light render, with white edges; the fit line in light grey (the dark INK_SOFT token); the CI band as a translucent dark-green shading through which the points stay visible; rugs in light grey.
+      Background: warm near-black #1A1A17.
+      Chrome: near-white title and axis titles, light-grey ticks, subtle light grid; annotation box with dark elevated fill, light text and light-grey border. No dark-on-dark text.
+      Data: same #009E73 points as light with white edges; fit line in light grey (dark INK_SOFT); CI band a translucent dark-green shading with points visible through it; light-grey rugs.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,22 +52,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title 12 pt, axis titles 10 pt, ticks 8 pt, annotation
-          9 pt; all text readable in both themes'
+        comment: Explicit sizes (title 12 pt bold, axis titles 10 pt, ticks 8 pt,
+          annotation 9 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The annotation box sits in the empty upper-left corner; overlapping
-          markers stay distinguishable through alpha and white edges
+        comment: The equation box sits in the empty upper-left corner; overlapping
+          points stay distinguishable through alpha 0.6 and white edges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=60 at alpha 0.6 suits about 100 points; the line and the band are
-          clearly visible in both renders
+        comment: s=60 at alpha 0.6 suits 100 points; line and band clearly visible
+          in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,21 +79,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The axes fill the 3200x1800 canvas with balanced margins; nothing
-          is cut off
+        comment: Axes fill the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with a unit (Exam Score (%))
+        comment: 'Descriptive axis titles with a unit: Study Hours per Week, Exam
+          Score (%)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Points are #009E73 in both themes; backgrounds are #FAF8F1 and #1A1A17;
-          chrome matches each theme'
+        comment: 'Points #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17; chrome
+          theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -104,23 +104,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: the CI band recoloured from the line''s grey
-          to a translucent brand tint, white marker edges, the annotation in a rounded
-          ELEVATED_BG box'
+        comment: 'Beyond the baseline: CI band recoloured from the line grey to a
+          translucent Imprint-green tint, thin white marker edges, statistics in a
+          rounded ELEVATED_BG box'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: The annotation is placed in the one empty corner with a padded, low-contrast
-          border; subtle rugs inside the axes
+        comment: Equation box placed in the one empty corner with padding and a low-contrast
+          border; y range padded below the data so the bottom rug sits clear of the
+          points
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: The data and the statistics the spec asks for; no hierarchy chosen
-          beyond the Notes
+        comment: Data and the statistics the Notes ask for; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,27 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A scatter with a linear fit and a confidence band, as the spec asks
+        comment: Scatter with a linear fit and a 95% confidence band
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R² and the equation, a solid contrasting line, a semi-transparent
-          95% CI band, points at alpha 0.6, axis labels; C1–C4 met (no legend is drawn)
+        comment: R² and equation, solid contrasting line, semi-transparent 95% CI
+          band, points at alpha 0.6, axis labels; C1-C4 met (no legend drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = study hours, y = exam score; all points visible and at their
-          values; readable ticks
+        comment: x = study hours, y = exam score; all points at their values; readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The mandated title format; one series, no legend needed (N/A)
+        comment: Mandated title format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -160,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter around the line, outliers outside the band, and a CI that
-          widens toward both ends are all visible
+        comment: Scatter around the line, outliers outside the band, CI narrowest
+          near x≈11 and widening toward both ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Study hours vs exam score: a real, neutral scenario'
+        comment: 'Study hours vs exam score: real, neutral scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 2–20 h a week, scores 38–100%, a slope of 2.68 points per hour is
-          plausible; the spec has no Check values; the slope's sign matches the line
+        comment: 2-20 h/week, scores 38-100%, slope 2.68 points/hour plausible; spec
+          has no Check values; slope sign matches the rising line
     code_quality:
       score: 10
       max: 10
@@ -184,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save at the top level; no functions or classes
+        comment: Imports -> Data -> Plot -> Save at top level; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,14 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: regplot draws the fit and the band, scipy.stats.linregress gives
-          the statistics; nothing is written out by hand
+        comment: regplot draws fit and band, scipy.stats.linregress gives the statistics;
+          nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 with the current API
+        comment: Saves plot-{THEME}.png with the current API
     library_mastery:
       score: 6
       max: 10
@@ -219,22 +220,21 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.regplot does the fit and the CI in one call, plus sns.rugplot,
-          sns.despine and sns.set_theme rc tokens
+        comment: sns.regplot does scatter, OLS fit and CI in one call, with sns.despine
+          and set_theme rc tokens
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: regplot's built-in bootstrapped CI band and seaborn's rugplot as
-          a marginal density cue
+        comment: regplot's built-in bootstrapped CI band (ci=95) and sns.rugplot
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   last_kept:
-    pr: 18173
+    pr: 18483
     code: no_visible_improvement
-    note: '#18173 was kept because the review saw no visible improvement over the
+    note: '#18483 was kept because the review saw no visible improvement over the
       live version.'
 impl_tags:
   dependencies:

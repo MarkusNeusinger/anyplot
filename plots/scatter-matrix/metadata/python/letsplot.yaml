@@ -12,43 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 80
 review:
   strengths:
-  - Shared limits per variable (scale_x/y_continuous(limits=...)) keep each column's
-    x range and each row's y range identical, so the upper triangle mirrors the lower
-  - gggrid(align=True) lines up panel edges across cells whose tick labels differ
-    in width, so points trace straight down a column
-  - Theme tokens threaded through every cell, the title, the legend and the composite
-    background; page color reaches the canvas edge and data colors are identical in
-    light and dark
-  - Full variable names with units along the left and bottom edges, sparse ticks that
-    never collide between cells
-  - Diagonal cells drop their count ticks, so nothing on the left edge reads as a
-    value of the row variable
+  - Shared axis limits per variable (limits dict) so every row and column traces the
+    same range and the upper triangle mirrors the lower
+  - gggrid(align=True) lines the panel edges up across cells whose tick labels differ
+    in width
+  - Diagonal histograms drop their count tick labels so they cannot be misread as
+    values of the row variable
+  - 'Theme tokens threaded through every text element: no dark-on-dark in the dark
+    render'
   weaknesses:
-  - 'DE-02 (both): every one of the 16 panels sits in a four-sided dark box, which
-    the style guide''s spine rule does not ask for on a scatter matrix → no panel
-    box (or left and bottom only). Likely cause: panel_background=element_rect(fill=PAGE_BG)
+  - 'DE-02 (both): every one of the 16 panels sits in a four-sided dark box, all four
+    spines where nothing requires them → no panel box. Likely cause: panel_background=element_rect(fill=PAGE_BG)
     without size=0 draws lets-plot''s default stroke.'
   - 'DE-02 (both): grid lines drawn in solid INK_SOFT read as a high-contrast grid
     → the 15% grid token rgba(26,26,23,0.15) / rgba(240,239,232,0.15). Likely cause:
     panel_grid_major=element_line(color=INK_SOFT).'
-  - 'Suggestion: stacked or narrower dodged histograms on the diagonal would avoid
-    the blended colors where the three species overlap at alpha 0.7.'
+  - 'CQ-04 (code): lines 120–132 build a separate legend plot from geom_point + geom_text
+    and place it with a ggbunch region, a hand-built stand-in for the shared legend
+    → keep the species legend on the cells and let gggrid(..., guides=''collect'')
+    draw one legend for the grid. Likely cause: legend_position=''none'' in cell_theme
+    plus the hand-built legend_plot.'
+  - 'Suggestion: stacked histograms on the diagonal would avoid the blended colors
+    where the species overlap at alpha 0.7.'
   - 'Suggestion: the band between the bottom axis titles and the legend is wide; a
     smaller margin_bottom would give the cells a little more room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 edge to edge, no white frame.
-      Chrome: bold dark title 'scatter-matrix · python · letsplot · anyplot.ai' centred at the top (~76% width); variable names with units in dark INK along the left and bottom edges; soft-gray sparse tick labels; thin solid gray grid; every panel enclosed in a dark four-sided box; panel edges aligned across rows and columns. Diagonal cells show no y tick labels.
-      Data: 4x4 grid; off-diagonal scatters in #009E73 (Setosa), #C475FD (Versicolor), #4467A3 (Virginica) at alpha 0.7; diagonal overlaid per-species histograms with dark outlines. One legend below the grid: three colored dots with species names.
+      Background: warm off-white #FAF8F1 to the canvas edge
+      Chrome: bold title 'scatter-matrix · python · letsplot · anyplot.ai' on top; variable names with (cm) along the left and bottom edges in dark ink; tick labels in INK_SOFT; grid in solid INK_SOFT; every panel framed by a four-sided dark box; all readable
+      Data: 4x4 grid; off-diagonal scatters of 150 iris-like points colored Setosa #009E73, Versicolor #C475FD, Virginica #4467A3 at alpha 0.7; diagonal per-species overlaid histograms with a grey outline; legend of three dots with names below the grid
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 edge to edge, no white frame.
-      Chrome: title and axis titles in light INK, tick labels light gray, gray grid lines; every panel enclosed in a mid-gray four-sided box; all readable, no dark-on-dark text.
-      Data: categorical colors identical to the light render; histogram bars and points clearly visible.
+      Background: warm near-black #1A1A17 to the canvas edge
+      Chrome: title and axis titles in light ink, tick labels light grey, grid in solid INK_SOFT and four-sided grey panel boxes; no dark-on-dark text
+      Data: categorical colors identical to the light render; histogram outlines grey and visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,7 +62,7 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 18, axis titles 11, ticks 9, legend labels
-          4 at 600 px x4); every label readable in both themes, no dark-on-dark
+          geom_text 4 mm); every label readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -87,8 +88,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400; the 4x4 grid fills the canvas, nothing clipped, title
-          about 76% of the width
+        comment: 2400x2400 (gate passed); the 4x4 grid fills the canvas, nothing clipped,
+          title about 76% of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -117,8 +118,8 @@ review:
         score: 0
         max: 6
         passed: false
-        comment: Every one of the 16 panels sits in a four-sided dark box and the
-          grid is drawn in solid INK_SOFT, short of the style-guide baseline
+        comment: Every one of the 16 panels sits in a four-sided box and the grid
+          is drawn in solid INK_SOFT, short of the style-guide baseline (defect lines)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -178,9 +179,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plausible cm ranges per species; no Check values in the Notes
+        comment: Plausible cm ranges per species (setosa petals ~1.5 cm, virginica
+          ~5.5 cm); no Check values in the Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -203,10 +205,11 @@ review:
         comment: Only used imports
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Profile dict drives data generation; no hand-rolled computation
+        passed: false
+        comment: Hand-built legend plot (geom_point + geom_text) where gggrid can
+          collect the cell legends (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,7 +224,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Grammar-of-graphics layers, manual scales and themes; default
       - id: LM-02
         name: Distinctive Features
@@ -229,15 +232,15 @@ review:
         max: 5
         passed: false
         comment: gggrid(align=True) aligns panel edges across cells whose tick labels
-          differ, nested in ggbunch with separate title and legend regions
+          differ, nested in ggbunch with title and legend regions
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
   rendered_at: '2026-11-26T10:56:06Z'
   last_kept:
-    pr: 17762
+    pr: 18489
     code: no_defect_improvement
-    note: '#17762 was kept because none of its visible changes fixed a defect the
+    note: '#18489 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
