@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 49/100 | Updated: 2026-11-20
+Quality: 82/100 | Updated: 2026-12-05
 """
 
 import os
@@ -29,53 +29,57 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Columns: set these to your table's column names
 FROM_POINT = "From"  # role: time_point
 TO_POINT = "To"  # role: extra
-SOURCE = "Party at start"  # role: category
-TARGET = "Party at end"  # role: extra
-FLOW = "Voters (millions)"  # role: flow
+SOURCE = "Plan at start"  # role: category
+TARGET = "Plan at end"  # role: extra
+FLOW = "Customers (thousands)"  # role: flow
+VALUE = "Plan size at start (thousands)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
 transitions = {
-    ("2012", "2016"): [
-        ("Democratic", "Democratic", 35),
-        ("Democratic", "Independent", 5),
-        ("Democratic", "Republican", 2),
-        ("Republican", "Republican", 30),
-        ("Republican", "Independent", 4),
-        ("Republican", "Democratic", 3),
-        ("Independent", "Democratic", 4),
-        ("Independent", "Republican", 3),
-        ("Independent", "Independent", 8),
-        ("Other", "Other", 3),
-        ("Other", "Independent", 2),
-        ("Other", "Democratic", 1),
+    ("Q1", "Q2"): [
+        ("Free", "Free", 36),
+        ("Free", "Basic", 8),
+        ("Free", "Pro", 2),
+        ("Free", "Churned", 4),
+        ("Basic", "Basic", 22),
+        ("Basic", "Pro", 4),
+        ("Basic", "Free", 2),
+        ("Basic", "Churned", 2),
+        ("Pro", "Pro", 13),
+        ("Pro", "Basic", 1),
+        ("Pro", "Churned", 1),
+        ("Churned", "Churned", 4),
+        ("Churned", "Free", 1),
     ],
-    ("2016", "2020"): [
-        ("Democratic", "Democratic", 38),
-        ("Democratic", "Independent", 3),
-        ("Democratic", "Republican", 2),
-        ("Republican", "Republican", 32),
-        ("Republican", "Independent", 3),
-        ("Republican", "Democratic", 2),
-        ("Independent", "Democratic", 5),
-        ("Independent", "Republican", 4),
-        ("Independent", "Independent", 8),
-        ("Other", "Other", 2),
-        ("Other", "Independent", 2),
-        ("Other", "Republican", 1),
+    ("Q2", "Q3"): [
+        ("Free", "Free", 28),
+        ("Free", "Basic", 6),
+        ("Free", "Pro", 1),
+        ("Free", "Churned", 4),
+        ("Basic", "Basic", 23),
+        ("Basic", "Pro", 5),
+        ("Basic", "Free", 1),
+        ("Basic", "Churned", 2),
+        ("Pro", "Pro", 17),
+        ("Pro", "Basic", 1),
+        ("Pro", "Churned", 1),
+        ("Churned", "Churned", 10),
+        ("Churned", "Free", 1),
     ],
-    ("2020", "2024"): [
-        ("Democratic", "Democratic", 40),
-        ("Democratic", "Independent", 4),
-        ("Democratic", "Republican", 1),
-        ("Republican", "Republican", 34),
-        ("Republican", "Independent", 2),
-        ("Republican", "Democratic", 3),
-        ("Independent", "Democratic", 4),
-        ("Independent", "Republican", 5),
-        ("Independent", "Independent", 6),
-        ("Other", "Other", 2),
-        ("Other", "Democratic", 1),
-        ("Other", "Independent", 1),
+    ("Q3", "Q4"): [
+        ("Free", "Free", 21),
+        ("Free", "Basic", 5),
+        ("Free", "Pro", 1),
+        ("Free", "Churned", 3),
+        ("Basic", "Basic", 23),
+        ("Basic", "Pro", 4),
+        ("Basic", "Free", 1),
+        ("Basic", "Churned", 2),
+        ("Pro", "Pro", 21),
+        ("Pro", "Basic", 1),
+        ("Pro", "Churned", 1),
+        ("Churned", "Churned", 16),
+        ("Churned", "Basic", 1),
     ],
 }
 df = pd.DataFrame(
@@ -85,17 +89,19 @@ df = pd.DataFrame(
         for src, dst, value in rows
     ]
 )
+# Each row also carries the size of its start plan at its start time: the sum of that plan's outflows
+df[VALUE] = df.groupby([FROM_POINT, SOURCE])[FLOW].transform("sum")
 
 # Plot: reads only df and the constants above
 time_points = list(dict.fromkeys(df[FROM_POINT])) + [df[TO_POINT].iloc[-1]]
 categories = list(dict.fromkeys(pd.concat([df[SOURCE], df[TARGET]])))
 colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
 
-# Block heights: outflow at the first time point, inflow everywhere else
+# Block heights: the stated category size at the first time point, inflow everywhere else
 node_heights = []
 for t_idx, point in enumerate(time_points):
     if t_idx == 0:
-        sizes = df[df[FROM_POINT] == point].groupby(SOURCE)[FLOW].sum()
+        sizes = df[df[FROM_POINT] == point].groupby(SOURCE)[VALUE].first()
     else:
         sizes = df[df[TO_POINT] == point].groupby(TARGET)[FLOW].sum()
     node_heights.append({cat: float(sizes.get(cat, 0)) for cat in categories})
@@ -139,14 +145,15 @@ p.ygrid.visible = False
 p.xaxis.visible = False
 p.yaxis.visible = False
 p.outline_line_color = None
-p.background_fill_color = PAGE_BG
+# One fill for the whole canvas: a separate frame fill leaves an anti-aliased seam around the plot area
+p.background_fill_color = None
 p.border_fill_color = PAGE_BG
 
 p.add_layout(
     Label(
         x=(len(time_points) - 1) / 2,
         y=subtitle_y,
-        text="Voter Migration Between Parties (values in millions)",
+        text=f"{FLOW} moving between {SOURCE.removesuffix(' at start').lower()}s",
         text_font_size="34pt",
         text_align="center",
         text_baseline="top",
@@ -194,7 +201,7 @@ for t_idx in range(len(time_points)):
             line_color=PAGE_BG,
             line_width=2,
         )
-        text = f"{cat} ({y_end - y_start:g}M)"
+        text = f"{cat} ({y_end - y_start:g})"
         if t_idx == 0:
             label = Label(
                 x=t_idx - node_width / 2 - 0.03,
@@ -203,14 +210,20 @@ for t_idx in range(len(time_points)):
                 text_align="right",
                 text_color=INK_SOFT,
             )
+        elif t_idx == last:
+            label = Label(x=t_idx + node_width / 2 + 0.03, y=(y_start + y_end) / 2, text=text, text_color=INK_SOFT)
         else:
+            # Middle columns: an opaque box outlined in the block's color, so no band shows through the name
             label = Label(
                 x=t_idx + node_width / 2 + 0.03,
                 y=(y_start + y_end) / 2,
-                text=text if t_idx == last else cat,
-                text_color=INK_SOFT if t_idx == last else INK,
-                background_fill_color=None if t_idx == last else PAGE_BG,
-                background_fill_alpha=0.0 if t_idx == last else 0.7,
+                text=cat,
+                text_color=INK,
+                background_fill_color=PAGE_BG,
+                background_fill_alpha=1.0,
+                border_line_color=colors[cat],
+                border_line_width=3,
+                padding=8,
             )
         label.update(text_font_size="26pt", text_baseline="middle")
         p.add_layout(label)
@@ -248,6 +261,10 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color, so no default white shows through the anti-aliased canvas edge
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
