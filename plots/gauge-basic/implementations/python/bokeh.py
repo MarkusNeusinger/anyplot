@@ -38,21 +38,23 @@ ZONE_MID = "#DDCC77"  # Imprint amber
 ZONE_HIGH = "#009E73"  # Imprint brand green
 
 # Constants
-THRESHOLDS = [30, 70]  # zone boundaries between bad / caution / good
 ZONE_NAMES = ["Low", "Caution", "Optimal"]
 
 # Columns: set these to your table's column names
 VALUE = "CPU Utilization (%)"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
+THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("gauge.csv")
-df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100]})
+# The two thresholds are the zone boundaries between bad / caution / good, ascending
+df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
 
 # Plot
 value = float(df[VALUE].iloc[0])
 min_value = float(df[MIN_VALUE].iloc[0])
 max_value = float(df[MAX_VALUE].iloc[0])
+thresholds = df[THRESHOLDS].iloc[0].astype(float).to_numpy()
 
 # Gauge geometry
 center_x, center_y = 0.0, 0.0
@@ -68,7 +70,7 @@ def to_angle(v):
     return start_angle - (np.asarray(v) - min_value) / (max_value - min_value) * np.pi
 
 
-zone_bounds = np.array([min_value, *THRESHOLDS, max_value])
+zone_bounds = np.array([min_value, *thresholds, max_value])
 zone_angles = to_angle(zone_bounds)
 
 tick_values = np.linspace(min_value, max_value, 5)
