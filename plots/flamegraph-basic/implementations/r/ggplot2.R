@@ -5,7 +5,6 @@
 
 library(ggplot2)
 library(dplyr)
-library(tidyr)
 library(ragg)
 
 # Theme tokens — Imprint, theme-adaptive chrome
