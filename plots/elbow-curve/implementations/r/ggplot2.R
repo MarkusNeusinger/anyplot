@@ -63,8 +63,13 @@ p <- ggplot(df, aes(x = .data[[K]], y = .data[[INERTIA]])) +
     label = sprintf("Elbow: k = %d", elbow_k),
     color = INK, size = 3.4, hjust = 0
   ) +
+  annotate(
+    "text", x = mean(df_plateau[[K]]), y = max(df_plateau[[INERTIA]], na.rm = TRUE) * 1.6,
+    label = "Diminishing returns beyond the elbow",
+    color = INK_SOFT, size = 3.2, hjust = 0.5
+  ) +
   scale_x_continuous(breaks = df[[K]]) +
-  scale_y_continuous(limits = c(0, NA)) +
+  scale_y_continuous(limits = c(0, NA), breaks = scales::breaks_width(1000)) +
   labs(
     title = "elbow-curve · r · ggplot2 · anyplot.ai",
     x = K,
@@ -80,7 +85,7 @@ p <- ggplot(df, aes(x = .data[[K]], y = .data[[INERTIA]])) +
     axis.title        = element_text(color = INK, size = 10),
     axis.text         = element_text(color = INK_SOFT, size = 8),
     axis.ticks        = element_blank(),
-    plot.title        = element_text(color = INK, size = 14)
+    plot.title        = element_text(color = INK, size = 12)
   )
 
 # Save
