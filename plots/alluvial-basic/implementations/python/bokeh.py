@@ -127,7 +127,7 @@ p = figure(
     width=W,
     height=H,
     title="alluvial-basic · python · bokeh · anyplot.ai",
-    x_range=(-1.25, len(time_points) - 1 + 1.25),
+    x_range=(-0.8, len(time_points) - 1 + 0.8),
     y_range=(-0.14 * y_top, subtitle_y + 0.02 * y_top),
     tools="",
     toolbar_location=None,
@@ -213,19 +213,20 @@ for t_idx in range(len(time_points)):
         elif t_idx == last:
             label = Label(x=t_idx + node_width / 2 + 0.03, y=(y_start + y_end) / 2, text=text, text_color=INK_SOFT)
         else:
-            # Middle columns: an opaque box outlined in the block's color, so no band shows through the name
+            # Middle columns: a translucent box outlined in the block's color keeps the name readable
+            # while the bands it sits on still show through
             label = Label(
                 x=t_idx + node_width / 2 + 0.03,
                 y=(y_start + y_end) / 2,
                 text=cat,
                 text_color=INK,
                 background_fill_color=PAGE_BG,
-                background_fill_alpha=1.0,
+                background_fill_alpha=0.72,
                 border_line_color=colors[cat],
                 border_line_width=3,
-                padding=8,
+                padding=6,
             )
-        label.update(text_font_size="26pt", text_baseline="middle")
+        label.update(text_font_size="34pt", text_baseline="middle")
         p.add_layout(label)
 
 # Column headers
