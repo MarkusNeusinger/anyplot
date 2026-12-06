@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-06
+Quality: 87/100 | Updated: 2026-12-06
 """
 
 import os

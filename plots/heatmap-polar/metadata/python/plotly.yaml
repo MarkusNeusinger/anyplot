@@ -2,7 +2,7 @@ library: plotly
 language: python
 specification_id: heatmap-polar
 created: '2026-05-13T19:44:20Z'
-updated: '2026-12-06T10:23:41Z'
+updated: '2026-12-06T10:29:14Z'
 generated_by: claude-opus-5-5
 adopted_from: 87c0bdd5c698de79db3edb129561cd19990ac083 (87c0bdd5c698de79db3edb129561cd19990ac083)
 workflow_run: 47637768709
@@ -13,48 +13,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Each cell is a native go.Barpolar segment (r=1 on base=ring index, width=360/n),
-    so the 24 hourly bins tile every ring in equal widths and the 11pm bin closes
-    directly onto 12am with no seam, as the spec's characteristic section asks.
-  - All seven Barpolar traces share one layout coloraxis, so a single horizontal colorbar
-    ('Page views', thousands-separated ticks 0–5,000) explains every ring.
-  - 'The Imprint imprint_seq fields stops are used exactly for each theme: pale mint
-    → brand green → deep blue → dark violet on light, dark olive → brand green → pale
-    blue on dark.'
-  - Cell borders are 0.6 px in the page color, subordinate to the cell colors, and
-    the clockwise angular axis starts at 12am at the top with labels every 3 hours
-    in 12-hour form.
-  - Ring labels are boxed in ELEVATED_BG with an INK_SOFT frame along one 45° spoke,
-    so every day of week is identifiable in both themes, and innermost-to-outermost
-    order Mon→Sun follows the table order.
-  - 'The data story is readable at a glance: weekday rings show the 9am, lunch and
-    8pm peaks, the outer Sat/Sun rings a single broad midday peak.'
-  - customdata plus hovertemplate gives a per-cell tooltip (day · hour, page views)
-    in the HTML output.
+  - Each ring is a go.Barpolar trace stacked with base=d, r=1, width=step, so plotly
+    itself tiles equal ring segments and closes the circle seamlessly
+  - All seven traces share one coloraxis, giving a single colour bar and a common
+    scale
+  - Correct Imprint sequential fields ramp with per-theme stops; low traffic recedes
+    into the page in both themes
+  - Hover shows ring, hour and formatted page views through customdata + hovertemplate
+    in the HTML output
+  - Clockwise direction with 12am at top (direction='clockwise', rotation=90) matches
+    clock reading
   weaknesses:
-  - 'VQ-02 (both): the bold ''Mon'' label box (about 95×60 px in the 2400 px render)
-    sits on the innermost ring and covers most of its 12am–2am cells and the hub,
-    so those Monday values cannot be read → leave the innermost ring''s cells visible,
-    for example by opening a small hub with polar.hole (about 0.12–0.18) so the first
-    ring is wider than its label. Likely cause: the innermost ring is only 1/7 of
-    the radius from the centre and the label sits at (d + 0.5) / len(ring_names) of
-    the radius.'
-  - 'Suggestion: a small ''Day of week'' caption near the ring-label spoke would name
-    the radial dimension the way the colorbar names the value.'
+  - 'VQ-02 (both): the seven boxed ring labels sit opaquely on top of the 1am–3am
+    cells of every ring and hide about a third of each covered cell → labels that
+    do not cover cell colour (e.g. no fill box, or smaller boxes on the cell borders).
+    Likely cause: annotations with bgcolor=ELEVATED_BG and borderpad placed at the
+    ring midpoints on the 45° spoke.'
+  - 'Suggestion: the radial axis''s own tick labels (radialaxis with tickvals at ring
+    centres, ticktext=ring_names, angle) could name the rings and drop the paper-coordinate
+    math that mirrors the margins.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on the page and the polar area; 2400×2400 square canvas.
-      Chrome: title "Website Traffic · heatmap-polar · python · plotly · anyplot.ai" in dark ink, centred, about 70 % of the width; angular tick labels 12am, 3am, 6am, 9am, 12pm, 3pm, 6pm, 9pm in INK_SOFT around a thin dark outer circle; day labels Mon (innermost) to Sun (outermost) in bold dark text in white boxes with dark frames along the 45° (upper-right) spoke; horizontal colorbar below the disc titled "Page views" with ticks 0–5,000. All readable.
-      Data: 7 rings × 24 equal hourly ring segments filling the disc, thin page-colored borders; fields ramp mint (low, night hours) → brand green #009E73 → deep blue → dark violet (Monday–Friday 9am peak). Weekday rings show the morning, lunch and evening peaks, the outer Sat/Sun rings a broad midday peak in mid green. The 11pm bin meets the 12am bin with no seam. The Mon label box covers most of the innermost ring's 12am–2am cells.
+      Background: warm off-white #FAF8F1
+      Chrome: title, 3-hourly angular labels (12am…9pm), boxed bold ring labels Mon–Sun along the upper-right spoke, horizontal colour bar "Page views" 0–5,000 — all dark ink, readable
+      Data: 7 rings × 24 hourly wedges in the Imprint sequential fields ramp (pale mint → #009E73 → deep blue → dark violet), page-coloured hairline borders, open hub; weekday 9am peak darkest, weekend rings show one midday hump; 11pm and 12am adjacent with no seam
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title in light ink, angular ticks in light grey INK_SOFT, light grey outer circle, ring labels in light bold text in #242420 boxes with light grey frames, colorbar title and ticks light. No dark-on-dark text anywhere.
-      Data: the same layout with the dark fields stops: dark olive (low) → brand green → pale blue (high), so the 9am weekday peak glows pale blue and night hours recede into olive; cell borders are near-black page color. There are no categorical colors; the continuous ramp correctly takes its dark-theme stops.
+      Background: warm near-black #1A1A17
+      Chrome: title near-white, angular and colour-bar ticks light grey, ring labels light bold on elevated dark boxes — no dark-on-dark text
+      Data: same layout with the dark fields stops (dark olive → #009E73 → pale blue); weekday morning peak glows pale blue, night hours recede into olive
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,48 +57,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, ticks 13, ring labels 12 bold, colorbar
-          12/13); all text readable in both themes.
+        comment: Title 16, ticks 13, ring labels 12 bold, colour bar 12–13; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: The 'Mon' label box covers most of the innermost ring's 12am–2am
-          cells (defect line); no text collides with other text.
+        comment: Boxed ring labels cover parts of the 1am–3am cells (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 168 cells clearly visible; page-colored borders separate them without
-          dominating.
+        comment: 168 cells clearly visible, borders subordinate
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp changes in lightness as well as hue; no red-green signal.
+        comment: Sequential ramp varies in lightness and hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for a round drawing; the disc fills it with title and
-          colorbar in balanced margins.
+        comment: Disc fills the square canvas, colour bar below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar titled 'Page views' (a count), hour and day labels self-describing.
+        comment: Self-explanatory hour and day labels, colour bar titled 'Page views'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops exactly per theme; backgrounds #FAF8F1
-          / #1A1A17; chrome theme-correct.'
+        comment: imprint_seq fields stops per theme; correct page backgrounds
     design_excellence:
       score: 12
       max: 20
@@ -117,24 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: ring labels as framed ELEVATED_BG chips along one
-          diagonal spoke, bold, placed in the quiet night sector; horizontal colorbar
-          centred under the disc.'
+        comment: Boxed bold ring labels on the elevated surface, horizontal colour
+          bar under the disc, open hub
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: polar grid replaced by 0.6 px page-colored cell
-          borders, radial axis hidden, tick marks off, angular labels thinned to every
-          3 h, fixed margins computed so labels track the disc.'
+        comment: Page-coloured hairline borders, hub sized so the Mon ring is wider
+          than its label, 3-hour tick step
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data chosen to contrast weekday triple peaks with a broad weekend
-          midday peak, readable at a glance; no further focal emphasis.
+        comment: Data built so the weekday triple-peak contrasts with the weekend
+          single hump between inner and outer rings
     spec_compliance:
       score: 15
       max: 15
@@ -144,29 +129,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar heatmap of ring segments; no unasked additions.
+        comment: Polar heatmap of ring segments
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: ring labels,
-          seamless wrap, readable 3-hourly labels in cyclic order, sequential ramp
-          with colorbar, equal widths, subordinate borders.'
+        comment: Cyclic wrap with no seam, Mon innermost, ring labels, 3-hour angular
+          labels, sequential ramp, colour bar, thin borders
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each cell at its hour and day; first category innermost; colorbar
-          ticks readable.
+        comment: Each cell at its hour and day; colour bar ticks readable from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format with descriptive prefix; colorbar labelled
-          for a reader.
+        comment: Title format correct with descriptive prefix; colour bar titled
     data_quality:
       score: 15
       max: 15
@@ -176,22 +158,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows cyclic continuity (evening peak wrapping toward midnight),
-          ring structure and the full value range.
+        comment: 7×24 cells, cyclic patterns crossing midnight, distinct weekday/weekend
+          structure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hourly website page views by day of week, the spec's own example;
-          neutral.
+        comment: Hourly website page views by weekday, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0 to about 5,500 views per hour, plausible for a mid-sized site;
-          no Check values in the spec.
+        comment: 0–~5,600 views per hour, plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -201,34 +181,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → theme → data → plot → style → save, no functions.
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.graph_objects all used.
+        comment: os, numpy, pandas, plotly all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Ring-label geometry is needed because native radial tick labels cannot
-          carry a box over colored cells; nothing a shorter call replaces.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 600×600 scale 4 and plot-{THEME}.html.
+        comment: plot-{THEME}.png and .html, autosize=False, 600×600 scale 4
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -236,31 +215,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Barpolar with base/width to stack rings, groupby loop in table
-          order, update_layout polar config.
+        comment: Barpolar with base/width per ring, shared coloraxis, polar angularaxis
+          direction/rotation
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Shared layout coloraxis across seven traces, Barpolar base stacking,
-          customdata-driven hovertemplate.
-  verdict: REJECTED
+        passed: false
+        comment: Shared coloraxis across traces and customdata hovertemplate for HTML
+          inspection
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-06T10:20:43Z'
+  rendered_at: '2026-12-06T10:26:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - polar-projection
   - annotations
   - hover-tooltips
   - html-export
-  - polar-projection
-  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - edge-highlighting
