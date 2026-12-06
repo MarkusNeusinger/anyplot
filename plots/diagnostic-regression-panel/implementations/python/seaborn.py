@@ -12,20 +12,23 @@ sys.path.pop(0)
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 import statsmodels.api as sm
 from scipy import stats
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"
-ACCENT = "#C475FD"
-INFLUENCE = "#BD8233"
+
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+POINT_COLOR = IMPRINT_PALETTE[0]
+SMOOTHER_COLOR = IMPRINT_PALETTE[1]
+CONTOUR_COLOR = IMPRINT_PALETTE[3]
 
 sns.set_theme(
     style="ticks",
@@ -38,12 +41,24 @@ sns.set_theme(
         "xtick.color": INK_SOFT,
         "ytick.color": INK_SOFT,
         "grid.color": INK,
-        "grid.alpha": 0.10,
-        "legend.facecolor": ELEVATED_BG,
-        "legend.edgecolor": INK_SOFT,
+        "grid.alpha": 0.15,
     },
 )
 
+# Constants
+COOKS_CONTOURS = {0.5: "--", 1.0: "-"}  # Cook's distance levels of R's plot(lm) and their line styles
+N_LABELLED = 3  # the most influential observations get their index written beside them
+
+# Columns: set these to your table's column names
+FITTED = "Fitted values"  # role: fitted
+RESIDUALS = "Residuals"  # role: residuals
+STD_RESIDUALS = "Standardized residuals"  # role: std_residuals
+LEVERAGE = "Leverage"  # role: leverage
+COOKS_D = "Cook's distance"  # role: cooks_d
+
+# Data: replace this block with your own table, for example df = pd.read_csv("diagnostics.csv")
+# An OLS fit of 150 observations on three predictors, with two vertical outliers
+# (rows 42 and 99) and one high-leverage point (row 130)
 np.random.seed(42)
 n = 150
 X = np.column_stack([np.random.normal(0, 1, n), np.random.normal(0, 1, n), np.random.uniform(-2, 2, n)])
@@ -51,114 +66,144 @@ y = X @ np.array([2.5, -1.8, 0.9]) + 5 + np.random.normal(0, 1.5, n)
 y[42] += 12
 y[99] -= 10
 X[130, 0] = 3.5
-
-X_sm = sm.add_constant(X)
-model = sm.OLS(y, X_sm).fit()
-infl = model.get_influence()
-
-fitted = np.asarray(model.fittedvalues)
-residuals = np.asarray(model.resid)
-std_res = infl.resid_studentized_internal
-leverage = infl.hat_matrix_diag
-cooks_d = infl.cooks_distance[0]
-
-p = X_sm.shape[1]
-top3 = list(np.argsort(cooks_d)[-3:])
-sorted_idx = np.argsort(std_res)
-(theoretical_q, sample_q), (qq_slope, qq_intercept, _) = stats.probplot(std_res)
-
-fig, axes = plt.subplots(2, 2, figsize=(16, 9), facecolor=PAGE_BG)
-fig.patch.set_facecolor(PAGE_BG)
-
-regplot_sc_kws = {"color": BRAND, "alpha": 0.65, "s": 70, "edgecolors": PAGE_BG, "linewidths": 0.4, "zorder": 2}
-line_kws = {"color": ACCENT, "linewidth": 2.5, "zorder": 3}
-annot_kw = {"fontsize": 14, "color": INK_MUTED, "xytext": (14, 10), "textcoords": "offset points"}
-
-# Subplot 1: Residuals vs Fitted — sns.regplot with LOWESS smoother
-ax1 = axes[0, 0]
-sns.regplot(x=fitted, y=residuals, ax=ax1, lowess=True, ci=None, scatter_kws=regplot_sc_kws, line_kws=line_kws)
-ax1.axhline(0, color=INK_SOFT, linewidth=1.2, linestyle="--", alpha=0.7)
-for i in top3:
-    ax1.annotate(str(i), (fitted[i], residuals[i]), **annot_kw)
-ax1.set_xlabel("Fitted Values", fontsize=20, color=INK)
-ax1.set_ylabel("Residuals", fontsize=20, color=INK)
-ax1.set_title("Residuals vs Fitted", fontsize=20, color=INK, fontweight="medium")
-ax1.tick_params(labelsize=16, colors=INK_SOFT)
-sns.despine(ax=ax1)
-ax1.spines["left"].set_color(INK_SOFT)
-ax1.spines["bottom"].set_color(INK_SOFT)
-ax1.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
-
-# Subplot 2: Normal Q-Q — sns.scatterplot with Q-Q reference line
-ax2 = axes[0, 1]
-sns.scatterplot(
-    x=theoretical_q, y=sample_q, ax=ax2, color=BRAND, alpha=0.65, s=70, edgecolor=PAGE_BG, linewidth=0.4, zorder=2
+model = sm.OLS(y, sm.add_constant(X)).fit()
+influence = model.get_influence()
+df = pd.DataFrame(
+    {
+        FITTED: model.fittedvalues,
+        RESIDUALS: model.resid,
+        STD_RESIDUALS: influence.resid_studentized_internal,
+        LEVERAGE: influence.hat_matrix_diag,
+        COOKS_D: influence.cooks_distance[0],
+    }
 )
-xr = np.array([theoretical_q[0], theoretical_q[-1]])
-ax2.plot(xr, qq_slope * xr + qq_intercept, color=ACCENT, linewidth=2.5, zorder=3)
-for k, orig in enumerate(sorted_idx):
-    if orig in top3:
-        ax2.annotate(str(orig), (theoretical_q[k], sample_q[k]), **annot_kw)
-ax2.set_xlabel("Theoretical Quantiles", fontsize=20, color=INK)
-ax2.set_ylabel("Standardized Residuals", fontsize=20, color=INK)
-ax2.set_title("Normal Q-Q", fontsize=20, color=INK, fontweight="medium")
-ax2.tick_params(labelsize=16, colors=INK_SOFT)
-sns.despine(ax=ax2)
-ax2.spines["left"].set_color(INK_SOFT)
-ax2.spines["bottom"].set_color(INK_SOFT)
-ax2.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
 
-# Subplot 3: Scale-Location — sns.regplot with LOWESS smoother
-ax3 = axes[1, 0]
-sqrt_abs_res = np.sqrt(np.abs(std_res))
-sns.regplot(x=fitted, y=sqrt_abs_res, ax=ax3, lowess=True, ci=None, scatter_kws=regplot_sc_kws, line_kws=line_kws)
-for i in top3:
-    ax3.annotate(str(i), (fitted[i], sqrt_abs_res[i]), **annot_kw)
-ax3.set_xlabel("Fitted Values", fontsize=20, color=INK)
-ax3.set_ylabel("√|Standardized Residuals|", fontsize=20, color=INK)
-ax3.set_title("Scale-Location", fontsize=20, color=INK, fontweight="medium")
-ax3.tick_params(labelsize=16, colors=INK_SOFT)
-sns.despine(ax=ax3)
-ax3.spines["left"].set_color(INK_SOFT)
-ax3.spines["bottom"].set_color(INK_SOFT)
-ax3.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
+# Plot: reads only df and the constants above
+# The trace of the hat matrix is the number of model parameters, which the Cook's contours need
+n_params = df[LEVERAGE].sum()
+influential = df[COOKS_D].nlargest(N_LABELLED).index
+scale_location = np.sqrt(df[STD_RESIDUALS].abs())
+qq_sample = df[STD_RESIDUALS].dropna().sort_values()
+(qq_theoretical, _), (qq_slope, qq_intercept, _) = stats.probplot(qq_sample.to_numpy())
+qq_theoretical = pd.Series(qq_theoretical, index=qq_sample.index)
 
-# Subplot 4: Residuals vs Leverage — sns.scatterplot with Cook's D contours
-ax4 = axes[1, 1]
-sns.scatterplot(
-    x=leverage, y=std_res, ax=ax4, color=BRAND, alpha=0.65, s=70, edgecolor=PAGE_BG, linewidth=0.4, zorder=2
+scatter_kws = {"s": 18, "alpha": 0.75, "edgecolors": PAGE_BG, "linewidths": 0.3, "zorder": 2}
+line_kws = {"color": SMOOTHER_COLOR, "linewidth": 1.5, "zorder": 3}
+
+fig, axes = plt.subplots(2, 2, figsize=(6, 6), dpi=400)
+ax_fit, ax_qq, ax_scale, ax_lev = axes.flat
+
+# Residuals vs Fitted, with a LOWESS smoother and the zero line
+sns.regplot(
+    data=df,
+    x=FITTED,
+    y=RESIDUALS,
+    lowess=True,
+    ci=None,
+    color=POINT_COLOR,
+    scatter_kws=scatter_kws,
+    line_kws=line_kws,
+    ax=ax_fit,
 )
-ax4.axhline(0, color=INK_SOFT, linewidth=1.2, linestyle="--", alpha=0.7)
-y_bound = max(np.abs(std_res).max() * 1.1, 4.0)
-lev_rng = np.linspace(max(leverage.min() * 0.5, 1e-4), min(leverage.max() * 1.3, 0.99), 400)
-for cd_level, ls in [(0.5, "--"), (1.0, "-")]:
-    cd_vals = np.sqrt(cd_level * p * (1 - lev_rng) / lev_rng)
-    valid = cd_vals <= y_bound
-    if valid.any():
-        ax4.plot(
-            lev_rng[valid],
-            cd_vals[valid],
-            color=INFLUENCE,
-            linewidth=1.8,
-            linestyle=ls,
-            alpha=0.8,
-            label=f"Cook's D={cd_level}",
+ax_fit.axhline(0, color=INK_SOFT, linewidth=0.8, linestyle="--", zorder=1)
+
+# Normal Q-Q of the standardized residuals, with the reference line through the quantiles
+sns.scatterplot(x=qq_theoretical, y=qq_sample, color=POINT_COLOR, ax=ax_qq, **scatter_kws)
+ax_qq.axline((0, qq_intercept), slope=qq_slope, **line_kws)
+
+# Scale-Location, with a LOWESS smoother
+sns.regplot(
+    x=df[FITTED],
+    y=scale_location,
+    lowess=True,
+    ci=None,
+    color=POINT_COLOR,
+    scatter_kws=scatter_kws,
+    line_kws=line_kws,
+    ax=ax_scale,
+)
+
+# Residuals vs Leverage, with Cook's distance contours mirrored around zero
+sns.scatterplot(data=df, x=LEVERAGE, y=STD_RESIDUALS, color=POINT_COLOR, ax=ax_lev, **scatter_kws)
+ax_lev.axhline(0, color=INK_SOFT, linewidth=0.8, linestyle="--", zorder=1)
+y_bound = df[STD_RESIDUALS].abs().max() * 1.15
+lev_grid, res_grid = np.meshgrid(
+    np.linspace(df[LEVERAGE].min() * 0.5, min(df[LEVERAGE].max() * 1.15, 0.99), 300),
+    np.linspace(-y_bound, y_bound, 300),
+)
+cooks_field = res_grid**2 * lev_grid / (n_params * (1 - lev_grid))
+contours = ax_lev.contour(
+    lev_grid,
+    res_grid,
+    cooks_field,
+    levels=list(COOKS_CONTOURS),
+    colors=CONTOUR_COLOR,
+    linestyles=list(COOKS_CONTOURS.values()),
+    linewidths=1.1,
+    zorder=1,
+)
+# Each level is written once, inline in a gap of its upper contour toward the right edge, where the
+# curves run apart and no observations crowd; the inner contour has the room to name the measure.
+# A level whose contour stays outside the panel gets no label.
+drawn = {
+    level: any(len(segment) for segment in segments)
+    for level, segments in zip(contours.levels, contours.allsegs, strict=True)
+}
+for rank, level in enumerate(COOKS_CONTOURS):
+    label_lev = lev_grid.min() + (0.75 + 0.1 * rank) * np.ptp(lev_grid)
+    label_res = min(np.sqrt(level * n_params * (1 - label_lev) / label_lev), 0.9 * y_bound)
+    name = "Cook's D" if rank == 0 else "D"
+    if drawn.get(level) and np.isfinite(label_res):
+        ax_lev.clabel(
+            contours,
+            levels=[level],
+            manual=[(label_lev, label_res)],
+            fmt={level: f"{name} = {level:g}"},
+            fontsize=8,
+            colors=INK_SOFT,
+            inline_spacing=3,
         )
-        ax4.plot(lev_rng[valid], -cd_vals[valid], color=INFLUENCE, linewidth=1.8, linestyle=ls, alpha=0.8)
-for i in top3:
-    ax4.annotate(str(i), (leverage[i], std_res[i]), **annot_kw)
-ax4.set_ylim(-y_bound, y_bound)
-ax4.set_xlabel("Leverage", fontsize=20, color=INK)
-ax4.set_ylabel("Standardized Residuals", fontsize=20, color=INK)
-ax4.set_title("Residuals vs Leverage", fontsize=20, color=INK, fontweight="medium")
-ax4.tick_params(labelsize=16, colors=INK_SOFT)
-sns.despine(ax=ax4)
-ax4.spines["left"].set_color(INK_SOFT)
-ax4.spines["bottom"].set_color(INK_SOFT)
-ax4.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
-ax4.legend(fontsize=14, loc="upper right", framealpha=0.9)
 
-fig.suptitle("diagnostic-regression-panel · seaborn · anyplot.ai", fontsize=24, fontweight="medium", color=INK)
+
+# Each influential observation's index sits beside its point, on the side that faces the panel's centre
+def label_influential(ax, x, y):
+    centre = np.mean(ax.get_xlim())
+    for obs in influential:
+        if obs in x.index and pd.notna(x[obs]) and pd.notna(y[obs]):
+            left = x[obs] > centre
+            ax.annotate(
+                str(obs),
+                (x[obs], y[obs]),
+                xytext=(-5 if left else 5, 0),
+                textcoords="offset points",
+                ha="right" if left else "left",
+                va="center",
+                fontsize=8,
+                color=INK_SOFT,
+            )
+
+
+label_influential(ax_fit, df[FITTED], df[RESIDUALS])
+label_influential(ax_qq, qq_theoretical, qq_sample)
+label_influential(ax_scale, df[FITTED], scale_location)
+label_influential(ax_lev, df[LEVERAGE], df[STD_RESIDUALS])
+
+# Style: the same chrome on all four panels
+panels = [
+    (ax_fit, "Residuals vs Fitted", FITTED, RESIDUALS),
+    (ax_qq, "Normal Q-Q", "Theoretical quantiles", STD_RESIDUALS),
+    (ax_scale, "Scale-Location", FITTED, f"√|{STD_RESIDUALS}|"),
+    (ax_lev, "Residuals vs Leverage", LEVERAGE, STD_RESIDUALS),
+]
+for ax, title, xlabel, ylabel in panels:
+    ax.set_title(title, fontsize=11, fontweight="medium", color=INK)
+    ax.set_xlabel(xlabel, fontsize=10, color=INK)
+    ax.set_ylabel(ylabel, fontsize=10, color=INK)
+    ax.tick_params(labelsize=8, colors=INK_SOFT)
+    ax.yaxis.grid(True, linewidth=0.5)
+    sns.despine(ax=ax)
+
+fig.suptitle("diagnostic-regression-panel · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 
 plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
