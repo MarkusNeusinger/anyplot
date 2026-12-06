@@ -2,46 +2,42 @@ library: ggplot2
 language: r
 specification_id: recurrence-basic
 created: '2026-06-10T02:53:55Z'
-updated: '2026-06-10T03:14:29Z'
+updated: '2026-12-06T23:51:47Z'
 generated_by: claude-sonnet
-workflow_run: 27249743735
+workflow_run: 47717944889
 issue: 4592
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
   - 'Standard thresholded recurrence plot: Takens time-delay embedding (dim 2, delay
-    5), Euclidean distances via dist(), binary threshold at the 5th percentile, square
+    5), Euclidean distances via dist(), binary threshold at the 5 % quantile, square
     coord_fixed matrix'
   - 'Non-recurrent cells filled with PAGE_BG so the matrix blends into the page in
     both themes while #009E73 recurrent cells contrast clearly'
   - geom_raster(interpolate = FALSE) with expand = c(0, 0) is the idiomatic ggplot2
     route for a dense equal-cell grid
-  - Round ticks every 50 on both axes let the reader read off any time index
+  - Round ticks every 50 via scales::breaks_width on both axes let the reader read
+    off any time index
   weaknesses:
-  - 'SC-01 (both): a blue #4467A3 geom_abline reference line drawn over the main diagonal
-    and an arrow callout ''off-diagonal bands = determinism'' in the upper-left corner,
-    plus the subtitle sentence ''short diagonal bands signal deterministic recurrence'',
-    are layers the basic variant excludes (C5) → remove the line, the arrow and its
-    text, and keep the subtitle to context. Likely cause: geom_abline(), annotate(''segment''),
-    annotate(''text'') and plot_subtitle.'
-  - 'Suggestion: an unused ELEVATED_BG token could be dropped.'
+  - 'Suggestion: a slightly heavier cell tone or a marginally larger embedding delay
+    could make the longer diagonal lines stand out more from the isolated points.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Logistic Map · recurrence-basic · r · ggplot2 · anyplot.ai' and subtitle 'r = 3.9 (chaotic regime) · short diagonal bands signal deterministic recurrence' centered, dark ink; axis titles 'Time Index'; ticks 50–250 every 50 on both axes; thin INK_SOFT panel frame; all readable.
-      Data: 295x295 binary recurrence matrix, recurrent cells #009E73; a blue #4467A3 line overlays the main diagonal; an arrow callout 'off-diagonal bands = determinism' in the upper-left corner sits on green cells and its first letter is cut at the panel edge.
+      Chrome: title 'Logistic Map · recurrence-basic · r · ggplot2 · anyplot.ai' in dark ink; axis titles 'Time Index' on both axes; ticks 50-250 every 50 in INK_SOFT; thin INK_SOFT panel frame; no grid; all readable.
+      Data: 295x295 binary recurrence matrix, recurrent cells #009E73, non-recurrent cells page colour; main diagonal filled end to end, pattern mirrored across it; short diagonal segments, isolated points, empty bands and small blocks visible. No reference lines or callouts.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles and ticks in light ink; no dark-on-dark text.
-      Data: green cells identical to the light render; blue diagonal line and light-gray callout visible.
+      Chrome: title, axis titles and ticks in light ink, light-grey panel frame; no dark-on-dark text.
+      Data: recurrent cells #009E73, identical to the light render; non-recurrent cells blend into the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,48 +49,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 9 pt, subtitle 9 pt, all set
-          explicitly; readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 9 pt, all set explicitly; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text collision; the callout's overlap with data cells
-          is part of the SC-01 defect, not a VQ-02 one
+        comment: No text collides with text or data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 295x295 raster cells are clearly visible as distinct points and line
+        comment: 295x295 raster cells clearly visible as points and short diagonal
           segments in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue binary encoding with high luminance contrast on both backgrounds;
-          no red-green signal
+        comment: Single-hue binary encoding with strong luminance contrast on both
+          backgrounds; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas filled well; nothing cut off at the canvas edge
+        comment: Square 2400x2400 canvas; the matrix fills it with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes 'Time Index' — the spec asks for time-index axes
+        comment: Both axes 'Time Index', as the spec asks for time-index axes
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Recurrent cells #009E73, page #FAF8F1 / #1A1A17; chrome theme-adaptive;
-          data color identical across themes'
+        comment: 'Recurrent cells #009E73, non-recurrent cells and page #FAF8F1 /
+          #1A1A17; chrome theme-adaptive; data color identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -103,49 +99,47 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline (theme tokens, explicit font sizes, centered
-          title), nothing beyond it
+        passed: false
+        comment: Style-guide baseline (theme tokens, explicit font sizes), nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Grid removed and a thin panel frame — the spine and grid rules met,
-          nothing beyond
+        comment: 'Grid removed and a thin panel frame: the spine and grid rules met,
+          nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The subtitle sentence, the reference line and the arrow callout are
-          additions the basic variant excludes and earn no credit
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Correct binary recurrence plot, but a blue geom_abline reference
-          line over the main diagonal and an arrow callout 'off-diagonal bands = determinism'
-          are layers the basic variant excludes (C5)
+        comment: Single binary recurrence matrix as the basic variant asks; no reference
+          lines, callouts or statistics (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Embedding, Euclidean distance, binary threshold, square equal scales,
-          filled main diagonal, mirrored pattern all present; C5 violation is scored
-          in SC-01
+        comment: Takens embedding (dim 2, delay 5), Euclidean dist(), binary threshold,
+          square coord_fixed equal scales, full main diagonal, mirrored pattern (C1-C3)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Mapping correct; round ticks every 50 across the 1–295 range
+        comment: i/j mapped to both time axes; full 1-295 range shown with expand
+          = 0; round ticks every 50
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,23 +156,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows main diagonal, short diagonal segments (determinism), isolated
-          points, empty bands and small blocks of the chaotic logistic map
+        comment: Main diagonal, short diagonal segments, isolated points, empty bands
+          and small blocks of the chaotic logistic map
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Logistic map at r = 3.9 — canonical, neutral nonlinear-dynamics example
-          named in the spec
+        comment: Logistic map at r = 3.9, the canonical neutral example the spec names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 300 steps (295 embedded states) within 200–1000; r = 3.9 is in the
-          chaotic regime; 5 % recurrence rate is a standard choice; no Check values
-          in the Notes
+        comment: 300 steps (295 embedded states) within 200-1000; r = 3.9 chaotic;
+          5 % recurrence rate is standard; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -188,8 +180,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom with no functions; the adaptability-check lines are
-          not a CQ-01 deduction
+        comment: Top to bottom, Imports → Data → Plot → Save; no functions beyond
+          an anonymous sapply lambda
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,13 +193,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg both used; tibble via namespace
+        comment: ggplot2 and ragg used; tibble and scales via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: dist() and quantile() used; the embedding loop is short
+        comment: dist() and quantile() compute the distances and threshold; nothing
+          hand-rolled that a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,10 +215,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: geom_raster(interpolate = FALSE) chosen over geom_tile for the dense
-          grid, factor fill mapping, coord_fixed; the annotate() callout earns nothing
-          (excluded addition)
+        passed: false
+        comment: geom_raster(interpolate = FALSE) for the dense equal-cell grid, factor
+          fill with scale_fill_manual, coord_fixed, .data pronoun and scales::breaks_width
+          ticks
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,22 +228,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 18761
-    code: regression
-    note: '#18761 was kept because the review found it worse than the live version
-      here: Axis ticks thinned from every 50 (50–250) to only 100 and 200, so time
-      indices below 100 and above 200 can no longer be read off (x and y axis tick
-      labels, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-06T23:48:50Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - alpha-blending
+  - minimal-chrome

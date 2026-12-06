@@ -12,44 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Custom spiral-placement algorithm with rectangle collision detection plus a closest-to-center
-    grid fallback produces a dense, overlap-free word cloud despite ggplot2 having
-    no native word-cloud geom.
-  - Font size scales with sqrt(frequency) so rendered glyph AREA (not height) tracks
-    word importance -- a more perceptually accurate encoding than naive linear scaling,
-    and the rationale is documented in code comments.
-  - 'Correct Imprint palette usage: brand green (#009E73) as the base, imprint_seq
-    gradient (green to #4467A3) reserved for the highest-frequency term, and theme-correct
-    chrome (background, title ink) in both light and dark renders.'
-  - Zero overlap and zero edge clipping across both renders; canvas is well utilized
-    (~85%+ fill) with balanced margins on all sides.
-  - Realistic, neutral renewable-energy term-frequency dataset with a plausible power-law-like
-    frequency decay by rank.
+  - Font size scales with sqrt(frequency) so glyph area tracks frequency, with a clear
+    hierarchy down to readable small words
+  - 'Layout works in geom_text''s millimetre unit under coord_fixed(ratio = 1), so
+    collision boxes match the glyphs: no word touches another and none is clipped'
+  - Neutral, plausible renewable-energy term-frequency data
   weaknesses:
-  - Color redundantly encodes the same signal as size (frequency) rather than a second
-    dimension -- nice polish but limited added analytical value; mapping color to
-    a category/theme grouping would strengthen the storytelling.
-  - Smallest words (size_min = 3.2mm, e.g. 'subsidy', 'capacity') shrink to only ~5-6px
-    cap height at a 400px mobile thumbnail -- borderline legible; consider raising
-    size_min slightly.
-  - LM-02 distinctive-feature usage is moderate -- the placement algorithm itself
-    is generic R, not a ggplot2-specific feature; only the final rendering (coord_fixed
-    + mm-based geom_text sizing) leans on ggplot2 idioms.
+  - 'VQ-07 (both): frequency color is a two-color gradient from #009E73 to #4467A3,
+    identical in both themes, not the imprint_seq marks ramp → light stops (0 #009E73,
+    0.687 #024582, 1 #351E45) and dark stops (0 #6F7E20, 0.21 #009E73, 1 #CDD9FF).
+    Likely cause: scale_color_gradient(low = BRAND, high = "#4467A3") instead of scale_color_gradientn(colours,
+    values) with SEQ_MARKS.'
+  - 'Suggestion: color repeats the frequency signal that size already carries; a decorative
+    or category color (the Notes allow either) would let color say something new.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "wordcloud-basic · r · ggplot2 · anyplot.ai" centered at top in dark ink, clearly legible. No axes, ticks, or grid (theme_void, appropriate for this plot type).
-      Data: 30 renewable-energy terms arranged in a dense, roughly circular/rectangular cloud filling most of the canvas. Font size scales with word frequency ("solar", "wind", "renewable", "energy" are largest; "capacity", "subsidy", "market" are smallest). Nearly all words render in Imprint brand green (#009E73); the single highest-frequency word "solar" renders in the sequential gradient's high-end blue (#4467A3), with "wind" showing an intermediate teal-blue -- confirming a continuous imprint_seq color scale keyed to frequency.
-      Legibility verdict: PASS -- all text, including the smallest words, is readable against the light background at full resolution.
+      Background: Warm off-white, consistent with #FAF8F1.
+      Chrome: Title "wordcloud-basic · r · ggplot2 · anyplot.ai" centered at the top in dark ink, legible. No axes or grid (theme_void).
+      Data: 30 lowercase renewable-energy terms in bold sans in an elliptical cloud filling the canvas; "solar" largest at the center in blue #4467A3, "wind" and "energy" blue-teal, the rest teal to brand green #009E73. No word touches another, none cut off.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Same title, now rendered in light ink (near-white), clearly legible against the dark background. No dark-on-dark issues found.
-      Data: Identical word set, layout, sizes, and colors as the light render -- "solar" is the same blue, all other words the same green -- confirming only chrome (background/title ink) flips between themes and data colors are unchanged.
-      Legibility verdict: PASS -- all text readable against the dark background; no dark-on-dark or light-on-light failures observed.
+      Background: Warm near-black, consistent with #1A1A17.
+      Chrome: Same title in light ink, legible; no dark-on-dark text.
+      Data: Identical layout, sizes and word colors as the light render: the green-to-blue gradient does not change with the theme.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -57,80 +47,75 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Sizes explicitly computed from sqrt(frequency); readable in both
-          themes at full size. Smallest words (~3.2mm) would shrink to borderline
-          legibility at a 400px mobile thumbnail.
+        comment: Title 12 pt, words 3.2-18 mm from sqrt(frequency); all words readable
+          in both renders
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Custom collision-avoidance spiral + grid fallback produces zero overlapping
-          words across both renders.
+        comment: Padded collision check keeps every word clear of its neighbours
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Word sizes well adapted to frequency density, from prominent 'solar'
-          down to small but still legible 'subsidy'/'capacity'.
+        comment: Clear size range; smallest words still readable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue gradient is CVD-safe and clearly distinguishable from
-          both backgrounds; no red-green reliance.
+        comment: Green-to-blue gradient, no red-green reliance; color redundant with
+          size
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Word cloud fills ~85%+ of canvas with balanced margins on all sides;
-          nothing cut off.
+        comment: Cloud fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a word cloud (theme_void appropriate); title present
-          and descriptive.
+        comment: N/A for axes (theme_void); mandated title present
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Base brand green #009E73 with imprint_seq gradient to #4467A3 exactly
-          matching style guide; theme-correct backgrounds in both renders.'
+        passed: false
+        comment: 'Frequency color is a two-color scale_color_gradient(#009E73 -> #4467A3),
+          the same in both themes, not the imprint_seq marks ramp with theme stops
+          (defect line); backgrounds correct'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom spiral placement + sqrt-area sizing shows strong, thoughtful
-          design clearly above a naive default word cloud.
+        comment: Bold sans with sqrt-area size scaling, a typographic decision beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: theme_void removes all chrome; generous, balanced whitespace; polished
-          bold typography throughout.
+        comment: Spiral stretched to the canvas aspect and padded collision boxes
+          give an even, canvas-shaped cloud
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Size and color hierarchy create a clear focal point on 'solar'/'renewable'/'energy',
-          though color mostly duplicates the size signal rather than adding a second
-          dimension.
+        comment: Largest term centered and colored differently makes 'solar' the focal
+          point
     spec_compliance:
       score: 15
       max: 15
@@ -140,27 +125,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct word cloud with size-encodes-frequency.
+        comment: Basic word cloud; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Word/frequency data, size mapping, and space-filling arrangement
-          (spiral placement) all present.
+        comment: 'C1-C5 all met: size by frequency, layout-placed without axes, preprocessed
+          terms, readable color, words only'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 30 words placed and visible; no data hidden or mismapped.
+        comment: All 30 words shown; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'wordcloud-basic · r · ggplot2 · anyplot.ai';
-          no legend needed (color scale intentionally guide='none').
+        comment: Title exactly 'wordcloud-basic · r · ggplot2 · anyplot.ai'; color
+          only reinforces size, no key needed
     data_quality:
       score: 15
       max: 15
@@ -170,21 +155,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 30 terms spanning a wide frequency range (5 to ~150), showing full
-          size variation.
+        comment: 30 terms with a wide frequency range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible renewable-energy report term-frequency scenario.
+        comment: Neutral renewable-energy report term frequencies
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Power-law-like frequency decay by rank is realistic for term-frequency
-          data.
+        comment: Power-law decay plus noise, floored at 5
     code_quality:
       score: 10
       max: 10
@@ -194,34 +177,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> layout -> plot -> save, no functions/classes.
+        comment: Linear top-level script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, tibble, ragg all used.
+        comment: ggplot2, tibble, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity is appropriate and necessary given ggplot2 has no native
-          word-cloud geom; no fake functionality.
+        comment: Hand-written spiral justified (no R word-cloud package installed);
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via ragg::agg_png at the correct dimensions.
+        comment: plot-{THEME}.png via ragg::agg_png
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,17 +212,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_text, scale_size_identity, coord_fixed, theme_void, scale_color_gradient
-          all used idiomatically.
+        comment: geom_text, scale_size_identity, scale_color_gradient, theme_void
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: mm-based geom_text sizing + coord_fixed for area-true text scaling
-          is a ggplot2-specific technique, though the placement algorithm itself is
-          generic R.
+        comment: geom_text millimetre sizes under coord_fixed(ratio = 1) so layout
+          boxes match glyphs
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 19173
+    code: criterion_below
+    note: '#19173 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: IMPRINT_PALETTE (lines 15-17) is defined and never
+      used (defect line); the hand-written spiral layout is justified since no word-cloud
+      package is installed for R. Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques: []
