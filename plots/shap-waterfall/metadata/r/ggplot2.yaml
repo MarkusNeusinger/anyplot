@@ -2,62 +2,64 @@ library: ggplot2
 language: r
 specification_id: shap-waterfall
 created: '2026-09-09T07:41:42Z'
-updated: '2026-09-09T07:47:07Z'
+updated: '2026-12-06T22:57:12Z'
 generated_by: claude-sonnet
-workflow_run: 34324542466
+workflow_run: 47712392296
 issue: 5237
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 95
+quality_score: 84
 review:
   strengths:
-  - 'Every spec-required feature is present: magnitude-descending order, cumulative
-    flow from base_value to final_value, red=positive/blue=negative semantic coloring,
-    labeled base-value and prediction reference lines, per-bar numeric SHAP labels,
-    and dotted connector lines between segments.'
-  - 'SHAP arithmetic is internally consistent: the cumulative sum ends exactly at
-    final_value (27.5%), and each bar''s xmin/xmax correctly chains to the previous
-    bar''s cumulative endpoint.'
-  - 'Idiomatic, distinctive ggplot2 construction: geom_rect for the bars (no native
-    waterfall geom exists), scale_y_continuous with manual breaks/labels used as a
-    categorical axis substitute, layered annotate() for base/prediction callouts.'
-  - 'Theme-adaptive chrome is fully correct in both renders (identical Imprint-position
-    red/blue data colors, correct #FAF8F1/#1A1A17 backgrounds, correct ink tokens
-    for text).'
-  - All font sizes explicitly set per the style-guide defaults (text=8, axis.title=10,
-    axis.text=8/9, plot.title=12, legend.text=8); no clipping, overlap, or dark-on-dark/light-on-light
-    issues in either render.
-  - Realistic, neutral credit-scoring example with a plausible mix of positive and
-    negative contributions across 10 features of varying magnitude.
-  - 'Clean KISS code: no functions/classes, clear top-to-bottom flow, only used imports
-    (ggplot2/dplyr/ragg/scales all exercised), no fake interactivity.'
+  - 'Every waterfall element the spec asks for is present: |SHAP|-descending order
+    with Credit Score at the top, an unbroken cumulative chain from the 35.0% base
+    value to the 27.5% prediction, dotted connectors between consecutive segments,
+    red (Imprint #AE3030) for positive and blue (Imprint #4467A3) for negative contributions,
+    and a signed value beside every segment including the shortest ones.'
+  - 'Clear typographic hierarchy for the two anchors: the base value in INK_SOFT beside
+    a dashed line and the prediction in bold INK beside a heavier solid line, each
+    label placed beside its line instead of across it.'
+  - Theme tokens threaded through every chrome element; the grid uses INK at 15 %,
+    y-gridlines and ticks are removed, and geom_label with a PAGE_BG fill keeps value
+    labels readable where they meet a reference line.
+  - 'Waterfall built from the grammar: geom_rect segments and geom_segment connectors
+    computed in one dplyr pipeline (cumsum), with scale_y_continuous breaks/labels
+    for the feature axis and scale_fill_manual labels doubling as a plain-language
+    legend.'
+  - 'Adaptable data block: column constants with roles, one tibble ending in df, annotation
+    positions derived from the data rather than typed literals.'
   weaknesses:
-  - Design polish is strong but not at the very top tier (DE-01/DE-02) — e.g. grid
-    lines use full INK color rather than a lighter/faint shade, relying only on thin
-    linewidth for subtlety.
-  - LM-02 distinctive-feature usage is good (geom_rect waterfall + scale_y_continuous
-    categorical trick) but doesn't reach a fully unique-to-ggplot2 flourish (e.g.
-    coord_flip variant, custom stat) that would be materially harder to replicate
-    in another library.
+  - 'VQ-02 (both): three value labels collide with the reference lines: the ''-0.09''
+    label box sits on the solid prediction line and cuts it, the ''+'' of ''+0.05''
+    lands on the dashed base line, and ''-0.02'' butts against the prediction line
+    → every value label at least ~4 px clear of both reference lines. Likely cause:
+    label_x is a fixed 0.006 offset from the bar end with no regard to where base_value
+    and final_value fall; a shorter label offset or label placement on the far side
+    of a reference line when the two are within the label width.'
+  - 'Suggestion: print the contributions with one more decimal or in percentage points
+    (''-1.5 pp'') so the Home Ownership label reads -0.015 rather than ''-0.01'' and
+    the labels share the axis''s unit.'
+  - 'Suggestion: a slightly larger annotation size for the base-value label would
+    match the prediction label''s weight while keeping its softer color.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "shap-waterfall · r · ggplot2 · anyplot.ai" in dark ink at top-left, fully visible, no clipping. Y-axis shows 10 feature names (Credit Score, Debt-to-Income Ratio, Late Payments (12mo), Employment Length, Annual Income, Loan Amount, Credit Utilization, Age, Open Credit Accounts, Home Ownership) ordered by descending |SHAP|. X-axis "Predicted Default Probability" with percent-formatted ticks (20%, 30%, 40%). Thin vertical major gridlines only, no y-gridlines. A dashed vertical line labeled "Base value E[f(x)] = 35.0%" and a solid vertical line labeled "Prediction f(x) = 27.5%" (bold) mark the start/end of the cumulative flow. Bottom legend reads "Increases risk" (red swatch) / "Decreases risk" (blue swatch).
-      Data: Horizontal bar segments in matte red (#AE3030, positive SHAP) and blue (#4467A3, negative SHAP), each labeled with its signed value (e.g. "-0.22", "+0.15"), connected by thin dotted step lines between consecutive bars, cumulatively tracing from base value to final prediction.
-      Legibility verdict: PASS — all title, axis, tick, and annotation text is clearly readable against the light background; no overlaps or overflow observed.
+      Chrome: Title "shap-waterfall · r · ggplot2 · anyplot.ai" top-left in dark ink, fully visible. Ten feature names on the y axis in dark ink, Credit Score at the top down to Home Ownership. X-axis "Predicted Default Probability" with 20% / 30% / 40% ticks in soft ink; faint vertical gridlines only, no ticks, no spines. Dashed soft-ink base line at 35% labelled "Base value E[f(x)] = 35.0%" to its right above the top bar; solid dark prediction line at 27.5% labelled in bold "Prediction f(x) = 27.5%" to its left below the bottom bar. Bottom legend: red swatch "Increases risk", blue swatch "Decreases risk".
+      Data: Ten horizontal segments chaining from 35% (Credit Score −0.22 in blue to ~13%) through Debt-to-Income +0.15, Late Payments +0.11 (to ~39%) back down to Home Ownership ending on the 27.5% line; red #AE3030 for positive, blue #4467A3 for negative; dotted connectors between rows; signed labels beside each bar. The "-0.09" label sits on the prediction line, "+0.05" touches the dashed base line and "-0.02" butts against the prediction line.
+      Legibility verdict: PASS — all text readable; the label/reference-line contacts are minor collisions, not unreadable text.
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same layout as the light render. Title, axis labels, tick labels, and both reference-line annotations are rendered in light ink (white/light gray), fully legible against the dark background. Gridlines are faint light-colored verticals, still visible but subtle. Legend text and swatches read clearly at the bottom.
-      Data: Bar colors are identical to the light render — matte red (#AE3030) for positive contributions and blue (#4467A3) for negative contributions — confirming only chrome (background, text, grid) flips between themes, not data colors.
-      Legibility verdict: PASS — no dark-on-dark failures; all text (title, ticks, feature names, SHAP value labels, base/prediction annotations, legend) remains clearly readable against the near-black surface.
+      Chrome: Same layout; title, feature names, axis title and value labels in light ink, ticks and base label in light soft ink, gridlines faint light lines. Prediction line flips to light ink, base line to light grey dashes. No dark-on-dark text.
+      Data: Bar colors identical to the light render (#AE3030 red, #4467A3 blue); connectors in soft light ink; the same three label/line contacts as in light.
+      Legibility verdict: PASS — every text element reads clearly on the dark surface.
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -65,72 +67,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (text=8, axis.title=10, axis.text=8/9,
-          plot.title=12, legend.text=8); readable in both themes, no clipping
+        comment: Sizes set per the ggplot2 guide (title 12, axis title 10, ticks 8/9,
+          legend 8, labels 3.2 mm); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: SHAP value labels, feature names, reference-line annotations, and
-          legend never overlap
+        comment: '''-0.09'' label sits on the prediction line, ''+0.05'' touches the
+          base line, ''-0.02'' butts the prediction line (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 bars, clearly sized and spaced for this data density
+        comment: Ten bars well sized, connectors and both reference lines visible
+          in both themes, legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue (not red/green) with good contrast on both backgrounds
+        comment: Red/blue, not red/green, with good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed exact; balanced margins, nothing cut off
+        comment: 3200x1800; chart fills the canvas, room on the right for the base
+          label, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Predicted Default Probability'' descriptive with percent units'
+        comment: '''Predicted Default Probability'' with percent ticks; feature names
+          readable'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic red=positive/blue=negative is the spec-mandated domain
-          convention (Imprint positions 5 and 3); identical data colors across themes;
-          correct #FAF8F1/#1A1A17 backgrounds'
+        comment: Semantic red/blue exception (Imprint 5 and 3) as the spec asks; identical
+          across themes; correct backgrounds; grid at INK 15 %
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic coloring, reference-line annotations, connector
-          lines — clearly above library defaults
+        comment: Weight/colour hierarchy between the soft dashed base anchor and the
+          bold solid prediction anchor
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Y-gridlines removed, ticks removed, generous whitespace; grid uses
-          full INK at very thin linewidth rather than a faded tint
+        comment: Y-grid and ticks dropped for the bar layout, page-filled label boxes
+          keep labels clean where they meet lines
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear visual hierarchy: magnitude ordering, labeled base/prediction
-          anchors, and connector lines guide the reader through the cumulative narrative'
+        comment: Prediction emphasised as the focal endpoint; legend phrased as 'Increases/Decreases
+          risk' for the domain
     spec_compliance:
       score: 15
       max: 15
@@ -140,27 +144,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal waterfall with cumulative stacked segments
+        comment: Horizontal SHAP waterfall
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Magnitude ordering, cumulative flow, semantic colors, base/final
-          reference lines, per-bar labels, and connector lines all present
+        comment: 'C1–C5 all met: chained segments, |SHAP| order, red/blue, labelled
+          base and prediction at the chain ends, value per segment; connectors present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = predicted probability, Y = feature names; all 10 features visible
+        comment: Segments at their cumulative values; chain ends exactly at 27.5%
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'shap-waterfall · r · ggplot2 · anyplot.ai'; legend
-          clearly labels the semantic color meaning
+        comment: Mandated title; legend explains both colors
     data_quality:
       score: 15
       max: 15
@@ -170,21 +173,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both positive and negative contributions across a wide range of magnitudes
-          (0.015 to 0.220)
+        comment: Both signs, a doubling-back chain, magnitudes 0.015–0.22
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world credit-scoring default-risk explanation scenario
+        comment: Neutral credit-default explanation with real feature names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base 35% and prediction 27.5% default probability are plausible;
-          SHAP values sum exactly to the stated final value
+        comment: Base 35% plus SHAP sum −0.075 = 27.5% (checked in code and on the
+          axis); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,59 +196,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script flow
+        comment: Linear Imports → tokens → columns → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; data is fully deterministic
+        comment: Deterministic data, set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg, scales all actively used
+        comment: ggplot2, dplyr, ragg, scales all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a custom waterfall; no fake UI
+        comment: Appropriate complexity for a geom-free waterfall
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave(..., device = ragg::agg_png) to plot-{THEME}.png, current
-          linewidth= API
+        comment: ggsave plot-{THEME}.png via ragg; ggplot2 4 linewidth on geom_label
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Correct grammar-of-graphics layering (geom_rect/geom_segment/geom_vline/geom_label/annotate)
-          for a chart type with no native geom
+        comment: Layered grammar (geom_rect/geom_segment/geom_vline/geom_label) with
+          dplyr-prepared data
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: scale_y_continuous manual breaks/labels as a categorical-axis trick,
-          plus layered annotate() callouts — distinctive but not maximally unique
-          to ggplot2
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:53:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
   - layer-composition
-  patterns: []
+  patterns:
+  - data-generation
   dataprep:
   - cumulative-sum
   styling:
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
