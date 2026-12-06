@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' ma-differential-expression: MA Plot for Differential Expression
 #' Library: ggplot2 | R
-#' Quality: 89/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
