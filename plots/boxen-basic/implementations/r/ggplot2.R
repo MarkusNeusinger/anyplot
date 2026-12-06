@@ -22,7 +22,7 @@ IMPRINT_SEQ <- colorRampPalette(c("#009E73", "#4467A3"))
 ENDPOINT <- "Server endpoint"   # role: category
 RESPONSE <- "Response time (ms)" # role: value
 
-# --- Data -------------------------------------------------------------------
+# Data
 # Simulated response times for three server endpoints
 set.seed(42)
 
@@ -36,23 +36,33 @@ df <- tibble(
 ) %>%
   mutate(!!RESPONSE := pmax(.data[[RESPONSE]], 10))
 
-# --- Letter values ----------------------------------------------------------
-# Each level spans a pair of tail probabilities; deeper levels are drawn narrower
+# Plot
+# Letter values: depth follows the smallest group size (about log2(n) - 3 levels, as in the
+# letter-value plot of Hofmann et al.); each level spans a pair of tail
+# probabilities, and deeper levels are drawn narrower
+LEVEL_NAMES <- c("Quartiles", "Eighths", "Sixteenths", "Thirty-seconds",
+                 "Sixty-fourths", "1/128ths", "1/256ths", "1/512ths")
+n_levels <- min(floor(log2(min(table(df[[ENDPOINT]]))) - 3), length(LEVEL_NAMES))
+
 LEVELS <- tibble(
-  level  = c("Sixteenths (6.25-93.75%)", "Eighths (12.5-87.5%)", "Quartiles (25-75%)"),
-  p_low  = c(0.0625, 0.125, 0.25),
-  width  = c(0.3, 0.5, 0.7)
+  name  = LEVEL_NAMES[seq_len(n_levels)],
+  p_low = 0.5^(seq_len(n_levels) + 1),
+  width = seq(0.7, 0.14, length.out = n_levels)
 ) %>%
-  mutate(level = factor(level, levels = rev(level)), p_high = 1 - p_low)
+  mutate(
+    p_high = 1 - p_low,
+    level  = sprintf("%s (%s-%s%%)", name, signif(100 * p_low, 3), signif(100 * p_high, 4))
+  ) %>%
+  mutate(level = factor(level, levels = level))
 
 endpoints <- unique(df[[ENDPOINT]])
 
 summaries <- df %>%
   group_by(.data[[ENDPOINT]]) %>%
   summarize(
-    median = median(.data[[RESPONSE]]),
-    lo_min = quantile(.data[[RESPONSE]], min(LEVELS$p_low)),
-    hi_max = quantile(.data[[RESPONSE]], max(LEVELS$p_high)),
+    median = median(.data[[RESPONSE]], na.rm = TRUE),
+    lo_min = quantile(.data[[RESPONSE]], min(LEVELS$p_low), na.rm = TRUE),
+    hi_max = quantile(.data[[RESPONSE]], max(LEVELS$p_high), na.rm = TRUE),
     .groups = "drop"
   ) %>%
   mutate(x = match(.data[[ENDPOINT]], endpoints))
@@ -60,10 +70,10 @@ summaries <- df %>%
 boxes <- df %>%
   group_by(.data[[ENDPOINT]]) %>%
   reframe(
-    level  = LEVELS$level,
-    x_half = LEVELS$width / 2,
-    y_low  = quantile(.data[[RESPONSE]], LEVELS$p_low),
-    y_high = quantile(.data[[RESPONSE]], LEVELS$p_high)
+    level  = rev(LEVELS$level),
+    x_half = rev(LEVELS$width) / 2,
+    y_low  = quantile(.data[[RESPONSE]], rev(LEVELS$p_low), na.rm = TRUE),
+    y_high = quantile(.data[[RESPONSE]], rev(LEVELS$p_high), na.rm = TRUE)
   ) %>%
   mutate(x = match(.data[[ENDPOINT]], endpoints))
 
@@ -93,8 +103,8 @@ p <- ggplot() +
   ) +
   scale_fill_manual(
     name   = "Quantile level",
-    values = setNames(IMPRINT_SEQ(nrow(LEVELS)), rev(levels(LEVELS$level))),
-    breaks = rev(levels(LEVELS$level))
+    values = setNames(IMPRINT_SEQ(nrow(LEVELS)), levels(LEVELS$level)),
+    breaks = levels(LEVELS$level)
   ) +
   scale_x_continuous(
     breaks = seq_along(endpoints),
