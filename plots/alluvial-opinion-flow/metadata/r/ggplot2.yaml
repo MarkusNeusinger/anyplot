@@ -2,72 +2,47 @@ library: ggplot2
 language: r
 specification_id: alluvial-opinion-flow
 created: '2026-05-30T12:56:09Z'
-updated: '2026-05-30T13:15:33Z'
+updated: '2026-12-06T16:39:16Z'
 generated_by: claude-sonnet
-workflow_run: 26684136882
+workflow_run: 47673682339
 issue: 4430
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 84
 review:
   strengths:
-  - 'Flows built in ggplot2''s grammar from data: grouped geom_polygon Bezier ribbons,
-    geom_rect nodes and geom_text labels driven by named-vector manual scales'
-  - Block heights and ribbon widths equal the counts, stacking order is the same in
-    every wave so stable flows run level
-  - Stable respondents (alpha 0.52) clearly set apart from changers (alpha 0.20) in
-    the light render
-  - 'Counts at every wave: category labels with totals outside Waves 1 and 3, counts
-    beside the Wave 2 blocks'
-  - 'Chrome threads the theme tokens; all text readable on both #FAF8F1 and #1A1A17,
-    data colors identical across themes'
+  - 'Flows built in ggplot2''s grammar from a tidy long table: grouped geom_polygon
+    Bezier ribbons, geom_rect nodes, geom_text labels, one named-vector manual fill
+    scale'
+  - Ordered Likert levels as steps of the imprint_div marks ramp (brand green → grey
+    midpoint → matte red), so the drift toward disagreement reads from color alone
+  - Three opacity tiers set apart stable respondents, the dominant direction of each
+    switch (the net flow) and its opposite, keyed in the subtitle
+  - 'Totals at every wave: category labels with counts outside Waves 1 and 3, counts
+    beside the Wave 2 blocks; subtitle net change computed from the data'
+  - 'Chrome threads the theme tokens; all text readable on both #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'VQ-07 (both): the five ordered Likert levels are drawn in unrelated categorical
-    hues (green, blue #4467A3, ochre #BD8233, lavender #C475FD, red), which hides
-    their order → discrete steps of the imprint_div marks ramp in their natural order:
-    Strongly Disagree #AE3030, Disagree a lighter red step, Neutral the grey midpoint
-    (#6B6A63 light / #686762 dark), Agree a lighter green step, Strongly Agree #009E73,
-    with the theme''s stops. Likely cause: the IMPRINT_PALETTE category mapping (lines
-    20–26).'
-  - 'VQ-03 (dark): changer ribbons at alpha 0.20 (e.g. the red Strongly Disagree→Disagree
-    and blue Agree→Neutral strands) almost merge into the #1A1A17 background → about
-    0.35 on dark (+0.15) while the stable ribbons stay clearly more opaque. Likely
-    cause: alpha = 0.20 fixed for both themes in the changer geom_polygon (line 202).'
-  - 'SC-02 (both): the net flows the Notes ask to highlight (C5) appear only as text
-    in the subtitle; no ribbon in the diagram is set apart by the direction of net
-    movement → encode the net drift in the changer ribbons themselves (e.g. stronger
-    intensity for the dominant direction of each category pair). Likely cause: every
-    changer ribbon drawn at one alpha regardless of direction.'
-  - 'DQ-02 (both): the render never says what the survey asked — only generic Likert
-    levels across January/April/July; the climate-policy context lives in a code comment
-    (line 30) → name the question in a descriptive title prefix or the subtitle (e.g.
-    ''Support for a national carbon tax''). Likely cause: scenario not carried into
-    any label.'
-  - 'CQ-04 (code): lines 185–187 compute w1_totals and w3_totals that nothing uses
-    while the subtitle hardcodes −42 / +25, and ELEVATED_BG (line 14) is unused →
-    remove them, or build the subtitle numbers from the totals. Likely cause: leftovers
-    of a computed subtitle.'
-  - 'Suggestion: a small swatch pair beside the subtitle''s ''shaded ribbons = stable
-    respondents'' would make the two opacities self-explanatory.'
+  - 'Suggestion: coloring the outer category labels in their block''s ramp step would
+    tie the labels to the blocks without a legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'alluvial-opinion-flow · r · ggplot2 · anyplot.ai' in INK_SOFT centered at ~65% width; 7 pt subtitle in INK_MUTED stating the Wave 1→3 net change (Neutral −42, Strongly Disagree +25) and 'shaded ribbons = stable respondents'; bold dark wave headers 'Wave 1 (January)', 'Wave 2 (April)', 'Wave 3 (July)' — all readable
-      Data: three columns of five stacked blocks (Strongly Disagree red #AE3030 top, Disagree lavender, Neutral ochre, Agree blue, Strongly Agree green #009E73 bottom); Bezier ribbons, stable at alpha 0.52, changers at 0.20; colored category labels with totals left of Wave 1 (40/110/130/140/80) and right of Wave 3 (65/126/88/139/82); grey counts 54/116/107/145/78 beside Wave 2. Likert levels use categorical hues, not an ordered ramp.
+      Chrome: title 'Support for a national carbon tax · alluvial-opinion-flow · r · ggplot2 · anyplot.ai' in INK_SOFT at ~70% width; two-line subtitle in INK_MUTED with the net change (Neutral −42 · Strongly Disagree +25) and the opacity key; bold dark wave headers 'Wave 1 (January)', 'Wave 2 (April)', 'Wave 3 (July)' — all readable
+      Data: three columns of five stacked blocks in ordered ramp steps: Strongly Disagree #AE3030 top, Disagree muted red-brown, Neutral grey #6B6A63, Agree muted green, Strongly Agree #009E73 bottom; Bezier ribbons in three opacity tiers; dark-ink category labels with totals left of Wave 1 (40/110/130/140/80) and right of Wave 3 (65/126/88/139/82); grey counts 54/116/107/145/78 beside Wave 2
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title in light grey, subtitle in #A8A79F, wave headers in light ink — no dark-on-dark text
-      Data: block colors identical to light; stable ribbons read as darker tinted bands; changer ribbons at alpha 0.20 are very faint, the red and blue strands nearly merge into the background
-      Legibility verdict: PASS (text); changer ribbons weak
+      Chrome: title and subtitle in light grey, wave headers and category labels in light ink — no dark-on-dark text
+      Data: same ramp steps with the dark grey midpoint #686762 for Neutral; poles #009E73 and #AE3030 identical to light; stable ribbons read as dark tinted bands, dominant switches visible; the faint opposite-direction strands (e.g. the dark-red Disagree→Strongly Disagree and grey Neutral strands) now lift visibly off the background at alpha 0.32
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -75,52 +50,55 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly; title, wave headers, outer category labels
-          (geom_text 3.0 mm ≈ 8.5 pt) and Wave 2 counts (2.8 mm ≈ 8 pt, at the tick
-          reference) readable in both themes
+        comment: All sizes set explicitly; title (9 pt for the prefixed title), bold
+          wave headers, outer category labels (3.0 mm) and middle-wave counts readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; stacked outer labels clear of each other and
-          of the nodes
+        comment: No text collisions; wrapped outer labels clear of each other and
+          of the nodes; Wave 2 counts sit legibly on their own stable ribbons
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Nodes and stable ribbons clear; changer ribbons at alpha 0.20 nearly
-          vanish on the dark background (defect line)
+        passed: true
+        comment: 'Nodes and all three ribbon tiers clear in both themes; the minor-direction
+          strands at alpha 0.32 lift off #1A1A17 while staying below the 0.46 dominant
+          tier'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Opacity difference adds a second cue beyond hue; no red-green-only
-          signal
+        comment: Red/green poles are the semantic exception around a grey midpoint;
+          order is also carried by position and direct labels, opacity is a second
+          cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the 3200x1800 canvas with balanced margins; nothing
-          clipped
+        comment: Three columns span the 3200x1800 canvas with balanced side margins
+          for the outer labels; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title plus dated wave headers ('Wave 1 (January)') as column
-          descriptors; no axes needed
+        comment: No axes; dated wave headers and the survey question in the title
+          describe the columns
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds and chrome theme-correct, data colors identical across
-          themes; but the five Likert levels are drawn in unrelated categorical hues
-          instead of ordered steps of one Imprint ramp (defect line)
+        passed: true
+        comment: 'Likert levels as five ordered steps of the imprint_div marks ramp:
+          #009E73 Strongly Agree, grey midpoint #6B6A63/#686762 for Neutral, #AE3030
+          Strongly Disagree, with the theme''s midpoint stop; backgrounds and chrome
+          theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -129,27 +107,27 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: smooth cubic Bezier ribbons with horizontal tangents
-          at nodes, node outlines in page color, category labels colored like their
-          blocks and wrapped to two lines'
+        passed: false
+        comment: 'Beyond baseline: cubic Bezier ribbons with horizontal tangents at
+          the nodes, page-colored node outlines, category names wrapped above their
+          counts, a three-tier ribbon opacity tuned per theme'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: theme_void with labels placed on the outer sides of the first and
-          last waves and counts beside the middle column; generous whitespace around
-          the flow field
+        passed: false
+        comment: Consistent gaps between blocks, labels on the outer sides of the
+          first and last waves with counts beside the middle column, generous whitespace
+          around the flow field
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Stable-vs-changer opacity and the net-change subtitle are what the
-          Notes ask; no hierarchy chosen beyond them
+        passed: false
+        comment: Stable/dominant/minor opacity and the net-change subtitle are what
+          the Notes ask; no hierarchy chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -157,32 +135,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct alluvial / opinion-flow diagram with wave columns, stacked
-          category blocks and ribbons
+        comment: 'Correct opinion-flow alluvial: wave columns, stacked category blocks,
+          ribbons between neighboring waves'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Consistent colors, proportional widths, counts at every wave, stable
-          vs changer opacity, chronological headers met; net flows highlighted only
-          by subtitle text, not in the flows (C5, defect line)
+        passed: true
+        comment: Consistent category colors, proportional widths, counts at every
+          wave (C4), stable vs changers by opacity and net flows highlighted by a
+          stronger dominant direction (C5), chronological headers (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights and ribbon widths equal the counts; waves left to right
-          in order; level stable flows
+        comment: Block heights and ribbon widths equal the counts; same stacking order
+          in every wave so stable flows run level
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; direct labels replace a legend; subtitle explains
-          the shaded stable ribbons
+        comment: Title is 'Support for a national carbon tax · alluvial-opinion-flow
+          · r · ggplot2 · anyplot.ai'; direct labels replace a legend; subtitle keys
+          the three opacities
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -190,25 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 waves x 5 categories, 38 flows; stability, switching and polarization
-          all shown
+        comment: 3 waves x 5 categories, 38 flows; stability, switching in both directions
+          and polarization all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible neutral survey, but the render never names the question
-          asked (defect line)
+        passed: true
+        comment: Neutral, plausible carbon-tax support survey named in the title
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: each wave sums to 500; Wave 2 totals equal both col sums
-          of m12 and row sums of m23; subtitle Neutral 130→88 = −42 and Strongly Disagree
-          40→65 = +25 match the data'
+        comment: 'Checked: each wave sums to 500; Wave 2 totals (78/145/107/116/54)
+          equal colSums(m12) and rowSums(m23); Wave 3 82/139/88/126/65; subtitle Neutral
+          −42 (130→88) and Strongly Disagree +25 (40→65) computed from the totals'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -216,33 +194,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; stack_pos/flow_segs/bezier_ribbon/make_ribbons are
-          pure layout math that draw nothing
+        comment: Imports → constants → Data → Plot → Save; stack_pos/flow_segs/bezier_ribbon/make_ribbons
+          are pure layout math that draw nothing; the layer lapply is a lambda passed
+          to an iterator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic matrices plus set.seed(42)
+        comment: Deterministic flow matrices (set.seed(42) present)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg, both used
+        comment: ggplot2 and ragg, both used; tibble via namespace
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: No fake UI; unused w1_totals/w3_totals and ELEVATED_BG left in the
-          file (defect line)
+        passed: true
+        comment: No fake UI, no dead code; no available call computes the alluvial
+          layout in the installed packages; subtitle numbers computed from the data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png via ragg::agg_png; current API
+        comment: ggsave to plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
       score: 4
       max: 10
@@ -251,34 +230,33 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Standard layered grammar: grouped geom_polygon, geom_rect, geom_text,
-          named-vector manual scales; nothing beyond the default'
+        passed: false
+        comment: 'Layered grammar: grouped geom_polygon ribbons, geom_rect nodes,
+          geom_text labels, named-vector manual fill scale, a list of layers added
+          to the plot; nothing beyond the default'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: No distinctive ggplot2 feature beyond what the prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 16341
-    code: no_visible_improvement
-    note: '#16341 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T16:36:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
+  - edge-highlighting
