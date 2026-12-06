@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: scatter-text
 created: '2026-05-17T23:40:06Z'
-updated: '2026-11-22T08:40:41Z'
+updated: '2026-12-06T22:52:30Z'
 generated_by: claude-sonnet
-workflow_run: 45003301588
+workflow_run: 47712094791
 issue: 3482
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,48 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 77
+quality_score: 83
 review:
   strengths:
-  - Text labels replace markers via geom_text, each centered on its exact (x, y) with
-    no displacement
-  - 'Theme tokens thread through every chrome element; data color #009E73 identical
-    in both renders'
-  - Label size (≈9 pt) fits 20 items and stays readable in both themes; close pairs
-    remain distinguishable
+  - Each product is drawn by geom_text centered on its exact (price, quality) value
+    with no nudge or repel, so the word itself is the mark (C1)
+  - Price is plotted in real USD with scales::label_dollar() and data-driven limits
+    via expansion(mult = ...), so the x axis reads as money rather than a rescaled
+    index
+  - Label size 3.2 mm (about 9 pt) at alpha 0.9 fits 20 labels; the close pairs (DeepWave/HaloSound/Orbit
+    ANC, SoundNest/SonicLoop) stay readable in both themes
+  - Theme tokens thread through every chrome element; the grid uses INK at 15 % as
+    the style guide asks, with no panel border
+  - 'Adaptable layout: column constants with role comments, a tibble built with !!PRICE
+    := and .data[[...]] lookups'
   weaknesses:
-  - 'DE-02 (both): all four panel borders drawn and the major grid in solid INK_SOFT
-    at 0.12 mm reads as a high-contrast lattice → drop top/right borders (or all)
-    and fade the grid to ~15 % ink. Likely cause: panel.border = element_rect(color
-    = INK_SOFT) and panel.grid.major color = INK_SOFT.'
-  - 'VQ-06 (both): x-axis titled ''Price (normalized)'' on a 0–100 scale hides the
-    dollar values the data carries → plot price in USD with a ''$'' axis title. Likely
-    cause: the min-max rescaling into products$x.'
-  - 'DQ-02 (both): the products (SwiftPay, CloudNine, VisionAI, EcoTools, ProStudio…)
-    mix payment, cloud, AI and tool products on one price/quality landscape, so the
-    scenario reads generic → names from one product category. Likely cause: the name
-    vector.'
-  - 'CQ-03 (code): library(dplyr) is loaded but no dplyr function is used → remove
-    it. Likely cause: leftover import.'
-  - 'Suggestion: derive the axis limits from the data instead of typed c(-5, 105)
-    / c(55, 105), as the library prompt recommends.'
-  - 'Suggestion: the empty band above 100 on the y axis could be trimmed so the labels
-    use more of the panel.'
+  - 'Suggestion: a second categorical channel (for example headphone type: earbuds
+    vs. over-ear) mapped to color, which the Notes allow, would add a layer to the
+    landscape.'
+  - 'Suggestion: bold or slightly larger text for the price-tier extremes (PocketPod,
+    Maestro X) could give the chart a focal hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: title 'scatter-text · r · ggplot2 · anyplot.ai' dark ink top-left; axis titles 'Price (normalized)' / 'Quality Rating' dark; ticks 0–100 and 60–100 in INK_SOFT; solid grey grid and four-sided panel border
-      Data: 20 product names in #009E73, centered at their coordinates rising from BudgetKit (bottom-left) to ProStudio (top-right); SparkEdge/SkyScan and DataHub/HumanAI partly overlap but stay readable
+      Background: warm off-white #FAF8F1, 3200x1800, no panel border
+      Chrome: title 'scatter-text · r · ggplot2 · anyplot.ai' in dark ink top-left (~37 % of width); axis titles 'Price (USD)' and 'Quality rating' in dark ink; ticks $0–$750 and 60–90 in INK_SOFT; subtle 15 % ink major grid
+      Data: 20 headphone names in #009E73 at alpha 0.9, centered at their coordinates rising from PocketPod ($29, 58) bottom-left to Maestro X ($899, 97) top-right; DeepWave/HaloSound/Orbit ANC, SoundNest/SonicLoop and AeroTune/ClearBeat partly overlap but stay readable
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light ink, ticks in light grey; grid and border light grey; no dark-on-dark text
-      Data: same #009E73 labels at the same positions as the light render
+      Chrome: title and axis titles in light ink, ticks in light grey, faint light grid; no dark-on-dark text
+      Data: the same #009E73 labels at the same positions as the light render; green reads clearly on the dark page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,52 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 12 pt, axis titles 10 pt, ticks
-          8 pt, labels geom_text 3.2 mm ≈ 9 pt) at the library prompt's references;
-          every label readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, labels 3.2 mm (~9 pt)
+          at the library prompt's references; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text collisions in the chrome; the partial label overlaps
-          (SparkEdge/SkyScan, DataHub/HumanAI) are permitted by the spec's C5 bullet
-          and stay readable
+        comment: No chrome collisions; partial label overlaps (DeepWave/HaloSound/Orbit
+          ANC, SoundNest/SonicLoop) are permitted by C5 and stay readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 labels in brand green at alpha 0.9, clearly visible on both backgrounds
+        comment: 20 labels in brand green at alpha 0.9, clearly visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green on high-contrast page; no color-only signal
+        comment: Single high-contrast green; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 canvas, balanced margins, title ~44 % of width, nothing
+        comment: 3200x1800, panel uses the canvas with data-driven limits, nothing
           overflows
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''Price (normalized)'' has no unit: the dollar scale of the data
-          is rescaled to 0–100 (defect line)'
+        passed: true
+        comment: '''Price (USD)'' with dollar ticks and ''Quality rating'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome tokens
-          flip correctly'
+        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips
+          correctly'
     design_excellence:
-      score: 6
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -114,20 +104,19 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline typography; nothing decided beyond it
+        comment: Style-guide baseline typography, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 2
         max: 6
         passed: false
-        comment: 'Short of the baseline: all four panel borders kept and a solid INK_SOFT
-          grid that reads high-contrast (defect line)'
+        comment: Spine and grid rules met (no border, 15 % grid), nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with no hierarchy or focal point
+        comment: Data displayed, no hierarchy or focal point chosen
     spec_compliance:
       score: 15
       max: 15
@@ -137,30 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct plot type: geom_text labels replace markers'
+        comment: Text labels replace markers via geom_text
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C3 met: labels centered on their (x, y), legible size for 20
-          labels, slight translucency; no color encoding, so C4 does not apply'
+        comment: 'C1–C3 met: centered labels on exact values, legible size for 20
+          labels, slight translucency; no color encoding so C4 does not apply'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = normalized price, y = quality; labels at their exact values,
-          no nudge or repel
+        comment: x = price USD, y = quality; labels at their exact values, no nudge/repel;
+          limits from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-text · r · ggplot2 · anyplot.ai' in the mandated format;
-          single series needs no legend
+        comment: Mandated title format; single series needs no legend (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,25 +156,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows the full scatter-text idea: spread across both axes plus a
-          couple of close pairs'
+        comment: Spread across both axes plus close pairs showing label overlap behavior
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: 'Plausible but generic: a mixed bag of product types on one price/quality
-          landscape (defect line)'
+        passed: true
+        comment: 'Fictional wireless headphones from one product category, price vs.
+          review quality: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices $49–$1399 and quality 62–97 plausible; normalization formula
-          checked against the axis (BudgetKit at 0, ProStudio at 100); no Check values
-          in the spec
+        comment: Prices $29–$899 and ratings 58–97 plausible; checked Maestro X at
+          $899/97 and PocketPod at $29/58 on the axes; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -194,19 +180,19 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow, no functions
+        comment: Linear tokens → constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data (set.seed present)
+        comment: Hard-coded deterministic data, set.seed(42)
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: library(dplyr) loaded but no dplyr function used (defect line)
+        passed: true
+        comment: ggplot2 and ragg used; tibble/scales via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -218,17 +204,18 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ggsave + ragg
+        comment: ggsave plot-{THEME}.png with ragg::agg_png
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Idiomatic ggplot() + geom_text + theme chain; default level
+        comment: 'Beyond the mandated .data/!! pattern: scales::label_dollar() axis
+          formatting and expansion(mult = ...) for data-driven padding'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -237,15 +224,17 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
-  rendered_at: '2026-11-22T08:35:13Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:49:29Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  patterns: []
-  dataprep:
-  - normalization
+  - annotations
+  patterns:
+  - data-generation
+  - explicit-figure
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - grid-styling

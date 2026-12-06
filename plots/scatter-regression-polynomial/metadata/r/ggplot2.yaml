@@ -2,120 +2,121 @@ library: ggplot2
 language: r
 specification_id: scatter-regression-polynomial
 created: '2026-08-11T13:00:40Z'
-updated: '2026-08-11T13:11:28Z'
+updated: '2026-12-06T22:50:11Z'
 generated_by: claude-sonnet
-workflow_run: 31493627175
+workflow_run: 47711842653
 issue: 2028
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Both attempt-1 weaknesses resolved: unused library(dplyr) removed, panel.grid.major
-    now uses INK_SOFT instead of full INK'
-  - Idiomatic geom_smooth(method="lm", formula = y ~ poly(x, 2, raw = TRUE), se =
-    TRUE) delivers fitted curve and confidence band in one call
-  - R² and polynomial equation annotated prominently and legibly in both themes with
-    no overlap
-  - 'Correct Imprint palette usage: brand green points, blue curve, identical across
-    light/dark renders; clean theme-adaptive chrome'
-  - Title fontsize correctly scaled down for the long descriptive+mandated title,
-    avoiding overflow
-  - Realistic, neutral synthetic data (nitrogen fertilizer vs. corn yield) with genuine
-    diminishing-returns quadratic pattern, R²=0.919
+  - geom_smooth(method = "lm", formula = y ~ poly(x, 2, raw = TRUE), se = TRUE) draws
+    the quadratic fit and its confidence band in one idiomatic call, smooth and without
+    kinks
+  - R² and the fitted equation sit in the empty top-left corner, clear of points and
+    curve, readable in both themes
+  - Grid uses the style guide's 15 % ink token (alpha(INK, 0.15)), subtle in both
+    themes
+  - 'Imprint palette correct: #009E73 points at alpha 0.65, blue #4467A3 curve with
+    a translucent band through which the points stay visible'
+  - Realistic, neutral agronomy scenario (nitrogen vs. corn yield) whose rise, plateau
+    and decline justify degree 2; column constants and .data[[...]] make the file
+    adaptable
   weaknesses:
-  - Design polish is solid but conventional (DE-01) - relies mostly on ggplot2 defaults
-    for point shape/layering
-  - Data storytelling (DE-03) could be stronger - no explicit marker of the yield-maximizing
-    fertilizer rate at the curve peak
+  - 'Suggestion: the yield-maximizing nitrogen rate at the curve''s vertex could be
+    stated in the annotation block, giving the chart a focal point.'
+  - 'Suggestion: a denser y-axis tick spacing (e.g. every 1.5 t/ha) would make values
+    easier to read off the curve.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1
-      Chrome: Bold dark title (scaled for length), dark axis titles, soft-dark tick labels - all readable. Grid lines now subtle (INK_SOFT), fixed from prior attempt's full-INK grid.
-      Data: Green (#009E73) scatter points alpha ~0.65 tracing diminishing-returns curve; blue (#4467A3) polynomial fit line with light confidence ribbon; equation + R^2 annotation top-left, no overlap
+      Background: warm off-white, consistent with #FAF8F1
+      Chrome: bold dark title "Corn Yield vs. Nitrogen Fertilizer · scatter-regression-polynomial · r · ggplot2 · anyplot.ai" (~78 % of width), dark axis titles "Nitrogen Fertilizer (kg/ha)" / "Corn Yield (t/ha)", soft-dark ticks 0/100/200/300 and 3/6/9, left and bottom axis lines, subtle 15 % grid; all readable
+      Data: 120 green #009E73 points at alpha ~0.65 rising, plateauing near 200 kg/ha and declining; solid blue #4467A3 quadratic curve with a light translucent band; "y = -0.00019x² + 0.078x + 2.22 / R² = 0.919" top-left, clear of the data
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17
-      Chrome: Title, axis titles, tick labels flip to light tones, fully legible - no dark-on-dark issues. Grid lines light gray and subtle.
-      Data: Colors identical to light render (green points, blue curve/ribbon) - confirms only chrome flipped
+      Background: warm near-black, consistent with #1A1A17
+      Chrome: title, axis titles and ticks in light tones, annotation in light ink, grid subtle light gray; no dark-on-dark text
+      Data: identical green points and blue curve/band as the light render; only chrome flipped
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, correctly scaled long title, readable in both themes
+        comment: Explicit sizes (title 9 pt bold, axis titles 10, ticks 8, annotation
+          3.2 mm); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, annotation, and data
+        comment: Annotation in the empty top-left corner, no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Point size/alpha appropriate for n=120
+        comment: Size 2.5 at alpha 0.65 suits 120 points; curve 1.2 linewidth stands
+          out
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe green/blue distinction
+        comment: Green points vs. blue curve CVD-safe, good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills canvas well, canvas confirmed 3200x1800
+        comment: 3200x1800, plot fills the canvas, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (kg/ha, t/ha)
+        comment: Descriptive labels with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, curve uses palette position 3, theme-correct
-          chrome both renders'
+        comment: '#009E73 points, Imprint blue curve, theme-correct backgrounds, grid
+          on the 15 % token'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Custom palette and intentional curve/point contrast, but composition
-          is conventional
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Grid lightened to INK_SOFT (fixed from attempt 1), no border box,
-          generous margins
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Curve + annotation create a clear diminishing-returns focal point
+        passed: false
+        comment: Curve, band and R²/equation are what the Notes prescribe; no own
+          focal point
     spec_compliance:
       score: 15
       max: 15
@@ -125,25 +126,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter + polynomial regression
+        comment: Scatter with degree-2 polynomial fit
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R^2, equation annotation, confidence band, degree-2 fit all present
+        comment: R², equation, band, alpha ~0.65, descriptive title; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned, full data range shown
+        comment: X/Y correct, all data shown, marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, no legend needed (single series + curve)
+        comment: Title format correct with descriptive prefix; single series needs
+          no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -153,19 +155,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows full curve shape: rise, plateau, and decline'
+        comment: Rise, plateau and decline show the curvature
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral agricultural scenario (fertilizer vs. yield)
+        comment: Neutral agronomy scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic fertilizer rates and yield values for corn
+        comment: 0-300 kg/ha and 1-11 t/ha plausible; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -175,7 +177,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save
+        comment: Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -187,21 +189,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Unused library(dplyr) removed since attempt 1
+        comment: ggplot2 and ragg both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: lm() only for the annotation, curve from geom_smooth
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with ragg::agg_png, correct filename pattern
+        comment: ggsave plot-{THEME}.png via ragg
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -209,18 +211,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_smooth with explicit formula and se=TRUE is idiomatic ggplot2
+        comment: geom_smooth with a poly() formula computes and draws the fit in the
+          grammar
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Built-in confidence ribbon via stat_smooth is a ggplot2-distinctive
-          convenience
+        passed: false
+        comment: stat_smooth's built-in se ribbon
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:47:07Z'
 impl_tags:
-  dependencies:
-  - tibble
+  dependencies: []
   techniques:
   - annotations
   - layer-composition
@@ -230,3 +234,4 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
+  - grid-styling
