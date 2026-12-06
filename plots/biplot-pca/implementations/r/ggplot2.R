@@ -64,7 +64,8 @@ anyplot_theme <- theme_minimal(base_size = 8) +
     legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.title      = element_text(color = INK, size = 10),
     legend.position   = "bottom",
-    panel.border      = element_rect(color = INK_SOFT, fill = NA, linewidth = 0.8)
+    panel.border      = element_blank(),
+    axis.line         = element_line(color = INK_SOFT, linewidth = 0.5)
   )
 
 # --- Plot ----
@@ -93,8 +94,8 @@ p <- ggplot() +
     color = INK_SOFT,
     linewidth = 0.7
   ) +
-  # Variable labels just beyond each arrow tip, on a page-colored backing
-  geom_label(
+  # Variable labels just beyond each arrow tip; plain text, so no backing hides a score point
+  geom_text(
     data = loadings_scaled,
     aes(
       x = PC1 + ifelse(PC1 > 0, 0.12, -0.12),
@@ -102,9 +103,7 @@ p <- ggplot() +
       label = variable,
       hjust = ifelse(PC1 > 0, 0, 1)
     ),
-    fill = alpha(PAGE_BG, 0.85),
     color = INK,
-    linewidth = 0,
     size = 3.4,
     fontface = "italic"
   ) +
