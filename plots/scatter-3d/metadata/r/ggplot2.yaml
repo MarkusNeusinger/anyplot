@@ -2,129 +2,140 @@ library: ggplot2
 language: r
 specification_id: scatter-3d
 created: '2026-09-10T00:14:51Z'
-updated: '2026-09-10T00:45:11Z'
+updated: '2026-12-06T22:34:05Z'
 generated_by: claude-sonnet
-workflow_run: 34419989589
+workflow_run: 47710070743
 issue: 1945
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - Clever native ggplot2 solution for 3D scatter via orthographic projection (rotate-then-project
-    math) plus a wireframe bounding box, avoiding any workaround/fallback to another
-    library — directly satisfies the 'no native 3D, don't fall back' library rule.
-  - Depth-based point sizing and alpha (power-curve mapping of projected depth) gives
-    a genuine sense of occlusion/perspective in a static 2D render of ~185 points.
-  - Thoughtful zone callouts (Zone A/B/C) with hand-tuned leader-line offsets that
-    dodge the dense clusters and the axis-tip labels — strong data storytelling for
-    a CT-scan defect narrative.
-  - 'Correct Imprint sequential gradient (#009E73 to #4467A3) for the defect-size
-    color encoding, identical across both themes; chrome (background, ink, wireframe)
-    flips correctly for light/dark.'
-  - Realistic, neutral, well-scaled dataset (CT-scanned porosity defects in a titanium
-    bracket) with plausible defect-size distribution and point count within the 50-500
-    spec range.
+  - Projects the 3D cloud into ggplot2 with a rotate-then-project transform and draws
+    it with geom_point plus a geom_segment bounding box, staying inside ggplot2 as
+    the library rules require
+  - 'Depth cues the spec asks for: box edges plus marker size and alpha rising with
+    projected depth, so near and far read apart in the dense cluster cores'
+  - Oblique view (azimuth 35°, elevation 20°) gives all three axes visible extent,
+    each labelled with units past its box tip
+  - Continuous colour bar labelled 'Defect size (µm)' for the fourth variable; chrome
+    flips correctly between themes
+  - Realistic, neutral CT-porosity scenario with three adhesion clusters and background
+    noise, 185 points
   weaknesses:
-  - 'Minor label/marker crowding: the ''0'' tick label near the shared tri-axis origin
-    sits almost touching a data point in both renders — nudge tick_nudge slightly
-    higher so the label fully clears the marker.'
-  - The project() helper is a function, a mild deviation from the KISS 'no functions/classes'
-    guidance — could be inlined as vectorized mutate() calls, though it is reasonably
-    justified by the repeated rotation math being applied to three separate point
-    sets (data, box corners, ticks).
-  - The wireframe box draws all 12 edges with uniform color/alpha and no hidden-line
-    differentiation — a subtly fainter treatment for edges that would be occluded
-    in a true 3D view could sell the depth illusion even more convincingly.
+  - 'VQ-07 (both): the defect-size ramp is a custom two-stop #009E73 → #4467A3, identical
+    in both themes, so the high end recedes into the dark page → imprint_seq marks
+    stops per theme: light (0, #009E73), (0.687, #024582), (1, #351E45); dark (0,
+    #6F7E20), (0.21, #009E73), (1, #CDD9FF). Likely cause: scale_color_gradient(low
+    = IMPRINT_SEQ_LOW, high = IMPRINT_SEQ_HIGH) instead of scale_color_gradientn with
+    the theme''s stops.'
+  - 'VQ-02 (both): the X-axis ''15'' tick numeral is drawn on top of Zone B''s translucent
+    markers near (1410, 1280) px → keep it clear of the cluster by at least a few
+    px (e.g. a larger tick_nudge for the X edge or a slightly larger pad so the box
+    corner sits outside the cluster). Likely cause: tick_nudge = 1.4 with the X tick
+    placed at x = 15 on the edge that runs through Zone B.'
+  - 'VQ-05 (both): the cube and colour bar fill only the middle ~55% of the 3200 px
+    width, leaving ~23% blank on the left and ~25% on the right → let the drawing
+    use the canvas width (larger cube relative to the canvas, legend closer). Likely
+    cause: coord_fixed(ratio = 1) on a nearly square projected extent inside the 16:9
+    canvas.'
+  - 'Suggestion: drawing the three hidden box edges fainter than the visible ones
+    would strengthen the depth reading.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), consistent across the whole canvas.
-      Chrome: Title "scatter-3d · r · ggplot2 · anyplot.ai" centered at top in dark ink, clearly readable. A projected cube wireframe (thin gray lines) represents the 3D bounding box, with bold axis titles "X (mm)", "Y (mm)", "Z (mm)" placed past the box tips, plus small "0"/"15" tick numerals along the edges. Three italic zone callouts ("Zone A", "Zone B", "Zone C") with thin leader lines point into the dense clusters. A caption below the plot describes the CT-scan context. A vertical color-gradient legend "Defect size (µm)" sits to the right of the plot, labeled 25-125.
-      Data: Circular points colored on a green-to-blue sequential gradient (#009E73 low, #4467A3 high), first/low color matches the mandated brand green. Two dense clusters (Zone A/B) and one sparser cluster (Zone C) are visible, plus scattered background points, with point size and opacity varying by projected depth to suggest occlusion.
-      Legibility verdict: PASS — all title, axis, tick, callout, and legend text is clearly readable against the light background; no light-on-light issues found. One minor near-touch between a "0" tick label and an adjacent point (not a legibility failure, just tight spacing).
+      Background: warm off-white #FAF8F1 across the canvas.
+      Chrome: title 'scatter-3d · r · ggplot2 · anyplot.ai' centred in dark ink; projected cube wireframe in soft grey with bold 'X (mm)', 'Y (mm)', 'Z (mm)' past the box tips; small '0'/'15' tick numerals along the edges; italic 'Zone A/B/C' callouts with leader lines; soft-ink caption on the CT-scan context; colour bar 'Defect size (µm)' 25-125 at right. All readable.
+      Data: ~185 circles in a green (#009E73) to blue (#4467A3) gradient, size and alpha rising with depth; two dense clusters (A upper-left, B lower) and sparser C, plus background points. The X-axis '15' numeral sits on Zone B markers.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), consistent across the whole canvas.
-      Chrome: Same layout as the light render — title, wireframe box, axis titles, tick numerals, zone callouts, caption, and legend — all now rendered in light ink (#F0EFE8 for primary text, #B8B7B0 for secondary/wireframe) against the dark background.
-      Data: Identical green-to-blue gradient colors and point positions/sizes/alphas as the light render — confirms data colors are unchanged between themes, only chrome flipped.
-      Legibility verdict: PASS — all text (title, axis titles, tick numerals, zone labels, caption, legend) is clearly light-colored against the dark background with no dark-on-dark failures. The brand green remains clearly visible on the dark surface. Same minor tick/point near-touch as in the light render, not a legibility issue.
+      Background: warm near-black #1A1A17.
+      Chrome: same layout with light ink (#F0EFE8 title/zone labels, #B8B7B0 axis titles, ticks, wireframe, caption); no dark-on-dark text.
+      Data: identical gradient and positions as light (the ramp does not use the dark stops; its blue high end sits darker against the page). Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes
+        comment: All text sized explicitly (title 12, legend 10/8, geom_text 2.6-3.2
+          mm) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: One minor near-touch between a '0' tick label and a data point in
-          both renders; not severe
+        passed: false
+        comment: The X-axis '15' tick numeral sits on top of Zone B's translucent
+          markers in both renders (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Depth-based size/alpha keeps the ~185-point dense clusters readable
+        comment: ~185 markers sized and faded by depth stay visible in both themes;
+          colour bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-blue sequential gradient is CVD-safe, no red-green as sole
-          signal
+        comment: Green-to-blue ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (3200x1800); good proportions, nothing cut off
+        passed: false
+        comment: The cube and colour bar occupy only the middle ~55% of the canvas
+          width; ~23% blank strip on the left and ~25% on the right (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X/Y/Z (mm) and Defect size (µm) — descriptive with units
+        comment: X (mm), Y (mm), Z (mm), Defect size (µm) - descriptive with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq gradient (#009E73 -> #4467A3), correct backgrounds both
-          themes'
+        passed: false
+        comment: 'Backgrounds correct in both themes, but the colour ramp is a custom
+          two-stop #009E73->#4467A3 identical in both themes instead of imprint_seq
+          marks stops (defect line)'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Custom projection technique, custom palette, intentional depth hierarchy
+        comment: 'Typographic hierarchy chosen beyond the baseline: bold axis titles
+          at the box tips, italic zone labels in INK, a soft-ink caption carrying
+          the context'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: theme_void, no spines/grid clutter, generous whitespace
+        comment: Axis titles extended along each edge's direction past the box tips,
+          ruler-style tick numerals nudged perpendicular to their edges
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Zone callouts with hand-tuned leaders create a clear narrative and
-          focal points
+        comment: Zone A/B/C callouts with leader lines set the three adhesion clusters
+          as focal points against the scattered background porosity
     spec_compliance:
       score: 15
       max: 15
@@ -134,60 +145,64 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Legitimate projection-based 3D scatter, no fallback to another library
+        comment: Projected 3D scatter with a bounding box, drawn with geom_point/geom_segment
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: x/y/z/color all present, transparency used for density
+        comment: C1 box frame and labelled axes with units; C2 oblique view (az 35,
+          el 20) gives all three axes extent; C3 box edges plus translucent depth-faded
+          markers; C4 continuous colour bar labelled Defect size (µm)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y/Z correctly mapped and labeled, full data range shown
+        comment: Points projected from their exact x/y/z values; box padded 15% shows
+          all data; 0 and 15 ticks on each axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labeled clearly
+        comment: Title in mandated format; colour bar titled with the variable
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Spatial clustering, color encoding, wireframe reference frame all
-          present
+        comment: Clusters, background noise, depth and a fourth colour variable all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CT-scanned porosity defects in a titanium bracket — plausible and
-          neutral
+        comment: CT-scanned porosity defects in a printed titanium bracket - plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 185 points within 50-500 range, defect sizes plausible (10-140 µm)
+        comment: Coordinates within ±15 mm, defect sizes ~10-140 µm, 185 points inside
+          the 50-500 range; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One small project() helper for rotation math — minor deviation from
-          no-functions guidance
+        comment: 'Top to bottom: tokens, columns, Data, Plot, Save; one short project()
+          helper above its first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,47 +214,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports (ggplot2, dplyr, tibble, scales, ragg) used
+        comment: ggplot2, dplyr, tibble, scales (rescale), ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Projection math is what a 3D scatter in ggplot2 requires; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave + ragg::agg_png, plot-{theme}.png naming
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png; linewidth API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Correct grammar-of-graphics usage: geom_point/geom_segment/geom_text,
-          scale_color_gradient, coord_fixed'
+        comment: 'Default: geoms on prepared data, scale_size_identity/scale_alpha_identity,
+          coord_fixed(clip=''off'') - standard grammar use'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: Projection-based 3D workaround is a distinctive, well-executed technique
-          given ggplot2's grammar constraints
+        comment: 'Default: nothing distinctive to ggplot2 beyond the mandated grammar'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:30:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
   - annotations
+  - manual-ticks
   - layer-composition
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep:
   - normalization
   styling:
