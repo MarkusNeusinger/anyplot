@@ -2,147 +2,137 @@ library: ggplot2
 language: r
 specification_id: donut-nested
 created: '2026-08-18T07:00:34Z'
-updated: '2026-08-18T07:16:01Z'
+updated: '2026-12-06T18:42:56Z'
 generated_by: claude-sonnet
-workflow_run: 32108862523
+workflow_run: 47686293528
 issue: 2015
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - Consistent color families per parent business unit — each parent's children are
-    tinted from the same base hue via colour_ramp(), directly satisfying the spec's
-    'same hue, varying lightness' requirement
-  - 'Clear data-driven hierarchy: parent segments carry bold, larger percentage labels
-    while children use smaller regular labels, giving the chart an immediate focal
-    point without extra annotation'
-  - Ring segments are aligned by cumulative sum so child wedges line up precisely
-    with their parent wedge, with a radial gap plus background-colored stroke separating
-    the two rings cleanly
-  - Legend built for below-threshold children via an invisible geom_point + scale_color_manual/override.aes
-    trick — a genuinely idiomatic ggplot2 solution to a problem the library has no
-    native shortcut for
-  - 'Both light and dark renders are fully theme-correct: warm off-white/near-black
-    backgrounds, all chrome readable, and Imprint data colors identical across themes'
+  - One color family per parent built with scales::colour_ramp tints, children clearly
+    ordered by lightness in both themes
+  - Angle-aware hjust/vjust lets every child label grow away from its own wedge, so
+    no segment label touches the rings
+  - Child and parent rings share one cumulative value axis in coord_polar, so child
+    boundaries align exactly with parent boundaries
+  - Legend-only slices are named 'Parent · Child' through scale_color_manual and guide_legend(override.aes),
+    keeping the legend unambiguous
+  - 'Both renders theme-correct: warm backgrounds, INK/INK_SOFT text tokens, identical
+    Imprint data colors'
   weaknesses:
-  - 'Label/data overlap: the ''State/Local'' child label (Public Sector ring, upper-left)
-    is partially covered by the SMB ring segment above it — the trailing ''l'' is
-    obscured behind the ochre wedge. Labels near the 12 o''clock position are horizontally
-    centered rather than angle-aware, so part of the text swings back over the ring;
-    nudge CHILD_LABEL_X outward or angle-adjust labels near the top of the circle.'
-  - Legend entries render as bare child names ('Europe', 'Latin America') even though
-    the source builds legend_label = paste(level_1, level_2, sep = ' · '), which should
-    produce 'SMB · Europe' / 'Consumer · Latin America'. Either the reviewed PNGs
-    are stale relative to this commit or the prefix is being dropped at render time
-    — re-generate the images from this exact script to confirm, since a bare 'Europe'
-    legend entry is ambiguous against the already-labeled Enterprise-Europe wedge
-    on the same chart.
-  - 'Vertical whitespace is unbalanced: the gap between the title and the top of the
-    donut is noticeably larger than the gap between the ring and the legend below
-    it — tightening the top margin would let the donut read as more centered and use
-    the canvas more confidently.'
+  - 'VQ-02 (both): the legend title ''Smaller segments'' and the last entry ''SMB
+    · Europe'' run onto the legend frame line at its left and right edges → at least
+    about 4 pt of padding inside the frame. Likely cause: legend.background with a
+    border but no legend.margin (e.g. margin(4, 6, 4, 6)).'
+  - 'VQ-05 (both): the donut and its labels span only about half the canvas width,
+    with wide empty bands between the title and the SMB label and between the Consumer
+    label and the legend → let the rings and labels fill more of the square canvas.
+    Likely cause: the x-scale limit plus the large ring-to-label offsets shrink the
+    polar panel; reduce PARENT_LABEL_X distance or the plot margins.'
+  - 'Suggestion: give the legend keys the elevated legend fill instead of the page-colored
+    key boxes that show as darker squares in the dark render (legend.key = element_rect(fill
+    = ELEVATED_BG)).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "Revenue by Business Unit · donut-nested · r · ggplot2 · anyplot.ai" in dark ink, clearly visible at top-left. Parent-ring labels (e.g. "Enterprise 34%") are bold dark ink; child-ring labels (e.g. "North America") are lighter gray-brown, both fully readable against the light background. Legend box "Smaller segments" at bottom has a thin dark border with legible dark text and two color swatches labeled "Europe" and "Latin America".
-      Data: Nested donut — inner ring shows 4 parent business units (Enterprise green #009E73, Consumer lavender, Public Sector blue, SMB ochre), outer ring shows regional children in lighter tints of the same parent hue. First categorical series (Enterprise, largest share) is confirmed #009E73. Segments are separated by thin cream-colored strokes matching the page background.
-      Legibility verdict: PASS, with one localized defect — the "State/Local" child label (upper-left, Public Sector ring) has its trailing characters partially covered by the adjacent SMB ring segment, a text/data overlap rather than a legibility-against-background failure.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Revenue by Business Unit · donut-nested · r · ggplot2 · anyplot.ai' in dark ink at top; bold dark parent labels with shares (Enterprise 34%, Consumer 33%, Public Sector 18%, SMB 15%) outside the outer ring; soft-ink child labels (North America, Europe, Asia-Pacific, Federal, State/Local) beside their wedges; legend 'Smaller segments' at the bottom with 'Consumer · Latin America' and 'SMB · Europe'. All readable.
+      Data: inner ring of four parents (Enterprise #009E73, Consumer #C475FD, Public Sector #4467A3, SMB #BD8233), outer ring of eleven children in lighter tints of each parent hue, cream separators and an even gap between rings. First series is #009E73.
+      Legibility verdict: PASS (legend title and last entry touch the legend frame).
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title renders in light cream/off-white ink, clearly legible against the dark background. Parent labels are bold light text, child labels are lighter gray, both readable — no dark-on-dark failures observed. Legend box uses an elevated dark fill (#242420-like) with a lighter border and light text, fully legible. Ring separator strokes switch from cream to near-black, still providing clean segment separation.
-      Data: Colors are identical to the light render — Enterprise green #009E73, Consumer lavender, Public Sector blue, SMB ochre, with the same lightness-tinted children per parent family. No hue or saturation drift between themes.
-      Legibility verdict: PASS. Same "State/Local" label/ring overlap present as in the light render (a data-layout issue, not a theme-adaptation issue) — no additional dark-mode-specific problems.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, parent and child labels in light ink; legend on elevated #242420 fill with light border and text; no dark-on-dark text.
+      Data: segment colors identical to the light render; separators switch to the dark page color; #009E73 clearly visible.
+      Legibility verdict: PASS (same legend-frame crowding as light).
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set throughout (theme_void base_size=8, explicit
-          element_text sizes, geom_text sizes 2.7-3.4); all text readable in both
-          themes
+        comment: Title 12 pt, parent labels bold ~9.7 pt, child labels ~7.7 pt, legend
+          10/8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 5
         max: 6
         passed: false
-        comment: '''State/Local'' child label is partially covered by the adjacent
-          SMB ring segment near the 12 o''clock position; rest of the chart is overlap-free'
+        comment: No segment labels collide; the legend title 'Smaller segments' and
+          the last entry 'SMB · Europe' run onto the legend frame line (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ring segments are well-sized and clearly visible; low segment count
-          (4 parents, 2-4 children each) needs no density-based sizing adjustment
+        comment: Eleven outer and four inner segments, all clearly visible with page-colored
+          separators; legend swatches filled and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Same-hue tint families distinguish children by lightness rather than
-          hue alone; cream/black edge strokes add contrast between adjacent wedges
+        comment: Children told apart by lightness within one hue plus a page-colored
+          stroke; no red-green dependency
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Donut + labels + legend use a healthy share of the square canvas,
-          but the gap between title and donut is noticeably larger than the gap between
-          donut and legend
+        passed: false
+        comment: Donut and labels fill only about half the canvas width, leaving wide
+          empty bands between title and SMB label and between Consumer label and legend
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes needed for a polar donut chart; title is descriptive
-          with the mandated spec-id/lang/lib/anyplot.ai suffix
+        comment: No axes on a ring layout (N/A); descriptive title prefix with the
+          mandated suffix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Parent colors follow Imprint canonical order (largest share = #009E73
-          first); backgrounds are #FAF8F1/#1A1A17; data colors identical across themes;
-          chrome fully theme-correct'
+        comment: 'Parents in Imprint order by total (Enterprise #009E73 first, then
+          #C475FD, #4467A3, #BD8233); children as tints; #FAF8F1 / #1A1A17 backgrounds;
+          colors identical across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom per-parent tint families and a deliberate bold/regular typographic
-          hierarchy go clearly above a configured default, though the label overlap
-          and legend inconsistency keep it short of publication-ready
+        comment: Per-parent tint families and a bold parent / soft-ink child typographic
+          hierarchy go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: theme_void removes all chrome, cream/black edge strokes cleanly separate
-          wedges, but top/bottom whitespace is unbalanced
+        comment: Angle-aware hjust/vjust lets each child label grow away from its
+          wedge; ring gap even all the way around
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Bold, large percentage labels on parent segments let the viewer immediately
-          read relative business-unit share without hunting through a legend
+        comment: Parents ordered by total with bold share percentages make the business-unit
+          split the focal read
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,29 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct nested/multi-ring donut chart via geom_rect + coord_polar
+        comment: Nested two-ring donut via geom_rect + coord_polar
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent hue families, aligned parent/child boundaries, labels-on-large
-          + legend-for-small, ring spacing, and exactly 2 hierarchy levels all present
+        comment: Color families, aligned child/parent boundaries, labels on large
+          segments with legend for small ones, ring spacing, two levels — all present
+          (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values aggregate correctly from children to parents; both rings show
-          all data
+        comment: Children and parents cumulated on the same value axis so boundaries
+          align; angles proportional to value
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title format is exactly correct; legend labels match the child category
-          names but render without the parent-disambiguating prefix the source code
-          computes
+        comment: Title format correct; legend entries carry 'Parent · Child' so they
+          are unambiguous
     data_quality:
       score: 15
       max: 15
@@ -182,21 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 parents (within 3-6) with 2-4 children each (within 2-5); varied
-          segment sizes exercise both the labeled and legend-only code paths
+        comment: Shows both rings, unequal shares, parents with 2–4 children, labelled
+          and legend-only slices
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible business-revenue-by-region scenario
+        comment: Quarterly revenue by business unit and region — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue magnitudes and relative business-unit/region proportions
-          are all plausible
+        comment: Revenue values 95–420 $M per region, totals sensible; percentages
+          34/33/18/15 match the data sums (checked)
     code_quality:
       score: 10
       max: 10
@@ -206,62 +196,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save flow; the single tint_family() helper
-          is a justified small utility, not over-abstraction
+        comment: Top-to-bottom; tint_family and away_hjust/away_vjust are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; data is otherwise deterministic
+        comment: Deterministic data, set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, tibble, scales, ragg are all actually used (tribble,
-          colour_ramp, agg_png)
+        comment: All loaded packages used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, no over-engineering; appropriate complexity for a nested-ring
-          construction
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at the correct dimensions
-          and current ggplot2 API
+        comment: ggsave plot-{THEME}.png via ragg at 2400x2400
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: geom_rect + coord_polar is the canonical ggplot2 pattern for donut/pie
-          charts; scale_fill_identity used correctly for precomputed hex colors
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Synthesizing a legend from an invisible geom_point layer with guide
-          override.aes, plus scales::colour_ramp() for hue-family tints, are ggplot2-specific
-          techniques not trivially portable to other libraries
+        comment: Polar-coordinate geom_rect rings, scale_fill_identity, scale_color_manual
+          with guide_legend(override.aes)
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: override.aes legend for legend-only slices is a ggplot2-specific
+          idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T18:39:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - custom-legend
   - annotations
-  - layer-composition
+  - custom-legend
   patterns:
   - data-generation
   - groupby-aggregation
@@ -270,4 +257,3 @@ impl_tags:
   styling:
   - minimal-chrome
   - edge-highlighting
-  - publication-ready
