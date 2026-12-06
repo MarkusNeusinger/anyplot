@@ -12,8 +12,9 @@ THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 IMPRINT   <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
-                 "#AE3030", "#2ABCCD", "#954477")
+                 "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
 VARIABLE    <- "Predictor Variable"      # role: variable
@@ -41,7 +42,7 @@ df <- df |>
   mutate(!!VARIABLE := factor(.data[[VARIABLE]], levels = .data[[VARIABLE]]))
 
 p <- ggplot(df, aes(x = .data[[COEFFICIENT]], y = .data[[VARIABLE]],
-                    color = .data[[SIGNIFICANT]], fill = .data[[SIGNIFICANT]])) +
+                    color = .data[[SIGNIFICANT]])) +
   # Reference line at zero
   geom_vline(xintercept = 0, linetype = "solid", color = INK_SOFT,
              linewidth = 0.4, alpha = 0.7) +
@@ -55,22 +56,17 @@ p <- ggplot(df, aes(x = .data[[COEFFICIENT]], y = .data[[VARIABLE]],
     values = c("TRUE" = IMPRINT[1], "FALSE" = INK_SOFT),
     labels = c("TRUE" = "Yes", "FALSE" = "No")
   ) +
-  scale_fill_manual(
-    values = c("TRUE" = IMPRINT[1], "FALSE" = INK_SOFT),
-    labels = c("TRUE" = "Yes", "FALSE" = "No")
-  ) +
   labs(
     title = "coefficient-confidence · r · ggplot2 · anyplot.ai",
     x = COEFFICIENT,
     y = VARIABLE,
-    color = SIGNIFICANT,
-    fill = SIGNIFICANT
+    color = SIGNIFICANT
   ) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major = element_line(color = INK, linewidth = 0.1),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
     axis.title       = element_text(color = INK, size = 10),
     axis.text        = element_text(color = INK_SOFT, size = 8),
