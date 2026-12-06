@@ -53,13 +53,6 @@ p <- ggplot(df, aes(x = .data[[FERTILIZER]], y = .data[[PLANT_HEIGHT]])) +
     color = BRAND,
     stroke = 0
   ) +
-  stat_summary(
-    fun = mean,
-    geom = "point",
-    shape = 18,
-    size = 3.2,
-    color = INK
-  ) +
   labs(
     title = title_text,
     x = FERTILIZER,
