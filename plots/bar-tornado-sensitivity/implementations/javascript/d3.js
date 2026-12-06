@@ -36,15 +36,18 @@ const g = svg.append("g")
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
 // Scales
-const x = d3.scaleLinear().domain([4, 17]).nice().range([0, iw]);
+const x = d3.scaleLinear()
+  .domain([d3.min(data, d => d.lowNpv) - 1.5, d3.max(data, d => d.highNpv) + 2])
+  .nice().range([0, iw]);
 const y = d3.scaleBand()
   .domain(data.map(d => d.parameter))
   .range([0, ih]).padding(0.38);
 const bh = y.bandwidth();
 
-// Imprint palette — high scenario = brand green (#009E73), low = semantic red (#AE3030)
+// Imprint palette — high scenario = brand green (#009E73), low = blue (#4467A3),
+// a pair that stays distinguishable for color-vision deficiencies
 const COLOR_HIGH = t.palette[0];
-const COLOR_LOW  = t.palette[4];
+const COLOR_LOW  = t.palette[2];
 
 // Gridlines (vertical, subtle)
 x.ticks(7).forEach(v => {
@@ -58,13 +61,13 @@ x.ticks(7).forEach(v => {
 const baseX = x(BASE_NPV);
 g.append("line")
   .attr("x1", baseX).attr("x2", baseX)
-  .attr("y1", -20).attr("y2", ih + 10)
+  .attr("y1", -14).attr("y2", ih)
   .attr("stroke", t.inkSoft).attr("stroke-width", 2)
   .attr("stroke-dasharray", "10 6");
 
 // Base case label
 g.append("text")
-  .attr("x", baseX + 8).attr("y", -24)
+  .attr("x", baseX + 8).attr("y", -18)
   .attr("fill", t.inkSoft).style("font-size", "14px")
   .text(`Base: $${BASE_NPV}M`);
 
@@ -119,8 +122,8 @@ g.append("line")
   .attr("y1", topBarTopY - 10).attr("y2", topBarTopY - 10)
   .attr("stroke", t.inkSoft).attr("stroke-width", 1).attr("stroke-dasharray", "4 3");
 g.append("text")
-  .attr("x", topBarMidX).attr("y", topBarTopY - 14)
-  .attr("text-anchor", "middle")
+  .attr("x", baseX - 10).attr("y", topBarTopY - 14)
+  .attr("text-anchor", "end")
   .attr("fill", t.inkSoft).style("font-size", "13px").style("font-style", "italic")
   .text("highest impact");
 
@@ -160,7 +163,7 @@ const lgY = Math.round(ih / 2) - 30;
 
 // Chart title
 svg.append("text")
-  .attr("x", width / 2).attr("y", 52)
+  .attr("x", width / 2).attr("y", 40)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "22px").style("font-weight", "600")
   .text("bar-tornado-sensitivity · javascript · d3 · anyplot.ai");
