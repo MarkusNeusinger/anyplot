@@ -153,6 +153,22 @@ all = [
     "anyplot[test,dev,plotting,typecheck]",
 ]
 
+# The R checks of the pipeline (the form check and the smoke run under
+# agents/anyplot/code/profiles/r/) run in a venv of their own in impl-generate:
+# `uv sync --frozen --no-install-project --only-group r-checks`, so its packages
+# are the ones uv.lock pins, without the project, the API or the agent runtime.
+# The two tree-sitter pins are the `agents` extra's;
+# tests/unit/agents/code/test_treesitter.py keeps them equal.
+[dependency-groups]
+r-checks = [
+    "tree-sitter==0.26.1",
+    "tree-sitter-language-pack==1.25.0",
+    "numpy>=2.5.2",
+    "pandas>=3.1.0",
+    "pillow>=12.3.0",
+    "pydantic>=2.13.4",
+]
+
 [project.urls]
 Homepage = "https://anyplot.ai"
 Repository = "https://github.com/MarkusNeusinger/anyplot"

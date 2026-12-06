@@ -463,6 +463,16 @@ typecheck = [
     { name = "types-pyyaml" },
 ]
 
+[package.dev-dependencies]
+r-checks = [
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "pillow" },
+    { name = "pydantic" },
+    { name = "tree-sitter" },
+    { name = "tree-sitter-language-pack" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "aiosqlite", marker = "extra == 'test'", specifier = ">=0.20.0" },
@@ -611,6 +621,16 @@ requires-dist = [
     { name = "wordcloud", marker = "extra == 'plotting'", specifier = ">=1.9.0" },
 ]
 provides-extras = ["test", "convert", "dev", "typecheck", "plotting", "lib-matplotlib", "lib-seaborn", "lib-plotly", "lib-bokeh", "lib-altair", "lib-plotnine", "lib-pygal", "lib-highcharts", "lib-letsplot", "agents", "all"]
+
+[package.metadata.requires-dev]
+r-checks = [
+    { name = "numpy", specifier = ">=2.5.2" },
+    { name = "pandas", specifier = ">=3.1.0" },
+    { name = "pillow", specifier = ">=12.3.0" },
+    { name = "pydantic", specifier = ">=2.13.4" },
+    { name = "tree-sitter", specifier = "==0.26.1" },
+    { name = "tree-sitter-language-pack", specifier = "==1.25.0" },
+]
 
 [[package]]
 name = "asn1crypto"
