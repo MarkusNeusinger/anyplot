@@ -11,6 +11,7 @@ THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID     <- alpha(INK, 0.15)
 
 IMPRINT_PALETTE <- c(
     "#009E73",  # 1 — brand green (first series)
@@ -23,22 +24,24 @@ IMPRINT_PALETTE <- c(
     "#99B314"   # 8 — lime
 )
 
-# Data: enzyme activity across temperature conditions (mean ± 1 SD, n = 12 replicates)
-conditions    <- c("20°C", "25°C", "30°C", "35°C", "40°C", "45°C", "50°C")
-mean_activity <- c(12.4, 18.7, 27.3, 35.6, 28.4, 19.1, 8.3)
-sd_activity   <- c(1.8,  2.1,  2.9,  3.2,  2.7,  1.9,  1.4)
+# Columns: set these to your table's column names
+TEMPERATURE <- "Temperature"                  # role: x
+ACTIVITY    <- "Enzyme Activity (μmol / min)" # role: y
+SD          <- "SD"                           # role: error
 
-df <- data.frame(
-    temperature = factor(conditions, levels = conditions),
-    mean_act    = mean_activity,
-    lower       = mean_activity - sd_activity,
-    upper       = mean_activity + sd_activity
+# Data: enzyme activity across temperature conditions (mean ± 1 SD, n = 12 replicates)
+# replace this block with your own table, for example df <- read.csv("activity.csv", check.names = FALSE)
+df <- tibble::tibble(
+    !!TEMPERATURE := c("20°C", "25°C", "30°C", "35°C", "40°C", "45°C", "50°C"),
+    !!ACTIVITY    := c(12.4, 18.7, 27.3, 35.6, 28.4, 19.1, 8.3),
+    !!SD          := c(1.8,  2.1,  2.9,  3.2,  2.7,  1.9,  1.4)
 )
 
-# Plot
-p <- ggplot(df, aes(x = temperature, y = mean_act)) +
+# Plot: reads only df and the constants above
+df[[TEMPERATURE]] <- factor(df[[TEMPERATURE]], levels = unique(df[[TEMPERATURE]]))
+p <- ggplot(df, aes(x = .data[[TEMPERATURE]], y = .data[[ACTIVITY]])) +
     geom_errorbar(
-        aes(ymin = lower, ymax = upper),
+        aes(ymin = .data[[ACTIVITY]] - .data[[SD]], ymax = .data[[ACTIVITY]] + .data[[SD]]),
         width     = 0.22,
         linewidth = 1.0,
         color     = IMPRINT_PALETTE[1]
@@ -47,26 +50,10 @@ p <- ggplot(df, aes(x = temperature, y = mean_act)) +
         size  = 3.5,
         color = IMPRINT_PALETTE[1]
     ) +
-    # Enlarged marker highlights the enzyme optimum at 35°C
-    geom_point(
-        data  = df[df$temperature == "35°C", ],
-        size  = 6.0,
-        color = IMPRINT_PALETTE[1]
-    ) +
-    # Focal-point annotation at enzyme optimum
-    annotate(
-        "text",
-        x     = 4,
-        y     = 40.5,
-        label = "enzyme optimum",
-        color = INK_SOFT,
-        size  = 3.2,
-        hjust = 0.5
-    ) +
-    scale_y_continuous(expand = expansion(mult = c(0.05, 0.13))) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.08))) +
     labs(
-        x       = "Temperature",
-        y       = "Enzyme Activity (μmol / min)",
+        x       = TEMPERATURE,
+        y       = ACTIVITY,
         title   = "errorbar-basic · r · ggplot2 · anyplot.ai",
         caption = "Error bars: ±1 SD  (n = 12 replicates per condition)"
     ) +
@@ -75,10 +62,7 @@ p <- ggplot(df, aes(x = temperature, y = mean_act)) +
         plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
         panel.background   = element_rect(fill = PAGE_BG, color = NA),
         panel.border       = element_blank(),
-        panel.grid.major.y = element_line(
-            color     = grDevices::adjustcolor(INK_SOFT, alpha.f = 0.45),
-            linewidth = 0.4
-        ),
+        panel.grid.major.y = element_line(color = GRID, linewidth = 0.3),
         panel.grid.major.x = element_blank(),
         panel.grid.minor   = element_blank(),
         axis.line          = element_line(color = INK_SOFT, linewidth = 0.5),
