@@ -8,8 +8,6 @@ library(dplyr)
 library(patchwork)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -21,28 +19,40 @@ INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 BRAND <- "#009E73"  # Imprint palette position 1 — always first series
 BLUE  <- "#4467A3"  # Imprint palette position 3 — high end of imprint_seq
 
-# --- Data: differential-expression gene sets across genomic assays -----
-# A shared "true DE signal" liability per gene correlates detection across
-# assays, so genes with strong signal tend to surface in several assays at
-# once — the realistic pattern that gives an UpSet plot higher-degree bars.
-n_genes  <- 2500
-set_names_all <- c("RNA-seq", "ChIP-seq", "ATAC-seq", "Proteomics", "Methylation", "SNP-array")
+# --- Constants ----------------------------------------------------------
+MAX_INTERSECTIONS <- 15  # combinations drawn; smaller ones are left out
+
+# Columns: set these to your table's column names
+ELEMENT  <- "Gene"  # role: element
+SET_COLS <- c("RNA-seq", "ChIP-seq", "ATAC-seq", "Proteomics", "Methylation", "SNP-array")  # role: set_
+
+# Data: replace this block with your own table, for example df <- read.csv("genes.csv", check.names = FALSE)
+# Differential-expression gene sets across genomic assays. A shared "true DE
+# signal" liability per gene correlates detection across assays, so genes with
+# strong signal tend to surface in several assays at once — the realistic
+# pattern that gives an UpSet plot higher-degree bars.
+set.seed(42)
+n_genes <- 2500
 set_intercepts <- c(-0.9, -1.3, -1.0, -1.7, -1.9, -2.2)
 set_slopes     <- c(1.7, 1.4, 1.6, 1.3, 1.2, 1.0)
-
 liability <- rnorm(n_genes)
-membership <- vapply(seq_along(set_names_all), function(i) {
+draws <- vapply(seq_along(SET_COLS), function(i) {
   rbinom(n_genes, 1, plogis(set_intercepts[i] + set_slopes[i] * liability))
 }, integer(n_genes))
-colnames(membership) <- set_names_all
-membership <- membership[rowSums(membership) > 0, ]
+colnames(draws) <- SET_COLS
+keep <- rowSums(draws) > 0
+df <- tibble::as_tibble(draws[keep, , drop = FALSE] == 1, .name_repair = "minimal")
+df <- tibble::add_column(df, !!ELEMENT := sprintf("G%04d", which(keep)), .before = 1)
 
-combo_key <- apply(membership, 1, function(row) paste(set_names_all[row == 1], collapse = "|"))
+# Plot: reads only df and the constants above
+set_names_all <- SET_COLS
+membership <- as.matrix(df[, SET_COLS])
+combo_key <- apply(membership, 1, function(row) paste(set_names_all[row], collapse = "|"))
 
 intersections <- tibble(combo = combo_key) %>%
   count(combo, name = "size") %>%
   arrange(desc(size)) %>%
-  slice_head(n = 15) %>%
+  slice_head(n = MAX_INTERSECTIONS) %>%
   mutate(
     intersection_id = row_number(),
     degree = sapply(strsplit(combo, "\\|"), length)
@@ -76,7 +86,7 @@ degree_breaks <- seq(min(intersections$degree), max(intersections$degree), by = 
 # --- Panel A: horizontal set-size bars (left) ---------------------------
 p_left <- ggplot(set_sizes, aes(x = size, y = set)) +
   geom_col(fill = BRAND, width = 0.65) +
-  scale_x_reverse(expand = expansion(mult = c(0.08, 0))) +
+  scale_x_reverse(breaks = scales::breaks_extended(n = 3), expand = expansion(mult = c(0.08, 0))) +
   labs(x = "Set Size") +
   theme_minimal(base_size = 8) +
   theme(
