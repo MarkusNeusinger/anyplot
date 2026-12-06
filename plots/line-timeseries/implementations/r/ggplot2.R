@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-timeseries: Time Series Line Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-10-29
+#' Quality: 82/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
@@ -18,10 +18,10 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")  # Imprint palette
 
 # --- Columns: set these to your table's column names -------------------------
-DATE        <- "Date"                       # role: x (date)
-TEMPERATURE <- "Outdoor Temperature (°C)"   # role: y (value)
+DATE        <- "Date"                       # role: date
+TEMPERATURE <- "Outdoor Temperature (°C)"   # role: value
 
-# --- Data: replace this block with your own table, for example
+# Data: replace this block with your own table, for example
 # df <- read.csv("temperature.csv", check.names = FALSE); df[[DATE]] <- as.Date(df[[DATE]])
 # Six months of daily outdoor temperature readings with a seasonal warm-up
 # trend, weekly wobble, and day-to-day sensor noise.
@@ -37,7 +37,7 @@ df <- tibble::tibble(
   !!TEMPERATURE := seasonal_trend + weekly_wobble + sensor_noise
 )
 
-# --- Plot: reads only df and the constants above ----------------------------
+# Plot: reads only df and the constants above
 p <- ggplot(df, aes(x = .data[[DATE]], y = .data[[TEMPERATURE]])) +
   geom_smooth(
     method = "loess", span = 0.3, se = FALSE,
