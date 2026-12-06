@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-06
@@ -25,6 +25,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+WHISKER_ALPHA = 0.3 if THEME == "light" else 0.55
 
 # Imprint categorical palette — canonical order, theme-independent
 BRAND = "#009E73"  # position 1 — always first series (photometric data)
@@ -150,9 +151,15 @@ baseline = Span(
 )
 p.add_layout(baseline)
 
-# Error bars — increased alpha for visibility
+# Error bars — translucent green reads fainter on the dark surface, so the dark theme lifts its alpha
 whisker = Whisker(
-    base="phase", upper="upper", lower="lower", source=source_data, line_color=BRAND, line_alpha=0.3, line_width=1
+    base="phase",
+    upper="upper",
+    lower="lower",
+    source=source_data,
+    line_color=BRAND,
+    line_alpha=WHISKER_ALPHA,
+    line_width=1,
 )
 whisker.upper_head.size = 0
 whisker.lower_head.size = 0
