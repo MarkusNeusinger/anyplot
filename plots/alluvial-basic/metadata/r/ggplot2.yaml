@@ -2,136 +2,130 @@ library: ggplot2
 language: r
 specification_id: alluvial-basic
 created: '2026-09-02T10:57:34Z'
-updated: '2026-09-02T11:13:09Z'
+updated: '2026-12-06T16:28:07Z'
 generated_by: claude-sonnet
-workflow_run: 33621600640
+workflow_run: 47672447197
 issue: 1878
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Built a fully custom alluvial diagram from primitive geoms (geom_ribbon + geom_rect
-    with smoothstep S-curve band interpolation) instead of falling back to ggalluvial
-    or another library — correctly follows ggplot2.md's 'no workarounds' rule since
-    ggalluvial is not installed
-  - 'Correct Imprint palette: first series (STEM) is #009E73, with a semantically
-    motivated grey (INK_MUTED) for ''Undeclared'' as an ''other'' anchor rather than
-    a fifth arbitrary hue'
-  - 'Theme-adaptive chrome verified correct in both renders: #FAF8F1 light / #1A1A17
-    dark backgrounds, all visible text legible with no dark-on-dark or light-on-light
-    failures'
-  - No edge clipping (checked left/right canvas borders at pixel level) and generous,
-    balanced margins; canvas is well utilized
-  - Direct node labels at the first/last stage plus consistent color and stacking
-    order across all three stages let a viewer decode the unlabeled middle column
-    by color-matching — a clean, low-clutter alternative to a floating legend
-  - Realistic, neutral academic-track dataset (STEM/Business/Arts/Undeclared) with
-    plausible magnitudes and a believable mix of persistence and switching flows
+  - Alluvial geometry built from native ggplot2 geoms (grouped geom_ribbon bands with
+    a smoothstep S-curve, geom_rect blocks), as ggalluvial is not available; bands
+    stack inside their source and target blocks so widths and heights carry the values
+    exactly
+  - 'Imprint palette in canonical order with STEM on #009E73, and the neutral muted
+    ink for Undeclared so the three majors carry the color'
+  - 'Theme-adaptive chrome correct in both renders; every label readable on #FAF8F1
+    and #1A1A17'
+  - 'Consistent, verifiable data: each Year 2 block equals both its inflows and its
+    outflows'
+  - Lean, linear code with no dead layers
   weaknesses:
-  - 'The mini-legend meant to label the middle stage (Year 2) — built from geom_point
-    + geom_text around x≈2, y≈1.09×max_y — never appears in either rendered PNG. Verified
-    by cropping and zooming the region directly above the Year 2 column in both themes:
-    nothing is drawn there. This ~15-line block is dead code; either fix why it falls
-    outside the rendered panel range, or remove it since the edge labels plus consistent
-    color/order already identify every category.'
-  - With 16 flows per stage transition (4x4 category matrix), the interior diagonal
-    crossing bands get visually dense — still traceable via alpha blending, but tracing
-    one thin band across all three stages takes more effort than a diagram with fewer
-    categories.
+  - 'SC-02 (both): the Year 2 column shows no category labels, only Year 1 and Year
+    3 are labelled, so the spec''s ''labels at their blocks in every column'' (C4)
+    is missed → label each Year 2 block too, for example with the category name inside
+    or beside the block in a contrasting ink. Likely cause: block_labels keeps only
+    filter(stage %in% c(first_stage, last_stage)).'
+  - 'Suggestion: block values (student counts) next to the category names would let
+    the reader read the totals off directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches the light-theme spec target.
-      Chrome: Title "alluvial-basic · r · ggplot2 · anyplot.ai" in dark ink, top-left, fully readable, not clipped. "Year 1 / Year 2 / Year 3" x-axis labels below each column in soft grey ink, clearly legible. Category node labels ("Undeclared", "Arts", "Business", "STEM") sit directly left of the Year 1 column and right of the Year 3 column in dark ink — clearly readable, no clipping at the canvas edges. No y-axis ticks/gridlines (intentionally blank, appropriate for this chart type).
-      Data: Three stacked node columns (Year 1/2/3) connected by curved ribbon bands. First/primary category (STEM) renders in Imprint green #009E73; Business in lavender #C475FD; Arts in blue #4467A3; Undeclared in a muted grey (semantic "other" anchor). Bands use alpha transparency (~0.45) so overlapping flows stay distinguishable. Band width is visibly proportional to flow magnitude (the STEM-to-STEM and Business-to-Business self-flows are the widest bands).
-      Legibility verdict: PASS — all rendered text is clearly legible against the light background. Note: a small legend intended above the Year 2 column (per source code) does not actually render in this image (see Weaknesses) — this is a code bug, not a legibility failure, since no text/marks are drawn there at all.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: title 'alluvial-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; column headers Year 1 / Year 2 / Year 3 in soft grey under each column; category labels Undeclared, Arts, Business, STEM in dark ink left of Year 1 and right of Year 3. No y axis, no grid. Year 2 blocks carry no labels.
+      Data: three columns of stacked blocks (STEM #009E73 at the bottom, Business lavender #C475FD, Arts blue #4467A3, Undeclared muted grey at the top) joined by smooth S-curved bands at alpha 0.45 with thin dark outlines; self-flows are the widest bands, cross-flows thin and crossing. Band widths match the blocks they join.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches the dark-theme spec target.
-      Chrome: Title in light ink (#F0EFE8-ish), fully readable against the dark background. "Year 1 / Year 2 / Year 3" labels in soft light-grey ink, clearly legible, no dark-on-dark issues. Category node labels ("Undeclared", "Arts", "Business", "STEM") in light ink next to the outer columns, fully readable, no clipping.
-      Data: Identical data colors to the light render — STEM green #009E73, Business lavender #C475FD, Arts blue #4467A3, Undeclared grey — confirmed unchanged; only the chrome (background/text) flipped to the dark tokens as required. Ribbon alpha blending still reads well against the dark surface.
-      Legibility verdict: PASS — no dark-on-dark or unreadable elements found in either theme. Same missing middle-stage legend as the light render (code bug, not a theme-specific legibility failure).
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, category labels in light ink, column headers in light grey; all readable, no dark-on-dark text.
+      Data: block colors identical to the light render (green, lavender, blue); Undeclared uses the lighter dark-theme muted ink. Bands are translucent over the dark surface with thin light outlines, overlaps still distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes, all rendered text legible in both themes; not
-          a perfect 8 because the legend text block never actually renders
+        comment: Explicit sizes (title 12 pt, column headers 10 pt, category labels
+          geom_text size 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements found
+        comment: No text collides with other text or with blocks; band crossings are
+          permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbons and node blocks well-sized with appropriate alpha blending
-          for overlap
+        comment: Blocks solid, bands at alpha 0.45 stay visible on both surfaces,
+          thin rare-transition bands still traceable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe categorical hues, alpha blending aids overlapping-band
-          distinction
+        comment: Green, lavender, blue and a neutral grey are separable by lightness
+          as well as hue; no red-green pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, no cut-off content, good canvas utilization
+        comment: Diagram fills the canvas with balanced margins; outer labels sit
+          inside the frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Year 1/2/3 stage labels are descriptive and appropriate for the chart
-          type; no y-axis needed for this encoding
+        comment: Column headers Year 1/2/3 name the time points; a y axis carries
+          no meaning here and is rightly blank
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct Imprint palette + semantic grey anchor,
-          theme-correct chrome in both renders'
+        comment: 'STEM #009E73 first, Business #C475FD, Arts #4467A3 in Imprint order;
+          Undeclared in the theme''s muted ink as an ''other'' category; #FAF8F1 /
+          #1A1A17 surfaces correct'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom-built alluvial from primitive geoms with smoothstep band interpolation
-          and semantic color choice, well above a library default
+        comment: 'Style-guide baseline: tokens, compact title, explicit sizes; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid and axis ticks removed, generous whitespace, alpha-blended bands;
-          the broken legend keeps it short of perfect polish
+        comment: Blocks separated by page-colored outlines and even gaps, labels set
+          outside the outer columns so the flows stay clear (+1)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color-consistent flows make persistence vs. switching immediately
-          visible without any annotation
+        comment: Undeclared demoted to a neutral grey so the three majors carry the
+          color, giving the eye a hierarchy the Notes do not prescribe (+1)
     spec_compliance:
       score: 14
       max: 15
@@ -141,54 +135,58 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct alluvial diagram with strict vertical stage ordering, distinct
-          from a generic Sankey
+        comment: 'Correct alluvial diagram: ordered columns of stacked blocks joined
+          by flow bands, nothing beyond the basic variant'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Chronological stage order, consistent category colors, flow-proportional
-          band width, and transparency all present; middle-stage legend intended for
-          extra clarity does not render
+        passed: false
+        comment: 'Chronological columns, consistent category colors, flow-proportional
+          bands and transparency are present; C4 missed: the Year 2 column has no
+          category labels (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, stacked category proportions on y, all data visible
+        comment: Block heights equal the category totals, band widths equal the flows,
+          each band attached to its source and target block
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; direct node labeling correctly identifies every
-          category
+        comment: Title format exact; categories identified by direct labels, no legend
+          needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows both self-persistence and cross-category switching at varying
-          magnitudes
+        comment: Shows persistence and switching in every direction, with thick and
+          hair-thin flows and blocks that grow and shrink
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible academic-track scenario
+        comment: 'Neutral, plausible scenario: students moving between majors over
+          three academic years'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible magnitudes and proportions for student major transitions
+        comment: 'Totals consistent: Year 2 block sizes (460/380/140/220) equal both
+          the inflows from Year 1 and the outflows to Year 3; magnitudes plausible
+          for a cohort of 1,200 students'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,64 +194,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save; the smooth_band helper is
-          a necessary geometry utility, not structural over-engineering
+        comment: Imports, data, plot, save top to bottom; smooth_band is a short geometry
+          helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; data is a deterministic literal tribble
+        comment: Data is deterministic literal matrices (set.seed present)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used
+        comment: ggplot2, dplyr, ragg all used; tibble called by namespace
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Legend block is dead code that never renders, indicating insufficient
-          verification of the final output
+        passed: true
+        comment: No dead code; band geometry is written out because no alluvial package
+          is available
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png via ragg::agg_png
+        comment: Saves plot-{theme}.png via ragg::agg_png at 3200x1800
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Solid idiomatic use of geom_ribbon/geom_rect/scale_manual/theme layering
-          to work around ggplot2's lack of a native alluvial geom
+        comment: 'geom_ribbon grouped per band and geom_rect per block, scale_fill_manual,
+          expansion(): sound ggplot2, at the default'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Smoothstep S-curve band interpolation is a genuinely distinctive
-          technique not trivially replicated in another library
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T16:24:38Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
-  - layer-composition
   - annotations
-  - custom-legend
+  - layer-composition
+  - bezier-curves
   patterns:
   - data-generation
+  - matrix-construction
   - groupby-aggregation
   dataprep:
   - cumulative-sum
+  - interpolation
   styling:
   - alpha-blending
   - minimal-chrome
