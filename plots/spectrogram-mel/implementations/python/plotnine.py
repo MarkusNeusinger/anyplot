@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-12-06
@@ -26,10 +26,7 @@ from plotnine import (  # noqa: E402
     element_blank,
     element_rect,
     element_text,
-    geom_line,
     geom_raster,
-    geom_segment,
-    geom_text,
     ggplot,
     guide_colorbar,
     guides,
@@ -40,7 +37,7 @@ from plotnine import (  # noqa: E402
     theme,
     theme_minimal,
 )
-from scipy.signal import find_peaks, stft
+from scipy.signal import stft
 
 
 # Theme tokens (Imprint palette — theme-adaptive chrome)
@@ -50,11 +47,12 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette — 8 hues, theme-independent
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Constants
-PARTIAL_SHARE = 0.25  # a spectral peak counts as a partial when it reaches this share of the strongest one
+# Imprint sequential ramp for fields — low → high, its own stops per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Columns: set these to your table's column names
 AMPLITUDE = "Amplitude"  # role: audio_signal
@@ -135,57 +133,12 @@ y_ticks_hz = [128, 256, 512, 1024, 2048, 4096, 8000]
 y_ticks_hz = [f for f in y_ticks_hz if f <= sample_rate / 2]
 y_ticks_band = np.interp(y_ticks_hz, mel_center_freqs, np.arange(n_mels))
 
-# Spectral peak trajectory — smoothed argmax per time frame (second data layer)
-peak_raw = np.argmax(mel_spec_db, axis=0).astype(float)
-peak_smooth = pd.Series(peak_raw).rolling(window=7, center=True, min_periods=1).median().values
-df_peak = pd.DataFrame({"time": time_bins, "mel_band": peak_smooth})
-
-# Fundamental frequency reference line and label: the fundamental is the lowest partial of the whole signal's
-# spectrum, so an overtone louder than the fundamental does not take its place; drawn only when a partial exists
-spectrum = np.abs(np.fft.rfft(signal))
-partials, _ = find_peaks(spectrum, height=PARTIAL_SHARE * spectrum.max())
-f0_layers = []
-if len(partials):
-    fundamental = float(np.fft.rfftfreq(len(signal), 1 / sample_rate)[partials[0]])
-    f0_band = float(np.interp(fundamental, mel_center_freqs, np.arange(n_mels)))
-    df_refline = pd.DataFrame({"x": [0.0], "xend": [duration], "y": [f0_band], "yend": [f0_band]})
-    df_label = pd.DataFrame({"x": [0.12], "y": [f0_band + 4.5], "label": [f"F₀ = {fundamental:.0f} Hz"]})
-    f0_layers = [
-        # F0 reference line — dashed, clearly visible
-        geom_segment(
-            aes(x="x", xend="xend", y="y", yend="yend"),
-            data=df_refline,
-            inherit_aes=False,
-            color=IMPRINT_PALETTE[5],  # cyan — distinct from green heatmap, CVD-accessible
-            alpha=0.75,
-            size=0.7,
-            linetype="dashed",
-        ),
-        # F0 label
-        geom_text(
-            aes(x="x", y="y", label="label"), data=df_label, inherit_aes=False, color=INK_SOFT, size=3.5, ha="left"
-        ),
-    ]
-
-# Imprint sequential colormap: PAGE_BG (silence) → brand green → blue (energy)
-spectrogram_colors = [PAGE_BG, "#009E73", "#4467A3"]
-
 title = "spectrogram-mel · python · plotnine · anyplot.ai"
 plot = (
     ggplot(raster, aes(x="Time (s)", y="mel_band", fill="Power (dB)"))
     + geom_raster(interpolate=True)
-    + scale_fill_gradientn(colors=spectrogram_colors, name="Power (dB)")
+    + scale_fill_gradientn(colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], name="Power (dB)")
     + guides(fill=guide_colorbar(nbin=256))
-    # Spectral peak trajectory — grammar-of-graphics second data layer
-    + geom_line(
-        aes(x="time", y="mel_band"),
-        data=df_peak,
-        inherit_aes=False,
-        color=IMPRINT_PALETTE[3],  # ochre — contrasts with green→blue colormap
-        size=0.9,
-        alpha=0.65,
-    )
-    + f0_layers
     + scale_x_continuous(expand=(0, 0))
     + scale_y_continuous(breaks=y_ticks_band.tolist(), labels=[str(f) for f in y_ticks_hz], expand=(0, 0))
     + coord_cartesian(ylim=(0, n_mels - 1))
