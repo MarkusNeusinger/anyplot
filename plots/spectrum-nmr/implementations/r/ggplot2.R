@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
 #' Library: ggplot2 | R
-#' Quality: 89/100 | Created: 2026-06-03
+#' Quality: pending | Created: 2026-06-03
 
 library(ggplot2)
 library(dplyr)
