@@ -39,7 +39,7 @@ equation_label <- sprintf("y = %.2fx + %.2f\nR² = %.3f", slope, intercept, r_sq
 
 # --- Title (fontsize scales with length, see plot-generator.md) -----------
 title_text <- paste0(
-  "Advertising Spend vs Sales Revenue · scatter-regression-linear · ",
+  "Linear Regression of Sales on Ad Spend · scatter-regression-linear · ",
   "r · ggplot2 · anyplot.ai"
 )
 title_len <- nchar(title_text)
@@ -65,7 +65,7 @@ p <- ggplot(df, aes(x = .data[[AD_SPEND]], y = .data[[SALES_REVENUE]])) +
     "label",
     x = min(df[[AD_SPEND]], na.rm = TRUE), y = max(df[[SALES_REVENUE]], na.rm = TRUE),
     label = equation_label, hjust = 0, vjust = 1,
-    size = 3.2, color = INK, fill = ELEVATED_BG, label.size = 0.25,
+    size = 3.2, color = INK, fill = ELEVATED_BG, linewidth = 0.25, border.colour = INK_SOFT,
     label.padding = unit(0.5, "lines")
   ) +
   labs(
