@@ -16,8 +16,12 @@ THEME            <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG          <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK              <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT         <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-IMPRINT_SEQ_LOW  <- "#009E73"
-IMPRINT_SEQ_HIGH <- "#4467A3"
+# Imprint sequential ramp for marks (colored points on the page), stops per theme
+SEQ_MARKS <- if (THEME == "light") {
+  list(colours = c("#009E73", "#024582", "#351E45"), values = c(0, 0.687, 1))
+} else {
+  list(colours = c("#6F7E20", "#009E73", "#CDD9FF"), values = c(0, 0.21, 1))
+}
 
 # Columns: set these to your table's column names
 X_MM        <- "X (mm)"         # role: x
@@ -143,7 +147,7 @@ axis_labels <- tibble(
 # it is skipped here — labeling it three times over would just overlap.
 tick_hi     <- 5 * floor(min(abs(c(xr, yr, zr))) / 5)
 tick_vals   <- c(0, tick_hi)
-tick_nudge  <- 1.4
+tick_nudge  <- c(-2.6, 1.4, 1.4) # X edge runs through Zone B, so its ruler marks sit on the far side
 tick_x_proj <- project(tick_vals, rep(yr[1], 2), rep(zr[1], 2))
 tick_y_proj <- project(rep(xr[1], 2), tick_vals, rep(zr[1], 2))
 tick_z_proj <- project(rep(xr[1], 2), rep(yr[1], 2), tick_vals)
@@ -151,9 +155,9 @@ tick_z_proj <- project(rep(xr[1], 2), rep(yr[1], 2), tick_vals)
 tick_labels <- tibble(
   label = as.character(rep(tick_vals, 3)),
   x = c(tick_x_proj$proj_x, tick_y_proj$proj_x, tick_z_proj$proj_x) -
-    rep(unit_y, each = 2) * tick_nudge,
+    rep(unit_y * tick_nudge, each = 2),
   y = c(tick_x_proj$proj_y, tick_y_proj$proj_y, tick_z_proj$proj_y) +
-    rep(unit_x, each = 2) * tick_nudge
+    rep(unit_x * tick_nudge, each = 2)
 )
 
 # --- Zone callouts, linking the projected scatter back to the CT-scan narrative
@@ -217,14 +221,14 @@ p <- ggplot() +
     aes(x = x, y = y, label = label),
     color = INK, size = 3.1, fontface = "italic"
   ) +
-  scale_color_gradient(low = IMPRINT_SEQ_LOW, high = IMPRINT_SEQ_HIGH,
+  scale_color_gradientn(colours = SEQ_MARKS$colours, values = SEQ_MARKS$values,
                         name = DEFECT_SIZE) +
   scale_size_identity() +
   scale_alpha_identity() +
   coord_fixed(ratio = 1, clip = "off") +
   labs(
     title   = "scatter-3d · r · ggplot2 · anyplot.ai",
-    caption = sprintf("CT-scanned porosity defects in a 3D-printed titanium bracket · build-plate coordinates, ±%g mm per axis", tick_hi)
+    caption = sprintf("CT porosity defects in a 3D-printed titanium bracket · build-plate coords, ±%g mm", tick_hi)
   ) +
   theme_void(base_size = 8) +
   theme(
@@ -236,7 +240,8 @@ p <- ggplot() +
                                       margin = margin(t = 10)),
     legend.title      = element_text(color = INK, size = 10),
     legend.text       = element_text(color = INK_SOFT, size = 8),
-    legend.position   = "right",
+    legend.position   = "bottom",
+    legend.key.width  = unit(0.9, "in"),
     plot.margin       = margin(15, 25, 15, 15)
   )
 
@@ -245,8 +250,8 @@ ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
   device   = ragg::agg_png,
-  width    = 8,
-  height   = 4.5,
+  width    = 6,
+  height   = 6,
   units    = "in",
   dpi      = 400
 )
