@@ -6,8 +6,6 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens (Imprint palette — theme-adaptive chrome)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -16,7 +14,7 @@ INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 GRID_COLOR  <- adjustcolor(INK, alpha.f = 0.15)
 
-# Imprint categorical palette (hybrid-v3 sort)
+# Imprint categorical palette
 IMPRINT_PALETTE <- c(
   "#009E73",  # 1 — brand green (first series, calibration standards)
   "#C475FD",  # 2 — lavender
@@ -28,64 +26,69 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 — lime
 )
 
-# Data: iron (II) calibration by ferrozine colorimetric method (562 nm)
-# Beer-Lambert law: A = epsilon * l * C,  epsilon*l = 0.245 L/(mg·cm)
-conc_standards <- c(0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0)
-eps_l          <- 0.245
-abs_noise      <- rnorm(length(conc_standards), mean = 0, sd = 0.006)
-abs_standards  <- pmax(eps_l * conc_standards + abs_noise, 0)
+# Columns: set these to your table's column names
+CONCENTRATION <- "Concentration (mg/L)"  # role: concentration
+ABSORBANCE    <- "Absorbance"            # role: absorbance
 
-df <- data.frame(
-  concentration = conc_standards,
-  absorbance    = abs_standards
+# Data: replace this block with your own table, for example df <- read.csv("calibration.csv", check.names = FALSE)
+# Iron (II) calibration by the ferrozine colorimetric method (562 nm); Beer-Lambert: A = epsilon * l * C
+# The last row is the unknown sample: its concentration is missing, only its absorbance was measured.
+set.seed(42)
+conc_standards <- c(0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0)
+df <- tibble::tibble(
+  !!CONCENTRATION := c(conc_standards, NA),
+  !!ABSORBANCE    := c(pmax(0.245 * conc_standards + rnorm(length(conc_standards), sd = 0.006), 0), 0.648)
 )
 
-# Linear regression
-lm_fit    <- lm(absorbance ~ concentration, data = df)
-slope     <- coef(lm_fit)[["concentration"]]
-intercept <- coef(lm_fit)[["(Intercept)"]]
+# Plot: reads only df and the constants above
+standards <- df[!is.na(df[[CONCENTRATION]]), ]
+unknown   <- df[is.na(df[[CONCENTRATION]]), ]
+
+# Linear regression of absorbance on concentration, standards only
+fit_data  <- data.frame(x = standards[[CONCENTRATION]], y = standards[[ABSORBANCE]])
+lm_fit    <- lm(y ~ x, data = fit_data)
+intercept <- coef(lm_fit)[[1]]
+slope     <- coef(lm_fit)[[2]]
 r_sq      <- summary(lm_fit)$r.squared
 
-# Prediction interval across the fit range
-x_pred  <- data.frame(concentration = seq(0, 4.4, length.out = 200))
-pred_ci <- predict(lm_fit, newdata = x_pred, interval = "prediction", level = 0.95)
-pred_df <- data.frame(
-  concentration = x_pred$concentration,
-  fit           = pred_ci[, "fit"],
-  lwr           = pred_ci[, "lwr"],
-  upr           = pred_ci[, "upr"]
+# Prediction interval across the fit range, slightly past the last standard
+conc_max <- max(standards[[CONCENTRATION]], na.rm = TRUE)
+x_grid   <- seq(0, conc_max * 1.1, length.out = 200)
+pred_ci  <- predict(lm_fit, newdata = data.frame(x = x_grid), interval = "prediction", level = 0.95)
+pred_df <- tibble::tibble(
+  !!CONCENTRATION := x_grid,
+  fit = pred_ci[, "fit"],
+  lwr = pred_ci[, "lwr"],
+  upr = pred_ci[, "upr"]
 )
 
-# Unknown sample: measured absorbance → derived concentration
-unknown_abs  <- 0.648
+# Unknown sample: measured absorbance → concentration read from the fit
+unknown_abs  <- unknown[[ABSORBANCE]]
 unknown_conc <- (unknown_abs - intercept) / slope
-unknown_df   <- data.frame(concentration = unknown_conc, absorbance = unknown_abs)
+unknown_df   <- tibble::tibble(!!CONCENTRATION := unknown_conc, !!ABSORBANCE := unknown_abs)
 
-# Regression equation annotation text
-eq_text <- sprintf(
-  "A = %.4f × C + %.4f\nR² = %.5f",
-  slope, intercept, r_sq
-)
+y_top <- max(pred_df$upr) * 1.05
+
+eq_text <- sprintf("A = %.4f × C + %.4f\nR² = %.5f", slope, intercept, r_sq)
 
 # Title — font size scaled linearly if longer than the 67-char baseline
 plot_title <- "calibration-beer-lambert · r · ggplot2 · anyplot.ai"
 title_n    <- nchar(plot_title)
 title_size <- if (title_n > 67) round(12 * 67 / title_n) else 12
 
-# Plot
-p <- ggplot(df, aes(x = concentration, y = absorbance)) +
+p <- ggplot(standards, aes(x = .data[[CONCENTRATION]], y = .data[[ABSORBANCE]])) +
   # 95% prediction interval band
   geom_ribbon(
     data        = pred_df,
-    aes(x = concentration, ymin = lwr, ymax = upr),
+    aes(x = .data[[CONCENTRATION]], ymin = lwr, ymax = upr),
     inherit.aes = FALSE,
     fill        = IMPRINT_PALETTE[1],
-    alpha       = 0.20
+    alpha       = 0.35
   ) +
   # Regression fit line
   geom_line(
     data        = pred_df,
-    aes(x = concentration, y = fit),
+    aes(x = .data[[CONCENTRATION]], y = fit),
     inherit.aes = FALSE,
     color       = IMPRINT_PALETTE[1],
     linewidth   = 1.2
@@ -124,44 +127,44 @@ p <- ggplot(df, aes(x = concentration, y = absorbance)) +
   # Regression equation + R² annotation box
   annotate(
     "label",
-    x             = 0.08,
-    y             = 0.94,
+    x             = conc_max * 0.02,
+    y             = y_top * 0.82,
     label         = eq_text,
     hjust         = 0,
     vjust         = 1,
     color         = INK,
     fill          = ELEVATED_BG,
-    size          = 2.8,
-    label.size    = 0.25,
+    size          = 3.4,
+    linewidth     = 0.25,
     label.padding = unit(0.35, "lines"),
     label.r       = unit(0.1, "lines")
   ) +
   # Unknown sample label
   annotate(
     "text",
-    x          = unknown_conc + 0.20,
-    y          = unknown_abs + 0.03,
+    x          = unknown_conc + conc_max * 0.05,
+    y          = unknown_abs - y_top * 0.06,
     label      = sprintf("Unknown\nC = %.2f mg/L", unknown_conc),
     hjust      = 0,
-    vjust      = 0,
+    vjust      = 1,
     color      = IMPRINT_PALETTE[5],
-    size       = 2.5,
+    size       = 3.0,
     lineheight = 1.1
   ) +
   labs(
     title = plot_title,
-    x     = "Concentration (mg/L)",
-    y     = "Absorbance"
+    x     = CONCENTRATION,
+    y     = ABSORBANCE
   ) +
   scale_x_continuous(
-    breaks = seq(0, 4, by = 0.5),
+    breaks = scales::breaks_pretty(n = 8),
     expand = expansion(mult = c(0.02, 0.04))
   ) +
   scale_y_continuous(
-    limits = c(0, 1.15),
-    breaks = seq(0, 1.0, by = 0.2),
+    breaks = scales::breaks_pretty(n = 6),
     expand = expansion(mult = c(0.01, 0.03))
   ) +
+  coord_cartesian(ylim = c(0, y_top)) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
