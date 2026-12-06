@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' area-stacked-confidence: Stacked Area Chart with Confidence Bands
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-11-22
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -20,9 +20,10 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 
 # Columns: set these to your table's column names
 QUARTER <- "Quarter"            # role: x
-SOURCE  <- "Source"             # role: group
-OUTPUT  <- "Output (MWh)"       # role: value
-HALF_CI <- "90% interval (+/- MWh)"  # role: band half-width
+SOURCE  <- "Source"             # role: category
+OUTPUT  <- c("Output (MWh)")       # role: y
+LOWER   <- c("Lower 90% bound (MWh)")  # role: y_lower
+UPPER   <- c("Upper 90% bound (MWh)")  # role: y_upper
 
 # Data: replace this block with your own table, for example df <- read.csv("output.csv", check.names = FALSE)
 set.seed(42)
@@ -34,11 +35,13 @@ trend <- c(Solar = 800, Wind = 1200, Hydro = 600, Battery = 200)[src] +
   c(Solar = 50, Wind = 30, Hydro = -10, Battery = 15)[src] * q
 spread <- c(Solar = 50, Wind = 60, Hydro = 40, Battery = 30)[src] +
   c(Solar = 3, Wind = 4, Hydro = 2, Battery = 2)[src] * q
+output <- trend + rnorm(length(q), 0, c(Solar = 30, Wind = 40, Hydro = 25, Battery = 15)[src])
 df <- tibble::tibble(
   !!QUARTER := q,
   !!SOURCE  := src,
-  !!OUTPUT  := trend + rnorm(length(q), 0, c(Solar = 30, Wind = 40, Hydro = 25, Battery = 15)[src]),
-  !!HALF_CI := spread
+  !!OUTPUT  := output,
+  !!LOWER   := output - spread,
+  !!UPPER   := output + spread
 )
 
 # Plot: reads only df and the constants above
@@ -62,12 +65,14 @@ title_text <- "area-stacked-confidence · r · ggplot2 · anyplot.ai"
 p <- ggplot(stacked, aes(x = .data[[QUARTER]], fill = .data[[SOURCE]], color = .data[[SOURCE]],
                          group = .data[[SOURCE]])) +
   geom_ribbon(aes(ymin = .bottom, ymax = .top), alpha = 0.55, color = NA) +
-  geom_ribbon(aes(ymin = .top - .data[[HALF_CI]], ymax = .top + .data[[HALF_CI]]),
-              alpha = 0.3, color = NA) +
+  geom_ribbon(aes(ymin = .top + .data[[LOWER]] - .data[[OUTPUT]],
+                  ymax = .top + .data[[UPPER]] - .data[[OUTPUT]],
+                  fill = after_scale(scales::col_mix(fill, "white", 0.55))),
+              alpha = 0.5, color = NA) +
   geom_line(aes(y = .top), linewidth = 0.9) +
   scale_fill_manual(values = IMPRINT_PALETTE) +
   scale_color_manual(values = IMPRINT_PALETTE) +
-  scale_x_continuous(breaks = seq(1, max(df[[QUARTER]]), by = 2),
+  scale_x_continuous(breaks = scales::breaks_pretty(n = 10),
                      expand = expansion(mult = c(0.01, 0.01))) +
   scale_y_continuous(labels = scales::label_comma(),
                      expand = expansion(mult = c(0, 0.04))) +
