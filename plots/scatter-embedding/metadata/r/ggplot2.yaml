@@ -2,141 +2,132 @@ library: ggplot2
 language: r
 specification_id: scatter-embedding
 created: '2026-08-11T09:06:15Z'
-updated: '2026-08-11T09:19:55Z'
+updated: '2026-12-06T22:42:37Z'
 generated_by: claude-sonnet
-workflow_run: 31475761927
+workflow_run: 47711105639
 issue: 5236
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-embedding/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are fixed: the unused `library(dplyr)` import is gone,
-    and the optional cluster-centroid label annotations from the spec are now implemented
-    via a `geom_label` layer on aggregated centroids'
-  - 'Imprint palette applied in correct canonical order (positions 1-6) with identical
-    data hues between light and dark renders; first series is brand green #009E73'
-  - Redundant shape + color encoding (circle/triangle/square/diamond/plus/asterisk)
-    for the 6 cell-type clusters, matching the style guide's 5-6 series accessibility
-    guidance
-  - Centroid labels use a theme-adaptive elevated background box (ELEVATED_BG at alpha
-    0.85) with ink-colored bold text, staying legible over the scattered points in
-    both themes
-  - Correctly omits axis tick labels/marks per the spec note that embedding coordinates
-    aren't directly interpretable, while keeping descriptive axis titles (UMAP 1 /
-    UMAP 2)
-  - Subtitle states both the algorithm and key parameter ("UMAP projection (n_neighbors
-    = 15)") as required by the spec
-  - Realistic elongated, rotated cluster geometry (per-cluster rotation matrix) rather
-    than plain isotropic blobs, giving an authentic non-linear-embedding look
-  - Theme-adaptive chrome (background, ink, ink-soft, legend/elevated surface) correctly
-    threaded through; both renders are fully legible with no dark-on-dark or light-on-light
-    issues
+  - Six Imprint hues in canonical order paired with redundant marker shapes merged
+    into one 'Cell type' legend, so classes stay distinguishable without color
+  - Centroid labels on semi-opaque elevated plates sit on their own clusters and read
+    cleanly in both themes
+  - Gridless panel with thin axis lines and no tick labels fits the unitless embedding
+    coordinates
+  - 'Realistic PBMC UMAP layout: unequal, rotated, elongated clusters with lymphoid
+    and myeloid populations on opposite sides'
+  - Column constants with !!:= and .data[[...]] make the plot block read only df and
+    the constants
   weaknesses:
-  - At the CD8+ T cells / NK cells cluster boundary the two point clouds still visually
-    blend somewhat despite the shape difference; slightly lower alpha or larger cluster
-    separation would sharpen the boundary
-  - Design execution is solid but still fairly close to theme_minimal defaults outside
-    the centroid-label touch — no additional standout polish such as an emphasized
-    focal cluster or a more refined legend treatment
-  - geom_point(..., stroke = 0.4) has no visible effect since shapes 16/17/15/18/3/8
-    are solid/stroke-only glyphs without a separate fill aesthetic (stroke only affects
-    shapes 21-25) — harmless but dead styling, remove or switch to an open shape family
-    if an edge highlight is actually wanted
+  - 'Suggestion: draw the legend glyphs at full opacity (guide_legend(override.aes
+    = list(alpha = 1))) so the B cells and Monocytes keys read stronger on the dark
+    surface'
+  - 'Suggestion: a slightly larger centroid label size (about 2.8 mm) would balance
+    the labels against the 8 pt legend text'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white, not dark.
-      Chrome: Bold dark title "scatter-embedding · r · ggplot2 · anyplot.ai" top-left, gray-ink subtitle "UMAP projection (n_neighbors = 15) of PBMC single-cell RNA-seq profiles" beneath it. Axis titles "UMAP 1" (bottom) and "UMAP 2" (left, rotated) in dark ink; no tick labels or tick marks (correct per spec — embedding coordinates aren't directly interpretable). A boxed legend titled "Cell type" sits at the right with 6 entries, each showing a distinct color + marker shape (circle, triangle, square, diamond, plus, asterisk). New in this attempt: each of the 6 clusters now carries an on-chart centroid label (e.g. "CD4+ T cells", "Dendritic cells") in a bold, ink-colored, elevated-background callout box.
-      Data: Six well-separated, elongated clusters of scattered points — CD4+ T cells (green circles, upper-left), CD8+ T cells (lavender triangles, lower-middle), B cells (blue squares, upper-right), NK cells (ochre diamonds, lower-left, adjacent to CD8+), Monocytes (red plus marks, lower-right), Dendritic cells (cyan asterisks, upper-middle). First series is the brand green #009E73 as required.
-      Legibility verdict: PASS — all title, subtitle, axis titles, legend text, and the new centroid labels are clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold dark title 'scatter-embedding · r · ggplot2 · anyplot.ai' top-left, gray subtitle 'UMAP projection (n_neighbors = 15) of PBMC single-cell RNA-seq profiles', axis titles 'UMAP 1' / 'UMAP 2', no ticks or tick labels, thin gray left and bottom axis lines, no grid; framed legend 'Cell type' at right with six entries. All readable.
+      Data: ~2,700 points in six clusters - CD4+ T cells (#009E73 circles, upper left), CD8+ T cells (#C475FD triangles, lower center-left), B cells (#4467A3 squares, right), NK cells (#BD8233 diamonds, lower left), Monocytes (#AE3030 plus signs, lower right), Dendritic cells (#2ABCCD asterisks, top center), alpha 0.5 so cores read darker; bold black centroid labels on light plates over each cluster.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black, not light.
-      Chrome: Same title, subtitle, and centroid-label callouts now rendered in light ink against the dark background/dark elevated callout fill. Axis titles in light ink, legend box uses a dark elevated surface with light text — all fully legible, no dark-on-dark failures observed anywhere (title, axis titles, legend text, or centroid labels).
-      Data: Identical cluster positions, shapes, and colors to the light render — green, lavender, blue, ochre, red, cyan hues are unchanged, confirming the Imprint data palette stayed constant across themes while only chrome flipped.
-      Legibility verdict: PASS — all chrome elements, including the new centroid-label boxes, read cleanly against the dark surface; brand green remains vivid on both backgrounds.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, axis titles and legend text in light ink, subtitle in soft gray, axis lines light gray, legend panel elevated #242420 with a light frame; no dark-on-dark text.
+      Data: identical categorical colors and shapes to the light render; centroid labels switch to light ink on dark plates and stay legible; legend keys at alpha 0.5 remain visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; title fontsize
-          formula applied correctly; new centroid labels also legible
+        comment: Title 12 pt bold, subtitle 9 pt, axis titles 10 pt, legend 8/9 pt
+          and bold centroid labels all read cleanly in both themes; no dark-on-dark
+          or light-on-light text
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text collisions; centroid label boxes sit cleanly over
-          data with background contrast; legend clear of plot area
+        comment: No text collisions; centroid labels sit on elevated-background plates
+          over their own clusters; point overlap inside clusters is handled with alpha
+          0.5
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker size 1.8 + alpha 0.5 appropriate for ~2700 points; CD8+/NK
-          boundary still blends slightly
+        comment: ~2,700 points at size 1.8 with alpha 0.5 suit the density; legend
+          glyphs match the marks' color, shape and alpha and stay visible on both
+          surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape + color redundant encoding for 6 series, CVD-safe Imprint palette
+        comment: Six Imprint hues plus redundant shapes (circle, triangle, square,
+          diamond, plus, asterisk) make each class identifiable without color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, nothing clipped, generous margins, new
-          labels fit within plot area
+        comment: Landscape 3200x1800; clusters fill the panel, legend at right in
+          a framed box, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: UMAP 1 / UMAP 2 descriptive; tick labels correctly omitted per spec
+        comment: '''UMAP 1'' / ''UMAP 2'' name the embedding dimensions; unitless
+          by nature, as the spec notes'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette canonical order 1-6, identical across themes, correct
-          theme backgrounds
+        comment: 'Imprint positions 1-6 in canonical order, first series #009E73;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom theme tokens, shape redundancy, and a styled centroid-label
-          callout layer show deliberate design work beyond defaults
+        comment: 'Beyond baseline: bold ink centroid labels on semi-opaque ELEVATED_BG
+          plates, a muted INK_SOFT subtitle under a bold title, and a framed elevated
+          legend panel'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Grid and ticks removed, single axis line kept; moderate refinement,
-          no additional standout polish
+        passed: true
+        comment: Grid removed entirely for unitless axes and replaced by two thin
+          INK_SOFT axis lines; tight label padding with no border on the centroid
+          plates
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: On-chart centroid labels let the viewer read cluster identity directly
-          without cross-referencing the legend — a genuine storytelling improvement
-          over attempt 1
+        comment: Lymphoid populations (T, NK) grouped on the left and myeloid (monocytes,
+          dendritic cells) on the right with B cells between, mirroring a real PBMC
+          embedding so the layout itself tells the lineage story
     spec_compliance:
       score: 15
       max: 15
@@ -146,26 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D scatter embedding plot
+        comment: Correct 2D embedding scatter colored by class
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colored clusters, legend, alpha for overlap, algorithm+param subtitle,
-          no tick labels, centroid labels
+        comment: Distinct colors + legend, moderate size with alpha, subtitle naming
+          UMAP and n_neighbors = 15, no tick labels, optional centroid labels each
+          on its own cluster matching the legend (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y are the two embedding dimensions, all points plotted
+        comment: Each point at its generated coordinates, no jitter or displacement;
+          axes cover all points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match cell types
+        comment: Title matches the mandated format; single merged 'Cell type' legend
+          for color and shape with reader-facing labels
     data_quality:
       score: 15
       max: 15
@@ -175,20 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Now covers clustering, legend, subtitle, AND the optional centroid
-          label annotations — full feature coverage
+        comment: Six groups of unequal size and density with elongated, rotated shapes
+          and a near-touching CD8+/NK pair show what an embedding plot looks like
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral PBMC single-cell RNA-seq domain
+        comment: 'PBMC single-cell RNA-seq cell types: realistic, neutral bioinformatics
+          context'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ~2700 points total, within the spec's 500-5000 range
+        comment: 2,700 points, inside the 500-5000 range; group sizes plausibly ordered
+          (CD4+ T most abundant, dendritic cells rarest). No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -198,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: 'Flat top-to-bottom script: imports, tokens, constants, Data, Plot,
+          Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,22 +207,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Unused library(dplyr) import from attempt 1 has been removed; only
-          ggplot2/tibble/ragg remain, all used
+        comment: ggplot2, tibble, ragg, all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Vectorized rotation of Gaussian blobs; centroids via one aggregate()
+          call; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png
+        comment: Saves plot-{THEME}.png via ggsave + ragg::agg_png; current ggplot2
+          4 API (geom_label linewidth)
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -233,25 +231,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper scale_color_manual/scale_shape_manual, theme_minimal base,
-          aggregate() + geom_label layer for centroids
+        comment: Tidy-eval column constants via !!:= and .data[[...]], scale_*_manual,
+          theme_minimal base with theme() overrides, ragg device
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Combined shape+color aesthetic mapping plus a separate geom_label
-          layer with inherit.aes = FALSE over aggregated centroids — genuine layer-composition
-          mastery
+        passed: false
+        comment: Color and shape scales sharing one name so ggplot2 merges them into
+          a single legend, plus a separate geom_label layer with inherit.aes = FALSE
+          over aggregated centroids
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:39:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome

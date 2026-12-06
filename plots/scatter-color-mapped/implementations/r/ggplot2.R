@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-color-mapped: Color-Mapped Scatter Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
@@ -48,7 +48,7 @@ title_size <- round(12 * min(1, 67 / nchar(title_text)))
 subtitle_text <- "Stations warm up steadily from north to south across the network"
 
 p <- ggplot(df, aes(x = .data[[LONGITUDE]], y = .data[[LATITUDE]], fill = .data[[TEMPERATURE]])) +
-  geom_point(shape = 21, size = 2.8, alpha = 0.75, stroke = 0.25, color = INK_SOFT) +
+  geom_point(shape = 21, size = 2.8, stroke = 0.25, color = INK_SOFT) +
   scale_fill_gradientn(
     colours = SEQ_MARKS$colours,
     values = SEQ_MARKS$values,
