@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-06
@@ -75,120 +75,178 @@ MODULUS = "Young's Modulus (GPa)"  # role: property_y
 # Data — density (kg/m³) vs Young's modulus (GPa) for common engineering materials
 np.random.seed(42)
 
+# Per family: the density and modulus span of its grades, reference grades with handbook
+# values (name, kg/m³, GPa), and further named grades whose values are sampled in that span
 families = {
     "Metals": {
         "density": (2700, 8900),
         "modulus": (45, 400),
-        "n": 25,
         "materials": [
-            (2700, 70),
-            (4500, 115),
-            (7800, 200),
-            (7200, 210),
-            (8900, 130),
-            (8500, 120),
-            (7900, 193),
-            (4400, 110),
-            (2800, 73),
-            (7100, 195),
+            ("Aluminium 6061", 2700, 70),
+            ("Ti-6Al-4V", 4500, 115),
+            ("Mild steel", 7800, 200),
+            ("Ductile cast iron", 7200, 210),
+            ("Copper C110", 8900, 130),
+            ("Brass C260", 8500, 120),
+            ("Stainless 304", 7900, 193),
+            ("Titanium grade 2", 4400, 110),
+            ("Aluminium 7075", 2800, 73),
+            ("Nodular cast iron", 7100, 195),
+        ],
+        "sampled": [
+            "Aluminium 2024",
+            "Aluminium 5083",
+            "Ti-5553",
+            "Steel 4140",
+            "Steel 1045",
+            "Stainless 316",
+            "Stainless 17-4PH",
+            "Tin bronze",
+            "Nickel 200",
+            "Inconel 718",
+            "Monel 400",
+            "Zinc alloy ZA-27",
+            "Cobalt-chrome",
+            "Maraging steel",
+            "Tool steel D2",
         ],
     },
     "Polymers": {
         "density": (900, 1500),
         "modulus": (0.2, 4.0),
-        "n": 20,
         "materials": [
-            (950, 0.8),
-            (1050, 2.5),
-            (1200, 3.0),
-            (1400, 3.5),
-            (1140, 2.4),
-            (900, 1.3),
-            (1300, 2.8),
-            (1070, 2.0),
+            ("HDPE", 950, 0.8),
+            ("Polystyrene", 1050, 2.5),
+            ("PMMA", 1200, 3.0),
+            ("PET", 1400, 3.5),
+            ("Nylon 6", 1140, 2.4),
+            ("Polypropylene", 900, 1.3),
+            ("PVC", 1300, 2.8),
+            ("ABS", 1070, 2.0),
+        ],
+        "sampled": [
+            "LDPE",
+            "Polycarbonate",
+            "PEEK",
+            "POM (acetal)",
+            "Nylon 66",
+            "PBT",
+            "Polysulfone",
+            "PPS",
+            "Epoxy",
+            "Polyester resin",
+            "Phenolic",
+            "PLA",
         ],
     },
     "Ceramics": {
         "density": (2200, 6000),
         "modulus": (70, 450),
-        "n": 18,
         "materials": [
-            (3980, 380),
-            (2200, 70),
-            (3200, 310),
-            (5700, 200),
-            (2500, 90),
-            (3900, 350),
-            (5000, 170),
-            (2650, 95),
+            ("Alumina 99.5%", 3980, 380),
+            ("Silica glass", 2200, 70),
+            ("Silicon carbide", 3200, 310),
+            ("Zirconia", 5700, 200),
+            ("Soda-lime glass", 2500, 90),
+            ("Alumina 96%", 3900, 350),
+            ("Titania", 5000, 170),
+            ("Quartz", 2650, 95),
+        ],
+        "sampled": [
+            "Silicon nitride",
+            "Boron carbide",
+            "Aluminium nitride",
+            "Magnesia",
+            "Mullite",
+            "Sialon",
+            "Beryllia",
+            "Porcelain",
+            "Borosilicate glass",
+            "Glass-ceramic",
         ],
     },
     "Composites": {
         "density": (1400, 2200),
         "modulus": (15, 200),
-        "n": 15,
         "materials": [
-            (1600, 140),
-            (1900, 45),
-            (1500, 180),
-            (2000, 30),
-            (1550, 70),
-            (1800, 50),
-            (1450, 120),
-            (1700, 60),
+            ("CFRP unidirectional", 1600, 140),
+            ("GFRP woven", 1900, 45),
+            ("High-modulus CFRP", 1500, 180),
+            ("GFRP chopped strand", 2000, 30),
+            ("CFRP quasi-isotropic", 1550, 70),
+            ("S-glass/epoxy", 1800, 50),
+            ("Aramid/epoxy", 1450, 120),
+            ("Basalt/epoxy", 1700, 60),
+        ],
+        "sampled": [
+            "Carbon/PEEK",
+            "Glass/polyester SMC",
+            "Carbon/epoxy woven",
+            "E-glass/vinyl ester",
+            "Boron/epoxy",
+            "Glass/nylon",
+            "Flax/epoxy",
         ],
     },
     "Elastomers": {
         "density": (900, 1300),
         "modulus": (0.002, 0.1),
-        "n": 12,
         "materials": [
-            (920, 0.005),
-            (1100, 0.01),
-            (1200, 0.05),
-            (1000, 0.003),
-            (1050, 0.02),
-            (960, 0.008),
-            (1150, 0.04),
-            (1250, 0.08),
+            ("Natural rubber", 920, 0.005),
+            ("Butyl rubber", 1100, 0.01),
+            ("Polyurethane elastomer", 1200, 0.05),
+            ("EPDM", 1000, 0.003),
+            ("SBR", 1050, 0.02),
+            ("Polyisoprene", 960, 0.008),
+            ("Nitrile rubber", 1150, 0.04),
+            ("Neoprene", 1250, 0.08),
         ],
+        "sampled": ["EVA", "Fluoroelastomer", "Thermoplastic elastomer", "Silicone rubber"],
     },
     "Foams": {
         "density": (25, 300),
         "modulus": (0.001, 0.3),
-        "n": 14,
         "materials": [
-            (30, 0.001),
-            (60, 0.01),
-            (120, 0.05),
-            (200, 0.2),
-            (50, 0.005),
-            (100, 0.03),
-            (250, 0.25),
-            (150, 0.08),
+            ("Flexible PU foam", 30, 0.001),
+            ("EPS foam", 60, 0.01),
+            ("Rigid PU foam", 120, 0.05),
+            ("PVC foam", 200, 0.2),
+            ("Polyethylene foam", 50, 0.005),
+            ("PET foam", 100, 0.03),
+            ("PMI foam", 250, 0.25),
+            ("Phenolic foam", 150, 0.08),
         ],
+        "sampled": ["Melamine foam", "Polypropylene foam", "Silicone foam", "Polyimide foam", "XPS foam", "Latex foam"],
     },
     "Natural Materials": {
         "density": (150, 1300),
         "modulus": (0.1, 20),
-        "n": 12,
-        "materials": [(500, 12), (700, 14), (400, 8), (200, 1.0), (600, 10), (1200, 18), (350, 5), (800, 15)],
+        "materials": [
+            ("Pine", 500, 12),
+            ("Oak", 700, 14),
+            ("Spruce", 400, 8),
+            ("Balsa", 200, 1.0),
+            ("Birch", 600, 10),
+            ("Bamboo", 1200, 18),
+            ("Cedar", 350, 5),
+            ("Hickory", 800, 15),
+        ],
+        "sampled": ["Leather", "Walnut", "Douglas fir", "Maple"],
     },
 }
 
 rows = []
 for family, props in families.items():
     points = list(props["materials"])
-    extra_n = props["n"] - len(props["materials"])
-    if extra_n > 0:
+    sampled_n = len(props["sampled"])
+    if sampled_n > 0:
         log_d_min, log_d_max = np.log10(props["density"][0]), np.log10(props["density"][1])
         log_m_min, log_m_max = np.log10(props["modulus"][0]), np.log10(props["modulus"][1])
-        extra_d = 10 ** np.random.uniform(log_d_min, log_d_max, extra_n)
-        extra_m = 10 ** np.random.uniform(log_m_min, log_m_max, extra_n)
-        points += zip(extra_d, extra_m, strict=True)
-    # each point is named after its family and its number within it
-    for k, (d, m) in enumerate(points, start=1):
-        rows.append({MATERIAL: f"{family} {k}", FAMILY: family, DENSITY: d, MODULUS: m})
+        sampled_d = 10 ** np.random.uniform(log_d_min, log_d_max, sampled_n)
+        sampled_m = 10 ** np.random.uniform(log_m_min, log_m_max, sampled_n)
+        points += zip(props["sampled"], sampled_d, sampled_m, strict=True)
+    for name, d, m in points:
+        rows.append({MATERIAL: name, FAMILY: family, DENSITY: d, MODULUS: m})
 
 df = pd.DataFrame(rows)
 
