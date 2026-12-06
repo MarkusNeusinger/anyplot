@@ -1,3 +1,7 @@
+#' anyplot.ai
+#' step-basic: Basic Step Plot
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 #' anyplot.ai
 #' step-basic: Basic Step Plot
