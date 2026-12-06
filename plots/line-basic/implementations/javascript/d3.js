@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-basic: Basic Line Plot
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 94/100 | Created: 2026-06-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-06
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -21,7 +21,6 @@ const data = d3.range(31).map((i) => {
   const wobble = Math.sin(i / 3.2) * 2.6 + (rand() - 0.5) * 2.4;
   return { date: day, temp: +(trend + wobble).toFixed(1) };
 });
-const endpoint = data[data.length - 1];
 
 // SVG mount
 const svg = d3.select("#container").append("svg")
@@ -115,9 +114,9 @@ g.append("path")
   .attr("stroke-linejoin", "round")
   .attr("d", line);
 
-// Interior markers (skip the endpoint — emphasized separately below)
+// Uniform small markers on every data point
 g.selectAll("circle.point")
-  .data(data.slice(0, -1)).join("circle")
+  .data(data).join("circle")
   .attr("class", "point")
   .attr("cx", (d) => x(d.date))
   .attr("cy", (d) => y(d.temp))
@@ -125,23 +124,6 @@ g.selectAll("circle.point")
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
-
-// Emphasized endpoint marker + value label — narrative anchor for the warming trend
-g.append("circle")
-  .attr("cx", x(endpoint.date)).attr("cy", y(endpoint.temp))
-  .attr("r", 9)
-  .attr("fill", t.palette[0])
-  .attr("stroke", t.pageBg)
-  .attr("stroke-width", 2.5);
-
-g.append("text")
-  .attr("x", x(endpoint.date) + 18).attr("y", y(endpoint.temp))
-  .attr("dy", "0.35em")
-  .attr("text-anchor", "start")
-  .attr("fill", t.ink)
-  .style("font-size", "20px")
-  .style("font-weight", "600")
-  .text(`${endpoint.temp.toFixed(1)}°`);
 
 // Title
 svg.append("text")
