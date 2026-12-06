@@ -117,7 +117,16 @@ nodes <- nodes |>
   mutate(
     fill_color  = ifelse(depth == 0, INK, IMPRINT_PALETTE[branch_rank]),
     depth_alpha = pmax(0.35, 1 - 0.225 * pmax(depth - 1, 0)),
-    label_color = if_else(depth <= 1, PAGE_BG, INK),
+    # Level-1 fills are identical in both themes, so each label takes the fixed
+    # dark or light ink that contrasts more with its own fill.
+    fill_lum    = colSums(c(0.2126, 0.7152, 0.0722) *
+                            (col2rgb(fill_color) / 255)^2.2),
+    label_color = case_when(
+      depth == 0 ~ PAGE_BG,
+      depth == 1 & (1.05 / (fill_lum + 0.05)) >= ((fill_lum + 0.05) / 0.06) ~ "#FAF8F1",
+      depth == 1 ~ "#1A1A17",
+      TRUE ~ INK
+    ),
     width       = x1 - x0,
     # A label only fits if the rect is wider than its own text at render size,
     # so text never spills past a narrow cell.
