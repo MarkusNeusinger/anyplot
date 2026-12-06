@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' tree-phylogenetic: Phylogenetic Tree Diagram
-#' Library: ggplot2 4.0 | R 4.5
-#' Quality: pending | Created: 2026-09-09
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
