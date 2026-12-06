@@ -43,7 +43,7 @@ df <- df |> mutate(is_named = !is.na(.data[[COMPANY]]))
 named <- df |> filter(is_named)
 # Label offsets (data units), one per labeled point in table order, chosen so labels clear each other
 SHIFT_X <- c(-9, 8, 10, 7, 8, -9, -11, 7)[seq_len(nrow(named))]
-SHIFT_Y <- c(20, -22, 15, 16, 14, 18, -14, -16)[seq_len(nrow(named))]
+SHIFT_Y <- c(20, -22, 40, 16, 14, 18, -14, -16)[seq_len(nrow(named))]
 named <- named |> mutate(shift_x = SHIFT_X, shift_y = SHIFT_Y)
 
 p <- ggplot(df, aes(x = .data[[RD_SPEND]], y = .data[[REVENUE]])) +
