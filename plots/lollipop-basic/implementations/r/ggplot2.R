@@ -7,59 +7,61 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens — Imprint palette (prompts/default-style-guide.md)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-RULE        <- if (THEME == "light") "#1A1A1726" else "#F0EFE826"
+GRID        <- alpha(INK, 0.15)
 IMPRINT_PALETTE <- c(
   "#009E73", "#C475FD", "#4467A3", "#BD8233",
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
-BRAND <- IMPRINT_PALETTE[1]
 
-# Data — aerobic fitness index by sport discipline (12 disciplines, sorted)
-disciplines <- c(
-  "Triathlon", "Running", "Gymnastics", "Swimming", "Rowing",
-  "Cycling", "Soccer", "Skiing", "Basketball", "Tennis",
-  "Volleyball", "Hiking"
+# Columns: set these to your table's column names
+DISCIPLINE <- "Sport discipline"   # role: category
+FITNESS    <- "Aerobic Fitness Index"  # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("fitness.csv", check.names = FALSE)
+set.seed(42)
+df <- tibble::tibble(
+  !!DISCIPLINE := c(
+    "Triathlon", "Running", "Gymnastics", "Swimming", "Rowing",
+    "Cycling", "Soccer", "Skiing", "Basketball", "Tennis",
+    "Volleyball", "Hiking"
+  ),
+  !!FITNESS := c(94, 91, 89, 87, 85, 83, 80, 78, 76, 74, 71, 67)
 )
-scores <- c(94, 91, 89, 87, 85, 83, 80, 78, 76, 74, 71, 67)
 
-df <- data.frame(discipline = disciplines, score = scores) |>
-  arrange(score) |>
-  mutate(discipline = factor(discipline, levels = discipline))
+# Plot: reads only df and the constants above
+df <- df |>
+  arrange(.data[[FITNESS]]) |>
+  mutate(across(all_of(DISCIPLINE), \(v) factor(v, levels = unique(v))))
+value_max <- max(df[[FITNESS]], na.rm = TRUE)
 
-baseline <- 60
-
-# Plot — horizontal lollipop; stems extend from baseline to score value
-p <- ggplot(df, aes(x = score, y = discipline)) +
+p <- ggplot(df, aes(x = .data[[FITNESS]], y = .data[[DISCIPLINE]])) +
   geom_segment(
-    aes(x = baseline, xend = score, y = discipline, yend = discipline),
+    aes(x = 0, xend = .data[[FITNESS]], yend = .data[[DISCIPLINE]]),
     color     = INK_SOFT,
-    linewidth = 0.7
+    linewidth = 0.5
   ) +
   geom_point(
-    color = BRAND,
+    color = IMPRINT_PALETTE[1],
     size  = 5.0
   ) +
   geom_text(
-    aes(x = score + 0.8, label = score),
+    aes(x = .data[[FITNESS]] + value_max * 0.024, label = .data[[FITNESS]]),
     hjust  = 0,
     color  = INK_SOFT,
-    size   = 2.5
+    size   = 3.2
   ) +
   scale_x_continuous(
-    limits = c(baseline, 100),
-    breaks = seq(60, 100, 10),
-    expand = expansion(mult = c(0, 0.12))
+    expand = expansion(mult = c(0, 0.08)),
+    limits = c(0, NA)
   ) +
   labs(
-    x     = "Aerobic Fitness Index",
+    x     = FITNESS,
     y     = NULL,
     title = "lollipop-basic · r · ggplot2 · anyplot.ai"
   ) +
@@ -67,7 +69,7 @@ p <- ggplot(df, aes(x = score, y = discipline)) +
   theme(
     plot.background     = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background    = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major.x  = element_line(color = RULE, linewidth = 0.3),
+    panel.grid.major.x  = element_line(color = GRID, linewidth = 0.3),
     panel.grid.major.y  = element_blank(),
     panel.grid.minor    = element_blank(),
     axis.title.x        = element_text(color = INK, size = 10),
