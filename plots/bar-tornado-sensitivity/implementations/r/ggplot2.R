@@ -1,13 +1,11 @@
 #' anyplot.ai
 #' bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-04
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -21,33 +19,36 @@ INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 COLOR_LOW  <- "#009E73"  # brand green — first series
 COLOR_HIGH <- "#C475FD"  # lavender — second series
 
-# Base case NPV for a solar energy project
-base_npv <- 42.5
+# Columns: set these to your table's column names
+PARAMETER  <- "Parameter"                          # role: parameter
+LOW_VALUE  <- "NPV at low input (USD Millions)"    # role: low_value
+HIGH_VALUE <- "NPV at high input (USD Millions)"   # role: high_value
+BASE_VALUE <- "Net Present Value (USD Millions)"   # role: base_value
 
-# Sensitivity analysis: NPV (USD millions) when each parameter is at its low/high bound
-params <- tibble::tibble(
-  parameter = c(
-    "Electricity Price",
-    "Discount Rate",
-    "Construction Cost",
-    "Capacity Factor",
-    "Operating Cost",
-    "Project Lifetime",
-    "Financing Rate",
-    "Tax Rate",
-    "Land Lease Cost"
+# Data: replace this block with your own table, for example df <- read.csv("sensitivity.csv", check.names = FALSE)
+# Solar energy project: NPV when each parameter is at its low/high bound, base case $42.5M
+set.seed(42)
+df <- tibble::tibble(
+  !!PARAMETER  := c(
+    "Electricity Price", "Discount Rate", "Construction Cost", "Capacity Factor",
+    "Operating Cost", "Project Lifetime", "Financing Rate", "Tax Rate", "Land Lease Cost"
   ),
-  low_value  = c(28.0, 58.5, 51.8, 34.8, 46.2, 37.5, 48.3, 46.0, 43.5),
-  high_value = c(57.0, 26.5, 33.2, 51.5, 38.8, 47.5, 37.2, 39.0, 41.8)
+  !!LOW_VALUE  := c(28.0, 58.5, 51.8, 34.8, 46.2, 37.5, 48.3, 46.0, 43.5),
+  !!HIGH_VALUE := c(57.0, 26.5, 33.2, 51.5, 38.8, 47.5, 37.2, 39.0, 41.8),
+  !!BASE_VALUE := 42.5
 )
 
-# Sort by range ascending — smallest range at bottom, widest at top (tornado shape)
-df <- params |>
-  mutate(range = abs(high_value - low_value)) |>
+# Plot: reads only df and the constants above
+base_npv <- df[[BASE_VALUE]][1]
+label_gap <- 0.0125 * diff(range(c(df[[LOW_VALUE]], df[[HIGH_VALUE]])))
+
+# Sort by range ascending: smallest range at bottom, widest at top (tornado shape)
+df <- df |>
+  mutate(range = abs(.data[[HIGH_VALUE]] - .data[[LOW_VALUE]])) |>
   arrange(range) |>
   mutate(
-    parameter = factor(parameter, levels = parameter),
-    y_pos     = as.integer(parameter)
+    param_f = factor(.data[[PARAMETER]], levels = .data[[PARAMETER]]),
+    y_pos   = as.integer(param_f)
   )
 
 # Bold the top parameter (widest range = most sensitive) to guide viewer's eye
@@ -59,18 +60,18 @@ bar_h <- 0.35
 df_bars <- bind_rows(
   df |> transmute(
     y_pos,
-    xmin        = pmin(low_value,  base_npv),
-    xmax        = pmax(low_value,  base_npv),
-    outer_x     = low_value,
-    label_hjust = if_else(low_value  > base_npv, 0, 1),
+    xmin        = pmin(.data[[LOW_VALUE]], base_npv),
+    xmax        = pmax(.data[[LOW_VALUE]], base_npv),
+    outer_x     = .data[[LOW_VALUE]],
+    label_hjust = if_else(.data[[LOW_VALUE]] > base_npv, 0, 1),
     scenario    = "Low Input"
   ),
   df |> transmute(
     y_pos,
-    xmin        = pmin(high_value, base_npv),
-    xmax        = pmax(high_value, base_npv),
-    outer_x     = high_value,
-    label_hjust = if_else(high_value > base_npv, 0, 1),
+    xmin        = pmin(.data[[HIGH_VALUE]], base_npv),
+    xmax        = pmax(.data[[HIGH_VALUE]], base_npv),
+    outer_x     = .data[[HIGH_VALUE]],
+    label_hjust = if_else(.data[[HIGH_VALUE]] > base_npv, 0, 1),
     scenario    = "High Input"
   )
 ) |>
@@ -79,7 +80,7 @@ df_bars <- bind_rows(
     ymax     = y_pos + bar_h,
     scenario = factor(scenario, levels = c("Low Input", "High Input")),
     label    = sprintf("$%.1fM", outer_x),
-    label_x  = if_else(label_hjust == 0L, outer_x + 0.4, outer_x - 0.4)
+    label_x  = if_else(label_hjust == 0L, outer_x + label_gap, outer_x - label_gap)
   )
 
 title_text <- "bar-tornado-sensitivity · r · ggplot2 · anyplot.ai"
@@ -120,12 +121,12 @@ p <- ggplot(df_bars) +
   ) +
   scale_y_continuous(
     breaks = df$y_pos,
-    labels = levels(df$parameter),
+    labels = levels(df$param_f),
     expand = expansion(add = c(0.5, 0.8))
   ) +
   labs(
     title = title_text,
-    x     = "Net Present Value (USD Millions)",
+    x     = BASE_VALUE,
     y     = NULL
   ) +
   theme_minimal(base_size = 8) +
