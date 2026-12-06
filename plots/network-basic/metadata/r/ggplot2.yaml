@@ -2,72 +2,56 @@ library: ggplot2
 language: r
 specification_id: network-basic
 created: '2026-07-24T04:12:18Z'
-updated: '2026-07-24T04:27:15Z'
+updated: '2026-12-06T21:44:13Z'
 generated_by: claude-sonnet
-workflow_run: 30065989501
+workflow_run: 47705013268
 issue: 989
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 78
 review:
   strengths:
-  - Both previously-flagged missing data dimensions (community/group, edge weight)
-    are now fully modeled and visually encoded via color and edge thickness respectively
-  - A legend and caption now explain what node size and edge thickness mean, closing
-    the 'no legend explains size' gap from the prior review
-  - Node label size was increased (2.6 to 3.1) directly in response to the mobile-legibility
-    weakness, with a visible improvement at the 400px mobile crop
-  - Palette and theme-adaptive chrome remain fully compliant in both renders; data
-    colors are pixel-identical between light and dark
-  - Verified overlap-free in all three dense clusters via zoomed crops, with no regressions
-    introduced by the added legend and caption
+  - 'Theme tokens threaded through every element: labels, legend and caption readable
+    in both renders, node fills identical across themes'
+  - Three allowed encodings (degree to size, group to fill, weight to linewidth) each
+    keyed, the fill in a legend and size/width in a one-line caption
+  - Edges drawn thinner and lighter (INK_SOFT at 45 % alpha) than the outlined nodes,
+    so the three clusters and the weak bridge ties read at a glance
+  - Column constants and a single Data block make the script adaptable to a user's
+    own edge list
   weaknesses:
-  - At mobile scale (~400px), the labels on the lowest-degree nodes (Zoe, Ella, Lucas)
-    are still the tightest to read - not clipped or overlapping, but the smallest
-    text on the canvas; a further nudge (e.g. toward 3.3-3.5) would make VQ-01 airtight
-  - 'Design Excellence is solid but not exceptional: beyond the new color/size/width
-    encodings, there''s no additional refinement (e.g. a subtle stroke or halo distinguishing
-    hub nodes, or varying edge alpha by weight) that would push this from well-executed
-    toward genuinely distinctive'
-  - Library Mastery remains capped by a generic from-scratch force-layout implementation,
-    inherent to ggplot2 lacking network primitives, not something further repair can
-    meaningfully fix without ggraph
+  - 'VQ-02, SC-02 (both): node labels sit directly below their nodes, where edges
+    leave, so edges run through the text of Lucas, Owen, Leo, Noah, Liam, Jack, Felix
+    and Ivy, against C4 (labels clear of edges) → every label clear of all edges.
+    Likely cause: geom_text with a fixed nudge_y = -0.42 under every node regardless
+    of edge directions.'
+  - 'SC-02 (both): the Nora-Theo edge passes exactly through the Ruby node and lies
+    on top of the Nora-Ruby and Ruby-Theo edges (the darker doubled segment), so that
+    friendship cannot be followed and reads as two others, against C3 → a layout where
+    no node sits on an edge it does not belong to. Likely cause: the Fruchterman-Reingold
+    result from set.seed(42) / 300 iterations placing Ruby collinear with Nora and
+    Theo.'
+  - 'DQ-02 (both): the friend groups are labelled ''Circle A'', ''Circle B'', ''Circle
+    C'', which read as placeholders → named circles (for example ''Climbing club'',
+    ''Coworkers'', ''Choir''). Likely cause: the circles vector in the Data block.'
+  - 'Suggestion: the per-edge accumulation loop in the layout (lines 91-96) could
+    be four rowsum() calls.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "network-basic · r · ggplot2 · anyplot.ai" is centered at the top in dark ink,
-        clearly legible with a clear margin above it. A bottom legend ("Friend group") explains the
-        three Imprint colors (Circle A/B/C), and a caption below it reads "Node size = number of
-        friendships · edge thickness = friendship strength". Node name labels are set in dark ink
-        below each node and are all legible against the light background, with no overlap onto other
-        text, nodes, or edges (verified via zoomed crops of all three clusters and the legend block).
-      Data: 20 nodes rendered as circles filled with one of three Imprint colors (#009E73 green =
-        Circle A, #C475FD lavender = Circle B, #4467A3 blue = Circle C), sized 3.5-7pt in proportion
-        to each node's degree (hub nodes Owen, Mason, Noah, Leo, Nora are visibly largest). 31 edges
-        are grey (INK_SOFT, alpha 0.45) segments whose thickness now varies with friendship weight -
-        the three cross-circle bridge edges read visibly thinner than the dense within-circle ties.
-      Legibility verdict: PASS - all title, legend, caption, and label text is clearly readable
-        against the light background; no light-on-light or clipped text found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'network-basic · r · ggplot2 · anyplot.ai' in dark ink; bottom legend 'Friend group' with Circle A/B/C; caption 'Node size = number of friendships · edge thickness = friendship strength' in INK_SOFT. No axes or grid. All readable.
+      Data: 20 nodes in three force-laid clusters - Circle A #009E73 green (right), Circle B #C475FD lavender (top left), Circle C #4467A3 blue (bottom left) - sized by degree with a thin dark outline; 31 grey edges with width by weight, the three cross-circle bridges thinnest. Labels sit under each node; edges run through several labels (Lucas, Owen, Leo, Noah, Liam, Jack, Felix, Ivy) and the Nora-Theo edge passes straight through Ruby, doubling the Nora-Ruby segment.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Title, legend, caption, and all 20 node labels are rendered in light ink (#F0EFE8 /
-        #B8B7B0), clearly legible against the dark background. No dark-on-dark text was found
-        anywhere.
-      Data: Node fill colors are pixel-identical Imprint green/lavender/blue to the light render,
-        confirming data colors do not shift between themes - only the background and text ink
-        flipped, as required. Edge thickness-by-weight and node size-by-degree read the same as in
-        the light version.
-      Legibility verdict: PASS - all title, legend, caption, and label text is clearly readable
-        against the dark background; no dark-on-dark failures observed.
-
-    Mobile check: a 400x400 downsample of both renders was also inspected - overall network
-    structure, color grouping, and legend remain readable; the smallest degree-1 node labels (Zoe,
-    Ella, Lucas) are the first to get visually tight but remain legible, not clipped or overlapping.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and node labels in light ink, legend and caption in light grey INK_SOFT; no dark-on-dark text anywhere.
+      Data: identical layout; node fills identical to the light render, node outlines and edges flip to the light-grey INK_SOFT. Same label/edge crossings and the same hidden Nora-Theo edge.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -75,80 +59,82 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set; label size bumped 2.6->3.1 per prior feedback;
-          lowest-degree node labels still tightest at mobile scale
+        comment: Title 12 pt, node labels 3.1 mm (~8.8 pt), legend 8 pt, caption 7
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: false
+        comment: No text-on-text collision, but edges run through many node labels
+          (Lucas, Owen, Leo, Noah, Liam, Jack, Felix, Ivy) in both renders (defect
+          line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, nodes, or edges, verified in all three
-          clusters plus legend/caption
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Node/edge sizing appropriate for a sparse 20-node/31-edge network;
-          edge-thickness-by-weight adds a useful second channel; degree-1 nodes still
-          smallest at mobile scale
+        comment: Nodes 3.5-7 sized by degree, edges thinner and lighter than nodes,
+          legend glyphs filled and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated Imprint hues plus consistent ink stroke, no
-          red-green-only encoding
+        comment: Green / lavender / blue well separated, ink outline on every node,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 2400x2400, legend adjacent to plot, balanced margins
+        comment: 2400x2400 square canvas well used; legend and caption adjacent at
+          the bottom, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format matches spec; axes correctly omitted for non-semantic
-          layout coordinates
+        comment: N/A for axes (layout coordinates hidden as the spec asks); title
+          in mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'IMPRINT_PALETTE[1:3] in canonical order, first series #009E73, chrome
-          theme-correct in both renders'
+        comment: 'Imprint positions 1-3 in canonical order, first group #009E73, backgrounds
+          #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Community color encoding + degree size + weight-based edge thickness
-          is a considered design, above defaults but short of publication-level polish
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines/grid/axis fully removed, generous whitespace, subtle edge
-          alpha; no extra hub-node emphasis treatment
+        passed: false
+        comment: 'Beyond the spine/grid rules: thin INK_SOFT node outlines, round
+          edge ends at 45 % alpha so the nodes sit on top, one-line caption keyed
+          to the two size channels'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Three simultaneous encodings (color=community, size=degree, width=tie
-          strength) give a real story without annotations
+        passed: false
+        comment: Data displayed; the three-circle structure comes from the data, no
+          hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -156,29 +142,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Clear force-directed node-link network diagram
+        comment: Force-directed node-link diagram; node size by degree, color by group,
+          width by weight are all allowed by Notes/Data
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Nodes, edges, force layout, degree sizing, plus new community and
-          edge-weight encoding
+        passed: false
+        comment: 'C3 missed: the Nora-Theo edge runs straight through Ruby and merges
+          with Nora-Ruby and Ruby-Theo, so it cannot be followed; C4 missed: edges
+          cross most node labels (defect lines). C1 and C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout coordinates correctly non-semantic; all nodes/edges shown
+        comment: Layout-positioned type; all 20 nodes and 31 edges drawn
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match group
-          data
+        comment: Title 'network-basic · r · ggplot2 · anyplot.ai'; fill legend 'Friend
+          group', size and width keyed in the caption
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -186,21 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Now covers labels, degree-sizing, group/community, and edge weight
-          - both prior omissions fixed
+        comment: 'Three clusters, hubs, degree-1 nodes, weak bridge ties: all aspects
+          of a network shown'
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Plausible, neutral friendship network with realistic first names
+        passed: false
+        comment: Plausible neutral friendship network with real first names, but the
+          groups are labelled 'Circle A/B/C' (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes / 31 edges within spec's 10-50 node range; weights and bridge-edge
-          strengths are sensible
+        comment: 'No check values in the spec; checked: 20 nodes / 31 edges inside
+          the 10-50 range, weights 1-5 with weaker cross-circle bridges'
     code_quality:
       score: 10
       max: 10
@@ -210,50 +199,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, only necessary layout loop
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42)
+        comment: set.seed(42) drives the layout start
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used; tibble called via namespace
+        comment: ggplot2, dplyr (mutate, %>%), ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for from-scratch layout, no fake UI
+        comment: 'Hand-written Fruchterman-Reingold is justified: no graph-layout
+          package is available to R in CI'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at correct dimensions
+        comment: plot-{THEME}.png via ragg::agg_png at 6x6 in, 400 dpi
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Idiomatic layered composition with scale_size/scale_linewidth/scale_fill_manual
-          and coord_equal
+        passed: false
+        comment: 'Layered geom_segment/geom_point/geom_text with scale_size, scale_linewidth,
+          scale_fill_manual and coord_equal: default idiomatic use'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic force-directed layout, not ggplot2-specific; default score
-          per calibration
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T21:41:00Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -265,3 +257,4 @@ impl_tags:
   styling:
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting
