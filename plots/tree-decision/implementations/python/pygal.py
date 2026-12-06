@@ -1,7 +1,7 @@
 """ anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: pending | Updated: 2026-06-02
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-06
 """
 
 import os
