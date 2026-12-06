@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-training-load-pmc: Training Load Performance Management Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -88,6 +88,7 @@ df <- tibble::tibble(
 RIBBON_ALPHA <- 0.45
 # Daily TSS is scaled into a thin band at the bottom of the primary axis
 tss_scale <- TSS_BAND / max(df[[TSS]], na.rm = TRUE)
+tss_label <- sprintf("Daily TSS (bars scaled, max %d)", round(max(df[[TSS]], na.rm = TRUE)))
 y_top     <- max(df[[CTL]], df[[ATL]], TSB_CENTER + df[[TSB]] * TSB_FACTOR, na.rm = TRUE) * 1.12
 p <- ggplot(df, aes(x = .data[[DATE]])) +
   # TSB ribbons — two-toned; fill hardcoded so only color drives the single legend
@@ -103,7 +104,7 @@ p <- ggplot(df, aes(x = .data[[DATE]])) +
   ) +
   # Daily TSS segments — raw load at bottom, mapped to color for legend entry
   geom_segment(
-    aes(xend = .data[[DATE]], y = 0, yend = .data[[TSS]] * tss_scale, color = "Daily TSS"),
+    aes(xend = .data[[DATE]], y = 0, yend = .data[[TSS]] * tss_scale, color = tss_label),
     linewidth = 0.45, alpha = 0.55
   ) +
   # ATL line — fatigue, faster-reacting to recent training
@@ -117,14 +118,11 @@ p <- ggplot(df, aes(x = .data[[DATE]])) +
   ) +
   scale_color_manual(
     name   = "PMC Metrics",
-    values = c(
-      "Fitness (CTL)"      = IMPRINT_PALETTE[1],
-      "Fatigue (ATL)"      = IMPRINT_PALETTE[2],
-      "Daily TSS"          = INK_MUTED,
-      "Fresh (TSB > 0)"    = IMPRINT_PALETTE[3],
-      "Fatigued (TSB < 0)" = IMPRINT_PALETTE[5]
+    values = setNames(
+      c(IMPRINT_PALETTE[1], IMPRINT_PALETTE[2], INK_MUTED, IMPRINT_PALETTE[3], IMPRINT_PALETTE[5]),
+      c("Fitness (CTL)", "Fatigue (ATL)", tss_label, "Fresh (TSB > 0)", "Fatigued (TSB < 0)")
     ),
-    breaks = c("Fitness (CTL)", "Fatigue (ATL)", "Daily TSS",
+    breaks = c("Fitness (CTL)", "Fatigue (ATL)", tss_label,
                "Fresh (TSB > 0)", "Fatigued (TSB < 0)"),
     guide = guide_legend(
       override.aes = list(
