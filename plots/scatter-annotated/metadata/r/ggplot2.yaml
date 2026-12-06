@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: scatter-annotated
 created: '2026-09-05T13:06:54Z'
-updated: '2026-12-06T22:34:44Z'
+updated: '2026-12-06T22:41:54Z'
 generated_by: claude-sonnet
-workflow_run: 47710211993
+workflow_run: 47711058625
 issue: 2790
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Markers sit at their exact data values; only the labels move, tied back by thin
@@ -25,11 +25,6 @@ review:
     with identical #009E73 markers'
   - Column constants with !! := and .data[[...]] keep the data block replaceable
   weaknesses:
-  - 'VQ-02, SC-02 (both): the ''Cascade Software'' label overlaps the background marker
-    at about (37, 141) — the top of ''So'' runs into the dot by a few px → clear the
-    marker by at least 4 px. Likely cause: Cascade''s label offset SHIFT_Y = 15 places
-    the text at the height of that point; raise it (about +25) or move the label below
-    its point.'
   - 'Suggestion: the leader line of Nimbus Systems passes right over the edge of the
     neighbouring unlabeled point at about (93, 340); a steeper label angle would keep
     it clear.'
@@ -39,7 +34,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: title 'R&D Spending vs. Revenue · scatter-annotated · r · ggplot2 · anyplot.ai' in dark ink at about 74% width; axis titles 'R&D spending ($M)' / 'Annual revenue ($M)' dark; ticks 30/60/90 and 100-400 in soft gray; subtle major plus faint minor grid.
-      Data: 32 #009E73 points at alpha 0.7, 8 named companies larger; 8 labels in dark ink (~11 pt) with thin gray leader lines, alternating sides. 'Cascade Software' touches a background point near (37, 141).
+      Data: 32 #009E73 points at alpha 0.7, 8 named companies larger; 8 labels in dark ink (~11 pt) with thin gray leader lines on alternating sides. 'Cascade Software' now sits above the background point near (37, 141) with a longer leader; no label touches a marker or another label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -49,7 +44,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,22 +52,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, labels 3.9 mm (~11 pt);
-          all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, labels geom_text 3.9
+          mm (~11 pt); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Cascade Software' label's 'So' sits on a background marker near
-          (37, 141) (defect line); no label-label collisions
+        passed: true
+        comment: No label collides with another label or a marker
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 32 points at size 2.5/3.5 with alpha 0.7, well visible for sparse
-          data; leader lines thin and visible in both themes
+        comment: 32 sparse points at size 2.5/3.5 with alpha 0.7; thin leader lines
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,8 +78,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, plot fills the canvas, x expansion leaves room
-          for right-side labels; nothing clipped
+        comment: 3200x1800 landscape, data fills the canvas, right x expansion leaves
+          room for labels; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +91,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Only series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
-          in both renders'
+        comment: 'Only series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -109,23 +102,24 @@ review:
         max: 8
         passed: false
         comment: 'Raised: named companies drawn larger than the background cloud,
-          and a clear ink hierarchy (INK labels, INK_MUTED leaders, INK_SOFT ticks)'
+          and an ink hierarchy INK labels / INK_MUTED leaders / INK_SOFT ticks'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Raised: labels alternate sides with hjust facing away from the point,
-          and the x expansion is widened on the right for the labels'
+        comment: 'Raised: labels alternate sides with hjust facing away from the point;
+          leaders stop short of the text (shift * 0.7); x expansion widened on the
+          right for labels'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Raised: named companies stand out from an unlabeled background cloud
-          through size and labels, a focal choice the Notes do not prescribe'
+        comment: 'Raised: the named subset stands out from an unlabeled background
+          cloud through size and labels, a focal choice the Notes do not prescribe'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,25 +130,23 @@ review:
         comment: Annotated scatter plot
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Labels, thin leader lines, alpha 0.7 and a labeled subset are present;
-          C2 is broken once: the Cascade Software label touches a marker (defect line)'
+        passed: true
+        comment: Labels, thin leader lines, alpha 0.7, labeled subset; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their exact (x, y); only labels are offset; axes cover
-          all data
+        comment: Markers at exact (x, y); only labels offset; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'R&D Spending vs. Revenue · scatter-annotated · r · ggplot2
-          · anyplot.ai'; single series needs no legend (N/A), size guide suppressed
+          · anyplot.ai'; single series, legend N/A, size guide suppressed
     data_quality:
       score: 15
       max: 15
@@ -165,7 +157,7 @@ review:
         max: 6
         passed: true
         comment: Background cloud, labeled subset, offset labels with leaders and
-          translucency show every aspect of the type
+          translucency
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +169,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: R&D $8-110M vs revenue $35-440M, sensible magnitudes; spec has no
-          check values
+        comment: R&D $8-110M vs revenue $35-440M; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -188,8 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, column constants, Data block, Plot, Save;
-          no functions'
+        comment: Tokens, column constants, Data, Plot, Save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,7 +214,7 @@ review:
         max: 5
         passed: false
         comment: 'Raised: layered geoms with per-layer data, .data[[...]] pronoun
-          with !!:= column constants, scale_size_manual(guide=''none''), expansion()'
+          with !! := column constants, scale_size_manual(guide=''none''), expansion()'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -235,16 +225,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:31:07Z'
+  rendered_at: '2026-12-06T22:39:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - leader-lines
   patterns:
   - data-generation
+  - column-constants
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
-  - grid-styling
+  - publication-ready
