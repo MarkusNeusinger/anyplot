@@ -58,18 +58,15 @@ df[WAVELENGTH] = HC_EV_NM / (df[ENERGY] - df[TARGET].map(energy_of))
 # Levels: every distinct level of the table, lowest energy first
 levels = df.drop_duplicates(LEVEL)[[LEVEL, ENERGY]].set_axis(["level", "energy"], axis=1)
 levels = levels.sort_values("energy").reset_index(drop=True)
-level_energy = df.drop_duplicates(LEVEL).set_index(LEVEL)[ENERGY]
-transitions = df.assign(target_energy=df[TARGET].map(level_energy)).dropna(subset=[TARGET, "target_energy"])
-transitions = transitions.assign(
-    y_from=-np.sqrt(np.abs(transitions[ENERGY] - IONIZATION)),
-    y_to=-np.sqrt(np.abs(transitions["target_energy"] - IONIZATION)),
-)
 
 # Sqrt-compressed display positions: y = -sqrt(|E|) keeps the order and spreads the upper levels
 levels["y"] = -np.sqrt(np.abs(levels["energy"] - IONIZATION))
-y_of = dict(zip(levels["level"], levels["y"], strict=True))
 ion_y = 0.0
 n_levels = len(levels)
+
+# Transitions: every row with a known target level, its arrow between the two levels' positions
+y_of = levels.set_index("level")["y"]
+transitions = df.assign(y_from=df[LEVEL].map(y_of), y_to=df[TARGET].map(y_of)).dropna(subset=["y_to"])
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
