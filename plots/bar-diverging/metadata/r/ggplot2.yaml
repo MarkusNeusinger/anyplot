@@ -2,12 +2,12 @@ library: ggplot2
 language: r
 specification_id: bar-diverging
 created: '2026-08-18T12:55:21Z'
-updated: '2026-08-18T13:27:02Z'
+updated: '2026-12-06T16:53:52Z'
 generated_by: claude-sonnet
-workflow_run: 32139168235
+workflow_run: 47675103175
 issue: 2009
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging/r/ggplot2/plot-dark.png
 preview_html_light: null
@@ -15,133 +15,108 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - Correct diverging horizontal bar chart, sorted descending by NPS score, with a
-    clearly distinguished zero baseline (thicker INK_SOFT vline vs. the thinner INK
-    major gridlines)
-  - 'Proper semantic-exception use of the Imprint palette: brand green #009E73 for
-    ''Promoters lead'' (first series), matte red #AE3030 for ''Detractors lead'' —
-    both categorical anchors match the style guide'
-  - 'Theme-adaptive chrome is fully correct in both renders: warm off-white/near-black
-    backgrounds, readable ink/soft-ink text, subtle x-only major gridlines, no dark-on-dark
-    or light-on-light failures'
-  - 'Clean, idiomatic KISS ggplot2 script: single flat file, theme_minimal() base
-    with explicit overrides, ragg::agg_png device, exact 3200×1800 canvas, legend
-    placed top-left near the plot'
-  - 'Realistic, neutral, appropriately scaled data: 16 departments, NPS values from
-    -49 to +62, a plausible business scenario with clear positive/negative variation'
+  - Horizontal diverging bars sorted by value, with a INK_SOFT zero line that stands
+    clearly above the 15 % grid in both themes
+  - 'Semantic Imprint mapping: #009E73 for promoters, the #AE3030 red anchor for detractors,
+    identical in both themes, with the legend ordered to match'
+  - Bold +62/-49 direct labels on the two extreme departments, with expansion(mult
+    = 0.1) reserving room so they render unclipped
+  - Adaptable column constants with .data[[...]] and labs() from the constants, as
+    the library prompt asks
   weaknesses:
-  - 'Both annotate(''text'', ...) calls meant to direct-label the two extreme bars
-    (Product Design +62, Field Service -49) render nothing in either theme. Verified
-    by pixel-level inspection of plot-light.png: scanning the full region to the right
-    of the Product Design bar (x=3054..3200, y=250..350) and to the left of the Field
-    Service bar (x=300..608, y=1560..1650) finds zero INK-colored glyph pixels — only
-    gridline anti-aliasing and the ''Field Service'' axis category label are present,
-    no ''+62'' or ''-49'' text. Likely cause: scale_x_continuous(expand = expansion(mult
-    = 0.08)) only reserves ~8.8 data units of panel headroom past the data extremes,
-    and the extra hjust=-0.25 / hjust=1.25 offset pushes the text glyphs past that
-    expanded panel edge, so ggplot2''s default coord_cartesian(clip = ''on'') silently
-    drops them. Fix: either grow the scale_x_continuous expansion enough to fit the
-    label width, switch to coord_cartesian(clip = ''off''), or remove the two annotate()
-    calls (and the comment describing them) since they currently ship as dead code
-    with no visual payoff.'
-  - Legend order lists 'Detractors lead' before 'Promoters lead' (alphabetical scale_fill_manual
-    default) — reading positive-first would read more intuitively given promoters
-    are the top-sorted, green, right-extending bars. Minor, not spec-required.
+  - 'Suggestion: left-align the legend with the title (legend.location = "plot") so
+    the header block shares one left edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1, not pure white.
-      Chrome: title "bar-diverging · r · ggplot2 · anyplot.ai" top-left in bold dark ink; legend swatches ("Detractors lead" red, "Promoters lead" green) top-left below title; y-axis department category labels in dark ink; x-axis "Net Promoter Score" label and tick labels (-40..60) in soft ink; vertical gridlines at -40/-20/0/20/40/60, with the 0 line rendered visibly heavier/darker than the others as the baseline indicator. All chrome text is clearly readable against the light background.
-      Data: 16 horizontal bars sorted from Product Design (+62, longest green bar, top) down to Field Service (-49, longest red bar, bottom), diverging from the zero baseline. First/positive series uses Imprint green #009E73, negative series uses Imprint matte red #AE3030. No numeric value labels are visible near the top or bottom bar despite the source code containing annotate() calls intended to label those two extremes — confirmed absent by direct pixel inspection.
-      Legibility verdict: PASS (all core chrome text legible; the two annotation labels are simply not rendered at all, not illegible)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title "bar-diverging · r · ggplot2 · anyplot.ai" top-left; legend "Promoters lead" (green) then "Detractors lead" (red) below it; department tick labels in soft ink; x title "Net Promoter Score"; ticks -60..60 every 20. Vertical gridlines are faint (INK 15 %), the zero line a clearly darker INK_SOFT rule. All text readable.
+      Data: 16 horizontal bars sorted from Product Design (+62, top) to Field Service (-49, bottom); positives #009E73, negatives #AE3030. Bold "+62" right of the top bar and "-49" left of the bottom bar, both fully visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17, not pure black.
-      Chrome: same title, legend, axis labels and ticks now in light ink (#F0EFE8) / soft light ink (#B8B7B0), fully readable against the dark background. No dark-on-dark text anywhere. Gridlines and the heavier zero baseline are still visible at the same positions.
-      Data: identical bar geometry and identical data colors to the light render (green #009E73 / red #AE3030 unchanged) — only chrome flipped, as required. Same absence of the "+62"/"-49" annotation text as in the light render.
-      Legibility verdict: PASS (all core chrome text legible in both themes; the annotation labels are absent, not unreadable)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text, ticks and axis title in light ink, all readable; no dark-on-dark. Grid faint, zero line light grey and clearly visible.
+      Data: bar colors identical to the light render (#009E73 / #AE3030); the +62/-49 labels flip to light ink and read well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, ticks, and legend are explicitly sized and fully
-          readable in both themes; the two annotate() value labels are entirely invisible
-          in both renders (verified by pixel scan), so that specific text element
-          scores 0 on its own
+        comment: All sizes set explicitly (title 12 pt bold, axis title 10, ticks
+          and legend 8, extreme labels 3.5 mm); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, legend, axis text, or bars
+        comment: No text collisions; the +62/-49 labels sit clear of bars and tick
+          labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16 bars at width=0.7 are clearly visible and well-proportioned for
-          the category count
+        comment: 16 bars at width 0.7 well sized; only the two extremes carry value
+          labels
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red is redundantly encoded with bar direction (left vs right
-          of zero), so it is not color-alone; good contrast against both backgrounds
+        comment: Green/red is redundant with bar side, so direction never rests on
+          hue alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas is exactly 3200x1800, margins balanced, plot fills most of
-          the canvas; minor dock because the panel's right/left expansion leaves no
-          room for the intended extreme-value annotations
+        comment: 3200x1800; panel fills the canvas, legend tight under the title,
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Net Promoter Score" is descriptive; y-axis needs no label (categories
-          are self-explanatory department names)'
+        comment: '''Net Promoter Score'' is descriptive; NPS is a unitless score,
+          category axis needs no title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First/positive series is #009E73, negative uses the matte-red semantic
-          anchor #AE3030; backgrounds are #FAF8F1/#1A1A17 in the respective renders;
-          chrome is theme-correct in both'
+        comment: '#009E73 for promoters, #AE3030 red anchor for detractors (semantic
+          polarity); #FAF8F1/#1A1A17 backgrounds; grid at INK 15 %'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic color mapping, sorted bars, restrained chrome
-          — clearly above library defaults, short of publication-perfect
+        comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
+          sizes; nothing clearly decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Spines removed via theme_minimal, only x-major gridlines kept, axis
-          ticks removed, generous margins
+        passed: false
+        comment: 'Baseline: no spines, value-axis-only subtle grid; nothing beyond
+          it'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Visual hierarchy through color contrast and value-sorted bar length
-          gives a clear focal point (best/worst department) even though the planned
-          direct-label annotations failed to render
+        comment: 'Self-chosen focal points: bold +62/-49 direct labels on the best
+          and worst department frame the range of the sorted funnel'
     spec_compliance:
       score: 15
       max: 15
@@ -151,27 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct diverging horizontal bar chart
+        comment: Horizontal diverging bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contrasting colors, horizontal orientation for long labels, distinguishable
-          zero baseline, and value-sorted bars are all present
+        comment: C1 bars from zero, C2 INK_SOFT zero line distinct from the 15 % grid
+          in both themes, C3 one color per side, C4 sorted by value with horizontal
+          bars; all Notes met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=nps, y=department, all 16 categories visible
+        comment: x = NPS, y = department; zero included, round ticks every 20, all
+          bars visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels ('Promoters
-          lead'/'Detractors lead') are descriptive and match the data
+        comment: Mandated title exact; legend 'Promoters lead' / 'Detractors lead'
+          keys both colors, in data order
     data_quality:
       score: 15
       max: 15
@@ -181,24 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both promoter-lead and detractor-lead departments with varied
-          magnitudes on both sides
+        comment: Positive and negative values, long and very short bars on both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee engagement NPS by department is a real, neutral business
-          scenario
+        comment: 'Employee NPS by department: real, neutral business scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: NPS values (-49..+62) are well within the valid -100..100 range and
-          internally consistent
+        comment: 'Checked: all values (-49..+62) inside the NPS range -100..100; labels
+          +62/-49 match the data; no check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -206,13 +181,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> plot -> save script, no functions/classes
+        comment: Tokens -> columns -> data -> plot -> save, top level only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; data is otherwise hardcoded/deterministic
+        comment: Deterministic data, set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -221,19 +196,18 @@ review:
         comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Two annotate() calls plus their explanatory comment produce zero
-          visible output — dead code shipped as if functional
+        comment: Lean; every layer has a visible effect
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at the correct dimensions
+        comment: ggsave plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -241,21 +215,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic geom_col/scale_fill_manual/theme_minimal usage; the non-functional
-          annotate() layer keeps this from a perfect score
+        comment: 'Beyond the mandated pattern: sentiment factor levels drive legend
+          order, named-vector scale_fill_manual, scales::breaks_width for ticks'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: The one attempted distinctive technique (direct extreme-value labeling
-          via annotate()) does not render, leaving only generic geom_col usage
+        comment: expansion(mult=) sized to make room for annotate() direct labels;
+          grammar-of-graphics layering, nothing highly distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T16:50:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - layer-composition
   patterns: []
   dataprep: []
   styling:
