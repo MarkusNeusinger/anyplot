@@ -1,13 +1,10 @@
 #' anyplot.ai
 #' line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 #' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 90/100 | Created: 2026-06-20
+#' Quality: pending | Updated: 2026-12-06
 
 library(ggplot2)
-library(dplyr)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -16,8 +13,8 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
-# Approximate 15%-opacity INK blended onto PAGE_BG (ggplot2 lacks alpha on grid lines)
-GRID        <- if (THEME == "light") "#D8D6D0" else "#3A3936"
+GRID        <- alpha(INK, 0.15)
+GRID_MINOR  <- alpha(INK, 0.05)
 
 # Imprint palette
 IMPRINT_PALETTE <- c(
@@ -33,114 +30,84 @@ IMPRINT_PALETTE <- c(
 BRAND <- IMPRINT_PALETTE[1]  # #009E73 — patient data (contrasting color)
 ROSE  <- IMPRINT_PALETTE[7]  # #954477 — girls' reference percentile bands
 
-# Reference data: WHO weight-for-age for girls, 0–60 months (synthetic)
-age_months <- 0:60
+# Columns: set these to your table's column names
+AGE         <- "Age (months)"                                   # role: age_months
+PERCENTILES <- c("P3", "P10", "P25", "P50", "P75", "P90", "P97")  # role: percentile_
+WEIGHT      <- "Weight (kg)"                                    # role: measurement
+PATIENT_AGE <- "Patient age (months)"                           # role: patient_age
+PATIENT_WT  <- "Patient weight (kg)"                            # role: patient_value
 
-# Smooth parametric model approximating WHO LMS growth curves (girls)
-p50_fn <- function(t) 3.3 + 2.0 * sqrt(t) - 0.016 * t
-sd_fn  <- function(t) 0.45 + 0.12 * sqrt(t)
-
-ref_df <- data.frame(
-  age = age_months,
-  P3  = p50_fn(age_months) - 1.880 * sd_fn(age_months),
-  P10 = p50_fn(age_months) - 1.280 * sd_fn(age_months),
-  P25 = p50_fn(age_months) - 0.675 * sd_fn(age_months),
-  P50 = p50_fn(age_months),
-  P75 = p50_fn(age_months) + 0.675 * sd_fn(age_months),
-  P90 = p50_fn(age_months) + 1.280 * sd_fn(age_months),
-  P97 = p50_fn(age_months) + 1.880 * sd_fn(age_months)
+# Data: synthetic WHO-style weight-for-age for girls, 0-60 months; replace with your own table
+set.seed(42)
+age_months   <- 0:60
+z_scores     <- c(-1.880, -1.280, -0.675, 0, 0.675, 1.280, 1.880)
+p50_fn       <- function(t) 3.3 + 2.0 * sqrt(t) - 0.016 * t
+sd_fn        <- function(t) 0.45 + 0.12 * sqrt(t)
+patient_ages <- c(0, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36, 42, 48, 54, 60)
+patient_wt   <- p50_fn(patient_ages) - 0.45 * sd_fn(patient_ages) +
+  rnorm(length(patient_ages), 0, 0.10)
+visit        <- match(age_months, patient_ages)
+curves       <- outer(age_months, z_scores, \(t, z) p50_fn(t) + z * sd_fn(t))
+colnames(curves) <- PERCENTILES
+df <- tibble::tibble(
+  !!AGE         := age_months,
+  tibble::as_tibble(curves),
+  !!WEIGHT      := curves[, 4],
+  !!PATIENT_AGE := ifelse(is.na(visit), NA, age_months),
+  !!PATIENT_WT  := patient_wt[visit]
 )
-
-# Individual patient: girl tracking near the 30th percentile
-patient_ages  <- c(0, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36, 42, 48, 54, 60)
-base_weight   <- p50_fn(patient_ages) - 0.45 * sd_fn(patient_ages)
-patient_df    <- data.frame(
-  age    = patient_ages,
-  weight = base_weight + rnorm(length(patient_ages), 0, 0.10)
-)
-
-# Right-margin percentile labels at age = 60 (last row of ref_df)
-n_last   <- nrow(ref_df)
-label_df <- data.frame(
-  x     = 61.5,
-  y     = c(ref_df$P3[n_last], ref_df$P10[n_last], ref_df$P25[n_last],
-            ref_df$P50[n_last], ref_df$P75[n_last], ref_df$P90[n_last],
-            ref_df$P97[n_last]),
-  label = c("P3", "P10", "P25", "P50", "P75", "P90", "P97")
-)
-
-# Title (49 chars < 67 baseline → default font size is fine)
-plot_title <- "line-growth-percentile · r · ggplot2 · anyplot.ai"
 
 # Plot
-p <- ggplot(ref_df, aes(x = age)) +
+patient_df <- df[!is.na(df[[PATIENT_WT]]), ]
+last       <- df[nrow(df), ]
+label_df   <- data.frame(
+  x     = max(df[[AGE]]) * 1.025,
+  y     = unlist(last[PERCENTILES], use.names = FALSE),
+  label = PERCENTILES
+)
+plot_title <- "line-growth-percentile · r · ggplot2 · anyplot.ai"
+
+band  <- function(lo, hi, a) geom_ribbon(aes(ymin = .data[[lo]], ymax = .data[[hi]]), fill = ROSE, alpha = a)
+edge  <- function(col, lw, a) geom_line(aes(y = .data[[col]]), color = ROSE, linewidth = lw, alpha = a)
+
+p <- ggplot(df, aes(x = .data[[AGE]])) +
   # Percentile bands: graduated intensity (darker at extremes, lighter near median)
-  geom_ribbon(aes(ymin = P3,  ymax = P10), fill = ROSE, alpha = 0.45) +
-  geom_ribbon(aes(ymin = P90, ymax = P97), fill = ROSE, alpha = 0.45) +
-  geom_ribbon(aes(ymin = P10, ymax = P25), fill = ROSE, alpha = 0.28) +
-  geom_ribbon(aes(ymin = P75, ymax = P90), fill = ROSE, alpha = 0.28) +
-  geom_ribbon(aes(ymin = P25, ymax = P75), fill = ROSE, alpha = 0.12) +
-  # Percentile boundary lines (subtle)
-  geom_line(aes(y = P3),  color = ROSE, linewidth = 0.4, alpha = 0.6) +
-  geom_line(aes(y = P10), color = ROSE, linewidth = 0.4, alpha = 0.6) +
-  geom_line(aes(y = P25), color = ROSE, linewidth = 0.4, alpha = 0.6) +
-  geom_line(aes(y = P75), color = ROSE, linewidth = 0.4, alpha = 0.6) +
-  geom_line(aes(y = P90), color = ROSE, linewidth = 0.4, alpha = 0.6) +
-  geom_line(aes(y = P97), color = ROSE, linewidth = 0.4, alpha = 0.6) +
-  # Emphasized median (P50) line
-  geom_line(aes(y = P50), color = ROSE, linewidth = 1.4) +
-  # Individual patient data (brand green — contrasting with rose reference)
-  geom_line(
-    data      = patient_df,
-    aes(x = age, y = weight),
-    color     = BRAND,
-    linewidth = 1.2
-  ) +
-  geom_point(
-    data  = patient_df,
-    aes(x = age, y = weight),
-    color = BRAND,
-    size  = 2.5,
-    shape = 16
-  ) +
-  # Percentile labels in right margin (clip = "off" allows drawing past panel edge)
-  geom_text(
-    data      = label_df,
-    aes(x = x, y = y, label = label),
-    color     = INK_MUTED,
-    size      = 2.8,
-    hjust     = 0,
-    fontface  = "plain"
-  ) +
-  # Axis scales
+  band(PERCENTILES[1], PERCENTILES[2], 0.45) + band(PERCENTILES[6], PERCENTILES[7], 0.45) +
+  band(PERCENTILES[2], PERCENTILES[3], 0.28) + band(PERCENTILES[5], PERCENTILES[6], 0.28) +
+  band(PERCENTILES[3], PERCENTILES[5], 0.12) +
+  edge(PERCENTILES[1], 0.4, 0.6) + edge(PERCENTILES[2], 0.4, 0.6) + edge(PERCENTILES[3], 0.4, 0.6) +
+  edge(PERCENTILES[5], 0.4, 0.6) + edge(PERCENTILES[6], 0.4, 0.6) + edge(PERCENTILES[7], 0.4, 0.6) +
+  # Emphasized median
+  edge(PERCENTILES[4], 1.4, 1) +
+  # Patient measurements: connected markers in brand green
+  geom_line(data = patient_df, aes(x = .data[[PATIENT_AGE]], y = .data[[PATIENT_WT]]), color = BRAND, linewidth = 1.2) +
+  geom_point(data = patient_df, aes(x = .data[[PATIENT_AGE]], y = .data[[PATIENT_WT]]), color = BRAND, size = 2.5, shape = 16) +
+  # Right-margin percentile labels (clip = "off" draws them past the panel edge)
+  geom_text(data = label_df, aes(x = x, y = y, label = label),
+            color = INK_MUTED, size = 3.4, hjust = 0, inherit.aes = FALSE) +
   scale_x_continuous(
-    breaks = seq(0, 60, by = 12),
-    labels = c("Birth", paste0(1:5, " yr"))
+    breaks = scales::breaks_width(12),
+    labels = \(b) ifelse(b == 0, "Birth", paste0(b / 12, " yr"))
   ) +
   scale_y_continuous(
-    breaks       = seq(0, 30, by = 5),
-    minor_breaks = seq(0, 30, by = 1),
+    breaks       = scales::breaks_width(5),
+    minor_breaks = scales::breaks_width(2.5),
     expand       = expansion(mult = c(0.02, 0.05))
   ) +
-  labs(
-    title = plot_title,
-    x     = "Age",
-    y     = "Weight (kg)"
-  ) +
-  # clip = "off" lets right-margin labels render past the panel boundary
+  labs(title = plot_title, x = "Age", y = WEIGHT) +
   coord_cartesian(clip = "off") +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major = element_line(color = GRID, linewidth = 0.3),
-    panel.grid.minor = element_line(color = GRID, linewidth = 0.15),
-    panel.border     = element_rect(color = INK_SOFT, fill = NA, linewidth = 0.4),
-    axis.line        = element_blank(),
+    panel.grid.minor = element_line(color = GRID_MINOR, linewidth = 0.15),
+    panel.border     = element_blank(),
+    axis.line        = element_line(color = INK_SOFT, linewidth = 0.4),
     axis.title       = element_text(color = INK,      size = 10),
     axis.text        = element_text(color = INK_SOFT, size = 8),
     plot.title       = element_text(color = INK,      size = 12, face = "bold"),
-    plot.margin      = margin(t = 10, r = 55, b = 10, l = 10, unit = "pt"),
+    plot.margin      = margin(t = 10, r = 60, b = 10, l = 10, unit = "pt"),
     legend.position  = "none"
   )
 
