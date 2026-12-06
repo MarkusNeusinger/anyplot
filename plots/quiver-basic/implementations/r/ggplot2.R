@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' quiver-basic: Basic Quiver Plot
 #' Library: ggplot2 | R
-#' Quality: 92/100 | Created: 2026-07-24
+#' Quality: pending | Created: 2026-07-24
 
 library(ggplot2)
 library(dplyr)
