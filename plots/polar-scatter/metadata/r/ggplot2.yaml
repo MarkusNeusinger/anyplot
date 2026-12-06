@@ -2,61 +2,55 @@ library: ggplot2
 language: r
 specification_id: polar-scatter
 created: '2026-09-05T11:31:10Z'
-updated: '2026-09-05T11:43:05Z'
+updated: '2026-12-06T22:13:02Z'
 generated_by: claude-sonnet
-workflow_run: 33963333900
+workflow_run: 47707977025
 issue: 2023
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'All three attempt-1 weaknesses were fixed: unused dplyr import removed, axis.text.y
-    margin added to separate the "0"/"270° W" tick labels, and a subtitle added for
-    narrative context'
-  - Correct compass-convention angular mapping (0°N, 90°E, 180°S, 270°W, clockwise)
-    matching real-world wind-rose conventions
-  - Radial axis starts at 0 and auto-scales to 1.15x the max speed for proper padding
-  - Realistic, neutral wind-observation dataset where each time-of-day forms a distinct
-    angular/speed cluster
-  - 'Imprint palette applied in canonical order, first series is #009E73, identical
-    data colors across both themes; theme-adaptive chrome correctly threaded through
-    both renders'
+  - coord_polar(theta = "x", start = 0, direction = 1) turns a plain geom_point grammar
+    into a compass-convention polar scatter (0° N at top, clockwise to 90° E) with
+    no hand-built geometry
+  - Radius axis starts at 0 at the centre and extends past the fastest observation
+    (max × 1.15 plus 5 % expansion), so every marker sits inside the rim
+  - Fill-plus-outline markers (shape 21, fill by period, PAGE_BG stroke, alpha 0.75)
+    keep single points crisp and let dense Morning/Evening areas read darker in both
+    themes
+  - 'Imprint palette listed in all eight canonical positions, first category #009E73,
+    identical data colours across both renders; theme tokens threaded through title,
+    ticks, grid and the elevated legend panel'
+  - Column-name constants with .data[[...]] pronouns and a single Data block make
+    the script directly adaptable to a user's own wind table
+  - Mandated title at 11 pt now sits well inside the square canvas with a clear right
+    margin
   weaknesses:
-  - Title (with the "Wind Observations · " prefix) now spans nearly the full width
-    of the square 2400x2400 canvas, leaving very little right margin — trim the descriptive
-    prefix or slightly reduce title fontsize for the square format so it isn't crowding
-    the edge.
-  - Within-cluster marker overlap is still noticeable near the Morning and Evening
-    angular centers despite the size/alpha reduction — consider a further alpha reduction
-    (e.g., 0.65) or a slightly smaller marker size (2.5) to improve individual-point
-    separation.
-  - Afternoon (dir_mean=210°) and Evening (dir_mean=170°) clusters overlap substantially
-    in direction (only 40° apart with sd 25-30°), which partially undermines the new
-    subtitle's claim of a "distinct prevailing wind direction" per time of day — consider
-    widening the angular separation between these two group means in the synthetic
-    data.
-  - Library Mastery remains generic beyond coord_polar itself — no other library-distinctive
-    feature is leveraged.
+  - 'Suggestion: labelling the 45° spokes (NE, SE, SW, NW) would let readers name
+    the Morning and Afternoon prevailing bearings without interpolating between cardinal
+    ticks.'
+  - 'Suggestion: placing the radial speed labels along one spoke inside the plot rather
+    than on the far-left axis would shorten the eye path from a ring to its value.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "Wind Observations · polar-scatter · r · ggplot2 · anyplot.ai" spans nearly the full canvas width at top, followed by a soft-ink subtitle "Each time of day carries a distinct prevailing wind direction and speed band". Radial axis title "Wind Speed (m/s)" on the left, radial tick labels 0/5/10/15/20/25 now clearly separated (via axis.text.y right margin) from the angular compass tick labels (0° N, 90° E, 180° S, 270° W). Legend box "Time of Day" (Morning/Afternoon/Evening/Night) sits to the right of the plot. All chrome elements readable against the light background.
-      Data: Four color-coded angular clusters — Morning (#009E73 green), Afternoon (#C475FD lavender), Evening (#4467A3 blue), Night (#BD8233 ochre) — hollow-stroke circular markers with fill, positioned by wind direction (angle) and speed (radius). First series is the brand green as required.
+      Background: Warm off-white consistent with #FAF8F1 — not pure white, not dark.
+      Chrome: Bold dark title "Wind Observations · polar-scatter · r · ggplot2 · anyplot.ai" spans about 84 % of the canvas width with a clear right margin; INK_SOFT subtitle "Each time of day carries a distinct prevailing wind direction and speed band" below it. Angular labels 0° N, 90° E, 180° S, 270° W at the rim; radial tick labels 0–25 and the axis title "Wind Speed (m/s)" on the left; the "0" tick and "270° W" sit side by side with a visible gap. Concentric speed rings every 5 m/s and eight spokes (cardinal major, diagonal minor) are subtle. Legend "Time of Day" on an elevated light panel at the right. All text readable.
+      Data: About 130 circular markers with page-coloured outlines at alpha 0.75: Morning #009E73 cluster NE at 5–11 m/s, Afternoon #C475FD lavender SSW at 10–22 m/s, Evening #4467A3 blue S at 7–15 m/s, Night #BD8233 ochre WNW at 3–6 m/s. First series is brand green. Afternoon and Evening interleave south of centre.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, subtitle, tick labels, and legend, all recolored to light ink — clearly readable against the dark background. No dark-on-dark elements found; grid lines remain subtle but visible.
-      Data: Colors identical to the light render (green/lavender/blue/ochre unchanged) — only chrome (background, text, grid, legend box) flipped as expected.
+      Background: Warm near-black consistent with #1A1A17 — not pure black, not light.
+      Chrome: Title in light ink, subtitle, tick labels and legend text in soft light grey, all clearly readable; no dark-on-dark text. Grid rings and spokes subtle but visible; legend sits on a slightly lighter elevated panel.
+      Data: Category colours identical to the light render (green, lavender, blue, ochre); marker outlines switch to the dark page colour. Evening blue is the darkest hue but stays distinguishable against the background. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,49 +58,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes
+        comment: Title 11 pt, subtitle 9 pt, axis title 10 pt, ticks/legend 8 pt,
+          all explicitly set and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: axis.text.y right margin now separates the 0 / 270° W tick labels;
-          attempt-1 issue fixed
+        comment: No text collisions; the radial '0' tick and '270° W' keep a gap;
+          marker overlap in clusters is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker size/alpha reduced (3.5->3.0, 0.85->0.75); some within-cluster
-          overlap remains near Morning/Evening centers
+        comment: '~130 points at size 3 with alpha 0.75 and page-coloured outline:
+          single markers crisp, dense areas darker; legend glyphs filled'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe categorical hues
+        comment: Four Imprint hues differ in lightness and hue, legend-keyed; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Title spans nearly full square-canvas width, tight right margin though
-          not clipped
+        comment: Polar disk fills the square canvas with balanced margins; title ~84
+          % of width with breathing room
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Wind Speed (m/s) with units
+        comment: '''Wind Speed (m/s)'' with unit; compass labels carry degrees and
+          direction'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome
-          both renders'
+        comment: 'Imprint canonical order, first series #009E73, #FAF8F1/#1A1A17 backgrounds,
+          identical data colours across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,20 +111,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Custom palette and hollow-stroke markers, above default but not publication-level
+        comment: Title/subtitle hierarchy and an elevated legend panel above the baseline;
+          otherwise style-guide defaults
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Subtle grid and no tick marks, still close to theme_minimal defaults
+        comment: 'Grid density chosen for the chart: major cardinal spokes, fainter
+          minor diagonals, rings every 5 m/s; compass letters merged into degree labels'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: New subtitle explicitly states the insight, reinforced by clear angular
-          clustering
+        passed: false
+        comment: Subtitle states the insight and the data is built so each period
+          forms a readable directional cluster; no further focal emphasis
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar scatter
+        comment: Polar scatter via coord_polar, one marker per observation
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Radial gridlines, angular ticks at 0/90/180/270, category color encoding,
-          radius starts at 0
+        comment: Radial gridlines every 5 m/s, angular ticks at 0/90/180/270 in degrees
+          with compass letters, colour by category with legend, radius from 0, translucency
+          + outline (C1–C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta=direction, radius=speed correctly mapped via coord_polar
+        comment: theta = direction, radius = speed; no jitter or nudge; all points
+          inside the rim
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix, legend labels match
-          categories
+        comment: '''Wind Observations · polar-scatter · r · ggplot2 · anyplot.ai'';
+          legend ''Time of Day'' with readable period names'
     data_quality:
       score: 15
       max: 15
@@ -167,19 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows theta, radius, and categorical color encoding
+        comment: Shows angular clustering, radial spread, outliers and interleaving
+          categories
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral wind-observation scenario
+        comment: Neutral, plausible diurnal wind observations
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Wind speeds and directions plausible for the domain
+        comment: 130 points within the 100–150 range; speeds 0.5–23 m/s and bearings
+          0–360° plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Linear Imports → tokens → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,21 +204,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Unused library(dplyr) removed
+        comment: ggplot2, scales and ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no hand-rolled computation, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with ragg::agg_png, correct plot-{theme}.png naming
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png, 6×6 in at 400 dpi
+          = 2400×2400
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -223,15 +227,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic ggplot2 grammar-of-graphics usage
+        comment: 'Idiomatic grammar: .data[[...]] pronouns, coord_polar over a continuous
+          x scale with labelled breaks, shape 21 fill/colour split, scale_fill_manual,
+          labs from constants'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: coord_polar is genuinely ggplot2-idiomatic, but otherwise fairly
-          generic scatter-in-polar-coords
+        comment: coord_polar re-projects an ordinary scatter grammar into polar space
+          — the grammar-of-graphics coordinate system; nothing further
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:09:41Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,3 +252,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
