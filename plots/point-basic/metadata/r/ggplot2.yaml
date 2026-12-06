@@ -2,55 +2,49 @@ library: ggplot2
 language: r
 specification_id: point-basic
 created: '2026-09-05T10:49:23Z'
-updated: '2026-09-05T11:02:41Z'
+updated: '2026-12-06T22:07:31Z'
 generated_by: claude-sonnet
-workflow_run: 33961531004
+workflow_run: 47707465951
 issue: 2551
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - Fixed the superseded geom_errorbarh() call from the prior review, now using the
-    current geom_errorbar(orientation = "y") API
-  - Added a semantic significance encoding (brand green for CIs excluding zero, muted
-    gray for CIs crossing zero via the anyplot muted anchor), directly addressing
-    the prior review's Design Excellence / Data Storytelling feedback
-  - Softened the x-axis grid to an alpha-tinted color (~15% opacity) per the prior
-    review's refinement note
-  - All three weaknesses from the Attempt 1 review were addressed cleanly with no
-    new issues introduced
-  - 'Correct point-estimate/forest-plot pattern: geom_point + geom_errorbar with visible
-    caps, horizontal orientation, sorted by estimate for natural visual hierarchy'
-  - Dashed zero reference line included per the spec's suggestion
-  - Imprint brand green identical across themes; all chrome (background, text, grid)
-    correctly theme-adaptive with no dark-on-dark/light-on-light failures
-  - Realistic multi-site clinical-trial data with varying sample sizes producing naturally
-    varying CI widths
-  - Explicit font sizing throughout; clean, reproducible, KISS-structured R code
+  - 'Correct forest-plot form with native ggplot2 layers: geom_point over geom_errorbar(orientation
+    = "y") with visible caps, horizontal layout, rows sorted by estimate (largest
+    at top)'
+  - Single Imprint green (#009E73) for every estimate and interval, identical in both
+    themes, with one dashed zero reference line as the Notes allow
+  - 'Theme-adaptive chrome threaded through tokens (PAGE_BG, INK, INK_SOFT, GRID):
+    all text readable in both renders, no dark-on-dark'
+  - 'Grid density chosen for the chart: y-grid and ticks dropped, only a thin vertical
+    value grid kept'
+  - Realistic multi-site trial data whose CI widths fall out of per-site sample sizes
+    (n = 30 to 200) via qt(0.975, n - 1) * se, several intervals crossing zero
+  - 'Adaptable structure: column-role constants and the .data pronoun keep the plot
+    block independent of the example data'
   weaknesses:
-  - The green/muted-gray color encoding for statistical significance is not explained
-    anywhere on the chart (no legend or caption) — a first-time viewer must infer
-    the meaning by comparing each interval's position to the zero reference line
-  - 'Library Mastery remains generic: scale_color_identity() and geom_errorbar are
-    useful but not deeply distinctive to ggplot2 — a facet, annotate() callout, or
-    other ggplot2-specific feature would raise LM-02 further'
+  - 'Suggestion: a slightly larger point size (about 4.5) would let the estimate markers
+    stand out more from the 0.8-width interval lines.'
+  - 'Suggestion: a short x-axis note on the null value (0 = no effect) could help
+    readers unfamiliar with effect sizes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "point-basic · r · ggplot2 · anyplot.ai" in dark ink, top-left, clearly legible. Ten "Site NN" category labels run down the y-axis (no y-axis title, which is fine since labels are self-explanatory). X-axis labeled "Standardized Effect Size (95% CI)" with 0.0-0.8 tick labels. Subtle, alpha-tinted vertical grid lines. Dashed reference line at x=0 in soft ink tone.
-      Data: Ten point + capped-error-bar rows sorted by estimate (largest at top). Points/error-bars are colored either brand green (#009E73) when the 95% CI excludes zero, or muted gray when it crosses zero — a clear at-a-glance significance encoding. Error bar widths vary naturally with per-site sample size.
-      Legibility verdict: PASS — all text is clearly readable against the light background.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, not pure white.
+      Chrome: title "point-basic · r · ggplot2 · anyplot.ai" top-left in dark ink; ten y labels "Site 02" … "Site 10" in soft dark ink; x-axis title "Standardized Effect Size (95% CI)" with ticks 0.0–0.8; thin subtle vertical grid only; a dashed dark-gray reference line at 0. All readable.
+      Data: ten green (#009E73) round markers on capped horizontal interval lines, sorted by estimate (Site 02 ≈ 0.46 at top, Site 10 ≈ 0.22 at bottom); Site 01, 06, 09 and 10 cross zero. Caps visible at both ends, markers on top of the lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title/axis/category text now rendered in light ink (#F0EFE8) / soft light-gray (#B8B7B0) tick text, all clearly legible. No dark-on-dark failures observed. Dashed reference line and grid flip to light, subtle tones matching the theme.
-      Data: The green (#009E73) and muted-gray point/error-bar colors are identical to the light render in hue and position — only the chrome (background, text, grid) flipped, confirming correct theme-adaptive implementation.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark issues.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis title in light ink, site and tick labels in light gray, grid faint gray, dashed zero line light gray. No dark-on-dark text.
+      Data: same #009E73 markers and intervals as the light render, identical positions; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,74 +55,70 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout; legible in both themes and well-proportioned
-          for the short mandated title
+        comment: Explicit sizes (title 12, axis title 10, ticks 8); readable in both
+          themes; title ~45% of width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions among labels, ticks, or data elements
+        comment: No text or data collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Point size 3.5 and errorbar linewidth 0.8 well-suited to a sparse
-          10-category dataset
+        comment: 10 sparse markers at size 3.5 on 0.8-width intervals, clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. muted-gray is high-contrast and colorblind-safe; no red-green
-          reliance
+        comment: Single green on high-contrast backgrounds; no color carries meaning
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills most of the canvas, nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis descriptive with CI level noted; y-axis category labels are
-          self-explanatory
+        comment: Descriptive x title with CI level; site labels self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 identical across themes; muted-gray anchor used correctly
-          for non-significant sites; chrome theme-correct in both renders'
+        comment: '#009E73 for the single series, identical in both themes; backgrounds
+          #FAF8F1/#1A1A17'
     design_excellence:
-      score: 17
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Semantic significance color encoding plus sorted data goes beyond
-          a flat single-color default
+        comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Spines/ticks removed, y-grid dropped, x-grid softened to an alpha
-          tint per the prior review's feedback, generous whitespace
+        comment: 'Grid density chosen for the chart: y-grid and ticks dropped, only
+          a thin x value grid'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Sorting + zero line + significance coloring creates clear visual
-          hierarchy; docked slightly since the color meaning isn't labeled with a
-          legend or caption
+        passed: false
+        comment: Sorted by estimate as C4 asks; no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -138,50 +128,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct point-estimate/forest-plot type
+        comment: 'Correct point-estimate plot, basic variant: one estimate and interval
+          per category plus one zero line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 95% CI error bars with caps, horizontal orientation, zero reference
-          line — all spec notes satisfied
+        comment: Horizontal, 95% CIs, caps on every interval, zero reference line;
+          C1–C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: estimate on x, category on y, all data visible
+        comment: Estimate on x, site on y; axis spans every interval (Site 01 lower
+          ≈ -0.08 to Site 04 upper ≈ 0.80); markers at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; no legend needed for a
-          single encoded series
+        comment: Mandated title exact; single series needs no legend (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows both significant and non-significant intervals and varying
-          CI widths
+        comment: Varying CI widths, intervals crossing and clearing zero, 10 categories
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic multi-site clinical-trial scenario
+        comment: Neutral multi-site clinical-trial effect sizes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standardized effect sizes and CI widths are plausible for the domain
+        comment: Effect sizes ~0.2–0.5 around a true 0.35 with t-based 95% CIs, plausible;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -191,7 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no classes
+        comment: Imports → tokens → column constants → Data → Plot → Save; only an
+          lapply lambda in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,40 +201,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: CIs computed with qt/sd; no hand-rolled stand-ins
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png
+        comment: ggsave plot-{THEME}.png via ragg::agg_png at 3200x1800
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Now uses the current geom_errorbar(orientation = "y") API, fixing
-          the prior review's flagged geom_errorbarh() usage
+        comment: 'Default: geom_errorbar(orientation = "y") and the .data pronoun
+          are the expected idioms, nothing beyond'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: scale_color_identity() for precomputed semantic colors is a mild
-          ggplot2-specific touch, but the overall pattern remains a generic forest
-          plot
+        comment: 'Default: no distinctive ggplot2 feature beyond the mandated pattern'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:04:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - minimal-chrome
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - publication-ready
   - grid-styling
+  - publication-ready

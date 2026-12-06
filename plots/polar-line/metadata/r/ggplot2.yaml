@@ -2,148 +2,125 @@ library: ggplot2
 language: r
 specification_id: polar-line
 created: '2026-09-05T11:17:25Z'
-updated: '2026-09-05T11:31:27Z'
+updated: '2026-12-06T22:12:23Z'
 generated_by: claude-sonnet
-workflow_run: 33962753551
+workflow_run: 47707852031
 issue: 2692
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - 'Correct polar-line construction: geom_path/geom_point in coord_polar(theta =
-    "x"), with the bearing-0 point duplicated at 360 so each station''s loop closes
-    cleanly instead of leaving a gap.'
-  - 'Realistic, neutral dataset: three monitoring stations with distinct prevailing
-    wind bearings and speeds, plus Gaussian noise, producing three visibly different
-    rose shapes that tell a clear directional story.'
-  - 'Imprint palette applied in canonical order (#009E73, #C475FD, #4467A3) and identical
-    across both themes; both plot backgrounds are correctly theme-adaptive (#FAF8F1
-    / #1A1A17), and all chrome text is legible in both renders.'
-  - 'Clean, idiomatic single-file ggplot2 script: explicit font sizes throughout,
-    seeded RNG, ragg PNG device, no functions/classes.'
+  - 'Correct polar line: geom_path + geom_point in coord_polar(theta = ''x''), with
+    the first bearing duplicated at 360 so each station''s line closes into a loop
+    at its real values.'
+  - Grid pre-blended to an opaque 18 % INK mix, so the concentric circles and spokes
+    stay lighter than the data lines and recede behind the compass labels in both
+    themes.
+  - Compass-point angle labels (N...NW) via scale_x_continuous breaks/labels make
+    the bearing readable without degree numbers.
+  - Imprint palette in canonical order, identical across themes; theme-correct backgrounds
+    and chrome in both renders.
   weaknesses:
-  - 'The attempt-1 fix for grid-line opacity did NOT take visual effect: the code
-    now sets panel.grid.major color to grDevices::adjustcolor(INK, alpha.f = 0.18),
-    but pixel-sampling the rendered PNGs shows the grid lines at the EXACT opaque
-    INK color with zero blending toward the background (light: sampled (26,26,23)
-    at the N-circle crossing vs. expected ~(210,208,202) if 18% alpha had been applied;
-    dark: sampled (240,239,232), exactly opaque INK for that theme, expected ~(60,60,55)
-    if blended). Every compass tick label (N, NE, E, SE, S, SW, W, NW) is still cut
-    through by a fully opaque radial-spoke or outer-circle grid line in BOTH themes,
-    identical in appearance to the previous rejected attempt. Root cause: the alpha
-    channel embedded in adjustcolor()''s ''#RRGGBBAA'' hex output is being dropped
-    somewhere in the ggplot2/coord_polar/ragg rendering path for this element. Fix
-    approach: do NOT rely on an alpha-channel hex string for panel.grid.major here
-    — pre-blend the grid color into a fully OPAQUE hex value by manually mixing INK
-    with PAGE_BG at the desired ratio (e.g. compute a solid hex like ''#D2D0C8'' for
-    light / ''#3C3C39'' for dark at roughly 18% mix) so the line is genuinely subtle
-    regardless of how the device handles alpha. Verify by re-sampling pixel values
-    after the next render, not just by reading the source code. Docked in VQ-02 (No
-    Overlap) and DE-02 (Visual Refinement) — unchanged from the prior review since
-    the rendered output is effectively unchanged.'
-  - Design is functionally correct but still reads as a well-configured default rather
-    than a polished, distinctive wind-rose (uniform line weight for all three series,
-    no radial-axis emphasis or per-station peak callouts) — raise DE-01/DE-03 with
-    a bit more visual hierarchy (e.g. slightly bolder or annotated leading station)
-    in addition to fixing the grid-line issue above.
+  - 'DQ-02 (both): the three stations are labelled ''Station A'', ''Station B'', ''Station
+    C'', which read as generic placeholders → real-sounding station names (e.g. coastal,
+    valley and ridge-top sites). Likely cause: the STATIONS label vector.'
+  - 'Suggestion: the radial tick labels sit at the far left beside the W label; placing
+    them closer to a spoke would make the radius easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white. Sampled corner pixel (250,248,241).
-      Chrome: Title "polar-line · r · ggplot2 · anyplot.ai" top-left in dark ink, fully visible, not clipped. Radial tick labels (0/10/20/30) and axis title "Wind speed (km/h)" in dark/soft-dark ink, clearly readable. Compass direction labels (N, NE, E, SE, S, SW, W, NW) ring the outer circle in soft-dark gray — legible, but each one still has a fully opaque dark grid line (radial spoke and/or outer circle) crossing directly through its letters; pixel-sampling confirms the line color is exact opaque INK (26,26,23) with no alpha blending toward the background, despite the code now setting an 18%-alpha grid color — the fix did not take visual effect. Legend at bottom ("Station: Station A / B / C") with matching color swatches, fully visible.
-      Data: Three closed loops in Imprint green (#009E73, Station A, largest radius, peak toward N), lavender (#C475FD, Station B, smallest radius, peak toward SE/E), and blue (#4467A3, Station C, mid radius, peak toward SW). Lines and points are clearly distinguishable from each other and from the background.
-      Legibility verdict: PASS (all text remains fully readable; the grid-line-through-label crossing is a cosmetic overlap issue, not a legibility failure).
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'polar-line · r · ggplot2 · anyplot.ai' top-left in dark ink; radial axis title 'Wind speed (km/h)' and ticks 0/10/20/30 on the left; compass labels N, NE, E, SE, S, SW, W, NW around the outer circle, all readable. Grid circles and 45-degree spokes in a light warm grey, clearly lighter than the data lines and not crossing any label. Legend 'Station' at bottom with line+point glyphs.
+      Data: three closed loops with markers: Station A #009E73 (peak toward N), Station B #C475FD (smallest, peak toward SE), Station C #4467A3 (peak toward SW).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black. Sampled corner pixel (26,26,23).
-      Chrome: Same title, axis title, and radial tick labels rendered in light ink (#F0EFE8) / soft-light gray (#B8B7B0), clearly legible against the dark background — no dark-on-dark failures observed. Grid lines flipped to light, again crossing directly through each compass label's letters; pixel-sampling confirms the line color is exact opaque light INK (240,239,232), again with no alpha blending applied — same unresolved issue as the light render.
-      Data: Green, lavender, and blue lines/points are pixel-identical in hue to the light render — only the chrome (background, text, grid) flipped as required.
-      Legibility verdict: PASS (no dark-on-dark or light-on-light failures; same unresolved grid-crossing-label issue as light render).
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis title in light ink, ticks/compass/legend text in soft light grey, all readable; no dark-on-dark. Grid in a dim grey, subtle but visible.
+      Data: green, lavender and blue identical to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis title 10pt, tick/legend
-          8pt); readable in both themes; title well within canvas bounds.
+        comment: Title 12 pt, axis title 10 pt, ticks/legend 8 pt set explicitly;
+          all readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 3
-        max: 6
-        passed: false
-        comment: All 8 compass tick labels are still crossed by a fully opaque radial-spoke
-          or outer-circle grid line in both themes; the attempted alpha=0.18 grid-color
-          fix measurably did not change the rendered pixel values (verified by pixel-sampling).
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 1.1pt lines and 1.8pt points are visible and distinguishable for
-          3 overlapping series at this density.
+        comment: No text collisions; the pre-blended grid recedes behind the compass
+          labels.
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 1.1 lw lines and 1.8 pt markers are prominent for 36 points per series;
+          legend line+point glyphs visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue are CVD-safe and mutually distinguishable, no
-          red-green-only encoding.
+        comment: Green, lavender and blue are CVD-distinguishable; no red-green-only
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400); polar chart occupies a well-balanced
-          majority of the canvas; legend close to plot; nothing cut off (no AR-09).
+        comment: Square 2400x2400 canvas; polar panel fills most of it with title
+          and bottom legend; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Wind speed (km/h)" is descriptive with units; compass labels self-explanatory
-          for bearing.'
+        comment: '''Wind speed (km/h)'' with units; compass labels name the angle.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order (#009E73, #C475FD, #4467A3), identical across
-          themes; both backgrounds theme-correct.'
+        comment: 'Imprint #009E73, #C475FD, #4467A3 in canonical order, identical
+          across themes; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: 'Well-configured default: custom palette and polar form, but no distinctive
-          polish beyond that.'
+        passed: true
+        comment: Style-guide baseline typography and hierarchy; nothing beyond it.
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Grid was intended to become translucent (18% alpha) per prior feedback
-          but renders at full opacity — still more prominent than the style guide's
-          'subtle 15-25% opacity' target.
+        passed: true
+        comment: 'Raised by 1: compass-point angular labels at a 45-degree spoke density
+          chosen for bearing data, with the opaque pre-blended grid receding under
+          them.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Three stations with visibly different prevailing-wind rose shapes
-          create a clear at-a-glance insight, even without annotations.
+        comment: Data displayed; three distinct prevailing-direction lobes, no hierarchy
+          chosen beyond that.
     spec_compliance:
       score: 15
       max: 15
@@ -153,53 +130,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar line plot via coord_polar + geom_path/geom_point.
+        comment: 'Polar line plot: geom_path + geom_point in coord_polar(theta = ''x'').'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Theta (bearing) and radius (wind speed) both present; lines connect
-          points in theta order and close into loops; multiple colored series.
+        comment: 'All Notes and C1-C4 met: theta-ordered loops, markers on the line,
+          light concentric/radial grid with angle and radius labels, colored series
+          named in a legend.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: bearing -> x/theta, wind_speed -> y/radius, correctly mapped and
-          fully visible.
+        comment: Bearing -> theta, wind speed -> radius from zero at the center; points
+          at their values, straight segments, no smoothing; radial ticks 0-30 readable.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels (Station A/B/C)
-          match the data.
+        comment: Title 'polar-line · r · ggplot2 · anyplot.ai' correct; legend 'Station'
+          with entries matching the series.
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows cyclical variation, multiple series, and noise; could push
-          station differentiation slightly further.
+        comment: Cyclic data, closed loops, multiple series with different radii and
+          shapes, noise.
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Wind speed by compass bearing for monitoring stations is a real,
-          neutral, comprehensible scenario.
+        passed: false
+        comment: Plausible wind-by-bearing scenario, but stations are labelled 'Station
+          A/B/C' (defect line).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 2-30 km/h wind speeds with plausible gust amplitude are realistic
-          for near-surface wind measurements.
+        comment: 2-30 km/h speeds are realistic near-surface wind values; no Check
+          values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -209,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes.
+        comment: Reads top to bottom (imports, tokens, data, plot, save); no functions
+          holding the plot.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,22 +200,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used; tibble referenced via namespace.
+        comment: ggplot2, dplyr, ragg all used; tidyr/tibble via namespace.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality.
+        comment: Appropriate complexity; no fake UI, no hand-rolled algorithm.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png, current linewidth= API
-          (no deprecated size=).
+        comment: Saves plot-{THEME}.png via ragg::agg_png, current linewidth API.
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -244,24 +222,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Correct grammar-of-graphics composition: dplyr pipeline, scale_x_continuous
-          breaks/labels, scale_color_manual, coord_polar layered on theme_minimal.'
+        comment: 'Above default: compass-point angles via scale_x_continuous breaks/labels
+          and closed loops by duplicating the first bearing for geom_path inside coord_polar,
+          a clean grammar-of-graphics composition.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: false
-        comment: coord_polar as a coordinate-transform layer applied on top of standard
-          geoms is a distinctive grammar-of-graphics feature, not just generic plotting.
+        passed: true
+        comment: 'Default: coord_polar is the standard ggplot2 route for this plot;
+          nothing beyond it.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:09:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - manual-ticks
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - wide-to-long
   styling:
   - grid-styling
+  - minimal-chrome

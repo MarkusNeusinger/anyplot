@@ -2,59 +2,56 @@ library: ggplot2
 language: r
 specification_id: polar-basic
 created: '2026-07-24T23:49:51Z'
-updated: '2026-07-25T00:17:53Z'
+updated: '2026-12-06T22:10:39Z'
 generated_by: claude-sonnet
-workflow_run: 30134367385
+workflow_run: 47707711726
 issue: 800
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 80
 review:
   strengths:
-  - 'Both flagged issues from Attempt 1 are correctly fixed: wind_frequency is now
-    normalized (base_frequency / sum(base_frequency) * 100) so the 16 compass directions
-    sum to ~100%, and the radial gridlines now use scales::alpha(INK, 0.2) instead
-    of full-strength ink'
-  - Verified via pixel-level analysis (ray-casting from the true polar origin through
-    each compass label) that all 16 wedges render at the correct angle for their label
-    and with radii proportional to the underlying data — the SW prevailing-wind peak
-    and the new, subtler NE land-breeze counter-bump both read correctly
-  - Clean coord_polar + geom_col wind-rose implementation with a well-commented workaround
-    for the ggplot2 quirk where default theta-axis text collides with the polar boundary
-    circle (manual geom_text compass labels at a radius just inside grid_max)
-  - 'Fully theme-adaptive chrome verified in both renders: identical #009E73 data
-    color, warm off-white / near-black backgrounds, all text readable, no dark-on-dark
-    or light-on-light failures'
-  - KISS code structure, set.seed(42) reproducibility, correct title format, clean
-    imports, no fake interactivity
+  - 'Idiomatic ggplot2 wind rose: geom_col on a discrete direction factor turned circular
+    with coord_polar(theta = "x"), one brand-green #009E73 fill for all 16 wedges
+    as the basic variant asks'
+  - 'Theme tokens threaded through every chrome element: warm #FAF8F1 / #1A1A17 surfaces,
+    INK/INK_SOFT text and a 15 % ink grid that stays visible yet lighter than the
+    data in both renders'
+  - 'Plausible, neutral data: a normalized 16-point frequency distribution (sums to
+    100 %) with a prevailing SW onshore wind, seeded with set.seed(42)'
+  - Column constants and tidy-eval .data[[...]] access keep the plot code independent
+    of the column names
   weaknesses:
-  - The new land_breeze_bump (secondary NE counter-peak) is data-model-correct but
-    visually imperceptible — in the rendered wedge radii, NE (~4.5%) is barely distinguishable
-    from its neighbors N/NNE/ENE (~3.7-4.3%) and is actually smaller than SE (~4.5%)
-    on the unrelated far side of the SW peak, so the intended 'dominant onshore wind
-    + secondary land-breeze' story does not read as two distinct peaks to a viewer
-  - Single hue throughout (brand green only) with no secondary emphasis technique
-    (e.g. a subtly different fill/outline on the peak SW wedge) — Design Excellence
-    is solid but still short of publication-level polish
-  - Compass labels (~8pt) and the y-axis title 'Wind frequency (%)' (10pt) remain
-    fairly close in visual weight; a slightly larger gap in the type scale would sharpen
-    the hierarchy further
+  - 'SC-02, SC-03 (both): every compass direction is drawn 11.25° clockwise of its
+    true bearing — the N wedge and label sit at about 11° right of the top, E at about
+    101° instead of 90° — so the angular axis does not start where the compass convention
+    puts it (C3) and each wedge is off its own angle (C1) → centre N on the top: coord_polar(start
+    = -pi / 16) (−11.25°). Likely cause: coord_polar() on a discrete x scale puts
+    the left edge of the first category, not its centre, at 0°.'
+  - 'VQ-05 (both): the wedges fill only the inner ~52 % of the drawn polar circle
+    (WSW peak at about 12 % against an outer boundary at 20 %), leaving an empty outer
+    band that holds only the compass labels → tighten the radial range so the data
+    spread over more of the circle (e.g. grid_max from the data rounded to the next
+    5 without the extra +5 boundary). Likely cause: boundary_limit <- grid_max + 5
+    on top of grid_max = ceiling(max / 5) * 5.'
+  - 'Suggestion: compass labels could sit just outside the outermost gridline so the
+    empty outer band disappears once the radial range is tightened.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "polar-basic · r · ggplot2 · anyplot.ai" centered at top in dark ink, comfortably sized (no overflow/clipping). A circular polar grid fills most of the square canvas with concentric radial gridlines at 5/10/15 plus an outer boundary at 20, all rendered as a faint ~20%-opacity ink tint (fixed from Attempt 1's full-strength lines). Radial tick labels (0/5/10/15) and the rotated axis title "Wind frequency (%)" sit outside the circle on the left in dark ink. 16 compass-direction labels (N, NNE, NE, ... NNW) ring the circle at even 22.5° intervals, placed just inside the outer boundary via manual geom_text (avoiding the known coord_polar label/boundary-circle collision).
-      Data: Green (#009E73) wedges radiate from the true polar center. Verified via pixel ray-casting through each label's exact angle (not an assumed geometric center) that every one of the 16 wedges renders at the correct compass position: the tallest wedges cluster around S/SSW/SW/WSW (prevailing onshore wind), tapering smoothly to a low, fairly uniform band across N/NNE/NE/ENE/E/ESE, with a very slight (barely perceptible) uptick at NE from the new land-breeze term.
-      Legibility verdict: PASS — all text is clearly dark-on-light and readable; no overlaps between labels, title, or data.
+      Background: warm off-white consistent with #FAF8F1, square 2400x2400 canvas.
+      Chrome: title "polar-basic · r · ggplot2 · anyplot.ai" centered at top in dark ink, about half the width; rotated y title "Wind frequency (%)" and radial ticks 0/5/10/15 in INK_SOFT on the left; concentric gridlines at 5/10/15 plus the coord_polar outer boundary circle, faint warm grey. 16 compass labels (N…NNW) ring the circle in dark ink between the 15 ring and the outer circle; N sits about 11° right of the top, NNW about 11° left of it.
+      Data: 16 #009E73 wedges (alpha 0.9) from the centre; longest toward WSW/SW/SSW/S (about 10-12 %), short (3-4.5 %) on the N/E side. The data occupy roughly the inner half of the drawn circle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Identical layout to the light render. Title, gridlines (same faint alpha treatment), tick numbers, axis title, and all 16 compass labels are rendered in light ink (consistent with INK/INK_SOFT tokens flipped for the dark theme) and are clearly legible against the dark background. No dark-on-dark failures anywhere.
-      Data: Confirmed pixel-identical #009E73 wedge colors and shape to the light render (only chrome flipped, as required) — same wedge radii verified via the same ray-cast method.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light issues; brand green reads clearly on the dark surface.
+      Background: warm near-black consistent with #1A1A17.
+      Chrome: same layout; title, compass labels and axis title in light ink, tick labels in lighter grey INK_SOFT, gridlines a subtle grey that stays visible. No dark-on-dark text.
+      Data: the same #009E73 wedges as the light render, identical shapes and color; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -62,79 +59,77 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes; compass labels
-          (~8pt, geom_text size=2.8mm) sit fairly close to the 10pt axis title, slightly
-          blurring hierarchy
+        comment: All sizes explicit and at the style guide's references (title 12,
+          axis title 10, ticks 8, compass labels 2.8 mm ≈ 8 pt); readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, compass labels, tick labels, or wedges
+        comment: No text collides with text or wedges in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 16 wedges clearly visible with appropriate width (0.85 fill ratio)
-          and gaps
+        comment: 16 sparse wedges clearly visible with gaps; no legend needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue series, no red-green reliance, good contrast against both
-          backgrounds
+        comment: Single hue, good contrast on both surfaces, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Circular grid fills ~70-80% of the 2400x2400 canvas, well-centered,
-          nothing cut off
+        passed: false
+        comment: Data fill only the inner ~52 % of the drawn polar circle; the outer
+          band holds only labels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Wind frequency (%)" descriptive with units'
+        comment: '''Wind frequency (%)'' descriptive with unit; compass labels name
+          the angle'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, theme-correct chrome verified in both renders'
+        comment: '#009E73 for all wedges, correct #FAF8F1/#1A1A17 backgrounds, theme-correct
+          chrome in both renders'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Clean single-hue wind rose with a thoughtful manual-label workaround,
-          above a plain default, but no additional color/emphasis hierarchy
+        comment: Style-guide baseline (theme_minimal, tokens, explicit sizes), nothing
+          beyond
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: 'Fixed: radial gridlines now use scales::alpha(INK, 0.2) instead
-          of full-strength ink; generous whitespace, minimal theme'
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: SW focal point still reads clearly via data choice, but the new NE
-          land-breeze counter-peak is too subtle to register visually as a second
-          story beat
+        comment: Grid and spine rules met; no refinement beyond them
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: The data were built with a dominant SW sector that reads as a clear
+          focal direction against the weak N/E side
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,53 +137,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar/wind-rose chart via coord_polar + geom_col
+        comment: Correct polar chart (wind rose) via coord_polar + geom_col; no additions
+          excluded by the basic variant
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Radial gridlines, standard-interval compass labels, sensible starting
-          angle, linear radial scale
+        passed: false
+        comment: 'Gridlines (C2), radial scale (C4) and one color (C5) present; C3
+          missed: angular axis starts 11.25° off the compass top (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: theta=direction, radius=frequency; verified via pixel ray-cast that
-          all 16 directions map to the correct angle
+        passed: false
+        comment: Each wedge drawn 11.25° clockwise of its bearing (N at ~11°, E at
+          ~101°) (defect line); radii correct, zero at centre
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend correctly omitted for
-          single series
+        comment: Title in the mandated format; single series, legend N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Now includes a secondary land-breeze counter-peak in the data model,
-          though its visual impact is minor
+        comment: Shows angular distribution, radial magnitudes and an uneven, lopsided
+          outline
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Coastal weather-station wind rose, neutral and matches the spec's
-          suggested application
+        comment: Coastal weather-station wind rose, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed: base_frequency is normalized to sum to 100% before noise
-          is added, resolving the ~115% overshoot from Attempt 1'
+        comment: 'Checked: frequencies normalized to sum to 100 % before noise; 16
+          directions at 3-12 %'
     code_quality:
       score: 10
       max: 10
@@ -198,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save; small angular_distance() helper
-          is a reasonable, well-justified exception
+        comment: Imports → tokens → data → plot → save; one short angular_distance
+          helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,47 +205,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, ragg, scales all used
+        comment: ggplot2, ragg (device) and scales (alpha) all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; coord_polar label workaround is well-commented and justified
+        comment: No fake UI, no hand-rolled algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg::agg_png, correct dimensions
+        comment: ggsave to plot-{THEME}.png via ragg::agg_png, 2400x2400
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic coord_polar + geom_col + scale_y_continuous grammar-of-graphics
-          composition
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: coord_polar as a coordinate-transform on a categorical bar geom,
-          plus a genuine documented library-quirk workaround
+        passed: false
+        comment: Idiomatic grammar-of-graphics composition; default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: coord_polar is how the library draws the requested chart; nothing
+          beyond it
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:07:15Z'
 impl_tags:
   dependencies:
-  - scales
+  - ragg
   techniques:
-  - polar-projection
+  - polar-coordinates
+  - manual-labels
   patterns:
   - data-generation
+  - column-constants
   dataprep:
   - normalization
   styling:
-  - grid-styling
+  - minimal-chrome
   - alpha-blending
