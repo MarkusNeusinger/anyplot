@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' radar-multi: Multi-Series Radar Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 90/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -68,16 +66,15 @@ attr_levels <- levels(df[[ATTRIBUTE]])
 r_max  <- ceiling(max(df[[SCORE]], na.rm = TRUE) / 20) * 20
 r_step <- r_max / 5
 
-# Alternating ring bands (drawn back-to-front: wide band first, then a
-# narrower band painted in the page color to punch out the gap) give the
-# grid a touch of depth beyond the gridlines alone.
 ring_df <- function(r) {
   out <- data.frame(factor(attr_levels, levels = attr_levels), r)
   names(out) <- c(ATTRIBUTE, SCORE)
   out
 }
-ring_hi <- ring_df(r_max * 0.8)
-ring_lo <- ring_df(r_max * 0.6)
+
+# Spokes run from the center to the outer ring only, so they stop short of the
+# category labels instead of crossing them.
+spoke_df <- rbind(ring_df(0), ring_df(r_max))
 
 # Category labels are drawn manually, clear of the outer ring: the polar axis
 # text sits exactly on the panel boundary, where the ring cuts through it.
@@ -90,10 +87,8 @@ leader_df <- df[unlist(leader_idx), ]
 
 p <- ggplot(df, aes(x = .data[[ATTRIBUTE]], y = .data[[SCORE]], group = .data[[PHONE]],
                     color = .data[[PHONE]], fill = .data[[PHONE]])) +
-  geom_polygon(data = ring_hi, aes(x = .data[[ATTRIBUTE]], y = .data[[SCORE]]), inherit.aes = FALSE,
-               fill = INK, alpha = 0.16) +
-  geom_polygon(data = ring_lo, aes(x = .data[[ATTRIBUTE]], y = .data[[SCORE]]), inherit.aes = FALSE,
-               fill = PAGE_BG) +
+  geom_path(data = spoke_df, aes(x = .data[[ATTRIBUTE]], y = .data[[SCORE]], group = .data[[ATTRIBUTE]]),
+            inherit.aes = FALSE, color = GRID, linewidth = 0.3) +
   geom_polygon(alpha = 0.25, linewidth = 1.0) +
   geom_point(size = 4.5) +
   geom_point(
@@ -124,12 +119,13 @@ p <- ggplot(df, aes(x = .data[[ATTRIBUTE]], y = .data[[SCORE]], group = .data[[P
     axis.line          = element_blank(),
     axis.ticks         = element_blank(),
     panel.grid.major   = element_line(color = GRID, linewidth = 0.3),
+    panel.grid.major.x = element_blank(),
     panel.grid.minor   = element_blank(),
     # category labels come from the geom_text layer, so the built-in polar
     # axis text is suppressed to avoid a second, overlapping set.
     axis.text.x        = element_blank(),
     axis.text.y        = element_text(color = INK_SOFT, size = 8),
-    axis.title.y       = element_text(color = INK_SOFT, size = 7, hjust = 0.85, margin = margin(r = 4)),
+    axis.title.y       = element_text(color = INK_SOFT, size = 10, hjust = 0.85, margin = margin(r = 4)),
     plot.title         = element_text(color = INK, size = 12, face = "bold", hjust = 0.5),
     plot.caption       = element_text(color = INK_SOFT, size = 7, hjust = 0.5, margin = margin(t = 8)),
     legend.position    = "bottom",
