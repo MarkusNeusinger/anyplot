@@ -1,13 +1,11 @@
 #' anyplot.ai
 #' scatter-hr-diagram: Hertzsprung-Russell Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-04
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -32,7 +30,16 @@ SPECTRAL_COLORS <- c(
     "M" = "#AE3030"   # matte red — M stars are red
 )
 
-# --- Data -------------------------------------------------------------------
+# Columns: set these to your table's column names
+TEMPERATURE   <- "temperature"    # role: temperature
+LUMINOSITY    <- "luminosity"     # role: luminosity
+SPECTRAL_TYPE <- "spectral_type"  # role: spectral_type
+REGION        <- "region"         # role: region
+STAR_NAME     <- "star_name"      # role: star_name
+
+# Data: replace this block with your own table of stars
+set.seed(42)
+
 # Main sequence: log L rises about 4x per dex of T below the Sun and about 6.5x
 # above it (mass-luminosity relation), so O stars reach ~1e5 L_sun
 n_ms    <- 280
@@ -40,33 +47,38 @@ ms_temp <- 10^runif(n_ms, log10(3100), log10(38000))
 ms_dlog <- log10(ms_temp) - log10(5778)
 ms_lum  <- 10^(ifelse(ms_dlog > 0, 6.5, 4.0) * ms_dlog + rnorm(n_ms, sd = 0.25))
 
-# Red giants: evolved stars — cool, moderately luminous
+# Red giants: evolved stars, cool and moderately luminous
 n_rg    <- 70
 rg_temp <- runif(n_rg, 3400, 5400)
 rg_lum  <- 10^(runif(n_rg, 1.2, 2.9) + rnorm(n_rg, sd = 0.12))
 
-# Supergiants: extremely luminous across wide temperature range
+# Supergiants: extremely luminous across a wide temperature range
 n_sg    <- 22
 sg_temp <- c(runif(11, 3500, 7000), runif(11, 8000, 28000))
 sg_lum  <- 10^(runif(n_sg, 4.3, 5.8) + rnorm(n_sg, sd = 0.18))
 
-# White dwarfs: hot but very dim — compact degenerate remnants
+# White dwarfs: compact remnants of roughly constant radius, so L ~ T^4:
+# log L = 4 * log10(T / 5778) - 4 (a 30,000 K dwarf is ~0.1 L_sun)
 n_wd    <- 45
 wd_temp <- runif(n_wd, 9000, 38000)
-wd_lum  <- 10^(runif(n_wd, -3.8, -1.6) + rnorm(n_wd, sd = 0.18))
+wd_lum  <- 10^(4 * log10(wd_temp / 5778) - 4 + rnorm(n_wd, sd = 0.2))
 
-# Combined stellar dataset with spectral type and region classification
-all_temp <- c(ms_temp, rg_temp, sg_temp, wd_temp)
-all_lum  <- c(ms_lum,  rg_lum,  sg_lum,  wd_lum)
+# Named stars close the table: the Sun (5,778 K, 1 L_sun) and three notable stars
+all_temp <- c(ms_temp, rg_temp, sg_temp, wd_temp, 5778, 3500,   9940, 12000)
+all_lum  <- c(ms_lum,  rg_lum,  sg_lum,  wd_lum,  1.0,  1.26e5, 25.4, 1.3e5)
 all_reg  <- c(rep("Main Sequence", n_ms), rep("Red Giants", n_rg),
-              rep("Supergiants",   n_sg), rep("White Dwarfs", n_wd))
+              rep("Supergiants",   n_sg), rep("White Dwarfs", n_wd),
+              "Main Sequence", "Supergiants", "Main Sequence", "Supergiants")
+all_name <- c(rep(NA_character_, n_ms + n_rg + n_sg + n_wd),
+              "Sun", "Betelgeuse", "Sirius", "Rigel")
 
-df <- data.frame(
-    temperature   = all_temp,
-    luminosity    = all_lum,
-    region        = factor(all_reg, levels = c("Main Sequence", "Red Giants",
-                                               "Supergiants", "White Dwarfs")),
-    spectral_type = factor(
+df <- tibble::tibble(
+    !!TEMPERATURE   := all_temp,
+    !!LUMINOSITY    := all_lum,
+    !!STAR_NAME     := all_name,
+    !!REGION        := factor(all_reg, levels = c("Main Sequence", "Red Giants",
+                                                  "Supergiants", "White Dwarfs")),
+    !!SPECTRAL_TYPE := factor(
         cut(all_temp,
             breaks = c(-Inf, 3700, 5200, 6000, 7500, 10000, 30000, Inf),
             labels = c("M", "K", "G", "F", "A", "B", "O"),
@@ -75,25 +87,21 @@ df <- data.frame(
     )
 )
 
-# Sun: reference star — 5,778 K, 1.0 L_sun, G2V spectral type
-sun <- data.frame(temperature = 5778, luminosity = 1.0)
-
-# Notable named stars (star_name data dimension — DQ-01)
-named_stars <- data.frame(
-    temperature = c(3500,   9940,  12000),
-    luminosity  = c(1.26e5, 25.4,  1.3e5),
-    star_name   = c("Betelgeuse", "Sirius", "Rigel")
-)
-
-# --- Plot -------------------------------------------------------------------
+# Plot
 title_str <- "scatter-hr-diagram · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
+is_sun      <- df[[STAR_NAME]] %in% "Sun"
+is_named    <- !is.na(df[[STAR_NAME]]) & !is_sun
+sun         <- df[is_sun, ]
+named_stars <- df[is_named, ]
+
+p <- ggplot(df[is.na(df[[STAR_NAME]]), ],
+            aes(x = .data[[TEMPERATURE]], y = .data[[LUMINOSITY]], color = .data[[SPECTRAL_TYPE]])) +
     geom_point(size = 1.8, alpha = 0.72) +
     # Sun: amber filled diamond — distinct reference marker
     geom_point(
         data        = sun,
-        aes(x = temperature, y = luminosity),
+        aes(x = .data[[TEMPERATURE]], y = .data[[LUMINOSITY]]),
         color       = INK,
         fill        = "#DDCC77",
         size        = 5.5,
@@ -104,7 +112,7 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
     # Named star markers (filled triangles to distinguish from scatter)
     geom_point(
         data        = named_stars,
-        aes(x = temperature, y = luminosity),
+        aes(x = .data[[TEMPERATURE]], y = .data[[LUMINOSITY]]),
         color       = INK,
         fill        = INK_SOFT,
         size        = 3.5,
@@ -115,12 +123,12 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
     # Named star labels
     geom_text(
         data        = named_stars,
-        aes(x = temperature, y = luminosity, label = star_name),
+        aes(x = .data[[TEMPERATURE]], y = .data[[LUMINOSITY]], label = .data[[STAR_NAME]]),
         color       = INK_SOFT,
         size        = 2.5,
         fontface    = "italic",
-        hjust       = c(1.1, 1.2, -0.15),
-        vjust       = c(-0.4, 1.8, -0.4),
+        hjust       = rep_len(c(1.1, 1.2, -0.15), nrow(named_stars)),
+        vjust       = rep_len(c(-0.4, 1.8, -0.4), nrow(named_stars)),
         inherit.aes = FALSE
     ) +
     # Stellar region annotations guide the viewer through populations
@@ -140,7 +148,7 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
         size = 3.0, fontface = "italic", angle = -20
     ) +
     annotate("text",
-        x = 27000, y = 0.05,
+        x = 24000, y = 4e-4,
         label = "WHITE DWARFS", color = INK_MUTED,
         size = 3.0, fontface = "italic"
     ) +
@@ -151,10 +159,11 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
         size = 3.0, fontface = "bold"
     ) +
     # Reversed x-axis (astrophysical convention: hot on left, cool on right)
-    # 3,500 K tick dropped: it collided with the 5,000 label
-    scale_x_reverse(
+    # Log scale spreads the cool populations over a fair share of the width
+    scale_x_continuous(
         name     = "Surface Temperature (K)",
-        breaks   = c(30000, 20000, 10000, 5000),
+        transform = c("log10", "reverse"),
+        breaks   = c(30000, 20000, 10000, 5000, 3000),
         labels   = scales::label_comma(),
         limits   = c(42000, 2700),
         expand   = c(0.01, 0),
@@ -174,8 +183,7 @@ p <- ggplot(df, aes(x = temperature, y = luminosity, color = spectral_type)) +
         expand = c(0.01, 0)
     ) +
     scale_color_manual(values = SPECTRAL_COLORS, name = "Spectral Type") +
-    labs(title = title_str) +
-    theme_minimal(base_size = 8) +
+    labs(title = title_str) +    theme_minimal(base_size = 8) +
     theme(
         plot.background   = element_rect(fill = PAGE_BG,     color = PAGE_BG),
         panel.background  = element_rect(fill = PAGE_BG,     color = NA),
