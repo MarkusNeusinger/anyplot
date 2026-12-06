@@ -2,150 +2,138 @@ library: ggplot2
 language: r
 specification_id: burndown-sprint
 created: '2026-06-14T22:53:58Z'
-updated: '2026-06-14T23:15:03Z'
+updated: '2026-12-06T17:40:05Z'
 generated_by: claude-sonnet
-workflow_run: 27514383174
+workflow_run: 47679751147
 issue: 8654
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 79
 review:
   strengths:
-  - Step-series burndown using geom_step() natively — correct discrete-completion
-    representation
-  - Semantic use of amber (#DDCC77) for scope-change warning matches the Imprint anchor
-    intent exactly
-  - Dual color+linetype legend combined cleanly via guide_legend(override.aes) + guide_none()
-    — idiomatic ggplot2
-  - 'All Imprint palette compliance correct: #009E73 for actual, #4467A3 for ideal,
-    #FAF8F1/#1A1A17 backgrounds'
-  - Full theme-adaptive chrome — INK/INK_SOFT tokens wired through axis text, title,
-    legend, and grid
-  - Dynamic title font-size scaling formula prevents overflow for the mandated long
-    title string
-  - legend.position.inside (ggplot2 3.5+ API) cleanly places legend inside plot area
-    without margin waste
+  - Native geom_step() draws the actual series as discrete completions, with geom_line()
+    for the dashed ideal guideline
+  - Color and linetype mapped together and merged into one legend with guide_legend(override.aes)
+    and guide_none()
+  - Ideal guideline runs straight from 52 on day 1 to 0 on day 10
+  - Scope-change position and weekend band are derived from the data frame rather
+    than hardcoded
+  - Theme tokens thread through every chrome element; both renders read cleanly
   weaknesses:
-  - weekend annotation text (size=2.2, angle=90) is very small and may be hard to
-    read at mobile widths — increase to size~2.8 or remove rotation and anchor to
-    a bottom note
-  - Scope-change annotation at y=54 is close to the step jump at y=56 (day 5) — adds
-    visual crowding in a dense area; consider nudging y to 58 or placing text above
-    60
-  - 'DE-02: grid lines use INK_SOFT (#4A4A44 in light, solid) — ggplot2 cannot apply
-    grid alpha natively, but the 0.2 linewidth makes them slightly more prominent
-    than the style-guide 15%-opacity target; consider theme_minimal()s implicit lighter
-    gray instead of INK_SOFT directly'
+  - 'SC-02 (both): the ahead/behind reading is not made obvious — no color, fill or
+    annotation tells the reader that above the ideal line is behind schedule → show
+    it through color or annotation as the Notes ask (C5). Likely cause: only the two
+    lines are drawn.'
+  - 'SC-02 (both): the weekend band spans day 5.5–6.5 and contains the day-6 drop
+    from 56 to 50, so it does not line up with a flat segment → make the band cover
+    the non-working days the step stays flat over (C3). Likely cause: weekend_xmin
+    <- median(day) with a band one day wide that does not match the data.'
+  - 'DQ-03 (both): the scope jump on day 5 is +16 points (40→56) while the annotation
+    says +8 points → make the data and the label agree (e.g. 40→48 minus that day''s
+    burn, or label +16). Likely cause: the hardcoded actual vector c(..., 40, 56,
+    ...).'
+  - 'VQ-01 (light): the ''+8 pts scope added'' label in amber #DDCC77 reads at about
+    1.5:1 on #FAF8F1 → a text color with at least 4.5:1 on the light page (e.g. INK
+    or INK_SOFT for the text, amber kept for the line). Likely cause: annotate(''text'',
+    color = ANYPLOT_AMBER).'
+  - 'Suggestion: label the scope-change line on the day the series jumps (x = 5) rather
+    than half a day earlier.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "burndown-sprint · r · ggplot2 · anyplot.ai" in dark ink, well-sized via dynamic formula; X-axis tick labels ("Day 1"–"Day 10") rotated 30°, readable; Y-axis tick labels (0–60 in steps of 10) clearly visible; axis titles "Sprint Day" and "Remaining Story Points" in dark INK at 10pt.
-      Data: Actual burndown rendered as green (#009E73) step series with solid circular points; Ideal as blue (#4467A3) dashed line. Amber (#DDCC77) dotted vertical line marks scope change at day 4.5 with "+8 pts / scope added" annotation in amber. Light-gray weekend shading band between days 5.5–6.5 with small rotated "weekend" label in INK_MUTED.
-      Legend: Top-right inside plot — solid green "Actual" with point, dashed blue "Ideal". Clean background matching PAGE_BG.
-      Legibility verdict: PASS — all primary text elements clearly readable. Minor note: "weekend" label (size 2.2, angle 90°) is quite small.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'burndown-sprint · r · ggplot2 · anyplot.ai' in dark ink at about 67 % width; 'Sprint Day' and 'Remaining Story Points' axis titles and Day 1–Day 10 (rotated 30°) / 0–60 tick labels all readable; subtle 15 % grid; legend top right ('Actual' solid green, 'Ideal' dashed blue).
+      Data: actual step series in #009E73 with points, 52→40, jump to 56 on day 5, then down to 0 on day 10; ideal dashed blue #4467A3 from 52 to 0; amber dotted vertical line at 4.5 with '+8 pts / scope added' to its left in bold amber (pale, low contrast on this page); light weekend band 5.5–6.5 with a rotated 'weekend' label.
+      Legibility verdict: PASS (amber label low contrast but legible)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title in light #F0EFE8 — clearly readable against dark surface. Axis labels and tick labels in light gray (#B8B7B0 INK_SOFT) — all readable, no dark-on-dark failures. Grid lines appear as subtle lighter lines against dark background.
-      Data: Green (#009E73) step series identical to light render — data color unchanged. Blue (#4467A3) ideal dashed line identical. Amber scope change marker identical. Weekend shading appears as a slightly lighter dark band, visible but subtle.
-      Legibility verdict: PASS — no dark-on-dark failures found. All text elements render in light chrome tokens on the dark surface. Brand green #009E73 remains clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink; no dark-on-dark; grid subtle.
+      Data: green, blue and amber identical to the light render; weekend band a slightly lighter dark band, visible; amber label reads well here.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: 'Font sizes explicitly set throughout (axis.title=10, axis.text=8,
-          legend.text=8, dynamic title size). Minor: ''weekend'' annotation at size=2.2
-          angle=90 is small; scope annotation at size=2.8 borderline for mobile. Core
-          legibility passes both themes.'
+        comment: Font sizes set (title dynamic, axis titles 10 pt, ticks 8 pt); all
+          chrome readable in both themes, but the amber '+8 pts scope added' label
+          sits at about 1.5:1 contrast on the light page (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Minor crowding: scope-change annotation (y=54) sits close to the
-          step jump to y=56 at day 5, adding visual density in that region. No severe
-          overlap.'
+        comment: No text collides with text or data; the scope label sits left of
+          the marker clear of the day-5 jump
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10-point sparse dataset — step line at 1.2 linewidth and points at
-          size=3.0 are prominently visible. Ideal line at 0.9 linewidth is visually
-          distinct as secondary series.
+        comment: 10 sparse points at size 3 on a 1.2 step line; legend glyphs match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) vs blue (#4467A3) for two series — CVD-safe Imprint
-          pair. Redundant encoding via solid vs dashed linetype. Amber (#DDCC77) for
-          scope marker is distinct from both.
+        comment: Green vs blue plus solid vs dashed linetype; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800 from width=8, height=4.5, dpi=400).
-          Good canvas utilization, balanced margins (20,20,15,15), legend inside plot
-          area at top-right.
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, legend inside
+          top right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Sprint Day'' and ''Remaining Story Points'' — descriptive and
-          clear. Title format ''burndown-sprint · r · ggplot2 · anyplot.ai'' is correct.'
+        comment: '''Sprint Day'' and ''Remaining Story Points'' are descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Actual series in #009E73 (Imprint pos 1). Ideal in #4467A3 (Imprint
-          pos 3, blue — semantic reference line choice). Amber #DDCC77 for scope warning
-          (correct anchor). Background #FAF8F1 light / #1A1A17 dark. Full theme-adaptive
-          chrome. Data colors identical across themes.'
+        comment: 'Actual #009E73, ideal Imprint blue #4467A3, amber anchor for the
+          warning role; backgrounds #FAF8F1 / #1A1A17; grid INK at 15 %'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above library defaults: semantic Imprint palette usage, amber scope-change
-          warning, dual linetype+color legend, dynamic title sizing. Not quite FiveThirtyEight-level
-          but clearly thoughtful design.'
+        comment: 'Style-guide baseline: tokens, Imprint colors, explicit sizes; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: panel.border=element_blank, panel.grid.minor=element_blank, subtle
-          grid at 0.2 linewidth, L-shaped axis.line frame, generous margins. Grid
-          uses INK_SOFT (#4A4A44) without alpha which is slightly more visible than
-          15%-opacity guide target, but at 0.2 linewidth it reads as subtle.
+        passed: false
+        comment: Spine and grid rules met (minor grid off, subtle grid); nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear narrative: team on track → scope addition event clearly annotated
-          in amber → above ideal for mid-sprint → recovery to zero by day 10. Weekend
-          shading explains natural flat periods. Viewer can trace the causal chain.'
+        passed: false
+        comment: Scope marker and weekend label are what the Notes ask for; no focal
+          hierarchy chosen beyond them
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -153,33 +141,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: sprint burndown chart with geom_step() for actual (discrete
-          completions) and geom_line() dashed for ideal guideline.'
+        comment: 'Correct burndown chart: step series plus straight ideal line'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: 'All spec features present: step series, ideal line (dashed, distinct
-          color), weekend shading band, scope change marker (amber dotted vline +
-          text annotation), legend distinguishing actual vs ideal.'
+        comment: Step series, ideal 52→0 reaching zero on day 10, scope marker, weekend
+          band and legend present; missed C5 (ahead/behind reading not shown by color
+          or annotation) and C3 (weekend band 5.5–6.5 straddles the day-6 drop instead
+          of a flat segment) — defect lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Sprint Day (1–10), Y=Remaining Story Points (0–62). Y-axis starts
-          at 0. All data visible.
+        comment: x = sprint day, y = remaining from 0; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''burndown-sprint · r · ggplot2 · anyplot.ai'' — correct
-          format. Legend labels: ''Actual'' (solid green) and ''Ideal'' (dashed blue)
-          — correct.'
+        comment: Title in the mandated format; legend 'Actual' / 'Ideal' matches the
+          marks
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -187,25 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all burndown features: step completions, ideal reference,
-          scope change event (+8 pts on day 4), weekend non-working period, team initially
-          on track → falls behind after scope → recovers.'
+        comment: Shows descent, scope jump, crossover above ideal, weekend and completion
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 10-working-day sprint, 52 story points, +8 scope addition (realistic
-          ~15% mid-sprint increase). Completion pattern (52→0 with discrete steps)
-          is realistic agile team behavior.
+        comment: Agile sprint of 52 story points with a mid-sprint addition; plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: '52 story point sprint scope is realistic (typical team: 30–80 pts
-          per sprint). Daily burn rate ~5-8 pts/day is credible. Scope change of +8
-          on day 4 is a plausible stakeholder addition.'
+        comment: Values plausible, but the day-5 jump is +16 (40→56) while the label
+          says +8 points (defect line); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -215,65 +197,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → plot → save. No functions or classes.'
+        comment: 'Linear: tokens → columns → data → plot → save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present. Data is deterministic (hardcoded sprint values).
+        comment: Deterministic hardcoded data (set.seed present)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only library(ggplot2) and library(ragg) — both used.
+        comment: ggplot2 and ragg, both used; tibble via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-structured. Dynamic title_size formula is elegant. No
-          over-engineering, no fake functionality.
+        comment: Appropriate complexity; scope position and weekend band derived from
+          df
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via ggsave() with ragg::agg_png device.
-          Modern linewidth= API used throughout.
+        comment: ggsave to plot-{THEME}.png via ragg; current linewidth/legend.position.inside
+          API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Excellent ggplot2 idioms: aesthetic mappings for color+linetype
-          in geom_step/geom_line for combined legend, guide_legend(override.aes) for
-          fine-grained legend keys, guide_none() to suppress duplicate linetype legend,
-          expansion() for axis padding, annotate() for rect and text layers.'
+        comment: Idiomatic .data[[col]] pronoun with constant column names, color+linetype
+          mapping merged via override.aes and guide_none()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Uses ggplot2 3.5+ legend.position.inside API for floating legend,
-          override.aes with shape/linetype/linewidth control in guide_legend(), geom_step()
-          native step series, expansion(mult=) for axis expansion. Several distinctively
-          ggplot2-specific features.
+        passed: false
+        comment: No distinctive ggplot2 feature beyond the baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T17:36:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - layer-composition
+  - custom-legend
+  - manual-ticks
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - minimal-chrome
   - grid-styling
+  - alpha-blending
