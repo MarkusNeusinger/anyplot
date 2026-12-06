@@ -1,14 +1,17 @@
 #' anyplot.ai
 #' step-basic: Basic Step Plot
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
+
+#' anyplot.ai
+#' step-basic: Basic Step Plot
 #' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 83/100 | Created: 2026-07-25
+#' Quality: pending | Created: 2026-07-25
 
 library(ggplot2)
 library(dplyr)
 library(scales)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -26,42 +29,37 @@ IMPRINT_PALETTE <- c(
   "#99B314"  # 8 -- lime
 )
 
-# --- Data ---------------------------------------------------------------
+# Columns: set these to your table's column names
+MEETING_DATE <- "Meeting Date"    # role: x
+POLICY_RATE  <- "Policy Rate (%)" # role: y
+
+# Data: replace this block with your own table, for example df <- read.csv("rates.csv", check.names = FALSE)
 # Central bank policy rate held constant between meetings, stepping up or
 # down whenever the committee votes to change it.
-meeting_dates <- seq(as.Date("2023-01-01"), as.Date("2024-12-01"), by = "month")
-policy_rate <- c(
-  4.50, 4.50, 4.75, 4.75, 5.00, 5.00, 5.25, 5.25, 5.25, 5.50, 5.50, 5.50,
-  5.50, 5.50, 5.50, 5.50, 5.50, 5.50, 5.25, 5.25, 5.00, 5.00, 4.75, 4.75
+df <- tibble::tibble(
+  !!MEETING_DATE := seq(as.Date("2023-01-01"), as.Date("2024-12-01"), by = "month"),
+  !!POLICY_RATE  := c(
+    4.50, 4.50, 4.75, 4.75, 5.00, 5.00, 5.25, 5.25, 5.25, 5.50, 5.50, 5.50,
+    5.50, 5.50, 5.50, 5.50, 5.50, 5.50, 5.25, 5.25, 5.00, 5.00, 4.75, 4.75
+  )
 )
-df <- tibble::tibble(date = meeting_dates, rate = policy_rate)
 
-# Highlight only the meetings that actually changed the rate
+# Plot: reads only df and the constants above
+# Mark only the meetings that actually changed the rate
 changes <- df %>%
-  filter(row_number() == 1 | rate != lag(rate))
+  filter(row_number() == 1 | .data[[POLICY_RATE]] != lag(.data[[POLICY_RATE]]))
 
-# Mark the first meeting the cycle reached its peak rate, for a callout
-peak_rate <- max(df$rate)
-peak_date <- df$date[df$rate == peak_rate][1]
-
-# --- Plot -----------------------------------------------------------------
-p <- ggplot(df, aes(x = date, y = rate)) +
+p <- ggplot(df, aes(x = .data[[MEETING_DATE]], y = .data[[POLICY_RATE]])) +
   geom_step(color = IMPRINT_PALETTE[1], linewidth = 1.2, direction = "hv") +
   geom_point(data = changes, color = IMPRINT_PALETTE[1], size = 3.8) +
-  annotate(
-    "text",
-    x = peak_date, y = peak_rate + 0.18,
-    label = sprintf("Cycle peak: %.2f%%", peak_rate),
-    color = INK_SOFT, size = 3, hjust = 0
-  ) +
   scale_x_date(date_breaks = "3 months", date_labels = "%b %Y") +
   scale_y_continuous(
     labels = function(x) paste0(x, "%"),
-    expand = expansion(mult = c(0.05, 0.16))
+    expand = expansion(mult = 0.08)
   ) +
   labs(
-    x = "Meeting Date",
-    y = "Policy Rate (%)",
+    x = MEETING_DATE,
+    y = POLICY_RATE,
     title = "Central Bank Policy Rate · step-basic · r · ggplot2 · anyplot.ai"
   ) +
   theme_minimal(base_size = 8) +
