@@ -29,7 +29,7 @@ TRACE_ID <- "Trace"          # role: trace_id
 
 # Data: replace this block with your own table, for example df <- read.csv("eye.csv", check.names = FALSE)
 set.seed(42)
-n_bits       <- 600
+n_bits       <- 500
 samp_per_ui  <- 100
 noise_sigma  <- 0.05   # Gaussian noise (5% of amplitude)
 jitter_sigma <- 0.03   # Timing jitter std dev (3% of UI)
@@ -37,22 +37,19 @@ sigmoid_k    <- 18     # Bandwidth-limiting sharpness
 
 # Random bit stream and per-transition jitter
 bits  <- sample(c(0L, 1L), n_bits, replace = TRUE)
-j_arr <- c(0.0, rnorm(n_bits - 1L, 0.0, jitter_sigma))
+j_arr <- c(0.0, rnorm(n_bits - 1L, 0.0, jitter_sigma), 0.0)  # one per boundary 0..n_bits
 
-# Vectorized waveform generation with sigmoid transitions and jitter
-n_total   <- n_bits * samp_per_ui
-t_all     <- (seq_len(n_total) - 0.5) / samp_per_ui
-bit_idx   <- pmin(as.integer(floor(t_all)) + 1L, n_bits)
-t_within  <- t_all - floor(t_all)
-prev_bits <- c(bits[1L], bits[-n_bits])
-prev_at_t <- prev_bits[bit_idx]
-curr_at_t <- bits[bit_idx]
-
-sig_s <- 1.0 / (1.0 + exp(-(t_within - j_arr[bit_idx]) * sigmoid_k))
-same  <- (prev_at_t == curr_at_t)
-rise  <- (!same & curr_at_t > prev_at_t)
-v_sig <- ifelse(same, curr_at_t * 1.0, ifelse(rise, sig_s, 1.0 - sig_s))
-v_sig <- v_sig + rnorm(n_total, 0.0, noise_sigma)
+# Vectorized waveform: each sample follows the sigmoid of its nearest bit boundary,
+# centred on that boundary (plus jitter), so edges cross in an X
+n_total  <- n_bits * samp_per_ui
+t_all    <- (seq_len(n_total) - 0.5) / samp_per_ui
+bnd      <- round(t_all)                      # nearest boundary, 0..n_bits
+bits_pad <- c(bits[1L], bits, bits[n_bits])   # level before / after each boundary
+prev_lvl <- bits_pad[bnd + 1L]
+next_lvl <- bits_pad[bnd + 2L]
+sig_s    <- 1.0 / (1.0 + exp(-(t_all - bnd - j_arr[bnd + 1L]) * sigmoid_k))
+v_sig    <- prev_lvl + (next_lvl - prev_lvl) * sig_s
+v_sig    <- v_sig + rnorm(n_total, 0.0, noise_sigma)
 
 # Fold the waveform into 2-UI traces, one per bit boundary
 window_sz <- 2L * samp_per_ui
@@ -87,7 +84,7 @@ count_vec <- tabulate((t_bin_idx - 1L) * n_bins_y + v_bin_idx, nbins = n_bins_x 
 raster_df <- data.frame(
     x       = rep(t_mids, each = n_bins_y),
     y       = rep(v_mids, times = n_bins_x),
-    density = ifelse(count_vec > 0L, sqrt(count_vec), NA_real_)
+    density = ifelse(count_vec > 0L, count_vec, NA_integer_)
 )
 
 # Eye height at the centre of the second eye (75 % of the window)
@@ -118,7 +115,8 @@ p <- ggplot(raster_df, aes(x = x, y = y)) +
              label = paste0(eye_ht_mv, " mV"),
              color = ANNOT, size = 2.5, hjust = 0.0, fontface = "bold") +
     scale_fill_gradientn(
-        name     = "Density",
+        name     = "Trace count",
+        transform = "sqrt",
         colours  = SEQ_FIELDS$colours,
         values   = SEQ_FIELDS$values,
         na.value = PAGE_BG,
