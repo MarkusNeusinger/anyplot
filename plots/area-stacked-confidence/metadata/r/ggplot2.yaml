@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: area-stacked-confidence
 created: '2026-05-18T06:49:58Z'
-updated: '2026-11-22T11:56:40Z'
+updated: '2026-12-06T12:15:57Z'
 generated_by: claude-sonnet
-workflow_run: 45019216417
+workflow_run: 47647581352
 issue: 3549
 language_version: 4.6.1
 library_version: 4.0.3
@@ -15,43 +15,44 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - Stacking is computed once with cumsum and both the layer ribbons and the bands
-    read the same .top/.bottom columns, so every band sits on its own series' edge
-    at every quarter
-  - Solid edge line per series separates the layers clearly in both themes
-  - Title, one-row legend and caption share one left edge; vertical grid removed for
-    the time axis and y anchored at zero
-  - Theme tokens threaded through every chrome element; Imprint colors identical across
+  - The band tint is derived from the mapped fill with after_scale(scales::col_mix(fill,
+    "white", 0.55)), so each band is a lighter shade of its own series and reads as
+    a strip distinct from its layer above and below the edge in both renders
+  - Stacking is computed once with cumsum, and the layer ribbons, bands and edge lines
+    all read the same .top column, so every band sits on its own series' edge at every
+    quarter
+  - Bands are built from explicit lower and upper bound columns (y_lower, y_upper
+    roles) offset onto the stacked edge, matching the spec's data model
+  - A solid 0.9 linewidth edge line per series separates the layers clearly in both
+    themes
+  - Title, one-row legend and caption share one left edge; vertical grid dropped for
+    the time axis, y pinned to zero, x expansion trimmed so the layers fill the panel
+  - Theme tokens threaded through every chrome element; Imprint hues identical in
     light and dark
-  - 'Band meaning stated explicitly (''Shaded band: 90% interval'') and bands are
-    symmetric half-widths'
   weaknesses:
-  - 'VQ-03 (both): strongest in the light render, each band is drawn in the same hue
-    at alpha 0.3 over its own layer at alpha 0.55, so the half below the edge only
-    darkens the layer slightly and the band''s lower bound is hard to make out (e.g.
-    Wind and Hydro below their edges) → a band that reads as a lighter, distinct shade
-    against its own layer. Likely cause: band geom_ribbon alpha = 0.3 in the series
-    fill over a 0.55 layer fill, with no lighter tint for the band.'
+  - 'CQ-04 (code): `lev <- levels(df[[SOURCE]])` (line 49) is assigned and never read
+    → delete the line. Likely cause: a leftover from an earlier legend or palette
+    approach.'
+  - 'Suggestion: in the dark render the white-mixed bands at alpha 0.5 wash toward
+    neutral grey (Battery and Hydro bands especially); a smaller white mix on dark
+    would keep more of each series'' hue.'
   - 'Suggestion: put the band explanation next to the series legend (for example a
-    legend key for the band) instead of a caption at the bottom-left, so series and
-    band meaning are read in one place.'
-  - 'Suggestion: a focal point (for example the Wind layer as the largest contributor)
-    would give the chart a storyline.'
+    legend key for the band) instead of a caption at the bottom-left.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold dark title "area-stacked-confidence · r · ggplot2 · anyplot.ai" top-left; boxed one-row legend "Source: Solar, Wind, Hydro, Battery" on an elevated cream fill below it; y axis "Output (MWh)" with comma ticks 0-4,000; x axis "Quarter" ticks 1-19 odd; faint horizontal grid only; caption "Shaded band: 90% interval" bottom-left. All text dark and readable.
-      Data: four stacked layers from zero — Solar #009E73 (bottom), Wind #C475FD, Hydro #4467A3, Battery #BD8233 (top) — each with a solid edge line and a semi-transparent same-hue band around the edge, widening toward Q20; total rises from about 2,900 to 4,500 MWh. Bands below each edge read faintly against their own layer.
+      Chrome: bold dark title "area-stacked-confidence · r · ggplot2 · anyplot.ai" top-left; boxed one-row legend "Source: Solar, Wind, Hydro, Battery" on an elevated cream fill below it; y axis "Output (MWh)" with comma ticks 0-4,000; x axis "Quarter" ticks 2-20 even; faint horizontal grid only; caption "Shaded band: 90% interval" bottom-left. All text dark and readable.
+      Data: four stacked layers from zero, Solar #009E73 (bottom), Wind #C475FD, Hydro #4467A3, Battery #BD8233 (top), each with a solid edge line and a pale, white-mixed semi-transparent band around the edge that widens toward Q20; the bands read as lighter greyish-tinted strips both above and below each edge. Totals rise from about 2,900 to 4,500 MWh.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks/legend text/caption in soft light grey; legend box on #242420 with light border; grid subtle. No dark-on-dark text.
-      Data: identical Imprint hues and stacking to the light render; edge lines bright, bands visible as lighter strips above each edge.
+      Chrome: title and axis titles in light ink, ticks, legend text and caption in soft light grey; legend box on #242420 with a light border; subtle grid. No dark-on-dark text.
+      Data: same Imprint hues and stacking as the light render (layers darker at alpha 0.55 on the dark page); edge lines bright; bands read as lighter grey-tinted strips around each edge, clearly visible but with muted hue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,15 +67,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits above the panel, caption below the
-          x axis
+        comment: No text collisions; legend above the panel, caption below the x axis
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Edge lines clear; the same-hue 0.3 bands over 0.55 layers read only
-          faintly below each edge, especially in the light render (defect line)
+        comment: Edge lines clear; white-mixed bands read as distinct lighter strips
+          above and below each edge in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,8 +87,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, panel fills most of the canvas, balanced margins; canvas
-          gate passed
+        comment: 3200x1800, canvas gate passed; panel fills most of the canvas with
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -112,14 +112,14 @@ review:
         max: 8
         passed: true
         comment: Title, inline one-row legend and caption share one left edge; bold
-          title over a quiet legend; comma-formatted y ticks
+          title over a quiet boxed legend; comma-formatted y ticks
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Vertical grid dropped for a time axis, y expansion pinned to the
-          zero baseline, x expansion trimmed so layers fill the panel
+        comment: Vertical grid dropped for the time axis, y expansion pinned to zero,
+          x expansion trimmed so layers fill the panel
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,16 +141,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 stacked layers from zero with edge lines; C2 semi-transparent
-          bands in series color; C3 bands follow the same stack; C4 symmetric +/-
-          half-width; C5 legend for series plus caption naming the 90% interval
+        comment: C1 stacked layers from zero with edge lines; C2 lighter semi-transparent
+          band per series; C3 bands on the same stack; C4 symmetric bounds; C5 legend
+          for the series plus caption naming the 90% interval
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cumulative sums computed once; bands centred on each stacked edge;
-          all 20 quarters shown
+        comment: Cumulative sums computed once; bands offset from each stacked edge
+          by the bound columns; all 20 quarters shown; y from zero
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,16 +174,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Quarterly energy output by source with 90% intervals, neutral
+        comment: Quarterly energy output by source with 90% intervals, neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Totals 2,900-4,500 MWh per quarter, read off the axis, match the
-          summed trends; no Check values in Notes
+        comment: Totals about 2,900-4,500 MWh per quarter read off the axis match
+          the summed trends (800+1200+600+200 plus slopes); no Check values in Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -206,10 +207,10 @@ review:
         comment: ggplot2, dplyr, ragg all used; tibble/scales namespaced
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: One dplyr stacking pass feeding two ribbons and a line
+        comment: Unused `lev <- levels(...)` assignment (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,27 +227,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Shared aes with .data pronoun, geom_ribbon for both layer and band,
-          guides(color = 'none') to merge scales
+        comment: Shared aes with the .data pronoun, after_scale() to derive the band
+          fill from the mapped fill, guides(color = 'none') with override.aes
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: guide_legend(override.aes) and expansion() tuning; nothing more distinctive
+        comment: Staged aesthetics (after_scale + scales::col_mix) tint the band from
+          the scale's own colour, a ggplot2-specific mechanism
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
-  rendered_at: '2026-11-22T11:52:25Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T12:12:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - custom-legend
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
   - cumulative-sum
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
+  - publication-ready
