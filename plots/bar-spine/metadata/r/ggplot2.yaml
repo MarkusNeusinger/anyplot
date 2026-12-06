@@ -2,128 +2,125 @@ library: ggplot2
 language: r
 specification_id: bar-spine
 created: '2026-09-02T12:37:13Z'
-updated: '2026-09-27T03:35:25Z'
+updated: '2026-12-06T17:13:33Z'
 generated_by: claude-sonnet
-workflow_run: 36290966472
+workflow_run: 47677083095
 issue: 5249
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 88
 review:
   strengths:
-  - 'Correct spine-plot semantics: bar widths proportional to marginal tier frequency,
-    segment heights normalized to 100%, bars adjacent with zero gap.'
-  - Title fontsize auto-scales with character count (12 * 58 / nchar(title)) so the
-    descriptive-prefixed title stays proportioned instead of overflowing.
-  - The retained/churned boundary trend line is explicitly designed and commented
-    as structural chrome (not a third data series), reinforcing the 'retention climbs
-    with tier' story without confusing the legend.
-  - Percentage-label placement is offset away from the trend-line marker so labels
-    never crowd it, even in the thinnest churn segments (8%, 18%).
-  - Semantic palette use (green = retained/good, red = churned/bad) matches the documented
-    Imprint semantic-exception order.
+  - 'Correct spine geometry: geom_rect bars with widths from tier totals, adjacent
+    with no gaps, every bar normalized to 100% on an untruncated percent axis'
+  - X labels sit at each variable-width bar's midpoint via scale_x_continuous(breaks
+    = xmid)
+  - 'Semantic Imprint exception: Retained on brand green #009E73, Churned on red #AE3030,
+    colors identical across themes; grid drawn at the style guide''s INK 15%'
+  - Segment labels are offset away from the boundary markers and skipped below a 6%
+    share, so the thin churn segments stay clean
+  - Subtitle states the trend only when the data shows it, and column roles are named
+    once as constants above a marked Data block
   weaknesses:
-  - Retained/Churned still relies on a red-green hue pair as one of the distinguishing
-    cues; position (bottom/top) and the printed percentages mitigate this for CVD
-    viewers, but it's worth keeping in mind if this spec is ever extended to more
-    categories.
-  - Trend-line point markers (size 2.2) are on the small side at full 3200x1800 resolution
-    relative to the bold percentage labels - could be bumped slightly for better visual
-    parity.
-  - Library mastery is solid but generic grammar-of-graphics usage (geom_rect/geom_line/geom_point/geom_text);
-    no ggplot2-distinctive feature (e.g. patchwork, custom stat_*) beyond what any
-    grammar-of-graphics tool provides.
+  - 'Suggestion: slightly larger boundary markers (size 2.2) would balance the bold
+    percentage labels'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Bold dark title "Customer Retention by Subscription Tier · bar-spine · r · ggplot2 · anyplot.ai", italic grey subtitle, dark axis titles, softer grey tick labels, legend "Status" (Retained/Churned) on the right — all clearly readable against the light background.
-      Data: Four variable-width bars (Basic, Standard, Premium, Enterprise), each stacked to 100% with a green (#009E73) "Retained" base and a red (#AE3030) "Churned" cap. A dashed reference trend line with white-filled/dark-outlined circle markers traces the retained/churned boundary. Bold near-white percentage labels sit inside each segment.
+      Background: warm off-white, #FAF8F1.
+      Chrome: bold dark title 'Customer Retention by Subscription Tier · bar-spine · r · ggplot2 · anyplot.ai', italic soft-ink subtitle 'Retained share climbs steadily from Basic to Enterprise', dark axis titles 'Share of customers' and 'Subscription tier (bar width ∝ customers)', soft-ink percent ticks 0-100% and tier labels centered under each bar, legend 'Status' at right. All readable.
+      Data: four adjacent variable-width bars (Basic widest, Enterprise narrowest), green #009E73 Retained base (68/82/92/96%) and red #AE3030 Churned cap (32/18/8%, Enterprise's 4% left unlabeled); bold near-white percentage labels; a dashed dark trace with white-filled circle markers connects the retained/churned boundaries.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, subtitle, axis titles, tick labels, and legend all flip to light ink and remain clearly legible; no dark-on-dark failures observed anywhere.
-      Data: Green/red segment colors are pixel-identical to the light render (only chrome flipped, as required). The trend line and marker outline flip to a light off-white and stay visible against both fills. Percentage labels remain legible near-white text on both segment colors.
+      Background: warm near-black, #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks and legend flip to light ink; no dark-on-dark text anywhere.
+      Data: green and red fills identical to the light render; the dashed trace and marker outlines flip to light ink with dark marker fill, visible on both fills; segment labels remain legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicit and readable in both themes; title auto-scales
-          with length
+        comment: Explicit sizes (axis titles 10, ticks 8, subtitle 9, auto-scaled
+          bold title); all text readable in both themes, bold near-white segment labels
+          readable on green and red
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Percentage labels deliberately offset from trend-line markers; no
-          collisions
+        comment: No text collisions; segment labels are placed clear of the boundary
+          markers, including the 8% Premium label
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Trend-line markers (size 2.2) slightly small relative to bold percentage
-          labels
+        comment: Four bars, eight segments, legend swatches match the fills in both
+          themes; boundary markers visible on both fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-green pair is redundantly encoded via consistent bottom/top position
-          and printed percentages
+        comment: Red/green pair is backed by fixed stacking position and printed percentages,
+          so hue is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; good proportions, nothing cut off
+        comment: Landscape 3200x1800, canvas gate passed; panel fills the canvas,
+          legend balanced at right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (%, bar width proportional explanation)
+        comment: '''Subscription tier (bar width ∝ customers)'' and ''Share of customers''
+          with percent ticks: descriptive, explains the width encoding'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, semantic-exception red #AE3030 for churned;
-          correct light/dark backgrounds'
+        comment: 'First series #009E73, Churned on Imprint red #AE3030 (semantic exception),
+          grid at INK 15%, backgrounds #FAF8F1/#1A1A17, colors identical across themes'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Semantic palette, auto-scaled title fontsize, deliberate marker/label
-          placement
+        comment: 'Beyond baseline: title size auto-scaled to its length, italic soft-ink
+          subtitle hierarchy under a bold title, bold reversed segment labels'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed via theme_minimal, x-gridlines dropped, ticks blank
+        comment: 'Beyond baseline: label anchors offset (35%/65% of the segment) away
+          from the boundary markers, x grid and ticks dropped because the bars fill
+          the panel'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Subtitle + trend line + labels build a clear retention-by-tier narrative
+        comment: 'Own focal point: dashed boundary trace with markers plus a subtitle
+          stating the rising retained share guide the eye across tiers'
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct spine-plot geometry: width proportional to marginal count,
-          normalized to 100%'
+        comment: 'Correct spine plot: variable-width adjacent bars normalized to 100%'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Adjacent bars, distinct colors + legend, centered x labels, in-segment
-          percentage labels
+        comment: 'All Notes and C1-C5 met: widths proportional to tier totals, no
+          gaps, 100% height, distinct fill per status with legend, labels centered
+          under each bar, percentage labels in segments large enough'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = tier (width-weighted), y = conditional proportion
+        comment: x = cumulative tier share, y = conditional share from 0 to 100% (untruncated);
+          marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match data
+        comment: Title 'Customer Retention by Subscription Tier · bar-spine · r ·
+          ggplot2 · anyplot.ai' in mandated format; legend 'Status' with Retained/Churned
     data_quality:
       score: 15
       max: 15
@@ -164,19 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All spec aspects shown, including optional percentage labels
+        comment: Shows varying widths (Basic wide, Enterprise narrow), shifting conditional
+          proportions, thin unlabeled-capable segments
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: SaaS tier sizes and retention rates are plausible and neutral
+        comment: 'SaaS customer retention by subscription tier: plausible, neutral,
+          named tiers'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Customer counts and rates sensible for a subscription business
+        comment: Tier sizes 1200/900/500/300 and retention 68-96% are sensible; labels
+          68/82/92/96% match counts 816/1200, 738/900, 460/500, 288/300 (checked)
     code_quality:
       score: 10
       max: 10
@@ -186,13 +187,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear dplyr pipeline
+        comment: Imports, tokens, column constants, Data block, plot, save; top to
+          bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: set.seed(42); data is fixed
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,43 +206,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriately scoped
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave via ragg::agg_png to plot-{THEME}.png
+        comment: ggsave with ragg::agg_png to plot-{THEME}.png at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: geom_rect + cumulative widths/heights is the standard ggplot2 idiom
-          for spine geometry
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Good use of scales::percent, but no library-unique feature beyond
-          grammar-of-graphics basics
+        comment: Grammar-of-graphics spine via geom_rect with computed extents, scale_x_continuous
+          breaks at bar midpoints, expansion(), tidy-eval .data pronoun
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: scales::percent_format/percent and expansion() used beyond the mandated
+          theme; no stronger ggplot2-unique feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T17:10:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
   - layer-composition
   patterns:
+  - data-generation
   - groupby-aggregation
   dataprep:
-  - cumulative-sum
   - normalization
+  - cumulative-sum
   styling:
   - minimal-chrome
-  - alpha-blending
-  - edge-highlighting
+  - grid-styling
