@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-06
@@ -41,6 +41,7 @@ FONT = "DejaVu Sans, Helvetica, Arial, sans-serif"
 # Constants
 DECISION, CHANCE, TERMINAL = "decision", "chance", "terminal"  # the node types the spec names
 W, H = 3200, 1800  # landscape canvas
+TITLE_FS, MARGIN, SPACING = 66, 10, 10  # pygal's title size, outer margin and title spacing
 LEFT, RIGHT = 70, 70  # canvas margins beside the tree
 TOP, BOTTOM = 200, 1640  # the tree's band between the subtitle and the key row
 ROW_REF = 130  # leaf spacing at which every size below is used as is; denser trees scale down
@@ -235,22 +236,33 @@ def cross(cx, cy, size):
     )
 
 
-# Branches: pruned ones first, dashed and faint, so the optimal route stays on top
-overlay = []
+# pygal draws the tree: every branch, pruning cross and node is a series of (x, -y)
+# canvas points, each with its own color; the overlay only sets the text beside them.
+# A series: (title, values, color, stroke width, stroke_style, show_dots, dots_size, fill, stroke)
+series, overlay = [], []
+
+# Branches: elbow runs, pruned ones first, dashed and muted, so the optimal route stays on top
 branches = sorted(((node, child) for node in order for child in kids[node]), key=lambda b: on_path[b[1]])
 for node, child in branches:
     trunk = x[node] + half[node] + TRUNK_GAP * scale
-    path = f"M {x[node]:.1f},{y[node]:.1f} H {trunk:.1f} V {y[child]:.1f} H {x[child]:.1f}"
+    run = [(x[node], -y[node]), (trunk, -y[node]), (trunk, -y[child]), (x[child], -y[child])]
+    name = df[BRANCH].iloc[child]
+    title = str(name) if pd.notna(name) else ""
     if on_path[child]:
-        stroke = f'stroke="{GAIN}" stroke-width="{7 * scale:.1f}"'
+        stroke = {"linejoin": "round", "linecap": "round"}
+        series.append((title, run, GAIN, 7 * scale, stroke, False, 0, False, True))
     else:
-        stroke = f'stroke="{INK_MUTED}" stroke-width="{4 * scale:.1f}" stroke-dasharray="16,11" opacity="0.75"'
-    overlay.append(f'<path d="{path}" fill="none" stroke-linejoin="round" {stroke}/>')
+        stroke = {"linejoin": "round", "dasharray": "16,11"}
+        series.append((title, run, INK_MUTED, 4 * scale, stroke, False, 0, False, True))
+        # Pruning mark: a cross on the branch's trunk end, two strokes split by a gap
+        cx, cy, arm = trunk + 30 * scale, -y[child], 13 * scale
+        strokes = [(cx - arm, cy - arm), (cx + arm, cy + arm), (None, None), (cx - arm, cy + arm), (cx + arm, cy - arm)]
+        cap = {"linecap": "round"}
+        series.append((f"{title} (pruned)", strokes, LOSS, 5 * scale, cap, False, 0, False, True))
 
     # Option name or outcome above the branch's own run, its probability below
     start = trunk + LEAD * scale
     room = x[child] - half[child] - 16 * scale - start
-    name = df[BRANCH].iloc[child]
     if pd.notna(name) and room > 0:
         size = min(LABEL_FS * scale, room / (0.66 * max(len(str(name)), 1)))
         color, weight = (INK, "bold") if on_path[child] else (INK_MUTED, "normal")
@@ -261,26 +273,37 @@ for node, child in branches:
         overlay.append(
             svg_text(start, below, f"p = {prob[child]:g}", PROB_FS * scale, color, "normal", "start", "italic")
         )
-    if not on_path[child]:
-        overlay.append(cross(trunk + 30 * scale, y[child], 13 * scale))
 
-# Nodes: EMV inside decision and chance nodes, the payoff beside each terminal;
-# the title elements become tooltips in the HTML
+# Nodes: a chance node is a pygal dot; a decision square and a terminal triangle are
+# filled closed runs that start and end at the node's centre, whose dot (in the
+# node's own color) carries the hover tooltip. EMV inside decision and chance nodes,
+# the payoff beside each terminal.
 for node in order:
     caption = df[NODE].iloc[node]
-    tip = f"{caption if pd.notna(caption) else ''}: EMV {labels[node]}"
+    caption = str(caption) if pd.notna(caption) else ""
+    tip = f"EMV {labels[node]}"
     if kind[node] == DECISION and best.get(node) is not None:
-        tip += f", best option: {df[BRANCH].iloc[best[node]]}"
+        tip += f" · best option: {df[BRANCH].iloc[best[node]]}"
     fill = {DECISION: DECISION_FILL, CHANCE: CHANCE_FILL}.get(kind[node], payoff_color(emv[node]))
-    parts = [f"<title>{esc(tip)}</title>", shape(kind[node], x[node], y[node], half[node], fill)]
+    sx, sy, s = x[node], -y[node], half[node]
+    centre = {"value": (sx, sy), "label": caption, "formatter": lambda _, t=tip: t}
+    if kind[node] == CHANCE:
+        series.append((caption, [centre], fill, 0, None, True, s, False, False))
+    else:
+        corners = [(sx - s, sy + s), (sx + s, sy + s), (sx + s, sy - s), (sx - s, sy - s)]
+        if kind[node] == TERMINAL:
+            corners = [(sx - s, sy + s), (sx + s, sy), (sx - s, sy - s)]
+        outline = [{"value": c, "node": {"r": 0}} for c in [*corners, corners[0]]]
+        centre["node"] = {"r": 0.45 * s}
+        values = [centre, *outline, {"value": (sx, sy), "node": {"r": 0}}]
+        series.append((caption, values, fill, 0, None, True, 0, True, True))
     if kind[node] in (DECISION, CHANCE):
         ink = LIGHT_ON_FILL if kind[node] == DECISION else DARK_ON_FILL
-        parts.append(svg_text(x[node], y[node] + 0.36 * node_fs, labels[node], node_fs, ink, "bold"))
+        overlay.append(svg_text(x[node], y[node] + 0.36 * node_fs, labels[node], node_fs, ink, "bold"))
     if not kids[node]:
         beside = x[node] + half[node] + 20 * scale
         color = payoff_color(emv[node])
-        parts.append(svg_text(beside, y[node] + 0.36 * payoff_fs, labels[node], payoff_fs, color, "bold", "start"))
-    overlay.append(f"<g>{''.join(parts)}</g>")
+        overlay.append(svg_text(beside, y[node] + 0.36 * payoff_fs, labels[node], payoff_fs, color, "bold", "start"))
 
 # Subtitle: the rollback's answer at the first root, stated only when it is a decision
 root = order[0] if order else None
@@ -302,7 +325,7 @@ if signs:
 if any(on_path[n] for n in tree_parent):
     entries.append(([f'<path d="M 0,0 H 80" stroke="{GAIN}" stroke-width="7"/>'], 80, "Optimal strategy"))
 if not all(on_path.values()):
-    dashed = f'<path d="M 0,0 H 80" stroke="{INK_MUTED}" stroke-width="4" stroke-dasharray="16,11" opacity="0.75"/>'
+    dashed = f'<path d="M 0,0 H 80" stroke="{INK_MUTED}" stroke-width="4" stroke-dasharray="16,11"/>'
     entries.append(([dashed, cross(28, 0, 11)], 80, "Pruned branch"))
 key_fs = KEY_FS
 widths = [glyph_w + 18 + text_width(text, key_fs) for _, glyph_w, text in entries]
@@ -317,15 +340,34 @@ for (glyphs, glyph_w, text), width in zip(entries, widths, strict=True):
     overlay.append(svg_text(kx + glyph_w + 18, H - 80 + 0.36 * key_fs, text, key_fs, INK_SOFT, "normal", "start"))
     kx += width + 70
 
-# pygal sets the page, the theme and the title; the tree is drawn into its SVG
+# Chart: an XY whose ranges make one data unit one canvas pixel. The plot box starts
+# below the title (margin + title line + spacing) and pygal pads each range by
+# Box.margin of its span on both sides, so the ranges are set to cancel that padding.
+plot_x0, plot_y0 = MARGIN, MARGIN + TITLE_FS + SPACING
+plot_w, plot_h = W - 2 * MARGIN, H - plot_y0 - MARGIN
+pad = pygal.view.Box.margin
+span_x, span_y = plot_w / (1 + 2 * pad), plot_h / (1 + 2 * pad)
+x_lo = plot_x0 + pad * span_x
+y_hi = -plot_y0 - pad * span_y
+# Stroke width per series: pygal's own .reactive rule sets the width on every line,
+# so a series' width goes in as a rule on that series' lines (0 for filled shapes)
+widths = "".join(
+    f".serie-{i} .line.reactive {{ stroke-width: {width:.1f} !important }}"
+    for i, (_, _, _, width, *_) in enumerate(series)
+)
 style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT_PALETTE,
-    title_font_size=66,
+    colors=[color for _, _, color, *_ in series],
+    opacity="1",
+    opacity_hover="0.85",
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
+    title_font_size=TITLE_FS,
+    tooltip_font_size=40,
     font_family=FONT,
 )
 chart = pygal.XY(
@@ -333,14 +375,22 @@ chart = pygal.XY(
     height=H,
     style=style,
     title="tree-decision · python · pygal · anyplot.ai",
+    xrange=(x_lo, x_lo + span_x),
+    range=(y_hi - span_y, y_hi),
+    allow_interruptions=True,
     show_legend=False,
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    no_data_text="",
-    margin=10,
+    margin=MARGIN,
+    spacing=SPACING,
+    css=["file://style.css", "file://graph.css", f"inline:{widths}"],
 )
+for title, values, _, _, stroke_style, show_dots, dots_size, fill, stroke in series:
+    chart.add(
+        title, values, stroke_style=stroke_style, show_dots=show_dots, dots_size=dots_size, fill=fill, stroke=stroke
+    )
 svg = chart.render(is_unicode=True).replace("</svg>", "".join(overlay) + "</svg>")
 
 with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
