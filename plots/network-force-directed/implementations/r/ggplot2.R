@@ -122,20 +122,6 @@ for (iter in seq_len(n_iter)) {
 nodes$x <- pos[, 1]
 nodes$y <- pos[, 2]
 
-# Re-center each layer's centroid onto an anchor spread evenly around an ellipse
-# matched to the wide canvas, so the layers fill all four corners instead of
-# drifting along one diagonal. Intra-layer structure from the simulation above
-# is preserved; only the whole-cluster offset changes.
-n_clusters <- nlevels(nodes$cluster)
-angle      <- 3 * pi / 4 - 2 * pi * (seq_len(n_clusters) - 1) / n_clusters
-anchor_x   <- setNames(2.9 * cos(angle), levels(nodes$cluster))
-anchor_y   <- setNames(1.15 * sin(angle), levels(nodes$cluster))
-nodes <- nodes %>%
-  group_by(cluster) %>%
-  mutate(x = x - mean(x) + anchor_x[as.character(cluster[1])],
-         y = y - mean(y) + anchor_y[as.character(cluster[1])]) %>%
-  ungroup()
-
 edge_positions <- df %>%
   left_join(nodes %>% select(id, x, y), by = setNames("id", SOURCE)) %>%
   left_join(nodes %>% select(id, xend = x, yend = y), by = setNames("id", TARGET))
@@ -153,16 +139,17 @@ p <- ggplot() +
     data = nodes,
     aes(x = x, y = y, color = cluster, size = degree)
   ) +
-  geom_label(
+  geom_text(
     data = hub_nodes,
     aes(x = x, y = y, label = id),
-    color = INK, fill = PAGE_BG, alpha = 0.85, linewidth = 0,
-    size = 3.2, fontface = "bold", vjust = 0, nudge_y = 0.24,
-    label.padding = unit(0.12, "lines")
+    color = INK, size = 3.4, fontface = "bold", vjust = 0, nudge_y = 0.1
   ) +
-  scale_color_manual(values = IMPRINT_PALETTE, name = SOURCE_GROUP) +
-  scale_size_continuous(range = c(4, 9), guide = "none") +
-  scale_linewidth_continuous(range = c(0.3, 1.4), guide = "none") +
+  scale_color_manual(values = IMPRINT_PALETTE, name = SOURCE_GROUP,
+                     guide = guide_legend(order = 1, override.aes = list(size = 5))) +
+  scale_size_continuous(range = c(4, 9), name = "Connections (degree)",
+                        guide = guide_legend(order = 2, override.aes = list(color = INK_SOFT))) +
+  scale_linewidth_continuous(range = c(0.3, 1.4), name = WEIGHT,
+                             guide = guide_legend(order = 3, override.aes = list(alpha = 0.8, color = INK_SOFT))) +
   scale_x_continuous(expand = expansion(mult = 0.06)) +
   scale_y_continuous(expand = expansion(mult = 0.1)) +
   coord_equal() +
@@ -172,7 +159,7 @@ p <- ggplot() +
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     plot.title        = element_text(color = INK, size = 12, hjust = 0.5, margin = margin(b = 12)),
-    legend.position   = "bottom",
+    legend.position   = "right",
     legend.title      = element_text(color = INK, size = 10),
     legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.background = element_rect(fill = PAGE_BG, color = NA),
