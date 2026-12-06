@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' qrcode-basic: Basic QR Code Generator
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 90/100 | Created: 2026-06-24
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 81/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -19,17 +19,17 @@ INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 MODULE_DARK  <- INK      # encodes data bits
 MODULE_LIGHT <- PAGE_BG  # background (quiet) modules
 
-# Content to encode
-encode_url <- "https://anyplot.ai"
+# Data: replace these parameters with your own content, for example CONTENT <- "WIFI:S:home;T:WPA;P:secret;;"
+CONTENT          <- "https://anyplot.ai"  # the text or URL to encode
+ERROR_CORRECTION <- "M"                   # L (7%), M (15%), Q (25%) or H (30%)
 
-# Generate QR code (error correction level M = 15%)
-# Returns a logical matrix: TRUE = dark module, FALSE = light module
-# The package includes a 3-module quiet zone border in the matrix
-qr     <- qr_code(encode_url, ecl = "M")
-qr_mat <- as.matrix(qr)
+# Plot: reads only the parameters above
+# Generate the QR code. as.matrix() returns a logical matrix: TRUE = dark module,
+# FALSE = light module, with the quiet zone border included.
+qr_mat <- as.matrix(qr_code(CONTENT, ecl = ERROR_CORRECTION))
 n      <- nrow(qr_mat)
 
-# Build tidy data frame for geom_tile
+# Tidy grid for geom_tile
 # as.vector(t(m)) = row-major order: m[1,1], m[1,2], ..., m[n,n]
 # y is flipped so matrix row 1 appears at the top of the plot
 qr_df <- data.frame(
@@ -53,7 +53,7 @@ p <- ggplot(qr_df, aes(x = x, y = y, fill = dark)) +
   coord_fixed() +
   labs(
     title    = plot_title,
-    subtitle = encode_url,
+    subtitle = CONTENT,
     x        = NULL,
     y        = NULL
   ) +

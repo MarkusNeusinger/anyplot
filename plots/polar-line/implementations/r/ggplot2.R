@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' polar-line: Polar Line Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-06
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -24,7 +24,7 @@ FULL_TURN <- 360  # degrees in one cycle, where the closing point sits
 
 # Columns: set these to your table's column names
 BEARING  <- "Bearing (degrees)"                         # role: theta
-STATIONS <- c("Station A", "Station B", "Station C")    # role: radius
+STATIONS <- c("Coastal site", "Valley site", "Ridge site")    # role: radius
 
 # Data: replace this block with your own table, for example df <- read.csv("wind.csv", check.names = FALSE)
 set.seed(42)
