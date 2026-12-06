@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-pitch-events: Soccer Pitch Event Map
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 79/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -21,9 +21,9 @@ IMPRINT_PALETTE <- c(
   "#BD8233"   # 4 — ochre (interceptions)
 )
 
-# Pitch fill: green for light, muted dark-green for dark theme
-PITCH_FILL  <- if (THEME == "light") "#3a7d2e" else "#1e4a18"
-PITCH_LINE  <- if (THEME == "light") "#FFFFFF" else "#C8C8B8"
+# Pitch fill: pale green for light, deep dark-green for dark theme, so every Imprint mark stands off it
+PITCH_FILL  <- if (THEME == "light") "#E3EFDA" else "#16351a"
+PITCH_LINE  <- if (THEME == "light") "#3F6B35" else "#C8C8B8"
 
 # Constants — FIFA pitch geometry in meters
 PITCH_L  <- 105
@@ -32,6 +32,7 @@ GOAL_Y   <- PITCH_W / 2
 PA_DEPTH <- 16.5; PA_HALF <- 20.16   # penalty area: 16.5 m deep, 40.32 m wide
 GA_DEPTH <- 5.5;  GA_HALF <- 9.16    # goal area: 5.5 m deep, 18.32 m wide
 PEN_SPOT <- 11
+ARC_HALF <- acos((PA_DEPTH - PEN_SPOT) / 9.15)  # penalty arc meets the box line
 
 # Columns: set these to your table's column names
 X_POS   <- "Pitch length (m)"  # role: x
@@ -123,14 +124,14 @@ p <- ggplot() +
   annotate("point", x = PEN_SPOT, y = GOAL_Y, color = PITCH_LINE, size = 1.2) +
   # Penalty arcs (radius 9.15m from the spot, the part outside the box)
   {
-    arc_angles <- seq(pi * 0.82, pi * 1.18, length.out = 60)
+    arc_angles <- pi + seq(-ARC_HALF, ARC_HALF, length.out = 60)
     annotate("path",
              x = PITCH_L - PEN_SPOT + 9.15 * cos(arc_angles),
              y = GOAL_Y + 9.15 * sin(arc_angles),
              color = PITCH_LINE, linewidth = 0.8)
   } +
   {
-    arc_angles_l <- seq(-pi * 0.18, pi * 0.18, length.out = 60)
+    arc_angles_l <- seq(-ARC_HALF, ARC_HALF, length.out = 60)
     annotate("path",
              x = PEN_SPOT + 9.15 * cos(arc_angles_l),
              y = GOAL_Y + 9.15 * sin(arc_angles_l),
@@ -152,10 +153,10 @@ p <- ggplot() +
   # Goals (2.44m deep, outside the pitch)
   annotate("rect", xmin = PITCH_L, xmax = PITCH_L + 2.44,
            ymin = GOAL_Y - 3.66, ymax = GOAL_Y + 3.66,
-           fill = NA, color = PITCH_LINE, linewidth = 1.0) +
+           fill = NA, color = INK_SOFT, linewidth = 1.0) +
   annotate("rect", xmin = -2.44, xmax = 0,
            ymin = GOAL_Y - 3.66, ymax = GOAL_Y + 3.66,
-           fill = NA, color = PITCH_LINE, linewidth = 1.0) +
+           fill = NA, color = INK_SOFT, linewidth = 1.0) +
 
   # --- Arrows for every event with an end position (passes and shots) ---
   geom_segment(
@@ -171,14 +172,26 @@ p <- ggplot() +
   geom_point(
     data = df,
     aes(x = .data[[X_POS]], y = .data[[Y_POS]],
-        color = .data[[EVENT]],
+        fill = .data[[EVENT]],
         shape = .data[[EVENT]],
         alpha = .data[[OUTCOME]]),
-    size = 2.8,
-    stroke = 0.6
+    color = INK,
+    size = 2.6,
+    stroke = 0.5
   ) +
 
   scale_color_manual(
+    guide  = "none",
+    values = c(
+      "pass"          = IMPRINT_PALETTE[1],
+      "shot"          = IMPRINT_PALETTE[2],
+      "tackle"        = IMPRINT_PALETTE[3],
+      "interception"  = IMPRINT_PALETTE[4]
+    ),
+    labels = c("pass" = "Pass", "shot" = "Shot",
+               "tackle" = "Tackle", "interception" = "Interception")
+  ) +
+  scale_fill_manual(
     name   = EVENT,
     values = c(
       "pass"          = IMPRINT_PALETTE[1],
@@ -192,25 +205,25 @@ p <- ggplot() +
   scale_shape_manual(
     name   = EVENT,
     values = c(
-      "pass"          = 16,  # circle
-      "shot"          = 18,  # diamond
-      "tackle"        = 17,  # triangle up
-      "interception"  = 15   # square
+      "pass"          = 21,  # circle
+      "shot"          = 23,  # diamond
+      "tackle"        = 24,  # triangle up
+      "interception"  = 22   # square
     ),
     labels = c("pass" = "Pass", "shot" = "Shot",
                "tackle" = "Tackle", "interception" = "Interception")
   ) +
   scale_alpha_manual(
     name   = OUTCOME,
-    values = c("successful" = 0.90, "unsuccessful" = 0.35),
+    values = c("successful" = 0.90, "unsuccessful" = 0.50),
     labels = c("successful" = "Successful", "unsuccessful" = "Unsuccessful")
   ) +
 
   # Outcome keys in the ink colour so they show on both legend backgrounds
-  guides(alpha = guide_legend(override.aes = list(color = INK, shape = 16))) +
+  guides(alpha = guide_legend(override.aes = list(fill = INK, color = INK, shape = 21))) +
 
   # Correct aspect ratio: 105m wide, 68m tall
-  coord_fixed(ratio = 1, xlim = c(-4, PITCH_L + 4), ylim = c(-2, PITCH_W + 2)) +
+  coord_fixed(ratio = 1, xlim = c(-3.5, PITCH_L + 3.5), ylim = c(-1, PITCH_W + 1), expand = FALSE) +
 
   labs(
     title = title_str,
@@ -236,7 +249,7 @@ p <- ggplot() +
     legend.title      = element_text(color = INK,      size = 9),
     legend.position   = "right",
     legend.key        = element_rect(fill = NA),
-    plot.margin       = margin(12, 12, 12, 12)
+    plot.margin       = margin(8, 8, 8, 8)
   )
 
 ggsave(
