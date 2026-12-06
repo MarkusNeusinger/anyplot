@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' frequency-polygon-basic: Frequency Polygon for Distribution Comparison
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-11-22
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -18,7 +18,7 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
-SCORE <- "Test score"  # role: value
+SCORE <- "Test score"  # role: values
 GROUP <- "Cohort"      # role: group
 
 # Data: replace this block with your own table, for example df <- read.csv("scores.csv", check.names = FALSE)
@@ -26,10 +26,10 @@ set.seed(42)
 df <- tibble::tibble(
   !!SCORE := c(
     rnorm(200, mean = 72, sd = 8),
-    rnorm(200, mean = 78, sd = 10),
+    rnorm(200, mean = 76, sd = 8),
     rnorm(200, mean = 75, sd = 7)
   ),
-  !!GROUP := rep(c("Cohort A", "Cohort B", "Cohort C"), each = 200)
+  !!GROUP := rep(c("Spring 2025", "Fall 2025", "Spring 2026"), each = 200)
 )
 
 # Plot: reads only df and the constants above

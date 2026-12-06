@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: precision-recall
 created: '2026-09-05T12:17:44Z'
-updated: '2026-12-06T15:36:09Z'
+updated: '2026-12-06T15:43:25Z'
 generated_by: claude-sonnet
-workflow_run: 47667184133
+workflow_run: 47668019029
 issue: 2274
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,15 +12,15 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/precision
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Imprint palette and theme-adaptive chrome correct in both renders: #009E73 then
     #C475FD, identical across themes, all text readable'
-  - 'Every spec Note implemented: AP in legend, horizontal baseline at the computed
+  - 'Every spec Note implemented: AP in the legend, horizontal baseline at the computed
     positive rate, geom_step curves, labeled iso-F1 contours, two-classifier comparison'
   - 'Clear visual hierarchy: bold model curves over a dashed muted baseline and faint
-    dotted iso-F1 contours'
+    dotted iso-F1 contours drawn behind them'
   - F1 labels placed in a reserved right gutter via coord_cartesian(clip = 'off')
     and asymmetric expansion(), no clipping
   - 'Adaptable code: column constants and one Data block feeding a pivot_longer pipeline,
@@ -28,31 +28,26 @@ review:
   - AP computed with the sklearn step convention; baseline taken from the data rather
     than hard-coded
   weaknesses:
-  - 'VQ-02 (both): the legend is placed inside the panel at the lower left, where
-    the dotted F1=0.2 iso-curve runs through one legend label and the opaque PAGE_BG
-    legend-key boxes mask the dashed random baseline near recall 0.03 → no reference
-    line crossing legend text and no key box hiding a data line. Likely cause: legend.position.inside
-    = c(0.02, 0.05) over the iso-F1 region plus legend.key fill = PAGE_BG.'
-  - 'Suggestion: compose the color and linetype guides into one deliberately ordered
-    block with guides(order = ...) so the reference entry does not float apart from
-    the model entries.'
   - 'Suggestion: label the AP values directly at the curve ends instead of only in
     the legend.'
+  - 'Suggestion: give the bottom legend a little more separation between the model
+    entries and the ''Baseline (random)'' reference entry, e.g. via guides(order =
+    ...) and legend.spacing.x.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Fraud Detection Model Comparison · precision-recall · r · ggplot2 · anyplot.ai' dark ink, unclipped; Recall/Precision axis titles and 0.00-1.00 ticks readable; subtle gridlines; L-shaped axis lines; legend inside lower left: 'Tuned model (AP = 0.99)', 'Baseline model (AP = 0.54)', then 'Baseline (random)' dashed.
-      Data: green #009E73 stepped tuned curve at precision 1.0 to recall ~0.78 then dropping at recall 1.0; lavender #C475FD stepped baseline-model curve declining sawtooth from 1.0 to ~0.05; grey dashed horizontal random baseline at ~0.05; four dotted grey iso-F1 curves labeled F1=0.2..0.8 in the right margin. The F1=0.2 dotted curve crosses the 'Baseline model' legend label.
+      Chrome: title 'Fraud Detection Model Comparison · precision-recall · r · ggplot2 · anyplot.ai' in dark ink, unclipped; Recall/Precision axis titles and 0.00-1.00 ticks readable; subtle major grid; L-shaped axis lines; one-row legend below the panel: 'Tuned model (AP = 0.99)', 'Baseline model (AP = 0.54)', 'Baseline (random)' dashed.
+      Data: green #009E73 stepped tuned curve at precision 1.0 to recall ~0.78, then stepping down and dropping at recall 1.0; lavender #C475FD stepped sawtooth baseline-model curve declining from 1.0 to ~0.05; grey dashed horizontal random baseline at ~0.05; four dotted grey iso-F1 curves behind the curves, labeled F1=0.2..0.8 in the right gutter. No text crosses any line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, legend and F1 labels in light ink, all readable; no dark-on-dark.
-      Data: identical green and lavender curves; baseline dashed line and iso-F1 dotted curves in light muted grey, visible.
+      Data: identical green and lavender curves; dashed baseline and dotted iso-F1 curves in light muted grey, visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,23 +56,22 @@ review:
         max: 8
         passed: true
         comment: All sizes explicit at style-guide references (axis titles 10 pt,
-          ticks/legend 8 pt, title scaled to its length, iso-F1 labels 2.6 mm); readable
-          in both themes
+          ticks and legend 8 pt, title scaled to its length, iso-F1 labels 2.6 mm);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The in-panel legend sits on the F1=0.2 iso-curve, which runs through
-          a legend label, and its opaque key boxes break the dashed baseline near
-          recall 0.03 (defect line)
+        comment: No text collides with text or data; the legend sits below the panel,
+          clear of the iso-F1 curves and the baseline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Model curves at linewidth 1.1 dominate; baseline dashed and iso-F1
-          dotted lines recede but stay visible in both themes; legend glyphs match
+        comment: Model curves at linewidth 1.1 dominate; dashed baseline and dotted
+          iso-F1 lines recede but stay visible in both themes; legend glyphs match
           their marks
       - id: VQ-04
         name: Color Accessibility
@@ -115,7 +109,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: a deliberate three-tier hierarchy (bold model curves,
           dashed muted reference, faint dotted iso-F1 contours at alpha 0.6) and a
           length-scaled title'
@@ -123,14 +117,14 @@ review:
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Asymmetric x expansion reserves a right gutter so the F1 labels sit
           outside the data region, aligned at recall 1.0
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Scenario chosen as a strong-vs-weak contrast on 5% imbalanced data,
           so the gap between the two curves and their AP values carries the story
     spec_compliance:
@@ -174,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows a near-perfect and a sawtooth declining classifier, baseline,
-          iso-F1 grid: all aspects of the plot type'
+        comment: 'Shows a near-perfect and a sawtooth declining classifier, baseline
+          and iso-F1 grid: all aspects of the plot type'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Fraud detection with 5% fraud rate, tuned vs baseline model: plausible
+        comment: 'Fraud detection with a 5% fraud rate, tuned vs baseline model: plausible
           and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: baseline drawn at mean(y_true) ~0.05 (computed, not placed);
-          AP computed with sklearn''s step convention sum((R_k-R_k-1)*P_k); values
+        comment: 'Checked: baseline drawn at mean(y_true) ~0.05 (computed, not placed;
+          reads ~0.05 on the axis); AP computed with sklearn''s step convention sum((R_k-R_k-1)*P_k);
           0.99 / 0.54 plausible for the generated separations'
     code_quality:
       score: 10
@@ -213,15 +207,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All libraries used (dplyr, tidyr pivot/expand_grid, scales alpha,
-          ragg device)
+        comment: All libraries used (dplyr, tidyr pivot_longer/expand_grid, scales
+          alpha, ragg device)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Manual cumsum precision/recall is the appropriate way in base tidyverse;
-          no dead code
+        comment: cumsum precision/recall is the direct tidyverse form; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,9 +229,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: geom_step for the threshold curve, scale_color_manual + scale_linetype_manual
-          combined into one legend area, theme_minimal with theme() overrides
+          merged into one legend row, theme_minimal with theme() overrides
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -249,17 +242,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T15:32:39Z'
+  rendered_at: '2026-12-06T15:40:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
   patterns:
   - data-generation
   - wide-to-long
   dataprep:
   - cumulative-sum
   styling:
-  - alpha-blending
-  - grid-styling
+  - publication-ready
