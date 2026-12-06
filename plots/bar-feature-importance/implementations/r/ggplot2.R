@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bar-feature-importance: Feature Importance Bar Chart
 #' Library: ggplot2 | R
-#' Quality: 89/100 | Created: 2026-09-02
+#' Quality: pending | Created: 2026-09-02
 
 library(ggplot2)
 library(dplyr)
