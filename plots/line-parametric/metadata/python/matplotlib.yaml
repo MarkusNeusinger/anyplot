@@ -2,127 +2,128 @@ library: matplotlib
 language: python
 specification_id: line-parametric
 created: '2026-03-20T10:36:55Z'
-updated: '2026-06-20T22:45:26Z'
-generated_by: claude-sonnet
-workflow_run: 27885856724
+updated: '2026-12-06T13:44:46Z'
+generated_by: claude-opus-5-5
+adopted_from: a85254812fa1dc7febf822e16d25ce31131ec5ee (a85254812fa1dc7febf822e16d25ce31131ec5ee)
+workflow_run: 47656354854
 issue: 4424
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 87
 review:
   strengths:
-  - Each curve is a LineCollection with set_array(t), with a color bar naming t on
-    each panel
-  - Equal aspect on both panels; start and end markers sit on the true endpoints
-  - Axis titles state the curve formulas
+  - The gradient line is a LineCollection of consecutive segments with set_array(t),
+    the idiomatic matplotlib way to color a curve by its parameter; each panel gets
+    its own colorbar titled 'Parameter t (rad)' with the imprint_seq marks stops of
+    the theme
+  - 'Equal aspect on both panels with 1000 samples per curve: the Lissajous lobes
+    and self-intersections and the spiral''s two turns render smooth and round'
+  - Start and end markers sit on the true first and last sample, with legend labels
+    formatted as multiples of π (t = 0, 2π, 4π); on the closed Lissajous curve the
+    larger start circle rings the end square so both stay visible
+  - Panel titles carry the curve name and its equations as a second line, giving each
+    panel a clear identity beyond the mandated suptitle
+  - Theme tokens are threaded through every text element, colorbar ticks and legend
+    text; both renders read cleanly
   weaknesses:
-  - 'VQ-02 (both): each panel''s start/end legend sits on the data and hides part
-    of the Lissajous lower-right lobe and of the spiral''s outer turn → place the
-    key outside the curves. Likely cause: ax.legend(loc=''lower right'') on each axes.'
-  - 'VQ-02 (both): the ''Self-intersection at origin (3:2 ratio)'' callout text sits
-    on the Lissajous lower-right lobes → no text on the curves. Likely cause: annotate(xytext=(0.45,
-    -0.72)) in data coordinates inside the curve.'
-  - 'VQ-07 (both): the gradient is a two-stop ramp #009E73 → #4467A3, the same in
-    both themes → the imprint_seq marks stops of each theme (light #009E73 / #024582
-    / #351E45, dark #6F7E20 / #009E73 / #CDD9FF). Likely cause: LinearSegmentedColormap.from_list
-    with two fixed colors.'
-  - 'VQ-01 (both): color bar ticks and callouts at 7 pt, below the 8 pt tick reference,
-    and color bar titles at 8 pt beside 10 pt axis titles → 8 pt (+1 pt) and 10 pt
-    (+2 pt). Likely cause: cb.ax.tick_params(labelsize=7), annotate fontsize=7, set_label
-    fontsize=8.'
-  - 'CQ-04 (code): lines 53–142 repeat the same LineCollection, markers, color bar
-    and annotation code for each panel → one loop over the two curves. Likely cause:
-    each panel written out separately.'
-  - 'Suggestion: one shared figure legend would avoid repeating the start entry in
-    each panel.'
+  - 'Suggestion: the constrained layout leaves a band of empty space between the suptitle
+    and the panel titles; a smaller h_pad or a top-aligned layout would let the panels
+    sit closer under the title.'
+  - 'Suggestion: colorbar ticks could be placed at multiples of π (0, π, 2π …) to
+    match the π notation of the Start/End legend labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: suptitle in dark ink, panel titles 'Lissajous Figure' and 'Archimedean Spiral', formula axis titles, soft-ink ticks, no spines, color bars titled 'Parameter t (rad)' at 8 pt with 7 pt ticks. A framed legend at the lower right of each panel; italic grey callouts 'Self-intersection at origin (3:2 ratio)' and 'Radius grows linearly with t' with arrows. All text is readable, though the color bar text and the callouts are small.
-      Data: equal-aspect gradient curves from #009E73 to #4467A3. The Lissajous figure is 3:2; the spiral has two turns to (12.57, 0). A green start circle and a red end square. The legends cover part of the Lissajous lower-right lobe and of the spiral's outer turn, and the callout text sits on the Lissajous lobes.
+      Background: warm off-white #FAF8F1, figure and axes alike.
+      Chrome: suptitle "line-parametric · python · matplotlib · anyplot.ai" in dark ink at top center; two panel titles with equations ("Lissajous figure / x = sin 3t, y = sin 2t", "Archimedean spiral / x = t cos t, y = t sin t"); axis titles "Horizontal coordinate x(t)" / "Vertical coordinate y(t)", colorbars "Parameter t (rad)"; tick labels soft dark grey; subtle full grid; no spines. All readable.
+      Data: Lissajous (left) and spiral (right) drawn as thick gradient lines from brand green #009E73 (t=0) through deep blue to dark violet (t max); green circle Start and matte-red square End markers, keyed by a legend under each panel (Start t = 0, End t = 2π / 4π). Equal aspect on both panels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light ink for the titles and axis titles, soft light grey for the ticks, legends and callouts; no dark-on-dark text.
-      Data: the same two-stop #009E73 → #4467A3 gradient as the light render. The ramp does not switch to the dark stops. The marker colors are identical.
+      Chrome: all titles and axis labels in light ink, ticks and legend text in light grey; grid subtle but visible; no dark-on-dark text.
+      Data: gradient uses the dark marks stops (olive → brand green → pale blue), bright at high t as the style guide requires; Start (#009E73) and End (#AE3030) markers identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Color bar ticks and callouts at 7 pt, color bar titles at 8 pt (defect
-          line)
+        comment: Title 12, panel titles 11, axis titles 10, ticks/legend 8 pt; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: Both legends cover curve segments, and the self-intersection callout
-          text sits on the Lissajous lobes (defect lines)
+        comment: No text collisions; legends sit clear under each panel
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px gradient lines and 7 pt markers are clear
+        comment: 2.5 pt gradient lines and markers clearly visible; legend glyphs
+          match the markers in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Start and end differ in shape as well as color
+        comment: Start/End differ by shape (circle/square) and label as well as green/red;
+          marks ramp keeps 3:1 on the page
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The band above the equal-aspect panels is a margin the spec permits
+        comment: 3200x1800; two equal-aspect panels fill the width; margins left by
+          equal aspect are permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Formula axis titles; the color bars name t
+        comment: Descriptive axis titles, colorbar with unit (rad)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'A two-stop #009E73 → #4467A3 ramp, the same in both themes, instead
-          of the imprint_seq marks stops (defect line)'
+        comment: imprint_seq marks stops per theme; green start / red end semantic
+          exception; correct backgrounds
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Two-line panel titles carrying the equations and π-formatted legend
+          labels add a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spines removed, but the legends sit on the data
+        passed: true
+        comment: Colorbar outline removed and colorbar height matched exactly to each
+          panel via inset_axes; per-panel legends placed under their axes
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: The only focal elements are unrequested callouts, which earn no credit
+        passed: true
+        comment: On the closed curve the larger start circle rings the end square,
+          making the closure readable at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +133,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Parametric gradient curves
+        comment: Parametric curves traced in order of t
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equal aspect, a gradient with color bars, both curves titled, start
-          and end markers on the true endpoints
+        comment: Equal aspect, t gradient with colorbar, Lissajous + spiral, start/end
+          marked, 1000 points each
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x and y correct, axes fitted
+        comment: Marks at their data values; axes fitted with small margins
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; each legend belongs to its own panel
+        comment: Mandated title; legend for start/end markers; colorbar names t
     data_quality:
       score: 15
       max: 15
@@ -161,22 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: A closed self-intersecting curve and an open spiral
+        comment: Self-intersecting closed curve and an open spiral show looping and
+          growth
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: The spec's classical curves
+        comment: The spec's classical mathematical curves, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: the Lissajous stays within ±1; the spiral ends at (12.57,
-          0)'
+        comment: 'Checked: Lissajous spans ±1 on both axes; spiral ends at t = 4π
+          at (12.57, 0), read off the render'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -184,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Imports → data → plot → save; t_text is a short helper above its
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,58 +199,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: The two panel blocks duplicate each other (defect line)
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi 400
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Axes API, fig.colorbar, annotate; the default level
+        comment: Axes methods, LineCollection with set_array, constrained layout engine
+          tuned via get_layout_engine().set
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: A LineCollection with set_array for per-segment colormapping
+        comment: Colorbar placed in an inset_axes sized to the panel
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 18379
-    code: criterion_below
-    note: '#18379 was kept because it scored below the live version''s re-score on
-      these criteria: SC-04 2 < 3: The title format is correct, but two identical
-      red-square End entries are not tied to their panels (defect line). Do not score
-      lower than the live version on them.'
+  rendered_at: '2026-12-06T13:42:02Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
   - subplots
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
   - custom-colormap
-  - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - minimal-chrome
