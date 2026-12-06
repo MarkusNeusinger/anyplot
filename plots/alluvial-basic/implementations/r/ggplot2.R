@@ -7,195 +7,158 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -------------------------------------------------------
+# Theme tokens
 THEME     <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG   <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK       <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT  <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
-# Imprint palette (see prompts/default-style-guide.md "Categorical Palette")
+# Imprint palette: all eight positions, one per category in order
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-CATEGORY_ORDER <- c("STEM", "Business", "Arts", "Undeclared")
-CATEGORY_COLORS <- c(
-  STEM       = IMPRINT_PALETTE[1],
-  Business   = IMPRINT_PALETTE[2],
-  Arts       = IMPRINT_PALETTE[3],
-  Undeclared = INK_MUTED  # semantic anchor: undecided majors read as "other"
+# Constants
+SEMANTIC    <- c(Undeclared = INK_MUTED)  # undecided majors read as "other"
+NODE_WIDTH  <- 0.055                      # half-width of a block, in stage units
+GAP_SHARE   <- 0.015                      # gap between stacked blocks, share of the largest column
+
+# Columns: set these to your table's column names
+TIME_POINT    <- "Academic year"       # role: time_point
+CATEGORY      <- "Major"               # role: category
+NEXT_CATEGORY <- "Major next year"     # role: extra
+VALUE         <- "Students in major"   # role: value
+FLOW          <- "Students switching"  # role: flow
+
+# Data: replace this block with your own table, for example df <- read.csv("transitions.csv", check.names = FALSE)
+# One row per band between neighbouring years; the last year has one row per block and no band.
+set.seed(42)
+majors <- c("STEM", "Business", "Arts", "Undeclared")
+years  <- c("Year 1", "Year 2", "Year 3")
+# rows = major this year, columns = major next year
+moves <- list(
+  matrix(c(350, 30, 20, 20,  40, 300, 10, 30,  10, 20, 100, 20,  60, 30, 10, 150), nrow = 4, byrow = TRUE),
+  matrix(c(380, 40, 20, 20,  20, 320, 20, 20,  15, 20, 90, 15,  40, 25, 15, 140), nrow = 4, byrow = TRUE)
 )
-STAGE_LABELS <- c("Year 1", "Year 2", "Year 3")
-NODE_WIDTH   <- 0.055
-GAP          <- 15  # visual spacing between stacked categories at a stage
+bands <- bind_rows(lapply(seq_along(moves), function(s) {
+  tibble::tibble(
+    !!TIME_POINT    := years[s],
+    !!CATEGORY      := rep(majors, each = 4),
+    !!NEXT_CATEGORY := rep(majors, times = 4),
+    !!FLOW          := as.vector(t(moves[[s]]))
+  )
+})) |>
+  group_by(.data[[TIME_POINT]], .data[[CATEGORY]]) |>
+  mutate(!!VALUE := sum(.data[[FLOW]])) |>
+  ungroup()
+last_year <- tibble::tibble(
+  !!TIME_POINT    := years[length(years)],
+  !!CATEGORY      := majors,
+  !!NEXT_CATEGORY := NA_character_,
+  !!FLOW          := NA_real_,
+  !!VALUE         := colSums(moves[[length(moves)]])
+)
+df <- bind_rows(bands, last_year)
 
-# --- Data: student counts transitioning between academic tracks --------
-# ggplot2 has no native Sankey/alluvial geom (ggalluvial is not installed in
-# this environment) — the bands below are built from first principles with
-# stacked node ranges and a smoothstep interpolation, using only geom_ribbon
-# and geom_rect, both native ggplot2 geoms.
-flows <- tibble::tribble(
-  ~stage_from, ~stage_to, ~cat_from,    ~cat_to,      ~value,
-  1, 2, "STEM",       "STEM",       350,
-  1, 2, "STEM",       "Business",    30,
-  1, 2, "STEM",       "Arts",        20,
-  1, 2, "STEM",       "Undeclared",  20,
-  1, 2, "Business",   "STEM",        40,
-  1, 2, "Business",   "Business",   300,
-  1, 2, "Business",   "Arts",        10,
-  1, 2, "Business",   "Undeclared",  30,
-  1, 2, "Arts",       "STEM",        10,
-  1, 2, "Arts",       "Business",    20,
-  1, 2, "Arts",       "Arts",       100,
-  1, 2, "Arts",       "Undeclared",  20,
-  1, 2, "Undeclared", "STEM",        60,
-  1, 2, "Undeclared", "Business",    30,
-  1, 2, "Undeclared", "Arts",        10,
-  1, 2, "Undeclared", "Undeclared", 150,
-  2, 3, "STEM",       "STEM",       380,
-  2, 3, "STEM",       "Business",    40,
-  2, 3, "STEM",       "Arts",        20,
-  2, 3, "STEM",       "Undeclared",  20,
-  2, 3, "Business",   "STEM",        20,
-  2, 3, "Business",   "Business",   320,
-  2, 3, "Business",   "Arts",        20,
-  2, 3, "Business",   "Undeclared",  20,
-  2, 3, "Arts",       "STEM",        15,
-  2, 3, "Arts",       "Business",    20,
-  2, 3, "Arts",       "Arts",        90,
-  2, 3, "Arts",       "Undeclared",  15,
-  2, 3, "Undeclared", "STEM",        40,
-  2, 3, "Undeclared", "Business",    25,
-  2, 3, "Undeclared", "Arts",        15,
-  2, 3, "Undeclared", "Undeclared", 140
-) %>%
-  mutate(row_id = row_number())
+# Plot: reads only df and the constants above
+time_levels <- unique(df[[TIME_POINT]])
+cat_levels  <- unique(df[[CATEGORY]])
 
-# --- Node totals & stacked y-ranges per stage (fixed category order) ----
-node_totals <- bind_rows(
-  flows %>% group_by(stage = stage_from, category = cat_from) %>%
-    summarise(total = sum(value), .groups = "drop"),
-  flows %>% filter(stage_to == max(stage_to)) %>%
-    group_by(stage = stage_to, category = cat_to) %>%
-    summarise(total = sum(value), .groups = "drop")
-) %>%
-  mutate(category = factor(category, levels = CATEGORY_ORDER)) %>%
-  arrange(stage, category) %>%
-  group_by(stage) %>%
+CATEGORY_COLORS <- setNames(IMPRINT_PALETTE[seq_along(cat_levels)], cat_levels)
+CATEGORY_COLORS[names(SEMANTIC)[names(SEMANTIC) %in% cat_levels]] <- SEMANTIC[names(SEMANTIC) %in% cat_levels]
+
+df <- df |>
   mutate(
-    ymax = cumsum(total) + GAP * (row_number() - 1),
-    ymin = ymax - total
-  ) %>%
+    stage    = match(.data[[TIME_POINT]], time_levels),
+    category = factor(.data[[CATEGORY]], levels = cat_levels),
+    target   = factor(.data[[NEXT_CATEGORY]], levels = cat_levels)
+  )
+
+# Blocks: one per stage and category, stacked in the data's category order
+blocks <- df |>
+  distinct(stage, category, size = .data[[VALUE]]) |>
+  arrange(stage, category)
+gap <- GAP_SHARE * max(tapply(blocks$size, blocks$stage, sum))
+blocks <- blocks |>
+  group_by(stage) |>
+  mutate(ymax = cumsum(size) + gap * (row_number() - 1), ymin = ymax - size) |>
   ungroup()
 
-# --- Stack outgoing / incoming flows inside each node --------------------
-out_offsets <- flows %>%
-  mutate(cat_to_f = factor(cat_to, levels = CATEGORY_ORDER)) %>%
-  group_by(stage_from, cat_from) %>%
-  arrange(cat_to_f, .by_group = TRUE) %>%
-  mutate(y1_local = cumsum(value), y0_local = y1_local - value) %>%
-  ungroup() %>%
-  left_join(
-    node_totals %>% transmute(stage_from = stage, cat_from = as.character(category), node_ymin = ymin),
-    by = c("stage_from", "cat_from")
-  ) %>%
-  transmute(row_id, y0_from = node_ymin + y0_local, y1_from = node_ymin + y1_local)
+# Bands: each flow leaves its block and enters the target block, stacked inside both
+flows <- df |>
+  filter(!is.na(target)) |>
+  transmute(row_id = row_number(), stage_from = stage, stage_to = stage + 1,
+            category, target, size = .data[[FLOW]])
 
-in_offsets <- flows %>%
-  mutate(cat_from_f = factor(cat_from, levels = CATEGORY_ORDER)) %>%
-  group_by(stage_to, cat_to) %>%
-  arrange(cat_from_f, .by_group = TRUE) %>%
-  mutate(y1_local = cumsum(value), y0_local = y1_local - value) %>%
-  ungroup() %>%
-  left_join(
-    node_totals %>% transmute(stage_to = stage, cat_to = as.character(category), node_ymin = ymin),
-    by = c("stage_to", "cat_to")
-  ) %>%
-  transmute(row_id, y0_to = node_ymin + y0_local, y1_to = node_ymin + y1_local)
+out_pos <- flows |>
+  group_by(stage_from, category) |>
+  arrange(target, .by_group = TRUE) |>
+  mutate(hi = cumsum(size), lo = hi - size) |>
+  ungroup() |>
+  left_join(transmute(blocks, stage_from = stage, category, base = ymin), by = c("stage_from", "category")) |>
+  transmute(row_id, y0_from = base + lo, y1_from = base + hi)
 
-flows_full <- flows %>%
-  left_join(out_offsets, by = "row_id") %>%
-  left_join(in_offsets, by = "row_id")
+in_pos <- flows |>
+  group_by(stage_to, target) |>
+  arrange(category, .by_group = TRUE) |>
+  mutate(hi = cumsum(size), lo = hi - size) |>
+  ungroup() |>
+  left_join(transmute(blocks, stage_to = stage, target = category, base = ymin), by = c("stage_to", "target")) |>
+  transmute(row_id, y0_to = base + lo, y1_to = base + hi)
 
-# --- Smooth alluvial bands via smoothstep interpolation ------------------
-smooth_band <- function(x_from, x_to, y0_from, y1_from, y0_to, y1_to, row_id, cat_from, n = 40) {
+flows <- flows |>
+  left_join(out_pos, by = "row_id") |>
+  left_join(in_pos, by = "row_id")
+
+# Smoothstep S-curve between the two ends of a band
+smooth_band <- function(f, n = 40) {
   t <- seq(0, 1, length.out = n)
-  w <- t^2 * (3 - 2 * t)  # smoothstep S-curve
+  w <- t^2 * (3 - 2 * t)
   tibble::tibble(
-    row_id   = row_id,
-    cat_from = cat_from,
-    x        = x_from + t * (x_to - x_from),
-    ymin     = y0_from + w * (y0_to - y0_from),
-    ymax     = y1_from + w * (y1_to - y1_from)
+    row_id   = f$row_id,
+    category = f$category,
+    x        = f$stage_from + t,
+    ymin     = f$y0_from + w * (f$y0_to - f$y0_from),
+    ymax     = f$y1_from + w * (f$y1_to - f$y1_from)
   )
 }
+ribbons <- bind_rows(lapply(seq_len(nrow(flows)), function(i) smooth_band(flows[i, ])))
 
-bands <- bind_rows(lapply(seq_len(nrow(flows_full)), function(i) {
-  r <- flows_full[i, ]
-  smooth_band(r$stage_from, r$stage_to, r$y0_from, r$y1_from, r$y0_to, r$y1_to, r$row_id, r$cat_from)
-}))
-bands$cat_from <- factor(bands$cat_from, levels = CATEGORY_ORDER)
-
-# --- Node labels (category name shown at the first & last stage only) ----
-node_labels <- node_totals %>%
-  filter(stage %in% range(stage)) %>%
+# Category names beside the first and the last column
+first_stage <- min(blocks$stage)
+last_stage  <- max(blocks$stage)
+block_labels <- blocks |>
+  filter(stage %in% c(first_stage, last_stage)) |>
   mutate(
     y     = (ymin + ymax) / 2,
-    x     = if_else(stage == min(stage), stage - NODE_WIDTH - 0.03, stage + NODE_WIDTH + 0.03),
-    hjust = if_else(stage == min(stage), 1, 0)
+    x     = if_else(stage == first_stage, stage - NODE_WIDTH - 0.03, stage + NODE_WIDTH + 0.03),
+    hjust = if_else(stage == first_stage, 1, 0)
   )
 
-# --- Mini legend (covers the middle stage, where nodes have no free space
-# alongside them for direct labels since ribbons flank both sides) ----------
-max_y <- max(node_totals$ymax)
-legend_y <- max_y * 1.09
-legend_data <- tibble::tibble(
-  category = factor(CATEGORY_ORDER, levels = CATEGORY_ORDER),
-  x        = 2 + seq(-0.42, 0.42, length.out = length(CATEGORY_ORDER)),
-  y        = legend_y
-)
-
-# --- Plot ------------------------------------------------------------------
 p <- ggplot() +
   geom_ribbon(
-    data = bands,
-    aes(x = x, ymin = ymin, ymax = ymax, group = row_id, fill = cat_from),
+    data = ribbons,
+    aes(x = x, ymin = ymin, ymax = ymax, group = row_id, fill = category),
     color = INK, linewidth = 0.15, alpha = 0.45
   ) +
   geom_rect(
-    data = node_totals,
+    data = blocks,
     aes(xmin = stage - NODE_WIDTH, xmax = stage + NODE_WIDTH,
         ymin = ymin, ymax = ymax, fill = category),
     color = PAGE_BG, linewidth = 0.6
   ) +
   geom_text(
-    data = node_labels,
+    data = block_labels,
     aes(x = x, y = y, label = category, hjust = hjust),
     size = 4, color = INK
   ) +
-  geom_point(
-    data = legend_data,
-    aes(x = x, y = y),
-    color = CATEGORY_COLORS[as.character(legend_data$category)],
-    shape = 15, size = 3.5
-  ) +
-  geom_text(
-    data = legend_data,
-    aes(x = x + 0.06, y = y, label = category),
-    size = 2.9, color = INK_SOFT, hjust = 0, vjust = 0.4
-  ) +
   scale_fill_manual(values = CATEGORY_COLORS, guide = "none") +
   scale_x_continuous(
-    breaks = seq_along(STAGE_LABELS), labels = STAGE_LABELS,
+    breaks = seq_along(time_levels), labels = time_levels,
     expand = expansion(mult = c(0.18, 0.18))
   ) +
-  scale_y_continuous(expand = expansion(mult = c(0.02, 0.1))) +
-  labs(
-    title = "alluvial-basic · r · ggplot2 · anyplot.ai",
-    x = NULL, y = NULL
-  ) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.04))) +
+  labs(title = "alluvial-basic · r · ggplot2 · anyplot.ai", x = NULL, y = NULL) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -209,7 +172,7 @@ p <- ggplot() +
     plot.margin      = margin(12, 20, 10, 20)
   )
 
-# --- Save --------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
