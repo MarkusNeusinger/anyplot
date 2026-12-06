@@ -1,7 +1,7 @@
 """ anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-03
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-06
 """
 
 import os
@@ -26,10 +26,7 @@ from plotnine import (  # noqa: E402
     element_blank,
     element_rect,
     element_text,
-    geom_line,
     geom_raster,
-    geom_segment,
-    geom_text,
     ggplot,
     guide_colorbar,
     guides,
@@ -50,10 +47,19 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette — 8 hues, theme-independent
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for fields — low → high, its own stops per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Data — synthesize 3s audio with 330 Hz fundamental, harmonics, and rhythmic noise bursts
+# Columns: set these to your table's column names
+AMPLITUDE = "Amplitude"  # role: audio_signal
+SAMPLE_RATE = "Sample rate (Hz)"  # role: sample_rate
+N_MELS = "Mel bands"  # role: n_mels
+
+# Data — synthesize 3s audio with 330 Hz fundamental, harmonics, and rhythmic noise bursts, one row per sample
 np.random.seed(42)
 sample_rate = 22050
 duration = 3.0
@@ -79,6 +85,14 @@ for bt in burst_times:
         burst = np.random.randn(burst_len) * np.exp(-np.linspace(0, 5, burst_len))
         signal[idx : idx + burst_len] += 0.45 * burst
 
+df = pd.DataFrame({AMPLITUDE: signal, SAMPLE_RATE: sample_rate, N_MELS: 128})
+
+# Plot: reads only df and the constants above
+signal = df[AMPLITUDE].to_numpy()
+sample_rate = df[SAMPLE_RATE].iloc[0]
+n_mels = int(df[N_MELS].iloc[0])
+duration = len(signal) / sample_rate
+
 # STFT
 n_fft = 2048
 hop_length = 512
@@ -86,7 +100,6 @@ _, time_bins, Zxx = stft(signal, fs=sample_rate, nperseg=n_fft, noverlap=n_fft -
 power_spec = np.abs(Zxx) ** 2
 
 # Mel filterbank (vectorized — no librosa dependency)
-n_mels = 128
 freq_bins = np.linspace(0, sample_rate / 2, power_spec.shape[0])
 
 mel_low = 2595.0 * np.log10(1.0 + 0 / 700.0)
@@ -111,54 +124,21 @@ mel_spec_db -= mel_spec_db.max()
 # Build long-form DataFrame for geom_raster
 mel_center_freqs = 700.0 * (10.0 ** (mel_points[1:-1] / 2595.0) - 1.0)
 time_grid, mel_idx_grid = np.meshgrid(time_bins, np.arange(n_mels))
-df = pd.DataFrame({"Time (s)": time_grid.ravel(), "mel_band": mel_idx_grid.ravel(), "Power (dB)": mel_spec_db.ravel()})
+raster = pd.DataFrame(
+    {"Time (s)": time_grid.ravel(), "mel_band": mel_idx_grid.ravel(), "Power (dB)": mel_spec_db.ravel()}
+)
 
 # Y-axis ticks: map Hz reference values to mel band indices
 y_ticks_hz = [128, 256, 512, 1024, 2048, 4096, 8000]
 y_ticks_hz = [f for f in y_ticks_hz if f <= sample_rate / 2]
 y_ticks_band = np.interp(y_ticks_hz, mel_center_freqs, np.arange(n_mels))
 
-# Spectral peak trajectory — smoothed argmax per time frame (second data layer)
-peak_raw = np.argmax(mel_spec_db, axis=0).astype(float)
-peak_smooth = pd.Series(peak_raw).rolling(window=7, center=True, min_periods=1).median().values
-df_peak = pd.DataFrame({"time": time_bins, "mel_band": peak_smooth})
-
-# Fundamental frequency reference line and label
-f0_band = float(np.interp(fundamental, mel_center_freqs, np.arange(n_mels)))
-df_refline = pd.DataFrame({"x": [0.0], "xend": [duration], "y": [f0_band], "yend": [f0_band]})
-df_label = pd.DataFrame({"x": [0.12], "y": [f0_band + 4.5], "label": ["F₀ = 330 Hz"]})
-
-# Imprint sequential colormap: PAGE_BG (silence) → brand green → blue (energy)
-spectrogram_colors = [PAGE_BG, "#009E73", "#4467A3"]
-
-# Plot
 title = "spectrogram-mel · python · plotnine · anyplot.ai"
 plot = (
-    ggplot(df, aes(x="Time (s)", y="mel_band", fill="Power (dB)"))
+    ggplot(raster, aes(x="Time (s)", y="mel_band", fill="Power (dB)"))
     + geom_raster(interpolate=True)
-    + scale_fill_gradientn(colors=spectrogram_colors, name="Power (dB)")
+    + scale_fill_gradientn(colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], name="Power (dB)")
     + guides(fill=guide_colorbar(nbin=256))
-    # Spectral peak trajectory — grammar-of-graphics second data layer
-    + geom_line(
-        aes(x="time", y="mel_band"),
-        data=df_peak,
-        inherit_aes=False,
-        color=IMPRINT_PALETTE[3],  # ochre — contrasts with green→blue colormap
-        size=0.9,
-        alpha=0.65,
-    )
-    # F0 reference line — dashed, clearly visible
-    + geom_segment(
-        aes(x="x", xend="xend", y="y", yend="yend"),
-        data=df_refline,
-        inherit_aes=False,
-        color=IMPRINT_PALETTE[5],  # cyan — distinct from green heatmap, CVD-accessible
-        alpha=0.75,
-        size=0.7,
-        linetype="dashed",
-    )
-    # F0 label
-    + geom_text(aes(x="x", y="y", label="label"), data=df_label, inherit_aes=False, color=INK_SOFT, size=3.5, ha="left")
     + scale_x_continuous(expand=(0, 0))
     + scale_y_continuous(breaks=y_ticks_band.tolist(), labels=[str(f) for f in y_ticks_hz], expand=(0, 0))
     + coord_cartesian(ylim=(0, n_mels - 1))

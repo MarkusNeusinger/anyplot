@@ -2,130 +2,128 @@ library: plotnine
 language: python
 specification_id: spectrogram-mel
 created: '2026-03-11T19:40:09Z'
-updated: '2026-06-03T18:24:11Z'
-generated_by: claude-sonnet
-workflow_run: 26903132790
+updated: '2026-12-06T08:57:28Z'
+generated_by: claude-opus-5-5
+adopted_from: fd47781dd0f825ef9326ef2d98c596aeabe86ae6 (fd47781dd0f825ef9326ef2d98c596aeabe86ae6)
+workflow_run: 47629575815
 issue: 4672
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Clean vectorized mel filterbank implementation without librosa dependency — all
-    DSP computed from scratch using scipy.signal.stft and numpy matrix ops
-  - 'Multi-layer grammar-of-graphics composition: geom_raster heatmap + ochre spectral
-    peak trajectory + cyan F₀ reference line, each with correctly isolated inherit_aes=False'
-  - 'Theme-adaptive Imprint colormap (PAGE_BG → #009E73 → #4467A3) gives seamless
-    silence-to-energy gradient that adapts correctly to both light and dark surfaces'
-  - 'Full spec compliance: dB scale, mel y-axis with Hz labels, colorbar labeled in
-    dB, synthesized realistic audio with harmonics and percussion bursts, all parameters
-    at recommended values'
+  - 'Native grammar route: one geom_raster over a long-form (time, mel band, dB) frame
+    with scale_fill_gradientn taking the Imprint fields stops and their positions
+    as values, and guide_colorbar(nbin=256) for a smooth dB key'
+  - 'Mel axis done the grammar way: the raster lives in mel-band index space and scale_y_continuous
+    places Hz breaks (128 to 8000) at their interpolated band positions, so the octave
+    labels visibly crowd toward the top as the spec asks'
+  - 'Correct theme-specific fields ramp in both renders: pale mint to dark violet
+    on the light page, dark olive to pale blue on the dark page, so the loud harmonics
+    stand out from the noise floor in each theme'
+  - 'The harmonics sit where the code puts them (checked off the axis: 330 Hz between
+    256 and 512, 660 Hz between 512 and 1024, 990 Hz just under 1024, 1650 Hz between
+    1024 and 2048, 3300 Hz between 2048 and 4096); the 2 Hz amplitude modulation on
+    660 Hz and the six noise bursts every 0.5 s show as pulses and broadband columns'
+  - Edge-to-edge field with expand=(0, 0), no grid over the cells, and a dB scale
+    normalised to 0 dB at the maximum with a -60 dB floor
   weaknesses:
-  - Spectral peak trajectory (ochre line, size=0.9, alpha=0.65) is thin and partially
-    translucent against the green-blue heatmap; increase to size=1.2 and alpha=0.8
-    so it reads more clearly, especially at mobile scale
-  - F₀ annotation geom_text size=3.5mm (≈10pt) is on the small side for a 3200×1800
-    canvas viewed on mobile; increase to size=4.0 for better readability
-  - Colorbar bottom in dark render (−1A1A17 stop) blends with the near-black legend
-    background, making the −60 dB tick visually ambiguous; consider adding a subtle
-    legend_background=element_rect(fill=ELEVATED_BG) to give the colorbar swatch contrast
+  - 'Suggestion: the dB colour bar is short (about a tenth of the panel height); a
+    taller key (legend_key_height) would make the -60 to 0 dB steps easier to read
+    against the field.'
+  - 'Suggestion: scipy.signal.stft pads with zeros at both ends, which leaves a faint
+    lighter column at t = 0 and t = 3 s; boundary=None (or trimming the first and
+    last frame) would remove the edge artefact.'
+  - 'Suggestion: the comment on the fundamental refers to sibling implementations;
+    a comment about the signal itself (E4, 330 Hz) reads better on its own.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface, not pure white.
-      Chrome: Title "spectrogram-mel · python · plotnine · anyplot.ai" in dark ink, bold, centred — fully readable. Y-axis label "Frequency (Hz)" and X-axis label "Time (s)" in dark ink, clear. Tick labels (128–8000 Hz, 0–3 s) in INK_SOFT dark-grey, clearly legible. Colorbar legend title "Power (dB)" and tick values (0, −20, −40, −60) visible on the right.
-      Data: Mel-spectrogram rendered as a teal-green-to-blue heatmap from PAGE_BG (silence) through #009E73 (brand green, mid-energy) to #4467A3 (blue, peak energy). Six rhythmic burst events visible as vertical brightening columns at ~0.3 s intervals. Ochre (#BD8233) spectral peak trajectory line overlaid near the 256–512 Hz band, showing spikes at burst events. Cyan (#2ABCCD) dashed F₀ reference line horizontal at ~330 Hz band. Small "F₀ = 330 Hz" annotation in INK_SOFT just above the reference line.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background; no light-on-light issues.
+      Background: warm off-white #FAF8F1 around the panel; the raster fills the panel edge to edge.
+      Chrome: bold dark title "spectrogram-mel · python · plotnine · anyplot.ai" centred, axis titles "Time (s)" and "Frequency (Hz)" in dark ink, tick labels 0-3 s and 128/256/512/1024/2048/4096/8000 Hz in soft dark grey, colour bar titled "Power (dB)" with 0/-20/-40/-60 at the right; all readable, no grid, no overlap.
+      Data: mel spectrogram in the Imprint fields ramp (pale mint low -> brand green -> deep blue -> dark violet high). Dark horizontal lines at 330, 660 (pulsing), 990, 1650 and 3300 Hz; six darker vertical broadband columns at 0.3, 0.8 ... 2.8 s; noise floor mint-green. Upper octaves visibly compressed on the mel axis.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface, not pure black.
-      Chrome: Title in light cream (#F0EFE8), clearly visible against dark background. Axis labels and tick labels in INK_SOFT light grey (#B8B7B0) — all readable. Colorbar title and ticks visible in light text. No dark-on-dark text failures observed.
-      Data: Heatmap data colors are identical to light render — same green-blue gradient emerges from the dark surface. The #1A1A17 start of the colormap seamlessly blends silence with the background (intentional design choice). Ochre peak trajectory and cyan F₀ reference line identically positioned and colored as in the light render.
-      Legibility verdict: PASS — all text readable against the near-black background with theme-adaptive INK_SOFT tokens correctly applied. The lowest colorbar swatch (−60 dB = #1A1A17) blends slightly with the dark legend area — minor visual ambiguity but not a legibility failure.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, tick labels in light grey, colour bar labels light; no dark-on-dark text anywhere.
+      Data: same field with the dark fields stops (dark olive low -> brand green -> pale blue high): harmonics and noise bursts read as bright pale-blue/mint lines and columns over an olive-green floor, mirroring the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, axis=10, ticks=8, legend=8);
-          F0 annotation size=3.5mm is readable but slightly small at mobile scale
+        comment: Title 12 pt bold, axis titles 10 pt, ticks and colour-bar labels
+          8 pt, all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; F0 label positioned above reference line
-          without collision
+        comment: No text collisions; tick labels well spaced on the mel axis
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Heatmap and reference line excellent; spectral peak trajectory (size=0.9,
-          alpha=0.65) somewhat thin against heatmap
+        comment: Harmonic lines, bursts and colour bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'CVD-safe: green-blue sequential colormap, ochre and cyan overlay
-          lines are distinguishable across CVD types'
+        comment: Sequential ramp with a monotonic lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, heatmap fills plot area well, colorbar well-positioned,
-          no overflow or clipping
+        comment: 3200x1800, field fills most of the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s), Frequency (Hz), Power (dB) — all descriptive with units
+        comment: Time (s), Frequency (Hz), Power (dB)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Sequential colormap uses PAGE_BG→#009E73→#4467A3 (Imprint-derived,
-          theme-adaptive); backgrounds correct (#FAF8F1 light, #1A1A17 dark); all
-          chrome theme-adaptive'
+        comment: imprint_seq fields stops per theme; correct page backgrounds
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Strong design: custom Imprint colormap, three analytically purposeful
-          data layers with distinct hue choices (green-blue heatmap, ochre peak, cyan
-          F0), professional spectrogram aesthetic'
+        comment: Style-guide baseline typography and palette
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid fully disabled (appropriate for heatmap), clean theme_minimal
-          base, generous plot_margin, properly sized colorbar key
+        comment: Edge-to-edge raster with expand=(0,0) and a smooth 256-bin colour
+          key give a clean frame
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spectral peak trajectory guides viewer through temporal energy concentration;
-          F0 reference provides analytical anchor; burst events create clear rhythmic
-          visual pattern
+        comment: Signal designed so harmonics, a pulsing 660 Hz partial and periodic
+          percussive bursts each read as a distinct pattern
     spec_compliance:
       score: 15
       max: 15
@@ -135,27 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct mel-spectrogram with mel-scaled frequency axis
+        comment: Mel spectrogram as a raster
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: dB scale, sequential colormap, time X-axis, mel-Hz Y-axis labels,
-          colorbar in dB, n_fft=2048, hop=512, n_mels=128, synthesized audio
+        comment: dB scale, sequential ramp, dB colour bar, time in s, mel axis with
+          Hz labels, n_fft 2048 / hop 512 / 128 mels, synthesized audio; all good-version
+          bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time(s), Y=mel-band with Hz labels, fill=Power(dB) — all correct
+        comment: Cells at their time and band, full range shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''spectrogram-mel · python · plotnine · anyplot.ai''; colorbar
-          labeled ''Power (dB)'''
+        comment: Mandated title; colour bar titled Power (dB)
     data_quality:
       score: 15
       max: 15
@@ -165,23 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Synthesized audio with fundamental (E4, 330 Hz), multiple harmonics,
-          temporal decay, and rhythmic noise bursts — full mel-spectrogram feature
-          coverage
+        comment: Harmonics, amplitude modulation, onsets and noise floor all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic musical audio signal (E4 note with harmonics + percussion
-          bursts) — neutral, scientifically plausible domain
+        comment: Synthesized tone with harmonics and percussion at 22050 Hz, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 22050 Hz sample rate, 3s duration, 0 to -60+ dB range — all standard
-          audio ML parameters
+        comment: 'Checked: harmonic lines at 330/660/990/1650/3300 Hz read off the
+          Hz ticks; dB 0 to -60 normalised; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -191,64 +186,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports→Data→Plot→Save structure, no functions or classes
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; scipy.signal.stft needed for STFT computation
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized mel filterbank without librosa is clean and appropriately
-          complex
+        comment: STFT via scipy.signal.stft; the mel filterbank is written out but
+          no available package (librosa is not installed) provides one
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400, width=8, height=4.5, units='in')
+        comment: Saves plot-{THEME}.png at 3200x1800
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert grammar-of-graphics usage: ggplot + geom layers + scales
-          + guides + theme, with correct inherit_aes=False for secondary data layers'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: geom_raster(interpolate=True) for smooth heatmap, guide_colorbar(nbin=256)
-          for fine gradient, multi-dataframe layer composition — distinctively plotnine/ggplot
+        comment: Long-form frame into geom_raster, scale breaks/labels to map Hz onto
+          band space, coord_cartesian for limits
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: geom_raster(interpolate=True) and guide_colorbar(nbin=256)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-06T08:54:23Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - colorbar
-  - layer-composition
-  - annotations
   - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
-  - rolling-window
+  - fft
+  - normalization
   styling:
-  - custom-colormap
-  - alpha-blending
+  - publication-ready
