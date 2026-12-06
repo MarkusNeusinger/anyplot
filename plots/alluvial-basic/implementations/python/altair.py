@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-04
+Quality: 86/100 | Updated: 2026-12-06
 """
 
 import os
