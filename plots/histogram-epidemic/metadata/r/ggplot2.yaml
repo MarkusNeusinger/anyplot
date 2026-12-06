@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: histogram-epidemic
 created: '2026-06-02T03:39:19Z'
-updated: '2026-11-30T14:22:33Z'
+updated: '2026-12-06T23:51:52Z'
 generated_by: claude-sonnet
-workflow_run: 46437100824
+workflow_run: 47718058013
 issue: 4426
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,24 +12,20 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'All required epi-curve features present: gapless daily stacked bars by classification,
     annotated dashed intervention lines, cumulative line on a labelled secondary axis'
   - 'Idiomatic ggplot2: geom_col stacking, scale_x_date with date_breaks/date_labels,
     sec_axis with an exact inverse transform, label_comma'
-  - Event labels placed in reserved headroom above the bars, clear of data in both
-    themes
+  - Event labels placed in reserved headroom above the bars, clear of the data in
+    both themes
   - Theme-adaptive chrome threaded through every element; Imprint order 1-3 identical
     across themes
   - Secondary axis title and ticks share the cumulative line's muted ink, tying the
     scale to its line
   weaknesses:
-  - 'CQ-04 (code): the daily totals are computed twice with tapply(df$cases, df$date,
-    sum) (lines 60 and 63) and geom_line carries the default linetype = "solid" (line
-    81) → compute total_by_date once, take y_max <- max(total_by_date), drop the default
-    linetype. Likely cause: the y_max line written before the cumulative block.'
   - 'Suggestion: the two-line event labels use hjust = -0.12, which offsets each line
     by its own width, so ''Vaccination'' and ''campaign'' start at different x; a
     fixed nudge with hjust = 0 would left-align them.'
@@ -45,7 +41,7 @@ review:
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and legend title in light cream; tick labels and legend text in soft light grey; legend on the #242420 elevated strip; faint light grid; no dark-on-dark text.
-      Data: bar colors identical to the light render (#009E73, #C475FD, #4467A3); cumulative line and dashed event lines switch to light grey and stay clearly visible over the bars.
+      Data: bar colors identical to the light render (#009E73, #C475FD, #4467A3); the cumulative line and dashed event lines switch to light grey and stay clearly visible over the bars.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -71,8 +67,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 90 daily stacked bars, 0.9 lw cumulative line and dashed event lines
-          all clearly visible in both themes; legend swatches match the bar fills.
+        comment: 90 daily stacked bars, the 0.9 lw cumulative line and the dashed
+          event lines are clearly visible in both themes; legend swatches match the
+          bar fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,14 +82,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 (gate passed); chart fills the canvas with top legend and
-          both y-axes; nothing cut off.
+        comment: 3200x1800 (gate passed); the chart fills the canvas with the top
+          legend and both y-axes; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date of symptom onset'', ''New cases'', ''Cumulative cases'' -
+        comment: '''Date of symptom onset'', ''New cases'', ''Cumulative cases'':
           descriptive reader text.'
       - id: VQ-07
         name: Palette Compliance
@@ -100,8 +97,8 @@ review:
         max: 2
         passed: true
         comment: 'First series #009E73, Imprint order 1-3, identical across themes;
-          backgrounds #FAF8F1 / #1A1A17; grid INK at 15 %; legend on elevated fill
-          without frame.'
+          backgrounds #FAF8F1 / #1A1A17; grid INK at 15 %; legend on the elevated
+          fill without frame.'
     design_excellence:
       score: 10
       max: 20
@@ -111,23 +108,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'One step beyond baseline: the secondary axis title and ticks take
-          the cumulative line''s muted ink, tying that scale to its line.'
+        comment: 'One step beyond the baseline: the secondary axis title and ticks
+          take the cumulative line''s muted ink, tying that scale to its line.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Headroom reserved (expansion 0.22) for the event labels, x-grid
-          removed on the date axis so bars read cleanly: one refinement step beyond
-          the spine/grid rules.'
+        comment: 'Headroom reserved (expansion 0.22) for the event labels and the
+          x-grid removed on the date axis so the bars read cleanly: one refinement
+          beyond the spine and grid rules.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Interventions and cumulative line are what the Notes prescribe; no
-          own focal point beyond them.
+        comment: The interventions and cumulative line are what the Notes prescribe;
+          no own focal point beyond them.
     spec_compliance:
       score: 15
       max: 15
@@ -143,10 +140,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 gapless bars from zero, C2 daily bins for a 90-day outbreak with
-          2-week ticks, C3 stacked by classification with legend in fixed order, C4
-          two annotated dashed intervention lines, C5 non-decreasing cumulative line
-          on a labelled secondary axis - all present.
+        comment: 'C1 gapless bars from zero, C2 daily bins for a 90-day outbreak with
+          2-week ticks, C3 stacked by classification with a legend in fixed order,
+          C4 two annotated dashed intervention lines, C5 non-decreasing cumulative
+          line on a labelled secondary axis: all present.'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -160,7 +157,7 @@ review:
         max: 3
         passed: true
         comment: Title 'histogram-epidemic · r · ggplot2 · anyplot.ai' correct; legend
-          'Case classification' with Confirmed/Probable/Suspect.
+          'Case classification' with Confirmed / Probable / Suspect.
     data_quality:
       score: 15
       max: 15
@@ -170,24 +167,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two waves, three stacked classes, a thin tail, two interventions
-          and the cumulative burden - all aspects of an epi curve.
+        comment: 'Two waves, three stacked classes, a thin tail, two interventions
+          and the cumulative burden: all aspects of an epi curve.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated two-wave influenza outbreak with school closures and a
-          vaccination campaign - plausible, neutral public-health scenario.
+        comment: 'Simulated two-wave influenza outbreak with school closures and a
+          vaccination campaign: plausible, neutral public-health scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: peak ~205 daily cases, ~6,650 cumulative, roughly 62/27/11
-          % confirmed/probable/suspect - plausible; the spec carries no Check values.'
+          % confirmed/probable/suspect, plausible; the spec carries no Check values.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -195,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens, column constants, data, plot, save; no functions.'
+        comment: 'Flat script: tokens, column constants, Data, Plot, Save; no functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,16 +204,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales (alpha, label_comma), ragg all used; tibble called
+        comment: ggplot2, scales (alpha, label_comma) and ragg all used; tibble called
           namespaced.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: tapply(df$cases, df$date, sum) computed twice (lines 60 and 63) where
-          max(total_by_date) replaces the first, and geom_line carries the default
-          linetype = 'solid' (defect line).
+        passed: true
+        comment: Daily totals computed once (tapply, line 63) and reused for y_max
+          and the cumulative line; no default arguments spelled out.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,7 +221,7 @@ review:
         comment: sprintf('plot-%s.png', THEME) with ragg::agg_png at 8x4.5 in, 400
           dpi; current API.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -238,20 +234,15 @@ review:
           geoms with inherit.aes = FALSE.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: sec_axis(~ . / scale_factor) - ggplot2's transform-based secondary
-          axis - drives the cumulative scale with its own tick labels.
+        comment: sec_axis(~ . / scale_factor), ggplot2's transform-based secondary
+          axis, drives the cumulative scale with its own tick labels.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-11-30T14:19:06Z'
-  last_kept:
-    pr: 18780
-    code: no_visible_improvement
-    note: '#18780 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-06T23:48:54Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -260,7 +251,6 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
   - cumulative-sum
   - time-series
