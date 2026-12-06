@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-basic: Basic Line Plot
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 87/100 | Created: 2026-06-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-06
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -67,8 +67,7 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 80,
     nameTextStyle: { color: t.ink, fontSize: 20 },
-    min: 1500,
-    max: 3500,
+    scale: true,
     axisLabel: {
       color: t.inkSoft,
       fontSize: 16,
@@ -87,37 +86,6 @@ chart.setOption({
       lineStyle: { color: t.palette[0], width: 3.5 },
       itemStyle: { color: t.palette[0] },
       emphasis: { focus: "series" },
-      markLine: {
-        symbol: "none",
-        silent: true,
-        lineStyle: { color: t.inkSoft, type: "dashed", width: 1 },
-        label: {
-          color: t.inkSoft,
-          fontSize: 14,
-          formatter: (p) => `mean ${Math.round(p.value).toLocaleString("en-US")}`,
-          position: "insideEndTop",
-        },
-        data: [{ type: "average" }],
-      },
-      markPoint: {
-        symbol: "circle",
-        symbolSize: 14,
-        itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 2 },
-        label: {
-          color: t.ink,
-          fontSize: 15,
-          fontWeight: 500,
-          position: "left",
-          distance: 14,
-          formatter: (p) => `latest ${p.value.toLocaleString("en-US")}`,
-        },
-        data: [
-          {
-            coord: [dates[dates.length - 1], visitors[visitors.length - 1]],
-            value: visitors[visitors.length - 1],
-          },
-        ],
-      },
     },
   ],
 });
