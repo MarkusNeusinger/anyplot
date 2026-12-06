@@ -13,6 +13,7 @@ import sys
 _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _this_dir]
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -60,6 +61,10 @@ LABEL_SIDE = {
     "Foams": "right",
     "Natural Materials": "left",
 }
+# Room kept between a family outline and the axes edge, as a factor on the log axes
+OUTLINE_MARGIN = 1.4
+# Share of ink mixed into a family colour for its label text, so it reads on the label box in both themes
+LABEL_INK_SHARE = 0.4
 
 # Columns: set these to your table's column names
 MATERIAL = "Material"  # role: material
@@ -197,7 +202,8 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Family regions: a filled bivariate KDE per family, estimated in log space, cut low
-# enough (thresh) and smoothed wide enough (bw_adjust) to enclose every point
+# enough (thresh) to enclose every point and smoothed (bw_adjust) just wide enough that
+# each family stays one closed region instead of a ring of islands around its points
 kde_args = {
     "data": df,
     "x": DENSITY,
@@ -207,13 +213,16 @@ kde_args = {
     "palette": palette,
     "log_scale": True,
     "common_norm": False,
-    "bw_adjust": 1.1,
+    "bw_adjust": 0.8,
     "thresh": 0.03,
     "legend": False,
     "ax": ax,
 }
 sns.kdeplot(**kde_args, levels=2, fill=True, alpha=region_alpha, zorder=1)
 sns.kdeplot(**kde_args, levels=1, linewidths=0.9, alpha=0.8, zorder=2)
+# Extent of the family outlines (data units), read before the scatter adds its marker paths;
+# empty when no family has enough points for a density estimate
+outline_xy = np.vstack([np.empty((0, 2))] + [path.vertices for region in ax.collections for path in region.get_paths()])
 
 # Material points, family encoded by color and marker shape
 sns.scatterplot(
@@ -233,14 +242,20 @@ sns.scatterplot(
     zorder=3,
 )
 
-# Axis limits: half a decade beyond the data on each side
-x_lo, x_hi = df[DENSITY].min() / 3, df[DENSITY].max() * 3
-y_lo, y_hi = df[MODULUS].min() / 3, df[MODULUS].max() * 3
+# Axis limits: half a decade beyond the data on each side, widened where a family
+# outline reaches further, so every region closes inside the axes
+x_lo = min(df[DENSITY].min() / 3, outline_xy[:, 0].min(initial=np.inf) / OUTLINE_MARGIN)
+x_hi = max(df[DENSITY].max() * 3, outline_xy[:, 0].max(initial=0) * OUTLINE_MARGIN)
+y_lo = min(df[MODULUS].min() / 3, outline_xy[:, 1].min(initial=np.inf) / OUTLINE_MARGIN)
+y_hi = max(df[MODULUS].max() * 3, outline_xy[:, 1].max(initial=0) * OUTLINE_MARGIN)
 ax.set(xlim=(x_lo, x_hi), ylim=(y_lo, y_hi))
 
 ax.set_xlabel(DENSITY, fontsize=10, color=INK)
 ax.set_ylabel(MODULUS, fontsize=10, color=INK)
-ax.set_title("scatter-ashby-material · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
+# The title pad leaves room for a family label set above the topmost region
+ax.set_title(
+    "scatter-ashby-material · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=12
+)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.grid(True, which="major", alpha=0.15, linewidth=0.6, color=INK)
 sns.despine(ax=ax)
@@ -271,7 +286,9 @@ for ratio in GUIDE_RATIOS:
         rotation_mode="anchor",
         ha="right",
         va="bottom",
-        zorder=0,
+        # above the region outlines, with a page-coloured halo, so an outline never runs through the text
+        path_effects=[pe.withStroke(linewidth=1.8, foreground=PAGE_BG)],
+        zorder=2.5,
     )
 
 # Family labels beside their regions, anchored at the family's outermost point on that side
@@ -286,6 +303,9 @@ for family in family_order:
     subset = df[df[FAMILY] == family]
     q_d, q_m, dx, dy, ha, va = side_layout[LABEL_SIDE.get(family, "above")]
     anchor_d, anchor_m = subset[DENSITY].quantile(q_d), subset[MODULUS].quantile(q_m)
+    text_rgb = np.average(
+        sns.color_palette([palette[family], INK]), axis=0, weights=[1 - LABEL_INK_SHARE, LABEL_INK_SHARE]
+    )
     ax.annotate(
         family,
         xy=(anchor_d, anchor_m),
@@ -293,7 +313,7 @@ for family in family_order:
         textcoords="offset points",
         fontsize=8,
         fontweight="bold",
-        color=palette[family],
+        color=text_rgb,
         ha=ha,
         va=va,
         zorder=5,
