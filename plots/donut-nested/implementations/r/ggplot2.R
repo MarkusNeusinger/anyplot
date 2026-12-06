@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' donut-nested: Nested Donut Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 88/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -64,8 +64,8 @@ HOLE           <- 1.3
 INNER_XMAX     <- HOLE + 0.8
 OUTER_XMIN     <- INNER_XMAX + 0.1
 OUTER_XMAX     <- OUTER_XMIN + 0.9
-CHILD_LABEL_X  <- OUTER_XMAX + 0.35
-PARENT_LABEL_X <- CHILD_LABEL_X + 0.9
+CHILD_LABEL_X  <- OUTER_XMAX + 0.25
+PARENT_LABEL_X <- CHILD_LABEL_X + 0.65
 
 # Text anchored outside the ring grows away from it: hjust/vjust follow the segment angle
 away_hjust <- function(ymid) 0.5 - 0.5 * sin(2 * pi * ymid / total_value)
@@ -123,17 +123,18 @@ p <- ggplot() +
     aes(x = CHILD_LABEL_X, y = ymid, label = label, hjust = away_hjust(ymid), vjust = away_vjust(ymid)),
     color = INK_SOFT, size = 2.7, na.rm = TRUE
   ) +
-  coord_polar(theta = "y") +
-  scale_x_continuous(limits = c(0, PARENT_LABEL_X + 0.1)) +
+  coord_polar(theta = "y", clip = "off") +
+  scale_x_continuous(limits = c(0, PARENT_LABEL_X - 0.35), oob = scales::oob_keep) +
   labs(title = "Revenue by Business Unit · donut-nested · r · ggplot2 · anyplot.ai") +
   theme_void(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
     plot.title         = element_text(color = INK, size = 12, hjust = 0.5, margin = margin(b = 4)),
-    plot.margin        = margin(14, 14, 14, 14),
+    plot.margin        = margin(8, 8, 8, 8),
     legend.position    = "bottom",
     legend.background  = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
+    legend.margin      = margin(6, 10, 6, 10),
     legend.title       = element_text(color = INK, size = 10),
     legend.text        = element_text(color = INK_SOFT, size = 8)
   )
