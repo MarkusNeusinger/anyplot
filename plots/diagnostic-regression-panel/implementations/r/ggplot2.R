@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
@@ -32,7 +32,7 @@ N_LABELED   <- 3            # most influential observations named in every panel
 
 # Columns: set these to your table's column names
 FITTED        <- "Fitted Values ($/month)"  # role: fitted
-RESIDUALS     <- "Residuals"                # role: residuals
+RESIDUALS     <- "Residuals ($/month)"     # role: residuals
 STD_RESIDUALS <- "Standardized Residuals"   # role: std_residuals
 LEVERAGE      <- "Leverage"                 # role: leverage
 COOKS_D       <- "Cook's distance"          # role: cooks_d
@@ -94,8 +94,8 @@ anyplot_theme <- theme_minimal(base_size = 7) +
     panel.grid.major  = element_line(color = alpha(INK, 0.12), linewidth = 0.4),
     axis.line         = element_line(color = INK_SOFT, linewidth = 0.35),
     axis.ticks        = element_blank(),
-    axis.title        = element_text(color = INK, size = 9),
-    axis.text         = element_text(color = INK_SOFT, size = 7),
+    axis.title        = element_text(color = INK, size = 10),
+    axis.text         = element_text(color = INK_SOFT, size = 8),
     plot.title        = element_text(color = INK, size = 10, face = "plain"),
     plot.margin       = margin(t = 10, r = 14, b = 8, l = 10),
     legend.position   = "none"
@@ -201,7 +201,7 @@ p_resid_leverage <- ggplot(df, aes(x = .data[[LEVERAGE]], y = .data[[STD_RESIDUA
   geom_line(data = cook_contours, aes(x = leverage, y = std_residuals, group = branch),
             color = CONTOUR_COLOR, linetype = "dashed", linewidth = 0.6) +
   geom_text(data = cook_labels, aes(x = leverage, y = std_residuals, label = label),
-            color = CONTOUR_COLOR, size = 2.6, hjust = 0.5, vjust = -1.0) +
+            color = INK_SOFT, size = 2.8, hjust = 0.5, vjust = -1.0) +
   geom_hline(yintercept = 0, linetype = "dashed", color = INK_SOFT, linewidth = 0.4) +
   geom_point(color = POINT_COLOR, size = point_size, alpha = point_alpha) +
   geom_smooth(method = "loess", formula = y ~ x, se = FALSE,

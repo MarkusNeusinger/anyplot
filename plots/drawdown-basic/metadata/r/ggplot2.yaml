@@ -2,12 +2,12 @@ library: ggplot2
 language: r
 specification_id: drawdown-basic
 created: '2026-05-23T11:01:59Z'
-updated: '2026-05-23T11:20:18Z'
+updated: '2026-12-06T18:47:20Z'
 generated_by: claude-sonnet
-workflow_run: 26330832513
+workflow_run: 47686731996
 issue: 3752
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
@@ -15,29 +15,31 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'Every Notes feature present and computed from the series: running-max drawdown,
-    red semi-transparent fill, clear zero line, max-DD band plus trough marker, recovery
-    markers, statistics subtitle'
-  - 'Matte red #AE3030 used as the Imprint semantic loss anchor; chrome fully theme-adaptive
-    with readable text in both renders'
+  - 'Every Notes feature is computed from the series: running-max drawdown, semi-transparent
+    red fill, clear zero line, max-DD band plus trough marker, recovery markers, statistics
+    subtitle'
+  - 'Imprint matte red #AE3030 as the semantic loss color with theme-tuned fill alpha;
+    chrome fully theme-adaptive, the grid on the style guide''s 15% INK token'
   - 'Idiomatic ggplot2: annotate(''rect'') with -Inf/Inf for the full-height band,
-    scale_x_date date_breaks/date_labels, label function on the y scale'
+    scale_x_date date_breaks/date_labels, a labels function on the y scale, .data[[
+    ]] column pronoun'
   weaknesses:
-  - 'Suggestion: the dark-render fill could be a little lighter so the drawdown line
-    stands out more against the area.'
+  - 'Suggestion: the max-drawdown band at alpha 0.07 is barely distinguishable from
+    the page in the dark render; a slightly higher band alpha there would make the
+    period read as clearly as in light.'
   - 'Suggestion: the optional underlying NAV series could be shown on a sec_axis()
     to connect the drawdowns to price levels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold dark title 'drawdown-basic · r · ggplot2 · anyplot.ai', muted subtitle with max drawdown -42.9%, duration to trough 354 days, recovery not reached; y-axis title and tick labels in dark ink; subtle horizontal grid; dark zero line and bottom axis line
-      Data: matte red #AE3030 drawdown line over a semi-transparent red fill to zero; open recovery circles at 0% (early 2021 cluster, Feb 2022); larger open trough circle at -42.9% at the right edge; pale red band from the Feb 2022 peak to the trough
+      Chrome: bold dark title 'drawdown-basic · r · ggplot2 · anyplot.ai'; muted subtitle 'Maximum drawdown: -42.9% | Duration to trough: 354 days | Recovery: Not recovered'; y-axis title and tick labels (0% to -40%) in dark ink; Jun '21 to Dec '22 date ticks; subtle y-only grid; dark zero line and bottom axis line
+      Data: matte red #AE3030 drawdown line over a semi-transparent red fill to zero; open recovery circles at 0% (early 2021 clusters, Feb 2022); larger open trough circle at -42.9% at the right edge; pale red band from the Feb 2022 peak to the trough
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and subtitle in light ink, ticks and axis title light grey; grid and zero line light and visible; no dark-on-dark text
-      Data: same #AE3030 red as light; fill alpha 0.45 gives a dense dark-red area, the line still distinguishable; markers visible
+      Chrome: title and subtitle in light ink, tick labels and axis title light grey; grid subtle but visible; light zero and bottom axis lines; no dark-on-dark text
+      Data: same #AE3030 red as light; fill alpha 0.45 gives a dark-red area with the line still distinguishable; markers visible; the max-DD band is faint
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,36 +51,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, subtitle 9, axis title 10, ticks 8); all
-          text readable in both themes
+        comment: Explicit sizes per the ggplot2 prompt (title 12, subtitle 9, axis
+          title 10, ticks 8); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; subtitle stats sit clear of the curve; clustered
-          recovery circles at 0% are covered by the spec's permission for runs of
-          new highs
+        comment: No text collisions; statistics subtitle sits above the panel, clear
+          of the curve; clustered recovery circles at 0% sit on runs of new highs,
+          which the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line at 0.7 suits 756 dense points; recovery and trough markers visible
-          in both themes
+        comment: 0.7 line suits 756 daily points; recovery and trough markers with
+          an elevated-surface fill visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single red series with ink chrome; no color-only distinction
+        comment: Single red series against ink chrome; nothing relies on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing cut
-          off
+        comment: 3200x1800 canvas (gate passed); panel fills the canvas, trough marker
+          at the right edge fully visible, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,8 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Matte red #AE3030 as the semantic loss anchor; #FAF8F1 / #1A1A17
-          backgrounds and theme-adaptive chrome'
+        comment: 'Imprint matte red #AE3030 as semantic loss color; #FAF8F1 / #1A1A17
+          backgrounds; theme-adaptive chrome including the grid at INK 15%'
     design_excellence:
       score: 10
       max: 20
@@ -100,23 +102,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Title/subtitle hierarchy with the statistics in muted ink and spaced
-          pipe separators; theme-specific fill alpha
+        passed: false
+        comment: Theme-tuned fill alpha (0.25 light / 0.45 dark) and a faint 0.07
+          band so the max-DD period reads without drowning the curve; statistics set
+          as a muted pipe-separated subtitle
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Bottom axis line as floor, compact %b 'yy date labels at 6-month
-          breaks, tight expand on x
+        passed: false
+        comment: Y-only grid at the style guide's 15% INK tone, bottom axis line as
+          floor, compact %b 'yy labels at 6-month breaks, tight x expand
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Highlight, markers and statistics are what the Notes prescribe; no
-          hierarchy beyond them
+        passed: false
+        comment: Highlight band, trough marker, recovery markers and statistics are
+          what the Notes prescribe; no hierarchy beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -126,27 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct drawdown area chart, single series, no unasked layers
+        comment: Drawdown area chart, single series, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Running-max drawdown, semi-transparent red fill, zero line, max-DD
-          period band plus trough marker, recovery markers, statistics (C1-C5 all
-          met)
+        comment: Running-max drawdown, semi-transparent red fill, clear zero line,
+          max-DD band plus trough marker, recovery markers, statistics (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, drawdown on y with zero at top; axis fitted to the data
+        comment: Date on x, drawdown on y with 0% at the top and losses downward;
+          axis fitted to the data; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; no legend needed (N/A, single series)
+        comment: Mandated title format; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -156,7 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shallow dips, a full recovery to new highs, and a deeper open drawdown
+        comment: Shallow dips, a full recovery to new highs, a deeper drawdown still
+          open at the end
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -168,8 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: trough -42.9% in the subtitle matches the lowest point
-          on the axis; stats computed from the series, not placed'
+        comment: 'Checked: -42.9% in the subtitle matches the lowest point on the
+          axis (just below -40%); 354 days matches the band from the Feb 2022 peak
+          to the Jan 2023 trough; statistics computed from the series'
     code_quality:
       score: 10
       max: 10
@@ -179,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script Imports, Data, Plot, Save; an inline label lambda only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,13 +202,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: cummax/which.min used; appropriate complexity
+        comment: cummax/which.min; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg; linewidth API
+        comment: plot-{THEME}.png via ragg::agg_png; linewidth API
     library_mastery:
       score: 6
       max: 10
@@ -212,28 +217,29 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Layer composition, scale_x_date(date_breaks, date_labels), labels
-          function on scale_y_continuous, theme_minimal overrides
+        passed: false
+        comment: Layer composition with per-layer data, .data[[ ]] pronoun, scale_x_date(date_breaks,
+          date_labels), a labels function on scale_y_continuous
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: annotate('rect') with -Inf/Inf bounds for a full-height band
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-9715f26d62
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T18:44:06Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
   dataprep:
   - time-series
-  - cumulative-sum
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
