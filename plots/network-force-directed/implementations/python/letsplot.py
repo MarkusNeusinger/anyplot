@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-06
@@ -103,25 +103,21 @@ positions = np.random.rand(n, 2) * 2 - 1
 k = 0.5
 iterations = 200
 for iteration in range(iterations):
-    displacement = np.zeros((n, 2))
-    for i in range(n):
-        for j in range(i + 1, n):
-            diff = positions[i] - positions[j]
-            dist = max(np.linalg.norm(diff), 0.01)
-            repulsive = (k * k / dist) * (diff / dist)
-            displacement[i] += repulsive
-            displacement[j] -= repulsive
-    for a, b in zip(src, tgt, strict=True):
-        diff = positions[a] - positions[b]
-        dist = max(np.linalg.norm(diff), 0.01)
-        attractive = (dist * dist / k) * (diff / dist)
-        displacement[a] -= attractive
-        displacement[b] += attractive
+    # Repulsion between every pair of nodes, k^2 / d along the line between them
+    diff = positions[:, None, :] - positions[None, :, :]
+    dist = np.maximum(np.linalg.norm(diff, axis=2), 0.01)
+    np.fill_diagonal(dist, np.inf)
+    displacement = ((k * k / dist**2)[:, :, None] * diff).sum(axis=1)
+    # Attraction along every edge, d^2 / k
+    edge_diff = positions[src] - positions[tgt]
+    edge_dist = np.maximum(np.linalg.norm(edge_diff, axis=1), 0.01)
+    attractive = (edge_dist / k)[:, None] * edge_diff
+    np.add.at(displacement, src, -attractive)
+    np.add.at(displacement, tgt, attractive)
+    # Each node moves at most the cooling temperature
     temperature = 1 - iteration / iterations
-    for i in range(n):
-        disp_norm = np.linalg.norm(displacement[i])
-        if disp_norm > 0:
-            positions[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.15 * temperature)
+    disp_norm = np.maximum(np.linalg.norm(displacement, axis=1), 1e-12)
+    positions += displacement / disp_norm[:, None] * np.minimum(disp_norm, 0.15 * temperature)[:, None]
 
 # Normalize positions to [0.05, 0.95]
 pos_min = positions.min(axis=0)
@@ -248,6 +244,7 @@ plot = (
         axis_line=element_blank(),
         panel_grid=element_blank(),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_title=element_text(size=12, color=INK),
         legend_position=(0.02, 0.78),
