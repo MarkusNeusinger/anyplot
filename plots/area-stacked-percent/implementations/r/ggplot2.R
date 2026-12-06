@@ -1,23 +1,27 @@
 #' anyplot.ai
 #' area-stacked-percent: 100% Stacked Area Chart
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 95/100 | Created: 2026-09-02
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030")
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data ---------------------------------------------------------------
-# Cloud infrastructure market share by vendor, quarterly, 2020-2024
+# Columns: set these to your table's column names
+QUARTER <- "Quarter"                 # role: time
+VENDOR  <- "Vendor"                  # role: category
+REVENUE <- "Revenue (USD billion)"   # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("market.csv", check.names = FALSE)
+# Cloud infrastructure revenue by vendor, quarterly, 2020-2024
+set.seed(42)
 quarters <- seq(as.Date("2020-01-01"), as.Date("2024-10-01"), by = "quarter")
 vendors <- c("Vendor A", "Vendor B", "Vendor C", "Vendor D", "Vendor E")
 n_periods <- length(quarters)
@@ -31,20 +35,21 @@ trend <- rbind(
 )
 trend[trend < 2] <- 2
 
-df <- expand.grid(quarter = quarters, vendor = vendors) %>%
-  arrange(vendor, quarter) %>%
-  mutate(revenue = as.vector(t(trend)))
+df <- tibble::tibble(
+  !!QUARTER := rep(quarters, times = length(vendors)),
+  !!VENDOR  := factor(rep(vendors, each = n_periods), levels = vendors),
+  !!REVENUE := as.vector(t(trend))
+)
 
-df$vendor <- factor(df$vendor, levels = vendors)
-
-# --- Direct end-of-line labels (replaces side legend) ------------------------
-# Stacking order is reverse-factor (bottom-to-top: E, D, C, B, A), so cumulative
-# shares must be computed in that same order to land labels on the right band.
-last_quarter <- max(df$quarter)
+# Plot: reads only df and the constants above
+# Direct end-of-line labels replace the side legend. Stacking order is
+# reverse-factor (bottom-to-top: E, D, C, B, A), so cumulative shares are
+# computed in that same order to land labels on the right band.
+last_quarter <- max(df[[QUARTER]])
 label_df <- df %>%
-  filter(quarter == last_quarter) %>%
-  mutate(pct = revenue / sum(revenue)) %>%
-  arrange(desc(vendor)) %>%
+  filter(.data[[QUARTER]] == last_quarter) %>%
+  mutate(pct = .data[[REVENUE]] / sum(.data[[REVENUE]])) %>%
+  arrange(desc(.data[[VENDOR]])) %>%
   mutate(ymax = cumsum(pct), ymin = ymax - pct, ymid = (ymin + ymax) / 2) %>%
   arrange(ymid)
 
@@ -54,28 +59,27 @@ label_df <- df %>%
 min_gap <- 0.06
 label_df$ylabel <- label_df$ymid
 label_df$ylabel[1] <- max(label_df$ylabel[1], 0.04)
-for (i in 2:nrow(label_df)) {
+for (i in seq_len(nrow(label_df))[-1]) {
   if (label_df$ylabel[i] - label_df$ylabel[i - 1] < min_gap) {
     label_df$ylabel[i] <- label_df$ylabel[i - 1] + min_gap
   }
 }
 label_df$label_x <- last_quarter + 60
 
-# --- Plot -----------------------------------------------------------------
 title_text <- "Cloud Market Share · area-stacked-percent · r · ggplot2 · anyplot.ai"
 title_fontsize <- round(12 * min(1.0, 67 / nchar(title_text)))
 
-p <- ggplot(df, aes(x = quarter, y = revenue, fill = vendor)) +
+p <- ggplot(df, aes(x = .data[[QUARTER]], y = .data[[REVENUE]], fill = .data[[VENDOR]])) +
   geom_area(position = "fill", color = PAGE_BG, linewidth = 0.3) +
   scale_fill_manual(values = IMPRINT_PALETTE) +
   geom_segment(
     data = label_df,
-    aes(x = last_quarter, xend = label_x, y = ymid, yend = ylabel, color = vendor),
+    aes(x = last_quarter, xend = label_x, y = ymid, yend = ylabel, color = .data[[VENDOR]]),
     inherit.aes = FALSE, linewidth = 0.35
   ) +
   geom_text(
     data = label_df,
-    aes(x = label_x, y = ylabel, label = vendor, color = vendor),
+    aes(x = label_x, y = ylabel, label = .data[[VENDOR]], color = .data[[VENDOR]]),
     inherit.aes = FALSE, hjust = 0, size = 3, fontface = "bold"
   ) +
   scale_color_manual(values = IMPRINT_PALETTE, guide = "none") +
@@ -87,7 +91,7 @@ p <- ggplot(df, aes(x = quarter, y = revenue, fill = vendor)) +
   coord_cartesian(clip = "off") +
   labs(
     title = title_text,
-    x = "Quarter",
+    x = QUARTER,
     y = "Market Share (%)"
   ) +
   theme_minimal(base_size = 8) +
