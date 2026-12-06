@@ -6,12 +6,9 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens (Imprint palette, theme-adaptive chrome)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
-ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
@@ -22,67 +19,67 @@ IMPRINT_PALETTE <- c(
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# Data: illustrative fruit production (thousand tons)
-ICON_UNIT <- 5  # 1 icon = 5 thousand tons
+# Columns: set these to your table's column names
+FRUIT      <- "Fruit"                       # role: category
+PRODUCTION <- "Production (thousand tons)"  # role: value
 
-fruit_data <- data.frame(
-  category = c("Apples", "Grapes", "Oranges", "Mangoes", "Strawberries"),
-  value    = c(38, 31, 24, 19, 12),
-  stringsAsFactors = FALSE
+# Data: replace this block with your own table, for example df <- read.csv("fruit.csv", check.names = FALSE)
+df <- tibble::tibble(
+  !!FRUIT      := c("Apples", "Grapes", "Oranges", "Mangoes", "Strawberries"),
+  !!PRODUCTION := c(38, 31, 24, 19, 12)
 )
 
-# Assign Imprint colors in descending value order (highest → brand green)
-fruit_ordered <- fruit_data[order(fruit_data$value, decreasing = TRUE), ]
-color_map <- setNames(
-  IMPRINT_PALETTE[seq_len(nrow(fruit_data))],
-  fruit_ordered$category
-)
+# Plot: reads only df and the constants above
+# A row without a value has no icons to draw
+df <- df[!is.na(df[[PRODUCTION]]), ]
+n_rows <- nrow(df)
+unit_raw <- max(df[[PRODUCTION]], na.rm = TRUE) / 8
+unit_mag <- 10^floor(log10(unit_raw))
+steps    <- c(1, 2, 5, 10) * unit_mag
+ICON_UNIT <- steps[which(steps >= unit_raw - 1e-9)[1]]  # 1 icon = a round number of units, at most 8 icons per row
+n_max <- ceiling(max(df[[PRODUCTION]], na.rm = TRUE) / ICON_UNIT)
 
-# Factor levels: ascending value → bottom-to-top y-axis order
-cat_levels <- fruit_data$category[order(fruit_data$value)]
+# Imprint colors in descending value order (highest -> brand green)
+rank_order <- order(df[[PRODUCTION]], decreasing = TRUE)
+color_map <- setNames(IMPRINT_PALETTE[seq_len(n_rows)], df[[FRUIT]][rank_order])
 
-# Build icon grid: one row per (category x icon slot)
-n_max <- ceiling(max(fruit_data$value) / ICON_UNIT)  # 8 slots
+# Factor levels: ascending value -> bottom-to-top y-axis order
+cat_levels <- df[[FRUIT]][order(df[[PRODUCTION]])]
 
-icon_list <- lapply(seq_len(nrow(fruit_data)), function(i) {
-  v    <- fruit_data$value[i]
-  cat  <- fruit_data$category[i]
+# Icon grid: one row per (category x icon slot)
+icons <- do.call(rbind, lapply(seq_len(n_rows), function(i) {
+  v    <- df[[PRODUCTION]][i]
   nf   <- floor(v / ICON_UNIT)
   frac <- (v / ICON_UNIT) - nf
   hp   <- frac > 0.05
   n_empty <- n_max - nf - as.integer(hp)
 
   data.frame(
-    category   = cat,
+    category   = df[[FRUIT]][i],
     icon_col   = seq_len(n_max),
-    icon_type  = c(rep("full", nf),
-                   if (hp) "partial",
-                   rep("empty", n_empty)),
-    fill_alpha = c(rep(1.0, nf),
-                   if (hp) frac,
-                   rep(0.0, n_empty)),
+    icon_type  = c(rep("full", nf), if (hp) "partial", rep("empty", n_empty)),
+    fill_alpha = c(rep(1.0, nf), if (hp) frac, rep(0.0, n_empty)),
     stringsAsFactors = FALSE
   )
-})
-icons <- do.call(rbind, icon_list)
+}))
 icons$category <- factor(icons$category, levels = cat_levels)
+icon_parts <- split(icons, icons$icon_type)
 
-# Focal emphasis: identify the top category for storytelling
-top_cat   <- fruit_ordered$category[1]
-ratio_str <- sprintf("%.1f", max(fruit_data$value) / min(fruit_data$value))
-subtitle  <- paste0(top_cat, " leads at ", max(fruit_data$value), " kt — ",
+# Focal emphasis: the top category
+top_cat   <- df[[FRUIT]][rank_order[1]]
+ratio_str <- sprintf("%.1f", max(df[[PRODUCTION]], na.rm = TRUE) / min(df[[PRODUCTION]], na.rm = TRUE))
+subtitle  <- paste0(top_cat, " leads at ", max(df[[PRODUCTION]], na.rm = TRUE), " kt — ",
                     ratio_str, "× the smallest category")
 
-# Value labels: exact totals positioned right of last icon column
+# Value labels: exact totals right of the last icon column
 label_df <- data.frame(
-  category = factor(fruit_data$category, levels = cat_levels),
+  category = factor(df[[FRUIT]], levels = cat_levels),
   x_pos    = n_max + 0.75,
-  label    = paste0(fruit_data$value, " kt"),
-  fontface = ifelse(fruit_data$category == top_cat, "bold", "plain"),
+  label    = paste0(df[[PRODUCTION]], " kt"),
+  fontface = ifelse(df[[FRUIT]] == top_cat, "bold", "plain"),
   stringsAsFactors = FALSE
 )
 
-# Plot
 p <- ggplot() +
   # Background rings for all icon slots
   geom_point(
@@ -92,13 +89,13 @@ p <- ggplot() +
   ) +
   # Full icons
   geom_point(
-    data  = icons[icons$icon_type == "full", ],
+    data  = icon_parts$full,
     aes(x = icon_col, y = category, color = category),
     shape = 19, size = 5
   ) +
   # Partial icons: alpha-faded to indicate fractional unit
   geom_point(
-    data  = icons[icons$icon_type == "partial", ],
+    data  = icon_parts$partial,
     aes(x = icon_col, y = category, color = category, alpha = fill_alpha),
     shape = 19, size = 5
   ) +
@@ -134,7 +131,7 @@ p <- ggplot() +
                                     margin = margin(b = 4)),
     plot.subtitle    = element_text(color = INK_SOFT, size = 9, hjust = 0,
                                     margin = margin(b = 14)),
-    plot.caption     = element_text(color = INK_MUTED, size = 8, hjust = 0,
+    plot.caption     = element_text(color = INK_MUTED, size = 9, hjust = 0,
                                     margin = margin(t = 12)),
     legend.position  = "none",
     plot.margin      = margin(22, 20, 16, 22, "pt")
