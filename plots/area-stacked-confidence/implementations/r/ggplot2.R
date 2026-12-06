@@ -13,6 +13,7 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)
 
 # Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
@@ -46,7 +47,6 @@ df <- tibble::tibble(
 
 # Plot: reads only df and the constants above
 df[[SOURCE]] <- factor(df[[SOURCE]], levels = unique(df[[SOURCE]]))
-lev <- levels(df[[SOURCE]])
 
 # Stack: first source sits on the zero baseline, later sources pile on top
 stacked <- df |>
@@ -85,7 +85,7 @@ p <- ggplot(stacked, aes(x = .data[[QUARTER]], fill = .data[[SOURCE]], color = .
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.x = element_blank(),
-    panel.grid.major  = element_line(color = INK_SOFT, linewidth = 0.1),
+    panel.grid.major  = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor  = element_blank(),
     axis.title        = element_text(color = INK, size = 10),
     axis.text         = element_text(color = INK_SOFT, size = 8),
