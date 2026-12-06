@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' andrews-curves: Andrews Curves for Multivariate Data
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 89/100 | Created: 2026-09-02
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -20,16 +20,21 @@ GRID_COLOR  <- scales::alpha(INK, 0.15)
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data -----------------------------------------------------------------
-# Iris sepal/petal measurements, z-score normalized so no single dimension
-# dominates the Fourier expansion (see specification "Notes").
-measurements <- iris %>%
-  select(Sepal.Length, Sepal.Width, Petal.Length, Petal.Width) %>%
-  scale() %>%
-  as.matrix()
+# Columns: set these to your table's column names
+VARIABLES <- c("Sepal length (cm)", "Sepal width (cm)",
+               "Petal length (cm)", "Petal width (cm)")  # role: variable_
+SPECIES   <- "Species"                                    # role: category
 
-species <- iris$Species
-n_vars  <- ncol(measurements)
+# Data: replace this block with your own table, for example df <- read.csv("flowers.csv", check.names = FALSE)
+set.seed(42)
+df <- tibble::as_tibble(setNames(iris[, 1:4], VARIABLES))
+df[[SPECIES]] <- iris$Species
+
+# Plot: reads only df and the constants above
+# Z-score normalize so no single dimension dominates the Fourier expansion
+# (see specification "Notes").
+measurements <- scale(as.matrix(df[VARIABLES]))
+n_vars       <- length(VARIABLES)
 
 # Andrews curve Fourier basis:
 # f(t) = x1/sqrt(2) + x2 sin(t) + x3 cos(t) + x4 sin(2t) + x5 cos(2t) + ...
@@ -45,18 +50,17 @@ curve_values <- measurements %*% t(basis) # observations x t_vals
 
 curves_df <- as.data.frame(curve_values) %>%
   setNames(as.character(t_vals)) %>%
-  mutate(obs_id = row_number(), species = species) %>%
-  pivot_longer(-c(obs_id, species), names_to = "t", values_to = "f_t") %>%
+  mutate(obs_id = row_number(), !!SPECIES := df[[SPECIES]]) %>%
+  pivot_longer(-c(obs_id, all_of(SPECIES)), names_to = "t", values_to = "f_t") %>%
   mutate(t = as.numeric(t))
 
-# --- Plot -------------------------------------------------------------------
 # facet_wrap(~species) splits the overlaid Fourier bands into per-species
 # small multiples, so cluster shape is legible even where the pooled overlay
 # is densest (t ~= 0) — a ggplot2-idiomatic alternative to a single hairball.
-p <- ggplot(curves_df, aes(x = t, y = f_t, group = obs_id, color = species)) +
+p <- ggplot(curves_df, aes(x = t, y = f_t, group = obs_id, color = .data[[SPECIES]])) +
   geom_line(linewidth = 0.5, alpha = 0.3) +
-  facet_wrap(~species, nrow = 1) +
-  scale_color_manual(values = IMPRINT_PALETTE[1:3], name = "Species") +
+  facet_wrap(vars(.data[[SPECIES]]), nrow = 1) +
+  scale_color_manual(values = IMPRINT_PALETTE, name = SPECIES) +
   scale_x_continuous(breaks = c(-pi, -pi / 2, 0, pi / 2, pi),
                       labels = c("-π", "-π/2", "0", "π/2", "π")) +
   labs(title = "andrews-curves · r · ggplot2 · anyplot.ai",
