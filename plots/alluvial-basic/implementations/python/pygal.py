@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-06
@@ -151,7 +151,7 @@ def label(x, y, text, font_size, fill, weight="normal", anchor="start"):
     """A text with a page-colored halo, so it reads where it crosses a band."""
     attrs = f'x="{x:.1f}" y="{y:.1f}" font-family="{FONT}" font-size="{font_size}" font-weight="{weight}" '
     attrs += f'text-anchor="{anchor}"'
-    halo = f'stroke="{PAGE_BG}" stroke-width="10" stroke-linejoin="round" fill="{PAGE_BG}"'
+    halo = f'stroke="{PAGE_BG}" stroke-width="4" stroke-linejoin="round" fill="{PAGE_BG}"'
     return f'<text {attrs} {halo}>{xml_text(text)}</text><text {attrs} fill="{fill}">{xml_text(text)}</text>'
 
 
