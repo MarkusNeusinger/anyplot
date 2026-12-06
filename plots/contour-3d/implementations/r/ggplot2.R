@@ -7,13 +7,58 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+
+# Imprint sequential ramp (fields stops): the colored cells fill the plot
+SEQ_FIELDS <- if (THEME == "light") {
+  list(colours = c("#66E2B2", "#009E73", "#024582", "#351E45"), values = c(0, 0.369, 0.803, 1))
+} else {
+  list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
+}
+
+# Columns: set these to your table's column names
+X <- "x (m)"       # role: x
+Y <- "y (m)"       # role: y
+Z <- "E (kV/m)"    # role: z
+
+# Data: replace this block with your own table, for example df <- read.csv("field.csv", check.names = FALSE)
+# Electric field intensity around a point charge on a 40x40 grid, one row per grid point.
+# A single smooth peak keeps the isolines nested and legible in projection.
+set.seed(42)
+grid_n <- 40
+field_intensity <- function(x1, x2) {
+  3.4 * exp(-((x1 - 0.4)^2 / 5.0 + (x2 + 0.3)^2 / 7.2))
+}
+df <- expand.grid(
+  x = seq(-4, 4, length.out = grid_n),
+  y = seq(-4, 4, length.out = grid_n)
+)
+df <- tibble::tibble(
+  !!X := df$x,
+  !!Y := df$y,
+  !!Z := field_intensity(df$x, df$y)
+)
+
+# Plot: reads only df and the constants above
+x_vals <- sort(unique(df[[X]]))
+y_vals <- sort(unique(df[[Y]]))
+z_mat <- matrix(NA_real_, nrow = length(x_vals), ncol = length(y_vals))
+cell <- cbind(match(df[[X]], x_vals), match(df[[Y]], y_vals))
+filled <- !is.na(df[[Z]]) & !is.na(cell[, 1]) & !is.na(cell[, 2])
+z_mat[cell[filled, , drop = FALSE]] <- df[[Z]][filled]
+
+z_min <- min(z_mat, na.rm = TRUE)
+z_max <- max(z_mat, na.rm = TRUE)
+z_span <- z_max - z_min
+floor_z <- z_min - 0.35 * z_span
+ceil_z  <- z_max + 0.15 * z_span
+
+x_min <- min(x_vals); x_max <- max(x_vals)
+y_min <- min(y_vals); y_max <- max(y_vals)
 
 # --- Camera: orthographic projection (elevation 28, azimuth 40) -------------
 # ggplot2 has no 3D grammar, so the surface mesh and its contour isolines are
@@ -40,27 +85,6 @@ Z_LIFT <- 1.3  # visual height exaggeration so the landscape reads clearly
 project_x <- function(x, y, z) x * right_axis[1] + y * right_axis[2] + z * Z_LIFT * right_axis[3]
 project_y <- function(x, y, z) x * up_axis[1]    + y * up_axis[2]    + z * Z_LIFT * up_axis[3]
 
-# --- Data: electric field intensity around a point charge, 40x40 grid -------
-# A single smooth peak keeps the equipotential isolines nested and legible in
-# projection (a multi-peak landscape produces overlapping loops per level).
-grid_n <- 40
-x_vals <- seq(-4, 4, length.out = grid_n)
-y_vals <- seq(-4, 4, length.out = grid_n)
-
-field_intensity <- function(x1, x2) {
-  3.4 * exp(-((x1 - 0.4)^2 / 5.0 + (x2 + 0.3)^2 / 7.2))
-}
-z_mat <- outer(x_vals, y_vals, field_intensity)
-
-z_min <- min(z_mat)
-z_max <- max(z_mat)
-z_span <- z_max - z_min
-floor_z <- z_min - 0.35 * z_span
-ceil_z  <- z_max + 0.15 * z_span
-
-x_min <- min(x_vals); x_max <- max(x_vals)
-y_min <- min(y_vals); y_max <- max(y_vals)
-
 # --- Bilinear interpolation so contour isolines get a surface height --------
 interp_z <- function(x, y) {
   ix <- findInterval(x, x_vals, all.inside = TRUE)
@@ -77,14 +101,15 @@ interp_z <- function(x, y) {
 }
 
 # --- Surface as filled quads, painter's algorithm (far cells drawn first) ---
-surface_quads <- vector("list", (grid_n - 1) * (grid_n - 1))
+surface_quads <- vector("list", (length(x_vals) - 1) * (length(y_vals) - 1))
 slot <- 0
-for (i in seq_len(grid_n - 1)) {
-  for (j in seq_len(grid_n - 1)) {
+for (i in seq_len(length(x_vals) - 1)) {
+  for (j in seq_len(length(y_vals) - 1)) {
     slot <- slot + 1
     xs <- x_vals[c(i, i + 1, i + 1, i)]
     ys <- y_vals[c(j, j, j + 1, j + 1)]
     zs <- z_mat[cbind(c(i, i + 1, i + 1, i), c(j, j, j + 1, j + 1))]
+    if (anyNA(zs)) next
     surface_quads[[slot]] <- data.frame(
       poly_id = slot,
       depth   = i + j,
@@ -94,7 +119,7 @@ for (i in seq_len(grid_n - 1)) {
     )
   }
 }
-surface_df <- bind_rows(surface_quads) |> arrange(desc(depth), poly_id)
+surface_df <- bind_rows(surface_quads[!vapply(surface_quads, is.null, logical(1))]) |> arrange(desc(depth), poly_id)
 
 # --- Contour isolines (equipotential lines): on the surface, and projected
 # onto the base plane for reference ------------------------------------------
@@ -158,7 +183,7 @@ axis_labels <- data.frame(
   x     = c(x_max + 0.7, x_min, x_min),
   y     = c(y_min, y_max + 0.7, y_min),
   z     = c(floor_z, floor_z, ceil_z + 0.6),
-  label = c("x (m)", "y (m)", "E (kV/m)")
+  label = c(X, Y, Z)
 )
 axis_labels$px <- project_x(axis_labels$x, axis_labels$y, axis_labels$z)
 axis_labels$py <- project_y(axis_labels$x, axis_labels$y, axis_labels$z)
@@ -184,8 +209,8 @@ p <- ggplot() +
   geom_text(data = ticks, aes(px, py, label = label), color = INK_SOFT, size = 2.9) +
   geom_text(data = z_ticks, aes(px, py, label = label), color = INK_SOFT, size = 2.9) +
   geom_text(data = axis_labels, aes(px, py, label = label), color = INK, size = 3.2, fontface = "bold") +
-  scale_fill_steps(
-    low = "#009E73", high = "#4467A3", n.breaks = 7, name = "E (kV/m)"
+  scale_fill_stepsn(
+    colours = SEQ_FIELDS$colours, values = SEQ_FIELDS$values, n.breaks = 7, name = Z
   ) +
   labs(title = "contour-3d · r · ggplot2 · anyplot.ai") +
   coord_fixed(ratio = 1, clip = "off") +
