@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-06
@@ -68,6 +68,10 @@ spikes = np.random.randint(5, 15, size=len(dates))
 commits = np.where(dates.day_of_week >= 5, 0, base)
 commits = np.where(np.random.random(len(dates)) < 0.05, spikes, commits)
 commits = np.where(np.random.random(len(dates)) < 0.25, 0, commits)
+# Seasonal rhythm: a quieter summer holiday stretch and a near-silent year-end break
+season = np.where(dates.month.isin([7, 8]), 0.35, 1.0)
+season = np.where((dates.month == 12) & (dates.day >= 20), 0.1, season)
+commits = np.where(np.random.random(len(dates)) < season, commits, 0)
 df = pd.DataFrame({DATE: dates, COMMITS: commits})
 
 # Plot: reads only df and the constants above
