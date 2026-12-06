@@ -2,10 +2,10 @@ library: bokeh
 language: python
 specification_id: gauge-basic
 created: '2025-12-23T13:02:34Z'
-updated: '2026-12-05T14:27:19Z'
+updated: '2026-12-06T13:57:41Z'
 generated_by: claude-opus-5-5
-adopted_from: bbf310384dc9a480ad176e63c782df5f479d344d (bbf310384dc9a480ad176e63c782df5f479d344d)
-workflow_run: 47529618539
+adopted_from: ef02db93552063f0df6eaaea5e8a63601d1bf97e (ef02db93552063f0df6eaaea5e8a63601d1bf97e)
+workflow_run: 47657542536
 issue: 857
 language_version: 3.14.10
 library_version: 3.10.2
@@ -13,38 +13,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Zone bands are one vectorized annular_wedge glyph fed by a ColumnDataSource, and
-    the zones change exactly at the thresholds 30 and 70 (red Behind, amber At Risk,
-    green On Track), which follows the red-bad and green-good convention
-  - HoverTool on the zone renderer reports each zone's name and value range in the
-    HTML view
-  - Bold 80 pt value '72' sits centered below the hub above a quieter metric caption,
-    which gives a clear typographic hierarchy, and the needle tip lands at 72 just
-    inside the green zone
-  - Zone names follow the arc's tangent, and zone separators drawn in the page color
-    keep the bands crisp in both themes
-  - 'Theme tokens reach every chrome element: the needle and hub flip from INK near-black
-    to near-white while the zone colors stay the same in both renders'
+  - Zone arcs drawn with bokeh's annular_wedge from a ColumnDataSource whose zones
+    change exactly at the thresholds 30 and 70, in red / amber / green per the Notes'
+    convention
+  - Needle points exactly to 72, just inside the green zone, and the bold 80pt value
+    label centered below the dial agrees with it
+  - Zone status labels set tangent along the arc in the ink that reads on each fill
+    (light on red and green, dark on amber), readable in both themes; labels too long
+    for a narrow zone are left out
+  - 'Clear typographic hierarchy: bold 80pt value, soft 30pt metric caption, 34pt
+    scale labels at 0/25/50/75/100 with both ends labeled'
+  - HoverTool on the zone wedges names each zone and its range in the HTML output
+  - Theme tokens threaded through title, ticks, needle and hub, so both renders read
+    cleanly
   weaknesses:
-  - 'Suggestion: the zone geometry hardcodes three zones (zone_angles[1..3], three
-    ZONE_NAMES); slicing zone_angles[1:] / zone_angles[:-1] would adapt to any number
-    of thresholds.'
-  - 'Suggestion: a slightly larger dial (outer_radius closer to the frame) would use
-    more of the empty side margins.'
+  - 'Suggestion: label the threshold values 30 and 70 on the scale, so a reader can
+    see the zone boundaries on the dial and not only in the hover.'
+  - 'Suggestion: drop the unused ELEVATED_BG token from the theme block.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: centered bold title "gauge-basic · python · bokeh · anyplot.ai" in near-black; tick labels 0, 25, 50, 75, 100 in soft dark grey with short tick strokes outside the arc; the metric caption "Quarterly Sales Target Reached (%)" in soft grey below the value. All readable.
-      Data: semi-circular dial with three bands: matte red #AE3030 "Behind" (0–30), amber #DDCC77 "At Risk" (30–70), brand green #009E73 "On Track" (70–100), separated by page-colored seams. A near-black triangular needle from a hub points to 72, just inside the green band. A large bold "72" is centered below the hub. Zone labels follow the arc tangent, white on red and green, dark on amber.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: bold dark title "gauge-basic · python · bokeh · anyplot.ai" centered at the top; scale labels 0, 25, 50, 75, 100 in dark grey beside short tick marks outside the arc; caption "Quarterly Sales Target Reached (%)" in soft grey under the value. All readable.
+      Data: semi-circular dial with three zones: red #AE3030 0–30 ("Behind", white text), amber #DDCC77 30–70 ("At Risk", dark text), brand green #009E73 70–100 ("On Track", white text), separated by thin page-colored lines. A near-black triangular needle from a hub at the center points at 72, just inside the green zone. Bold "72" centered below the hub.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in near-white, tick labels and caption in light grey, tick strokes light grey. No dark-on-dark text.
-      Data: zone colors identical to the light render (red, amber, green). The needle, hub and "72" value flip to near-white and stand out clearly against the dark interior. The zone seams are drawn in the dark page color. Zone labels keep their fixed contrast colors and stay readable.
+      Chrome: title in light ink, scale labels and tick marks in light grey, caption in light grey; no dark-on-dark text anywhere.
+      Data: zone colors identical to the light render (red, amber, green); zone separators now in the dark page color; needle and hub flip to light ink #F0EFE8 and stand out clearly against the dark interior; "72" in light bold ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,49 +55,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 50 pt title, 34 pt ticks and zone labels, 80 pt value; all readable
-          in both themes, including the dark label on the amber zone
+        comment: All sizes set explicitly (50pt title, 34pt scale and zone labels,
+          80pt value); readable in both themes, zone labels in the ink that reads
+          on each fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the needle crosses no label
+        comment: No text collisions; needle crosses the arc as a gauge needle should
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Needle and hub flip with theme and stay clearly visible; bands are
-          bold
+        comment: Needle, hub and zones clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red and green also differ by position and by zone name labels
+        comment: Red/green zones are backed by position and text labels, not color
+          alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Dial centered and well sized for a semicircle on landscape; canvas
-          gate passed; nothing cut off
+        comment: Dial, value and caption fill the canvas height in balance; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Metric caption names the quantity with its unit (%)
+        comment: Metric caption with unit (%) describes the value
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception applied correctly: #AE3030 bad, #DDCC77 amber
-          caution anchor, #009E73 good; backgrounds correct in both themes'
+        comment: 'Imprint red #AE3030, amber #DDCC77 and green #009E73 for the semantic
+          zones; correct backgrounds in both themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -106,23 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: zone names set along the arc tangent, and a bold
-          80 pt value over a 30 pt soft-ink caption gives a deliberate typographic
-          hierarchy'
+        comment: 'Typography hierarchy decided for this chart: bold 80pt value over
+          a soft 30pt caption, tangent zone labels'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default: page-colored seams between zones, tick strokes set
-          outside the band, hub ringed in the page color'
+        comment: Page-colored separators between zones, labels set along the arc tangent,
+          narrow-zone label suppression
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: status names (Behind / At Risk / On Track) turn the
-          colors into a reading of the value'
+        comment: Zone status names (Behind / At Risk / On Track) let the reader read
+          the value's meaning at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -132,27 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semi-circular gauge with one needle; no excluded additions
+        comment: Semi-circular gauge, single value, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Evenly spaced scale with labeled ends, needle at the value, zones
-          at 30/70 in red/amber/green, prominent value centered below
+        comment: Zones at thresholds, red/green convention, prominent centered value,
+          needle at the value, ends labeled
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Needle angle maps 72 correctly on 0–100; zone boundaries at 30 and
+        comment: Linear value-to-angle mapping; needle at 72, boundaries at 30 and
           70
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; zones directly labeled, so no legend is needed
+        comment: Title format correct; legend N/A, zones labeled directly
     data_quality:
       score: 15
       max: 15
@@ -162,20 +161,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Value, range, thresholds and zones all shown
+        comment: Three zones, needle, scale and value all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales target reached, neutral business KPI
+        comment: Quarterly sales target reached (%) - plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Matches the spec example: 72 on 0–100 with thresholds 30 and 70,
-          checked in the render and the data code'
+        comment: 0-100 percent scale with thresholds 30/70 and value 72 as the spec's
+          example; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -185,8 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; the short to_angle helper above its first use costs
-          nothing
+        comment: Top to bottom; one short to_angle helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,13 +202,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png using the Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -220,27 +218,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: the zones are one data-driven annular_wedge glyph
-          with column-mapped angles and colors from a ColumnDataSource'
+        comment: ColumnDataSource-driven annular_wedge glyph, Label annotations, patch
+          and scatter glyphs
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: 'Above default: a HoverTool scoped to the zone renderer, with zone
-          and range tooltips in the HTML'
+        passed: false
+        comment: Bokeh's annular_wedge glyph with per-row columns plus a HoverTool
+          scoped to the zone renderer
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-05T14:24:33Z'
+  rendered_at: '2026-12-06T13:55:06Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
-  - layer-composition
+  - patches
   patterns:
   - columndatasource
   dataprep: []
