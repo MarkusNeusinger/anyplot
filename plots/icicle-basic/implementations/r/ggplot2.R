@@ -1,25 +1,30 @@
 #' anyplot.ai
 #' icicle-basic: Basic Icicle Chart
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 91/100 | Created: 2026-09-05
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -----------------------------------------------------------
-THEME   <- Sys.getenv("ANYPLOT_THEME", "light")
-PAGE_BG <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
-INK     <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
-NEUTRAL <- INK
+# Theme tokens
+THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
+PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
+INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
+# Imprint palette: all eight positions, one per top-level branch in order
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data: file system hierarchy (folder/file sizes in KB) ------------------
-nodes <- tibble::tribble(
-  ~id,                   ~parent,        ~value,
+# Columns: set these to your table's column names
+NAME   <- "Name"          # role: name
+PARENT <- "Parent"        # role: parent
+VALUE  <- "Size (KB)"     # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("tree.csv", check.names = FALSE)
+# File system hierarchy: folders have no value, files carry their size in KB
+set.seed(42)
+df <- tibble::tribble(
+  ~name,                 ~parent,        ~value,
   "project",             NA,             NA,
   "src",                 "project",      NA,
   "docs",                "project",      NA,
@@ -59,41 +64,38 @@ nodes <- tibble::tribble(
   "eslint.config.js",    "config",       20,
   "tsconfig.json",       "config",       15
 )
+df <- df |> rename(!!NAME := name, !!PARENT := parent, !!VALUE := value)
 
-# Depth of each node from the root (iterative — resolves one generation per pass)
-nodes$depth <- ifelse(is.na(nodes$parent), 0L, NA_integer_)
-for (pass in 1:3) {
-  parent_depth <- setNames(nodes$depth, nodes$id)
-  pending <- is.na(nodes$depth)
-  nodes$depth[pending] <- parent_depth[nodes$parent[pending]] + 1L
+# Plot: reads only df and the constants above
+nodes <- tibble::tibble(id = df[[NAME]], size = df[[VALUE]])
+n <- nrow(nodes)
+parent_row <- match(df[[PARENT]], df[[NAME]])
+
+# Depth of each node from the root (one generation resolved per pass)
+nodes$depth <- ifelse(is.na(parent_row), 0L, NA_integer_)
+while (anyNA(nodes$depth)) {
+  nodes$depth <- ifelse(is.na(nodes$depth), nodes$depth[parent_row] + 1L, nodes$depth)
 }
 max_depth <- max(nodes$depth)
 
 # Node size = own value for leaves, sum of children for folders (bottom-up)
-nodes$size <- nodes$value
-for (d in rev(0:(max_depth - 1))) {
-  for (pid in nodes$id[nodes$depth == d]) {
-    child_sizes <- nodes$size[nodes$parent == pid & !is.na(nodes$parent)]
-    if (length(child_sizes) > 0) nodes$size[nodes$id == pid] <- sum(child_sizes)
+for (d in rev(seq_len(max_depth) - 1L)) {
+  for (i in which(nodes$depth == d)) {
+    kids <- which(parent_row == i)
+    if (length(kids) > 0) nodes$size[i] <- sum(nodes$size[kids], na.rm = TRUE)
   }
 }
 
-# Horizontal extent: each node's width is proportional to its size within
-# the span its parent occupies (top-down pass fills children from parents)
-nodes$x0 <- NA_real_
-nodes$x1 <- NA_real_
-nodes$x0[nodes$depth == 0] <- 0
-nodes$x1[nodes$depth == 0] <- nodes$size[nodes$depth == 0]
-for (d in 0:(max_depth - 1)) {
-  for (pid in nodes$id[nodes$depth == d]) {
-    child_idx <- which(nodes$parent == pid)
-    if (length(child_idx) == 0) next
-    parent_x0 <- nodes$x0[nodes$id == pid]
-    parent_x1 <- nodes$x1[nodes$id == pid]
-    child_sizes <- nodes$size[child_idx]
-    cum_end <- cumsum(child_sizes) / sum(child_sizes) * (parent_x1 - parent_x0)
-    nodes$x0[child_idx] <- parent_x0 + c(0, head(cum_end, -1))
-    nodes$x1[child_idx] <- parent_x0 + cum_end
+# Horizontal extent: children split the span of their parent in proportion to size
+nodes$x0 <- ifelse(nodes$depth == 0, 0, NA_real_)
+nodes$x1 <- ifelse(nodes$depth == 0, nodes$size, NA_real_)
+for (d in seq_len(max_depth) - 1L) {
+  for (i in which(nodes$depth == d)) {
+    kids <- which(parent_row == i)
+    if (length(kids) == 0) next
+    cum_end <- cumsum(nodes$size[kids]) / sum(nodes$size[kids]) * (nodes$x1[i] - nodes$x0[i])
+    nodes$x0[kids] <- nodes$x0[i] + c(0, head(cum_end, -1))
+    nodes$x1[kids] <- nodes$x0[i] + cum_end
   }
 }
 
@@ -101,61 +103,31 @@ for (d in 0:(max_depth - 1)) {
 nodes$y1 <- max_depth + 1 - nodes$depth
 nodes$y0 <- nodes$y1 - 1
 
-# Branch = the top-level folder each node descends from (root is its own branch)
-nodes$branch <- NA_character_
-nodes$branch[nodes$depth == 0] <- "root"
-for (d in 1:max_depth) {
-  for (nid in nodes$id[nodes$depth == d]) {
-    nodes$branch[nodes$id == nid] <- if (d == 1) {
-      nid
-    } else {
-      nodes$branch[nodes$id == nodes$parent[nodes$id == nid]]
-    }
-  }
+# Branch = position of the top-level folder each node descends from (0 = root)
+nodes$branch <- ifelse(nodes$depth == 1, seq_len(n), NA_integer_)
+nodes$branch <- ifelse(nodes$depth == 0, 0L, nodes$branch)
+for (d in seq_len(max_depth)[-1]) {
+  nodes$branch <- ifelse(nodes$depth == d, nodes$branch[parent_row], nodes$branch)
 }
+branch_rank <- match(nodes$branch, sort(unique(nodes$branch[nodes$depth == 1])))
 
-px_per_unit <- 3200 / nodes$size[nodes$depth == 0]
+px_per_unit <- 3200 / max(nodes$size[nodes$depth == 0])
 
-nodes <- nodes %>%
+nodes <- nodes |>
   mutate(
-    fill_color = case_when(
-      branch == "root"   ~ NEUTRAL,
-      branch == "src"    ~ IMPRINT_PALETTE[1],
-      branch == "docs"   ~ IMPRINT_PALETTE[2],
-      branch == "tests"  ~ IMPRINT_PALETTE[3],
-      branch == "assets" ~ IMPRINT_PALETTE[4],
-      branch == "config" ~ IMPRINT_PALETTE[5]
-    ),
-    depth_alpha = case_when(
-      depth <= 1 ~ 1.00,
-      depth == 2 ~ 0.75,
-      depth == 3 ~ 0.55
-    ),
+    fill_color  = ifelse(depth == 0, INK, IMPRINT_PALETTE[branch_rank]),
+    depth_alpha = pmax(0.35, 1 - 0.225 * pmax(depth - 1, 0)),
     label_color = if_else(depth <= 1, PAGE_BG, INK),
-    width = x1 - x0,
-    # A label only fits if the rect is wider than its own text at render size —
-    # avoids the classic icicle/treemap failure mode of text spilling past narrow cells.
-    char_px = if_else(depth <= 1, 30, 24.3),
+    width       = x1 - x0,
+    # A label only fits if the rect is wider than its own text at render size,
+    # so text never spills past a narrow cell.
+    char_px        = if_else(depth <= 1, 30, 24.3),
     required_width = (nchar(id) * char_px * 1.15) / px_per_unit,
-    show_label = width >= required_width
+    show_label     = width >= required_width
   )
 
 headers <- filter(nodes, show_label, depth <= 1)
 leaves  <- filter(nodes, show_label, depth > 1)
-
-# Focal point: the single largest terminal file gets an ink outline + bolder
-# label so the viewer has one clear "biggest thing" to anchor on.
-largest_id <- nodes %>%
-  filter(!(id %in% nodes$parent)) %>%
-  slice_max(value, n = 1) %>%
-  pull(id)
-
-highlight      <- filter(nodes, id == largest_id)
-leaves_plain   <- filter(leaves, id != largest_id)
-leaves_focal   <- filter(leaves, id == largest_id)
-
-# --- Plot --------------------------------------------------------------------
-title_text <- "icicle-basic · r · ggplot2 · anyplot.ai"
 
 p <- ggplot(nodes) +
   geom_rect(
@@ -163,41 +135,31 @@ p <- ggplot(nodes) +
         fill = fill_color, alpha = depth_alpha),
     color = PAGE_BG, linewidth = 0.4
   ) +
-  geom_rect(
-    data = highlight,
-    aes(xmin = x0, xmax = x1, ymin = y0, ymax = y1),
-    color = INK, fill = NA, linewidth = 1.1
-  ) +
   geom_text(
     data = headers,
     aes(x = (x0 + x1) / 2, y = (y0 + y1) / 2, label = id, color = label_color),
     size = 3.2, fontface = "bold"
   ) +
   geom_text(
-    data = leaves_plain,
+    data = leaves,
     aes(x = (x0 + x1) / 2, y = (y0 + y1) / 2, label = id, color = label_color),
     size = 2.8
-  ) +
-  geom_text(
-    data = leaves_focal,
-    aes(x = (x0 + x1) / 2, y = (y0 + y1) / 2, label = id, color = label_color),
-    size = 3.4, fontface = "bold"
   ) +
   scale_fill_identity() +
   scale_alpha_identity() +
   scale_color_identity() +
   scale_x_continuous(expand = c(0, 0)) +
   scale_y_continuous(expand = c(0, 0)) +
-  labs(title = title_text) +
+  labs(title = "icicle-basic · r · ggplot2 · anyplot.ai") +
   theme_void(base_size = 8) +
   theme(
-    plot.background = element_rect(fill = PAGE_BG, color = PAGE_BG),
+    plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
     plot.title = element_text(color = INK, size = 12, hjust = 0, margin = margin(b = 10)),
     plot.margin = margin(t = 14, r = 18, b = 10, l = 18)
   )
 
-# --- Save --------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,

@@ -2,58 +2,50 @@ library: ggplot2
 language: r
 specification_id: icicle-basic
 created: '2026-09-05T05:26:00Z'
-updated: '2026-09-05T05:39:52Z'
+updated: '2026-12-06T14:07:07Z'
 generated_by: claude-sonnet
-workflow_run: 33946880990
+workflow_run: 47657632891
 issue: 2497
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - 'Repair correctly addressed both attempt-1 weaknesses: leaf-level geom_text size
-    bumped from 2.4mm to 2.8mm (3.4mm for the focal leaf) for mobile legibility, and
-    a new focal point (largest leaf ''hero.png'') gets an ink-outlined geom_rect plus
-    a bolder label, giving Design Excellence a clear storytelling anchor'
-  - 'Correct icicle semantics preserved: root at top, children stacked below, widths
-    proportional to bottom-up summed values, `show_label` overflow guard still hides
-    labels on cells too narrow to hold them without any AR-09 clipping'
-  - Root 'project' node uses the theme-adaptive neutral/ink token instead of a categorical
-    hue, correctly flipping between near-black (light) and off-white (dark) while
-    the five branch colors stay pixel-identical across themes
-  - Categorical branch colors use Imprint positions 1-5 in canonical order with the
-    first branch green (#009E73), verified identical between light and dark renders
-  - 'Clean single-file R script: explicit theme tokens, no functions/classes, `set.seed(42)`,
-    correct `ragg::agg_png` device and `plot-{theme}.png` naming'
+  - 'Correct icicle layout: root on top, children directly below inside their parent''s
+    span, widths proportional to bottom-up summed sizes'
+  - Color by top-level branch in Imprint order, with a depth fade applied the same
+    way across the chart and level-1 hues identical in both themes
+  - Label-fit guard measures each name against its cell width, so labels appear only
+    where they fit and none spill
+  - 'Stays inside the basic variant: no axis, grid, highlight or callout'
+  - Adaptable column constants and an index-based layout that reads any name/parent/value
+    table
   weaknesses:
-  - Visual Refinement (DE-02) is still fairly close to theme_void defaults beyond
-    the white cell strokes and new highlight ring - there's no additional typographic
-    or spacing polish distinguishing this from a well-configured baseline.
-  - The 'config' branch's tiny aggregate value renders as a near-invisible hairline
-    column with no room for a label at any depth - technically correct per the show_label
-    guard, but it reads as a stray line rather than a fifth category; a slightly larger
-    config total would give it visual presence.
-  - Depth-based alpha fading composites the same branch hue differently against the
-    light vs. dark page background (e.g. 'docs' sub-rows look paler in light mode,
-    more saturated in dark mode) - the full-opacity row-2 hues are identical across
-    themes as required, but this is worth noting as an expected side effect rather
-    than a bug.
+  - 'VQ-01 (both): the bold level-1 labels take the page color instead of the ink
+    that reads on each fill, so in the dark render ''config'' is near-black on #AE3030
+    (about 2.7:1) and in the light render ''docs'' is cream on #C475FD (about 2.7:1)
+    → light or dark ink chosen per fill so every label reaches at least 4.5:1 (light
+    ink on red/blue/green, dark ink on purple). Likely cause: label_color = if_else(depth
+    <= 1, PAGE_BG, INK).'
+  - 'Suggestion: the 1.15 safety factor in the label-fit check leaves borderline cells
+    such as ''hooks'' and ''Modal.tsx'' unlabelled; a factor near 1.05 would name
+    them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white.
-      Chrome: Title "icicle-basic · r · ggplot2 · anyplot.ai" top-left in dark ink, fully readable. All row labels (headers, leaves) render in white-on-saturated-color or dark-ink-on-light-tint depending on cell darkness, per the label_color logic.
-      Data: Row 1 is a single near-black "project" root bar (bold, off-white text - theme-adaptive neutral token, not a categorical hue). Row 2 splits into 5 Imprint-colored branches: src (#009E73 green, first series correct), docs (lavender), tests (blue), assets (ochre), config (thin matte-red sliver). Rows 3-4 show sub-folders/files in alpha-faded tints of their branch color, with labels only where width permits (show_label guard). The largest leaf, "hero.png", is highlighted with a solid ink outline and a bolder label - a clear focal point added in this repair pass.
-      Legibility verdict: PASS - all header, leaf, and focal labels are readable; no dark-on-light or light-on-light failures; leaf font size (2.8mm, bumped up from the previous attempt's 2.4mm) reads comfortably even in narrow cells.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'icicle-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; no axes or grid.
+      Data: four rows; root 'project' as a near-black ink block, then src #009E73 (first branch), docs #C475FD, tests #4467A3, assets #BD8233, config #AE3030 with cream bold labels; rows 3-4 are paler alpha tints of their branch with dark labels where they fit (components, utils, api, guides, unit, images, fonts, Table.tsx, hero.png, Inter.woff2). Thin cream separators; empty space under config, which ends a level earlier.
+      Legibility verdict: PASS (cream 'docs' on purple is the weakest at about 2.7:1)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black.
-      Chrome: Title and all labels flip to light ink (#F0EFE8), fully legible against the near-black page and the darker alpha-blended branch tints. No dark-on-dark failures.
-      Data: The five branch colors (green/lavender/blue/ochre/red) in row 2 are pixel-identical to the light render, confirming Imprint palette compliance across themes. The root "project" bar correctly flips to a warm off-white block with dark bold text - the neutral token behaving as chrome, not as a fixed categorical color. The "hero.png" focal highlight (ink-colored outline, which flips to light ink here) remains clearly visible and distinct.
-      Legibility verdict: PASS - no dark-on-dark or light-on-light failures found; alpha-faded sub-rows look more saturated here than in light mode because alpha compositing blends toward the dark page background, but the full-opacity branch hues (row 2) are unchanged.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, readable.
+      Data: root flips to an off-white block with dark text; level-1 hues identical to the light render; their labels turn near-black (config on red about 2.7:1, still legible); deeper rows are darker alpha blends with light labels; near-black separators.
+      Legibility verdict: PASS (no dark-on-dark failure; level-1 label contrast is low on red and blue)
   criteria_checklist:
     visual_quality:
       score: 29
@@ -64,78 +56,75 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Leaf labels bumped to 2.8mm (3.4mm for the focal leaf) from the prior
-          attempt's 2.4mm, explicit sizes throughout, readable in both themes and
-          at mobile scale
+        comment: Title 12 pt, labels 9 pt bold / 8 pt explicitly set and readable;
+          the level-1 labels take the page color instead of the ink that reads on
+          each fill (config ~2.7:1 dark, docs ~2.7:1 light) (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text; show_label guard prevents overflow in narrow
-          cells
+        comment: Label-fit guard keeps every label inside its rectangle; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rects clearly visible at all depths, thin white strokes separate
-          cells cleanly
+        comment: All rectangles visible with thin page-colored separators in both
+          themes; slivers are permitted
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good luminance contrast, no red-green-only signaling
+        comment: Branches also separated by position and direct labels; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the full canvas width and most of the height with balanced
-          margins, nothing cut off
+        comment: 3200x1800, chart fills the canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct and descriptive; icicle chart has no traditional
-          axes
+        comment: N/A for axes (layout-positioned type, spec forbids a value axis);
+          node names are readable file/folder names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First branch is #009E73, remaining branches follow canonical Imprint
-          order, identical across themes; backgrounds are theme-correct #FAF8F1/#1A1A17'
+        comment: 'First branch #009E73, then Imprint order; level-1 hues identical
+          across themes; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom Imprint branch coloring, depth-based alpha fade, and the new
-          ink-outlined focal highlight are clearly above defaults, though not fully
-          publication-polished
+        comment: 'Typographic hierarchy chosen beyond the baseline: bold folder headers
+          vs regular leaf labels, root drawn as an ink block'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: theme_void, thin white separators, generous margins, and the new
-          highlight ring show refinement, though typographic rhythm is still fairly
-          plain
+        comment: Thin page-colored cell strokes and a measured label-fit guard so
+          no text spills; otherwise baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Color-by-branch + opacity-by-depth + the new ink-outlined 'biggest
-          thing' focal point on hero.png give the viewer a clear immediate anchor
-          for the insight
+        comment: Depth fade within each branch hue makes the level hierarchy read
+          at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -145,53 +134,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct icicle chart: adjacent stacked rectangles by hierarchy level,
-          not nested treemap'
+        comment: Correct icicle, top-to-bottom; no highlight, callout or extra encoding
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal top-to-bottom orientation, color by branch, labels hidden
-          on small nodes, root at top - all spec notes satisfied
+        comment: C1 root on top with children below; C2 widths proportional, children
+          inside parents; C3 color by branch consistently; C4 labels where room, none
+          on small nodes; C5 no axis/grid/extras
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Widths correctly proportional to bottom-up summed values, depth mapped
-          to vertical rows
+        comment: Widths from bottom-up sums; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'icicle-basic · r · ggplot2 · anyplot.ai';
-          no separate legend needed since branch labels are inline
+        comment: Title 'icicle-basic · r · ggplot2 · anyplot.ai'; branches labelled
+          directly, no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 37-node file-system hierarchy across 4 depth levels with varied branch
-          sizes and leaf values shows most icicle features well
+        comment: 38 nodes, 4 levels, uneven branch sizes and a shallower config branch
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral software-project file tree (src/docs/tests/assets/config)
+        comment: Neutral software project file tree with real-looking file names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: File sizes (KB) and folder aggregates are realistic and internally
-          consistent
+        comment: File sizes 4-48 KB plausible; no Check values in the spec; folder
+          widths verified as sums of children (assets = 89 is the largest after src)
     code_quality:
       score: 10
       max: 10
@@ -201,61 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> layout math -> plot -> save, no functions/classes
+        comment: Imports -> constants -> Data -> layout -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; data is otherwise fully deterministic
+        comment: Deterministic data, set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2, dplyr, ragg used, all utilized
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a manual hierarchy layout, no fake functionality
+        comment: Index-based layout passes, no dead code; ggplot2 has no partition
+          layout to call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png via ragg::agg_png, current ggplot2 API
+        comment: plot-{THEME}.png via ragg::agg_png
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic geom_rect/geom_text layer composition with identity scales;
-          ggplot2 has no native icicle geom so manual layout is the expected approach
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses scale_*_identity() to bypass ggplot2's scale/legend machinery,
-          a genuinely ggplot2-specific pattern, but not a singular showstopper feature
+        comment: geom_rect + geom_text layers with identity scales; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:03:34Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
   techniques:
-  - layer-composition
-  - annotations
+  - direct-labels
+  - hierarchical-layout
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - cumulative-sum
+  - hierarchical-aggregation
   styling:
   - alpha-blending
-  - edge-highlighting
   - minimal-chrome
