@@ -2,9 +2,10 @@ library: altair
 language: python
 specification_id: alluvial-basic
 created: '2025-12-26T10:39:03Z'
-updated: '2026-12-04T23:44:32Z'
-generated_by: claude-sonnet
-workflow_run: 47448364290
+updated: '2026-12-06T11:22:04Z'
+generated_by: claude-opus-5-5
+adopted_from: 86ec35eac3bdf84d2c6bb2716da8184f644bbb2d (86ec35eac3bdf84d2c6bb2716da8184f644bbb2d)
+workflow_run: 47643049561
 issue: 1878
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,32 +13,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/python/altair/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Ribbons drawn natively with mark_line(filled=True) plus an order channel, so bands
-    are true polygons in Vega-Lite, with block tooltips and zoom in the HTML
-  - Block label ink chosen per fill, so every label reads on its block in both themes
-  - autosize fit fills the 3200x1800 canvas with title, column headers and legend
-    balanced; nothing clipped
-  - Flows conserved at every middle column, so every band starts and ends inside its
-    blocks
-  - Theme tokens threaded through title, headers, labels and legend; Imprint data
-    colors identical in both renders
+  - Flows are conserved and both blocks and bands come from one edge list, so block
+    heights and band widths always agree
+  - Block labels choose dark or light ink per fill, readable on every Imprint color
+    in both themes
+  - Layered Altair chart with one shared color scale gives a single merged legend
+    and matching band and block colors
+  - Tooltips on blocks (party, cycle, voters) in the HTML view
   weaknesses:
-  - 'Suggestion: the legend repeats the in-block category labels; dropping it would
-    give the diagram more width.'
+  - 'Suggestion: order the bands leaving and entering each block by the vertical position
+    of their other end (e.g. Unaffiliated 2041) to cut avoidable crossings.'
+  - 'Suggestion: draw ribbons with mark_area(x, y, y2) per band instead of a filled
+    mark_line with point order.'
+  - 'Suggestion: a slightly higher band opacity in the dark theme would lift the Summit
+    bands off the page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800; the chart fills the canvas with the centred title at the top.
-      Chrome: near-black title; bold '2041', '2045', '2049', '2053' column headers; bold party names in each block, dark ink on Harbor #009E73, Meadow #C475FD and Unaffiliated #BD8233, light ink on Summit #4467A3; 'Party' legend at right in an elevated outlined box. All readable.
-      Data: four columns of stacked outlined blocks (Harbor #009E73 first, Meadow, Summit, Unaffiliated) joined by half-transparent smoothstep ribbons attached to their blocks; hair-thin bands for rare switches.
+      Background: warm off-white #FAF8F1, no axes.
+      Chrome: title "alluvial-basic · python · altair · anyplot.ai" centred top, bold dark column headers 2041/2045/2049/2053, boxed "Party" legend top right on an elevated card; all readable.
+      Data: four columns of outlined blocks Harbor #009E73, Meadow #C475FD, Summit #4467A3, Unaffiliated #BD8233 with bold names in every block (light ink on Summit, dark elsewhere); translucent (0.5) smoothstep bands in the source color between neighbouring columns, thick retention bands and thin crossing migration bands. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, year headers and legend text light; block labels keep their per-fill ink (dark on green/purple/amber, light on blue), all readable. No dark-on-dark chrome text.
-      Data: block colors identical to the light render; ribbons darker only through alpha against the dark page, still distinguishable.
+      Chrome: title, headers and legend text light; legend card #242420 with light outline; block outlines light grey; no dark-on-dark text.
+      Data: block colors identical to the light render; translucent bands blend toward the dark page (dark green, plum, dim navy, brown) and remain distinguishable; block labels keep per-fill contrast ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,74 +52,67 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, column headers 13 px bold, block labels 10 px bold with
-          ink chosen per fill, legend 11/10 px; all readable in both themes
+        comment: Explicit sizes at the library prompt's references; readable in both
+          themes, per-fill label ink
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; crossing translucent bands are permitted by the
-          spec
+        comment: Labels inside blocks, bands attach at block edges; crossings permitted
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks, wide and hair-thin bands and legend swatches visible in both
-          themes; swatches match the band color
+        comment: Thin bands visible; legend swatches match band fill
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues with lightness differences, outlined blocks,
-          no red-green signal
+        comment: Imprint hues plus labels on every block
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; margins hold only title
-          and legend; nothing clipped
+        comment: Fit autosize fills 3200x1800 with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; year column headers and the 'Party' legend title name everything
+        comment: N/A axes; years as column headers, legend title Party
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order from #009E73; #FAF8F1 / #1A1A17 backgrounds;
-          data colors identical in both renders'
+        comment: 'First category #009E73, canonical order, correct backgrounds'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: bold header hierarchy and an elevated legend
-          box; nothing decided beyond it'
+        comment: Per-fill contrast ink for block labels via luminance helper; elevated
+          legend card
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Thin INK_SOFT outline on every block and a consistent 7 px gap separate
-          the stacks cleanly, beyond the spine/grid baseline
+        comment: Smoothstep ribbons, even node gaps, thin block outlines
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes (correct for
-          -basic)
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -126,28 +122,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single alluvial diagram, no extra layers
+        comment: Single alluvial diagram, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and C1-C5 met: ordered columns, bands attached
-          to the blocks they leave and enter, consistent colors with 0.5 alpha, headers
-          and labels in every column'
+        comment: Ordered columns, value-sized blocks, proportional bands between neighbours,
+          consistent colors, transparency, headers and labels in every column
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Block heights and band widths proportional to the values; no displacement
+        comment: One scale for all columns; heights and widths proportional
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'alluvial-basic · python · altair · anyplot.ai'; legend 'Party'
-          with matching entries
+        comment: Mandated title; legend matches
     data_quality:
       score: 15
       max: 15
@@ -157,24 +151,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 time points, 4 categories, stable and switching flows, thin rare
-          transitions
+        comment: Growing/shrinking blocks, retention and migration flows, thin rare
+          bands
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented voter migration between fictional parties Harbor/Meadow/Summit/Unaffiliated
-          over fictional vote years 2041-2053; comprehensible and neutral, as the
-          spec allows
+        comment: Invented parties and future cycles, as the spec allows
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked flow conservation: each middle-column category''s inflow
-          equals its outflow (2045: 310/295/150/115; 2049: 285/280/175/130); every
-          column totals 870'
+        comment: 'Checked conservation: in- and outflow of all 8 middle blocks agree'
     code_quality:
       score: 10
       max: 10
@@ -184,34 +174,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script top to bottom; only a short label_ink helper above
-          its first use
+        comment: Linear script; one short helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded edge list
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, pandas, PIL all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Layout computed once with pandas groupby; ribbon geometry is necessary
-          since Altair has no sankey/alluvial mark
+        comment: Layout computation needed; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API;
-          mandated pad block
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
       score: 6
       max: 10
@@ -221,35 +208,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered chart with shared explicit scales, x2/y2 rect blocks, color
-          scale=None for per-row label ink
+        comment: Layered charts on shared scales, scale=None for literal label ink,
+          shared color scale merging the legend
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Ribbons as true Vega-Lite polygons via mark_line(filled=True) plus
-          an order channel; block tooltips and interactive zoom in HTML
+        comment: Vega-Lite tooltips and .interactive() in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T23:41:20Z'
+  rendered_at: '2026-12-06T11:19:11Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
   - bezier-curves
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
   - iteration-over-groups
   dataprep:
-  - normalization
+  - groupby-aggregation
+  - interpolation
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
