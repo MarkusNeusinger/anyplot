@@ -30,6 +30,38 @@ blend_hex <- function(hex, bg_hex, alpha) {
   grDevices::rgb(blended[1], blended[2], blended[3], maxColorValue = 255)
 }
 
+# Worst aspect ratio of a candidate row laid along a side of the given length
+worst_ratio <- function(row, side) {
+  s <- sum(row)
+  max((side^2 * max(row)) / (s^2), (s^2) / (side^2 * min(row)))
+}
+
+# Lay one row of tiles along the short side of the free rectangle and
+# return its rectangles plus the leftover rectangle
+place_row <- function(row_vals, x, y, w, h) {
+  side <- min(w, h)
+  thickness <- sum(row_vals) / side
+  rects <- vector("list", length(row_vals))
+  if (w >= h) {
+    cy <- y
+    for (k in seq_along(row_vals)) {
+      seg <- row_vals[k] / thickness
+      rects[[k]] <- list(xmin = x, xmax = x + thickness, ymin = cy, ymax = cy + seg)
+      cy <- cy + seg
+    }
+    remainder <- list(x = x + thickness, y = y, w = w - thickness, h = h)
+  } else {
+    cx <- x
+    for (k in seq_along(row_vals)) {
+      seg <- row_vals[k] / thickness
+      rects[[k]] <- list(xmin = cx, xmax = cx + seg, ymin = y, ymax = y + thickness)
+      cx <- cx + seg
+    }
+    remainder <- list(x = x, y = y + thickness, w = w, h = h - thickness)
+  }
+  list(rects = rects, remainder = remainder)
+}
+
 # Squarified treemap layout (Bruls, Huizing & van Wijk, 1999): greedily
 # grows rows/columns of tiles that keep aspect ratios close to square,
 # recursing into the leftover rectangle after each row is placed.
@@ -38,35 +70,6 @@ squarify <- function(values, x, y, w, h) {
   out <- data.frame(xmin = numeric(n), xmax = numeric(n), ymin = numeric(n), ymax = numeric(n))
   if (n == 0) return(out)
   scaled <- values / sum(values) * (w * h)
-
-  worst_ratio <- function(row, side) {
-    s <- sum(row)
-    max((side^2 * max(row)) / (s^2), (s^2) / (side^2 * min(row)))
-  }
-
-  place_row <- function(row_vals, x, y, w, h) {
-    side <- min(w, h)
-    thickness <- sum(row_vals) / side
-    rects <- vector("list", length(row_vals))
-    if (w >= h) {
-      cy <- y
-      for (k in seq_along(row_vals)) {
-        seg <- row_vals[k] / thickness
-        rects[[k]] <- list(xmin = x, xmax = x + thickness, ymin = cy, ymax = cy + seg)
-        cy <- cy + seg
-      }
-      remainder <- list(x = x + thickness, y = y, w = w - thickness, h = h)
-    } else {
-      cx <- x
-      for (k in seq_along(row_vals)) {
-        seg <- row_vals[k] / thickness
-        rects[[k]] <- list(xmin = cx, xmax = cx + seg, ymin = y, ymax = y + thickness)
-        cx <- cx + seg
-      }
-      remainder <- list(x = x, y = y + thickness, w = w, h = h - thickness)
-    }
-    list(rects = rects, remainder = remainder)
-  }
 
   cur_x <- x; cur_y <- y; cur_w <- w; cur_h <- h
   row_vals <- numeric(0); row_idx <- integer(0)
@@ -136,9 +139,9 @@ cat_totals <- leaves %>%
 # category name + total, so it never competes for space with leaf labels.
 cat_layout <- bind_cols(cat_totals, squarify(cat_totals$total, 0, 0, DOMAIN_W, DOMAIN_H)) %>%
   mutate(
-    header_h    = pmin(60, pmax(34, (ymax - ymin) * 0.14)),
+    header_h    = pmin(60, pmax(46, (ymax - ymin) * 0.14)),
     header_label = paste0(category, " · $", total, "K"),
-    header_size = pmin(4.2, pmax(2.0, header_h / 16), (xmax - xmin - 20) / (nchar(header_label) * 5.2)),
+    header_size = pmax(2.8, pmin(4.2, header_h / 16, (xmax - xmin - 20) / (nchar(header_label) * 5.2))),
     header_ink  = ifelse(sapply(fill_hex, relative_luminance) > 0.4, "#1A1A17", "#FFFDF6")
   )
 
@@ -159,7 +162,7 @@ leaf_layout <- bind_rows(lapply(seq_len(nrow(cat_layout)), function(i) {
   ungroup() %>%
   mutate(
     tile_fill  = mapply(function(hex, a) blend_hex(hex, PAGE_BG, a), fill_hex, tile_alpha),
-    label_ink  = ifelse(sapply(tile_fill, relative_luminance) > 0.4, "#1A1A17", "#FFFDF6"),
+    label_ink  = ifelse(sapply(tile_fill, relative_luminance) > 0.18, "#1A1A17", "#FFFDF6"),
     tile_w     = xmax - xmin,
     tile_h     = ymax - ymin,
     value_label = paste0("$", spend, "K"),
@@ -192,7 +195,7 @@ p <- ggplot() +
     data = filter(leaf_layout, show_value),
     aes(x = (xmin + xmax) / 2, y = (ymin + ymax) / 2 - tile_h * 0.17,
         label = value_label, color = label_ink),
-    size = 2.3, fontface = "italic"
+    size = 2.8, fontface = "italic"
   ) +
   geom_rect(
     data = cat_layout,
