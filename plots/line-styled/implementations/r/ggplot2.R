@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' line-styled: Styled Line Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 86/100 | Created: 2026-09-05
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -14,71 +12,62 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+# Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data --------------------------------------------------------------------
-# Quarterly revenue trend for four product lines, indexed to a common base
-# year so line-style distinction (not color) carries the reading for anyone
-# printing this chart in black and white.
-quarters <- 1:24
-df <- tibble::tibble(
-  quarter    = rep(quarters, times = 4),
-  revenue    = c(
-    100 + cumsum(rnorm(24, mean = 2.6, sd = 3.0)),
-    100 + cumsum(rnorm(24, mean = 1.1, sd = 2.4)),
-    100 + cumsum(rnorm(24, mean = 0.4, sd = 3.4)),
-    100 + cumsum(rnorm(24, mean = -0.8, sd = 2.0))
-  ),
-  product = factor(
-    rep(c("Hardware", "Software", "Services", "Accessories"), each = 24),
-    levels = c("Hardware", "Software", "Services", "Accessories")
-  )
-)
+# Dash codes scale with the line width, so "12" stays a row of round dots and
+# shares no leading sub-pattern with the dash-dot "6215". The extra entries are
+# spares for tables with more series.
+LINE_STYLES <- c("solid", "dashed", "12", "6215", "42", "9212", "2262", "F2")
 
-# Custom dash patterns (rather than the stock "dotted"/"dotdash") so the two
-# dot-based styles don't share a leading sub-pattern — the stock codes ("13"
-# and "1343") start identically and blur together at small/mobile scale.
-line_styles <- c(
-  "Hardware"    = "solid",
-  "Software"    = "dashed",
-  "Services"    = "15",
-  "Accessories" = "6215"
-)
-
-# Grid lines rendered as flat INK read as high-contrast rather than a subtle
-# guide; element_line() has no alpha in this ggplot2 version, so blend the
-# alpha into the hex color itself.
+# element_line() has no alpha, so blend the grid's alpha into the hex color.
 GRID_COLOR <- grDevices::adjustcolor(INK, alpha.f = 0.2)
 
-title_str <- "line-styled · r · ggplot2 · anyplot.ai"
+# Columns: set these to your table's column names
+QUARTER <- "Quarter"                                                # role: x
+SERIES  <- c("Hardware", "Software", "Services", "Accessories")     # role: y_
 
-# Highlight the focal series (Hardware) with an endpoint marker + annotation
-# instead of a heavier linewidth, since the spec calls for consistent line
-# width across all styles.
-hardware_data <- df[df$product == "Hardware", ]
-hardware_end   <- hardware_data[which.max(hardware_data$quarter), ]
+# Data: quarterly revenue index for four product lines on a common base, so the
+# line style (not color) carries the reading for a black-and-white print.
+set.seed(42)
+df <- tibble::tibble(
+  !!QUARTER   := 1:24,
+  !!SERIES[1] := 100 + cumsum(rnorm(24, mean = 2.6, sd = 3.0)),
+  !!SERIES[2] := 100 + cumsum(rnorm(24, mean = 1.1, sd = 2.4)),
+  !!SERIES[3] := 100 + cumsum(rnorm(24, mean = 0.4, sd = 3.4)),
+  !!SERIES[4] := 100 + cumsum(rnorm(24, mean = -0.8, sd = 2.0))
+)
 
-# --- Plot ---------------------------------------------------------------------
-p <- ggplot(df, aes(x = quarter, y = revenue, color = product, linetype = product)) +
-  geom_line(linewidth = 1.1) +
-  geom_point(data = hardware_end, size = 2.4, show.legend = FALSE) +
+# Plot: reads only df and the constants above
+long <- tidyr::pivot_longer(df, cols = all_of(SERIES), names_to = ".product", values_to = ".revenue")
+long$.product <- factor(long$.product, levels = SERIES)
+
+# The first series gets an endpoint marker and change label instead of a
+# heavier line, since the spec asks for one width across all styles.
+first_series <- long[long$.product == SERIES[1], ]
+first_end    <- first_series[which.max(first_series[[QUARTER]]), ]
+
+p <- ggplot(long, aes(x = .data[[QUARTER]], y = .revenue,
+                      color = .product, linetype = .product)) +
+  geom_line(linewidth = 1.4) +
+  geom_point(data = first_end, size = 2.6, show.legend = FALSE) +
   annotate(
     "text",
-    x        = hardware_end$quarter,
-    y        = hardware_end$revenue,
-    label    = sprintf("%+.0f%%", hardware_end$revenue - 100),
+    x        = first_end[[QUARTER]],
+    y        = first_end$.revenue,
+    label    = sprintf("%+.0f%%", first_end$.revenue - 100),
     color    = IMPRINT_PALETTE[1],
     hjust    = -0.15,
     size     = 2.8,
     fontface = "bold"
   ) +
-  scale_color_manual(values = IMPRINT_PALETTE[1:4]) +
-  scale_linetype_manual(values = line_styles) +
+  scale_color_manual(values = IMPRINT_PALETTE) +
+  scale_linetype_manual(values = LINE_STYLES) +
   scale_x_continuous(expand = expansion(mult = c(0.02, 0.12))) +
   labs(
-    title    = title_str,
-    x        = "Quarter",
+    title    = "line-styled · r · ggplot2 · anyplot.ai",
+    x        = QUARTER,
     y        = "Revenue Index (base = 100)",
     color    = "Product Line",
     linetype = "Product Line"
@@ -97,12 +86,13 @@ p <- ggplot(df, aes(x = quarter, y = revenue, color = product, linetype = produc
     plot.title         = element_text(color = INK, size = 12),
     legend.background  = element_rect(fill = ELEVATED_BG, color = NA),
     legend.key         = element_rect(fill = ELEVATED_BG, color = NA),
+    legend.key.width   = unit(1.6, "cm"),
     legend.text        = element_text(color = INK_SOFT, size = 8),
     legend.title       = element_text(color = INK, size = 10),
     legend.position    = "right"
   )
 
-# --- Save ----------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
