@@ -512,6 +512,16 @@ class TestRecordsSkipsAndSelfcheckWithoutR:
         assert (smoke.status, smoke.why, smoke.exit_code()) == ("skipped", "runner_error", 2)
         assert message in str(smoke.error)
 
+    @pytest.mark.parametrize("themes", [(), ("light", "sepia")])
+    def test_no_theme_or_an_unknown_one_is_a_runner_error_never_a_pass(
+        self, tmp_path: Path, themes: tuple[str, ...]
+    ) -> None:
+        impl = _catalogue(tmp_path, BASE_R_PASSING)
+        smoke = run(impl, themes=themes)
+        assert (smoke.status, smoke.why, smoke.exit_code(), smoke.results) == ("skipped", "runner_error", 2, [])
+        record = pair(impl, impl, tmp_path / "pair", themes=themes)
+        assert record["status"] == "error" and "nonempty subset" in str(record["new"])
+
     def test_advisory_missing_nullable_failure_does_not_fail_smoke_run_record(self, tmp_path: Path) -> None:
         impl = _catalogue(tmp_path, BASE_R_PASSING)
         smoke = SmokeRun(

@@ -121,6 +121,13 @@ def r_execution_env(theme: str) -> dict[str, str]:
     return {**execution_env(theme), "LANG": R_LOCALE, "LC_ALL": R_LOCALE}
 
 
+def _themes_problem(themes: Sequence[str]) -> str | None:
+    """Why `themes` cannot drive a run (empty, or a name outside `THEMES`), or None."""
+    if not themes or any(theme not in THEMES for theme in themes):
+        return f"themes must be a nonempty subset of {', '.join(THEMES)}, not {list(themes)!r}"
+    return None
+
+
 def _same_file(name: str, script: Path) -> bool:
     return os.path.realpath(os.path.join(script.parent, name)) == os.path.realpath(script)
 
@@ -523,6 +530,11 @@ def run(
         library or library_of(source_path) or (source_path.stem if source_path.stem in LIBRARY_LANGUAGES else None)
     )
     smoke = SmokeRun(source_path, resolved_library, tuple(themes))
+    problem = _themes_problem(themes)
+    if problem is not None:
+        # With no theme there is no execution, and a perturbation without one must never read as a pass.
+        smoke.status, smoke.why, smoke.error = "skipped", "runner_error", problem
+        return smoke
     try:
         _run(smoke, spec_path, spec_id, timeout, workers, rscript, skip_if_static_fails, keep)
     except Exception as exc:  # the record is written whatever happens; callers read status and why
@@ -829,6 +841,10 @@ def pair(
         record["new"] = _Side(
             error=f"{resolved_library!r} is not one of the R libraries {', '.join(LIBRARIES)}"
         ).as_dict()
+        return record
+    problem = _themes_problem(resolved_themes)
+    if problem is not None:
+        record["new"] = _Side(error=problem).as_dict()
         return record
     executable = rscript or DEFAULT_RSCRIPT
     resolved_rscript = shutil.which(executable) if executable else None
