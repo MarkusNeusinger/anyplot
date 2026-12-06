@@ -590,7 +590,7 @@ jobs:
           python-version: '3.14'
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
 
       - name: Install system dependencies
         run: |
@@ -1011,7 +1011,7 @@ jobs:
         if: steps.inputs.outputs.source_ref == ''
         continue-on-error: true
         timeout-minutes: 60
-        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6  # v1
         env:
           # A session here must finish its work in the foreground: sessions that started a
           # background command or a Monitor watch and ended their turn to wait for it were
@@ -1102,7 +1102,7 @@ jobs:
         if: steps.claude.outcome == 'failure' && steps.inputs.outputs.source_ref == '' && steps.claude_cost.outputs.stopped != 'true'
         id: claude_retry
         timeout-minutes: 60
-        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6  # v1
         env:
           # As the first attempt: foreground only (see "Run Claude Code to generate implementation").
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
