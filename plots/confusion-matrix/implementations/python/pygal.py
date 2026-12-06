@@ -50,6 +50,7 @@ def text_on(color):
 
 # Constants
 COUNT = "Count"  # colour key title: every cell counts test samples
+ROW_GAP = 0.12 / 0.88  # gap between matrix rows in row heights, as pygal leaves 12 % of a column between bars
 
 # Columns: set these to your table's column names
 TRUE_LABEL = "True Label"  # role: true_labels
@@ -79,21 +80,27 @@ matrix = pd.crosstab(
 n_classes = len(class_order)
 max_count = max(int(matrix.to_numpy().max()), 1)
 
-# Colour key: round steps from 0 up to the largest count
+# Colour key: round steps from 0 up to the first one at or above the largest count; the cell colours
+# run over the same range, so the colour of every cell lies within the key
 magnitude = 10 ** math.floor(math.log10(max_count / 4)) if max_count >= 4 else 1
 step = next(magnitude * k for k in (1, 2, 2.5, 5, 10) if max_count / (magnitude * k) <= 6)
-ticks = [step * k for k in range(int(max_count // step) + 1)]
+ticks = [step * k for k in range(math.ceil(max_count / step) + 1)]
+key_top = ticks[-1]
 
-# Every cell is a stacked bar segment of height 1, colored by its count; the diagonal
-# (correct predictions) gets an ink outline, the other cells a page-colored gap
+# Every cell is a stacked bar segment of height 1, colored by its count, and an unpainted segment of
+# ROW_GAP parts two rows as far as the columns stand apart. Only the diagonal (correct predictions)
+# has a stroke, an ink outline that no neighbouring cell paints over
 cell_text_css = []
 rows = []  # bottom to top: pygal stacks the first series at the bottom, so the first class sits on top
 for s, true_class in enumerate(reversed(matrix.index)):
+    if s:
+        gap = {"value": ROW_GAP, "style": "fill: none; stroke: none", "formatter": lambda _: ""}
+        rows.append([dict(gap) for _ in range(n_classes)])
     cells = []
     for j, predicted_class in enumerate(matrix.columns):
         count = int(matrix.loc[true_class, predicted_class])
-        color = ramp_color(SEQ_FIELDS, count / max_count)
-        edge = INK if true_class == predicted_class else PAGE_BG
+        color = ramp_color(SEQ_FIELDS, count / key_top)
+        edge = INK if true_class == predicted_class else "none"
         cells.append(
             {
                 "value": 1,
@@ -103,7 +110,8 @@ for s, true_class in enumerate(reversed(matrix.index)):
             }
         )
         cell_text_css.append(
-            f".text-overlay .series.serie-{s} text.value:nth-child({j + 1}) {{ fill: {text_on(color)} !important; }}"
+            f".text-overlay .series.serie-{len(rows)} text.value:nth-child({j + 1}) "
+            f"{{ fill: {text_on(color)} !important; }}"
         )
     rows.append(cells)
 cell_css = "\n".join(cell_text_css)
@@ -114,9 +122,9 @@ style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    # matrix rows first (their cells carry their own fill), then one swatch per colour-key step
-    colors=tuple(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_classes))
-    + tuple(ramp_color(SEQ_FIELDS, tick / max_count) for tick in ticks),
+    # matrix rows and gaps first (their segments carry their own fill), then one swatch per colour-key step
+    colors=tuple(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(rows)))
+    + tuple(ramp_color(SEQ_FIELDS, tick / key_top) for tick in ticks),
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     opacity="1",
@@ -142,8 +150,10 @@ chart = pygal.StackedBar(
     x_title=PREDICTED_LABEL,
     y_title=TRUE_LABEL,
     x_labels=[str(c) for c in matrix.columns],
-    y_labels=[{"value": n_classes - 1 - i + 0.5, "label": str(c)} for i, c in enumerate(matrix.index)],
-    range=(0, n_classes),
+    y_labels=[
+        {"value": (n_classes - 1 - i) * (1 + ROW_GAP) + 0.5, "label": str(c)} for i, c in enumerate(matrix.index)
+    ],
+    range=(0, n_classes + (n_classes - 1) * ROW_GAP),
     show_x_guides=False,
     show_y_guides=False,
     print_values=True,
@@ -159,7 +169,7 @@ chart = pygal.StackedBar(
     spacing=36,
     css=["file://style.css", "file://graph.css", f"inline:{cell_css}"],
 )
-# The matrix rows carry no legend entry (title None); the row names sit on the y axis
+# The matrix rows and gaps carry no legend entry (title None); the row names sit on the y axis
 for cells in rows:
     chart.add(None, cells)
 # Colour key: one legend swatch per round count, the value scale of the cell colors
