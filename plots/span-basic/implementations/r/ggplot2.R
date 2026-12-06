@@ -78,7 +78,7 @@ title_size <- max(title_size, 8)
 spans      <- df[!is.na(df[[DIRECTION]]), ]
 vertical   <- spans[spans[[DIRECTION]] == VERTICAL, ]
 horizontal <- spans[spans[[DIRECTION]] != VERTICAL, ]
-vertical$label    <- floor((vertical[[START]] + vertical[[END]]) / 2)
+vertical$label    <- paste(floor((vertical[[START]] + vertical[[END]]) / 2), "recession")
 x_min <- min(df[[DATE]])
 x_max <- max(df[[DATE]])
 
@@ -86,8 +86,8 @@ p <- ggplot(df, aes(x = .data[[DATE]], y = .data[[INDEX]])) +
   geom_rect(
     data        = horizontal,
     aes(ymin = .data[[START]], ymax = .data[[END]]),
-    xmin        = x_min,
-    xmax        = x_max,
+    xmin        = -Inf,
+    xmax        = Inf,
     inherit.aes = FALSE,
     fill        = AMBER,
     alpha       = 0.2
@@ -106,7 +106,9 @@ p <- ggplot(df, aes(x = .data[[DATE]], y = .data[[INDEX]])) +
     aes(x = .data[[START]] + (.data[[END]] - .data[[START]]) / 2, label = label),
     y           = Inf,
     inherit.aes = FALSE,
-    vjust       = 1.6,
+    angle       = 90,
+    hjust       = 1.05,
+    vjust       = 0.5,
     size        = 2.6,
     color       = INK_SOFT
   ) +
