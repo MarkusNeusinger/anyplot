@@ -1,135 +1,119 @@
 #' anyplot.ai
 #' violin-split: Split Violin Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 85/100 | Created: 2026-09-09
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -------------------------------------------------------------
+# Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
+ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)
+
+# Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data -----------------------------------------------------------------
-# Exam scores across subjects, comparing a control cohort against a cohort
-# that used a new tutoring program.
-subjects <- c("Math", "Science", "English", "History")
-groups   <- c("Control", "Tutoring")
-n_per_group <- 180
+# Columns: set these to your table's column names
+SUBJECT <- "Subject"     # role: category
+SCORE   <- "Exam Score"  # role: value
+COHORT  <- "Cohort"      # role: split_group
 
+# Data: replace this block with your own table, for example df <- read.csv("scores.csv", check.names = FALSE)
+set.seed(42)
 score_params <- list(
   Math    = list(Control = c(mean = 68, sd = 9),  Tutoring = c(mean = 74, sd = 8)),
   Science = list(Control = c(mean = 71, sd = 8),  Tutoring = c(mean = 75, sd = 7)),
   English = list(Control = c(mean = 64, sd = 11), Tutoring = c(mean = 70, sd = 9)),
   History = list(Control = c(mean = 78, sd = 7),  Tutoring = c(mean = 79, sd = 7))
 )
+grid_rows <- expand.grid(group = c("Control", "Tutoring"), subject = names(score_params),
+                         stringsAsFactors = FALSE)[, c("subject", "group")]
+df <- tibble::tibble(
+  !!SUBJECT := rep(grid_rows$subject, each = 180),
+  !!COHORT  := rep(grid_rows$group, each = 180),
+  !!SCORE   := unlist(mapply(
+    function(s, g) pmin(pmax(rnorm(180, score_params[[s]][[g]]["mean"], score_params[[s]][[g]]["sd"]), 0), 100),
+    grid_rows$subject, grid_rows$group, SIMPLIFY = FALSE, USE.NAMES = FALSE
+  ))
+)
 
-# Outer lapply walks the 4 subjects, inner lapply walks the 2 cohorts within
-# each subject; each leaf draws n_per_group scores from that cohort's
-# mean/sd and clamps them to a valid 0-100 exam range. do.call(rbind, ...)
-# flattens each level's list-of-data-frames back into a single data frame.
-scores <- do.call(rbind, lapply(subjects, function(subj) {
-  do.call(rbind, lapply(groups, function(grp) {
-    params <- score_params[[subj]][[grp]]
-    data.frame(
-      subject = subj,
-      group   = grp,
-      score   = pmin(pmax(rnorm(n_per_group, params["mean"], params["sd"]), 0), 100)
-    )
-  }))
-}))
-
-# --- Split-violin geometry --------------------------------------------------
-# ggplot2 has no native split-violin geom; build each half as a closed
-# polygon from a kernel density estimate — the outer edge traces the
-# density curve, the inner edge runs straight down the category center so
-# both halves meet exactly on the shared axis.
-subject_positions <- setNames(seq_along(subjects), subjects)
+# Plot: reads only df and the constants above
+df <- df |> mutate(across(all_of(c(SUBJECT, COHORT)), \(v) factor(v, levels = unique(v))))
+subjects   <- levels(df[[SUBJECT]])
+cohorts    <- levels(df[[COHORT]])
 half_width <- 0.42
 
-# Same subject/cohort nesting as above, but each leaf builds one polygon:
-# the outer ring follows the KDE curve (scaled to half_width and mirrored
-# left/right by `side`), the inner ring is a straight vertical line back
-# down the category center — closing the ring exactly on the shared axis.
-violin_polygons <- do.call(rbind, lapply(subjects, function(subj) {
-  do.call(rbind, lapply(groups, function(grp) {
-    values <- scores$score[scores$subject == subj & scores$group == grp]
-    dens   <- density(values, n = 256)
-    scaled <- dens$y / max(dens$y) * half_width
-    center <- subject_positions[[subj]]
-    side   <- if (grp == groups[1]) -1 else 1
-    outer  <- data.frame(x = center + side * scaled, y = dens$x)
-    inner  <- data.frame(x = rep(center, length(dens$x)), y = rev(dens$x))
-    data.frame(rbind(outer, inner),
-               subject = subj, group = grp,
-               poly_id = paste(subj, grp, sep = "_"))
-  }))
-}))
+# ggplot2 has no native split-violin geom: each half is a closed polygon whose
+# outer edge follows a kernel density (cut at the data range) and whose inner
+# edge runs straight down the category center, so both halves meet on it.
+violin_polygons <- df |>
+  group_by(across(all_of(c(SUBJECT, COHORT)))) |>
+  reframe({
+    values <- .data[[SCORE]][!is.na(.data[[SCORE]])]
+    dens   <- density(values, n = 256, from = min(values), to = max(values))
+    center <- as.integer(.data[[SUBJECT]][1])
+    side   <- if (as.integer(.data[[COHORT]][1]) == 1) -1 else 1
+    data.frame(
+      x = c(center + side * dens$y / max(dens$y) * half_width, rep(center, length(dens$x))),
+      y = c(dens$x, rev(dens$x))
+    )
+  }) |>
+  mutate(poly_id = paste(.data[[SUBJECT]], .data[[COHORT]]))
 
-medians <- scores %>%
-  group_by(subject, group) %>%
-  summarise(median_score = median(score), .groups = "drop") %>%
+# Median (long) and quartile (short) markers per half, inside each half-violin
+markers <- df |>
+  group_by(across(all_of(c(SUBJECT, COHORT)))) |>
+  reframe(
+    stat  = c("Q1", "Median", "Q3"),
+    value = quantile(.data[[SCORE]], c(0.25, 0.5, 0.75), names = FALSE, na.rm = TRUE)
+  ) |>
   mutate(
-    center  = subject_positions[subject],
-    side    = ifelse(group == groups[1], -1, 1),
-    x_start = center,
-    x_end   = center + side * half_width * 0.85
+    center = as.integer(.data[[SUBJECT]]),
+    side   = ifelse(as.integer(.data[[COHORT]]) == 1, -1, 1),
+    reach  = half_width * ifelse(stat == "Median", 0.85, 0.4)
   )
 
-# --- Storytelling callout ---------------------------------------------------
-# Identify the subject with the largest Tutoring-vs-Control median gap and
-# call it out directly on the chart, so the strongest program effect is
-# immediately visible rather than left for the reader to eyeball.
-gap_by_subject <- sapply(subjects, function(subj) {
-  ctrl <- medians$median_score[medians$subject == subj & medians$group == "Control"]
-  tut  <- medians$median_score[medians$subject == subj & medians$group == "Tutoring"]
-  tut - ctrl
-})
-focus_subject <- names(which.max(abs(gap_by_subject)))
-focus_gap     <- gap_by_subject[[focus_subject]]
-focus_center  <- subject_positions[[focus_subject]]
-focus_top     <- max(violin_polygons$y[violin_polygons$subject == focus_subject]) + 5
+# Callout on the subject with the largest cohort gap in medians
+medians <- filter(markers, stat == "Median")
+gaps <- tapply(ifelse(medians$side > 0, 1, -1) * medians$value, medians[[SUBJECT]], sum)
+focus_subject <- names(which.max(abs(gaps)))
+focus_gap     <- gaps[[focus_subject]]
+focus_center  <- match(focus_subject, subjects)
+focus_top     <- max(violin_polygons$y[violin_polygons[[SUBJECT]] == focus_subject]) + 3
+callout_bracket <- data.frame(x = focus_center - half_width * 0.85,
+                              xend = focus_center + half_width * 0.85, y = focus_top)
+callout_label <- data.frame(x = focus_center, y = focus_top + 3.5,
+                            label = sprintf("Largest gain: %s %+.1f pts", focus_subject, focus_gap))
 
-callout_bracket <- data.frame(
-  x    = focus_center - half_width * 0.85,
-  xend = focus_center + half_width * 0.85,
-  y    = focus_top,
-  yend = focus_top
-)
-callout_label <- data.frame(
-  x     = focus_center,
-  y     = focus_top + 4,
-  label = sprintf("Largest gain: %s %+.1f pts", focus_subject, focus_gap)
-)
-
-# --- Plot --------------------------------------------------------------------
 p <- ggplot() +
   geom_polygon(data = violin_polygons,
-               aes(x = x, y = y, group = poly_id, fill = group),
+               aes(x = x, y = y, group = poly_id, fill = .data[[COHORT]]),
                color = INK, linewidth = 0.25, alpha = 0.88) +
-  geom_segment(data = medians,
-               aes(x = x_start, xend = x_end, y = median_score, yend = median_score),
-               color = INK, linewidth = 0.7) +
+  geom_segment(data = markers,
+               aes(x = center, xend = center + side * reach, y = value, yend = value,
+                   linewidth = stat),
+               color = INK) +
   geom_segment(data = callout_bracket,
-               aes(x = x, xend = xend, y = y, yend = yend),
+               aes(x = x, xend = xend, y = y, yend = y),
                color = INK_SOFT, linewidth = 0.4) +
   geom_text(data = callout_label,
             aes(x = x, y = y, label = label),
             color = INK, size = 3.1, fontface = "bold") +
-  scale_fill_manual(values = c(IMPRINT_PALETTE[1], IMPRINT_PALETTE[2]), name = "Cohort") +
-  scale_x_continuous(breaks = subject_positions, labels = names(subject_positions)) +
-  scale_y_continuous(expand = expansion(mult = c(0.05, 0.15))) +
+  scale_fill_manual(values = IMPRINT_PALETTE) +
+  scale_linewidth_manual(values = c(Q1 = 0.35, Median = 0.8, Q3 = 0.35), guide = "none") +
+  scale_x_continuous(breaks = seq_along(subjects), labels = subjects) +
+  scale_y_continuous(expand = expansion(mult = c(0.03, 0.06))) +
   labs(
     title = "violin-split · r · ggplot2 · anyplot.ai",
-    x = "Subject",
-    y = "Exam Score"
+    x = SUBJECT,
+    y = SCORE,
+    fill = COHORT
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -137,18 +121,18 @@ p <- ggplot() +
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.x = element_blank(),
     panel.grid.minor   = element_blank(),
-    panel.grid.major.y = element_line(color = INK, linewidth = 0.25),
+    panel.grid.major.y = element_line(color = GRID, linewidth = 0.3),
     axis.title         = element_text(color = INK, size = 10),
     axis.text          = element_text(color = INK_SOFT, size = 8),
     axis.ticks         = element_blank(),
-    plot.title         = element_text(color = INK, size = 14, face = "bold"),
+    plot.title         = element_text(color = INK, size = 12, face = "bold"),
     legend.position    = "top",
-    legend.background  = element_rect(fill = PAGE_BG, color = NA),
+    legend.background  = element_rect(fill = ELEVATED_BG, color = NA),
     legend.text        = element_text(color = INK_SOFT, size = 8),
     legend.title       = element_text(color = INK, size = 10)
   )
 
-# --- Save --------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,

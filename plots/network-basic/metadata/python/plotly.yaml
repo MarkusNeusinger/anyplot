@@ -2,10 +2,10 @@ library: plotly
 language: python
 specification_id: network-basic
 created: '2025-12-23T15:14:32Z'
-updated: '2026-12-05T22:36:26Z'
+updated: '2026-12-06T13:54:46Z'
 generated_by: claude-opus-5-5
-adopted_from: a4d8d6fc94851d1ce6ec59b5df2efb4b2a3b1137 (a4d8d6fc94851d1ce6ec59b5df2efb4b2a3b1137)
-workflow_run: 47576405354
+adopted_from: cf197bad6c3ddd32cdfaf1b2046ab3cb61c67c94 (cf197bad6c3ddd32cdfaf1b2046ab3cb61c67c94)
+workflow_run: 47655447407
 issue: 989
 language_version: 3.14.10
 library_version: 7.1.0
@@ -13,51 +13,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - Node positions come from a deterministic Fruchterman-Reingold spring layout seeded
-    per layer, so the four architectural layers read as separate clusters and the
-    cross-layer dependencies show as clear long bridges around the core-utils hub
-  - Edges are thin (2 px) and translucent theme grey, clearly lighter than the nodes,
-    and sparse enough that every dependency can be followed from end to end in both
-    themes
-  - 'Idiomatic plotly: one None-separated line trace carries all edges, and one go.Scatter
-    per layer gives a native legend with legendgroup'
-  - 'Rich native hover: hovertemplate with customdata lists each package''s layer,
-    degree and connected packages in the HTML output'
-  - Node size encodes degree and the legend title says so ('node size = connections'),
-    so every encoding is named
-  - Theme tokens are threaded through the title, labels, legend panel (elevated background)
-    and marker outlines; the page-coloured textfont shadow keeps names readable over
-    passing edges in both themes
+  - 'Spring layout seeded per package layer: the four layers form readable clusters
+    joined by long cross-layer bridges, and core-utils emerges as the hub without
+    any added highlight'
+  - Label placement chooses, for every name, the spot around its node that crosses
+    the fewest links and clears other names, nodes and the legend; every one of the
+    20 names is readable and collision-free in both renders
+  - Edges are thin (2 px) and translucent in a theme-specific grey, clearly lighter
+    than the nodes, so each of the 27 links can be followed end to end
+  - 'Theme tokens threaded through everything: title in INK, legend on ELEVATED_BG
+    with INK_SOFT border, page-coloured marker rings and label halos that keep names
+    clear of passing links in both themes'
+  - Legend title states both encodings ('Package layer (node size = connections)')
+    and sits in the emptiest corner, chosen from the node footprints
+  - 'Native plotly interactivity: a hovertemplate with customdata lists each package''s
+    layer, degree and neighbours, and legendgroup ties each layer''s label trace to
+    its node trace so a legend click hides both'
   weaknesses:
-  - 'VQ-02 (both): several edges run straight through node names, for example http-client
-    to core-utils through ''event-bus'', bundler-plugin to build-cli through ''bundler-plugin'',
-    the webhook-dispatcher and rate-limiter edges through ''webhook-dispatcher'',
-    type-defs to form-fields through ''type-defs'' and logger to core-utils through
-    ''logger''. The halo softens this but does not clear it, and the spec asks for
-    labels clear of edges → keep each label box clear of the edge segments as well
-    as the other footprints. Likely cause: the declutter loop (lines 208-233) only
-    tests node and label boxes against each other and never tests them against edge
-    segments.'
-  - 'Suggestion: The legend''s 11 pt entries in INK_SOFT read slightly quieter than
-    the 12 pt node names. Matching the size would balance them.'
+  - 'Suggestion: the ''type-defs'' and ''graphql-gateway'' names sit on the outer
+    placement ring, noticeably farther from their nodes than the other names; a closer
+    spot would tie them to their nodes more directly.'
+  - 'Suggestion: the label-placement and declutter machinery (font-metric table, lines
+    34–52, and the clearance rounds, lines 239–351) is long for a 20-node basic network;
+    a simpler fixed below/right placement may achieve nearly the same clean result
+    in far fewer lines.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and plot area, square 2400x2400 canvas.
-      Chrome: centred title "network-basic · python · plotly · anyplot.ai" in dark ink, about 70% of the width. No axes or grid. The legend panel in the lower right (elevated #FFFDF6 fill, thin INK_SOFT border) is titled "Package layer (node size = connections)" and lists Core, Services, UI Components and Tooling. All text is readable.
-      Data: 20 package nodes in four colour clusters: Core #009E73 (green, centre, with core-utils as the largest hub), Services #C475FD (purple, left), UI Components #4467A3 (blue, bottom), Tooling #BD8233 (ochre, upper right). Marker size scales with degree, and each marker has a page-coloured outline. There are 27 translucent grey 2 px edges. Dark node names sit below each node with a page-coloured halo. A few edges pass through labels (event-bus, webhook-dispatcher, bundler-plugin, type-defs, logger), but the halo keeps the names readable.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas, no axes, ticks or grid.
+      Chrome: title "network-basic · python · plotly · anyplot.ai" centred in dark ink, about 78 % of the width; legend box lower right on the elevated surface with a soft dark border, title "Package layer (node size = connections)" and four entries — all text crisp and readable.
+      Data: 20 package nodes in four layer colours — Core #009E73 (first group), Services #C475FD, UI Components #4467A3, Tooling #BD8233 — sized by degree (core-utils largest), each with a white page-coloured ring; 27 thin translucent grey links; every node labelled in dark ink beside its circle, no label overlapping another label, node or link.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, the same layout.
-      Chrome: title, node names and legend title in light ink, legend entries in light grey, and the legend panel on #242420 with a light border. There is no dark-on-dark text, and everything is readable.
-      Data: node colours are identical to the light render (green, purple, blue, ochre). The edges are translucent light grey, visible but subtle. Name halos are now dark, and the same edge-through-label crossings appear.
+      Background: warm near-black #1A1A17, same layout and canvas.
+      Chrome: title and labels in light ink #F0EFE8, legend entries in light grey on the #242420 surface with a light border — no dark-on-dark text anywhere.
+      Data: node colours identical to the light render (Core #009E73, Services #C475FD, UI #4467A3, Tooling #BD8233); links in a light translucent grey that stays visible but lighter than the nodes; labels carry a dark halo that keeps them clear of passing links.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,50 +62,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 pt, node names 12 pt, legend 11-13 pt, all explicitly set
-          and readable in both themes
+        comment: Title 22 px, labels 12 px, legend 12–13 px, all set explicitly; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-node collisions, but several edges run
-          through node names (defect line)
+        comment: No name touches another name, a node, a link or the legend in either
+          render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse 20-node graph with prominent degree-sized markers; edges thin
-          and visible; legend glyphs match the markers in both themes
+        comment: Nodes 14–49 px by degree with page-coloured rings; links thin but
+          visible; legend glyphs filled in the layer colours
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues, every node also labelled by name; no
-          red-green as the only signal
+        comment: Four Imprint hues, distinguishable; the legend and labels name every
+          group, colour is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well filled by the graph, with the legend in the free
-          lower-right corner; nothing cut off
+        comment: Square canvas fits a network; the graph spreads over the plot box
+          and the legend fills the emptiest corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (a network has none); the legend title explains the
-          layer colour and the size encoding
+        comment: N/A for axes (network has none); title and legend title are reader
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group #009E73, then Imprint in canonical order; backgrounds
-          #FAF8F1 and #1A1A17; both themes correct'
+        comment: 'First group #009E73, Imprint order, correct page backgrounds, identical
+          data colours across themes'
     design_excellence:
       score: 12
       max: 20
@@ -118,22 +115,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Page-coloured text halos and marker outlines, plus an elevated legend
-          panel, give a typographic hierarchy beyond the baseline
+        comment: 'Beyond baseline: page-coloured marker rings and label halos, legend
+          title naming both encodings'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Layer-seeded seating and a footprint-aware label declutter give even
-          whitespace and well-placed labels
+        comment: Label placement decided per name to avoid links, nodes and the legend;
+          legend corner chosen from the node footprints
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Layers placed at compass bearings around the central core-utils hub
-          make the dependency flow from core outward the focal point
+        comment: Layer-seeded layout makes the four architectural layers read as clusters
+          joined by cross-layer bridges, with core-utils as the visible hub
     spec_compliance:
       score: 15
       max: 15
@@ -143,29 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Node-link diagram with spring layout; only the allowed group colour
-          and degree size, no extra layers
+        comment: 'Node-link diagram, basic variant: only nodes, links, degree size
+          and group colour that the spec allows'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Spring layout, degree-sized nodes, group colours, labels on every
-          node, no axes or grid
+        comment: Spring layout, every node labelled, sparse visible links, legible
+          non-overlapping labels; all 'A good version shows' bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Layout-positioned type: all 20 nodes and 27 edges drawn, exempt
-          from displacement'
+        comment: Layout-positioned type, exempt from displacement; every edge of the
+          list drawn between its two nodes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; the legend names the layers and the node-size
-          encoding
+        comment: Mandated title format; legend names the groups and the size encoding
     data_quality:
       score: 15
       max: 15
@@ -175,20 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hub, clusters, bridges, chains and single-link leaves are all present
+        comment: Hub, clusters, peripheral single-link nodes and cross-group bridges
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral monorepo package dependency graph with realistic
-          package names
+        comment: Monorepo package dependency graph with plausible package names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes and 27 edges, inside the spec's 10-50 range and sparse
+        comment: 20 nodes, 27 edges, inside the spec's 10–50 node range; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -198,34 +195,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script with no functions or classes
+        comment: Top to bottom; one short helper advance_em above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic layout with no RNG
+        comment: Fully deterministic layout, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, pandas and plotly are all used
+        comment: os, sys, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Spring layout written out because networkx is not available; no fake
-          UI
+        comment: Spring layout and label placement written out because networkx is
+          not available; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 2400x2400 plus plot-{THEME}.html
+        comment: plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html; current
+          API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -233,30 +231,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Scatter with None-separated edge trace, one trace per layer with
-          legendgroup, layout-level legend styling
+        comment: go.Scatter per group, one None-separated line trace for all edges,
+          legendgroup and hovertemplate with customdata
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: hovertemplate with customdata listing each node's neighbours, and
-          the textfont shadow halo
+        passed: true
+        comment: Hover neighbour lists via customdata, legendgroup toggling that hides
+          labels with their layer, textfont shadow halos
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-05T22:33:43Z'
+  rendered_at: '2026-12-06T13:51:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
-  - force-directed-layout
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
