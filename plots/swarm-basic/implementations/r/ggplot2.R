@@ -35,25 +35,39 @@ df <- bind_rows(lapply(seq_along(conditions), function(i) {
 }))
 
 # Plot: reads only df and the constants above
-# Swarm layout: bin observations along the value axis, then rank within each bin
-# so points close in value spread symmetrically around the category's center
-# line (ggplot2 has no native beeswarm geom).
+# Swarm layout: points are placed in value order; each one is pushed sideways
+# only until it clears every point already placed in its category, and the category's mean marker, by one marker
+# diameter (ggplot2 has no native beeswarm geom). Distances are measured in
+# inches on the panel, so a round marker needs a round clearance.
 df <- df |> mutate(!!CONDITION := factor(.data[[CONDITION]], levels = unique(.data[[CONDITION]])))
-categories    <- levels(df[[CONDITION]])
-bin_width     <- diff(range(df[[REACTION]], na.rm = TRUE)) / 24
-point_spacing <- 0.05
-max_offset    <- 0.42
+categories <- levels(df[[CONDITION]])
+panel_h_in <- 3.5                                  # approximate panel height
+panel_w_in <- 7.0                                  # approximate panel width
+in_per_ms  <- panel_h_in / (diff(range(df[[REACTION]], na.rm = TRUE)) * 1.1)
+in_per_x   <- panel_w_in / (length(categories) * 1.2)
+diameter   <- 0.125                                # marker diameter in inches
+max_offset <- 0.48
+steps      <- c(0, as.vector(rbind(1, -1) %o% seq(0.004, max_offset, by = 0.004)))
 
-df <- df |>
-  mutate(value_bin = round(.data[[REACTION]] / bin_width)) |>
-  group_by(.data[[CONDITION]], value_bin) |>
-  mutate(
-    bin_rank = rank(.data[[REACTION]], ties.method = "first"),
-    bin_n    = n(),
-    x_offset = pmin(pmax((bin_rank - (bin_n + 1) / 2) * point_spacing, -max_offset), max_offset)
-  ) |>
-  ungroup() |>
-  mutate(swarm_x = as.numeric(.data[[CONDITION]]) + x_offset)
+df$x_offset <- 0
+for (cat in categories) {
+  idx <- which(df[[CONDITION]] == cat & !is.na(df[[REACTION]]))
+  idx <- idx[order(df[[REACTION]][idx])]
+  # the category's mean marker sits on the center line and counts as placed
+  placed_y <- mean(df[[REACTION]][idx], na.rm = TRUE)
+  placed_x <- 0
+  for (i in idx) {
+    dy <- (placed_y - df[[REACTION]][i]) * in_per_ms
+    for (s in steps) {
+      dx <- (placed_x - s) * in_per_x
+      if (all(dx^2 + dy^2 >= diameter^2)) break
+    }
+    df$x_offset[i] <- s
+    placed_y <- c(placed_y, df[[REACTION]][i])
+    placed_x <- c(placed_x, s)
+  }
+}
+df <- df |> mutate(swarm_x = as.numeric(.data[[CONDITION]]) + x_offset)
 
 category_means <- df |>
   group_by(.data[[CONDITION]]) |>
