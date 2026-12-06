@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' dumbbell-basic: Basic Dumbbell Chart
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 90/100 | Created: 2026-06-30
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -23,42 +21,44 @@ IMPRINT_PALETTE <- c(
   "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# Data: department wellness scores before and after a workplace initiative
-departments <- c("Engineering", "Marketing", "Finance", "Operations",
-                 "Research", "Sales", "HR", "Product", "Design", "Support")
-before <- c(62, 71, 58, 74, 68, 79, 65, 72, 67, 75)
-after  <- c(78, 83, 71, 81, 84, 88, 76, 85, 79, 82)
+# Columns: set these to your table's column names
+CATEGORY    <- "Department"      # role: category
+START_VALUE <- "Before"          # role: start_value
+END_VALUE   <- "After"           # role: end_value
 
-df <- data.frame(
-  department = departments,
-  before     = before,
-  after      = after,
-  diff       = after - before
+# Data: department wellness scores before and after a workplace initiative
+set.seed(42)
+df <- tibble::tibble(
+  !!CATEGORY    := c("Engineering", "Marketing", "Finance", "Operations",
+                     "Research", "Sales", "HR", "Product", "Design", "Support"),
+  !!START_VALUE := c(62, 71, 58, 74, 68, 79, 65, 72, 67, 75),
+  !!END_VALUE   := c(78, 83, 71, 81, 84, 88, 76, 85, 79, 82)
 )
 
+# Plot: reads only df and the constants above
 # Sort by improvement so largest gains appear at the top
-df            <- df[order(df$diff), ]
-df$department <- factor(df$department, levels = df$department)
+df <- df[order(df[[END_VALUE]] - df[[START_VALUE]]), ]
+df[[CATEGORY]] <- factor(df[[CATEGORY]], levels = df[[CATEGORY]])
 
-# Plot
 p <- ggplot(df) +
   geom_segment(
-    aes(x = before, xend = after, y = department, yend = department),
+    aes(x = .data[[START_VALUE]], xend = .data[[END_VALUE]],
+        y = .data[[CATEGORY]], yend = .data[[CATEGORY]]),
     color     = INK_SOFT,
     linewidth = 0.7,
     alpha     = 0.5
   ) +
   geom_point(
-    aes(x = before, y = department, color = "Before"),
+    aes(x = .data[[START_VALUE]], y = .data[[CATEGORY]], color = START_VALUE),
     size = 3.5
   ) +
   geom_point(
-    aes(x = after, y = department, color = "After"),
+    aes(x = .data[[END_VALUE]], y = .data[[CATEGORY]], color = END_VALUE),
     size = 3.5
   ) +
   scale_color_manual(
-    values = c("Before" = IMPRINT_PALETTE[1], "After" = IMPRINT_PALETTE[2]),
-    breaks = c("Before", "After"),
+    values = IMPRINT_PALETTE,
+    limits = c(START_VALUE, END_VALUE),
     name   = NULL
   ) +
   scale_x_continuous(

@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: donut-nested
 created: '2026-08-18T07:00:34Z'
-updated: '2026-12-06T18:42:56Z'
+updated: '2026-12-06T18:50:45Z'
 generated_by: claude-sonnet
-workflow_run: 47686293528
+workflow_run: 47687062034
 issue: 2015
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,47 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nes
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - One color family per parent built with scales::colour_ramp tints, children clearly
-    ordered by lightness in both themes
-  - Angle-aware hjust/vjust lets every child label grow away from its own wedge, so
-    no segment label touches the rings
-  - Child and parent rings share one cumulative value axis in coord_polar, so child
+  - One color family per parent built with scales::colour_ramp tints, children ordered
+    by lightness and distinct in both themes
+  - Parent and child rings share one cumulative value axis in coord_polar, so child
     boundaries align exactly with parent boundaries
-  - Legend-only slices are named 'Parent · Child' through scale_color_manual and guide_legend(override.aes),
-    keeping the legend unambiguous
+  - Angle-aware hjust/vjust lets every child label grow away from its own wedge, so
+    no label touches the rings or another label
+  - Legend-only slices named 'Parent · Child' through scale_color_manual and guide_legend(override.aes)
   - 'Both renders theme-correct: warm backgrounds, INK/INK_SOFT text tokens, identical
     Imprint data colors'
   weaknesses:
-  - 'VQ-02 (both): the legend title ''Smaller segments'' and the last entry ''SMB
-    · Europe'' run onto the legend frame line at its left and right edges → at least
-    about 4 pt of padding inside the frame. Likely cause: legend.background with a
-    border but no legend.margin (e.g. margin(4, 6, 4, 6)).'
-  - 'VQ-05 (both): the donut and its labels span only about half the canvas width,
-    with wide empty bands between the title and the SMB label and between the Consumer
-    label and the legend → let the rings and labels fill more of the square canvas.
-    Likely cause: the x-scale limit plus the large ring-to-label offsets shrink the
-    polar panel; reduce PARENT_LABEL_X distance or the plot margins.'
   - 'Suggestion: give the legend keys the elevated legend fill instead of the page-colored
     key boxes that show as darker squares in the dark render (legend.key = element_rect(fill
     = ELEVATED_BG)).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Revenue by Business Unit · donut-nested · r · ggplot2 · anyplot.ai' in dark ink at top; bold dark parent labels with shares (Enterprise 34%, Consumer 33%, Public Sector 18%, SMB 15%) outside the outer ring; soft-ink child labels (North America, Europe, Asia-Pacific, Federal, State/Local) beside their wedges; legend 'Smaller segments' at the bottom with 'Consumer · Latin America' and 'SMB · Europe'. All readable.
-      Data: inner ring of four parents (Enterprise #009E73, Consumer #C475FD, Public Sector #4467A3, SMB #BD8233), outer ring of eleven children in lighter tints of each parent hue, cream separators and an even gap between rings. First series is #009E73.
-      Legibility verdict: PASS (legend title and last entry touch the legend frame).
+      Chrome: title 'Revenue by Business Unit · donut-nested · r · ggplot2 · anyplot.ai' in dark ink at top (~90 % width, unclipped); bold dark parent labels with shares (Enterprise 34%, Consumer 33%, Public Sector 18%, SMB 15%) outside the rings; soft-ink child labels beside their wedges; framed legend 'Smaller segments' at the bottom with 'Consumer · Latin America' and 'SMB · Europe', padded inside its frame. All readable.
+      Data: inner ring of four parents (Enterprise #009E73, Consumer #C475FD, Public Sector #4467A3, SMB #BD8233), outer ring of eleven children in lighter tints of each parent hue, page-colored separators and an even gap between rings; the donut fills most of the square canvas. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, parent and child labels in light ink; legend on elevated #242420 fill with light border and text; no dark-on-dark text.
-      Data: segment colors identical to the light render; separators switch to the dark page color; #009E73 clearly visible.
-      Legibility verdict: PASS (same legend-frame crowding as light).
+      Chrome: title, parent labels in light ink, child labels in soft light ink; legend on elevated #242420 fill with light border and text; no dark-on-dark text.
+      Data: segment colors identical to the light render; separators switch to the dark page color; #009E73 clearly visible; legend key boxes show as small dark squares around the swatches.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,54 +50,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, parent labels bold ~9.7 pt, child labels ~7.7 pt, legend
-          10/8 pt; all readable in both themes
+        comment: 'Title 12 pt, bold parent labels ~9.7 pt, child labels ~7.7 pt, legend
+          10/8 pt; all readable on #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: No segment labels collide; the legend title 'Smaller segments' and
-          the last entry 'SMB · Europe' run onto the legend frame line (defect line)
+        passed: true
+        comment: No label collides with another label, a ring or the legend frame;
+          legend has inner padding
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Eleven outer and four inner segments, all clearly visible with page-colored
-          separators; legend swatches filled and visible in both themes
+        comment: Four inner and eleven outer segments clearly visible with page-colored
+          separators; legend swatches filled in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Children told apart by lightness within one hue plus a page-colored
-          stroke; no red-green dependency
+        comment: Children separated by lightness within one hue plus page-colored
+          strokes; no red-green dependency
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Donut and labels fill only about half the canvas width, leaving wide
-          empty bands between title and SMB label and between Consumer label and legend
-          (defect line)
+        passed: true
+        comment: Rings and labels fill the square canvas; title, labels and legend
+          balanced, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes on a ring layout (N/A); descriptive title prefix with the
-          mandated suffix
+        comment: No axes on a ring layout (N/A); descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Parents in Imprint order by total (Enterprise #009E73 first, then
-          #C475FD, #4467A3, #BD8233); children as tints; #FAF8F1 / #1A1A17 backgrounds;
-          colors identical across themes'
+        comment: 'Parents in Imprint order by total (#009E73, #C475FD, #4467A3, #BD8233),
+          children as tints; correct backgrounds; colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,15 +102,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Per-parent tint families and a bold parent / soft-ink child typographic
-          hierarchy go beyond the baseline
+        comment: Per-parent tint families and a bold-parent / soft-ink-child typographic
+          hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Angle-aware hjust/vjust lets each child label grow away from its
-          wedge; ring gap even all the way around
+        comment: Angle-aware hjust/vjust so each child label grows away from its wedge;
+          even ring gap; elevated legend panel
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -146,23 +133,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Color families, aligned child/parent boundaries, labels on large
-          segments with legend for small ones, ring spacing, two levels — all present
-          (C1–C5 met)
+        comment: Color families, aligned boundaries, labels on large segments with
+          legend for small ones, ring spacing, two levels (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Children and parents cumulated on the same value axis so boundaries
-          align; angles proportional to value
+        comment: Parents and children cumulated on one value axis, so boundaries align
+          and angles are proportional
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend entries carry 'Parent · Child' so they
-          are unambiguous
+        comment: Title format correct; legend entries 'Parent · Child' unambiguous
     data_quality:
       score: 15
       max: 15
@@ -172,21 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both rings, unequal shares, parents with 2–4 children, labelled
-          and legend-only slices
+        comment: Both rings, unequal shares, parents with 2-4 children, labelled and
+          legend-only slices
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly revenue by business unit and region — plausible and neutral
+        comment: 'Quarterly revenue by business unit and region: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue values 95–420 $M per region, totals sensible; percentages
-          34/33/18/15 match the data sums (checked)
+        comment: Values 95-420 $M; checked shares 920/890/480/410 of 2700 = 34/33/18/15
+          % match the labels
     code_quality:
       score: 10
       max: 10
@@ -196,19 +181,19 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; tint_family and away_hjust/away_vjust are short helpers
+        comment: Top to bottom; tint_family and away_hjust/away_vjust are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data, set.seed(42)
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All loaded packages used
+        comment: ggplot2, dplyr, tibble, scales, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -230,25 +215,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Polar-coordinate geom_rect rings, scale_fill_identity, scale_color_manual
-          with guide_legend(override.aes)
+        comment: geom_rect rings in coord_polar on one cumulative axis, scale_fill_identity,
+          tidy dplyr prep
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: override.aes legend for legend-only slices is a ggplot2-specific
-          idiom
+        passed: true
+        comment: guide_legend(override.aes) legend for legend-only slices and scales::colour_ramp
+          tint families
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:39:43Z'
+  rendered_at: '2026-12-06T18:47:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - groupby-aggregation
