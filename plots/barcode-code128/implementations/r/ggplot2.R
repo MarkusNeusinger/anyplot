@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' barcode-code128: Code 128 Barcode
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-11-26
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -13,9 +13,9 @@ INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
-# --- Code 128 Subset B patterns (values 0-106 in order, stop appended) -----
-# Each string: 6 digit widths (bar-space-bar-space-bar-space), 11 modules each
-# Stop pattern: 7 digit widths, 13 modules
+# --- Code 128 pattern table (values 0-105, then the stop symbol) ------------
+# Each string: widths in modules of bar-space-bar-space-bar-space (11 modules);
+# the stop symbol has 7 digits (13 modules)
 CODE128 <- c(
   "212222","222122","222221","121223","121322","131222","122213","122312",
   "132212","221213","221312","231212","112232","122132","122231","113222",
@@ -31,70 +31,44 @@ CODE128 <- c(
   "421211","212141","214121","412121","111143","111341","131141","114113",
   "114311","411113","411311","113141","114131","311141","411131","211412",
   "211214","211232",
-  "2331112"  # stop symbol (index 108 in R / code value 106+stop)
+  "2331112"
+)
+START_B       <- 104L  # Start B code value
+STOP_INDEX    <- 107L  # position of the stop symbol in CODE128
+QUIET_MODULES <- 10L   # quiet zone on each side, in modules
+
+# Columns: set these to your table's column names
+CONTENT <- "Content"  # role: content
+SUBSET  <- "Subset"   # role: subset
+
+# Data: replace this block with your own table, for example df <- read.csv("labels.csv", check.names = FALSE)
+df <- tibble::tibble(
+  !!CONTENT := "SPEC-LAB-2024-X789",
+  !!SUBSET  := "B"
 )
 
-# --- Encode a string using Code 128 Subset B --------------------------------
-# Returns vector of pattern strings (data + check + stop)
-encode_code128b <- function(text) {
-  chars     <- strsplit(text, "")[[1]]
-  code_vals <- vapply(chars, function(ch) utf8ToInt(ch) - 32L, integer(1L))
-  start_val <- 104L  # Start B
-  check_val <- (start_val + sum(seq_along(code_vals) * code_vals)) %% 103L
-  all_vals  <- c(start_val, code_vals, check_val)
-  c(CODE128[all_vals + 1L], CODE128[107L])  # patterns + stop (stop is at index 107)
-}
+# Plot: Subset B encoding of the content, drawn as bars
+label_text <- df[[CONTENT]][1]
+code_vals  <- utf8ToInt(label_text) - 32L
+check_val  <- (START_B + sum(seq_along(code_vals) * code_vals)) %% 103L
+patterns   <- c(CODE128[c(START_B, code_vals, check_val) + 1L], CODE128[STOP_INDEX])
+widths     <- as.integer(strsplit(paste(patterns, collapse = ""), "")[[1]])
+edge_end   <- QUIET_MODULES + cumsum(widths)
+is_bar     <- seq_along(widths) %% 2L == 1L  # bars sit at odd positions in every pattern
+bars <- data.frame(xmin = (edge_end - widths)[is_bar], xmax = edge_end[is_bar])
+total_w <- max(bars$xmax) + QUIET_MODULES
+x_pad   <- total_w * 0.05
 
-# --- Build rectangle data frame from encoded patterns -----------------------
-patterns_to_df <- function(patterns, quiet_modules = 10L) {
-  x    <- quiet_modules
-  rows <- list()
-  for (pat in patterns) {
-    widths <- as.integer(strsplit(pat, "")[[1]])
-    for (i in seq_along(widths)) {
-      if (i %% 2L == 1L) {  # odd index = bar (black)
-        rows[[length(rows) + 1L]] <- c(x, x + widths[i])
-      }
-      x <- x + widths[i]
-    }
-  }
-  total_w <- x + quiet_modules
-  mat <- do.call(rbind, rows)
-  df  <- data.frame(xmin = mat[, 1], xmax = mat[, 2], ymin = 0, ymax = 1)
-  list(df = df, total_w = total_w)
-}
-
-# --- Data -------------------------------------------------------------------
-set.seed(42)
-label_text <- "SPEC-LAB-2024-X789"
-patterns   <- encode_code128b(label_text)
-barcode    <- patterns_to_df(patterns)
-bar_df     <- barcode$df
-total_w    <- barcode$total_w
-
-# White barcode background (always white for scan reliability)
-bg_rect <- data.frame(xmin = 0, xmax = total_w, ymin = 0, ymax = 1)
-
-x_pad <- total_w * 0.05
-
-# --- Plot -------------------------------------------------------------------
-p <- ggplot() +
+p <- ggplot(bars) +
+  annotate("rect", xmin = 0, xmax = total_w, ymin = 0, ymax = 1,
+           fill = "white", color = NA) +
   geom_rect(
-    data = bg_rect,
-    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
-    fill = "white", color = NA
-  ) +
-  geom_rect(
-    data = bar_df,
-    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+    aes(xmin = xmin, xmax = xmax, ymin = 0, ymax = 1),
     fill = "black", color = NA
   ) +
   # Subtle frame around barcode to anchor it visually
-  geom_rect(
-    data = bg_rect,
-    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
-    fill = NA, color = INK_SOFT, linewidth = 0.5
-  ) +
+  annotate("rect", xmin = 0, xmax = total_w, ymin = 0, ymax = 1,
+           fill = NA, color = INK_SOFT, linewidth = 0.5) +
   annotate(
     "text",
     x = total_w / 2, y = -0.26,
