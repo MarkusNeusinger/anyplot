@@ -7,8 +7,6 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -19,34 +17,38 @@ LIGHT_TEXT  <- "#FFFDF6"  # near-white overlay text for saturated red/blue cells
 # needs a much higher |value| threshold there than on the dark theme's near-black midpoint.
 TEXT_THRESHOLD <- if (THEME == "light") 0.68 else 0.3
 
-# --- Data: correlation matrix of car performance metrics ----------------
-metrics <- mtcars %>%
-  rename(
-    `MPG`      = mpg,
-    `Cylinders` = cyl,
-    `Displacement` = disp,
-    `Horsepower`  = hp,
-    `Rear Axle`   = drat,
-    `Weight`      = wt,
-    `Quarter Mile` = qsec
-  )
-corr_matrix <- cor(metrics[, c("MPG", "Cylinders", "Displacement", "Horsepower",
-                                "Rear Axle", "Weight", "Quarter Mile")])
+# Columns: set these to your table's column names
+COLUMN_METRIC <- "Column metric"  # role: x
+ROW_METRIC    <- "Row metric"     # role: y
+CORRELATION   <- "Correlation"    # role: value
 
-corr_df <- as.data.frame(as.table(corr_matrix)) %>%
-  rename(x = Var1, y = Var2, value = Freq) %>%
+# Data: replace this block with your own table, for example df <- read.csv("correlations.csv", check.names = FALSE)
+set.seed(42)
+metrics <- mtcars[, c("mpg", "cyl", "disp", "hp", "drat", "wt", "qsec")]
+names(metrics) <- c("MPG", "Cylinders", "Displacement", "Horsepower",
+                    "Rear Axle", "Weight", "Quarter Mile")
+corr_matrix <- cor(metrics)
+df <- tibble::tibble(
+  !!COLUMN_METRIC := rep(colnames(corr_matrix), times = ncol(corr_matrix)),
+  !!ROW_METRIC    := rep(rownames(corr_matrix), each = nrow(corr_matrix)),
+  !!CORRELATION   := as.vector(corr_matrix)
+)
+
+# Plot: reads only df and the constants above
+df <- df |>
   mutate(
-    label      = sprintf("%.2f", value),
-    text_color = ifelse(abs(value) > TEXT_THRESHOLD, LIGHT_TEXT, INK)
+    across(all_of(c(COLUMN_METRIC, ROW_METRIC)), \(v) factor(v, levels = unique(v))),
+    label      = sprintf("%.2f", .data[[CORRELATION]]),
+    text_color = ifelse(abs(.data[[CORRELATION]]) > TEXT_THRESHOLD, LIGHT_TEXT, INK)
   )
 
-# --- Plot -----------------------------------------------------------------
-p <- ggplot(corr_df, aes(x = x, y = y, fill = value)) +
+p <- ggplot(df, aes(x = .data[[COLUMN_METRIC]], y = .data[[ROW_METRIC]],
+                    fill = .data[[CORRELATION]])) +
   geom_tile(color = PAGE_BG, linewidth = 2) +
   geom_text(aes(label = label, color = text_color), size = 3.4, fontface = "bold") +
   scale_fill_gradient2(
     low = "#AE3030", mid = PAGE_BG, high = "#4467A3",
-    midpoint = 0, limits = c(-1, 1), name = "Correlation"
+    midpoint = 0, limits = c(-1, 1), name = CORRELATION
   ) +
   scale_color_identity() +
   coord_fixed() +
@@ -60,7 +62,7 @@ p <- ggplot(corr_df, aes(x = x, y = y, fill = value)) +
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid        = element_blank(),
-    axis.text.x       = element_text(color = INK_SOFT, size = 8, angle = 30, hjust = 0),
+    axis.text.x       = element_text(color = INK_SOFT, size = 8, angle = 30, hjust = 0, vjust = 0),
     axis.text.y       = element_text(color = INK_SOFT, size = 8),
     axis.title        = element_text(color = INK, size = 10),
     plot.title        = element_text(color = INK, size = 10, hjust = 0.5),
