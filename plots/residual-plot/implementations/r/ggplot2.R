@@ -7,45 +7,47 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 RULE        <- scales::alpha(INK, 0.15)
+
+# Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data --------------------------------------------------------------------
-# House price prediction: a simple linear model fit to a mildly non-linear,
-# heteroscedastic relationship between square footage and sale price. The
-# residual plot exposes both the curvature the linear fit misses and the
-# fanning variance that grows with home size.
+# Constants
+OUTLIER_SD <- 2  # residuals beyond this many standard deviations count as outliers
+
+# Columns: set these to your table's column names
+Y_TRUE <- "Observed sale price ($)"  # role: y_true
+Y_PRED <- "Fitted sale price ($)"    # role: y_pred
+
+# Data: replace this block with your own table, for example df <- read.csv("predictions.csv", check.names = FALSE)
+set.seed(42)
 n <- 220
 square_footage <- runif(n, 800, 4200)
 noise_scale <- 6000 + square_footage * 12
 sale_price <- 45000 + 95 * square_footage + 0.018 * square_footage^2 +
   rnorm(n, mean = 0, sd = noise_scale)
+linear_fit <- lm(sale_price ~ square_footage)
+df <- tibble::tibble(
+  !!Y_TRUE := sale_price,
+  !!Y_PRED := unname(fitted(linear_fit))
+)
 
-homes <- tibble::tibble(square_footage, sale_price)
-model <- lm(sale_price ~ square_footage, data = homes)
-
-homes <- homes %>%
+# Plot: reads only df and the constants above
+df <- df |>
   mutate(
-    fitted    = fitted(model),
-    residual  = resid(model),
-    band      = 2 * sd(residual),
-    is_outlier = abs(residual) > band,
-    status    = factor(if_else(is_outlier, "Outlier (>2σ)", "Normal"),
-                        levels = c("Normal", "Outlier (>2σ)"))
+    residual = .data[[Y_TRUE]] - .data[[Y_PRED]],
+    status   = factor(if_else(abs(residual) > OUTLIER_SD * sd(residual), "Outlier (>2σ)", "Normal"),
+                      levels = c("Normal", "Outlier (>2σ)"))
   )
+band_width <- OUTLIER_SD * sd(df$residual)
 
-band_width <- unique(homes$band)
-
-# --- Plot ---------------------------------------------------------------
-p <- ggplot(homes, aes(x = fitted, y = residual)) +
+p <- ggplot(df, aes(x = .data[[Y_PRED]], y = residual)) +
   geom_hline(yintercept = c(-band_width, band_width),
              linetype = "dashed", linewidth = 0.5, color = INK_SOFT) +
   geom_hline(yintercept = 0, linewidth = 0.8, color = INK) +
@@ -57,7 +59,7 @@ p <- ggplot(homes, aes(x = fitted, y = residual)) +
   scale_shape_manual(values = c("Normal" = 16, "Outlier (>2σ)" = 17)) +
   labs(
     title  = "residual-plot · r · ggplot2 · anyplot.ai",
-    x      = "Fitted Sale Price ($)",
+    x      = Y_PRED,
     y      = "Residual ($)",
     color  = NULL,
     shape  = NULL
@@ -79,7 +81,7 @@ p <- ggplot(homes, aes(x = fitted, y = residual)) +
     legend.key        = element_blank()
   )
 
-# --- Save -----------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
