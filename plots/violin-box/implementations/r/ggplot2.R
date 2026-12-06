@@ -7,30 +7,34 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
+# Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data ---------------------------------------------------------------
-# Resting heart rate (bpm) across three training regimens
-df <- bind_rows(
-  tibble::tibble(group = "Sedentary",   value = rnorm(150, mean = 74, sd = 7)),
-  tibble::tibble(group = "Recreational", value = rnorm(150, mean = 65, sd = 6)),
-  tibble::tibble(group = "Endurance",   value = rnorm(150, mean = 54, sd = 5))
-) %>%
-  mutate(group = factor(group, levels = c("Sedentary", "Recreational", "Endurance")))
+# Columns: set these to your table's column names
+REGIMEN <- "Training Regimen"          # role: group
+HEART_RATE <- "Resting Heart Rate (bpm)"  # role: value
 
-title_text <- "violin-box · r · ggplot2 · anyplot.ai"
+# Data: replace this block with your own table, for example df <- read.csv("heart_rate.csv", check.names = FALSE)
+set.seed(42)
+df <- tibble::tibble(
+  !!REGIMEN := rep(c("Sedentary", "Recreational", "Endurance"), each = 150),
+  !!HEART_RATE := c(rnorm(150, mean = 74, sd = 7),
+                    rnorm(150, mean = 65, sd = 6),
+                    rnorm(150, mean = 54, sd = 5))
+)
 
-# --- Plot -----------------------------------------------------------------
-p <- ggplot(df, aes(x = group, y = value, fill = group)) +
-  geom_violin(color = INK_SOFT, linewidth = 0.35, width = 0.9, trim = FALSE) +
+# Plot: reads only df and the constants above
+df <- df |> mutate(across(all_of(REGIMEN), \(v) factor(v, levels = unique(v))))
+
+p <- ggplot(df, aes(x = .data[[REGIMEN]], y = .data[[HEART_RATE]], fill = .data[[REGIMEN]])) +
+  geom_violin(color = INK_SOFT, linewidth = 0.35, width = 0.9, trim = TRUE) +
   geom_boxplot(width = 0.14, color = INK, fill = PAGE_BG,
                outlier.color = INK_SOFT, outlier.size = 3.2,
                linewidth = 0.5) +
@@ -38,9 +42,9 @@ p <- ggplot(df, aes(x = group, y = value, fill = group)) +
                color = INK, fill = PAGE_BG, stroke = 0.6) +
   scale_fill_manual(values = IMPRINT_PALETTE) +
   labs(
-    title = title_text,
-    x = "Training Regimen",
-    y = "Resting Heart Rate (bpm)"
+    title = "violin-box · r · ggplot2 · anyplot.ai",
+    x = REGIMEN,
+    y = HEART_RATE
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -48,7 +52,7 @@ p <- ggplot(df, aes(x = group, y = value, fill = group)) +
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.x = element_blank(),
     panel.grid.minor  = element_blank(),
-    panel.grid.major.y = element_line(color = INK, linewidth = 0.15),
+    panel.grid.major.y = element_line(color = GRID, linewidth = 0.3),
     axis.title        = element_text(color = INK, size = 10),
     axis.text         = element_text(color = INK_SOFT, size = 8),
     axis.ticks        = element_blank(),
