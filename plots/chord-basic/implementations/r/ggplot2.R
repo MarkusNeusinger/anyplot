@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' chord-basic: Basic Chord Diagram
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-06-17
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 80/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -21,31 +19,7 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data: annual migration flows between world regions (millions) ----------
-entities <- c("Africa", "Europe", "Asia", "Oceania", "N. America", "S. America")
-
-flows <- tribble(
-  ~source,      ~target,       ~value,
-  "Asia",       "Europe",      3.2,
-  "Asia",       "N. America",  2.8,
-  "Asia",       "Oceania",     1.1,
-  "Africa",     "Europe",      2.4,
-  "Africa",     "Asia",        1.3,
-  "Africa",     "N. America",  0.9,
-  "Europe",     "N. America",  1.6,
-  "Europe",     "Asia",        1.0,
-  "Europe",     "Oceania",     0.7,
-  "S. America", "N. America",  2.1,
-  "S. America", "Europe",      1.2,
-  "N. America", "Europe",      0.8,
-  "N. America", "Asia",        0.6,
-  "Oceania",    "Asia",        0.5,
-  "Oceania",    "Europe",      0.4,
-  "S. America", "Oceania",     0.3
-)
-flows$id <- seq_len(nrow(flows))
-
-# --- Geometry helpers (data prep only — plot stays top-level) ---------------
+# --- Geometry helpers (pure math) -------------------------------------------
 deg2rad <- function(d) d * pi / 180
 
 pt_on_circle <- function(angle_deg, r) {
@@ -67,8 +41,48 @@ bezier_to_centre <- function(p0, p1, n = 40) {
   )
 }
 
+# Columns: set these to your table's column names
+SOURCE <- "Origin region"                    # role: source
+TARGET <- "Destination region"               # role: target
+VALUE  <- "Migrants (millions per year)"     # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("flows.csv", check.names = FALSE)
+# Annual migration flows between world regions; rows are grouped by origin in
+# the order the sectors are laid out around the circle.
+set.seed(42)
+df <- tibble::tibble(
+  !!SOURCE := c("Africa", "Africa", "Africa",
+                "Europe", "Europe", "Europe",
+                "Asia", "Asia", "Asia",
+                "Oceania", "Oceania",
+                "N. America", "N. America",
+                "S. America", "S. America", "S. America"),
+  !!TARGET := c("Europe", "Asia", "N. America",
+                "N. America", "Asia", "Oceania",
+                "Europe", "N. America", "Oceania",
+                "Asia", "Europe",
+                "Europe", "Asia",
+                "N. America", "Europe", "Oceania"),
+  !!VALUE  := c(2.4, 1.3, 0.9,
+                1.6, 1.0, 0.7,
+                3.2, 2.8, 1.1,
+                0.5, 0.4,
+                0.8, 0.6,
+                2.1, 1.2, 0.3)
+)
+
+# Plot: reads only df and the constants above
+flows <- data.frame(
+  source = df[[SOURCE]],
+  target = df[[TARGET]],
+  value  = df[[VALUE]]
+)
+flows <- flows[complete.cases(flows), ]  # a missing cell has no flow to draw
+flows$id <- seq_len(nrow(flows))
+entities <- unique(c(flows$source, flows$target))
+
 # --- Sector layout: each region gets an arc sized by its total flow ---------
-R_IN    <- 1.00   # inner radius — chords attach here
+R_IN   <- 1.00   # inner radius — chords attach here
 R_OUT   <- 1.085  # outer radius — sector band thickness
 R_LAB   <- 1.20   # region labels
 GAP_DEG <- 3      # blank gap between adjacent sectors
@@ -92,13 +106,13 @@ for (i in seq_len(N)) {
 
 # --- Flow ends: each flow occupies a slice on its source AND target sector --
 ends <- bind_rows(
-  transmute(flows, entity = source, flow_id = id, role = "out", value, partner = target),
-  transmute(flows, entity = target, flow_id = id, role = "in",  value, partner = source)
+  transmute(flows, entity = source, flow_id = id, is_source = TRUE,  value, partner = target),
+  transmute(flows, entity = target, flow_id = id, is_source = FALSE, value, partner = source)
 )
 ends$entity  <- factor(ends$entity, levels = entities)
 ends$partner <- factor(ends$partner, levels = entities)
 ends <- ends %>%
-  arrange(entity, role, partner) %>%
+  arrange(entity, is_source, partner) %>%
   group_by(entity) %>%
   mutate(cum_end = cumsum(value), cum_start = cum_end - value) %>%
   ungroup() %>%
@@ -120,8 +134,8 @@ sector_poly <- do.call(rbind, lapply(seq_len(N), function(i) {
 
 # --- Build chord ribbons: source arc → bezier → target arc → bezier back ----
 ribbon_df <- do.call(rbind, lapply(flows$id, function(fid) {
-  src <- ends[ends$flow_id == fid & ends$role == "out", ]
-  tgt <- ends[ends$flow_id == fid & ends$role == "in", ]
+  src <- ends[ends$flow_id == fid & ends$is_source, ]
+  tgt <- ends[ends$flow_id == fid & !ends$is_source, ]
   poly <- rbind(
     arc_seq(src$ang1, src$ang2, R_IN, n = 20),
     bezier_to_centre(pt_on_circle(src$ang2, R_IN), pt_on_circle(tgt$ang1, R_IN)),

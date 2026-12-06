@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' chernoff-basic: Chernoff Faces for Multivariate Data
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -94,10 +94,11 @@ for (i in seq_len(n_faces)) {
               ellipse_pts( row$eye_spacing, eye_y, row$eye_size, row$eye_size, n = 28))
   )
 
-  pupils_list[[i]] <- tibble(
-    car = row$car,
-    x   = c(-row$eye_spacing, row$eye_spacing),
-    y   = c(eye_y, eye_y)
+  pupils_list[[i]] <- bind_rows(
+    bind_cols(car = row$car, side = "left",
+              ellipse_pts(-row$eye_spacing, eye_y, 0.45 * row$eye_size, 0.45 * row$eye_size, n = 20)),
+    bind_cols(car = row$car, side = "right",
+              ellipse_pts( row$eye_spacing, eye_y, 0.45 * row$eye_size, 0.45 * row$eye_size, n = 20))
   )
 
   slant  <- row$brow_slant * pi / 180
@@ -143,7 +144,8 @@ p <- ggplot() +
                color = INK_SOFT, linewidth = 0.35) +
   geom_polygon(data = eyes_df, aes(x, y, group = interaction(car, side)),
                fill = PAGE_BG, color = INK, linewidth = 0.35) +
-  geom_point(data = pupils_df, aes(x, y), color = INK, size = 1.6) +
+  geom_polygon(data = pupils_df, aes(x, y, group = interaction(car, side)),
+               fill = INK, color = NA) +
   geom_segment(data = eyebrows_df, aes(x = x, xend = xend, y = y, yend = yend),
                color = INK, linewidth = 0.9, lineend = "round") +
   geom_segment(data = nose_df, aes(x = x, xend = xend, y = y, yend = yend),

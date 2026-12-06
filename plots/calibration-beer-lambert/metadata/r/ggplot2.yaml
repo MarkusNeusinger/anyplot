@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: calibration-beer-lambert
 created: '2026-06-03T08:13:25Z'
-updated: '2026-12-06T17:47:20Z'
+updated: '2026-12-06T17:54:43Z'
 generated_by: claude-sonnet
-workflow_run: 47679978925
+workflow_run: 47681344502
 issue: 4410
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,98 +12,97 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibrati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'All spec elements present and readable: 9 standards incl. the blank, regression
-    line, equation + R² box, a prediction band visible in both themes, and the red
-    unknown diamond on the line with dashed guides to both axes.'
+  - 'Every spec element is present and readable in both themes: 9 standards including
+    the blank, the regression line, the equation and R² in a label box, a 95% prediction
+    band from predict(interval = ''prediction''), and the unknown diamond on the line
+    with dashed guides to both axes.'
+  - 'The unknown sample takes Imprint slot 2 lavender #C475FD and its read-off label
+    ''Unknown / C = 2.63 mg/L'' is set in INK, so it reads at full contrast on both
+    pages while the diamond and guides carry the accent.'
   - 'Annotations are placed from the data (conc_max, y_top) in empty regions: the
-    equation box upper-left, the unknown label below the line, clear of every marker.'
-  - coord_cartesian(ylim = ...) zooms without dropping data, so the prediction band
-    is drawn whole from the blank on.
-  - Realistic Fe(II) ferrozine assay at 562 nm with a consistent read-off value (C
-    = 2.63 mg/L) computed from the fit.
-  - Theme tokens thread through all chrome; the equation box sits on the elevated
-    surface in both themes.
+    equation box upper-left on the elevated surface, the unknown label below-right
+    of the diamond, clear of every marker.'
+  - coord_cartesian(ylim = ...) zooms without dropping rows, so geom_ribbon draws
+    the prediction band whole from the blank on; .data[[ ]] pronouns keep the columns
+    configurable.
+  - Realistic Fe(II) ferrozine assay at 562 nm; the unknown's concentration (0.648
+    − 0.0015) / 0.2461 = 2.63 mg/L is computed from the fit, matching the label and
+    the vertical guide.
   weaknesses:
-  - 'VQ-01 (dark): the matte-red ''Unknown / C = 2.63 mg/L'' label (#AE3030, about
-    2.7:1 on #1A1A17) reads faint on the dark page → text in a token with at least
-    4.5:1, e.g. INK, keeping the red only on the diamond and guides. Likely cause:
-    annotate(''text'', color = IMPRINT_PALETTE[5]).'
-  - 'VQ-07 (both): the unknown sample is a second, non-semantic series drawn in slot
-    5 matte red #AE3030 → slot 2 #C475FD (the next canonical position). Likely cause:
-    IMPRINT_PALETTE[5] on the unknown point, guides and label.'
-  - 'Suggestion: a muted (#6B6A63 / #A8A79F) dashed guide would let the diamond carry
-    the accent alone.'
+  - 'Suggestion: a thin INK outline on the lavender diamond would lift it above the
+    3:1 contrast line on the light page (lavender is about 2.7:1 on #FAF8F1).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'calibration-beer-lambert · r · ggplot2 · anyplot.ai' in dark ink at 12 pt (~50% width), axis titles 'Concentration (mg/L)' and 'Absorbance' at 10 pt, INK_SOFT tick labels at 8 pt (x 0.0–4.5, y 0.0–1.0), subtle grid, left/bottom axis lines. Equation box 'A = 0.2461 × C + 0.0015 / R² = 0.99979' on the elevated fill upper-left. All readable.
-      Data: 9 #009E73 standards (blank to 4.0 mg/L) on a green regression line, prediction band at alpha 0.35 visible as a light-green band from x = 0; red #AE3030 diamond at (2.63, 0.648) on the line with dashed red guides to both axes; red 'Unknown / C = 2.63 mg/L' label below-right of the diamond, clear of markers.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'calibration-beer-lambert · r · ggplot2 · anyplot.ai' in dark ink at 12 pt (~50% width, left-aligned); axis titles 'Concentration (mg/L)' and 'Absorbance' at 10 pt; INK_SOFT ticks at 8 pt (x 0.0–4.5, y 0.0–1.0); subtle grid; left and bottom axis lines. Equation box 'A = 0.2461 × C + 0.0015 / R² = 0.99979' on the elevated fill with a hairline border, upper-left. All readable.
+      Data: 9 #009E73 standards (0–4.0 mg/L) on a green regression line, the narrow prediction band at alpha 0.35 visible as a pale green band around the line from x = 0 to 4.4; lavender #C475FD diamond at (2.63, 0.648) on the line with dashed lavender guides to both axes; 'Unknown / C = 2.63 mg/L' in dark ink below-right of the diamond, clear of the markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light INK, ticks in light INK_SOFT — no dark-on-dark; equation box on #242420 with a light border and light text.
-      Data: identical green and red as light; band visible as a darker green rim around the line. The matte-red unknown label is readable but faint (~2.7:1).
-      Legibility verdict: PASS (unknown label low-contrast, deducted VQ-01)
+      Chrome: title, axis titles in light INK, tick labels in light INK_SOFT — no dark-on-dark; equation box on #242420 with a light border and light text; the unknown label in light INK.
+      Data: standards, line and diamond in the same #009E73 and #C475FD as the light render; the prediction band reads as a darker green rim around the line; lavender guides clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
         comment: All sizes explicit (title 12, axis titles 10, ticks 8, equation 3.4
-          mm ≈ 9.7 pt, unknown label 3.0 mm ≈ 8.5 pt). The matte-red 'Unknown / C
-          = 2.63 mg/L' label reads faint on the dark page (≈2.7:1) (defect line).
+          mm ≈ 9.7 pt, unknown label 3.0 mm ≈ 8.5 pt); every text in INK/INK_SOFT,
+          readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Unknown label sits in empty space below-right of the diamond; equation
-          box in the empty upper-left; no collisions in either render.
+        comment: Equation box in the empty upper-left, unknown label below-right of
+          the diamond; no collisions in either render.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 9 sparse standards at size 3.5, unknown diamond at 4.5; prediction
-          band at alpha 0.35 visible as a band in both themes.
+        comment: 9 sparse standards at size 3.5, diamond at 4.5; band visible around
+          the line in both themes (narrow band permitted by the spec).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs red backed by shape (circle vs diamond) and dashed guides;
-          not color-only.
+        comment: Green vs lavender backed by shape (circle vs diamond) and dashed
+          guides; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, balanced margins, nothing cut off.
+        comment: 3200x1800, plot fills the canvas with balanced margins, nothing cut
+          off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Concentration (mg/L)'' with unit, ''Absorbance'' as the spec asks.'
+        comment: '''Concentration (mg/L)'' with unit and ''Absorbance'' as the spec
+          asks.'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Standards #009E73 and backgrounds correct; the unknown sample, a
-          second non-semantic series, takes slot 5 matte red instead of slot 2 (defect
-          line).'
+        passed: true
+        comment: 'Standards #009E73 slot 1, unknown #C475FD slot 2, ribbon in the
+          series color; backgrounds #FAF8F1/#1A1A17; chrome theme-adaptive.'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -111,23 +110,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Equation in an ELEVATED_BG label box with a hairline border, shape
-          plus color distinction for the unknown; clear typographic hierarchy.
+        comment: Equation set in an ELEVATED_BG label box with a hairline border and
+          rounded corners; clear type hierarchy between the equation, the ink unknown
+          label and the soft ticks.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Annotations placed in the empty regions computed from the data (equation
-          upper-left, unknown label below the line), coord_cartesian zoom keeps the
-          band whole; minor grid removed.
+        comment: Annotation positions computed from the data range (conc_max, y_top)
+          into empty regions; coord_cartesian zoom keeps the band whole; minor grid
+          dropped.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The red unknown with its read-off value 'C = 2.63 mg/L' printed next
-          to it is the focal point; the dashed guides are spec-prescribed.
+        comment: The read-off concentration 'C = 2.63 mg/L' printed beside the accent-colored
+          unknown makes the determination the focal point, beyond the Notes' dashed
+          guides.
     spec_compliance:
       score: 15
       max: 15
@@ -143,16 +144,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 standards incl. blank as markers, C2 line + equation + R², C3
-          prediction band behind line and markers, C4 unknown on the line with dashed
-          guides to both axes — all present.
+        comment: C1 standards incl. blank, C2 line with equation + R² matching it,
+          C3 band behind line and markers, C4 unknown on the line with dashed guides
+          to both axes — all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = concentration, y = absorbance, marks at their values; y from
-          0, band drawn whole from the blank on.
+          0, readable ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,7 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Blank + 8 standards, slight scatter, fit, band, unknown determination.
+        comment: Blank + 8 standards with slight scatter, fit, prediction band, unknown
+          determination.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,9 +183,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Slope 0.2461 L/mg vs the generating 0.245; absorbance 0–1.0 within
-          linear range; unknown C = (0.648 − 0.0015)/0.2461 = 2.63 mg/L matches the
-          label and the vertical guide. No Check values in the Notes.
+        comment: Slope 0.2461 vs generating 0.245; absorbance 0–1.0 in the linear
+          range; checked unknown C = (0.648 − 0.0015)/0.2461 = 2.63 mg/L against label
+          and guide. No Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -205,21 +207,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg both used; tibble and scales via ::.
+        comment: ggplot2 and ragg used; tibble and scales via ::.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: lm() + predict(interval='prediction'); no hand-rolled statistics,
+        comment: lm() + predict(interval = 'prediction'); no hand-rolled statistics,
           no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg; current label API (linewidth, not deprecated
-          label.size).
+        comment: plot-{THEME}.png via ragg::agg_png; current linewidth API on the
+          label.
     library_mastery:
       score: 6
       max: 10
@@ -229,36 +231,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered grammar, .data[[ ]] pronoun for configurable columns, coord_cartesian
-          zoom instead of scale limits so the ribbon is not dropped, scales::breaks_pretty.
+        comment: Layered grammar with .data[[ ]] pronouns for configurable columns,
+          coord_cartesian zoom instead of scale limits so the ribbon is not dropped,
+          scales::breaks_pretty.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: annotate() with label/segment/text types and geom_ribbon over predict()
-          intervals; solid, not a showcase.
+        passed: false
+        comment: geom_ribbon over predict() intervals and annotate() with label/segment/text
+          geoms (label.r, label.padding).
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T17:43:34Z'
+  rendered_at: '2026-12-06T17:51:43Z'
 impl_tags:
-  dependencies:
-  - ragg
-  - tibble
-  - scales
+  dependencies: []
   techniques:
   - annotations
-  - reference-lines
-  - confidence-band
   - layer-composition
   patterns:
   - data-generation
-  - column-config
   dataprep:
   - regression
-  - prediction-interval
   styling:
-  - publication-ready
   - alpha-blending
-  - minimal-chrome
+  - grid-styling

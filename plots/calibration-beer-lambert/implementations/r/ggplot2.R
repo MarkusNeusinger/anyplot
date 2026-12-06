@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' calibration-beer-lambert: Beer-Lambert Calibration Curve
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -17,14 +17,16 @@ GRID_COLOR  <- adjustcolor(INK, alpha.f = 0.15)
 # Imprint categorical palette
 IMPRINT_PALETTE <- c(
   "#009E73",  # 1 — brand green (first series, calibration standards)
-  "#C475FD",  # 2 — lavender
+  "#C475FD",  # 2 — lavender (unknown sample)
   "#4467A3",  # 3 — blue
   "#BD8233",  # 4 — ochre
-  "#AE3030",  # 5 — matte red (semantic: unknown sample highlight)
+  "#AE3030",  # 5 — matte red
   "#2ABCCD",  # 6 — cyan
   "#954477",  # 7 — rose
   "#99B314"   # 8 — lime
 )
+
+UNKNOWN_COLOR <- IMPRINT_PALETTE[2]
 
 # Columns: set these to your table's column names
 CONCENTRATION <- "Concentration (mg/L)"  # role: concentration
@@ -99,7 +101,7 @@ p <- ggplot(standards, aes(x = .data[[CONCENTRATION]], y = .data[[ABSORBANCE]]))
     x = 0, xend = unknown_conc,
     y = unknown_abs, yend = unknown_abs,
     linetype  = "dashed",
-    color     = IMPRINT_PALETTE[5],
+    color     = UNKNOWN_COLOR,
     linewidth = 0.7
   ) +
   # Unknown sample dashed guide: vertical (concentration → x-axis)
@@ -108,7 +110,7 @@ p <- ggplot(standards, aes(x = .data[[CONCENTRATION]], y = .data[[ABSORBANCE]]))
     x = unknown_conc, xend = unknown_conc,
     y = 0, yend = unknown_abs,
     linetype  = "dashed",
-    color     = IMPRINT_PALETTE[5],
+    color     = UNKNOWN_COLOR,
     linewidth = 0.7
   ) +
   # Calibration standard points
@@ -120,7 +122,7 @@ p <- ggplot(standards, aes(x = .data[[CONCENTRATION]], y = .data[[ABSORBANCE]]))
   # Unknown sample point (diamond)
   geom_point(
     data  = unknown_df,
-    color = IMPRINT_PALETTE[5],
+    color = UNKNOWN_COLOR,
     size  = 4.5,
     shape = 18
   ) +
@@ -147,7 +149,7 @@ p <- ggplot(standards, aes(x = .data[[CONCENTRATION]], y = .data[[ABSORBANCE]]))
     label      = sprintf("Unknown\nC = %.2f mg/L", unknown_conc),
     hjust      = 0,
     vjust      = 1,
-    color      = IMPRINT_PALETTE[5],
+    color      = INK,
     size       = 3.0,
     lineheight = 1.1
   ) +
