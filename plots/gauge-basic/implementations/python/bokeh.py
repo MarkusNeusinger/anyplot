@@ -36,9 +36,17 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 ZONE_LOW = "#AE3030"  # Imprint matte red
 ZONE_MID = "#DDCC77"  # Imprint amber
 ZONE_HIGH = "#009E73"  # Imprint brand green
+TRACK = "#6B6A63" if THEME == "light" else "#A8A79F"  # muted anchor: the dial of a table without thresholds
 
 # Constants
-ZONE_NAMES = ["Behind", "At Risk", "On Track"]
+# Zone statuses along the dial from the minimum: the first zone is the bad range, the last the good one,
+# and every zone between them is caution. Each is (name, fill, label ink); the fills are the same in both
+# themes, so the ink that reads on each fill is too
+ZONE_BAD = ("Behind", ZONE_LOW, "#FFFDF6")
+ZONE_CAUTION = ("At Risk", ZONE_MID, "#1A1A17")
+ZONE_GOOD = ("On Track", ZONE_HIGH, "#FFFDF6")
+ZONE_LABEL_PT = 34
+GLYPH_EM = 0.6  # average glyph width in font sizes: a zone label is left out of an arc shorter than the label
 
 # Columns: set these to your table's column names
 VALUE = "Quarterly Sales Target Reached (%)"  # role: value
@@ -54,7 +62,8 @@ df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]:
 value = float(df[VALUE].iloc[0])
 min_value = float(df[MIN_VALUE].iloc[0])
 max_value = float(df[MAX_VALUE].iloc[0])
-thresholds = df[THRESHOLDS].iloc[0].astype(float).to_numpy()
+thresholds = df[THRESHOLDS].astype(float).iloc[0].to_numpy()
+thresholds = thresholds[~np.isnan(thresholds)]  # a missing threshold cell is no zone boundary
 
 # Gauge geometry
 center_x, center_y = 0.0, 0.0
@@ -73,10 +82,17 @@ def to_angle(v):
 zone_bounds = np.array([min_value, *thresholds, max_value])
 zone_angles = to_angle(zone_bounds)
 
+# One zone per gap between the bounds, with the statuses of the Constants; a dial without thresholds is one
+# muted track with no status
+n_zones = len(zone_bounds) - 1
+zone_status = [ZONE_BAD, *[ZONE_CAUTION] * (n_zones - 2), ZONE_GOOD] if n_zones > 1 else [("", TRACK, INK)]
+zone_names, zone_colors, zone_label_colors = (list(column) for column in zip(*zone_status, strict=True))
+
 tick_values = np.linspace(min_value, max_value, 5)
 tick_angles = to_angle(tick_values)
 
-needle_angle = float(to_angle(value))
+# A value outside the scale pins the needle at the nearer end, as on a real dial; the value label still gives it
+needle_angle = float(to_angle(np.clip(value, min_value, max_value)))
 
 # Figure — landscape canvas; toolbar_location=None prevents height bloat in screenshot
 W, H = 3200, 1800
@@ -105,18 +121,16 @@ p.title.text_color = INK
 p.title.align = "center"
 
 # Zone arcs via annular_wedge — ColumnDataSource enables HoverTool
-zone_colors = [ZONE_LOW, ZONE_MID, ZONE_HIGH]
-zone_names = ZONE_NAMES
 zone_ranges = [f"{lo:g}–{hi:g}" for lo, hi in pairwise(zone_bounds)]
 
 zone_source = ColumnDataSource(
     data={
-        "x": [center_x] * len(zone_names),
-        "y": [center_y] * len(zone_names),
-        "inner_radius": [inner_radius] * len(zone_names),
-        "outer_radius": [outer_radius] * len(zone_names),
-        "start_angle": [float(zone_angles[1]), float(zone_angles[2]), float(zone_angles[3])],
-        "end_angle": [float(zone_angles[0]), float(zone_angles[1]), float(zone_angles[2])],
+        "x": [center_x] * n_zones,
+        "y": [center_y] * n_zones,
+        "inner_radius": [inner_radius] * n_zones,
+        "outer_radius": [outer_radius] * n_zones,
+        "start_angle": zone_angles[1:].tolist(),
+        "end_angle": zone_angles[:-1].tolist(),
         "fill_color": zone_colors,
         "zone": zone_names,
         "range": zone_ranges,
@@ -138,12 +152,22 @@ zone_renderer = p.annular_wedge(
 
 p.add_tools(HoverTool(renderers=[zone_renderer], tooltips=[("Zone", "@zone"), ("Range", "@range")]))
 
-# Zone labels inside each arc segment — contrasting fixed colors (zones are theme-invariant)
-# red/green zones get light text; amber zone gets dark text for contrast
+# Zone labels inside each arc segment, in the ink that reads on the zone's fill; a label longer than its
+# zone's arc (a narrow zone) is left out, and the hover still names the zone. Arc and label in screen px
+# (frame width over the x range per data unit; a CSS pt is 4/3 px)
 zone_mid_values = (zone_bounds[:-1] + zone_bounds[1:]) / 2
-zone_label_colors = ["#FFFDF6", "#1A1A17", "#FFFDF6"]
+zone_arc_px = (
+    arc_mid_radius
+    * (zone_angles[:-1] - zone_angles[1:])
+    * (W - p.min_border_left - p.min_border_right)
+    / (p.x_range.end - p.x_range.start)
+)
 
-for mid_val, label_text, label_color in zip(zone_mid_values, zone_names, zone_label_colors, strict=True):
+for mid_val, label_text, label_color, arc_px in zip(
+    zone_mid_values, zone_names, zone_label_colors, zone_arc_px, strict=True
+):
+    if not label_text or arc_px < len(label_text) * GLYPH_EM * ZONE_LABEL_PT * 4 / 3:
+        continue
     a = float(to_angle(mid_val))
     lx = arc_mid_radius * np.cos(a)
     ly = arc_mid_radius * np.sin(a)
@@ -152,7 +176,7 @@ for mid_val, label_text, label_color in zip(zone_mid_values, zone_names, zone_la
             x=lx,
             y=ly,
             text=label_text,
-            text_font_size="34pt",
+            text_font_size=f"{ZONE_LABEL_PT}pt",
             text_color=label_color,
             text_align="center",
             text_baseline="middle",
