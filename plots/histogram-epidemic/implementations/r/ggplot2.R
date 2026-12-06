@@ -7,8 +7,6 @@ library(ggplot2)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens (Imprint palette, theme-adaptive chrome)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -18,13 +16,17 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 
-IMPRINT_PALETTE <- c(
-    "#009E73",  # 1 - confirmed (brand green, always first)
-    "#C475FD",  # 2 - probable (lavender)
-    "#4467A3"   # 3 - suspect (blue)
-)
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data: simulated two-wave influenza outbreak (90 days, Jan-Apr 2024)
+# Columns: set these to your table's column names
+ONSET_DATE <- "Date of symptom onset"  # role: onset_date
+CASE_COUNT <- "New cases"              # role: case_count
+CASE_TYPE  <- "Case classification"    # role: case_type
+EVENT      <- "Intervention"           # role: events
+
+# Data: simulated two-wave influenza outbreak (90 days, Jan-Apr 2024); replace this block with your own table, for example df <- read.csv("cases.csv", check.names = FALSE)
+set.seed(42)
 n_days     <- 90
 start_date <- as.Date("2024-01-15")
 dates      <- seq(start_date, by = "day", length.out = n_days)
@@ -42,55 +44,49 @@ remaining <- total - confirmed
 probable  <- rbinom(n_days, size = remaining, prob = 0.70)
 suspect   <- remaining - probable
 
-df <- data.frame(
-    date      = rep(dates, 3),
-    cases     = c(confirmed, probable, suspect),
-    case_type = factor(
-        rep(c("Confirmed", "Probable", "Suspect"), each = n_days),
-        levels = c("Confirmed", "Probable", "Suspect")
-    )
-)
+# Public health interventions, labelled on the first row of their date
+event_label <- rep(NA_character_, n_days)
+event_label[match(as.Date(c("2024-02-05", "2024-02-20")), dates)] <- c("School\nclosures", "Vaccination\ncampaign")
 
-# Public health intervention events
-events <- data.frame(
-    date  = as.Date(c("2024-02-05", "2024-02-20")),
-    label = c("School\nclosures", "Vaccination\ncampaign")
+df <- tibble::tibble(
+    !!ONSET_DATE := rep(dates, 3),
+    !!CASE_COUNT := c(confirmed, probable, suspect),
+    !!CASE_TYPE  := rep(c("Confirmed", "Probable", "Suspect"), each = n_days),
+    !!EVENT      := c(event_label, rep(NA_character_, 2 * n_days))
 )
-
-y_max <- max(tapply(df$cases, df$date, sum), na.rm = TRUE)
-
-# Cumulative case burden for secondary y-axis
-total_by_date <- tapply(df$cases, df$date, sum)
-cum_df <- data.frame(
-    date  = as.Date(names(total_by_date)),
-    daily = as.numeric(total_by_date)
-)
-cum_df        <- cum_df[order(cum_df$date), ]
-cum_df$cumulative <- cumsum(cum_df$daily)
-cum_max      <- max(cum_df$cumulative)
-scale_factor <- (y_max * 1.1) / cum_max  # scale cumulative to primary axis range
 
 # Plot
-p <- ggplot(df, aes(x = date, y = cases, fill = case_type)) +
+df[[CASE_TYPE]] <- factor(df[[CASE_TYPE]], levels = unique(df[[CASE_TYPE]]))
+events <- df[!is.na(df[[EVENT]]), ]
+
+# Daily totals and the cumulative burden, scaled onto the primary axis for the secondary axis
+total_by_date <- tapply(df[[CASE_COUNT]], df[[ONSET_DATE]], sum)
+y_max         <- max(total_by_date, na.rm = TRUE)
+cum_df <- tibble::tibble(
+    !!ONSET_DATE := as.Date(names(total_by_date)),
+    cumulative   = cumsum(as.numeric(total_by_date))
+)
+scale_factor <- (y_max * 1.1) / max(cum_df$cumulative)
+
+p <- ggplot(df, aes(x = .data[[ONSET_DATE]], y = .data[[CASE_COUNT]], fill = .data[[CASE_TYPE]])) +
     geom_col(width = 1, position = "stack") +
     geom_line(
         data        = cum_df,
-        aes(x = date, y = cumulative * scale_factor),
+        aes(x = .data[[ONSET_DATE]], y = cumulative * scale_factor),
         color       = INK_MUTED,
         linewidth   = 0.9,
-        linetype    = "solid",
         inherit.aes = FALSE
     ) +
     geom_vline(
         data     = events,
-        aes(xintercept = date),
+        aes(xintercept = .data[[ONSET_DATE]]),
         color    = INK_SOFT,
         linewidth = 0.7,
         linetype = "dashed"
     ) +
     geom_text(
         data        = events,
-        aes(x = date, y = y_max * 1.2, label = label),
+        aes(x = .data[[ONSET_DATE]], y = y_max * 1.2, label = .data[[EVENT]]),
         color       = INK_MUTED,
         size        = 3.3,
         hjust       = -0.12,
@@ -99,8 +95,8 @@ p <- ggplot(df, aes(x = date, y = cases, fill = case_type)) +
         inherit.aes = FALSE
     ) +
     scale_fill_manual(
-        values = IMPRINT_PALETTE,
-        name   = "Case classification"
+        values = rep_len(IMPRINT_PALETTE, nlevels(df[[CASE_TYPE]])),
+        name   = CASE_TYPE
     ) +
     scale_x_date(
         date_breaks = "2 weeks",
@@ -117,8 +113,8 @@ p <- ggplot(df, aes(x = date, y = cases, fill = case_type)) +
         )
     ) +
     labs(
-        x     = "Date of symptom onset",
-        y     = "New cases",
+        x     = ONSET_DATE,
+        y     = CASE_COUNT,
         title = "histogram-epidemic · r · ggplot2 · anyplot.ai"
     ) +
     theme_minimal(base_size = 8) +
