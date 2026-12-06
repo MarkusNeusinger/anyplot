@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: horizon-basic
 created: '2026-08-19T22:37:01Z'
-updated: '2026-12-06T20:18:21Z'
+updated: '2026-12-06T20:26:21Z'
 generated_by: claude-sonnet
-workflow_run: 47696067837
+workflow_run: 47696922959
 issue: 1877
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,32 +12,26 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Correct horizon folding: three equal-range bands per sign, higher band drawn
+  - 'Correct horizon folding: three equal-range bands per sign, the higher band drawn
     over the lower in a more intense color, negatives mirrored into the same row in
     red'
-  - 'Band ramps are the imprint_div fields stops (page-colored midpoint to #4467A3
-    / #AE3030) per theme, so the outermost tier is identical in both renders and the
-    palest tier reads as near-page'
+  - 'Band ramps use the imprint_div fields stops per theme (page-colored midpoint
+    to #4467A3 / #AE3030), so the outermost tier is identical in both renders'
   - Compact row stack via facet_wrap(ncol = 1, strip.position = 'left') with outside,
     horizontal row labels and 1.5 pt gaps
   - Caption states both hues and the numeric band bounds, keying every color step
   - Readable top-to-bottom script with column constants, the full IMPRINT vector and
     a seeded Data block
   weaknesses:
-  - 'DQ-03 (both): server CPU-load deviations peak at only about ±2.1 pp (band bounds
-    0.7 / 1.4 / 2.1 pp) with a daily cycle of 0.6-1.6 pp, far below the 10-40 pp daily
-    swings real web, API and database servers show → scale the generated deviations
-    to a realistic range of about ±15-30 pp (about +10x). Likely cause: seasonal amplitude
-    runif(1, 0.6, 1.6), drift sd 0.12 and noise sd 0.25 in the Data block.'
   - 'Suggestion: a small swatch key of the six tier colors next to the caption would
     make the band bounds easier to map to the fills.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no pure white
-      Chrome: bold dark title 'Server Load Deviation · horizon-basic · r · ggplot2 · anyplot.ai' at about 3/4 of the width; ten horizontal INK_SOFT row labels (web-01..04, api-01..03, db-01, db-02, cache-01) at 10 pt left of the rows; rotated 'Deviation (pp)' y title; 'Date' x title with Jun 01-Jun 07 ticks; caption keying intensity, bounds 0.7 / 1.4 / 2.1 pp and blue = above / red = below baseline. All readable, no grid
+      Chrome: bold dark title 'Server Load Deviation · horizon-basic · r · ggplot2 · anyplot.ai' at about 3/4 of the width; ten horizontal INK_SOFT row labels (web-01..04, api-01..03, db-01, db-02, cache-01) left of the rows; rotated 'Deviation (pp)' y title; 'Date' x title with Jun 01-Jun 07 ticks; caption keying intensity, bounds 7.1 / 14.3 / 21.4 pp and blue = above / red = below baseline. All readable, no grid
       Data: ten stacked rows of folded areas; positive tiers pale blue-grey to #4467A3, negative tiers dusty rose to #AE3030, darker = larger; rows tile edge to edge
       Legibility verdict: PASS
 
@@ -56,9 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes throughout (row labels 10 pt, axis titles 10 pt, title
-          12 pt bold); every text element readable in the full-size render in both
-          themes
+        comment: 'Explicit sizes: row labels 10 pt, axis titles 10 pt, ticks 9 pt,
+          caption 8 pt, title 12 pt bold; all readable at full size in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,21 +63,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three intensity tiers of both hues visible in every row in both
-          themes; the palest dark-theme tier still separates from the page
+        comment: All three intensity tiers of both hues visible in both themes; the
+          palest dark-theme tier still separates from the page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue mirrored encoding, CVD-safe, no red-green reliance
+        comment: Blue/red mirrored encoding, CVD-safe, no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well used; rows fill the width edge to edge, title
-          about 3/4 of the width, nothing cut off
+        comment: 3200x1800 canvas well used; rows tile the width, title about 3/4
+          of the width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,8 +89,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields stops: page-colored midpoint ramped to #4467A3
-          and #AE3030 per theme; correct #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'imprint_div fields stops per theme: page-colored midpoint ramped
+          to #4467A3 / #AE3030; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 10
       max: 20
@@ -106,22 +99,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above baseline: horizontal row labels placed outside the strip as
-          a quiet INK_SOFT label column, bold title over a compact grid-free composition'
+        passed: false
+        comment: 'Above baseline: horizontal INK_SOFT row labels placed outside as
+          a quiet label column under a bold title, grid-free compact composition'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Chosen for this chart: 1.5 pt row gaps and expand = 0 so the bands
-          tile the rows edge to edge, the y-axis text and ticks dropped since rows
-          carry no value axis'
+          tile edge to edge; y-axis text and ticks dropped since rows carry no value
+          axis'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: 'Default: the data is displayed; no focal point chosen beyond the
           spec'
     spec_compliance:
@@ -140,8 +133,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3 bands, mirrored blue/red, zero baseline (per-server mean), similar
-          scaling; C1-C5 all shown
+        comment: 3 equal-range bands, mirrored blue/red, zero baseline (per-server
+          mean), shared scaling; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,9 +148,9 @@ review:
         max: 3
         passed: true
         comment: Title 'Server Load Deviation · horizon-basic · r · ggplot2 · anyplot.ai'
-          correct; the caption keys both hues and the band bounds
+          correct; caption keys both hues and the numeric band bounds
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,15 +165,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible server-monitoring scenario with real-looking host
+        comment: Neutral, plausible server-monitoring scenario with realistic host
           names
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Deviations peak at only about ±2.1 pp with a 0.6-1.6 pp daily cycle,
-          far below real server CPU swings (defect line); no Check values in the spec
+        passed: true
+        comment: Deviations reach about ±21 pp (band bounds 7.1 / 14.3 / 21.4 pp)
+          with 6-16 pp daily amplitudes, plausible for server CPU load; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -224,20 +218,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Grammar-of-graphics pipeline: pivot_longer into a tier aesthetic,
+        passed: false
+        comment: 'Grammar-of-graphics pipeline: pivot_longer into a tier fill aesthetic,
           geom_area(position = ''identity''), facet_wrap(ncol = 1) as the row stack'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: facet strips moved left and placed outside (strip.position + strip.placement)
-          as row labels, a ggplot2 faceting idiom beyond the prompt's baseline
+        passed: false
+        comment: Facet strips moved left and placed outside (strip.position + strip.placement)
+          as row labels, a ggplot2 faceting idiom beyond the prompt baseline
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T20:15:03Z'
+  rendered_at: '2026-12-06T20:23:21Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,5 +244,4 @@ impl_tags:
   - normalization
   - binning
   styling:
-  - publication-ready
   - minimal-chrome

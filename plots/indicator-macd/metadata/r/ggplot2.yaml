@@ -2,119 +2,120 @@ library: ggplot2
 language: r
 specification_id: indicator-macd
 created: '2026-09-05T05:38:33Z'
-updated: '2026-09-05T05:49:47Z'
+updated: '2026-12-06T20:29:11Z'
 generated_by: claude-sonnet
-workflow_run: 33947617771
+workflow_run: 47697234856
 issue: 3181
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - All three MACD components (line, signal, histogram) present with a zero reference
-    line, and standard parameters (12, 26, 9) surfaced directly in the legend labels
-  - 'Correct semantic color use: histogram bars map Positive/Negative to the finance-convention
-    green/red per the style guide''s semantic-exception rule, while MACD/Signal lines
-    use distinct blue/ochre'
-  - New bullish-crossover annotation with a circle marker and bold label gives the
-    chart a clear focal point, directly addressing the prior review's data-storytelling
-    gap
-  - Y-axis gridline now uses an alpha-reduced INK token (adjustcolor alpha=0.18) instead
-    of full-strength ink, reading as properly subtle
-  - Theme-adaptive chrome correctly threaded through both renders; data colors identical
-    across themes; canvas gate passed (3200x1800)
+  - All three MACD components with a dashed zero line, and the 12, 26, 9 parameters
+    carried in the legend labels
+  - Histogram sign mapped to Imprint green/red with lines in distinct Imprint blue/ochre,
+    identical across themes while chrome flips
+  - 'Idiomatic layered grammar: geom_col and geom_line each with their own data, combined
+    into one top legend row'
+  - Adaptable column constants with .data[[...]] lookups, so the Data block can be
+    swapped for a real table
   weaknesses:
-  - A few very small near-zero histogram bars are still slightly hard to see at alpha=0.75
-  - Beyond the crossover annotation, usage remains fairly standard ggplot2 composition
-    with no library-distinctive features (e.g. facets, coord transforms)
+  - 'Suggestion: a price panel above the MACD panel (patchwork), which the Notes allow,
+    would show what the oscillator lags.'
+  - 'Suggestion: name the instrument in the data story so the scenario reads less
+    generic.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: Title "indicator-macd · r · ggplot2 · anyplot.ai" and axis titles ("Date", "MACD Value") render in dark ink, fully legible. Tick labels in softer gray, legible. Top legend merges MACD/Signal line swatches with Positive/Negative fill swatches. "Bullish crossover" annotation renders in bold dark text above a white-filled circle marker at the crossover point.
-      Data: Green (#009E73) bars for positive histogram values, matte red (#AE3030) bars for negative values, blue (#4467A3) MACD line, ochre (#BD8233) signal line — all clearly distinguishable. Dashed zero-reference line clearly visible.
+      Background: Warm off-white (#FAF8F1), not pure white.
+      Chrome: Title "indicator-macd · r · ggplot2 · anyplot.ai" top-left in dark ink; axis titles "Date" and "MACD Value" and tick labels (Mar 2024 .. Jul 2024, -2 .. 3) in dark/soft ink, all readable. Subtle horizontal grid only; L-shaped axis lines. Top legend in one row: Positive / Negative swatches, MACD (12, 26) / Signal (9) line samples. Bold "Bullish crossover" label above a ringed marker in early April, clear of the lines.
+      Data: Histogram bars in #009E73 (positive) and #AE3030 (negative) at alpha 0.75, MACD line #4467A3, signal line #BD8233, dashed dark zero line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: Title, axis titles, and tick labels flip to light ink tones, all fully legible against the dark surface. Zero-reference dashed line flips to light ink and remains visible. "Bullish crossover" annotation text flips to light ink, fully readable — no dark-on-dark issue.
-      Data: Bar/line colors are pixel-identical to the light render — only chrome flipped, as required.
+      Background: Warm near-black (#1A1A17), not pure black.
+      Chrome: Title, axis titles, ticks and legend text flip to light ink, all readable; zero line dashed in light ink; crossover label and ring marker in light ink. No dark-on-dark text.
+      Data: Bar and line colors identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, explicit sizes set
+        comment: Explicit sizes (title 12, axis titles 10, ticks/legend 8 pt); all
+          text readable in both themes, annotation in INK
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions, including new crossover annotation
+        comment: No text collisions; the crossover label sits clear of both lines
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: A few very small near-zero histogram bars are slightly hard to see
-          at alpha=0.75
+        comment: Lines at 1.0 linewidth read over the 0.75-alpha bars; legend swatches
+          and line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Position relative to zero line reinforces the red/green sign encoding
+        comment: Bar sign is also carried by position above/below the zero line, so
+          red/green is not the sole signal; blue/ochre lines CVD-distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), no clipping/overflow
+        comment: 3200x1800, gate passed; plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive Date / MACD Value labels
+        comment: Date / MACD Value, readable text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Finance semantic-exception order for histogram; blue/ochre for lines;
-          correct theme backgrounds
+        comment: Imprint green/red for gain/loss as the spec asks, Imprint blue/ochre
+          for the lines; correct theme backgrounds and chrome
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Semantic color choices plus new crossover annotation improve polish
-          over library defaults
+        passed: true
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Gridline now alpha-reduced per style guide; L-shaped spines retained
+        comment: 'Grid density chosen for this chart: horizontal major grid only,
+          x grid dropped because the date bars carry the time axis'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Crossover annotation gives the chart a clear, labeled focal point
+        comment: The implementation picks the first crossover after the EMA warm-up
+          as a focal point (ringed marker plus bold label), beyond what the Notes
+          prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -124,25 +125,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct MACD indicator chart
+        comment: MACD line, signal line and histogram in one panel
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Histogram, zero line, distinct line colors, 12/26/9 params all present
+        comment: Green/red histogram, zero reference line, distinct line colors, parameters
+          12, 26, 9 in the legend labels (C1-C4); C5 price panel not drawn, allowed
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=date, y=MACD value, full range shown
+        comment: Bars from zero, lines at computed values, axis covers both signs
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels clear
+        comment: Mandated title; legend names Positive/Negative, MACD (12, 26), Signal
+          (9)
     data_quality:
       score: 15
       max: 15
@@ -152,19 +155,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: MACD, signal, histogram, zero line, crossover all shown
+        comment: Expanding and contracting histogram, several crossovers, positive
+          and negative regimes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible random-walk price series, neutral content
+        comment: 120 daily closes of a plausible stock random walk, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: MACD values in sensible range for ~100-150 price level
+        comment: MACD swings of about -2.5..3 for a price near 100; histogram = MACD
+          - signal computed in code; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -174,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single small ema() helper is justified reuse, no classes
+        comment: Top to bottom; one short ema() helper in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -186,7 +191,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Unused dplyr import removed; only ggplot2/ragg loaded
+        comment: ggplot2 and ragg only, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -198,9 +203,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: ggsave with ragg::agg_png, plot-{theme}.png
+        comment: ggsave with ragg::agg_png to plot-{THEME}.png
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -208,24 +213,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic geom_col/geom_line/scale_*_manual/theme_minimal composition
+        comment: Layers with their own data= (bars from df, lines from a long table)
+          composed in one ggplot(), scale_x_date(date_labels=) and named-vector manual
+          scales
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Merged discrete+fill legend is a nice touch, otherwise fairly generic
-          usage
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T20:26:03Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   patterns:
   - data-generation
+  - columns-constants
   dataprep:
-  - time-series
-  - rolling-window
+  - exponential-moving-average
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
