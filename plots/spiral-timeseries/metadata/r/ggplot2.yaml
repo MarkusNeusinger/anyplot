@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: spiral-timeseries
 created: '2026-09-09T19:02:43Z'
-updated: '2026-12-06T23:08:39Z'
+updated: '2026-12-06T23:16:42Z'
 generated_by: claude-sonnet
-workflow_run: 47713506676
+workflow_run: 47714483284
 issue: 5243
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,61 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-ti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 77
+quality_score: 85
 review:
   strengths:
-  - coord_radial() with inner.radius maps the cycle fraction to angle and a constant-step
-    radius, giving a true Archimedean spiral without hand trigonometry
-  - Month names around the rim via axis.text.theta and year labels at each cycle start
-    orient the reader
-  - Continuous colour uses each theme's imprint_seq marks stops, with a titled colour
-    bar in °C
-  - Theme tokens threaded through all chrome; both renders fully legible
+  - coord_radial() with inner.radius maps the in-year fraction to angle and a radius
+    that grows by a constant GAP per lap, giving a true Archimedean spiral without
+    hand trigonometry
+  - group = cycle_year plus one bridge row per lap (the next year's 1 Jan drawn at
+    theta = 1) keeps the spiral one continuous path into the next lap with no wrap-back
+    segment
+  - The coord's own grid draws the lap rings (scale_y_continuous breaks at R0 + GAP
+    * k) and the month spokes, styled lighter than the spiral via panel.grid.major
+  - Month names around the rim via axis.text.theta and a year label at each cycle
+    start orient the reader
+  - Continuous colour uses each theme's imprint_seq marks stops with a titled horizontal
+    colour bar in °C below the spiral
   - Leap years handled exactly (366-day divisor) so every revolution is exactly one
     calendar year
   weaknesses:
-  - 'SC-02, SC-03 (both): geom_path with group = 1 joins 31 Dec (theta ≈ 1) to 1 Jan
-    (theta 0) and coord_radial interpolates that segment back through the whole circle,
-    so two complete rings in December colours sit at the 2022 and 2023 start radii
-    and show values that are not in the data → the path must run from one year into
-    the next without wrapping back. Likely cause: theta = cycle_frac restarts at 0
-    each year; split the path by year (group = cycle_year) or make theta continuous
-    (theta = cycle_index + cycle_frac with a cycle-periodic coord) so no segment crosses
-    the year boundary.'
-  - 'SC-02 (both): the spiral steps from 1.1 mm to 2.2 mm where 2023 passes into 2024,
-    a break in the one continuous spiral the spec asks for (C1), and the thickness
-    carries recency rather than value → one line width along the whole spiral. Likely
-    cause: the separate df_latest layer with linewidth = 2.2.'
-  - 'VQ-05 (both): about 150 px of empty space between subtitle and spiral and about
-    250 px below it, while the colour bar''s legend box runs to within 20 px of the
-    right edge → let the spiral fill more of the square (about +10 % radius) with
-    the legend closer. Likely cause: theme_void default panel aspect plus the margin(b
-    = 10) subtitle gap and legend.position = ''right''.'
-  - 'CQ-04 (code): lines 65–72 and 84–87 build the cycle rings and month spokes as
-    hand-made geom_path/geom_segment layers → `scale_y_continuous(breaks = R0 + GAP
-    * 0:N_CYCLES)` with `theme(panel.grid.major = element_line(colour = alpha(INK,
-    0.18), linewidth = 0.3))` on coord_radial draws the same grid. Likely cause: theme_void
-    removed the coord''s own grid.'
-  - 'CQ-05 (code): guide_colorbar(barwidth = , barheight = ) is deprecated since ggplot2
-    3.5 → theme(legend.key.width = unit(0.5, ''cm''), legend.key.height = unit(6,
-    ''cm'')). Likely cause: 3.4-era guide arguments.'
+  - 'Suggestion: give the legend title a little left padding inside the elevated legend
+    box so it does not sit flush on the box edge.'
   - 'Suggestion: a phase-lag on the seasonal curve (coldest in mid-January, warmest
     in late July) would match real temperature records more closely.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'spiral-timeseries · r · ggplot2 · anyplot.ai' in dark ink at top, subtitle in INK_SOFT below; month names Jan..Dec around the rim clockwise from the top; year labels 2021-2024 at each cycle start on the Jan spoke; faint rings and 12 spokes; colour bar 'Avg temp (°C)' (ticks 0/10/20) in an elevated cream box at the right. All readable.
-      Data: one spiral from 2021 near the centre outward to a bold 2024 outer lap, coloured on the light imprint_seq marks ramp (green cold, navy to deep purple warm); winters green at the top, summers dark at the bottom. Two spurious full green rings at the 2022 and 2023 start radii (the path wrapping from 31 Dec back to 1 Jan) and a thickness step into 2024.
+      Chrome: title 'spiral-timeseries · r · ggplot2 · anyplot.ai' in dark ink at top, subtitle in INK_SOFT below; month names Jan..Dec around the rim clockwise from the top; year labels 2021-2024 at each cycle start on the Jan spoke just above the lap; faint lap rings and 12 month spokes from the coord grid, lighter than the spiral; horizontal colour bar 'Avg temp (°C)' (ticks 0/10/20) in an elevated cream box centred below the spiral. All readable.
+      Data: one continuous spiral from 1 Jan 2021 near the centre to 31 Dec 2024 on the outer lap, constant line width, coloured on the light imprint_seq marks ramp (#009E73 cold → #024582 → #351E45 warm); winters green at the top, summers deep purple at the bottom, aligned along the radii across all four laps. No break where one year passes into the next.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, month and year labels in light ink, all readable; no dark-on-dark text; grid faint light grey; legend box on the elevated dark surface.
-      Data: same geometry; colour uses the dark marks stops (olive #6F7E20 → green #009E73 → pale #CDD9FF), so cold winters olive/green and summers pale; same spurious rings and thickness step.
+      Chrome: title, subtitle, month and year labels in light ink, all readable; no dark-on-dark text; grid faint light grey; colour bar box on the elevated dark surface #242420 with light text.
+      Data: same geometry; colour uses the dark marks stops (olive #6F7E20 → green #009E73 → pale #CDD9FF), so winters olive/green and summers pale lavender; the round line ends of the per-day segments leave a faint bead texture where the noisy values change colour, which the spec permits.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -74,21 +56,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 12 pt, month labels 8 pt, year labels
-          3.2 mm, legend 10/8 pt); readable in both themes
+        comment: All sizes set explicitly (title 12 pt, subtitle/month/tick 8 pt,
+          legend title 10 pt, year labels 3.2 mm); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data
+        comment: No text collides with text or data; year labels sit just above their
+          lap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Spiral line 1.1/2.2 mm clearly visible against both backgrounds;
-          grid at alpha 0.18 stays behind it
+        comment: 1.3 mm spiral clearly visible on both backgrounds; colour bar visible;
+          grid stays behind
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -97,12 +80,11 @@ review:
         comment: Sequential ramp with strong luminance change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Empty band of about 150 px between subtitle and spiral and about
-          250 px below it, while the legend presses against the right edge (defect
-          line)
+        passed: true
+        comment: Square canvas, spiral centred with the colour bar below it; nothing
+          cut off or pressed against an edge
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -115,10 +97,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks stops of each theme (light #009E73→#024582→#351E45,
-          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq marks stops of each theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -130,19 +111,20 @@ review:
           nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Baseline: subtle hand-drawn grid, no spines; nothing beyond'
+        comment: 'Grid chosen for this chart: rings placed exactly on the lap boundaries
+          so each lap runs between two rings, and a compact horizontal colour bar
+          under the square spiral'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the bold latest year is the source of the step defect
-          and earns no credit
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -153,21 +135,19 @@ review:
         comment: Archimedean spiral time series in coord_radial
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Misses C1: two spurious full rings at the year boundaries and a
-          thickness step from 1.1 to 2.2 mm where 2023 passes into 2024 break the
-          one continuous spiral (defect line). Month spokes labelled (C4), year labels
-          at each cycle start, colour bar present'
+        passed: true
+        comment: C1 continuous spiral outward with no break; C2 one year per lap;
+          C3 colour with colour bar; C4 month spokes labelled at the rim, lighter
+          than the spiral, years labelled at each lap start; C5 constant spacing
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: The path wraps from 31 Dec back to 1 Jan through the whole circle,
-          drawing two complete rings of December values that are not in the data (defect
-          line)
+        passed: true
+        comment: Angle = position within the year, radius = time; bridge rows prevent
+          any wrap-back segment; colour bar spans the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -197,10 +177,10 @@ review:
         max: 4
         passed: true
         comment: 'Checked: about −5 °C in January to 25 °C in July on the colour bar,
-          matching the 10 − 15·cos formula (line 39); plausible for a mid-latitude
-          city'
+          matching the 10 − 15·cos formula; plausible mid-latitude values; spec has
+          no Check values'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -208,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only a lambda passed to lapply
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,49 +203,51 @@ review:
         comment: ggplot2, dplyr, tibble, ragg all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 65–72 and 84–87 hand-build rings and spokes that the coord's
-          own grid draws (defect line)
+        passed: true
+        comment: Grid from the coord, no hand-built layers
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: guide_colorbar(barwidth, barheight) is deprecated since ggplot2 3.5
-          (defect line)
+        passed: true
+        comment: plot-{THEME}.png via ggsave/ragg; legend sizing through theme legend.key.*,
+          current API
     library_mastery:
       score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Correct grammar-of-graphics layering; the grid is hand-built rather
-          than taken from the coord
+        comment: Grid taken from the coord through scale breaks and panel.grid.major;
+          per-lap groups with bridge rows instead of manual geometry
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: coord_radial() with inner.radius and axis.text.theta turns a radius
-          that grows with time into an Archimedean spiral, a ggplot2 3.5 coord feature
+        comment: coord_radial() with inner.radius and axis.text.theta, a ggplot2 3.5+
+          coord feature
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T23:04:41Z'
+  rendered_at: '2026-12-06T23:13:00Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - polar-projection
+  - colorbar
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
   - minimal-chrome
+  - custom-colormap
+  - grid-styling
