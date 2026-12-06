@@ -21,7 +21,7 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 
 # Constants
 NODE_RADIUS  <- 0.2   # node radius plus a small gap, in x units: the edge ends this far from a node center
-CLEARANCE    <- 0.2   # an edge passing a node or label closer than this (x units) is bowed away from it
+CLEARANCE    <- 0.3   # an edge passing a node or label closer than this (x units) is bowed away from it
 BEND         <- 0.35  # curvature of a bowed edge
 PLOT_ASPECT  <- 0.62  # panel height per unit of y relative to its width per unit of x
 
@@ -159,7 +159,7 @@ p <- ggplot() +
     color = INK_SOFT, alpha = 0.6, lineend = "round", arrow = edge_arrow,
     curvature = -BEND
   ) +
-  scale_linewidth(range = c(0.5, 2.2), guide = "none") +
+  scale_linewidth(range = c(0.5, 2.2), name = WEIGHT, breaks = c(10, 20, 30, 40)) +
   geom_point(
     data = nodes, aes(x = x, y = y, color = group),
     size = 16
@@ -170,8 +170,12 @@ p <- ggplot() +
     label.padding = unit(0.12, "lines")
   ) +
   scale_color_manual(values = IMPRINT_PALETTE, name = SOURCE_GROUP) +
-  guides(color = guide_legend(nrow = 2, byrow = TRUE,
-                               override.aes = list(size = 6))) +
+  guides(
+    color = guide_legend(order = 1, nrow = 2, byrow = TRUE,
+                         override.aes = list(size = 6)),
+    linewidth = guide_legend(order = 2, nrow = 1,
+                             override.aes = list(color = INK_SOFT, alpha = 0.6))
+  ) +
   labs(title = "network-directed · r · ggplot2 · anyplot.ai") +
   coord_cartesian(xlim = c(-0.4, max(nodes$x) + 0.4), ylim = c(-1.6, 1.6), expand = FALSE) +
   theme_void(base_size = 8) +
