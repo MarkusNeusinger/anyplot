@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: bar-error
 created: '2026-09-02T12:03:11Z'
-updated: '2026-11-30T14:52:06Z'
+updated: '2026-12-06T16:57:51Z'
 generated_by: claude-sonnet
-workflow_run: 46442193826
+workflow_run: 47675557362
 issue: 2376
 language_version: 4.6.1
 library_version: 4.0.3
@@ -16,35 +16,33 @@ quality_score: 86
 review:
   strengths:
   - 'Idiomatic layering: geom_col + geom_errorbar(width = 0.2) with visible caps on
-    every bar, composed with coord_flip(clip = ''off'') so the long treatment names
-    read horizontally'
+    every bar, composed with coord_flip(clip = ''off'') so the treatment names read
+    horizontally'
   - The subtitle names the statistic exactly ('error bars show ±1 SD across 8 replicate
     plots per treatment'), meeting the annotation requirement without a single-series
     legend
-  - 'Error bars in the theme INK token read near-black on #FAF8F1 and near-white on
-    #1A1A17, standing out against the solid #009E73 bars and both pages'
+  - 'Error bars in the INK token read near-black on #FAF8F1 and near-white on #1A1A17,
+    standing out against the solid #009E73 bars and both pages'
   - scales::label_number(suffix = ' t/ha') makes every tick self-describing; the value
     axis starts at zero and spans every error bar
-  - 'Every bar is solid #009E73 and the grid sits at INK 15 % on the value axis only,
-    so data colors are identical across themes and the grid stays behind the data'
+  - Bars ranked by mean with the top performer on top, via a reversed factor for coord_flip
   weaknesses:
   - 'Suggestion: the value labels sit past the upper caps, so ''7.0'' reads beside
-    the 7.6 cap; setting them just inside the bar end would tie each number to its
+    the 7.7 cap; setting them just inside the bar end would tie each number to its
     bar.'
-  - 'Suggestion: geom_errorbar(aes(y = treatment, xmin = ..., xmax = ...), orientation
-    = ''y'') with y = treatment in geom_col would give the horizontal layout without
-    coord_flip().'
+  - 'Suggestion: geom_col(aes(y = treatment)) with geom_errorbar(orientation = ''y'')
+    would give the horizontal layout without coord_flip().'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1, panel and margin share it, no panel border.
-      Chrome: Bold near-black title 'Crop Yield by Fertilizer Treatment · bar-error · r · ggplot2 · anyplot.ai' at about 75 % of the width, soft-grey subtitle naming ±1 SD across 8 replicate plots. Axis titles 'Fertilizer Treatment' (rotated) and 'Crop Yield (tons/hectare)' near-black; category and tick labels (0–8 t/ha every 2) soft grey. Five faint vertical gridlines at INK 15 %; no tick marks, no y-grid. Nothing clipped.
-      Data: Six horizontal bars, all solid #009E73, ranked NPK Mix (7.0), Nitrogen (6.2), Compost (6.1), Potassium (4.9), Phosphorus (4.2), Control (3.4). Each carries a near-black error bar with caps at both ends through the bar end, and a value label right of the upper cap.
+      Background: Warm off-white #FAF8F1, panel and margin share it, no border.
+      Chrome: Bold near-black title 'Crop Yield by Fertilizer Treatment · bar-error · r · ggplot2 · anyplot.ai' at ~75 % of the width; soft-grey subtitle naming ±1 SD across 8 replicate plots. Axis titles 'Fertilizer Treatment' (rotated) and 'Crop Yield (tons/hectare)' near-black; category and tick labels (0–8 t/ha every 2) soft grey. Faint vertical gridlines only; nothing clipped.
+      Data: Six horizontal solid #009E73 bars ranked NPK Mix 7.0, Nitrogen 6.2, Compost 6.1, Potassium 4.9, Phosphorus 4.2, Control 3.4, each with a near-black capped ±1 SD error bar and a value label right of the upper cap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Title and axis titles near-white, subtitle and tick/category labels light grey; gridlines faint light rules. No dark-on-dark text anywhere.
-      Data: The same six bars in the identical solid #009E73 as the light render; error bars and value labels flip to near-white and stand out against both bars and page. Layout identical to light.
+      Chrome: Title and axis titles near-white, subtitle and tick/category labels light grey; faint light gridlines. No dark-on-dark text.
+      Data: Identical #009E73 bars; error bars and value labels flip to near-white and stand out on bars and page. Layout identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,52 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All sizes set explicitly: title 11 pt (scaled by 67/nchar), subtitle
-          9 pt, axis titles 10 pt, ticks 8 pt, value labels 3 mm (~8.5 pt). Crisp
-          in both themes.'
+        comment: All sizes set explicitly (title scaled 67/nchar ~11 pt, subtitle
+          9 pt, axis titles 10 pt, ticks 8 pt, value labels 3 mm); crisp in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: 'No collisions: value labels clear of the upper caps, category labels
-          clear of the bars, in both renders.'
+          clear of the bars, both renders'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six bars at width 0.6 are prominent; error bars (linewidth 0.6, caps
-          width 0.2) visible on every bar in both themes; six value labels fit their
-          slots.
+        comment: Six bars at width 0.6; error bars linewidth 0.6 with caps width 0.2
+          visible on every bar in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single solid hue with high-contrast ink error bars; no red-green
-          signal.
+        comment: Single hue with high-contrast ink error bars; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; the panel fills the width with expansion(mult =
-          c(0, 0.1)); margins hold the title, subtitle and labels only; nothing clipped.
+        comment: 3200x1800; panel fills the width; nothing clipped; title ~75 % of
+          width as expected for the mandated title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Crop Yield (tons/hectare)'' and ''Fertilizer Treatment'', with
-          t/ha on every tick.'
+        comment: '''Crop Yield (tons/hectare)'' and ''Fertilizer Treatment'', t/ha
+          on each tick'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Every bar solid #009E73, identical in both renders; backgrounds
-          #FAF8F1 / #1A1A17; grid at INK 15 %; chrome theme-correct.'
+        comment: 'All bars #009E73, identical across themes; backgrounds #FAF8F1 /
+          #1A1A17; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -110,25 +105,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond the baseline: a subtitle that carries the statistic and the
-          replicate count, unit-suffixed ticks via label_number(suffix), and a two-tier
-          ink hierarchy (INK titles, INK_SOFT ticks/subtitle).'
+        passed: true
+        comment: 'Beyond baseline: subtitle carrying the statistic and replicate count,
+          unit-suffixed ticks, two-tier ink hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Beyond the baseline: grid kept only on the value axis, tick marks
-          dropped, bars sit flush on the zero baseline via expansion(mult = c(0, 0.1))
-          with just enough room for the labels.'
+        passed: true
+        comment: 'Beyond baseline: bars flush on zero via expansion(mult = c(0, 0.1))
+          with just enough room for the labels, tick marks dropped'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: 'Default: the descending rank is what the spec asks for; no hierarchy
-          chosen beyond it.'
+        passed: true
+        comment: 'Default: the descending rank is what the spec offers; no hierarchy
+          chosen beyond it'
     spec_compliance:
       score: 15
       max: 15
@@ -138,31 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Bar chart with error bars, horizontal for the treatment names; no
-          unasked layer.
+        comment: Bar chart with error bars, horizontal; no excluded layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Caps at both ends (C2), the subtitle names ±1 SD (C3), one bar width
-          with even gaps ranked by value (C4), zero baseline spanning every error
-          bar (C1).
+        comment: Caps at both ends (C2), subtitle names ±1 SD (C3), one width with
+          even gaps ranked by value (C4), zero baseline spanning every error bar (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Treatment on the category axis, mean on the value axis, mean ± sd
-          as error bounds; axis 0–8 t/ha fits the longest bar (~7.7) with round ticks
-          every 2 t/ha.
+        comment: Treatment on category axis, mean on value axis from 0, mean ± SD
+          bounds; axis 0–8 t/ha covers the longest arm (~7.7)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Crop Yield by Fertilizer Treatment · bar-error · r · ggplot2 ·
-          anyplot.ai''; single series needs no legend.'
+        comment: Correct title with descriptive prefix; single series needs no legend,
+          the subtitle names the error statistic
     data_quality:
       score: 15
       max: 15
@@ -172,23 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six categories, SDs computed from 8 replicates so arm lengths differ;
-          neighbouring ranges overlap as expected.
+        comment: Six categories with differing SD arms computed from replicates
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Fertilizer field trial with a Control arm: real, neutral and a textbook
-          error-bar use.'
+        comment: 'Fertilizer field trial with a Control arm: real, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: means 3.4–7.0 t/ha and SDs ~0.3–0.9 t/ha read off the axis
-          match the rnorm inputs (lines 22–23) and are realistic cereal yields; no
-          check values in the spec.'
+        comment: 'Checked: means 3.4–7.0 t/ha and SDs ~0.3–0.9 read off the axis match
+          the rnorm inputs; realistic cereal yields; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -198,34 +185,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, data, plot, save; the only function is the
-          lapply lambda in the Data block.'
+        comment: 'Top to bottom: tokens, column-role constants, a marked Data block
+          binding df, plot, save; only an lapply lambda in the Data block'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42).
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr and ragg all used; scales and tibble via namespace.
+        comment: ggplot2, dplyr, ragg all used; scales and tibble via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Lean: summarise() computes mean and sd, geom_errorbar draws the
-          bounds; no dead code.'
+        comment: summarise() computes mean and sd; geom_errorbar draws the bounds;
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave(sprintf('plot-%s.png', THEME), device = ragg::agg_png, 8x4.5
-          in at 400 dpi); linewidth, current API.
+        comment: ggsave(sprintf('plot-%s.png', THEME), device = ragg::agg_png), linewidth,
+          current API
     library_mastery:
       score: 6
       max: 10
@@ -234,31 +221,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: dplyr summarise pipeline into aes(), layered geom_col/geom_errorbar/geom_text,
-          factor relevel for the flipped axis, theme_minimal plus targeted theme()
-          overrides.
+        passed: true
+        comment: dplyr summarise pipeline into aes() through .data[[...]] pronouns
+          and := column constants, layered geom_col/geom_errorbar/geom_text, factor
+          relevel for coord_flip, theme_minimal plus targeted theme() overrides
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: scales::label_number(suffix) on the axis and asymmetric expansion(mult
-          = c(0, 0.1)) to sit the bars on zero are ggplot2/scales idioms; nothing
-          more distinctive.
+        passed: true
+        comment: scales::label_number(suffix) on the value axis and asymmetric expansion(mult
+          = c(0, 0.1)) sitting the bars on zero
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-11-30T14:48:20Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T16:55:07Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
   - data-generation
+  dataprep:
   - groupby-aggregation
-  dataprep: []
   styling:
   - minimal-chrome
   - grid-styling
+  - publication-ready
