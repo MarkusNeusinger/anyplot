@@ -19,37 +19,10 @@ IMPRINT_PALETTE <- c(
     "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# --- Data: inter-regional trade flows (USD billions) -------------------------
-segment_order <- c(
-    "North America", "Latin America", "Europe",
-    "Africa", "South Asia", "East Asia", "Oceania"
-)
-
-flows <- tibble::tribble(
-    ~source,          ~target,          ~value,
-    "North America",  "Europe",          62,
-    "North America",  "East Asia",       78,
-    "North America",  "Latin America",   45,
-    "Europe",         "North America",   58,
-    "Europe",         "East Asia",       71,
-    "Europe",         "Africa",          33,
-    "Europe",         "South Asia",      29,
-    "East Asia",      "North America",   84,
-    "East Asia",      "Europe",          67,
-    "East Asia",      "South Asia",      52,
-    "East Asia",      "Oceania",         38,
-    "South Asia",     "East Asia",       41,
-    "South Asia",     "Europe",          22,
-    "Latin America",  "North America",   36,
-    "Latin America",  "Europe",          19,
-    "Africa",         "Europe",          27,
-    "Africa",         "East Asia",       31,
-    "Oceania",        "East Asia",       44
-) %>%
-    mutate(conn_id = row_number())
-
-# --- Geometry helpers (circular layout has no native ggplot2 support) -------
+# Constants: pure geometry formulas that hold for any data
 deg2rad <- function(deg) deg * pi / 180
+
+polar_xy <- function(angle_deg, r) c(r * cos(deg2rad(angle_deg)), r * sin(deg2rad(angle_deg)))
 
 arc_path <- function(a0, a1, r, n = 30) {
     angles <- seq(a0, a1, length.out = n)
@@ -64,7 +37,51 @@ bezier_path <- function(p0, p1, control = c(0, 0), n = 30) {
     )
 }
 
-polar_xy <- function(angle_deg, r) c(r * cos(deg2rad(angle_deg)), r * sin(deg2rad(angle_deg)))
+# Columns: set these to your table's column names
+SOURCE <- "Origin region"                  # role: source
+TARGET <- "Destination region"             # role: target
+VALUE  <- "Trade flow (USD billions)"      # role: value
+TRACK  <- "Net trade balance (USD billions)"  # role: track_data
+
+# Data: inter-regional trade flows; replace this block with your own table,
+# for example df <- read.csv("flows.csv", check.names = FALSE)
+# Segments are laid out clockwise in the order they first appear as an origin.
+df <- tibble::tribble(
+    ~src,             ~dst,             ~val,
+    "North America",  "Europe",          62,
+    "North America",  "East Asia",       78,
+    "North America",  "Latin America",   45,
+    "Latin America",  "North America",   36,
+    "Latin America",  "Europe",          19,
+    "Europe",         "North America",   58,
+    "Europe",         "East Asia",       71,
+    "Europe",         "Africa",          33,
+    "Europe",         "South Asia",      29,
+    "Africa",         "Europe",          27,
+    "Africa",         "East Asia",       31,
+    "South Asia",     "East Asia",       41,
+    "South Asia",     "Europe",          22,
+    "East Asia",      "North America",   84,
+    "East Asia",      "Europe",          67,
+    "East Asia",      "South Asia",      52,
+    "East Asia",      "Oceania",         38,
+    "Oceania",        "East Asia",       44
+)
+# Track data: each origin region's net balance (exports minus imports), repeated on its rows
+df <- df %>%
+    mutate(net = ave(val, src, FUN = sum) - vapply(src, function(r) sum(val[dst == r]), numeric(1))) %>%
+    transmute(!!SOURCE := src, !!TARGET := dst, !!VALUE := val, !!TRACK := net)
+
+# Plot: reads only df and the constants above
+flows <- df %>%
+    transmute(
+        source = .data[[SOURCE]], target = .data[[TARGET]],
+        value = .data[[VALUE]], track = .data[[TRACK]]
+    ) %>%
+    filter(!is.na(value)) %>%
+    mutate(conn_id = row_number())
+
+segment_order <- unique(c(flows$source, flows$target))
 
 # --- Segment sizing: arc length proportional to total flow touching it ------
 gap_deg <- 4
@@ -99,12 +116,7 @@ segment_totals$angle_end   <- angle_ends
 # --- Trade balance per region (net exports − imports) → diverging track ----
 balance <- flows %>%
     group_by(segment = source) %>%
-    summarise(exports = sum(value), .groups = "drop") %>%
-    full_join(
-        flows %>% group_by(segment = target) %>% summarise(imports = sum(value), .groups = "drop"),
-        by = "segment"
-    ) %>%
-    mutate(across(c(exports, imports), ~ replace_na(.x, 0)), net = exports - imports)
+    summarise(track = first(track), .groups = "drop")
 
 div_ramp <- grDevices::colorRamp(c("#AE3030", PAGE_BG, "#4467A3"), space = "Lab")
 net_to_color <- function(net, max_abs) {
@@ -114,8 +126,8 @@ net_to_color <- function(net, max_abs) {
 }
 
 segment_totals <- segment_totals %>%
-    left_join(balance %>% select(segment, net), by = "segment") %>%
-    mutate(track_color = net_to_color(net, max(abs(net))))
+    left_join(balance %>% select(segment, track), by = "segment") %>%
+    mutate(track = replace_na(track, 0), track_color = net_to_color(track, max(abs(track), 1)))
 
 # --- Sub-arcs: divide each segment's span among its individual connections -
 touches <- touches %>%
@@ -232,7 +244,10 @@ p <- ggplot() +
     coord_fixed(xlim = c(-1.8, 1.8), ylim = c(-1.8, 1.8), clip = "off") +
     labs(
         title   = title_text,
-        caption = "Inner ring: net trade balance (red = deficit, cream = balanced, blue = surplus)"
+        caption = sprintf(
+            "Ribbon width: %s\nInner ring: net trade balance (red = deficit, cream = balanced, blue = surplus)",
+            VALUE
+        )
     ) +
     theme_void(base_size = 8) +
     theme(
