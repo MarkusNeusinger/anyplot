@@ -13,6 +13,7 @@ THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID     <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
@@ -25,10 +26,11 @@ WIDTH_YANG   <- 2.4    # line width in mm
 WIDTH_YIN    <- 0.8
 
 # Columns: set these to your table's column names
-DATE  <- "date"   # role: time
-CLOSE <- "close"  # role: value
+DATE  <- "date"   # role: date
+CLOSE <- "close"  # role: close
 
-# Data: replace this block with your own table, for example df <- read.csv("prices.csv")
+# Data
+# Replace this block with your own table, for example df <- read.csv("prices.csv")
 set.seed(42)
 n_days <- 150
 df <- tibble::tibble(
@@ -36,31 +38,32 @@ df <- tibble::tibble(
   !!CLOSE := 100 * exp(cumsum(rnorm(n_days, mean = 0.003, sd = 0.02)))
 )
 
+# Plot
 # --- Kagi construction ----------------------------------------------------------
 # One vertical line per column: it extends while price keeps going the same way and
 # a new column starts once price reverses by REVERSAL_PCT of the line's end.
-prices <- df[[CLOSE]]
+prices <- df[[CLOSE]][!is.na(df[[CLOSE]])]
 cols <- list()
-dir <- NA_character_
+dir <- 0  # +1 rising, -1 falling, 0 until the first reversal-sized move
 start <- prices[1]
 end <- prices[1]
 for (p_i in prices[-1]) {
-  if (is.na(dir)) {
-    if (p_i >= start * (1 + REVERSAL_PCT)) { dir <- "up"; end <- p_i }
-    else if (p_i <= start * (1 - REVERSAL_PCT)) { dir <- "down"; end <- p_i }
-  } else if (dir == "up") {
+  if (dir == 0) {
+    if (p_i >= start * (1 + REVERSAL_PCT)) { dir <- 1; end <- p_i }
+    else if (p_i <= start * (1 - REVERSAL_PCT)) { dir <- -1; end <- p_i }
+  } else if (dir > 0) {
     if (p_i > end) {
       end <- p_i
     } else if (p_i <= end * (1 - REVERSAL_PCT)) {
       cols[[length(cols) + 1]] <- list(dir = dir, from = start, to = end)
-      start <- end; end <- p_i; dir <- "down"
+      start <- end; end <- p_i; dir <- -1
     }
   } else {
     if (p_i < end) {
       end <- p_i
     } else if (p_i >= end * (1 + REVERSAL_PCT)) {
       cols[[length(cols) + 1]] <- list(dir = dir, from = start, to = end)
-      start <- end; end <- p_i; dir <- "up"
+      start <- end; end <- p_i; dir <- 1
     }
   }
 }
@@ -68,18 +71,18 @@ cols[[length(cols) + 1]] <- list(dir = dir, from = start, to = end)  # open last
 
 # Split every column where it breaks the previous shoulder (turns yang) or waist
 # (turns yin), then join consecutive columns with horizontal connectors.
-state <- if (cols[[1]]$dir == "up") "yang" else "yin"
+state <- if (cols[[1]]$dir > 0) "yang" else "yin"
 pieces <- list()
 for (k in seq_along(cols)) {
   cl <- cols[[k]]
   if (k > 1) {
     prev_level <- cols[[k - 1]]$from  # previous shoulder (going up) or waist (going down)
-    if (cl$dir == "up" && cl$to > prev_level) {
+    if (cl$dir > 0 && cl$to > prev_level) {
       lo <- max(cl$from, min(prev_level, cl$to))
       pieces[[length(pieces) + 1]] <- tibble(x = k, y = cl$from, yend = lo, state = state)
       pieces[[length(pieces) + 1]] <- tibble(x = k, y = lo, yend = cl$to, state = "yang")
       state <- "yang"
-    } else if (cl$dir == "down" && cl$to < prev_level) {
+    } else if (cl$dir < 0 && cl$to < prev_level) {
       hi <- min(cl$from, max(prev_level, cl$to))
       pieces[[length(pieces) + 1]] <- tibble(x = k, y = cl$from, yend = hi, state = state)
       pieces[[length(pieces) + 1]] <- tibble(x = k, y = hi, yend = cl$to, state = "yin")
@@ -95,9 +98,9 @@ for (k in seq_along(cols)) {
   }
 }
 kagi <- bind_rows(pieces) |>
-  mutate(xend = coalesce(xend, x), state = factor(state, levels = c("yang", "yin")))
+  mutate(xend = if ("xend" %in% names(pick(everything()))) coalesce(xend, x) else x,
+         state = factor(state, levels = c("yang", "yin")))
 
-# --- Plot -----------------------------------------------------------------------
 p <- ggplot(kagi) +
   geom_segment(
     aes(x = x, xend = xend, y = y, yend = yend, color = state, linewidth = state),
@@ -115,7 +118,7 @@ p <- ggplot(kagi) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major = element_line(color = INK_SOFT, linewidth = 0.1),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
     axis.title       = element_text(color = INK, size = 10),
     axis.text        = element_text(color = INK_SOFT, size = 8),
