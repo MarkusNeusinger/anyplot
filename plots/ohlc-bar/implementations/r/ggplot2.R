@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' ohlc-bar: OHLC Bar Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-11-22
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -12,18 +12,18 @@ THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-GRID_COL <- if (THEME == "light") "#E8E6DC" else "#2A2824"
+GRID_COL <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 
 # Imprint palette: up bars take position 1, down bars the matte red (loss anchor)
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
-DATE  <- "Date"         # role: x
-OPEN  <- "Open ($)"     # role: open price
-HIGH  <- "High ($)"     # role: high price
-LOW   <- "Low ($)"      # role: low price
-CLOSE <- "Close ($)"    # role: close price
+DATE  <- "Date"         # role: date
+OPEN  <- "Open ($)"     # role: open
+HIGH  <- "High ($)"     # role: high
+LOW   <- "Low ($)"      # role: low
+CLOSE <- "Close ($)"    # role: close
 
 # Data: replace this block with your own table, for example df <- read.csv("prices.csv", check.names = FALSE)
 set.seed(42)
@@ -32,8 +32,10 @@ trading_days <- days[!weekdays(days) %in% c("Saturday", "Sunday")][1:45]
 n <- length(trading_days)
 close_prices <- 150 * cumprod(1 + rnorm(n, mean = 0.001, sd = 0.015))
 open_prices <- close_prices + rnorm(n, mean = -0.5, sd = 0.8)
-high_prices <- pmax(close_prices, close_prices + abs(rnorm(n, mean = 1.5, sd = 0.6)))
-low_prices <- pmin(close_prices, close_prices - abs(rnorm(n, mean = 1.5, sd = 0.6)))
+body_top <- pmax(open_prices, close_prices)
+body_bottom <- pmin(open_prices, close_prices)
+high_prices <- body_top + abs(rnorm(n, mean = 1.5, sd = 0.6))
+low_prices <- body_bottom - abs(rnorm(n, mean = 1.5, sd = 0.6))
 df <- tibble::tibble(
   !!DATE  := trading_days,
   !!OPEN  := open_prices,
