@@ -6,8 +6,6 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens (Imprint palette — see prompts/default-style-guide.md)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -20,6 +18,11 @@ COURT_LINE  <- if (THEME == "light") "#8A8880" else "#6A6960"
 COLOR_MADE   <- "#009E73"  # brand green (position 1) — positive outcome
 COLOR_MISSED <- "#AE3030"  # matte red (semantic anchor) — negative outcome
 
+# Category labels
+MADE       <- "Made"
+MISSED     <- "Missed"
+FREE_THROW <- "free throw"
+
 # NBA half-court dimensions in feet (basket center = origin)
 BASELINE_Y   <- -4.75
 COURT_H      <- 42.25
@@ -30,16 +33,24 @@ CORNER_Y_TOP <- sqrt(THREE_R^2 - CORNER_X^2)  # ~8.95 ft — arc/corner junction
 FT_Y         <- 15.0
 PAINT_W      <- 8.0
 RESTRICT_R   <- 4.0
-FT_CIRC_R   <- 6.0
+FT_CIRC_R    <- 6.0
 BASKET_R     <- 0.75
+ARC_ALPHA    <- acos(CORNER_X / THREE_R)  # angle where the arc meets the corner lines
 
-# Shot data — 300 attempts from a hypothetical player's season
+# Columns: set these to your table's column names
+SHOT_X    <- "x (ft from basket)"  # role: x
+SHOT_Y    <- "y (ft from basket)"  # role: y
+OUTCOME   <- "Outcome"             # role: made
+SHOT_TYPE <- "Shot type"           # role: shot_type
+
+# Data: replace this block with your own table, for example df <- read.csv("shots.csv", check.names = FALSE)
+set.seed(42)
 n_shots   <- 300
-shot_type <- sample(c("2-pointer", "3-pointer", "free throw"),
+shot_type <- sample(c("2-pointer", "3-pointer", FREE_THROW),
                     n_shots, replace = TRUE, prob = c(0.60, 0.30, 0.10))
 n_2pt <- sum(shot_type == "2-pointer")
 n_3pt <- sum(shot_type == "3-pointer")
-n_ft  <- sum(shot_type == "free throw")
+n_ft  <- sum(shot_type == FREE_THROW)
 
 # 2-pointers: distributed inside the three-point arc
 ang_2 <- runif(n_2pt, 0, pi)
@@ -48,9 +59,8 @@ x_2   <- r_2 * cos(ang_2)
 y_2   <- r_2 * sin(ang_2)
 
 # 3-pointers: above-the-break and corner variants
-arc_alpha <- acos(CORNER_X / THREE_R)
 is_corner <- runif(n_3pt) < 0.25
-ang_ab    <- runif(n_3pt, arc_alpha, pi - arc_alpha)
+ang_ab    <- runif(n_3pt, ARC_ALPHA, pi - ARC_ALPHA)
 r_ab      <- runif(n_3pt, THREE_R + 0.3, THREE_R + 2.5)
 x_corn    <- sample(c(-1L, 1L), n_3pt, replace = TRUE) * runif(n_3pt, 22.2, 24.5)
 y_corn    <- runif(n_3pt, BASELINE_Y + 0.3, 7.5)
@@ -61,45 +71,43 @@ y_3       <- ifelse(is_corner, y_corn, r_ab * sin(ang_ab))
 x_ft_d <- rnorm(n_ft, 0, 0.4)
 y_ft_d <- rnorm(n_ft, FT_Y, 0.4)
 
-# Combine and clip to court bounds
-df_shots <- data.frame(
-  x    = pmax(-24.5, pmin(24.5, c(x_2, x_3, x_ft_d))),
-  y    = pmax(BASELINE_Y + 0.2, pmin(COURT_H - 0.5, c(y_2, y_3, y_ft_d))),
-  type = c(rep("2-pointer", n_2pt), rep("3-pointer", n_3pt), rep("free throw", n_ft))
-)
+shot_x    <- pmax(-24.5, pmin(24.5, c(x_2, x_3, x_ft_d)))
+shot_y    <- pmax(BASELINE_Y + 0.2, pmin(COURT_H - 0.5, c(y_2, y_3, y_ft_d)))
+shot_kind <- c(rep("2-pointer", n_2pt), rep("3-pointer", n_3pt), rep(FREE_THROW, n_ft))
 
 # Shot outcomes with realistic field-goal percentages
-fg_prob <- ifelse(df_shots$type == "free throw", 0.78,
-           ifelse(df_shots$type == "3-pointer",  0.37, 0.47))
-df_shots$outcome <- factor(
-  ifelse(runif(n_shots) < fg_prob, "Made", "Missed"),
-  levels = c("Made", "Missed")
+fg_prob <- ifelse(shot_kind == FREE_THROW, 0.78,
+           ifelse(shot_kind == "3-pointer",  0.37, 0.47))
+df <- tibble::tibble(
+  !!SHOT_X    := shot_x,
+  !!SHOT_Y    := shot_y,
+  !!SHOT_TYPE := shot_kind,
+  !!OUTCOME   := factor(ifelse(runif(n_shots) < fg_prob, MADE, MISSED),
+                        levels = c(MADE, MISSED))
 )
 
 # Sort so missed shots render first (bottom layer), made shots on top
-df_shots <- df_shots[order(df_shots$outcome, decreasing = TRUE), ]
+df <- df[order(df[[OUTCOME]], decreasing = TRUE), ]
 
+# Plot: reads only df and the constants above
 # Zone classification for efficiency callouts
-dist       <- sqrt(df_shots$x^2 + df_shots$y^2)
-is_corner3 <- abs(df_shots$x) >= CORNER_X & df_shots$y <= CORNER_Y_TOP
+dist       <- sqrt(df[[SHOT_X]]^2 + df[[SHOT_Y]]^2)
+is_corner3 <- abs(df[[SHOT_X]]) >= CORNER_X & df[[SHOT_Y]] <= CORNER_Y_TOP
 is_3pt     <- dist >= THREE_R | is_corner3
-is_paint   <- !is_3pt & abs(df_shots$x) <= PAINT_W & df_shots$y <= FT_Y
-df_shots$zone <- ifelse(df_shots$type == "free throw", "ft",
-                 ifelse(is_corner3, "corner3",
-                 ifelse(is_3pt, "above3",
-                 ifelse(is_paint, "paint", "mid"))))
+is_paint   <- !is_3pt & abs(df[[SHOT_X]]) <= PAINT_W & df[[SHOT_Y]] <= FT_Y
+zone <- ifelse(df[[SHOT_TYPE]] == FREE_THROW, "ft",
+        ifelse(is_corner3, "corner3",
+        ifelse(is_3pt, "above3",
+        ifelse(is_paint, "paint", "mid"))))
 
 # FG% per zone
-zone_fg <- function(zone) {
-  s <- df_shots[df_shots$zone == zone, ]
-  sprintf("%.0f%%", 100 * mean(s$outcome == "Made"))
-}
-overall_made <- round(100 * mean(df_shots$outcome == "Made"))
+zone_fg <- function(z) sprintf("%.0f%%", 100 * mean(df[[OUTCOME]][zone == z] == MADE))
+overall_made <- round(100 * mean(df[[OUTCOME]] == MADE))
 subtitle_str <- sprintf("%d%% FG overall | %d shots | Hypothetical Season",
-                        overall_made, n_shots)
+                        overall_made, nrow(df))
 
 # Court geometry data frames
-arc_angles <- seq(arc_alpha, pi - arc_alpha, length.out = 200)
+arc_angles <- seq(ARC_ALPHA, pi - ARC_ALPHA, length.out = 200)
 df_arc <- data.frame(
   x = THREE_R * cos(arc_angles),
   y = THREE_R * sin(arc_angles)
@@ -129,7 +137,6 @@ df_key <- data.frame(
   y = c(BASELINE_Y, BASELINE_Y, FT_Y, FT_Y, BASELINE_Y)
 )
 
-# Plot
 p <- ggplot() +
   # Court boundary
   geom_path(data = df_court, aes(x, y),
@@ -165,35 +172,36 @@ p <- ggplot() +
   geom_path(data = df_basket, aes(x, y),
             color = COURT_LINE, linewidth = 1.0) +
   # Shot attempts — missed drawn first, made on top for visibility
-  geom_point(data = df_shots,
-             aes(x = x, y = y, color = outcome, shape = outcome),
+  geom_point(data = df,
+             aes(x = .data[[SHOT_X]], y = .data[[SHOT_Y]],
+                 color = .data[[OUTCOME]], shape = .data[[OUTCOME]]),
              size = 2.5, alpha = 0.75, stroke = 0.8) +
   # Color and shape scales (redundant encoding for colorblind accessibility)
   scale_color_manual(
-    name   = "Outcome",
-    values = c("Made" = COLOR_MADE, "Missed" = COLOR_MISSED)
+    name   = OUTCOME,
+    values = setNames(c(COLOR_MADE, COLOR_MISSED), c(MADE, MISSED))
   ) +
   scale_shape_manual(
-    name   = "Outcome",
-    values = c("Made" = 16, "Missed" = 4)
+    name   = OUTCOME,
+    values = setNames(c(16, 4), c(MADE, MISSED))
   ) +
   # Zone efficiency callouts — FG% per court zone for storytelling (DE-03)
-  annotate("label", x = 0, y = 8,
+  annotate("label", x = 0, y = 11,
            label = paste0("Paint\n", zone_fg("paint")),
-           color = INK_SOFT, fill = ELEVATED_BG, label.size = 0.2,
-           size = 2.5, lineheight = 1.1) +
-  annotate("label", x = 0, y = 19,
+           color = INK_SOFT, fill = ELEVATED_BG, linewidth = 0.25, border.colour = COURT_LINE,
+           size = 3.4, lineheight = 1.1) +
+  annotate("label", x = 0, y = 20.6,
            label = paste0("Mid-Range\n", zone_fg("mid")),
-           color = INK_SOFT, fill = ELEVATED_BG, label.size = 0.2,
-           size = 2.5, lineheight = 1.1) +
-  annotate("label", x = 0, y = 29,
+           color = INK_SOFT, fill = ELEVATED_BG, linewidth = 0.25, border.colour = COURT_LINE,
+           size = 3.4, lineheight = 1.1) +
+  annotate("label", x = 0, y = 31,
            label = paste0("3-Pt Arc\n", zone_fg("above3")),
-           color = INK_SOFT, fill = ELEVATED_BG, label.size = 0.2,
-           size = 2.5, lineheight = 1.1) +
-  annotate("text", x = -23.5, y = 3.5, label = zone_fg("corner3"),
-           color = INK_SOFT, size = 2.2, angle = 90) +
-  annotate("text", x = 23.5, y = 3.5, label = zone_fg("corner3"),
-           color = INK_SOFT, size = 2.2, angle = 90) +
+           color = INK_SOFT, fill = ELEVATED_BG, linewidth = 0.25, border.colour = COURT_LINE,
+           size = 3.4, lineheight = 1.1) +
+  annotate("text", x = -23.5, y = 15, label = zone_fg("corner3"),
+           color = INK_SOFT, size = 3.2, angle = 90) +
+  annotate("text", x = 23.5, y = 15, label = zone_fg("corner3"),
+           color = INK_SOFT, size = 3.2, angle = 90) +
   # 1:1 aspect ratio — court must not be distorted
   coord_fixed(ratio = 1, xlim = c(-26, 26), ylim = c(-6, 44)) +
   labs(
