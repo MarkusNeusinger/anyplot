@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: chord-basic
 created: '2026-06-17T01:56:13Z'
-updated: '2026-12-06T17:59:32Z'
+updated: '2026-12-06T18:08:00Z'
 generated_by: claude-sonnet
-workflow_run: 47681754283
+workflow_run: 47682565693
 issue: 858
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,10 +12,10 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - 'Genuine chord geometry built from ggplot2 data: geom_polygon ribbons (arc slices
+  - 'Genuine chord geometry handed to ggplot2 as data: geom_polygon ribbons (arc slices
     joined by centre-pinned quadratic beziers) and annulus sectors, all mapped through
     scale_fill_manual'
   - Sector arc lengths grow with each region's total flow and every flow occupies
@@ -25,37 +25,31 @@ review:
     between themes while chrome flips cleanly
   - Ribbons drawn widest-first with alpha 0.55 keep the thin flows (S. America ->
     Oceania 0.3) visible in both themes
+  - Region labels anchored outward by side (hjust/vjust from the mid-angle) at R_LAB
+    1.12 sit snugly at their arcs without touching the ring
   weaknesses:
-  - 'VQ-02 (both): the horizontally centred labels at R_LAB = 1.20 run into the ring:
-    the final "e" of "Europe" sits on the purple band and a chord end, "N." of "N.
-    America" overlaps the red band, and "O" of "Oceania" touches the ochre band and
-    a purple chord end → every label clear of the bands by a few px. Likely cause:
-    geom_text with default hjust = 0.5 at R_LAB = 1.20 plus size = 5.2; anchor labels
-    by side (hjust 0 on the right half, 1 on the left) or push R_LAB out.'
-  - 'VQ-05 (both): region labels at size = 5.2 mm (~15 pt) are larger than the 12
-    pt title and the ring uses only about 60 % of the canvas height, leaving wide
-    empty bands above and below → labels at about 3.5-4 mm (the library prompt''s
-    2.5-4 range, about -1.5 mm) and a ring that fills more of the square. Likely cause:
-    geom_text(size = 5.2) and coord_fixed limits of ±1.62 for a ring of radius 1.085.'
-  - 'CQ-03 (code): library(tidyr) is loaded but no tidyr function is used → remove
-    it. Likely cause: leftover import.'
-  - 'Suggestion: a few px more breathing room between the Africa and S. America labels
-    at the top of the ring.'
+  - 'VQ-05 (both): the ring with its labels spans only about 60 % of the 2400 px canvas
+    height, leaving roughly 350 px of empty page between subtitle and ring and about
+    300 px below Asia → a ring that fills more of the square (about +20 % radius).
+    Likely cause: coord_fixed limits of ±1.62 for a ring of radius 1.085 with labels
+    reaching about 1.3.'
+  - 'Suggestion: a slightly larger label size (about 4.2 mm) would give the region
+    names more presence once the ring is enlarged.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the square 2400x2400 canvas; not pure white.
-      Chrome: bold dark title "chord-basic · r · ggplot2 · anyplot.ai" centered at top, grey INK_SOFT subtitle "Annual migration flows between world regions · chord width ∝ migrants, coloured by origin"; six bold dark region labels (Africa, S. America, N. America, Oceania, Asia, Europe) around the ring. All readable. The labels "Europe", "N. America" and "Oceania" run into their sector bands (the final "e" of Europe sits on the purple band and a chord end; "N." overlaps the red band; "O" of Oceania touches the ochre band and a purple chord end).
-      Data: six annulus sectors sized by total flow in the Imprint order (Africa #009E73, Europe #C475FD, Asia #4467A3, Oceania #BD8233, N. America #AE3030, S. America #2ABCCD), separated by gaps and page-colored strokes; 16 translucent (alpha 0.55) ribbons colored by origin, width proportional to flow, anchored on both arcs; bidirectional pairs (Europe/N. America, Europe/Asia, Asia/Oceania, Europe/Oceania) drawn as separate chords. The circle fills roughly the middle 60 % of the canvas height, leaving wide empty bands above and below.
-      Legibility verdict: PASS (text readable; label/band overlap noted under VQ-02)
+      Chrome: bold dark title "chord-basic · r · ggplot2 · anyplot.ai" centred at top, grey INK_SOFT subtitle "Annual migration flows between world regions · chord width ∝ migrants, coloured by origin"; six bold dark region labels (Africa, S. America, N. America, Oceania, Asia, Europe) anchored outward just beyond the ring, none touching a band or chord. All readable.
+      Data: six annulus sectors sized by total flow in Imprint order (Africa #009E73, Europe #C475FD, Asia #4467A3, Oceania #BD8233, N. America #AE3030, S. America #2ABCCD) with gaps and page-colored strokes; 16 translucent (alpha 0.55) ribbons colored by origin, width proportional to flow, anchored on both arcs; bidirectional pairs drawn as separate chords. The ring occupies roughly the middle 60 % of the canvas height, with wide empty bands above and below.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; not pure black.
-      Chrome: title and region labels in light ink #F0EFE8, subtitle in soft grey; no dark-on-dark text. Sector separators use the dark page color.
-      Data: sector and chord hues identical to the light render; translucent chords read darker over the dark page but remain distinguishable, including the thin S. America -> Oceania chord. Brand green Africa arc clearly visible. Same label/band overlaps as in light.
+      Chrome: title and labels in light ink #F0EFE8, subtitle in soft grey; no dark-on-dark text; sector separators in the dark page color.
+      Data: sector and chord hues identical to the light render; translucent chords read darker over the dark page but stay distinguishable, including the thin S. America -> Oceania chord; brand green Africa arc clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -63,47 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; sizes set explicitly
+        comment: All text readable in both themes; labels at 3.8 mm (~11 pt) sit below
+          the 12 pt title
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Europe, N. America and Oceania labels run into their sector bands
-          and chord ends (defect line)
+        passed: true
+        comment: Labels anchored outward by side, every label clear of its band and
+          the chord ends
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Alpha 0.55 ribbons, widest drawn first; thin chords visible in both
-          themes
+        comment: Alpha 0.55 ribbons drawn widest-first; the thin S. America -> Oceania
+          (0.3) chord stays visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six distinct Imprint hues; entities also identified by direct labels
+        comment: Six distinct Imprint hues, each region also named by a direct label;
+          no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: Region labels at 5.2 mm (~15 pt) outweigh the 12 pt title; ring uses
-          ~60 % of canvas height (defect line)
+        comment: Ring with labels fills only about 60 % of the square's height; wide
+          empty bands above and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (theme_void); subtitle states the encoding and unit
+        comment: N/A axes (theme_void); subtitle states the encoding and unit (migrants,
+          coloured by origin)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first entity #009E73, correct theme
-          backgrounds, identical data colors'
+        comment: 'Imprint in canonical order, Africa #009E73 first; #FAF8F1 / #1A1A17
+          backgrounds; data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -113,15 +110,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Annulus band with sector gaps and page-colored separator strokes
-          gives a crafted ring beyond the baseline
+        comment: 'Annulus band with even sector gaps and page-colored separator strokes,
+          plus an INK_SOFT subtitle under a bold title: a deliberate ring beyond the
+          baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Ribbons drawn widest-first so thin chords stay on top; consistent
-          gap geometry
+        comment: Ribbons ordered widest-first so thin flows sit on top; consistent
+          gap geometry around the ring
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,27 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct basic chord diagram, no extra layers
+        comment: Correct basic chord diagram; no extra tracks, highlights or annotations
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct color per entity, width ∝ value, bidirectional flows as
-          separate chords, arcs sized by total flow (C1-C5 met)
+        comment: Distinct color per entity, width proportional to value, bidirectional
+          pairs as separate chords, arcs sized by total flow, labels at arcs (C1-C5
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each flow occupies a slice proportional to its value on both its
-          source and target arcs
+        comment: Each flow occupies a value-proportional slice on both its source
+          and target arcs
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; direct region labels replace a legend;
+        comment: Title in the mandated format; direct region labels replace a legend;
           subtitle explains chord coloring
     data_quality:
       score: 15
@@ -168,23 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 entities, 16 flows, several bidirectional pairs, wide range of
-          magnitudes
+        comment: 6 entities, 16 flows, four bidirectional pairs, flows from 0.3 to
+          3.2
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Inter-regional migration flows, neutral
+        comment: Inter-regional migration flows with real continent names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0.3-3.2 million migrants per year, plausible; no Check values in
-          spec
+        comment: 0.3-3.2 million migrants per year, plausible; the spec has no Check
+          values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,31 +191,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Four short pure-geometry helpers above first use; rest top-level
+        comment: Four short pure-geometry helpers above first use; lapply lambdas
+          build polygons; rest top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: library(tidyr) loaded but never used (defect line)
+        passed: true
+        comment: Only dplyr and ragg loaded, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; ggplot2 has no chord geom, so the geometry
+          is built as data; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png via ragg at 6x6 in, 400 dpi
+        comment: ggsave plot-{THEME}.png via ragg at 6x6 in, 400 dpi (2400x2400)
     library_mastery:
       score: 4
       max: 10
@@ -237,19 +238,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T17:56:29Z'
+  rendered_at: '2026-12-06T18:04:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - layer-composition
+  - patches
   - annotations
+  - layer-composition
   patterns:
-  - groupby-aggregation
+  - iteration-over-groups
+  - matrix-construction
   dataprep:
   - cumulative-sum
-  - normalization
+  - groupby-aggregation
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
