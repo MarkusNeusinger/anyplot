@@ -6,8 +6,6 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -18,15 +16,23 @@ GRID_COLOR  <- grDevices::adjustcolor(INK, alpha.f = 0.15)
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+AD_SPEND      <- "Advertising Spend ($ thousands)"  # role: x
+SALES_REVENUE <- "Sales Revenue ($ thousands)"      # role: y
+
+# Data: replace this block with your own table, for example df <- read.csv("sales.csv", check.names = FALSE)
+set.seed(42)
 n <- 150
 ad_spend <- runif(n, 5, 50)
-sales_revenue <- 2.4 * ad_spend + 18 + rnorm(n, 0, 12)
-df <- tibble::tibble(ad_spend = ad_spend, sales_revenue = sales_revenue)
+df <- tibble::tibble(
+  !!AD_SPEND      := ad_spend,
+  !!SALES_REVENUE := 2.4 * ad_spend + 18 + rnorm(n, 0, 12)
+)
 
-fit <- lm(sales_revenue ~ ad_spend, data = df)
-slope <- coef(fit)[["ad_spend"]]
-intercept <- coef(fit)[["(Intercept)"]]
+# Plot: reads only df and the constants above
+fit <- lm(reformulate(sprintf("`%s`", AD_SPEND), sprintf("`%s`", SALES_REVENUE)), data = df)
+slope <- unname(coef(fit)[2])
+intercept <- unname(coef(fit)[1])
 r_squared <- summary(fit)$r.squared
 
 equation_label <- sprintf("y = %.2fx + %.2f\nR² = %.3f", slope, intercept, r_squared)
@@ -41,7 +47,7 @@ title_size <- if (title_len > 67) round(12 * 67 / title_len) else 12
 title_size <- max(title_size, 8)
 
 # --- Plot -------------------------------------------------------------------
-p <- ggplot(df, aes(x = ad_spend, y = sales_revenue)) +
+p <- ggplot(df, aes(x = .data[[AD_SPEND]], y = .data[[SALES_REVENUE]])) +
   geom_smooth(
     method = "lm", formula = y ~ x, se = TRUE, level = 0.95,
     color = IMPRINT_PALETTE[3], fill = IMPRINT_PALETTE[3],
@@ -57,15 +63,15 @@ p <- ggplot(df, aes(x = ad_spend, y = sales_revenue)) +
   ) +
   annotate(
     "label",
-    x = min(df$ad_spend), y = max(df$sales_revenue),
+    x = min(df[[AD_SPEND]], na.rm = TRUE), y = max(df[[SALES_REVENUE]], na.rm = TRUE),
     label = equation_label, hjust = 0, vjust = 1,
     size = 3.2, color = INK, fill = ELEVATED_BG, label.size = 0.25,
     label.padding = unit(0.5, "lines")
   ) +
   labs(
     title = title_text,
-    x = "Advertising Spend ($ thousands)",
-    y = "Sales Revenue ($ thousands)"
+    x = AD_SPEND,
+    y = SALES_REVENUE
   ) +
   scale_x_continuous(expand = expansion(mult = c(0.02, 0.05))) +
   scale_y_continuous(expand = expansion(mult = c(0.05, 0.1))) +
