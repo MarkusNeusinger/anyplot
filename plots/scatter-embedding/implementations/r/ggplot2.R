@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-embedding: t-SNE and UMAP Embedding Visualization
-#' Library: ggplot2 | R
-#' Quality: pending | Created: 2026-08-11
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(tibble)
