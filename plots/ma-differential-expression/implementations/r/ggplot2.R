@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' ma-differential-expression: MA Plot for Differential Expression
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 80/100 | Updated: 2026-12-06
+#' Quality: 82/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -37,7 +37,7 @@ GENE        <- "Gene"                             # role: gene_name
 # Data: replace this block with your own table, for example df <- read.csv("deseq2_results.csv", check.names = FALSE)
 set.seed(42)
 n_genes   <- 12000
-mean_expr <- rgamma(n_genes, shape = 3, rate = 0.4) + 0.5
+mean_expr <- 0.5 + 17 * rbeta(n_genes, shape1 = 1.8, shape2 = 4)  # log2 mean expression, 0.5-17.5
 lfc       <- rnorm(n_genes, mean = -0.08 * exp(-mean_expr / 4), sd = 0.3)
 n_sig     <- round(n_genes * 0.07)
 sig_idx   <- sample(n_genes, n_sig)
