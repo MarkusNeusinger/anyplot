@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 88/100 | Created: 2026-06-10
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens — Imprint palette (see prompts/default-style-guide.md)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -15,6 +13,7 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide grid tone
 
 IMPRINT_PALETTE <- c(
   "#009E73",  # 1 — brand green (first series)
@@ -27,58 +26,60 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 — lime
 )
 
-# Data: synthetic AR(2) time series (n = 300 observations)
-# phi1 = 0.7, phi2 = -0.3 produces geometrically decaying ACF and PACF cutoff at lag 2
-ts_data <- arima.sim(model = list(ar = c(0.7, -0.3)), n = 300, sd = 0.5)
-n_obs   <- length(ts_data)
-n_lags  <- 36
-ci      <- 1.96 / sqrt(n_obs)
+# Constants
+MAX_LAG     <- 36    # lags shown, within the spec's 30-40
+CI_Z        <- 1.96  # 95 % confidence bound: +/- CI_Z / sqrt(N)
+LAG         <- "Lag"
+CORRELATION <- "Autocorrelation"
+FUNCTION    <- "Function"
+SIGNIFICANT <- "Significant"
 
-# Compute ACF (lags 0–36) and PACF (lags 1–36)
-acf_out  <- acf(ts_data,  lag.max = n_lags, plot = FALSE)
-pacf_out <- pacf(ts_data, lag.max = n_lags, plot = FALSE)
+# Columns: set these to your table's column names
+VALUE <- "Observation value"  # role: value
 
-acf_df <- data.frame(
-  lag  = 0:n_lags,
-  corr = as.numeric(acf_out$acf),
-  type = "ACF"
+# Data: replace this block with your own table, for example df <- read.csv("series.csv", check.names = FALSE)
+# Synthetic AR(2) series (phi1 = 0.7, phi2 = -0.3): ACF decays, PACF cuts off after lag 2
+set.seed(42)
+df <- tibble::tibble(
+  !!VALUE := as.numeric(arima.sim(model = list(ar = c(0.7, -0.3)), n = 300, sd = 0.5))
 )
-pacf_df <- data.frame(
-  lag  = 1:n_lags,
-  corr = as.numeric(pacf_out$acf),
-  type = "PACF"
+
+# Plot: reads only df and the constants above
+series  <- df[[VALUE]]
+ci      <- CI_Z / sqrt(sum(!is.na(series)))
+acf_out  <- acf(series,  lag.max = MAX_LAG, plot = FALSE, na.action = na.pass)
+pacf_out <- pacf(series, lag.max = MAX_LAG, plot = FALSE, na.action = na.pass)
+corr_df <- rbind(
+  tibble::tibble(!!LAG := as.numeric(acf_out$lag),  !!CORRELATION := as.numeric(acf_out$acf),  !!FUNCTION := "ACF"),
+  tibble::tibble(!!LAG := as.numeric(pacf_out$lag), !!CORRELATION := as.numeric(pacf_out$acf), !!FUNCTION := "PACF")
 )
-df      <- rbind(acf_df, pacf_df)
-df$type <- factor(df$type, levels = c("ACF", "PACF"))
-df$significant <- abs(df$corr) > ci
+corr_df[[FUNCTION]]    <- factor(corr_df[[FUNCTION]], levels = c("ACF", "PACF"))
+corr_df[[SIGNIFICANT]] <- abs(corr_df[[CORRELATION]]) > ci
 
-plot_title <- "acf-pacf · r · ggplot2 · anyplot.ai"
-
-# Plot
-p <- ggplot(df, aes(x = lag, y = corr)) +
+p <- ggplot(corr_df, aes(x = .data[[LAG]], y = .data[[CORRELATION]])) +
   geom_hline(yintercept = 0,   color = INK_SOFT,  linewidth = 0.4) +
   geom_hline(yintercept =  ci, color = INK_MUTED, linetype = "dashed", linewidth = 0.5) +
   geom_hline(yintercept = -ci, color = INK_MUTED, linetype = "dashed", linewidth = 0.5) +
   geom_segment(
-    aes(xend = lag, yend = 0, color = significant),
+    aes(xend = .data[[LAG]], yend = 0, color = .data[[SIGNIFICANT]]),
     linewidth = 1.2
   ) +
   scale_color_manual(
     values = c("TRUE" = IMPRINT_PALETTE[1], "FALSE" = INK_MUTED),
     guide  = "none"
   ) +
-  facet_wrap(~ type, ncol = 1, scales = "free_y") +
-  scale_x_continuous(breaks = seq(0, n_lags, by = 5)) +
+  facet_wrap(vars(.data[[FUNCTION]]), ncol = 1, scales = "free_y") +
+  scale_x_continuous(breaks = scales::breaks_width(5)) +
   labs(
-    x     = "Lag",
-    y     = "Autocorrelation",
-    title = plot_title
+    x     = LAG,
+    y     = CORRELATION,
+    title = "acf-pacf · r · ggplot2 · anyplot.ai"
   ) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG,     color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG,     color = NA),
-    panel.grid.major = element_line(color = INK_SOFT,   linewidth = 0.2),
+    panel.grid.major = element_line(color = GRID,       linewidth = 0.3),
     panel.grid.minor = element_blank(),
     panel.border          = element_blank(),
     axis.line.x.bottom    = element_line(color = INK_SOFT, linewidth = 0.4),
@@ -88,7 +89,7 @@ p <- ggplot(df, aes(x = lag, y = corr)) +
     plot.title       = element_text(color = INK,        size = 12,
                                     margin = margin(b = 8)),
     strip.text       = element_text(color = INK,        size = 10, face = "bold"),
-    strip.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT),
+    strip.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.4),
     plot.margin      = margin(t = 12, r = 12, b = 12, l = 12)
   )
 

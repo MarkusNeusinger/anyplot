@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: timeseries-forecast-uncertainty
 created: '2026-05-16T22:38:27Z'
-updated: '2026-11-22T17:20:39Z'
+updated: '2026-12-06T14:45:41Z'
 generated_by: claude-sonnet
-workflow_run: 45048371106
+workflow_run: 47662071513
 issue: 3188
 language_version: 4.6.1
 library_version: 4.0.3
@@ -16,36 +16,36 @@ quality_score: 84
 review:
   strengths:
   - The forecast line starts at the last observation, so the dashed purple forecast
-    visibly picks up where the solid green history ends (both renders)
+    picks up exactly where the solid green history ends (both renders)
   - Nested geom_ribbon bands in one Imprint hue (#C475FD) with per-theme alpha keep
-    the 80% band darker inside the lighter 95% band in both themes, and the dashed
-    forecast stays visible through them
-  - Named literal mappings (fill = "95% CI", color = "Forecast") with scale_fill_manual/scale_color_manual
-    breaks give one top legend that identifies history, forecast and both confidence
+    the 80% band darker inside the lighter 95% band in both themes, with the dashed
+    forecast visible through them
+  - Named literal aesthetics merged into scale_fill_manual/scale_color_manual with
+    explicit breaks give one top legend identifying history, forecast and both confidence
     levels
-  - 'Theme tokens threaded through every chrome element; text sizes at the style-guide
-    reference (12/10/8 pt), all readable on #FAF8F1 and #1A1A17'
-  - 'Statistically sound bands: qnorm(0.9)/qnorm(0.975) bounds around a sqrt(horizon)
-    standard error, deterministic with set.seed(42)'
+  - 'Theme tokens threaded through every chrome element; text at the style-guide reference
+    sizes (12/10/8 pt), readable on #FAF8F1 and #1A1A17'
+  - Column-role constants above a clean Data block and statistically sound qnorm(0.9)/qnorm(0.975)
+    bounds around a sqrt(horizon) error, deterministic via set.seed(42)
   weaknesses:
-  - 'Suggestion: the legend groups swap order between the renders (bands first in
-    light, lines first in dark); fixing the guide order with guides(color = guide_legend(order
-    = 1), fill = guide_legend(order = 2)) would keep them consistent.'
+  - 'Suggestion: the legend groups swap order between the renders (lines first in
+    light, bands first in dark); guides(color = guide_legend(order = 1), fill = guide_legend(order
+    = 2)) would keep them consistent.'
   - 'Suggestion: y tick labels such as 80000 would read faster with thousands separators
-    or a dollar format (scales::label_dollar()).'
+    (scales::label_comma() or label_dollar()).'
   - 'Suggestion: the 95% band at alpha 0.10 on the light page is faint; a slightly
     higher light-theme alpha would give it more presence.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: title "timeseries-forecast-uncertainty · r · ggplot2 · anyplot.ai" in dark ink at top-left (~58% of width); axis titles "Date" and "Monthly Sales ($)" in dark ink; year ticks 2022–2025 and y ticks 60000/70000/80000 in soft grey; thin horizontal y-grid only; top legend "95% CI, 80% CI, Historical, Forecast" in soft grey. All readable.
-      Data: solid green #009E73 history line (Jan 2022–Dec 2024, ~52k rising to ~70.5k), dashed purple #C475FD forecast starting at the last observation and running to Jun 2025, nested purple bands (80% darker inside the lighter 95%) widening with horizon, dotted grey vertical line at Dec 2024 marking the forecast start.
+      Chrome: title "timeseries-forecast-uncertainty · r · ggplot2 · anyplot.ai" in dark ink top-left (~58% of width); axis titles "Date" and "Monthly Sales ($)" in dark ink; year ticks 2022–2025 and y ticks 60000/70000/80000 in soft grey; horizontal y-grid only; top legend "Historical, Forecast, 95% CI, 80% CI". All readable.
+      Data: solid green #009E73 history (Jan 2022–Dec 2024, ~52k rising to ~70.5k), dashed purple #C475FD forecast starting at the last observation through Jun 2025, nested purple bands (80% darker inside the paler 95%) widening with horizon, dotted grey vertical line at Dec 2024.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, ticks and legend text in light grey, y-grid in light grey; no dark-on-dark text. Legend order here is Historical, Forecast, 95% CI, 80% CI.
-      Data: identical hues — green #009E73 history, purple #C475FD dashed forecast; bands use higher alpha so the 95% band reads as muted plum and the 80% band as brighter violet, clearly told apart; dotted light-grey vertical marker.
+      Chrome: title and axis titles in light ink, ticks/legend text in light grey, light y-grid; no dark-on-dark text. Legend order here is 95% CI, 80% CI, Historical, Forecast.
+      Data: identical hues — green #009E73 history, purple #C475FD dashed forecast; bands at higher alpha read as muted plum (95%) and brighter violet (80%), clearly told apart; dotted light-grey forecast-start marker.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -84,7 +84,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, top legend, nothing cut off
+        comment: 3200x1800, drawing fills the canvas, top legend, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -114,7 +114,7 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: x-grid dropped so only value gridlines remain for
+        comment: 'Beyond baseline: x-grid dropped so only value gridlines remain on
           a time axis, asymmetric x expansion leaving room after the forecast'
       - id: DE-03
         name: Data Storytelling
@@ -137,16 +137,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes features present and every ''A good version shows'' bullet
-          met: solid history with dashed forecast picking up at the last observation
-          (C1), dotted forecast-start marker (C2), nested bands (C3), semi-transparent
-          fills told apart in both themes (C4), full legend (C5)'
+        comment: 'All Notes features and every ''A good version shows'' bullet met:
+          C1 solid history + dashed forecast from the last observation, C2 dotted
+          forecast-start line, C3 nested bands, C4 translucent bands told apart in
+          both themes, C5 full legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bands between their bounds, all data on the axes, no displaced marks
+        comment: Bands between their bounds, all data on the axes, no displaced marks,
+          readable y ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,14 +171,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Monthly sales of ~$52k-$79k, plausible and neutral
+        comment: Monthly sales ~$52k-$79k, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the Notes; checked that 80%/95% bounds use qnorm(0.9)/qnorm(0.975)
-          and nest correctly in the render
+        comment: No Check values in the Notes; checked that the 80%/95% bounds use
+          qnorm(0.9)/qnorm(0.975) and nest correctly in the render
     code_quality:
       score: 10
       max: 10
@@ -187,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: 'Linear script: tokens, column constants, Data block, Plot, Save;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,8 +224,8 @@ review:
         max: 5
         passed: true
         comment: 'Beyond the mandated pattern: named literal aesthetics merged into
-          manual fill/color scales with breaks to order the legend, expansion(mult=)
-          for asymmetric padding'
+          manual fill/color scales with breaks, expansion(mult=) for asymmetric padding,
+          .data[[...]] pronoun with !!:= column names'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -233,8 +235,8 @@ review:
           prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
-  rendered_at: '2026-11-22T17:17:30Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:42:49Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,4 +248,5 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
