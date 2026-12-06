@@ -2,130 +2,120 @@ library: ggplot2
 language: r
 specification_id: strip-basic
 created: '2026-08-05T05:51:39Z'
-updated: '2026-08-05T06:03:57Z'
+updated: '2026-12-06T23:16:53Z'
 generated_by: claude-sonnet
-workflow_run: 30979216479
+workflow_run: 47714581550
 issue: 975
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Directly addresses the attempt-1 feedback: each crossbar now carries a bold numeric
-    mean label (''59 min'', ''40 min'', ''32 min'', ''27 min'') via stat_summary(aes(label=after_stat(...)),
-    geom=''text''), turning an implicit trend into an explicit, immediately readable
-    story'
-  - 'Correct Imprint palette in canonical order with the first series at #009E73,
-    theme-correct backgrounds (#FAF8F1 light / #1A1A17 dark), and identical data colors
-    across both renders'
-  - 'Idiomatic, distinctive ggplot2 layering: geom_jitter + two stacked stat_summary
-    layers (crossbar geom and computed-label text geom) computed directly from the
-    data rather than manually calculated in R'
-  - 'Full spec compliance: correct strip-plot type, correct x/y mapping, descriptive
-    axis labels with units, exact mandated title string'
-  - Clean, reproducible, minimal KISS code with a single set.seed(42), no unused imports,
-    and the correct ragg::agg_png save API
+  - 'Clean basic strip plot: geom_jitter(width = 0.18) with alpha 0.6 at size 2.5
+    gives four well-separated strips where piled-up values read darker'
+  - Per-group means drawn by geom_crossbar(stat = 'summary', fun = mean), computed
+    in the grammar rather than by hand, as the Notes allow
+  - 'Fully theme-adaptive chrome: PAGE_BG/INK/INK_SOFT tokens and a grid at INK 15
+    % alpha, identical Imprint colors in both renders'
+  - 'Adaptable code: column constants with role comments, a tibble Data block, and
+    .data[[...]] in aes() and labs()'
   weaknesses:
-  - Overall composition (theme_minimal + y-only gridlines + single crossbar) still
-    stays close to the library guide's own skeleton beyond the new label flourish
-    — a further distinguishing element would push Aesthetic Sophistication higher
-  - Point size/alpha are uniform across all four groups even though Placebo shows
-    a visibly wider spread than Drug C — light density-aware tuning would sharpen
-    the densest cluster
-  - No secondary context (e.g. sample size or spread) is shown beyond the mean label;
-    a small n= or SD annotation could deepen the data storytelling further
+  - 'Suggestion: the mean bars could be drawn slightly heavier (linewidth ~0.7) so
+    they read at a glance against the densest Placebo cluster'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "strip-basic · r · ggplot2 · anyplot.ai" top-left in dark ink, clearly legible. Y-axis title "Time to Symptom Relief (minutes)" and x-axis title "Treatment Group" both in dark ink, readable. Tick labels in a softer dark gray, legible. Only subtle horizontal (y-axis) gridlines; no x-gridlines or tick marks.
-      Data: Four jittered strip columns (Placebo, Drug A, Drug B, Drug C) in canonical Imprint order — green (#009E73), lavender, blue, ochre — each with a horizontal mean crossbar and a bold numeric label ("59 min", "40 min", "32 min", "27 min") positioned in the gap to the right of each crossbar, not overlapping any data points or the next category's jitter cloud.
-      Legibility verdict: PASS — all text, including the new mean labels, is clearly readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'strip-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; axis titles 'Time to Symptom Relief (minutes)' and 'Treatment Group' dark; tick labels (25/50/75, Placebo, Drug A/B/C) in soft dark gray; faint horizontal grid only, no ticks or spines. All readable.
+      Data: four jittered strips — Placebo #009E73, Drug A lavender #C475FD, Drug B blue #4467A3, Drug C ochre #BD8233 — about 70 translucent points each, with a short dark-gray mean bar per group (≈59, 40, 32, 27 min). Clear gaps between strips.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, axis titles, and tick labels now rendered in light ink, all clearly legible. Gridlines flip to a light, subtle tone. Mean-value labels also flip to light ink and remain fully legible.
-      Data: Colors (green, lavender, blue, ochre) are identical to the light render — only chrome (background, text, grid) flipped, confirming correct theme-adaptive behavior.
-      Legibility verdict: PASS — no dark-on-dark failures; all text, crossbars, and labels remain visible against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, tick labels in light gray, grid faint light lines; no dark-on-dark text.
+      Data: identical categorical colors to the light render; mean bars flip to light gray and stay visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis titles 10pt, tick
-          labels 8pt, mean labels ~8.5pt), readable in both themes, well-proportioned
+        comment: Title 12 pt, axis titles 10 pt, tick labels 8 pt set explicitly;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: New mean-value labels sit cleanly in the gap between categories,
-          no collisions with points or adjacent columns
+        comment: No text collisions; point overlap inside dense value ranges is softened
+          by alpha 0.6 and is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Jitter markers (size 2.5, alpha 0.6) well matched to ~70 points per
-          category
+        comment: size 2.5 at alpha 0.6 suits ~70 points per strip; mean bars visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint palette, no red-green as sole signal
+        comment: Imprint hues are CVD-safe and the category is also given by x position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well with balanced margins, nothing cut off
+        comment: Landscape 3200x1800, plot fills the canvas with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (minutes)
+        comment: '''Treatment Group'' and ''Time to Symptom Relief (minutes)'' with
+          unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome
-          in both renders'
+        comment: 'Imprint in canonical order starting #009E73; #FAF8F1/#1A1A17 backgrounds;
+          grid at INK 15 % alpha; mean bars in INK_SOFT'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Numeric mean labels directly addressing prior feedback add a genuine
-          distinguishing polish beyond the library skeleton
+        comment: Style-guide baseline (theme tokens, explicit sizes, Imprint); nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Spines/ticks removed, x-gridlines dropped, subtle y-only grid, generous
-          whitespace — unchanged from attempt 1
+        comment: Spine/tick/grid rules met (y-only subtle grid, no ticks); nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Crossbars plus explicit numeric labels make the decreasing-effect
-          trend across drug groups immediately obvious
+        comment: Data displayed with the Notes' mean lines; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,27 +125,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct strip plot with jitter
+        comment: 'Jittered strip plot, basic variant: points plus the per-category
+          mean lines the Notes allow, no other layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jitter width, alpha, and mean reference lines all present per spec
-          notes
+        comment: Jitter width 0.18 (in 0.1-0.3), alpha 0.6 (in 0.5-0.7), optional
+          mean lines; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, numeric value on y, all data visible
+        comment: Category on x, value on y, axis fitted to the data, marks at their
+          values (jitter is categorical, exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title string; no legend needed since x-axis already
-          identifies groups
+        comment: Exact mandated title; color is redundant with the x axis so no legend
+          is needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -165,19 +157,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four groups with distinct means, spreads, and densities
+        comment: Four groups with different centers, spreads, outliers and overlap
+          regions — every aspect of a strip plot shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible clinical drug-trial scenario
+        comment: Neutral, plausible clinical-trial scenario (time to symptom relief
+          by treatment)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Symptom-relief times and spreads are physiologically plausible
+        comment: Relief times 5-90 min with group means 27-59 min are plausible; spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -187,7 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Imports -> constants -> Data -> Plot -> Save, no functions holding
+          the plot (the lapply lambda sits in the Data block)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,45 +195,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg, both used
+        comment: ggplot2 and ragg, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Mean computed by stat='summary' instead of by hand; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{theme}.png via ragg::agg_png
+        comment: ggsave to plot-{THEME}.png via ragg::agg_png
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: High-level grammar-of-graphics layering with stat_summary
+        comment: Grammar-of-graphics layering with .data pronoun and geom_crossbar(stat='summary',
+          fun=mean) computing the means inside the plot — beyond the library prompt's
+          skeleton (+1)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Computed text labels via stat_summary(aes(label=after_stat(...)))
-          is a distinctive ggplot2 pattern not trivially replicated elsewhere
+        comment: Stat/geom decoupling (crossbar geom fed by the summary stat) is a
+          ggplot2-specific idiom (+1)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:13:43Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
-  - layer-composition
+  techniques: []
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
