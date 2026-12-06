@@ -2,65 +2,54 @@ library: ggplot2
 language: r
 specification_id: point-and-figure-basic
 created: '2026-05-20T03:46:50Z'
-updated: '2026-05-20T04:03:49Z'
+updated: '2026-12-06T22:08:26Z'
 generated_by: claude-sonnet
-workflow_run: 26139700905
+workflow_run: 47707297779
 issue: 3755
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - 'Correct P&F construction: $2 boxes, 3-box reversal, 9 alternating single-symbol
-    columns on a column-index axis'
-  - 'X in #009E73 and O in #AE3030, backed by glyph shape, with bold monospace symbols
-    that read as P&F marks'
+  - 'Correct P&F construction from the closes: $2 boxes, 3-box reversal, 9 alternating
+    single-symbol columns on a column-index axis (C1, C3)'
+  - Box grid drawn from minor_breaks on the cell edges (half a box off the symbol
+    rows, between columns), so every X/O sits inside its own box and no grid line
+    strikes a glyph (C2)
+  - Support and resistance lines start only at a higher falling-column low / lower
+    rising-column high, rise or fall one box per column, and end where price breaks
+    through them, never crossing a symbol (C4)
+  - 'X in #009E73 and O in Imprint matte red #AE3030, backed by glyph shape; bold
+    monospace symbols read as P&F marks'
   - guide_legend(override.aes = list(label = ...)) turns the legend keys into the
     X/O glyphs themselves
-  - All chrome threaded through theme tokens; both renders readable
+  - All chrome threaded through theme tokens with the grid at INK 15 %; both renders
+    fully readable
   weaknesses:
-  - 'VQ-02 (both): the 45-degree dashed trend lines and the opaque grid lines run
-    straight through the centers of X/O glyphs (column 3 at 58/60, column 4 at 58/60,
-    columns 7-9 around 50-52) → keep lines clear of the glyph strokes. Likely cause:
-    geom_segment rays extended to x_end over later columns, and panel.grid lines placed
-    exactly on the symbol rows.'
-  - 'VQ-03 (dark): the alpha-0.45 trend lines fade to near-invisible dark maroon and
-    dark teal on #1A1A17, the red resistance lines barely visible → raise their contrast
-    on the dark surface (alpha about 0.7-0.8 or a thicker line). Likely cause: geom_segment(alpha
-    = 0.45, linewidth = 0.55).'
-  - 'VQ-07 (both): grid drawn in opaque INK_SOFT, reading high-contrast in the dark
-    render → the style guide''s grid token, ink at 15 % alpha. Likely cause: panel.grid.major/minor
-    = element_line(color = INK_SOFT).'
-  - 'SC-02 (both): a 45-degree ray starts at every X column low and every O column
-    high and runs to the right edge through later columns, so 9 crisscrossing lines
-    replace support lines connecting ascending lows and resistance lines connecting
-    descending highs (C4) → draw the lines from the significant lows/highs only and
-    end each where price breaks it. Likely cause: support_df/resist_df built from
-    all x_col_ids/o_col_ids with xend = x_end.'
-  - 'CQ-01 (code): helper functions floor_box() and build_pf() break the Imports →
-    Data → Plot → Save structure → inline the box-floor expression and the column-building
-    loop. Likely cause: the P&F algorithm wrapped in functions.'
-  - 'Suggestion: coord_fixed() with square boxes would let the 45-degree lines run
-    diagonally and pack the 9 columns closer together.'
+  - 'Suggestion: coord_fixed() with square boxes (ratio = 1 / BOX_SIZE) would let
+    the one-box-per-column trend lines run visually at 45 degrees and pack the 9 columns
+    closer together.'
+  - 'Suggestion: labelling every column (breaks = seq_len(n_cols)) would let the reader
+    name each reversal directly instead of every second one.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'point-and-figure-basic · r · ggplot2 · anyplot.ai' (~55% width), axis titles 'Price (USD)' and 'Column (Reversal #)', ticks 42-74 every $4 and columns 2-8; grid at $2 rows and column positions; framed legend right 'O Bearish' / 'X Bullish' with glyph keys. All readable.
-      Data: 9 columns alternating X (#009E73) and O (#AE3030), bold monospace glyphs; dashed green 45-degree rays from every X column low and red rays from every O column high, extended to the right edge and crisscrossing through later columns.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: bold dark title 'point-and-figure-basic · r · ggplot2 · anyplot.ai' (~55 % width); axis titles 'Price (USD)' and 'Column (Reversal #)' in dark ink; y ticks 42-74 every $4, x ticks 2-8; subtle box grid on the cell edges (rows one $2 box apart, verticals between columns); legend right on an elevated fill with glyph keys 'O Bearish' / 'X Bullish'. All text readable.
+      Data: 9 alternating columns, X in #009E73, O in #AE3030, bold monospace glyphs centered in their boxes; one red dashed resistance line (col 5 -> 6, 56 -> 54) and two green dashed support lines (col 6 -> 7, 44 -> 46; col 8 -> 9, 46 -> 48), each clear of the symbols.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, legend on #242420 with light border; no dark-on-dark text. Grid lines read fairly bright (opaque INK_SOFT).
-      Data: identical green/red glyph colors; the alpha-0.45 trend lines become dim dark teal/maroon, the red ones barely visible.
+      Chrome: title, axis titles and ticks in light ink; grid in light ink at low alpha, subtle; legend on #242420. No dark-on-dark text.
+      Data: X/O colors identical to the light render (#009E73 / #AE3030); dashed trend lines fully visible in the same hues.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,78 +57,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, legend 9 pt (at or above
-          the style-guide reference); X/O glyphs bold mono at 3.5 mm; all readable
-          in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, legend 9 pt; bold mono
+          glyphs at 3.5 mm; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Dashed trend lines and opaque grid lines run through the centers
-          of several X/O glyphs (defect line); no text-text collisions
+        passed: true
+        comment: Glyphs sit in box centers; grid on cell edges and trend lines on
+          box edges never strike a symbol
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: In the dark render the alpha-0.45 trend lines (especially the red
-          resistance lines) fade to near-invisible dark maroon/teal (defect line)
+        passed: true
+        comment: Symbols and opaque dashed trend lines clearly visible in both themes;
+          legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red pair is backed by the X/O shape, so color is never the
-          sole signal
+        comment: Green/red pair backed by X/O shape, color never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced margins, title ~55% width, legend clear of the
-          panel
+        comment: 3200x1800; panel fills the canvas, legend clear, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Price (USD)'' and ''Column (Reversal #)'' are descriptive with
-          units'
+        comment: '''Price (USD)'' and ''Column (Reversal #)'' descriptive with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: X=#009E73, O=#AE3030 (Notes' green/red pair), correct backgrounds;
-          but grid drawn in opaque INK_SOFT instead of the 15%-alpha ink token, reading
-          high-contrast in the dark render (defect line)
+        passed: true
+        comment: 'X #009E73, O #AE3030 (Notes'' green/red pair), correct backgrounds,
+          grid INK at 15 %'
     design_excellence:
       score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Bold monospace glyphs chosen so X and O read as P&F symbols, and
-          legend keys replaced by the same glyphs; beyond the baseline, otherwise
-          default hierarchy
+        comment: Style-guide baseline; bold mono glyphs and glyph legend keys are
+          the expected P&F look
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The spine and grid rules met, nothing beyond
+        comment: 'Grid density chosen for this chart: major grid dropped, minor grid
+          placed on box edges so it frames each symbol as a cell'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed; trend lines are what the Notes ask, no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,22 +132,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P&F chart; only symbols, box grid and trend lines
+        comment: Correct P&F chart; only symbols, box grid and trend lines (C5)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: X/O columns, colors, box-size grid present (C1-C3, C5 met); trend
-          lines are a ray from every column low/high carried to the right edge through
-          later columns instead of lines connecting ascending lows / descending highs
-          (C4, defect line)
+        passed: true
+        comment: 'C1-C5 met: X/O alternating columns, green/red, box grid one box
+          apart, column axis, support/resistance lines one box per column'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = column index, y = box price; every symbol at its box level
+        comment: x = column index, y = box price; every symbol at its box level, axes
+          fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,31 +162,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 9 alternating columns, long and short swings, both trend line kinds
+        comment: 9 alternating columns of different heights, both support and resistance
+          lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral synthetic stock series, 300 trading days, $44-$72
+        comment: Neutral synthetic daily price series, 300 days, $44-$72
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: box $2, reversal 3; every column switch in the render is
-          >= 3 boxes from the prior extreme (e.g. col1 top 64 -> col2 starts 62 down
-          to 56; col8 O 54->48 from col7 top 56)'
+        comment: 'Checked box $2 and reversal 3: col1 top 64 -> col2 62..56, col7
+          top 56 -> col8 54..48; every new column is >= 3 boxes from the prior extreme'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Helper functions floor_box() and build_pf() defined (defect line)
+        passed: true
+        comment: 'Top to bottom: tokens, constants, data, construction, plot, save;
+          no functions beyond the breaks lambda passed to the scale'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,13 +205,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity for the P&F construction; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg::agg_png, linewidth API
+        comment: plot-{THEME}.png via ragg::agg_png
     library_mastery:
       score: 6
       max: 10
@@ -237,7 +222,8 @@ review:
         max: 5
         passed: false
         comment: Layered geoms with inherit.aes = FALSE, named scale_color_manual
-          values/labels, expansion(0) and minor_breaks for the box grid
+          values/labels, function-valued breaks and minor_breaks as the box grid,
+          expansion(0)
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -247,19 +233,19 @@ review:
           into the X/O glyphs
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:04:55Z'
 impl_tags:
   dependencies:
   - ragg
   techniques:
-  - layer-composition
   - custom-legend
-  - manual-ticks
+  - text-marks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - binning
   styling:
-  - alpha-blending
   - publication-ready
+  - grid-styling
