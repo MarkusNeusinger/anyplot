@@ -2,57 +2,59 @@ library: ggplot2
 language: r
 specification_id: radar-multi
 created: '2026-08-17T16:56:54Z'
-updated: '2026-08-20T07:25:02Z'
+updated: '2026-12-06T14:31:17Z'
 generated_by: claude-sonnet
-workflow_run: 32342206048
+workflow_run: 47660547805
 issue: 2026
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Custom coord_radar() ggproto extension keeps spokes and value rings as true straight-edged
-    polygons instead of coord_polar's default arc interpolation, matching the spec's
-    closed-polygon requirement
-  - Manually placed category labels (score=116, outside the r=100 ring) avoid the
-    built-in polar axis text clipping through 3 of 6 labels that the prior attempt
-    suffered from
-  - Leader-attribute halo markers (open circles on each phone's single strongest axis)
-    turn the caption's claim ('each phone leads on a different axis') into a visible
-    encoding, not just caption text
-  - 'Imprint palette applied in correct canonical order across both themes (#009E73
-    Aurora X12, #C475FD Nimbus S8, #4467A3 Ridgeline Pro), identical data hues in
-    light and dark renders'
-  - Alternating ring-band shading (drawn with INK/PAGE_BG punch-out) adds subtle depth
-    beyond the mandated gridlines without competing with the data polygons
-  - Data genuinely differentiates all three series — each phone has a distinct strongest/weakest
-    axis, giving real feature coverage rather than near-identical shapes
+  - Custom coord_radar() ggproto subclass of CoordPolar keeps the data polygons straight-edged
+    between vertices, so no edge bows past its values
+  - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3), identical across
+    both renders, with chrome on the theme tokens and the grid at the 15 % token'
+  - Category labels placed at r=116, clear of the 100 ring, with the built-in polar
+    axis text suppressed
+  - Leader halos plus the caption make each phone's strongest attribute the focal
+    point of the comparison
+  - Column constants with .data[[ ]] pronouns and a scale derived from the data (r_max,
+    r_step) keep the plot code independent of the example table
   weaknesses:
-  - Legend keeps a full box frame (legend.background border in INK_SOFT) — the style
-    guide's decoration checklist recommends removing legend box frames by default;
-    a borderless legend with just generous spacing would read cleaner
-  - Markers (geom_point size=3.8) are visible but not maximally prominent for such
-    sparse data (18 points total across 3 series) — could size up slightly (~4.5-5)
-    per the sparse-data sizing heuristic
-  - coord_radar() is a necessary ggproto extension for ggplot2 (no native geom_radar
-    exists), but it does add a function definition beyond the plain Imports->Data->Plot->Save
-    KISS shape
+  - 'VQ-01 (both): the radial axis title ''Score (0-100)'' is set at 7 pt, below the
+    10 pt axis-title reference, and reads small beside the 8 pt tick labels → 10 pt
+    (+3 pt). Likely cause: axis.title.y = element_text(size = 7).'
+  - 'VQ-02 (both): the spokes run straight through the centered category labels ''Battery
+    Life'', ''Performance'', ''Durability'' and ''Display'' → labels clear of the
+    spoke lines. Likely cause: label_df centers each label on its own spoke while
+    coord_polar draws the theta gridlines out to the frame ring; blank panel.grid.major.x
+    and draw the spokes only to r_max with geom_segment, or justify each label outward
+    by its angle.'
+  - 'CQ-04 (code): the ring_hi/ring_lo band layers (lines 71–80 and 93–96) leave no
+    visible band in either render (the area between the 60 and 80 rings outside the
+    data is the page color), and set.seed(42) appears twice (lines 9 and 49) with
+    no random draw → delete the band layers and the duplicate seed. Likely cause:
+    a decorative band that the panel grid/layer order never shows, kept after it stopped
+    having an effect.'
+  - 'Suggestion: the leader halos at Performance and Display sit within a few pixels
+    of their category labels; a slightly smaller halo would give them breathing room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "radar-multi · r · ggplot2 · anyplot.ai" centered at top; six category labels (Camera, Performance, Display, Value, Durability, Battery Life) in dark ink placed cleanly outside the r=100 ring with no boundary-line clipping; radial "Score (0-100)" axis with 0/20/40/60/80/100 tick labels in soft grey along the top spoke; bottom legend box (Aurora X12 / Nimbus S8 / Ridgeline Pro) with colored square swatches; italic-style grey caption below the legend. All chrome elements are clearly readable against the light background.
-      Data: Three overlapping filled polygons at alpha ~0.25 with solid outlines — brand green (Aurora X12, #009E73), lavender (Nimbus S8, #C475FD), blue (Ridgeline Pro, #4467A3) — first series is the mandated brand green. Each series also carries one open-circle "leader" halo on its strongest attribute. Subtle alternating ring-band shading sits between the 60 and 80 gridlines for depth.
-      Legibility verdict: PASS — no light-on-light text, no overlap between labels/ticks/legend and the data polygons.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'radar-multi · r · ggplot2 · anyplot.ai' centered at top; six dark category labels (Camera, Performance, Display, Value, Durability, Battery Life) just outside the 100 ring; radial ticks 0–100 and a small rotated 'Score (0-100)' title in soft grey on the left; faint 15 % rings at 20–100 plus coord_polar's frame ring; frameless legend on the elevated surface at the bottom; soft-grey caption below. All text readable; faint spokes pass through four of the category labels.
+      Data: three translucent filled polygons with solid outlines and size-4.5 vertices — Aurora X12 #009E73 (first series), Nimbus S8 #C475FD, Ridgeline Pro #4467A3 — plus an open halo on each phone's top attribute (Performance, Battery Life, Display).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, category labels, tick labels, legend, and caption all flipped to light/off-white and soft-grey tones; legend box border and background flip to the dark elevated surface. All chrome text is clearly legible against the dark background — no dark-on-dark failures observed (title, category labels, and tick numbers are all light-colored and stand out).
-      Data: Identical hues to the light render — brand green, lavender, blue — confirming only chrome (not data colors) changed between themes. Leader halos and ring-band shading are also present and visible in dark mode.
-      Legibility verdict: PASS — all text elements are light-on-dark and fully readable; data colors match the light render exactly.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and category labels in light ink, ticks/axis title/legend text/caption in light soft grey, grid at the light 15 % token, legend on the dark elevated surface. No dark-on-dark text.
+      Data: the same three Imprint hues as the light render, fills translucent over the dark page, halos visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -62,72 +64,76 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set via theme(); readable in both themes
-          and well-proportioned; title fits without clipping
+        passed: false
+        comment: All text readable in both themes; the radial axis title 'Score (0-100)'
+          at 7 pt reads small against the 10 pt reference (defect line)
       - id: VQ-02
         name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: No text-on-text collisions; the faint spokes run through four centered
+          category labels (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: No overlap between category labels, tick labels, legend, and data
-          polygons
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Markers (size=3.8) visible and appropriate for sparse data, but could
-          be slightly more prominent
+        comment: 18 vertices at size 4.5 are prominent; legend glyphs (fill + outline
+          + point) visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good hue separation, alpha blending handles overlap, not red-green
-          reliant
+        comment: Green, lavender and blue are well separated in hue and lightness;
+          no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Radar chart well-centered, balanced margins, legend near plot, good
-          canvas utilization for the square format
+        comment: Square 2400x2400 canvas; radar centered with title, legend and caption
+          balanced, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Score (0-100) axis label with explicit range; category labels descriptive
+        comment: Radial axis titled 'Score (0-100)' with its range; descriptive category
+          labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order (#009E73, #C475FD, #4467A3), identical across
-          themes, theme-correct backgrounds and chrome in both renders'
+        comment: 'Imprint order #009E73, #C475FD, #4467A3 identical in both renders;
+          #FAF8F1 / #1A1A17 backgrounds; grid at the INK 15 % token'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: 'Strong design: custom coord_radar, ring-band depth, leader-halo
-          highlights, manual label placement — clearly above library defaults'
+        passed: false
+        comment: 'Clear type hierarchy chosen beyond the baseline: bold ink title,
+          10 pt ink category labels above soft-ink 8 pt ticks, soft caption'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        comment: Grid subtle, panel border/spines removed, generous whitespace; legend
-          still keeps a box frame the style guide recommends removing by default
+        passed: false
+        comment: Labels lifted to r=116 clear of the outer ring, frameless legend
+          on the elevated surface, faint token grid; spokes still cross the labels
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
-        comment: Caption states the insight directly and the leader-halo markers encode
-          it visually — viewer immediately sees which phone leads where
+        passed: false
+        comment: Leader halos mark each phone's strongest attribute and the caption
+          states the 'no single winner' reading — a focal point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -136,24 +142,30 @@ review:
         name: Plot Type
         score: 5
         max: 5
+        passed: true
         comment: Correct multi-series radar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: Filled polygons with alpha, distinct colors, legend, 20/40/60/80/100
-          gridlines, outer-edge axis labels, closed polygons, fill+outline all present
+        passed: true
+        comment: 'All Notes bullets and C1–C5 met: translucent fills with outlines,
+          closed straight-edged polygons, legend, 20/40/60/80/100 rings with values,
+          labels at the outer ends'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: All 6 attributes mapped correctly per series, axes show full data
-          range
+        passed: true
+        comment: Vertices on their spokes at their values (checked Ridgeline Camera
+          92, Nimbus Value 82, Ridgeline Display 95 against the rings); r starts at
+          0 at the center
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title format exact match; legend labels match phone names
+        passed: true
+        comment: Title exact; legend names the three phones by color
     data_quality:
       score: 15
       max: 15
@@ -162,77 +174,88 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: Each phone has a distinct strongest/weakest axis, no near-identical
-          shapes
+        passed: true
+        comment: Three distinct profiles, each leading on a different axis, with crossing
+          outlines and nested areas
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Neutral, plausible consumer-tech comparison with fictional brand
-          names
+        passed: true
+        comment: Plausible, neutral smartphone comparison with fictional model names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Values plausible on the 0-100 scale, no factual violations
+        passed: true
+        comment: Scores 45–95 on a 0–100 scale, sensible for review ratings; no Check
+          values in the spec
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        comment: Imports->Data->Plot->Save, plus one necessary coord_radar ggproto
-          extension (unavoidable for ggplot2 radar charts)
+        passed: true
+        comment: Imports → constants → Data → Plot → Save; coord_radar is a ggproto
+          the library asks for, ring_df a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: set.seed(42), deterministic hardcoded data
+        passed: true
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: Only ggplot2 and ragg imported, both used
+        passed: true
+        comment: ggplot2 and ragg both used; tibble via namespace
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        comment: Appropriate complexity for a radar chart in ggplot2, no fake functionality
+        passed: false
+        comment: The ring-band layers have no visible effect and set.seed appears
+          twice (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: Saves plot-{theme}.png via ragg::agg_png, current API
+        passed: true
+        comment: ggsave plot-{THEME}.png via ragg, current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        comment: 'Expert use of ggplot2 grammar: layered geoms, ggproto coordinate
-          extension, scale/theme composition'
+        passed: false
+        comment: 'Idiomatic grammar: .data[[ ]] pronouns over column constants, layered
+          geoms, manual scales, guide_legend(override.aes)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        comment: Custom CoordPolar extension for straight-edged radar polygons is
-          a distinctive ggplot2-specific technique
+        passed: false
+        comment: ggproto subclass of CoordPolar overriding is_linear to keep polygon
+          edges straight — a ggplot2-specific extension mechanism
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:26:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - layer-composition
   - annotations
-  - custom-legend
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
   - grid-styling
