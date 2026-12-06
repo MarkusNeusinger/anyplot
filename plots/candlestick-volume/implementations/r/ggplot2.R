@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' candlestick-volume: Stock Candlestick Chart with Volume
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 91/100 | Created: 2026-09-02
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 79/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
 library(ragg)
 library(gridExtra)
-
-set.seed(42)
 
 # --- Theme tokens ------------------------------------------------------
 THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -19,30 +17,52 @@ INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 UP_COLOR   <- "#009E73"  # Imprint position 1 — bullish (semantic: profit/up -> green)
 DOWN_COLOR <- "#AE3030"  # Imprint position 5 — bearish (semantic: loss/down -> red)
 
-# --- Data: 60 trading days of a synthetic tech stock --------------------
+# Columns: set these to your table's column names
+DATE   <- "Date"           # role: date
+OPEN   <- "Open (USD)"     # role: open
+HIGH   <- "High (USD)"     # role: high
+LOW    <- "Low (USD)"      # role: low
+CLOSE  <- "Close (USD)"    # role: close
+VOLUME <- "Volume (shares)" # role: volume
+
+# Data: replace this block with your own table, for example df <- read.csv("ohlcv.csv", check.names = FALSE)
+set.seed(42)
 n_days <- 60
 calendar_days <- seq(as.Date("2024-02-05"), by = "day", length.out = 90)
 trading_days <- calendar_days[!format(calendar_days, "%u") %in% c("6", "7")][1:n_days]
-
 daily_returns <- rnorm(n_days, mean = 0.0006, sd = 0.017)
 close <- 150 * cumprod(1 + daily_returns)
 open <- c(
   close[1] * (1 + rnorm(1, 0, 0.004)),
   close[-n_days] * (1 + rnorm(n_days - 1, 0, 0.005))
 )
-body_hi <- pmax(open, close)
-body_lo <- pmin(open, close)
-high <- body_hi + runif(n_days, 0.1, 1.4) * (close * 0.01)
-low <- body_lo - runif(n_days, 0.1, 1.4) * (close * 0.01)
+high <- pmax(open, close) + runif(n_days, 0.1, 1.4) * (close * 0.01)
+low <- pmin(open, close) - runif(n_days, 0.1, 1.4) * (close * 0.01)
 volume <- pmax(5e5, round(2.4e6 + abs(daily_returns) * 5.5e7 + rnorm(n_days, 0, 2.5e5)))
-direction <- factor(ifelse(close >= open, "Up", "Down"), levels = c("Up", "Down"))
+df <- tibble::tibble(
+  !!DATE   := trading_days,
+  !!OPEN   := open,
+  !!HIGH   := high,
+  !!LOW    := low,
+  !!CLOSE  := close,
+  !!VOLUME := volume
+)
 
+# Plot: reads only df and the constants above
 stock <- tibble::tibble(
-  date = trading_days, open, high, low, close, volume, direction, body_lo, body_hi
+  date      = df[[DATE]],
+  open      = df[[OPEN]],
+  high      = df[[HIGH]],
+  low       = df[[LOW]],
+  close     = df[[CLOSE]],
+  volume    = df[[VOLUME]],
+  direction = factor(ifelse(df[[CLOSE]] >= df[[OPEN]], "Up", "Down"), levels = c("Up", "Down")),
+  body_lo   = pmin(df[[OPEN]], df[[CLOSE]]),
+  body_hi   = pmax(df[[OPEN]], df[[CLOSE]])
 )
 
 candle_width <- 0.32
-x_breaks <- stock$date[seq(1, n_days, by = 7)]
+x_breaks <- stock$date[seq(1, nrow(stock), by = 7)]
 x_limits <- range(stock$date) + c(-1, 1)
 title_text <- "NovaTech Inc. · candlestick-volume · r · ggplot2 · anyplot.ai"
 
