@@ -9,8 +9,6 @@ library(tidyr)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -23,10 +21,23 @@ INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 IMPRINT_SEQ_LOW  <- "#009E73"  # brightest stars (low magnitude) -> brand green
 IMPRINT_SEQ_HIGH <- "#4467A3"  # faintest stars  (high magnitude) -> blue
 
-# --- Data: notable stars across northern constellations ---------------------
-# ra in hours (0-24), dec in degrees, mag = apparent visual magnitude
+# Projection: azimuthal equidistant around the north celestial pole, out to this declination
+DEC_LIMIT <- -15
+
+# Columns: set these to your table's column names
+STAR_ID       <- "star_id"        # role: star_id
+RA            <- "ra"             # role: ra
+DEC           <- "dec"            # role: dec
+MAGNITUDE     <- "magnitude"      # role: magnitude
+CONSTELLATION <- "constellation"  # role: constellation
+LINKS         <- "links"          # role: links
+
+# Data: replace this block with your own table, for example df <- read.csv("stars.csv", check.names = FALSE)
+# ra in hours (0-24), dec in degrees, magnitude = apparent visual magnitude,
+# links = ids of the stars this star's stick-figure lines run to, separated by ";"
+set.seed(42)
 named <- tibble::tribble(
-    ~star_id,       ~ra,    ~dec,    ~mag,  ~constellation,
+    ~star_id,       ~ra,    ~dec,    ~magnitude,  ~constellation,
     # Ursa Major (Big Dipper)
     "Dubhe",        11.06,  61.75,   1.79,  "Ursa Major",
     "Merak",        11.03,  56.38,   2.37,  "Ursa Major",
@@ -97,36 +108,10 @@ named <- tibble::tribble(
     "Hassaleh",      4.95,  33.17,   2.69,  "Auriga",
     "Elnath",        5.44,  28.61,   1.65,  "Auriga",
     "Aldebaran",     4.60,  16.51,   0.87,  "Taurus"
-) %>%
-    mutate(is_field = FALSE)
-
-# Faint background field stars (uniform on the sphere via sin(dec)) to give depth
-n_field <- 280
-field <- tibble::tibble(
-    star_id       = paste0("field_", seq_len(n_field)),
-    ra            = runif(n_field, 0, 24),
-    dec           = asin(runif(n_field, sin(-15 * pi / 180), sin(88 * pi / 180))) * 180 / pi,
-    mag           = runif(n_field, 4.0, 5.8),
-    constellation = NA_character_,
-    is_field      = TRUE
 )
 
-# Azimuthal-equidistant projection centred on the north celestial pole:
-#   radius = 90 - dec (degrees from pole), angle = RA. Brighter -> larger point.
-DEC_LIMIT  <- -15
-SKY_RADIUS <- 90 - DEC_LIMIT
-stars <- bind_rows(named, field) %>%
-    mutate(
-        ang        = ra * pi / 12,
-        radius     = 90 - dec,
-        x          = radius * sin(ang),
-        y          = radius * cos(ang),
-        point_size = scales::rescale(-mag, to = c(1.0, 7.0))
-    ) %>%
-    filter(radius <= SKY_RADIUS)
-
-# Constellation stick-figure edges (pairs of star_ids)
-edges <- tibble::tribble(
+# Stick-figure lines as pairs of star ids; each line is listed at its first star
+figure_lines <- tibble::tribble(
     ~from,          ~to,
     "Dubhe", "Merak", "Merak", "Phecda", "Phecda", "Megrez", "Megrez", "Dubhe",
     "Megrez", "Alioth", "Alioth", "Mizar", "Mizar", "Alkaid",
@@ -146,58 +131,100 @@ edges <- tibble::tribble(
     "Mintaka", "Rigel", "Saiph", "Rigel",
     "Capella", "Menkalinan", "Menkalinan", "Mahasim", "Mahasim", "Elnath",
     "Elnath", "Hassaleh", "Hassaleh", "Capella", "Elnath", "Aldebaran"
+) %>%
+    group_by(from) %>%
+    summarise(links = paste(to, collapse = ";"), .groups = "drop")
+
+# Faint background field stars (uniform on the sphere via sin(dec)) to give depth
+n_field <- 280
+field <- tibble::tibble(
+    star_id       = paste0("field_", seq_len(n_field)),
+    ra            = runif(n_field, 0, 24),
+    dec           = asin(runif(n_field, sin(DEC_LIMIT * pi / 180), sin(88 * pi / 180))) * 180 / pi,
+    magnitude     = runif(n_field, 4.0, 5.8),
+    constellation = NA_character_
 )
 
-coords <- stars %>% select(star_id, x, y)
-edge_lines <- edges %>%
-    left_join(coords %>% rename(from = star_id), by = "from") %>%
-    left_join(coords %>% rename(to = star_id, xend = x, yend = y), by = "to")
+df <- bind_rows(named, field) %>%
+    left_join(figure_lines, by = c("star_id" = "from")) %>%
+    mutate(links = coalesce(links, "")) %>%
+    rename(
+        !!STAR_ID       := star_id,
+        !!RA            := ra,
+        !!DEC           := dec,
+        !!MAGNITUDE     := magnitude,
+        !!CONSTELLATION := constellation,
+        !!LINKS         := links
+    )
 
-# Constellation name labels at the centroid of each constellation's bright stars
+# Plot: reads only df and the constants above
+# Azimuthal-equidistant projection centred on the north celestial pole:
+#   radius = 90 - dec (degrees from pole), angle = RA. Brighter -> larger point.
+SKY_RADIUS <- 90 - DEC_LIMIT
+stars <- df %>%
+    mutate(
+        ang        = .data[[RA]] * pi / 12,
+        radius     = 90 - .data[[DEC]],
+        x          = radius * sin(ang),
+        y          = radius * cos(ang),
+        point_size = scales::rescale(-.data[[MAGNITUDE]], to = c(1.0, 7.0))
+    ) %>%
+    filter(radius <= SKY_RADIUS)
+
+# Constellation stick-figure edges, read from the links column
+link_ids  <- strsplit(stars[[LINKS]], ";", fixed = TRUE)
+from_i    <- rep(seq_along(link_ids), lengths(link_ids))
+to_i      <- match(unlist(link_ids), stars[[STAR_ID]])
+edge_lines <- tibble::tibble(
+    x = stars$x[from_i], y = stars$y[from_i],
+    xend = stars$x[to_i], yend = stars$y[to_i]
+) %>%
+    filter(!is.na(xend))
+
+# Constellation name labels at the centroid of each constellation's stars
 con_labels <- stars %>%
-    filter(!is_field) %>%
-    group_by(constellation) %>%
+    filter(!is.na(.data[[CONSTELLATION]])) %>%
+    group_by(.data[[CONSTELLATION]]) %>%
     summarise(x = mean(x), y = mean(y), .groups = "drop")
 
 # --- Sky scaffolding: disc, declination circles, RA spokes, boundary --------
 disc <- tibble::tibble(t = seq(0, 2 * pi, length.out = 240)) %>%
     mutate(x = SKY_RADIUS * cos(t), y = SKY_RADIUS * sin(t))
 
-dec_circles <- tidyr::expand_grid(dec = c(0, 30, 60), t = seq(0, 2 * pi, length.out = 240)) %>%
-    mutate(r = 90 - dec, x = r * cos(t), y = r * sin(t))
+dec_circles <- tidyr::expand_grid(lat = c(0, 30, 60), t = seq(0, 2 * pi, length.out = 240)) %>%
+    mutate(r = 90 - lat, x = r * cos(t), y = r * sin(t))
 
-ra_spokes <- tibble::tibble(ra = seq(0, 22, by = 2)) %>%
+ra_spokes <- tibble::tibble(hour = seq(0, 22, by = 2)) %>%
     mutate(
-        ang  = ra * pi / 12,
+        ang  = hour * pi / 12,
         xend = SKY_RADIUS * sin(ang),
         yend = SKY_RADIUS * cos(ang),
         lx   = (SKY_RADIUS + 6) * sin(ang),
         ly   = (SKY_RADIUS + 6) * cos(ang),
-        lab  = paste0(ra, "h")
+        lab  = paste0(hour, "h")
     )
 
-dec_ticks <- tibble::tibble(dec = c(0, 30, 60)) %>%
-    mutate(x = 4, y = 90 - dec, lab = paste0("+", dec, "°"))
+dec_ticks <- tibble::tibble(lat = c(0, 30, 60)) %>%
+    mutate(x = 4, y = 90 - lat, lab = paste0("+", lat, "°"))
 
 # Ecliptic: the Sun's apparent annual path (obliquity 23.44 degrees)
 ecliptic <- tibble::tibble(lambda = seq(0, 360, length.out = 720)) %>%
     mutate(
         lam = lambda * pi / 180,
         eps = 23.44 * pi / 180,
-        dec = asin(sin(eps) * sin(lam)) * 180 / pi,
-        ra  = (atan2(cos(eps) * sin(lam), cos(lam)) * 12 / pi) %% 24,
-        r   = 90 - dec,
-        ang = ra * pi / 12,
+        lat = asin(sin(eps) * sin(lam)) * 180 / pi,
+        hour = (atan2(cos(eps) * sin(lam), cos(lam)) * 12 / pi) %% 24,
+        r   = 90 - lat,
+        ang = hour * pi / 12,
         # break the path (NA) where the ecliptic dips outside the sky boundary
         x   = ifelse(r <= SKY_RADIUS, r * sin(ang), NA_real_),
         y   = ifelse(r <= SKY_RADIUS, r * cos(ang), NA_real_)
     )
 
-# --- Plot -------------------------------------------------------------------
 p <- ggplot() +
     geom_polygon(data = disc, aes(x, y), fill = ELEVATED_BG, color = NA) +
     geom_path(
-        data = dec_circles, aes(x, y, group = dec),
+        data = dec_circles, aes(x, y, group = lat),
         color = INK, alpha = 0.16, linewidth = 0.3
     ) +
     geom_segment(
@@ -214,10 +241,10 @@ p <- ggplot() +
         color = INK_SOFT, alpha = 0.7, linewidth = 0.6
     ) +
     geom_point(
-        data = stars, aes(x, y, size = point_size, color = mag)
+        data = stars, aes(x, y, size = point_size, color = .data[[MAGNITUDE]])
     ) +
     geom_text(
-        data = con_labels, aes(x, y, label = constellation),
+        data = con_labels, aes(x, y, label = .data[[CONSTELLATION]]),
         color = INK_SOFT, size = 3.4, fontface = "italic", alpha = 0.9
     ) +
     geom_text(
@@ -241,7 +268,7 @@ p <- ggplot() +
         plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
         panel.background = element_rect(fill = PAGE_BG, color = NA),
         plot.title       = element_text(
-            color = INK, size = 16, hjust = 0.5,
+            color = INK, size = 12, hjust = 0.5,
             margin = margin(b = 6, t = 4)
         ),
         legend.title     = element_text(color = INK, size = 11),
