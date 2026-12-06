@@ -6,12 +6,9 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens — Imprint palette, theme-adaptive chrome
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
-ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 IMPRINT_PALETTE <- c(
@@ -25,76 +22,58 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 — lime
 )
 
-# Data: logistic map in chaotic regime (r = 3.9, 300 steps)
-n_steps <- 300
-r_param <- 3.9
-x_series <- numeric(n_steps)
+# Constants
+EMB_DIM         <- 2     # embedding dimension of the time-delay embedding
+DELAY           <- 5     # embedding delay in time steps
+RECURRENT_SHARE <- 0.05  # share of the closest state pairs that count as recurrent
+
+# Columns: set these to your table's column names
+TIME      <- "Time index"  # role: time
+VALUE     <- "State x"     # role: value
+THRESHOLD <- "Threshold"   # role: threshold
+
+# Data: replace this block with your own table, for example df <- read.csv("series.csv", check.names = FALSE)
+set.seed(42)
+x_series <- numeric(300)
 x_series[1] <- 0.4
-for (i in 2:n_steps) {
-  x_series[i] <- r_param * x_series[i - 1] * (1 - x_series[i - 1])
+for (i in 2:300) {
+  x_series[i] <- 3.9 * x_series[i - 1] * (1 - x_series[i - 1])
 }
-
-# Time-delay embedding (Takens' theorem): dim = 2, delay = 5
-emb_dim <- 2
-delay   <- 5
-n_emb   <- n_steps - (emb_dim - 1) * delay
-states  <- matrix(0.0, nrow = n_emb, ncol = emb_dim)
-for (d in seq_len(emb_dim)) {
-  start_idx  <- (d - 1) * delay + 1
-  states[, d] <- x_series[start_idx:(start_idx + n_emb - 1)]
-}
-
-# Pairwise Euclidean distances; binary threshold at 5th percentile
-dist_mat      <- as.matrix(dist(states))
-nonzero_dists <- dist_mat[dist_mat > 0]
-epsilon       <- quantile(nonzero_dists, 0.05)
-recurrence    <- as.integer(dist_mat <= epsilon)
-
-# Long data frame for geom_raster
-n_pts  <- nrow(states)
-rec_df <- data.frame(
-  i         = rep(seq_len(n_pts), times = n_pts),
-  j         = rep(seq_len(n_pts), each  = n_pts),
-  recurrent = recurrence
+df <- tibble::tibble(
+  !!TIME  := seq_along(x_series),
+  !!VALUE := x_series
 )
 
-plot_title    <- "Logistic Map · recurrence-basic · r · ggplot2 · anyplot.ai"
-plot_subtitle <- "r = 3.9 (chaotic regime) · short diagonal bands signal deterministic recurrence"
+# Plot: reads only df and the constants above
+# Time-delay embedding (Takens' theorem), then pairwise Euclidean distances
+n_emb  <- nrow(df) - (EMB_DIM - 1) * DELAY
+states <- sapply(seq_len(EMB_DIM), function(d) {
+  df[[VALUE]][((d - 1) * DELAY + 1):((d - 1) * DELAY + n_emb)]
+})
+dist_mat <- as.matrix(dist(states))
 
-# Plot: binary recurrence matrix with diagonal reference + storytelling annotation
-p <- ggplot(rec_df, aes(x = i, y = j, fill = factor(recurrent))) +
+# Binary threshold: the closest 5 % of distinct state pairs
+epsilon    <- quantile(dist_mat[dist_mat > 0], RECURRENT_SHARE, na.rm = TRUE)
+rec_df <- data.frame(
+  i         = rep(seq_len(n_emb), times = n_emb),
+  j         = rep(seq_len(n_emb), each  = n_emb),
+  recurrent = factor(as.integer(dist_mat <= epsilon))
+)
+
+p <- ggplot(rec_df, aes(x = i, y = j, fill = recurrent)) +
   geom_raster(interpolate = FALSE) +
-  # Diagonal reference line emphasising the main recurrence axis (LOI)
-  geom_abline(
-    slope = 1, intercept = 0,
-    color = IMPRINT_PALETTE[3], linewidth = 0.5, alpha = 0.55
-  ) +
-  # Arrow annotation pointing to off-diagonal band structure
-  annotate(
-    "segment",
-    x = n_pts * 0.16, xend = n_pts * 0.26,
-    y = n_pts * 0.96, yend = n_pts * 0.81,
-    arrow = arrow(length = unit(0.12, "cm"), type = "closed"),
-    color = INK_SOFT, linewidth = 0.55
-  ) +
-  annotate(
-    "text",
-    x = n_pts * 0.10, y = n_pts * 0.98,
-    label = "off-diagonal bands\n= determinism",
-    color = INK_SOFT, size = 2.7, hjust = 0.5, lineheight = 0.9
-  ) +
   scale_fill_manual(
     values = c("0" = PAGE_BG, "1" = IMPRINT_PALETTE[1]),
     guide  = "none"
   ) +
-  scale_x_continuous(expand = c(0, 0), breaks = seq(50, n_pts, by = 50)) +
-  scale_y_continuous(expand = c(0, 0), breaks = seq(50, n_pts, by = 50)) +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_continuous(expand = c(0, 0)) +
   coord_fixed(ratio = 1) +
   labs(
-    title    = plot_title,
-    subtitle = plot_subtitle,
-    x        = "Time Index",
-    y        = "Time Index"
+    title    = "Logistic Map · recurrence-basic · r · ggplot2 · anyplot.ai",
+    subtitle = "r = 3.9 (chaotic regime)",
+    x        = TIME,
+    y        = TIME
   ) +
   theme_minimal(base_size = 8) +
   theme(
