@@ -2,109 +2,103 @@ library: ggplot2
 language: r
 specification_id: curve-power-duration
 created: '2026-06-13T22:12:37Z'
-updated: '2026-06-13T22:28:48Z'
+updated: '2026-12-06T18:28:10Z'
 generated_by: claude-sonnet
-workflow_run: 27480353372
+workflow_run: 47684700939
 issue: 8647
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Perfect spec compliance: all required features (MMP curve, CP model, log x-axis,
-    reference duration markers, CP asymptote) present and correctly implemented'
-  - Dual-scale coordination using scale_color_manual + scale_linetype_manual + guides(override.aes=)
-    is exactly the right ggplot2 idiom for combined colour+linestyle legends
-  - 'Full theme adaptation: both light and dark renders pass readability check with
-    no dark-on-dark or light-on-light failures'
-  - cummin() enforces the physically-required monotonicity of the MMP curve — a domain-correct
-    detail
-  - R-specific workaround for grid alpha (grDevices::adjustcolor) shows awareness
-    of ggplot2 element_line alpha limitation
+  - Human-readable log ticks (1 s … 5 h) via scale_x_log10 breaks/labels, with the
+    four reference durations as translucent dashed guides labeled right of the line
+  - Color and linetype scales share limits and merge into one legend whose override.aes
+    glyphs match the solid and dashed lines
+  - 'Clear primary/secondary hierarchy: thick green empirical curve, thinner dashed
+    lavender model, dotted CP asymptote with italic label'
+  - Both themes fully token-driven; no dark-on-dark text
   weaknesses:
-  - Reference duration annotation text (geom size=2.4, ~6.8pt) and CP label (size=2.6,
-    ~7.4pt) are near the minimum readable threshold; increase to size 2.8-3.0 to improve
-    legibility at mobile display widths
-  - Scatter markers at size=1.8 with every-3rd thinning are quite subtle; increase
-    to size=2.2-2.5 for more visual depth without cluttering (15 points is sparse
-    enough)
-  - 'Design Excellence headroom: consider adding a shaded W prime zone (geom_ribbon
-    between empirical curve and CP asymptote, alpha=0.06-0.08) or annotating key reference
-    power values alongside vertical duration guides to elevate storytelling'
+  - 'SC-02 (both): from about 20 min to 5 h the dashed Critical Power Model line runs
+    under the 1.3-wide Mean-Maximal Power line and is almost entirely hidden, so the
+    model is not distinguishable where the two run close together (C3) → keep it visible
+    there, e.g. draw the model layer after the MMP line or narrow/soften the MMP line.
+    Likely cause: the model geom_line is drawn before the thicker empirical geom_line.'
+  - 'Suggestion: the x-axis title says ''Duration (s)'' while the ticks read min and
+    h; ''Effort duration (log scale)'' would match them.'
+  - 'Suggestion: the CP model uses the generating constants rather than a fit to the
+    points, so at 2 min it sits ~100 W above the empirical curve; fitting CP and W''
+    to the 3–20 min points (e.g. nls) would make the overlay a fit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct for light theme, not pure white
-      Chrome: Title "curve-power-duration · r · ggplot2 · anyplot.ai" in bold dark ink (#1A1A17) — clearly readable. Axis labels "Duration (log scale, s)" and "Mean-Maximal Power (W)" in dark ink (10pt) — readable. Tick labels in secondary ink (#4A4A44, 8pt) — readable. Reference duration text labels (5 s, 1 min, 5 min, 20 min) at geom size=2.4 (~6.8pt) — small but visible. CP annotation "CP = 280 W" at size=2.6 (~7.4pt) — small but visible. Legend text in secondary ink — readable.
-      Data: Empirical MMP curve in brand green #009E73 (solid, linewidth=1.3) sweeps from ~1100W at 1s to ~280W at 5h. CP model in lavender #C475FD (dashed, linewidth=1.0) visible from 2min onward. Horizontal dotted CP asymptote in INK_SOFT. Vertical dashed reference lines in INK_MUTED. Scattered green points (size=1.8, alpha=0.75) visible at every 3rd sample. First series is brand green #009E73.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: bold dark title "curve-power-duration · r · ggplot2 · anyplot.ai"; axis titles "Duration (s)" / "Mean-Maximal Power (W)" in dark ink; ticks 1 s, 5 s, 30 s, 1 min, 5 min, 20 min, 1 h, 5 h and 250–1000 W in soft ink; reference labels 5 s / 1 min / 5 min / 20 min in muted gray, right of their dashed guides; italic "CP = 280 W" above the dotted asymptote at the far left; legend on an elevated panel at the bottom. All readable.
+      Data: green #009E73 solid MMP curve from ~1105 W at 1 s down to ~280 W at 5 h, markers on every third point; lavender #C475FD dashed model from 2 min (~447 W) converging on the curve and disappearing beneath it after ~20 min.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct for dark theme, not pure black
-      Chrome: Title in off-white (#F0EFE8) — clearly readable against dark background. Axis labels in off-white (#F0EFE8) — readable. Tick labels in secondary dark-theme ink (#B8B7B0) — readable, no dark-on-dark failure observed. Reference duration labels visible in muted token. CP annotation visible. Legend box uses elevated dark background (#242420) with border — readable. No dark-on-dark text failures.
-      Data: Data colors are identical to light render — green #009E73 for MMP curve, lavender #C475FD for CP model line. Both series clearly visible against the dark background. Brand green #009E73 remains clearly legible on dark surface.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title and axis titles in light ink, ticks/labels in light gray tokens; no dark-on-dark text; legend panel #242420.
+      Data: same green and lavender as light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title 12pt, axis labels 10pt, tick labels 8pt all readable in both
-          themes. Minor deduction: reference annotations at geom size=2.4 (~6.8pt)
-          and CP label at size=2.6 (~7.4pt) are near mobile-readability floor.'
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt; reference
+          and CP labels at geom size 3.0 (~8.5 pt). All readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlaps. Reference labels at y=1120
-          clear of curves. CP annotation positioned to avoid model line.
+        comment: Reference labels sit right of their dashed guides (hjust), CP label
+          at the far left clear of both curves; no collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Primary MMP curve (linewidth=1.3) and dashed CP model (linewidth=1.0)
-          clearly visible. Minor deduction: scatter markers (size=1.8, alpha=0.75,
-          every 3rd of 45 = 15 points) are subtle; slightly larger would improve depth.'
+        comment: Primary line 1.3, model 1.0, sparse markers on every third point
+          visible in both themes; legend glyphs match line styles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair is CVD-safe. Solid/dashed linetype provides redundant
-          encoding beyond color alone.
+        comment: Green/lavender pair plus solid/dashed redundancy
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). No clipping. Well-proportioned margins
-          and legend at bottom.
+        comment: 3200x1800, no gate file; balanced margins, legend at bottom, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Duration (log scale, s) and Mean-Maximal Power (W) are descriptive
-          with units.
+        comment: Duration (s) and Mean-Maximal Power (W) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'MMP = #009E73 (position 1), CP Model = #C475FD (position 2). Backgrounds
-          #FAF8F1 / #1A1A17 correct. Chrome fully theme-adaptive.'
+        comment: 'MMP #009E73, model #C475FD (Imprint 1, 2); backgrounds #FAF8F1 /
+          #1A1A17; chrome theme-adaptive'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -112,26 +106,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom Imprint palette with deliberate visual hierarchy (thicker
-          primary line, thinner dashed secondary). Multiple annotation layers add
-          domain-appropriate depth. Above default but not exemplary.
+        comment: 'Three-tier text hierarchy: bold title, italic INK_SOFT CP label,
+          INK_MUTED reference labels offset from their guides; borderless elevated
+          legend panel'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed. Grid alpha ~12% very subtle. No minor grid.
-          Legend with elevated background and border. L-frame axis lines added explicitly.
+        comment: Guides graded by weight (dotted CP, translucent dashed reference
+          lines under solid data), markers thinned to every third point
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Curve shape communicates aerobic-to-neuromuscular decay. Reference
-          duration markers contextualize sprint/FTP reference points. CP asymptote
-          anchors the aerobic ceiling visually.
+        passed: false
+        comment: Data displayed with the Notes' annotations; no further hierarchy
+          chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,29 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct power duration curve on log-x axis with monotonically-decreasing
-          MMP.
+        comment: Power-duration curve on log x
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Empirical MMP curve, CP model dashed overlay, log x-axis, reference
-          duration markers at 5s/1min/5min/20min, CP asymptote all present.
+        passed: false
+        comment: 'C3 missed: the dashed model line is hidden under the thicker MMP
+          line from ~20 min to 5 h (defect line); C1, C2, C4, C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=duration (log-scale, 1s-18000s), Y=power (W, 200-1150). Full range
-          shown, monotonicity enforced via cummin().
+        comment: x 1 s–5 h log, y fitted to the data with CP inside; marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'curve-power-duration · r · ggplot2 · anyplot.ai'.
-          Legend shows both series with matching line styles.
+        comment: Mandated title; legend entries readable and matching styles
     data_quality:
       score: 15
       max: 15
@@ -171,22 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both key curves shown, reference duration guides, CP asymptote, data
-          points visible.
+        comment: Steep sprint decay, long flat tail, model leveling toward CP
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Well-trained cyclist CP=280W, W'=20000J, Pmax=1100W is physically
-          plausible. Neutral, no controversial content.
+        comment: Well-trained cyclist, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1s-5h range is standard for power-duration analysis. Power values
-          280-1100W realistic for target athlete profile.
+        comment: 'Checked: ~1105 W at 1 s (line 46, Pmax 1100 + noise), CP 280 W,
+          W'' 20000 J, tail ~280 W at 5 h; cummin keeps the curve non-increasing'
     code_quality:
       score: 10
       max: 10
@@ -196,34 +185,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Flat Imports → Constants → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg imported; both used.
+        comment: ggplot2, ragg both used; tibble via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity. Appropriate complexity for a multi-layer chart.
+        comment: 138 lines, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: sprintf('plot-%s.png', THEME) correct. Uses ragg::agg_png. Modern
-          linewidth= API used throughout.
+        comment: plot-{THEME}.png via ragg, linewidth API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -231,30 +219,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct grammar-of-graphics layering. scale_x_log10 with custom breaks/labels.
-          scale_color_manual + scale_linetype_manual in tandem. annotate() for text.
-          Proper expansion() for axis padding.
+        comment: Color and linetype scales share limits and merge into one legend;
+          scale_x_log10 with breaks/labels and expansion()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: guides(override.aes=list(linetype,linewidth)) for synchronized legend
-          is ggplot2 power-user pattern. grDevices::adjustcolor for alpha-embedded
-          grid color (R-specific workaround for element_line alpha limitation) shows
-          library-level awareness.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T18:24:29Z'
 impl_tags:
   dependencies:
   - ragg
+  - tibble
   techniques:
   - annotations
-  - layer-composition
-  - manual-ticks
+  - reference-lines
+  - log-scale
   - custom-legend
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - cumulative-min
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
