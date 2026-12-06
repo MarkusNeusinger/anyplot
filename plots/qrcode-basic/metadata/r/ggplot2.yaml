@@ -2,47 +2,42 @@ library: ggplot2
 language: r
 specification_id: qrcode-basic
 created: '2026-06-24T17:21:53Z'
-updated: '2026-06-24T17:28:26Z'
+updated: '2026-12-06T22:27:57Z'
 generated_by: claude-sonnet
-workflow_run: 28116271298
+workflow_run: 47709701271
 issue: 3184
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Perfect spec compliance: proper qrcode R package, correct error correction level
-    M, quiet zone, finder patterns all present'
-  - 'Excellent theme adaptation: background and chrome correctly flip between #FAF8F1
-    and #1A1A17; module colors use INK/PAGE_BG tokens for maximum contrast in both
-    themes'
-  - 'Clean ggplot2 idiom: coord_fixed() + geom_tile is the correct approach for a
-    pixel-perfect square grid'
-  - 'Zero noise: all spines, axes, ticks, grid, and legend correctly removed for a
-    QR code visualization'
-  - Fully deterministic, reproducible output with correct title format
+  - Uses the R qrcode package (qr_code(CONTENT, ecl = 'M')) so the matrix is a real,
+    scannable encoding with its quiet zone included
+  - 'Module colors are fixed (#1A1A17 on #FAF8F1) in both themes, so the dark render
+    shows a correct dark-on-light code on a light tile while the chrome stays theme-adaptive'
+  - geom_tile + coord_fixed() gives sharp, equal-size square modules on a regular
+    grid
+  - Content and error-correction level are exposed as two top-level parameters, and
+    the subtitle states the encoded URL
   weaknesses:
-  - 'DE-03 below average: no additional data storytelling beyond the subtitle URL
-    — add a plot.caption with QR metadata (error correction level, module count, QR
-    version)'
-  - 'LM-02 generic: ggplot2 usage correct but not leveraging distinctive features
-    — consider plot.caption or annotate() for QR technical metadata'
+  - 'Suggestion: geom_raster() is the lighter ggplot2 idiom for an equal-cell grid
+    like this one.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Bold dark title "qrcode-basic · r · ggplot2 · anyplot.ai" centered at ~65% canvas width; muted dark subtitle "https://anyplot.ai" below — both clearly readable against light background
-      Data: QR code rendered as near-black (#1A1A17) dark modules on warm cream background; ~70% canvas utilization; all three finder patterns visible; quiet zone present
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold near-black title "qrcode-basic · r · ggplot2 · anyplot.ai" centered at about 58% of the width, grey subtitle "https://anyplot.ai" below; both clearly readable.
+      Data: 25x25 QR code (version 2) of near-black #1A1A17 square modules on the off-white page, centered; finder patterns upper left, upper right and lower left, alignment pattern lower right of center, timing patterns, blank quiet zone. No axes, grid or legend.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title and subtitle now light-colored (#F0EFE8 / #B8B7B0) — both clearly readable against dark background; no dark-on-dark failures
-      Data: QR code visually inverted — dark modules are now cream (#F0EFE8) on near-black background; colors are theme-adaptive (INK/PAGE_BG) rather than identical to light render, which is correct for binary QR encoding where module colors are structural chrome elements, not categorical data series; high contrast maintained for scanning
-      Legibility verdict: PASS — all text readable, no dark-on-dark issues
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title #F0EFE8 and subtitle #B8B7B0, both clearly readable; no dark-on-dark text.
+      Data: the identical module pattern, dark #1A1A17 modules on a light #FAF8F1 tile that includes the quiet zone, set on the dark page (permitted by the spec). Module colors identical to the light render; only the chrome flips.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -53,50 +48,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title_size=12, subtitle=9); both themes
-          fully readable; title at ~65% width expected for this length
+        comment: Title 12 pt bold (INK) and subtitle 9 pt (INK_SOFT) set explicitly;
+          readable in both themes; title spans about 58% of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: QR code + title + subtitle layout has zero overlap by construction
+        comment: Title, subtitle and code are separate; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: QR tiles crisp and high-contrast; near-black on cream (light) and
-          cream on near-black (dark)
+        comment: Modules crisp, one size, sharp-edged; finder, timing and alignment
+          patterns clearly visible in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Maximum luminance contrast binary encoding; fully CVD-safe
+        comment: Binary maximum-contrast encoding, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas appropriate; QR code fills ~70% of canvas
-          with balanced margins
+        comment: Square 2400x2400 canvas, code centered with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels appropriate for QR code; title + subtitle fully describe
+        comment: N/A for axes (expected for a QR code); subtitle names the encoded
           content
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 (light) / #1A1A17 (dark) correct; QR modules
-          use INK/PAGE_BG chrome tokens appropriate for binary encoding'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; chrome theme-correct; no categorical
+          series'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -104,22 +99,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Clean professional appearance; warm background avoids pure white/black;
-          constrained by QR code's inherent binary nature
+        comment: 'Style-guide baseline: bold title, soft subtitle; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: 'Excellent refinement: no grid, no spines, no axes, no ticks, no
-          legend; generous margins; theme-adaptive module colors elegant'
-      - id: DE-03
-        name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Subtitle shows encoded URL which is above default; no additional
-          QR metadata or storytelling
+        comment: Axes, grid and legend removed as expected; nothing beyond the baseline
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: The code is displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -129,29 +122,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct QR code visualization using proper qrcode R package with
-          geom_tile grid
+        comment: Single basic QR code, no logo, decorations or highlights
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Quiet zone, high contrast, finder patterns, error correction M (ecl='M')
-          all present
+        comment: C1 finder patterns, C2 white quiet zone (a light tile on the dark
+          page), C3 dark modules on light in both themes, C4 real encoding and C5
+          single basic code all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y coordinates correct; y-axis flipped for top-to-bottom matrix;
-          coord_fixed ensures square modules
+        comment: Matrix rows flipped correctly, coord_fixed keeps modules square,
+          finder patterns in the right three corners
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'qrcode-basic · r · ggplot2 · anyplot.ai' correct; no legend
-          appropriately suppressed
+        comment: Title 'qrcode-basic · r · ggplot2 · anyplot.ai' correct; legend N/A
+          and suppressed
     data_quality:
       score: 15
       max: 15
@@ -161,22 +154,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all QR structural elements: finder patterns, timing patterns,
-          data modules, quiet zone'
+        comment: Finder, timing and alignment patterns, data modules and quiet zone
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Encodes https://anyplot.ai — the actual website URL; real, neutral,
-          directly relevant
+        comment: Encodes https://anyplot.ai, a real neutral URL
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: QR version and module density correct for short URL; proper encoding
-          library ensures scannable output
+        comment: 'Checked: 25x25 modules (version 2) with one alignment pattern, consistent
+          with an 18-character URL at ECL M; matrix produced by qrcode::qr_code(),
+          not hand-drawn. The spec carries no Check values'
     code_quality:
       score: 10
       max: 10
@@ -186,53 +179,52 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean: imports → tokens → QR generation → tidy dataframe → plot
-          → save; no functions/classes'
+        comment: Imports -> tokens -> parameters -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: QR generation deterministic; no randomness required
+        comment: Deterministic encoding
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All three imports (ggplot2, ragg, qrcode) used
+        comment: ggplot2, ragg, qrcode all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-commented matrix conversion; title fontsize scaling appropriate;
-          no over-engineering
+        comment: qr_code() and as.matrix() compute the matrix; no hand-built algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with sprintf; uses ragg::agg_png device
-          correctly
+        comment: Saves plot-{THEME}.png via ragg::agg_png
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: geom_tile + coord_fixed() + scale_fill_manual(guide='none') + theme_minimal
-          layering all idiomatic ggplot2
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: R qrcode package integrated with ggplot2 tidy paradigm; coord_fixed
-          for square aspect ratio; ggplot2 rendering itself is fairly standard geom_tile
+        comment: Tidy data frame into geom_tile + scale_fill_manual(guide='none')
+          + coord_fixed — default idiom, nothing beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:25:28Z'
 impl_tags:
   dependencies:
   - qrcode
