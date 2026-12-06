@@ -2,135 +2,125 @@ library: ggplot2
 language: r
 specification_id: line-timeseries-rolling
 created: '2026-09-05T08:42:39Z'
-updated: '2026-09-05T08:53:36Z'
+updated: '2026-12-06T14:18:28Z'
 generated_by: claude-sonnet
-workflow_run: 33955838735
+workflow_run: 47659451317
 issue: 2786
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - 'Palette compliance fixed: the rolling-average line now uses canonical position-2
-    lavender #C475FD instead of the previously flagged position-3 blue, resolving
-    the VQ-07 weakness from attempt 1 — data colors are pixel-identical between light
-    and dark renders.'
-  - 'Added a peak annotation (geom_point + annotate("text", ...) labeling "Peak: 76.7")
-    that creates a clear focal point and directly incorporates the distinctive ggplot2
-    layering technique requested in the prior review''s Library Mastery feedback.'
-  - 'Excellent visual hierarchy is preserved: a thin, semi-transparent (alpha=0.4)
-    raw-data line is paired with a bold, opaque rolling-average line, cleanly separating
-    signal from noise per the spec''s guidance.'
-  - Theme tokens (PAGE_BG/INK/INK_SOFT/GRID) correctly propagate to every element,
-    including the new annotation color, so both renders stay fully legible with no
-    dark-on-dark or light-on-light failures.
-  - Title dynamically sized to avoid overflow, descriptive axis labels, and title
-    format correctly follows SC-04 with a descriptive prefix.
+  - Rolling average computed as a trailing 14-day mean with stats::filter(sides =
+    1), so the line starts only once the window is filled instead of being padded
+    back to January.
+  - 'Clear series hierarchy as the Notes ask: a 0.5 mm raw line at alpha 0.7 recedes
+    yet stays visible in both themes, while the opaque 1.4 mm lavender rolling line
+    dominates.'
+  - Grid follows the style-guide token (INK at 15 %, minor at 5 %) on both axes, subordinate
+    to both series in light and dark.
+  - 'Idiomatic ggplot2 legend: constant labels mapped to the colour aesthetic and
+    resolved by scale_color_manual(breaks = ...), with scale_x_date monthly breaks.'
+  - Concrete metric with its scale on the y axis ('Daily App Engagement Score (0-100)').
   weaknesses:
-  - Vertical month-break gridlines remain very subtle against the low-contrast GRID
-    token in both themes — still not distinctly visible as separate date reference
-    lines despite the spec's 'grid lines on both axes' note; this was flagged in attempt
-    1 and is still unaddressed.
-  - Design Excellence outside the new annotation is still close to a standard theme_minimal
-    treatment — no custom typography, secondary accent, or added refinement (e.g.
-    a subtle geom_ribbon band around the rolling average) to lift DE-01/DE-02 further.
-  - The peak annotation only marks the single maximum; a complementary marker for
-    the trough (~60 in March) would round out the storytelling and better justify
-    the spec's 'reveals underlying trends' framing.
+  - 'Suggestion: the unrequested ''Peak: 76.7'' callout sits where the raw line''s
+    82.8 spike passes the ''P''; drop it or lift it clear of the spike.'
+  - 'Suggestion: a slightly tighter gap between the legend and the panel would bring
+    the key closer to the lines.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, matches spec.
-      Chrome: Title "14-Day Rolling Average · line-timeseries-rolling · r · ggplot2 · anyplot.ai" is dark ink and fully readable, comfortably sized without overflow or clipping. Axis titles "Date" and "Engagement Score" are dark and legible. Tick labels (INK_SOFT gray) are clearly readable; x-axis ticks rotated ~30° avoid overlap. Legend ("Raw Data", "Rolling Average (14-day)") sits centered above the plot area, fully legible. A bold "Peak: 76.7" annotation sits just above the rolling-average line's peak point, dark and legible, with no overlap with other elements.
-      Data: First series (Raw Data) is a thin, semi-transparent brand-green (#009E73) line showing noisy daily engagement scores; second series (Rolling Average) is a bold, opaque lavender (#C475FD) line tracing the smoothed 14-day trend through a seasonal, sine-like pattern with an upward mid-cycle bump. A small lavender dot marks the peak.
+      Background: Warm off-white consistent with #FAF8F1 across canvas and panel.
+      Chrome: Title '14-Day Rolling Average · line-timeseries-rolling · r · ggplot2 · anyplot.ai' in dark ink, top left, about 68 % of the width, unclipped. Axis titles 'Date' and 'Daily App Engagement Score (0-100)' dark and legible; INK_SOFT tick labels readable, month ticks Jan-Jul 2025 rotated 30 degrees. Legend 'Raw Data' / 'Rolling Average (14-day)' centred above the panel. Grid on both axes (major plus fainter minor) below both series. Bold 'Peak: 76.7' label above the rolling peak in late April.
+      Data: Raw series is a thin semi-transparent #009E73 line of 180 daily values (about 47-88); the rolling average is a bold opaque #C475FD line starting mid-January, tracking two seasonal swings on an upward trend; a lavender dot marks its peak.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, matches spec.
-      Chrome: Title, axis titles, and tick labels all render in light ink tones (INK / INK_SOFT) against the dark background — no dark-on-dark failures observed. Gridlines are faint but visible. Legend text is legible in light gray. The "Peak: 76.7" annotation renders in light ink (theme-adaptive INK token), fully legible against the dark background — no dark-on-dark issue here either.
-      Data: Raw data (green) and rolling average (lavender) colors are identical to the light render — only the background/chrome flipped as expected.
+      Background: Warm near-black consistent with #1A1A17.
+      Chrome: Title, axis titles ('Date', 'Daily App Engagement Score (0-100)'), ticks and legend text in light INK / INK_SOFT tones; no dark-on-dark text. Grid faint light grey, visible and subordinate. 'Peak: 76.7' in light ink, legible.
+      Data: Same #009E73 raw line and #C475FD rolling line as the light render (categorical colours identical); the raw line reads darker on the near-black page but stays visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text legible in both themes; rotated x tick labels avoid collision;
-          sizes explicitly set
+        comment: 'Sizes set explicitly (title fitted to 11 pt, axis titles 10, ticks/legend
+          8, annotation 3 mm bold); all text readable on #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, data, or the new peak annotation
+        comment: Rotated month ticks clear of each other; legend above the panel;
+          no text-on-text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin alpha=0.4 raw-data line vs. bold rolling-average line handles
-          overplotting well
+        comment: 180 raw values as a 0.5 mm line at alpha 0.7, visible in both themes;
+          rolling average 1.4 mm and dominant; legend line samples match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender combination has good contrast; not a red-green-only
-          signal
+        comment: Green vs lavender differ in hue and lightness; the series also differ
+          by line weight and opacity
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title fits without overflow, balanced axis labels, no clipping, canvas
-          gate passed
+        comment: Panel fills the 3200x1800 canvas; margins hold title, legend and
+          ticks; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units, window size stated in title
+        comment: '''Date'' and ''Daily App Engagement Score (0-100)'': descriptive
+          with its scale'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed from attempt 1: second series now uses canonical position-2
-          lavender #C475FD; first series correctly #009E73; both renders theme-correct'
+        comment: 'Raw data #009E73, rolling average #C475FD (Imprint 2), identical
+          across themes; grid INK at 15 %/5 %; theme-correct backgrounds and text'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Alpha layering, dynamic title sizing, and the peak annotation show
-          polish beyond defaults, but overall still a fairly standard theme_minimal
-          treatment
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Grid remains subdued but vertical month-break gridlines are still
-          very low-contrast; unaddressed since attempt 1
+        comment: Spineless theme_minimal with the token grid; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Bold trend line vs. faint raw noise plus explicit ''Peak: 76.7''
-          annotation creates a strong, immediate focal point'
+        passed: false
+        comment: Thin faint raw vs bold rolling line is the hierarchy the Notes prescribe;
+          the unrequested peak callout earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -140,27 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct time series with rolling average overlay
+        comment: Time series with a rolling-average overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent raw data, prominent rolling average, legend distinguishing
-          both with window size
+        comment: 'C1 thin semi-transparent raw line, C2 prominent contrasting rolling
+          line, C3 rolling line starts after the 14-day window, C4 legend with window
+          size, C5 subordinate grid on both axes: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=date, y=value/rolling_avg correctly mapped, full data range shown
+        comment: x = date, y = value / rolling average; axes fitted, monthly date
+          ticks and 10-point y ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; legend labels
-          match data series
+        comment: '''14-Day Rolling Average · line-timeseries-rolling · r · ggplot2
+          · anyplot.ai''; legend ''Raw Data'' / ''Rolling Average (14-day)'''
     data_quality:
       score: 15
       max: 15
@@ -170,20 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows raw data, rolling average, window size, and peak highlight
-          clearly
+        comment: Noisy raw series with trend and two seasonal swings the rolling mean
+          reveals, with visible lag
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Engagement score with seasonal + trend + noise is plausible and neutral
+        comment: 'Daily engagement score of an app on a 0-100 scale: concrete, neutral
+          business metric'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Value range (~47-90) sensible for an engagement score metric
+        comment: 'Checked: trailing 14-observation mean via stats::filter(sides =
+          1), first rolling value about 14 Jan in the render; ''Peak: 76.7'' comes
+          from slice_max and matches the y axis; values 47-88 sit inside a 0-100 score'
     code_quality:
       score: 10
       max: 10
@@ -193,50 +188,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, straightforward pipe-based script
+        comment: Imports, tokens, column constants, Data, Plot, Save top to bottom;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used
+        comment: ggplot2, dplyr (filter, slice_max), ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Rolling mean via stats::filter, no hand-rolled loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png
+        comment: plot-{THEME}.png via ragg::agg_png; current linewidth API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic dplyr + ggplot2 patterns (filter, slice_max, scale_color_manual,
-          annotate)
+        passed: false
+        comment: Constant labels mapped to the colour aesthetic so scale_color_manual(breaks=)
+          builds the legend; scale_x_date(date_breaks, date_labels); .data[[ ]] pronoun
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Now uses annotate() + geom_point layering to mark the peak, a distinctive
-          ggplot2 technique requested in the prior review
+        passed: false
+        comment: Generic layering; nothing distinctive to ggplot2 beyond the mandated
+          pattern
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:15:15Z'
 impl_tags:
   dependencies: []
   techniques:

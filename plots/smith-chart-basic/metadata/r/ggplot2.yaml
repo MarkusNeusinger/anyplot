@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: smith-chart-basic
 created: '2026-05-20T02:01:58Z'
-updated: '2026-11-22T17:52:01Z'
+updated: '2026-12-06T14:16:56Z'
 generated_by: claude-sonnet
-workflow_run: 45051279450
+workflow_run: 47659005811
 issue: 3792
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,46 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-cha
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - 'Physically correct series-RLC antenna model: resonance exactly at 2 GHz lands
-    near the centre (Γ ≈ -0.05), capacitive below and inductive above the real axis'
-  - 'Correct Smith geometry: r circles at r/(1+r) with radius 1/(1+r), reactance arcs
-    clipped to the unit disc, coord_fixed keeps the boundary a true circle'
+  - 'Physically correct series-RLC antenna: resonance at 2 GHz lands just left of
+    the centre (Γ ≈ -0.05), capacitive below and inductive above the real axis'
+  - 'Correct Smith geometry: r circles at r/(1+r) radius 1/(1+r), reactance arcs clipped
+    to the unit disc, coord_fixed keeps the boundary a true circle'
+  - theme_void with symmetric limits replaces Cartesian axes entirely, so the Smith
+    grid itself is the coordinate system
   - Theme tokens threaded through every text and grid layer; both renders fully readable
+  - Column-role constants and a single df block make the data swappable for real S11
+    measurements
   weaknesses:
-  - 'VQ-02 (both): ''VSWR = 2'' is grazed by the -0.2 reactance arc, the resistance
-    labels ''0.5'' and ''2'' are crossed by the dashed VSWR circle and ''1'' by the
-    r=1 circle → place each resistance label in a gap clear of the other lines (e.g.
-    above the axis on its own circle) and the VSWR label where no arc passes. Likely
-    cause: annotate(''text'', y = -0.03) and the VSWR label at (-0.37, -0.2).'
-  - 'VQ-05 (both): xlim = c(-1.15, 1.35) is asymmetric, so the disc sits left of centre
-    with an empty band on the right and the Cartesian tick labels float ~0.15 units
-    away from the disc → symmetric limits hugging the unit circle (about ±1.1). Likely
-    cause: coord_fixed(xlim = c(-1.15, 1.35)).'
-  - 'SC-02 (both): Cartesian axes are drawn around the Smith grid (Re(Γ)/Im(Γ) titles,
-    -1.0…1.0 ticks), against the spec''s ''grid in place of Cartesian axes'' property
-    → drop axis.text and axis.title (element_blank()). Likely cause: theme() keeps
-    axis.title/axis.text and labs() sets x/y.'
-  - 'SC-01 (both): an unrequested sweep-direction arrow and an end marker in a second
-    colour (#C475FD triangle) add a callout and a colour the basic variant does not
-    ask for; the triangle also covers the arrowhead → remove the arrow and draw the
-    end marker in the locus green. Likely cause: annotate(''segment'', arrow = …)
-    and geom_point(color = IMPRINT[2], shape = 17).'
-  - 'Suggestion: label a few reactance arcs (±j0.5, ±j1, ±j2) at the boundary so the
-    upper and lower halves read as inductive/capacitive.'
+  - 'VQ-02 (both): the ''2 GHz'' of the resonance label is crossed by the -0.2 reactance
+    arc, the resistance label ''5'' is crossed by the arcs converging on the right,
+    and the ''2'' of ''VSWR = 2'' is grazed by the -0.5 arc → put each label in a
+    gap no grid line passes through (0 crossings). Likely cause: the resonance label
+    offset (gre + 0.12, gim - 0.05), the VSWR label at (-0.36, -0.43) and the ''5''
+    at x = (5-1)/6 + 0.02.'
+  - 'Suggestion: a few reactance values (±0.5, ±1, ±2) at the boundary ends of their
+    arcs would let the upper and lower halves read as inductive and capacitive.'
+  - 'Suggestion: a small locus-green dot at the 2 GHz resonance point would tie the
+    ''2 GHz (res.)'' label to its exact point the way the endpoint dots do.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: title 'smith-chart-basic · r · ggplot2 · anyplot.ai' dark ink at top left (~57% width); Cartesian axes Re(Γ)/Im(Γ) with -1.0…1.0 ticks in INK_SOFT; resistance labels 0, 0.2, 0.5, 1, 2, 5 under the real axis. All readable.
-      Data: grey Smith grid (r circles + reactance arcs), dark boundary circle, blue dashed VSWR=2 circle labelled lower left; green #009E73 locus from 1 GHz (dot, lower right) through '2 GHz (res.)' (label left of the curve, clear of it) to 3 GHz (purple triangle + arrowhead, upper). Disc sits left of centre with an empty right band.
+      Chrome: centered title 'smith-chart-basic · r · ggplot2 · anyplot.ai' in dark ink (~58% width); no Cartesian axes; resistance values 0, 0.2, 0.5, 1, 2, 5 in INK_SOFT just above the real axis right of each circle crossing. All readable.
+      Data: dark boundary circle, hairline grey resistance circles and reactance arcs, blue dashed VSWR=2 circle with 'VSWR = 2' label lower left, small centre tick; green #009E73 locus from the 1 GHz dot (lower right) through '2 GHz (res.)' (label right of the axis crossing, its '2 GHz' crossed by the -0.2 arc) to the 3 GHz dot (upper). '5' is crossed by the converging arcs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and labels in light ink, ticks in light grey; no dark-on-dark text.
-      Data: identical colours to light (green locus, purple end triangle, blue dashed VSWR circle); grid lines light grey, subtle but traceable.
+      Chrome: title and frequency labels in light ink, resistance values and grid in light grey; no dark-on-dark text.
+      Data: identical colours to the light render (green locus and dots, blue dashed VSWR circle); grid subtle but traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,97 +57,100 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Theme sizes 12/10/8 pt, annotations 3.0-3.8 mm; all text readable
-          in both themes
+        comment: Title 12 pt, frequency/VSWR labels 3.8 mm (~10.8 pt), resistance
+          labels 3.4 mm (~9.7 pt); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: '''VSWR = 2'' label grazed by the -0.2 reactance arc; resistance
-          labels 0.5 and 2 crossed by the dashed VSWR circle, ''1'' by the r=1 circle
-          (defect line)'
+        comment: '''2 GHz'' crossed by the -0.2 reactance arc, ''5'' crossed by converging
+          arcs, ''2'' of ''VSWR = 2'' grazed by the -0.5 arc (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.4 lw locus, prominent start/end markers, grid subtle but traceable
-          in both themes
+        comment: 1.4 lw locus and 3.5 end dots stand out; grid at 0.22 lw / alpha
+          0.65 stays behind yet traceable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green locus vs blue dashed VSWR circle, distinct by hue and linetype
+        comment: Green locus vs blue dashed VSWR circle, distinct by hue and linetype;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Asymmetric xlim (-1.15, 1.35) pushes the disc left with an empty
-          right band; Cartesian tick labels float far from the disc (defect line)
+        passed: true
+        comment: 'Symmetric ±1.1 limits with coord_fixed: the disc fills the square
+          canvas, title centered, nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Re(Γ) / Im(Γ) descriptive
+        comment: 'N/A: Smith chart without Cartesian axes (spec C6); grid values printed
+          on their circles'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Locus #009E73, backgrounds #FAF8F1/#1A1A17, chrome flips correctly'
+        comment: 'Locus #009E73, VSWR circle #4467A3, backgrounds #FAF8F1/#1A1A17,
+          chrome flips correctly'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline, nothing beyond it
+        comment: 'Beyond baseline: three-weight line hierarchy (heavy boundary ring,
+          hairline grid at alpha, bold locus) and a centered title over theme_void'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Panel grid removed, nothing beyond the baseline
+        comment: 'Beyond baseline: limits hug the unit circle, resistance values set
+          just above the axis right of their own circle crossing'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Resonance point singled out with '(res.)' label as the chart's focal
-          point
+        comment: Resonance (best match) picked by which.min and labelled '(res.)'
+          as the focal point between the two endpoints
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct Smith chart, but an unrequested sweep-direction arrow and
-          a differently coloured (#C475FD) end triangle add a callout and a second
-          colour (defect line)
+        passed: true
+        comment: Standard Smith impedance chart with one locus, the allowed VSWR circle
+          and a centre mark; no unasked layer
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 missed: Cartesian axes with -1.0..1.0 ticks and Re(Γ)/Im(Γ) titles
-          are drawn around the Smith grid instead of the grid replacing them (defect
-          line)'
+        passed: true
+        comment: C1 grid replaces Cartesian axes; locus connected in frequency order;
+          frequency labels at 1, 2, 3 GHz; boundary |Γ|=1 drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Γ computed from Z/Z0; points at their values
+        comment: Γ computed from Z/Z0; points at their values; true-circle aspect
+          via coord_fixed
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Resistance circles, reactance arcs, locus crossing resonance, VSWR
-          circle, centre mark
+        comment: Locus crosses resonance from capacitive to inductive half; resistance
+          circles, reactance arcs, VSWR circle, centre mark
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Series RLC antenna, 45 Ω, 5 nH, 50 Ω reference, 1-3 GHz
+        comment: 'Series RLC antenna: 45 Ω, 5 nH, resonance at 2 GHz, 50 Ω reference,
+          1-3 GHz sweep'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: resonance Γ = (0.9-1)/(1.9) ≈ -0.053 sits just left of
-          centre on the real axis; VSWR=2 circle at |Γ|=1/3'
+        comment: 'Checked: 1 GHz Γ≈(0.47,-0.53), 3 GHz Γ≈(0.19,0.45), resonance Γ≈-0.053
+          all match the render; VSWR=2 circle at |Γ|=1/3'
     code_quality:
       score: 10
       max: 10
@@ -193,51 +191,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, only lapply lambdas
+        comment: Linear script Imports → Data → Plot → Save; only lapply lambdas
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic physics model, set.seed present
+        comment: Deterministic physics model (set.seed present)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, ragg both used
+        comment: ggplot2 and ragg both used; tibble via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity, vectorised grid construction
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg at 6x6 in, 400 dpi
+        comment: plot-{THEME}.png via ragg at 6x6 in, 400 dpi (2400x2400)
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: geom_path with group, coord_fixed, theme layering — baseline
+        comment: Grouped geom_path for the grid families, coord_fixed for the true
+          circle, theme_void for a non-Cartesian chart, tidy-eval := column constants
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: coord_fixed for true-circle geometry and grid::arrow() inside annotate('segment')
+        comment: theme_void + coord_fixed combination builds the polar-style grid
+          entirely from ggplot2 layers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
-  rendered_at: '2026-11-22T17:49:02Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:12:40Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,8 +245,8 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
-  - grid-styling

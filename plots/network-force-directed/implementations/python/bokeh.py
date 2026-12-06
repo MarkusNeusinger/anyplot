@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-05
+Quality: 89/100 | Updated: 2026-12-06
 """
 
 # Remove the script's own directory from sys.path so 'bokeh.py' doesn't shadow
@@ -36,6 +36,9 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — one position per community, in order of appearance
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+LAYOUT_SEED = 72  # the force layout's own random start, so any edge list lays out the same way every run
 
 # Columns: set these to your table's column names
 SOURCE = "Source"  # role: source
@@ -89,32 +92,30 @@ is_bridge = (df[SOURCE_GROUP] != df[TARGET_GROUP]).to_numpy()
 intra_pairs = [edge for edge, bridge in zip(all_edges, is_bridge, strict=True) if not bridge]
 bridge_pairs = [edge for edge, bridge in zip(all_edges, is_bridge, strict=True) if bridge]
 
-# Force-directed layout (Fruchterman-Reingold)
+# Force-directed layout (Fruchterman-Reingold), vectorised over all node pairs and edges
 n = len(node_ids)
-positions = np.random.rand(n, 2) * 2 - 1
+positions = np.random.default_rng(LAYOUT_SEED).random((n, 2)) * 2 - 1
 k = 0.5
 iterations = 200
+edge_src = np.array([src for src, _ in all_edges], dtype=int)
+edge_tgt = np.array([tgt for _, tgt in all_edges], dtype=int)
 
 for iteration in range(iterations):
-    displacement = np.zeros((n, 2))
-    for i in range(n):
-        for j in range(i + 1, n):
-            diff = positions[i] - positions[j]
-            dist = max(np.linalg.norm(diff), 0.01)
-            repulsive = (k * k / dist) * (diff / dist)
-            displacement[i] += repulsive
-            displacement[j] -= repulsive
-    for src, tgt in all_edges:
-        diff = positions[src] - positions[tgt]
-        dist = max(np.linalg.norm(diff), 0.01)
-        attractive = (dist * dist / k) * (diff / dist)
-        displacement[src] -= attractive
-        displacement[tgt] += attractive
+    # Every pair repels; a node's distance to itself is clamped but its difference is zero, so it adds nothing
+    diff = positions[:, None, :] - positions[None, :, :]
+    dist = np.maximum(np.linalg.norm(diff, axis=2), 0.01)
+    displacement = ((k * k / dist)[:, :, None] * (diff / dist[:, :, None])).sum(axis=1)
+    # Every edge attracts its two ends; add.at sums the pulls on a node that several edges share
+    diff = positions[edge_src] - positions[edge_tgt]
+    dist = np.maximum(np.linalg.norm(diff, axis=1), 0.01)
+    attractive = (dist * dist / k)[:, None] * (diff / dist[:, None])
+    np.add.at(displacement, edge_src, -attractive)
+    np.add.at(displacement, edge_tgt, attractive)
     temperature = 1 - iteration / iterations
-    for i in range(n):
-        d = np.linalg.norm(displacement[i])
-        if d > 0:
-            positions[i] += (displacement[i] / d) * min(d, 0.15 * temperature)
+    length = np.linalg.norm(displacement, axis=1)
+    moved = length > 0
+    step = np.minimum(length[moved], 0.15 * temperature)
+    positions[moved] += displacement[moved] / length[moved, None] * step[:, None]
 
 # Normalize positions to [0.05, 0.95]
 pos_min = positions.min(axis=0)
@@ -126,6 +127,14 @@ degrees = np.zeros(n, dtype=int)
 for src, tgt in all_edges:
     degrees[src] += 1
     degrees[tgt] += 1
+
+# Node size: degree mapped onto a pixel range whose top follows the layout's typical nearest-neighbour
+# distance, so the nodes read well on the canvas and stay apart however many there are
+node_px = positions * [3100 / 1.1, 1600 / 1.1]  # approximate screen pixels of the plot frame
+node_gaps = np.hypot(*(node_px[:, None, :] - node_px[None, :, :]).transpose(2, 0, 1))
+np.fill_diagonal(node_gaps, np.inf)
+size_max = float(np.clip(0.6 * np.median(node_gaps.min(axis=1)), 12, 60))
+node_size = size_max * (0.45 + 0.55 * degrees / max(degrees.max(), 1))
 
 # Figure — canonical 3200×1800 landscape, toolbar disabled for correct PNG dimensions
 p = figure(
@@ -173,16 +182,16 @@ p.add_layout(
     "above",
 )
 
-# Bridge edges — ink, dashed, heavier than the intra-team edges to show cross-team connections
+# Bridge edges — the intra-team edges' width (width would encode weight), set apart by dash and darker ink
 bridge_renderer = p.segment(
     x0=[positions[src][0] for src, _ in bridge_pairs],
     y0=[positions[src][1] for src, _ in bridge_pairs],
     x1=[positions[tgt][0] for _, tgt in bridge_pairs],
     y1=[positions[tgt][1] for _, tgt in bridge_pairs],
     line_color=INK,
-    line_alpha=0.6,
-    line_width=3.0,
-    line_dash="dashed",
+    line_alpha=0.85,
+    line_width=1.5,
+    line_dash=[14, 8],
     legend_label="Cross-team link",
 )
 
@@ -193,7 +202,7 @@ for comm_idx, name in enumerate(groups):
     members = [i for i, node in enumerate(node_ids) if node_group[node] == name]
     x_vals = [positions[i][0] for i in members]
     y_vals = [positions[i][1] for i in members]
-    size_vals = [16 + int(degrees[i]) * 2 for i in members]
+    size_vals = [float(node_size[i]) for i in members]
     degree_vals = [int(degrees[i]) for i in members]
 
     source = ColumnDataSource(
@@ -225,25 +234,22 @@ p.add_tools(
     HoverTool(renderers=node_renderers, tooltips=[("Name", "@person"), ("Team", "@team"), ("Connections", "@degree")])
 )
 
-# Spotlight — draw a glow ring around the single highest-degree hub node
+# Spotlight — a ring around the highest-degree node, keyed in the legend
 top_hub_id = int(np.argmax(degrees))
-top_hub_x = positions[top_hub_id][0]
-top_hub_y = positions[top_hub_id][1]
-top_hub_size = 16 + int(degrees[top_hub_id]) * 2
 p.scatter(
-    x=[top_hub_x],
-    y=[top_hub_y],
-    size=[top_hub_size + 20],
+    x=[positions[top_hub_id][0]],
+    y=[positions[top_hub_id][1]],
+    size=[float(node_size[top_hub_id]) + 20],
     fill_color=None,
     line_color=INK,
     line_width=4,
     line_alpha=0.85,
+    legend_label="Most connections",
 )
 
 # Hub labels — names of the best-connected people (about one in ten), each placed on the side of
-# its node with the most room, so no label covers a node
-node_px = positions * [3100 / 1.1, 1600 / 1.1]  # approximate screen pixels of the plot frame
-node_radius = (16 + degrees * 2) / 2
+# its node that covers no other node and sits nearest the node it names, so each name is unambiguous
+node_radius = node_size / 2
 hub_ids = list(np.argsort(-degrees, kind="stable")[: max(1, n // 10)])
 hub_x, hub_y, hub_dx, hub_dy, hub_labels = [], [], [], [], []
 placed_boxes = []
@@ -262,9 +268,14 @@ for i in hub_ids:
         for bx, by, bw, bh in placed_boxes:
             box_gap = max(abs(bx - cx) - bw - half_w, abs(by - cy) - bh - half_h)
             clearance = min(clearance, box_gap)
-        if best is None or clearance > best[0]:
+        # The eye pairs a label with the node whose edge is nearest the label's centre: rank the
+        # sides that cover nothing by how much farther the nearest other node is than the own one
+        centre_to_node = np.hypot(node_px[:, 0] - cx, node_px[:, 1] - cy) - node_radius
+        margin = np.delete(centre_to_node, i).min() - centre_to_node[i]
+        score = (clearance > 4, margin)
+        if best is None or score > best[0]:
             # bokeh's screen offsets grow downwards, so the y offset flips sign
-            best = (clearance, cx, cy, ux * (gap + half_w), -uy * (gap + half_h))
+            best = (score, cx, cy, ux * (gap + half_w), -uy * (gap + half_h))
     placed_boxes.append((best[1], best[2], half_w, half_h))
     hub_x.append(positions[i][0])
     hub_y.append(positions[i][1])
@@ -287,8 +298,8 @@ p.text(
     text_color=INK,
 )
 
-# Legend — inside plot frame, top-left; the cross-team edge entry goes below the teams
-p.legend.items = p.legend.items[1:] + p.legend.items[:1]
+# Legend — inside plot frame, top-left; the teams first, then the cross-team link and the ring
+p.legend.items = p.legend.items[1:-1] + [p.legend.items[0], p.legend.items[-1]]
 p.legend.title = "Teams"
 p.legend.location = "top_left"
 p.legend.label_text_font_size = "34pt"
