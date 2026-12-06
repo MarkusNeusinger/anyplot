@@ -12,7 +12,13 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
-# Sudoku puzzle data (0 = empty cell, classic starter puzzle)
+# Columns: set these to your table's column names
+ROW   <- "Row"
+COL   <- "Column"
+VALUE <- "Digit"  # role: grid
+
+# Data: replace this block with your own table, for example df <- read.csv("sudoku.csv", check.names = FALSE)
+# Classic starter puzzle, one row per cell
 puzzle <- matrix(c(
   5, 3, 0, 0, 7, 0, 0, 0, 0,
   6, 0, 0, 1, 9, 5, 0, 0, 0,
@@ -24,30 +30,30 @@ puzzle <- matrix(c(
   0, 0, 0, 4, 1, 9, 0, 0, 5,
   0, 0, 0, 0, 8, 0, 0, 7, 9
 ), nrow = 9, ncol = 9, byrow = TRUE)
+grid <- expand.grid(col = seq_len(ncol(puzzle)), row = seq_len(nrow(puzzle)))
+df <- tibble::tibble(
+  !!ROW   := grid$row,
+  !!COL   := grid$col,
+  !!VALUE := as.vector(t(puzzle))
+)
 
-# Build cell data frame: col (1=left to 9=right), y flipped so row 1 is at top
-cells       <- expand.grid(col = 1:9, row = 1:9)
-cells$value <- as.vector(t(puzzle))
-cells$label <- ifelse(cells$value == 0L, "", as.character(cells$value))
-cells$y     <- 10L - cells$row
-filled      <- cells[cells$label != "", ]
+# Plot: reads only df and the constants above
+n_cols <- max(df[[COL]], na.rm = TRUE)
+n_rows <- max(df[[ROW]], na.rm = TRUE)
+box    <- round(sqrt(n_cols))               # box edge length in cells
+filled <- df[!is.na(df[[VALUE]]) & df[[VALUE]] != 0, ]
 
-# Grid line positions
-all_pos <- seq(0.5, 9.5, by = 1)       # all 10 boundary positions (thin lines)
-box_pos <- c(0.5, 3.5, 6.5, 9.5)       # 3x3 box boundary positions (thick lines)
+x_all <- seq(0.5, n_cols + 0.5, by = 1)     # thin lines between all cells
+y_all <- seq(0.5, n_rows + 0.5, by = 1)
+x_box <- seq(0.5, n_cols + 0.5, by = box)   # thick lines on the box boundaries
+y_box <- seq(0.5, n_rows + 0.5, by = box)
 
-thin_v  <- data.frame(x = all_pos, xend = all_pos, y = 0.5,     yend = 9.5)
-thin_h  <- data.frame(x = 0.5,    xend = 9.5,      y = all_pos, yend = all_pos)
-thick_v <- data.frame(x = box_pos, xend = box_pos,  y = 0.5,    yend = 9.5)
-thick_h <- data.frame(x = 0.5,    xend = 9.5,       y = box_pos, yend = box_pos)
-
-plot_title <- "sudoku-basic · r · ggplot2 · anyplot.ai"
+thin_v  <- data.frame(x = x_all, xend = x_all, y = 0.5, yend = n_rows + 0.5)
+thin_h  <- data.frame(x = 0.5, xend = n_cols + 0.5, y = y_all, yend = y_all)
+thick_v <- data.frame(x = x_box, xend = x_box, y = 0.5, yend = n_rows + 0.5)
+thick_h <- data.frame(x = 0.5, xend = n_cols + 0.5, y = y_box, yend = y_box)
 
 p <- ggplot() +
-  # Grid background fill
-  annotate("rect",
-           xmin = 0.5, xmax = 9.5, ymin = 0.5, ymax = 9.5,
-           fill = PAGE_BG, color = NA) +
   # Thin individual cell lines
   geom_segment(data = thin_v,
                aes(x = x, xend = xend, y = y, yend = yend),
@@ -62,13 +68,15 @@ p <- ggplot() +
   geom_segment(data = thick_h,
                aes(x = x, xend = xend, y = y, yend = yend),
                color = INK, linewidth = 1.5) +
-  # Puzzle numbers centered in each cell
+  # Puzzle numbers centered in each cell, row 1 at the top
   geom_text(data = filled,
-            aes(x = col, y = y, label = label),
+            aes(x = .data[[COL]], y = n_rows + 1 - .data[[ROW]],
+                label = .data[[VALUE]]),
             color = INK, size = 8, fontface = "bold") +
   # 1:1 aspect ratio, exact bounds, no expansion padding
-  coord_fixed(ratio = 1, xlim = c(0.5, 9.5), ylim = c(0.5, 9.5), expand = FALSE) +
-  labs(title = plot_title) +
+  coord_fixed(ratio = 1, xlim = c(0.5, n_cols + 0.5),
+              ylim = c(0.5, n_rows + 0.5), expand = FALSE) +
+  labs(title = "sudoku-basic · r · ggplot2 · anyplot.ai") +
   theme_void() +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
