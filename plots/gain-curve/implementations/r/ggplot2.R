@@ -67,10 +67,10 @@ p <- ggplot(
                                        c(CHURN_MODEL, RANDOM_TARGETING))) +
   scale_linetype_manual(values = setNames(c("solid", "dashed"),
                                           c(CHURN_MODEL, RANDOM_TARGETING))) +
-  scale_linewidth_manual(values = setNames(c(2.6, 1.5),
+  scale_linewidth_manual(values = setNames(c(1.2, 0.8),
                                            c(CHURN_MODEL, RANDOM_TARGETING))) +
   scale_x_continuous(
-    limits = c(0, 100), expand = expansion(mult = c(0, 0.02), add = c(0, 6)),
+    limits = c(0, 100), expand = expansion(mult = c(0, 0.02)),
     labels = scales::label_number(suffix = "%")
   ) +
   scale_y_continuous(
