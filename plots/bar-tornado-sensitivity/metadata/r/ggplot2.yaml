@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: bar-tornado-sensitivity
 created: '2026-06-02T23:13:55Z'
-updated: '2026-12-04T02:54:34Z'
+updated: '2026-12-06T17:21:31Z'
 generated_by: claude-sonnet
-workflow_run: 47254461518
+workflow_run: 47677967995
 issue: 4566
 language_version: 4.6.1
 library_version: 4.0.3
@@ -15,36 +15,34 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - 'Correct tornado: nine solar-project NPV parameters sorted by range with Discount
-    Rate widest at the top, so the stack tapers cleanly to Land Lease Cost'
-  - 'Low and high colors are applied by scenario, not by side: green Low Input sits
-    on the right for Discount Rate and on the left for Electricity Price, and the
-    legend names both'
-  - 'Full theme threading: page, grid at INK 15 %, a reference line that flips to
-    near-white on dark, and INK / INK_SOFT / INK_MUTED text levels give clear hierarchy
-    in both renders'
-  - 'Bar-end value labels in $xx.xM sit clear of their bars with hjust chosen per
-    side, and the ''Base: $42.5M'' label sits to the right of the base line without
-    touching it'
-  - Most sensitive parameter set in bold on the category axis gives the chart a focal
-    point the Notes do not prescribe
+  - 'Correct tornado: nine solar-project NPV parameters sorted by range, Discount
+    Rate widest at the top, tapering to Land Lease Cost'
+  - 'Colors applied by scenario, not by side: green Low Input sits right for Discount
+    Rate and left for Electricity Price, and the legend names both'
+  - Theme tokens threaded through page, grid, base line (near-black on light, near-white
+    on dark) and three text levels, readable in both renders
+  - Bar-end value labels in $xx.xM with hjust chosen per side and a gap proportional
+    to the data range, clear of bars and base line
+  - Bold most-sensitive parameter on the category axis gives the chart a focal point
+    the Notes do not prescribe
   weaknesses:
-  - 'Suggestion: the value axis expansion of 12 % leaves an empty band left of $30M;
-    mapping the parameter as a discrete y (scale_y_discrete) with geom_rect over as.integer(parameter)
-    would trim the hand-built y_pos/breaks bookkeeping.'
-  - 'Suggestion: set.seed(42) is unused because all data is hard-coded; it can be
-    dropped.'
+  - 'Suggestion: mapping the parameter as a discrete y (a factor on scale_y_discrete)
+    with geom_rect over its integer position would drop the hand-built y_pos/breaks/labels
+    bookkeeping and avoid the breaks/labels length mismatch when a parameter row is
+    missing.'
+  - 'Suggestion: the 12 % x expansion leaves an empty band left of $30M; a smaller
+    left expansion would widen the bars slightly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title "bar-tornado-sensitivity · r · ggplot2 · anyplot.ai" centered in dark ink; x-axis title "Net Present Value (USD Millions)"; ticks $30M-$60M in INK_SOFT; nine parameter names on the y-axis in dark ink, "Discount Rate" bold; legend "Input Scenario: Low Input / High Input" at the bottom on an elevated panel. Vertical x-grid at INK 15 %, subtle. All text readable.
-      Data: green #009E73 (Low Input) and lavender #C475FD (High Input) rectangles from the black base line at $42.5M, widest (Discount Rate $26.5M-$58.5M) at top, narrowest (Land Lease Cost $41.8M-$43.5M) at bottom. Value labels at each bar end in INK_SOFT, clear of the bars. "Base: $42.5M" in INK_MUTED to the right of the line top.
+      Chrome: title 'bar-tornado-sensitivity · r · ggplot2 · anyplot.ai' centered in dark ink; x-axis title 'Net Present Value (USD Millions)'; ticks $30M–$60M in INK_SOFT; nine parameter names on the y-axis in dark ink, 'Discount Rate' bold; legend 'Input Scenario: Low Input / High Input' at the bottom on an elevated panel; vertical x-grid subtle. All text readable.
+      Data: green #009E73 (Low Input) and lavender #C475FD (High Input) bars from a black base line at $42.5M; widest Discount Rate ($26.5M–$58.5M) at top, narrowest Land Lease Cost ($41.8M–$43.5M) at bottom; value labels at every bar end clear of bars; 'Base: $42.5M' in muted grey right of the line top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis title and parameter names in light cream; ticks, value labels and legend text in light grey; base label in muted grey; grid subtle; legend panel on #242420. No dark-on-dark text.
-      Data: same green and lavender rectangles in the same places as the light render; base line flips to near-white and is clearly visible across all bars.
+      Chrome: title, axis title and parameter names in light cream; ticks, value labels and legend text in light grey; base label muted grey; grid subtle; legend panel #242420. No dark-on-dark text.
+      Data: same green and lavender bars in the same places as light (same hex, alpha 0.88 blends slightly darker on the dark page); base line near-white and visible across all bars.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,21 +54,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Theme text at 12/10/9/8 pt; value labels 2.6 mm (~7.4 pt) and base
-          label 3 mm read clearly in both themes
+        comment: Theme text at 12/10/9/8 pt; value labels 2.6 mm and base label 3
+          mm, inside the library prompt's 2.5–4 range; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value labels clear of bars; base label right of the base line, no
-          collision
+        comment: 'Value labels sit clear of their bars and the base line; ''Base:
+          $42.5M'' right of the line top, above the first bar'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, base line and legend swatches visible in both themes
+        comment: Nine bars, base line and legend swatches clearly visible in both
+          themes; base line flips to near-white on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,20 +81,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; drawing fills the canvas, nothing clipped
+        comment: 3200x1800 landscape; drawing fills the canvas, balanced margins,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: NPV axis with units; parameter names readable
+        comment: '''Net Present Value (USD Millions)'' with units; parameter names
+          readable on the category axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Low=#009E73, High=#C475FD; backgrounds and grid token correct in
-          both themes
+        comment: 'Low Input #009E73 (position 1), High Input #C475FD (position 2),
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -105,22 +106,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Three-level text hierarchy (INK / INK_SOFT / INK_MUTED) and a bold
-          lead parameter, beyond the baseline
+        comment: 'Bold lead parameter on the category axis and a muted base-case label
+          set apart from INK_SOFT value labels: a typographic hierarchy beyond the
+          baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Base label offset to the right of the line, value labels hjust per
-          side, y-grid removed and expansion tuned for the labels
+        comment: Value labels anchored per side with a data-proportional gap, y-grid
+          removed and y expansion tuned so the base label clears the top bar
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Bolding the most sensitive parameter is a focal point chosen beyond
-          the Notes
+        comment: Bolding the most sensitive parameter (Discount Rate) is a focal point
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,26 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Tornado diagram with bars from the base case
+        comment: 'Tornado diagram: horizontal bars split at the base case'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Base line, range sort, two scenario colors, names on y, optional
-          end values, output metric on x; C1-C4 all met
+        comment: Base line, range sort widest on top, two scenario colors, names on
+          y, optional end values, output metric on x; C1–C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars span low to high result at their values; axis covers all data
+        comment: Each segment runs from the base to its scenario result; axis covers
+          $26.5M–$58.5M; readable $10M ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Input Scenario' with Low/High Input
+        comment: Mandated title; legend 'Input Scenario' with Low Input / High Input
     data_quality:
       score: 15
       max: 15
@@ -159,21 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unequal reach, low-above-base cases (Discount Rate, Construction
-          Cost) and a tapering stack all shown
+        comment: Tapering stack, unequal reach and low-above-base cases (Discount
+          Rate, Construction Cost, Operating Cost) all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Solar project NPV sensitivity, neutral and plausible
+        comment: Solar project NPV sensitivity with named, plausible drivers; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Nine parameters, NPV $26.5M-$58.5M around a $42.5M base; no Check
-          values in the spec
+        comment: Nine parameters, NPV $26.5M–$58.5M around a $42.5M base; plausible
+          magnitudes; the spec carries no Check values
     code_quality:
       score: 10
       max: 10
@@ -183,13 +186,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, imports-data-plot-save
+        comment: 'Flat script: imports, column constants, Data, Plot, Save; only lambdas
+          passed to the API'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic hard-coded data, set.seed(42) as the library prompt
+          asks
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,14 +206,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: bind_rows of two transmutes builds the segments; pmin/pmax handle
-          direction
+        comment: bind_rows of two transmutes with pmin/pmax builds direction-safe
+          segments; nothing to remove
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png via ragg at 8x4.5 in, 400 dpi
+        comment: ggsave plot-{THEME}.png via ragg, 8x4.5 in at 400 dpi
     library_mastery:
       score: 4
       max: 10
@@ -219,26 +224,31 @@ review:
         max: 5
         passed: true
         comment: Layered geoms with scale_fill_manual and expansion(); default, as
-          the y axis is a hand-built continuous position rather than a discrete scale
+          the category axis is a hand-built continuous position with manual breaks
+          instead of a discrete scale
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-04T02:51:22Z'
+  rendered_at: '2026-12-06T17:18:31Z'
 impl_tags:
   dependencies:
   - ragg
   techniques:
   - annotations
+  - layer-composition
   - manual-ticks
   patterns:
+  - data-generation
+  dataprep:
   - wide-to-long
-  dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
+  - minimal-chrome
   - grid-styling
