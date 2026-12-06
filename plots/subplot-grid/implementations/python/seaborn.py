@@ -1,7 +1,7 @@
 """ anyplot.ai
 subplot-grid: Subplot Grid Layout
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: pending | Updated: 2026-05-13
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-06
 """
 
 import os
