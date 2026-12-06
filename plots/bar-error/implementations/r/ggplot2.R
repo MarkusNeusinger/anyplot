@@ -7,19 +7,26 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 GRID     <- alpha(INK, 0.15)
-BRAND    <- "#009E73" # Imprint palette position 1 — always first series
 
-# --- Data -----------------------------------------------------------------
-# Simulated field trial: crop yield (tons/hectare) across fertilizer
-# treatments, 8 replicate plots per treatment.
+# Imprint palette: the single series takes position 1
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
+
+# Columns: set these to your table's column names
+TREATMENT  <- "Fertilizer Treatment"      # role: category
+YIELD      <- "Crop Yield (tons/hectare)" # role: value
+YIELD_SD   <- "Yield SD (tons/hectare)"   # role: error
+REPLICATES <- "Replicate plots"           # role: extra
+
+# Data: replace this block with your own table, for example df <- read.csv("trial.csv", check.names = FALSE)
+# Simulated field trial: crop yield across fertilizer treatments, 8 replicate plots each.
+set.seed(42)
 treatments <- c("Control", "Nitrogen", "Phosphorus", "Potassium", "NPK Mix", "Compost")
 true_means <- c(3.2, 5.8, 4.6, 4.9, 7.4, 6.1)
 true_sds <- c(0.5, 0.7, 0.6, 0.55, 0.65, 0.6)
@@ -32,28 +39,34 @@ replicate_yields <- bind_rows(lapply(seq_along(treatments), function(i) {
   )
 }))
 
-yield_summary <- replicate_yields %>%
+df <- replicate_yields %>%
   group_by(treatment) %>%
-  summarise(mean_yield = mean(yield), sd_yield = sd(yield)) %>%
-  arrange(desc(mean_yield)) %>%
-  mutate(
-    # Reversed levels so coord_flip() draws the top-ranked treatment
-    # at the top of the horizontal axis, not the bottom.
-    treatment = factor(treatment, levels = rev(treatment))
+  summarise(mean_yield = mean(yield), sd_yield = sd(yield), n = n()) %>%
+  transmute(
+    !!TREATMENT  := treatment,
+    !!YIELD      := mean_yield,
+    !!YIELD_SD   := sd_yield,
+    !!REPLICATES := n
   )
 
-# --- Plot -------------------------------------------------------------------
+# Plot: reads only df and the constants above
+# Rank by mean; reversed levels so coord_flip() puts the top-ranked treatment on top.
+df <- df %>%
+  arrange(desc(.data[[YIELD]])) %>%
+  mutate(!!TREATMENT := factor(.data[[TREATMENT]], levels = rev(.data[[TREATMENT]])))
+
 plot_title <- "Crop Yield by Fertilizer Treatment · bar-error · r · ggplot2 · anyplot.ai"
 title_fontsize <- round(12 * 67 / nchar(plot_title))
+n_plots <- max(df[[REPLICATES]], na.rm = TRUE)
 
-p <- ggplot(yield_summary, aes(x = treatment, y = mean_yield)) +
-  geom_col(fill = BRAND, width = 0.6) +
+p <- ggplot(df, aes(x = .data[[TREATMENT]], y = .data[[YIELD]])) +
+  geom_col(fill = IMPRINT_PALETTE[1], width = 0.6) +
   geom_errorbar(
-    aes(ymin = mean_yield - sd_yield, ymax = mean_yield + sd_yield),
+    aes(ymin = .data[[YIELD]] - .data[[YIELD_SD]], ymax = .data[[YIELD]] + .data[[YIELD_SD]]),
     width = 0.2, color = INK, linewidth = 0.6
   ) +
   geom_text(
-    aes(y = mean_yield + sd_yield, label = sprintf("%.1f", mean_yield)),
+    aes(y = .data[[YIELD]] + .data[[YIELD_SD]], label = sprintf("%.1f", .data[[YIELD]])),
     hjust = -0.4, size = 3, color = INK
   ) +
   coord_flip(clip = "off") +
@@ -63,9 +76,9 @@ p <- ggplot(yield_summary, aes(x = treatment, y = mean_yield)) +
   ) +
   labs(
     title = plot_title,
-    subtitle = "Ranked by mean yield (highest first) · error bars show ±1 SD across 8 replicate plots per treatment",
-    x = "Fertilizer Treatment",
-    y = "Crop Yield (tons/hectare)"
+    subtitle = sprintf("Ranked by mean yield (highest first) · error bars show ±1 SD across %s replicate plots per treatment", format(n_plots)),
+    x = TREATMENT,
+    y = YIELD
   ) +
   theme_minimal(base_size = 8) +
   theme(
