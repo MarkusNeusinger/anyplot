@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bubble-basic: Basic Bubble Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -66,8 +66,7 @@ p <- ggplot(df, aes(
     scale_x_continuous(expand = expansion(mult = c(0.08, 0.06))) +
     scale_y_continuous(labels = label_dollar(), expand = expansion(mult = c(0.08, 0.08))) +
     scale_size_area(max_size = 13, limits = size_limits, breaks = pretty_breaks(n = 4)) +
-    # Slot 5 (matte red) stays reserved for bad/loss/error, so categories skip it.
-    scale_fill_manual(values = rep_len(IMPRINT_PALETTE[-5], nlevels(df[[CATEGORY]]))) +
+    scale_fill_manual(values = rep_len(IMPRINT_PALETTE, nlevels(df[[CATEGORY]]))) +
     labs(
         title    = "bubble-basic · r · ggplot2 · anyplot.ai",
         subtitle = "Bubble size encodes monthly sales volume",
