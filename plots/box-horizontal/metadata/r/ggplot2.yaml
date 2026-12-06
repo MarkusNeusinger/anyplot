@@ -2,135 +2,122 @@ library: ggplot2
 language: r
 specification_id: box-horizontal
 created: '2026-09-02T13:21:16Z'
-updated: '2026-09-02T13:46:00Z'
+updated: '2026-12-06T13:41:21Z'
 generated_by: claude-sonnet
-workflow_run: 33634910499
+workflow_run: 47655787548
 issue: 2548
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - 'Both attempt-2 bugs are fixed: the stat_summary() mean-diamond now renders centered
-    in every box (orientation = "y" was the correct fix), and the plot.caption explaining
-    the diamond symbol is fully visible above the canvas bottom edge in both themes'
-  - Categories remain sorted descending by median salary (Data Scientist at top, Customer
-    Support Rep at bottom), creating a clear staircase that guides comparison and
-    demonstrates data storytelling
-  - All required statistical elements (median line, IQR box, whiskers, outliers) plus
-    the new mean marker are present and correctly rendered in both themes
-  - 'Theme-adaptive chrome is threaded correctly: INK/INK_SOFT/PAGE_BG flip between
-    renders while the brand-green data color (#009E73) and the mean-marker styling
-    stay pixel-identical in role'
-  - Correct canvas size (3200x1800 landscape), correct mandated title format, x-axis
-    has units, clean/reproducible/KISS-structured code
-  - The caption doubles as an informal legend, explaining both the diamond (mean)
-    and the box (median/IQR) without needing a separate legend box
+  - Categories sorted by median salary, so the staircase from Customer Support Rep
+    to Data Scientist reads at a glance
+  - stat_summary(fun = mean, orientation = 'y') overlays a page-coloured mean diamond,
+    keyed by the caption, readable in both themes
+  - Theme tokens threaded through every chrome element; the grid uses the style guide's
+    INK at 15 %
+  - Column constants with .data[[...]] and !!:= keep the data block swappable
   weaknesses:
-  - 'Aesthetic sophistication is still moderate rather than exceptional: box fill
-    is a single flat brand-green alpha blend, with no further stylistic layering (e.g.
-    varying box width by group sample size, subtle emphasis on the top/bottom performer)
-    beyond the mean-marker addition'
-  - 'Library Mastery is solid but not exceptional: stat_summary(orientation = "y")
-    plus a custom diamond shape is a nice touch, but it''s a fairly common ggplot2
-    pattern rather than something that showcases a truly distinctive capability of
-    the grammar-of-graphics layer system'
-  - Y-axis category-label font (9pt) is very slightly larger than the x-axis tick-label
-    font (8pt) — a minor asymmetry, not a legibility problem
+  - 'Suggestion: trim the bottom plot.margin (b = 40) so the empty band under the
+    caption shrinks and the boxes get more height.'
+  - 'Suggestion: the 9 pt category labels against 8 pt x ticks could be matched for
+    symmetry.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "box-horizontal · r · ggplot2 · anyplot.ai" in dark ink at top; y-axis category labels (7 job titles, sorted ascending bottom-to-top by median salary) and x-axis tick labels (60/90/120/150) all dark-on-light and fully readable; x-axis title "Annual Salary (thousands USD)" present with units; caption "◆ marks the mean; box marks the median and interquartile range" is fully visible below the x-axis title, not clipped.
-      Data: Boxes filled brand green (#009E73) at ~75% alpha with dark ink borders and a dark median line; a white diamond with dark outline (mean marker) is now clearly visible centered inside every box; whiskers are thin dark horizontal lines; 3 outlier points (Data Scientist, Product Manager, Customer Support Rep rows) render as small green dots.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'box-horizontal · r · ggplot2 · anyplot.ai' top-left in dark ink; seven job-title labels on the y axis (sorted by median, Customer Support Rep at the bottom, Data Scientist at the top); x ticks 60/90/120/150; x title 'Annual Salary (thousands USD)'; right-aligned caption explaining the diamond. All dark text, readable. Vertical grid lines faint (INK 15 %).
+      Data: #009E73 boxes at 75 % alpha with dark ink outlines and median lines; dark whiskers; three green outlier dots (Data Scientist, Product Manager left, Customer Support Rep right); off-white mean diamonds with ink outlines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, category labels, tick labels, axis title, and caption, now light-on-dark and fully readable; no dark-on-dark failures. Gridlines are faint light vertical lines on the dark surface.
-      Data: Box fill is the same brand green #009E73 at the same alpha — confirmed pixel-identical to the light render; median line and box borders flip to light ink; the mean-marker diamond now renders as a black diamond with a light/white outline, still clearly visible against the green fill; outlier dots are the same green as the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same text in light ink / soft grey, all readable, no dark-on-dark; faint light grid lines.
+      Data: box and outlier green identical to the light render; outlines, medians and whiskers flip to light ink; mean diamonds now near-black fill with light outline, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; minor y/x
-          tick-label size asymmetry (9pt vs 8pt)
+        comment: All sizes set explicitly (title 12 pt, axis title 10 pt, x ticks
+          8 pt, category labels 9 pt, caption 7 pt); everything reads cleanly in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between text, boxes, mean markers, or outlier points
+        comment: No text collides with text or marks; mean diamonds sit inside their
+          boxes without hiding the median line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes, whiskers, outliers (size 2.6, alpha 0.85), and mean diamonds
-          all clearly visible for 7 categories
+        comment: Seven boxes, whiskers, three outlier dots (size 2.6) and mean diamonds
+          all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; diamond outline gives redundant encoding beyond hue
-          alone
+        comment: Single brand hue with ink outlines; no colour-only distinction needed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Caption bug from attempt 2 is fixed — plot.margin(b=40) gives the
-          caption row enough room; balanced margins, nothing cut off
+        comment: Correct 3200x1800 landscape canvas; plot fills the width, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Annual Salary (thousands USD)" includes units'
+        comment: '''Annual Salary (thousands USD)'' with unit; category axis title
+          omitted because job titles are self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, identical across themes, theme-correct chrome
-          in both renders'
+        comment: 'Boxes and outliers #009E73 in both renders; backgrounds #FAF8F1
+          / #1A1A17; text tokens flip correctly'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Flat brand-green fill remains the core look, but the now-functional
-          mean-diamond marker and explanatory caption add intentional polish above
-          a stock geom_boxplot()
+        passed: true
+        comment: 'Style-guide baseline: clear type hierarchy and theme tokens, page-colour
+          mean diamonds; nothing beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: y-axis gridlines/ticks removed, subtle x-only major grid, generous
-          margins now correctly fit the caption
+        comment: 'Grid at INK 15 % on the value axis only, category grid and ticks
+          removed: a grid density chosen for a horizontal box plot'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Descending sort by median salary creates a clear staircase guiding
-          comparison
+        passed: false
+        comment: Median sort follows the Notes; the mean diamond adds a second statistic
+          but no chosen focal point
     spec_compliance:
       score: 15
       max: 15
@@ -140,27 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal box plot, values on x, categories on y
+        comment: 'Correct horizontal box plot: categories on y, values on x'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Median, IQR box, whiskers, outliers, plus bonus mean marker, all
-          working
+        comment: Median line, IQR box, whiskers at 1.5 IQR (geom_boxplot default),
+          outliers as points; sorted by median (C1-C4 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=salary, y=job title, full data range shown
+        comment: x = salary, y = job title; shared value axis not forced to zero;
+          all data within range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; caption serves as an informal legend
-          for the mean marker
+        comment: Title matches 'box-horizontal · r · ggplot2 · anyplot.ai'; caption
+          keys the mean diamond; no legend needed (single series)
     data_quality:
       score: 15
       max: 15
@@ -170,20 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Outliers and varying spreads/medians across all 7 categories
+        comment: Different medians, spreads and skews, outliers on both sides of boxes,
+          unequal whiskers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Salary-by-job-title is plausible and neutral
+        comment: 'Salary by job title: plausible and neutral, real job titles'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Salary ranges and role ordering (Data Scientist highest, Customer
-          Support Rep lowest) are realistic
+        comment: Salaries between ~45k and ~170k USD match the roles; the spec has
+          no Check values
     code_quality:
       score: 10
       max: 10
@@ -193,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes
+        comment: Top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,47 +194,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used
+        comment: ggplot2, dplyr and ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: stat_summary(orientation = "y") now correctly implemented, no dead
-          code
+        comment: Appropriate complexity; quartiles and means computed by geom_boxplot
+          / stat_summary
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ragg::agg_png at correct 8x4.5in/400dpi landscape size
+        comment: ggsave plot-{THEME}.png with ragg::agg_png, current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic aes mapping, tidyverse rowwise/reframe pipe, theme_minimal
-          base
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
+        passed: true
+        comment: Idiomatic aes mapping and geom_boxplot; nothing beyond what the library
+          prompt mandates
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
         passed: false
-        comment: stat_summary() layer with custom orientation and diamond shape is
-          a real ggplot2-layer technique, though a fairly common one
+        comment: stat_summary(fun = mean, orientation = 'y') layers a computed statistic
+          on the same mapping, a grammar-of-graphics stat layer
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T13:38:14Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   patterns:
   - data-generation
+  dataprep:
   - groupby-aggregation
-  dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - minimal-chrome
+  - grid-styling
