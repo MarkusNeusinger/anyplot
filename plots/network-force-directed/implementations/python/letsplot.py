@@ -158,9 +158,42 @@ nodes = pd.DataFrame(
 )
 # Hubs: the two best-connected people of each team carry a name label
 hubs = nodes.sort_values(CONNECTIONS, ascending=False, kind="stable").groupby(TEAM, sort=False).head(2).copy()
-# Each label's bottom edge sits just above its own node's rim: point size 1 is about 0.0018 radius in layout units
-LABEL_Y = "label_y"
-hubs[LABEL_Y] = hubs[Y] + hubs[NODE_SIZE] * 0.0018 + 0.008
+pad = 0.05
+x_limits = (nodes[X].min() - pad, nodes[X].max() + pad)
+y_limits = (nodes[Y].min() - pad, nodes[Y].max() + pad)
+# Each hub label goes to the first side of its node (above, below, right, left, then the diagonals) where its box
+# covers no node and no earlier label and stays inside the panel; with no clear side, to the side covering the fewest.
+# Sizes in layout units at ggsize(600, 600) on the 0-to-1 layout: a node of point size s has a radius of about
+# 0.0022 * s, and a label box is about 0.0225 high and 0.015 plus 0.0105 per letter wide; the node radius and the
+# box height below carry a small margin, so a label keeps some air around the discs it passes
+LABEL_X, LABEL_Y = "label_x", "label_y"
+node_radius = nodes[NODE_SIZE].to_numpy() * 0.0022 + 0.002
+box_h, rim_gap = 0.024, 0.003
+sides = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)]
+label_x, label_y, boxes = [], [], []
+for _, hub in hubs.iterrows():
+    box_w = 0.015 + 0.0105 * len(hub[NAME])
+    reach = hub[NODE_SIZE] * 0.0022 + rim_gap
+    candidates = []
+    for dx, dy in sides:
+        corner = reach * (0.7071 if dx and dy else 1)
+        cx, cy = hub[X] + dx * (corner + box_w / 2), hub[Y] + dy * (corner + box_h / 2)
+        x0, x1, y0, y1 = cx - box_w / 2, cx + box_w / 2, cy - box_h / 2, cy + box_h / 2
+        nearest = np.hypot(np.clip(nodes[X], x0, x1) - nodes[X], np.clip(nodes[Y], y0, y1) - nodes[Y])
+        covered = (
+            (nearest < node_radius).sum()
+            + sum(x0 < bx1 and bx0 < x1 and y0 < by1 and by0 < y1 for bx0, bx1, by0, by1 in boxes)
+            + (x0 < x_limits[0] or x1 > x_limits[1] or y0 < y_limits[0] or y1 > y_limits[1])
+        )
+        candidates.append((covered, cx, cy, (x0, x1, y0, y1)))
+        if covered == 0:
+            break
+    _, cx, cy, box = min(candidates, key=lambda candidate: candidate[0])
+    label_x.append(cx)
+    label_y.append(cy)
+    boxes.append(box)
+hubs[LABEL_X] = label_x
+hubs[LABEL_Y] = label_y
 CAPTION = (
     "Node size: number of connections · Edge width and opacity: friendship strength · Labels: top two hubs per team"
 )
@@ -169,7 +202,6 @@ CAPTION = (
 TITLE = "network-force-directed · python · letsplot · anyplot.ai"
 title_size = 16
 
-pad = 0.05
 plot = (
     ggplot()
     + geom_segment(
@@ -186,7 +218,7 @@ plot = (
         tooltips=layer_tooltips().title(f"@{NAME}").line(f"{TEAM}: @{TEAM}").line(f"{CONNECTIONS}: @{CONNECTIONS}"),
     )
     + geom_label(
-        aes(x=X, y=LABEL_Y, label=NAME),
+        aes(x=LABEL_X, y=LABEL_Y, label=NAME),
         data=hubs,
         size=4.2,
         fontface="bold",
@@ -195,15 +227,14 @@ plot = (
         alpha=0.9,
         label_size=0,
         label_padding=0.2,
-        vjust=0,
         tooltips="none",
     )
     + scale_color_manual(values=IMPRINT_PALETTE, name=TEAM)
     + scale_size_identity(guide="none")
     + scale_alpha_identity(guide="none")
     + coord_fixed(ratio=1)
-    + scale_x_continuous(limits=(nodes[X].min() - pad, nodes[X].max() + pad))
-    + scale_y_continuous(limits=(nodes[Y].min() - pad, nodes[Y].max() + pad))
+    + scale_x_continuous(limits=x_limits)
+    + scale_y_continuous(limits=y_limits)
     + labs(title=TITLE, caption=CAPTION)
     + ggsize(600, 600)
     + theme(
