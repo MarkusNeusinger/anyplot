@@ -1,88 +1,84 @@
 #' anyplot.ai
 #' heatmap-adjacency: Network Adjacency Matrix Heatmap
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-09-05
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens ------------------------------------------------------------
+# Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
-# --- Data: coworker collaboration network ------------------------------------
-# 30 employees across 3 departments; node labels carry the department prefix
-# so group boundaries are visible directly in the axis ticks (per spec note
-# on large networks). Within-department pairs collaborate more often and more
-# intensely than cross-department pairs, producing block-diagonal structure.
-departments <- c("Engineering", "Marketing", "Sales")
-dept_short  <- c(Engineering = "ENG", Marketing = "MKT", Sales = "SLS")
-n_per_dept  <- 10
+# Imprint continuous ramp for fields (colored cells fill the plot), single polarity
+SEQ_FIELDS <- if (THEME == "light") {
+  list(colours = c("#66E2B2", "#009E73", "#024582", "#351E45"), values = c(0, 0.369, 0.803, 1))
+} else {
+  list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
+}
 
-nodes <- tibble::tibble(department = rep(departments, each = n_per_dept)) %>%
-  group_by(department) %>%
-  mutate(idx = row_number()) %>%
-  ungroup() %>%
-  mutate(node = sprintf("%s-%02d", dept_short[department], idx))
+# Columns: set these to your table's column names
+SOURCE <- "Employee (source)"   # role: source
+TARGET <- "Employee (target)"   # role: target
+WEIGHT <- "Meetings per month"  # role: weight
 
-n_nodes <- nrow(nodes)
-
-weight_mat <- matrix(NA_real_, n_nodes, n_nodes)
+# Data: replace this block with your own edge list, for example df <- read.csv("edges.csv", check.names = FALSE)
+# Coworker collaboration network: 30 employees in 3 departments, node names carry
+# the department prefix. Within-department pairs meet more often and more
+# intensely than cross-department pairs, giving block-diagonal structure.
+set.seed(42)
+departments <- c(Engineering = "ENG", Marketing = "MKT", Sales = "SLS")
+node_names  <- sprintf("%s-%02d", rep(departments, each = 10), rep(1:10, times = 3))
+n_nodes     <- length(node_names)
+weight_mat  <- matrix(NA_real_, n_nodes, n_nodes, dimnames = list(node_names, node_names))
 for (i in seq_len(n_nodes)) {
   for (j in seq_len(n_nodes)) {
     if (j <= i) next
-    same_dept <- nodes$department[i] == nodes$department[j]
-    edge_prob <- if (same_dept) 0.75 else 0.12
-    if (runif(1) < edge_prob) {
-      weight <- if (same_dept) runif(1, 4, 10) else runif(1, 1, 4)
-      weight_mat[i, j] <- weight
-      weight_mat[j, i] <- weight # undirected graph: fill both triangles
+    same_dept <- substr(node_names[i], 1, 3) == substr(node_names[j], 1, 3)
+    if (runif(1) < if (same_dept) 0.75 else 0.12) {
+      weight_mat[i, j] <- weight_mat[j, i] <- if (same_dept) runif(1, 4, 10) else runif(1, 1, 4)
     }
   }
 }
-rownames(weight_mat) <- nodes$node
-colnames(weight_mat) <- nodes$node
+present <- which(!is.na(weight_mat), arr.ind = TRUE)
+present <- present[order(present[, "row"], present[, "col"]), ]
+df <- tibble::tibble(
+  !!SOURCE := node_names[present[, "row"]],
+  !!TARGET := node_names[present[, "col"]],
+  !!WEIGHT := weight_mat[present]
+)
 
-adjacency_df <- as.data.frame(weight_mat) %>%
-  tibble::rownames_to_column("source") %>%
-  pivot_longer(-source, names_to = "target", values_to = "weight") %>%
-  mutate(
-    source = factor(source, levels = nodes$node),
-    target = factor(target, levels = nodes$node)
-  )
+# Plot: reads only df and the constants above
+node_order <- unique(c(df[[SOURCE]], df[[TARGET]]))
+node_group <- sub("-.*$", "", node_order)
+boundaries <- which(node_group[-1] != node_group[-length(node_group)]) + 0.5
 
-# --- Department-boundary markers ---------------------------------------
-# Positions along each discrete axis where one department's block ends and
-# the next begins, drawn as subtle divider lines to reinforce the
-# block-diagonal structure beyond what tick labels alone convey.
-boundaries <- head(cumsum(table(nodes$department)[departments]), -1) + 0.5
+grid_df <- df |>
+  mutate(across(all_of(c(SOURCE, TARGET)), \(v) factor(v, levels = node_order))) |>
+  complete(.data[[SOURCE]], .data[[TARGET]])
 
-# --- Plot ---------------------------------------------------------------
-p <- ggplot(adjacency_df, aes(x = target, y = source, fill = weight)) +
+p <- ggplot(grid_df, aes(x = .data[[TARGET]], y = .data[[SOURCE]], fill = .data[[WEIGHT]])) +
   geom_tile(color = PAGE_BG, linewidth = 0.15) +
   geom_vline(xintercept = boundaries, color = INK_SOFT, linewidth = 0.3, alpha = 0.5) +
   geom_hline(yintercept = boundaries, color = INK_SOFT, linewidth = 0.3, alpha = 0.5) +
-  scale_fill_gradient(
-    low      = "#009E73",
-    high     = "#4467A3",
-    na.value = ELEVATED_BG, # absent edges (incl. diagonal): near-bg, distinct from data
-    name     = "Meetings\nper month",
+  scale_fill_gradientn(
+    colours  = SEQ_FIELDS$colours,
+    values   = SEQ_FIELDS$values,
+    na.value = ELEVATED_BG, # absent edges (incl. diagonal): near-page tone, distinct from data
     guide    = guide_colorbar(barheight = unit(9, "cm"), barwidth = unit(0.4, "cm"))
   ) +
   scale_x_discrete(expand = c(0, 0)) +
-  scale_y_discrete(expand = c(0, 0), limits = rev(nodes$node)) +
+  scale_y_discrete(expand = c(0, 0), limits = rev(node_order)) +
   coord_fixed(ratio = 1) +
   labs(
     title    = "heatmap-adjacency · r · ggplot2 · anyplot.ai",
     subtitle = "Color intensity = meetings per month; near-background tiles indicate no regular contact",
-    x = "Employee", y = "Employee"
+    x = TARGET, y = SOURCE, fill = "Meetings\nper month"
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -100,7 +96,7 @@ p <- ggplot(adjacency_df, aes(x = target, y = source, fill = weight)) +
     plot.margin        = margin(10, 10, 10, 10)
   )
 
-# --- Save ---------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
