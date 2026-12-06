@@ -118,10 +118,9 @@ p <- ggplot() +
     legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.title      = element_text(color = INK, size = 10),
     legend.background = element_blank(),
-    legend.key        = element_rect(fill = PAGE_BG, color = NA),
-    legend.position   = "inside",
-    legend.position.inside = c(0.02, 0.05),
-    legend.justification = c(0, 0)
+    legend.key        = element_rect(fill = NA, color = NA),
+    legend.position   = "bottom",
+    legend.box.margin = margin(t = 4)
   )
 
 # --- Save -----------------------------------------------------------------
