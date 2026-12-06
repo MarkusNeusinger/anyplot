@@ -688,12 +688,15 @@ def jl_is_lookup(src: Source, visit: Visit) -> bool:
     return not _is_signature_binding(src, node)
 
 
-def _lookup_names_in(src: Source, node: Node) -> set[str]:
+def _lookup_ident_nodes(src: Source, node: Node) -> list[Node]:
     unwrapped = jl_unwrap(node)
     if unwrapped.type == "identifier":
-        text = src.text(unwrapped)
-        return set() if text in _INDEX_BOUNDS else {text}
-    return {src.text(visit.node) for visit in visits(node) if visit.node.id != node.id and jl_is_lookup(src, visit)}
+        return [] if src.text(unwrapped) in _INDEX_BOUNDS else [unwrapped]
+    return [visit.node for visit in visits(node) if visit.node.id != node.id and jl_is_lookup(src, visit)]
+
+
+def _lookup_names_in(src: Source, node: Node) -> set[str]:
+    return {src.text(ident) for ident in _lookup_ident_nodes(src, node)}
 
 
 # rule 1: layout ------------------------------------------------------------------------------
@@ -1822,27 +1825,166 @@ def _in_output_call(src: Source, node: Node) -> bool:
     return False
 
 
-def _expr_is_frame(src: Source, expr: Node, frames: set[str]) -> bool:
+def _is_scope_node(src: Source, node: Node) -> bool:
+    if node.type in _LOCAL_SCOPE_NODES or node.type == "catch_clause":
+        return True
+    if node.type in JL_ASSIGNMENTS:
+        if node.parent is not None and node.parent.type in ("argument_list", "tuple_expression", "macro_argument_list"):
+            return False
+        asg = jl_assignment(src, node)
+        return asg is not None and asg.function
+    return False
+
+
+def _binding_scope_id(src: Source, node: Node) -> int:
+    if node.parent is not None and node.parent.type == "global_statement":
+        return 0
+    if node.parent is not None and node.parent.type == "let_statement":
+        return node.parent.id
+    anc = node.parent
+    while anc is not None:
+        if _is_scope_node(src, anc):
+            return anc.id
+        anc = anc.parent
+    return 0
+
+
+def _enclosing_scopes_for_lookup(src: Source, ident_node: Node) -> list[int]:
+    """Lexical scope IDs (innermost first, ending in module scope `0`) visible at `ident_node`."""
+    name = src.text(ident_node)
+    scopes: list[int] = []
+    cur: Node = ident_node
+    anc = cur.parent
+    while anc is not None:
+        if anc.type == "for_statement":
+            if cur.type == "for_binding":
+                earlier = {
+                    n
+                    for child in jl_named(anc)
+                    if child.type == "for_binding" and child.start_byte < cur.start_byte and jl_named(child)
+                    for n in _target_names(src, jl_named(child)[0])
+                }
+                if name in earlier:
+                    scopes.append(anc.id)
+            elif cur.type == "block":
+                scopes.append(anc.id)
+        elif anc.type in ("comprehension_expression", "generator"):
+            named = jl_named(anc)
+            if cur.type == "for_clause":
+                earlier = {
+                    n
+                    for clause in named[1:]
+                    if clause.type == "for_clause"
+                    for fb in jl_named(clause)
+                    if fb.type == "for_binding" and fb.end_byte <= ident_node.start_byte and jl_named(fb)
+                    for n in _target_names(src, jl_named(fb)[0])
+                }
+                if name in earlier:
+                    scopes.append(anc.id)
+            else:
+                scopes.append(anc.id)
+        elif anc.type == "let_statement":
+            if cur.type == "block":
+                scopes.append(anc.id)
+            else:
+                earlier_let: set[str] = set()
+                for child in jl_named(anc):
+                    if child.start_byte >= cur.start_byte or child.type == "block":
+                        break
+                    if child.type == "identifier":
+                        earlier_let.add(src.text(child))
+                    elif child.type == "assignment":
+                        lasg = jl_assignment(src, child)
+                        if lasg is not None:
+                            earlier_let.update(lasg.names)
+                if name in earlier_let:
+                    scopes.append(anc.id)
+        elif anc.type == "while_statement":
+            if cur.type == "block":
+                scopes.append(anc.id)
+        elif anc.type == "function_definition" and cur.type == "signature":
+            where_p, defaults = _function_signature_info(src, anc)
+            prior_ok = name in where_p or any(
+                def_node.start_byte <= ident_node.start_byte and ident_node.end_byte <= def_node.end_byte and name in pr
+                for def_node, pr in defaults
+            )
+            if prior_ok:
+                scopes.append(anc.id)
+        elif _is_scope_node(src, anc):
+            if anc.type in JL_ASSIGNMENTS:
+                asg = jl_assignment(src, anc)
+                if asg is not None and asg.function and cur.id == asg.target.id:
+                    where_p, defaults = _function_signature_info(src, anc)
+                    prior_ok = name in where_p or any(
+                        def_node.start_byte <= ident_node.start_byte
+                        and ident_node.end_byte <= def_node.end_byte
+                        and name in pr
+                        for def_node, pr in defaults
+                    )
+                    if prior_ok:
+                        scopes.append(anc.id)
+                else:
+                    scopes.append(anc.id)
+            else:
+                scopes.append(anc.id)
+        cur = anc
+        anc = cur.parent
+    scopes.append(0)
+    return scopes
+
+
+@dataclass
+class _PlotScopes:
+    locals_by_scope: dict[int, set[str]]
+    globals_by_scope: dict[int, set[str]]
+    frames_by_scope: dict[int, set[str]]
+    rows_by_scope: dict[int, set[str]]
+    derived_by_scope: dict[int, set[str]]
+
+    def resolve_scope(self, src: Source, ident_node: Node) -> int:
+        name = src.text(ident_node)
+        for sid in _enclosing_scopes_for_lookup(src, ident_node):
+            if name in self.globals_by_scope.get(sid, ()):
+                continue
+            if name in self.locals_by_scope.get(sid, ()):
+                return sid
+        return 0
+
+    def is_frame_ident(self, src: Source, ident_node: Node) -> bool:
+        return src.text(ident_node) in self.frames_by_scope.get(self.resolve_scope(src, ident_node), ())
+
+    def is_row_ident(self, src: Source, ident_node: Node) -> bool:
+        return src.text(ident_node) in self.rows_by_scope.get(self.resolve_scope(src, ident_node), ())
+
+    def is_derived_ident(self, src: Source, ident_node: Node) -> bool:
+        return src.text(ident_node) in self.derived_by_scope.get(self.resolve_scope(src, ident_node), ())
+
+
+def _touches_df(src: Source, expr: Node, scopes: _PlotScopes) -> bool:
+    return any(scopes.is_derived_ident(src, ident) for ident in _lookup_ident_nodes(src, expr))
+
+
+def _expr_is_frame(src: Source, expr: Node, scopes: _PlotScopes) -> bool:
     expr = jl_unwrap(expr)
     if expr.type == "identifier":
-        return src.text(expr) in frames
+        return scopes.is_frame_ident(src, expr)
     if expr.type == "index_expression":
         named = jl_named(expr)
         if len(named) == 2 and named[1].type == "vector_expression":
             indices = jl_named(named[1])
             # `df[rows, :]` or `gdf[1]` returns a SubDataFrame/DataFrame when slicing all columns or indexing a group.
             if len(indices) == 1:
-                return _expr_is_frame(src, named[0], frames)
+                return _expr_is_frame(src, named[0], scopes)
             if len(indices) >= 2:
                 col_idx = jl_unwrap(indices[1])
                 if col_idx.type == "operator" and src.text(col_idx) in (":", "!"):
-                    return _expr_is_frame(src, named[0], frames)
+                    return _expr_is_frame(src, named[0], scopes)
                 if col_idx.type in ("vector_expression", "range_expression"):
-                    return _expr_is_frame(src, named[0], frames)
+                    return _expr_is_frame(src, named[0], scopes)
         return False
     if expr.type == "binary_expression":
         parts = _binary_parts(src, expr)
-        if parts is not None and parts[1] == "|>" and _expr_is_frame(src, parts[0], frames):
+        if parts is not None and parts[1] == "|>" and _expr_is_frame(src, parts[0], scopes):
             rhs = jl_unwrap(parts[2])
             if rhs.type == "call_expression":
                 callee = base_name(jl_callee(src, rhs))
@@ -1860,98 +2002,154 @@ def _expr_is_frame(src: Source, expr: Node, frames: set[str]) -> bool:
         if callee in FRAME_BUILDERS:
             return True
         if callee in FRAME_COMBINERS:
-            return any(_expr_is_frame(src, a.value, frames) for a in pos)
+            return any(_expr_is_frame(src, a.value, scopes) for a in pos)
         if callee in DATAFRAMES_TABLE_VERBS or callee in FRAME_CONDITIONED_VERBS or callee in ("copy", "first", "last"):
-            return bool(pos) and _expr_is_frame(src, pos[0].value, frames)
+            return bool(pos) and _expr_is_frame(src, pos[0].value, scopes)
         if callee in ROW_PREDICATE_CALLS:
-            return len(pos) >= 2 and _expr_is_frame(src, pos[1].value, frames)
+            return len(pos) >= 2 and _expr_is_frame(src, pos[1].value, scopes)
     return False
 
 
-def _expr_is_eachrow(src: Source, expr: Node, frames: set[str]) -> bool:
+def _expr_is_eachrow(src: Source, expr: Node, scopes: _PlotScopes) -> bool:
     expr = jl_unwrap(expr)
     if expr.type == "call_expression":
         callee = base_name(jl_callee(src, expr))
         pos = [a for a in jl_arguments(src, expr) if a.position is not None]
         if callee in ROW_ITER_CALLS and pos:
-            return _expr_is_frame(src, pos[0].value, frames)
+            return _expr_is_frame(src, pos[0].value, scopes)
         if callee == "enumerate" and pos:
-            return _expr_is_eachrow(src, pos[0].value, frames)
+            return _expr_is_eachrow(src, pos[0].value, scopes)
     return False
 
 
-def _julia_frames_and_rows(src: Source, below: Sequence[Node], shape: Shape) -> tuple[set[str], set[str]]:
-    """`(frame_names, scoped_row_var_node_ids_or_names)` — returns frame variable names and DataFrameRow variable names."""
-    frames = {"df", *({"nodes"} if shape == "network" else set())}
-    changed = True
-    while changed:
-        changed = False
-        for stmt in below:
-            for node in walk(stmt):
-                if node.type in JL_ASSIGNMENTS:
-                    if node.parent is not None and node.parent.type in (
-                        "argument_list",
-                        "tuple_expression",
-                        "macro_argument_list",
-                    ):
-                        continue
-                    asg = jl_assignment(src, node)
-                    if asg is not None and not asg.mutation and not asg.function and len(asg.names) == 1:
-                        if asg.names[0] not in frames and _expr_is_frame(src, asg.value, frames):
-                            frames.add(asg.names[0])
-                            changed = True
+def _pair_callable_nodes(src: Source, expr: Node) -> list[Node]:
+    """Callable AST nodes (`->` or anonymous `function`) inside a DataFrames `cols => fn` or `cols => ByRow(fn) => dst`."""
+    unwrapped = jl_unwrap(expr)
+    if unwrapped.type == "vector_expression":
+        out: list[Node] = []
+        for item in jl_named(unwrapped):
+            if item.type != "assignment":
+                out.extend(_pair_callable_nodes(src, item))
+        return out
+    pair = _pair_parts(src, unwrapped)
+    if pair is None:
+        return []
+    rhs = jl_unwrap(pair[1])
+    inner_pair = _pair_parts(src, rhs)
+    callable_expr = jl_unwrap(inner_pair[0]) if inner_pair is not None else rhs
+    if callable_expr.type == "call_expression" and base_name(jl_callee(src, callable_expr)) == "ByRow":
+        bpos = [ba.value for ba in jl_arguments(src, callable_expr) if ba.position is not None]
+        if bpos:
+            callable_expr = jl_unwrap(bpos[0])
+    if callable_expr.type in ("arrow_function_expression", "function_definition"):
+        return [callable_expr]
+    return []
 
-    row_vars: set[str] = set()
+
+def _piped_lhs(src: Source, call_node: Node) -> Node | None:
+    cur = call_node
+    parent = cur.parent
+    while parent is not None and parent.type == "parenthesized_expression":
+        cur = parent
+        parent = cur.parent
+    if parent is not None and parent.type == "binary_expression":
+        parts = _binary_parts(src, parent)
+        if parts is not None and parts[1] == "|>" and jl_unwrap(parts[2]).id == jl_unwrap(call_node).id:
+            return parts[0]
+    return None
+
+
+def _build_plot_scopes(src: Source, below: Sequence[Node], shape: Shape) -> _PlotScopes:
+    initial = {"df", *({"nodes"} if shape == "network" else set())}
+    scopes = _PlotScopes(
+        locals_by_scope={},
+        globals_by_scope={},
+        frames_by_scope={0: set(initial)},
+        rows_by_scope={},
+        derived_by_scope={0: set(initial)},
+    )
+
     for stmt in below:
         for node in walk(stmt):
-            if node.type == "for_binding":
+            kind = node.type
+            if kind == "global_statement":
+                encl_sid = _binding_scope_id(src, node)
+                gnames: set[str] = set()
+                for child in jl_named(node):
+                    if child.type == "identifier":
+                        gnames.add(src.text(child))
+                    elif child.type in JL_ASSIGNMENTS:
+                        gasg = jl_assignment(src, child)
+                        if gasg is not None:
+                            gnames.update(gasg.names)
+                if encl_sid != 0 and gnames:
+                    scopes.globals_by_scope.setdefault(encl_sid, set()).update(gnames)
+                if gnames:
+                    scopes.locals_by_scope.setdefault(0, set()).update(gnames)
+            elif kind == "local_statement":
+                lsid = _binding_scope_id(src, node)
+                for child in jl_named(node):
+                    if child.type == "identifier":
+                        scopes.locals_by_scope.setdefault(lsid, set()).add(src.text(child))
+                    elif child.type in JL_ASSIGNMENTS:
+                        lasg = jl_assignment(src, child)
+                        if lasg is not None and not lasg.mutation:
+                            scopes.locals_by_scope.setdefault(lsid, set()).update(lasg.names)
+            elif kind == "for_binding":
                 fb_named = jl_named(node)
-                if len(fb_named) >= 2:
-                    iter_expr = jl_unwrap(fb_named[-1])
-                    if _expr_is_eachrow(src, iter_expr, frames):
-                        target = jl_unwrap(fb_named[0])
-                        if target.type == "identifier":
-                            row_vars.add(src.text(target))
-                        elif target.type in ("tuple_expression", "open_tuple"):
-                            items = jl_named(target)
-                            if len(items) == 2 and items[1].type == "identifier":
-                                row_vars.add(src.text(items[1]))
-            elif node.type == "call_expression":
-                callee = base_name(jl_callee(src, node))
-                pos = [a for a in jl_arguments(src, node) if a.position is not None]
-                if callee in ROW_PREDICATE_CALLS and len(pos) >= 2 and _expr_is_frame(src, pos[1].value, frames):
-                    fn_arg = jl_unwrap(pos[0].value)
-                    if fn_arg.type == "arrow_function_expression":
-                        row_vars.update(name for name, _ in jl_parameters(src, fn_arg))
-                elif callee in ROW_PREDICATE_CALLS and len(pos) == 1 and _expr_is_frame(src, pos[0].value, frames):
-                    do_node = next((c for c in node.named_children if c.type == "do_clause"), None)
-                    if do_node is not None:
-                        row_vars.update(name for name, _ in jl_parameters(src, do_node))
-                elif pos and any(_expr_is_eachrow(src, a.value, frames) for a in pos):
-                    for a in pos:
-                        fn_arg = jl_unwrap(a.value)
-                        if fn_arg.type == "arrow_function_expression":
-                            row_vars.update(name for name, _ in jl_parameters(src, fn_arg))
-                    do_node = next((c for c in node.named_children if c.type == "do_clause"), None)
-                    if do_node is not None:
-                        row_vars.update(name for name, _ in jl_parameters(src, do_node))
-            elif node.type in JL_ASSIGNMENTS:
+                if fb_named:
+                    fsid = _binding_scope_id(src, node)
+                    scopes.locals_by_scope.setdefault(fsid, set()).update(_target_names(src, fb_named[0]))
+            elif kind == "let_statement":
+                for child in jl_named(node):
+                    if child.type == "block":
+                        break
+                    if child.type == "identifier":
+                        scopes.locals_by_scope.setdefault(node.id, set()).add(src.text(child))
+                    elif child.type == "assignment":
+                        lasg = jl_assignment(src, child)
+                        if lasg is not None:
+                            scopes.locals_by_scope.setdefault(node.id, set()).update(lasg.names)
+            elif kind == "catch_clause":
+                cnamed = jl_named(node)
+                if cnamed and cnamed[0].type == "identifier":
+                    scopes.locals_by_scope.setdefault(node.id, set()).add(src.text(cnamed[0]))
+            elif kind in ("function_definition", "arrow_function_expression", "do_clause"):
+                pnames = {pname for pname, _ in jl_parameters(src, node)}
+                if kind == "function_definition":
+                    where_p, _ = _function_signature_info(src, node)
+                    pnames |= where_p
+                    fname = _defined_head_name(src, node)
+                    if fname is not None:
+                        scopes.locals_by_scope.setdefault(_binding_scope_id(src, node), set()).add(fname)
+                if pnames:
+                    scopes.locals_by_scope.setdefault(node.id, set()).update(pnames)
+            elif kind in JL_ASSIGNMENTS:
+                if node.parent is not None and node.parent.type in (
+                    "argument_list",
+                    "tuple_expression",
+                    "macro_argument_list",
+                ):
+                    continue
                 asg = jl_assignment(src, node)
-                if asg is not None and not asg.mutation and not asg.function and len(asg.names) == 1:
-                    val = jl_unwrap(asg.value)
-                    if val.type == "call_expression" and base_name(jl_callee(src, val)) in ("first", "last"):
-                        pos = [a for a in jl_arguments(src, val) if a.position is not None]
-                        if pos and _expr_is_eachrow(src, pos[0].value, frames):
-                            row_vars.add(asg.names[0])
-                    elif val.type == "index_expression":
-                        inamed = jl_named(val)
-                        if inamed and _expr_is_eachrow(src, inamed[0], frames):
-                            row_vars.add(asg.names[0])
-    return frames, row_vars
+                if asg is None:
+                    continue
+                if asg.function:
+                    pnames = {pname for pname, _ in jl_parameters(src, node)}
+                    where_p, _ = _function_signature_info(src, node)
+                    scopes.locals_by_scope.setdefault(node.id, set()).update(pnames | where_p)
+                    scopes.locals_by_scope.setdefault(_binding_scope_id(src, node), set()).update(asg.names)
+                elif not asg.mutation and asg.names:
+                    scopes.locals_by_scope.setdefault(_binding_scope_id(src, node), set()).update(asg.names)
 
+    def _add_all(bucket: dict[int, set[str]], sid: int, items: set[str]) -> bool:
+        if not items:
+            return False
+        target_set = bucket.setdefault(sid, set())
+        before = len(target_set)
+        target_set |= items
+        return len(target_set) > before
 
-def _df_derived(src: Source, below: Sequence[Node], shape: Shape) -> set[str]:
-    derived = {"df", *({"nodes"} if shape == "network" else set())}
     changed = True
     while changed:
         changed = False
@@ -1965,34 +2163,111 @@ def _df_derived(src: Source, below: Sequence[Node], shape: Shape) -> set[str]:
                     ):
                         continue
                     asg = jl_assignment(src, node)
-                    if asg is not None and not asg.function and asg.names:
-                        if not (set(asg.names) <= derived) and (_lookup_names_in(src, asg.value) & derived):
-                            derived.update(asg.names)
-                            changed = True
+                    if asg is None or asg.function or not asg.names:
+                        continue
+                    sid = _binding_scope_id(src, node)
+                    if not asg.mutation and len(asg.names) == 1:
+                        bname = asg.names[0]
+                        if _expr_is_frame(src, asg.value, scopes):
+                            changed |= _add_all(scopes.frames_by_scope, sid, {bname})
+                            changed |= _add_all(scopes.derived_by_scope, sid, {bname})
+                        val_u = jl_unwrap(asg.value)
+                        if val_u.type == "call_expression" and base_name(jl_callee(src, val_u)) in ("first", "last"):
+                            vpos = [a for a in jl_arguments(src, val_u) if a.position is not None]
+                            if vpos and _expr_is_eachrow(src, vpos[0].value, scopes):
+                                changed |= _add_all(scopes.rows_by_scope, sid, {bname})
+                                changed |= _add_all(scopes.derived_by_scope, sid, {bname})
+                        elif val_u.type == "index_expression":
+                            inamed = jl_named(val_u)
+                            if inamed and _expr_is_eachrow(src, inamed[0], scopes):
+                                changed |= _add_all(scopes.rows_by_scope, sid, {bname})
+                                changed |= _add_all(scopes.derived_by_scope, sid, {bname})
+                    if _touches_df(src, asg.value, scopes):
+                        changed |= _add_all(scopes.derived_by_scope, sid, set(asg.names))
+
                 elif node.type == "for_binding":
                     fb_named = jl_named(node)
-                    if len(fb_named) >= 2 and (_lookup_names_in(src, fb_named[-1]) & derived):
-                        names = set(_target_names(src, fb_named[0]))
-                        if not (names <= derived):
-                            derived |= names
-                            changed = True
-                elif node.type == "call_expression":
+                    if len(fb_named) >= 2:
+                        fsid = _binding_scope_id(src, node)
+                        iter_expr = jl_unwrap(fb_named[-1])
+                        if _touches_df(src, iter_expr, scopes):
+                            changed |= _add_all(scopes.derived_by_scope, fsid, set(_target_names(src, fb_named[0])))
+                        if _expr_is_eachrow(src, iter_expr, scopes):
+                            target = jl_unwrap(fb_named[0])
+                            if target.type == "identifier":
+                                changed |= _add_all(scopes.rows_by_scope, fsid, {src.text(target)})
+                            elif target.type in ("tuple_expression", "open_tuple"):
+                                items = jl_named(target)
+                                if len(items) == 2 and items[1].type == "identifier":
+                                    changed |= _add_all(scopes.rows_by_scope, fsid, {src.text(items[1])})
+
+                elif node.type in ("call_expression", "broadcast_call_expression"):
                     pos = [a for a in jl_arguments(src, node) if a.position is not None]
-                    if any(_lookup_names_in(src, a.value) & derived for a in pos):
+                    piped = _piped_lhs(src, node) if node.type == "call_expression" else None
+                    inputs = [a.value for a in pos] + ([piped] if piped is not None else [])
+                    if not inputs:
+                        continue
+                    # Direct call or broadcast call of an inline lambda: `(x -> ...)(df[!, COL])`.
+                    if node.children:
+                        callee_node = jl_unwrap(node.children[0])
+                        if callee_node.type in ("arrow_function_expression", "function_definition") and any(
+                            _touches_df(src, e, scopes) for e in inputs
+                        ):
+                            pnames = {pname for pname, _ in jl_parameters(src, callee_node)}
+                            changed |= _add_all(scopes.derived_by_scope, callee_node.id, pnames)
+                            if any(_expr_is_eachrow(src, e, scopes) for e in inputs):
+                                changed |= _add_all(scopes.rows_by_scope, callee_node.id, pnames)
+
+                    if any(_touches_df(src, e, scopes) for e in inputs):
+                        callables: list[Node] = []
+                        direct_callables: list[Node] = []
                         for a in pos:
                             fn_arg = jl_unwrap(a.value)
-                            if fn_arg.type == "arrow_function_expression":
-                                pnames = {name for name, _ in jl_parameters(src, fn_arg)}
-                                if not (pnames <= derived):
-                                    derived |= pnames
-                                    changed = True
+                            if fn_arg.type in ("arrow_function_expression", "function_definition"):
+                                callables.append(fn_arg)
+                                direct_callables.append(fn_arg)
+                            else:
+                                callables.extend(_pair_callable_nodes(src, fn_arg))
                         do_node = next((c for c in node.named_children if c.type == "do_clause"), None)
                         if do_node is not None:
-                            pnames = {name for name, _ in jl_parameters(src, do_node)}
-                            if not (pnames <= derived):
-                                derived |= pnames
-                                changed = True
-    return derived
+                            callables.append(do_node)
+                        for fn_node in callables:
+                            pnames = {pname for pname, _ in jl_parameters(src, fn_node)}
+                            changed |= _add_all(scopes.derived_by_scope, fn_node.id, pnames)
+
+                        callee = base_name(jl_callee(src, node))
+                        any_eachrow = any(_expr_is_eachrow(src, e, scopes) for e in inputs)
+                        if callee in ROW_PREDICATE_CALLS:
+                            if (
+                                len(pos) >= 2
+                                and _pair_parts(src, pos[0].value) is None
+                                and _expr_is_frame(src, pos[1].value, scopes)
+                            ):
+                                fn_arg = jl_unwrap(pos[0].value)
+                                if fn_arg.type in ("arrow_function_expression", "function_definition"):
+                                    pnames = {pname for pname, _ in jl_parameters(src, fn_arg)}
+                                    changed |= _add_all(scopes.rows_by_scope, fn_arg.id, pnames)
+                            elif (
+                                len(pos) == 1
+                                and piped is not None
+                                and _pair_parts(src, pos[0].value) is None
+                                and _expr_is_frame(src, piped, scopes)
+                            ):
+                                fn_arg = jl_unwrap(pos[0].value)
+                                if fn_arg.type in ("arrow_function_expression", "function_definition"):
+                                    pnames = {pname for pname, _ in jl_parameters(src, fn_arg)}
+                                    changed |= _add_all(scopes.rows_by_scope, fn_arg.id, pnames)
+                            elif do_node is not None and (
+                                (len(pos) == 1 and _expr_is_frame(src, pos[0].value, scopes))
+                                or (not pos and piped is not None and _expr_is_frame(src, piped, scopes))
+                            ):
+                                pnames = {pname for pname, _ in jl_parameters(src, do_node)}
+                                changed |= _add_all(scopes.rows_by_scope, do_node.id, pnames)
+                        elif any_eachrow:
+                            for fn_node in [*direct_callables, *([do_node] if do_node is not None else [])]:
+                                pnames = {pname for pname, _ in jl_parameters(src, fn_node)}
+                                changed |= _add_all(scopes.rows_by_scope, fn_node.id, pnames)
+    return scopes
 
 
 def _is_literal_node(src: Source, node: Node) -> bool:
@@ -2138,7 +2413,7 @@ def _comparison_literal(src: Source, node: Node, aliases: Mapping[str, tuple[int
     return None
 
 
-def _partial_comparison_touches_df(src: Source, pred_call: Node, derived: set[str]) -> bool:
+def _partial_comparison_touches_df(src: Source, pred_call: Node, scopes: _PlotScopes) -> bool:
     """Whether a 1-arg predicate `==("Q3")` or `in(("Q1", "Q2"))` is applied to a `df`-derived value."""
     cur: Node | None = pred_call
     while cur is not None and cur.parent is not None:
@@ -2164,7 +2439,7 @@ def _partial_comparison_touches_df(src: Source, pred_call: Node, derived: set[st
             and parent.children
             and parent.children[0].id == cur.id
         ):
-            return any(_lookup_names_in(src, a.value) & derived for a in jl_arguments(src, parent))
+            return any(_touches_df(src, a.value, scopes) for a in jl_arguments(src, parent))
         if (
             ptype == "argument_list"
             and parent.parent is not None
@@ -2175,13 +2450,13 @@ def _partial_comparison_touches_df(src: Source, pred_call: Node, derived: set[st
                 cur = outer_call
                 continue
             for arg in jl_arguments(src, outer_call):
-                if arg.value.id != cur.id and (_lookup_names_in(src, arg.value) & derived):
+                if arg.value.id != cur.id and _touches_df(src, arg.value, scopes):
                     return True
             outer_parent = outer_call.parent
             if outer_parent is not None and outer_parent.type == "binary_expression":
                 parts = _binary_parts(src, outer_parent)
                 if parts is not None and parts[1] == "|>" and parts[2].id == outer_call.id:
-                    return bool(_lookup_names_in(src, parts[0]) & derived)
+                    return _touches_df(src, parts[0], scopes)
             return False
         break
     return False
@@ -2222,7 +2497,7 @@ def _column_selector_symbols(src: Source, expr: Node, *, pair_lhs_only: bool = F
                         stack.append((arg.value, lhs_only))
 
 
-def _dataframes_selector_nodes(src: Source, call: Node, frames: set[str]) -> list[tuple[Node, bool]]:
+def _dataframes_selector_nodes(src: Source, call: Node, scopes: _PlotScopes) -> list[tuple[Node, bool]]:
     """Column-selector `(arg_node, pair_lhs_only)` pairs in a DataFrames call."""
     callee = base_name(jl_callee(src, call))
     args = jl_arguments(src, call)
@@ -2254,7 +2529,7 @@ def _dataframes_selector_nodes(src: Source, call: Node, frames: set[str]) -> lis
         if len(pos) >= 2:
             out.append((pos[1].value, False))
     elif callee in FRAME_CONDITIONED_VERBS:
-        if len(pos) >= 2 and _expr_is_frame(src, pos[0].value, frames):
+        if len(pos) >= 2 and _expr_is_frame(src, pos[0].value, scopes):
             out.append((pos[1].value, False))
     elif callee in ROW_PREDICATE_CALLS:
         if pos and _pair_parts(src, pos[0].value) is not None:
@@ -2264,7 +2539,7 @@ def _dataframes_selector_nodes(src: Source, call: Node, frames: set[str]) -> lis
         if on_arg is not None:
             out.append((on_arg.value, False))
     elif callee in ("getproperty", "hasproperty", "columnindex"):
-        if len(pos) >= 2 and _expr_is_frame(src, pos[0].value, frames):
+        if len(pos) >= 2 and _expr_is_frame(src, pos[0].value, scopes):
             out.append((pos[1].value, False))
     return out
 
@@ -2387,14 +2662,24 @@ def _is_dict_pair_key(src: Source, node: Node) -> bool:
     )
 
 
+def _mark_seen_selector(seen: set[int], node: Node) -> None:
+    seen.add(node.id)
+    for sub in walk(node):
+        if sub.type in ("quote_expression", "string_literal"):
+            seen.add(sub.id)
+
+
 def _check_literals(
     jsrc: _JuliaSource, constants: Sequence[_Constant], sample: _Sample | None, shape: Shape
 ) -> list[Finding]:
     src = jsrc.source
     below = jsrc.below()
     found: list[Finding] = []
-    frames, row_vars = _julia_frames_and_rows(src, below, shape) if sample is not None else ({"df"}, set())
-    derived = _df_derived(src, below, shape) if sample is not None else {"df"}
+    scopes = (
+        _build_plot_scopes(src, below, shape)
+        if sample is not None
+        else _PlotScopes({}, {}, {0: {"df"}}, {}, {0: {"df"}})
+    )
     aliases = _literal_aliases(src, below) if sample is not None else {}
     coordinates = not _axes_hidden(jsrc)
     seen_coords: set[int] = set()
@@ -2410,13 +2695,13 @@ def _check_literals(
                 named = jl_named(node)
                 if len(named) == 2:
                     lhs = jl_unwrap(named[0])
-                    is_frame_or_row = _expr_is_frame(src, lhs, frames) or (
-                        lhs.type == "identifier" and src.text(lhs) in row_vars
+                    is_frame_or_row = _expr_is_frame(src, lhs, scopes) or (
+                        lhs.type == "identifier" and scopes.is_row_ident(src, lhs)
                     )
                     if is_frame_or_row:
                         col = _field_member_name(src, node)
                         if col in sample.columns:
-                            seen_symbol_nodes.add(named[1].id)
+                            _mark_seen_selector(seen_symbol_nodes, named[1])
                             found.append(
                                 Finding(
                                     "column-literal",
@@ -2432,14 +2717,14 @@ def _check_literals(
                     lhs = jl_unwrap(named[0])
                     indices = jl_named(named[1])
                     col_expr: Node | None = None
-                    if _expr_is_frame(src, lhs, frames):
+                    if _expr_is_frame(src, lhs, scopes):
                         col_expr = indices[1] if len(indices) >= 2 else (indices[0] if len(indices) == 1 else None)
-                    elif lhs.type == "identifier" and src.text(lhs) in row_vars and len(indices) == 1:
+                    elif lhs.type == "identifier" and scopes.is_row_ident(src, lhs) and len(indices) == 1:
                         col_expr = indices[0]
                     if col_expr is not None:
                         for sym_name, sym_node in _column_selector_symbols(src, col_expr):
                             if sym_name in sample.columns and sym_node.id not in seen_symbol_nodes:
-                                seen_symbol_nodes.add(sym_node.id)
+                                _mark_seen_selector(seen_symbol_nodes, sym_node)
                                 found.append(
                                     Finding(
                                         "column-literal",
@@ -2509,8 +2794,8 @@ def _check_literals(
                 parts = _binary_parts(src, node)
                 if parts is not None and parts[1] in _BINARY_COMPARISON_OPS:
                     lhs, _, rhs = parts
-                    lhs_df = bool(_lookup_names_in(src, lhs) & derived)
-                    rhs_df = bool(_lookup_names_in(src, rhs) & derived)
+                    lhs_df = _touches_df(src, lhs, scopes)
+                    rhs_df = _touches_df(src, rhs, scopes)
                     if lhs_df != rhs_df and (lhs_df or rhs_df):
                         other = rhs if lhs_df else lhs
                         shown = _comparison_literal(src, other, aliases, first_line(node))
@@ -2526,10 +2811,10 @@ def _check_literals(
 
             elif node.type in ("call_expression", "broadcast_call_expression"):
                 if sample is not None and node.type == "call_expression":
-                    for sel_node, lhs_only in _dataframes_selector_nodes(src, node, frames):
+                    for sel_node, lhs_only in _dataframes_selector_nodes(src, node, scopes):
                         for sym_name, sym_node in _column_selector_symbols(src, sel_node, pair_lhs_only=lhs_only):
                             if sym_name in sample.columns and sym_node.id not in seen_symbol_nodes:
-                                seen_symbol_nodes.add(sym_node.id)
+                                _mark_seen_selector(seen_symbol_nodes, sym_node)
                                 found.append(
                                     Finding(
                                         "column-literal",
@@ -2545,8 +2830,8 @@ def _check_literals(
                         pos_args = [a for a in jl_arguments(src, node) if a.position is not None and not a.splat]
                         if len(pos_args) == 2:
                             lhs, rhs = pos_args[0].value, pos_args[1].value
-                            lhs_df = bool(_lookup_names_in(src, lhs) & derived)
-                            rhs_df = bool(_lookup_names_in(src, rhs) & derived)
+                            lhs_df = _touches_df(src, lhs, scopes)
+                            rhs_df = _touches_df(src, rhs, scopes)
                             if lhs_df != rhs_df and (lhs_df or rhs_df):
                                 other = rhs if lhs_df else lhs
                                 shown = _comparison_literal(src, other, aliases, first_line(node))
@@ -2561,7 +2846,7 @@ def _check_literals(
                                     )
                         elif len(pos_args) == 1 and node.type == "call_expression":
                             shown = _comparison_literal(src, pos_args[0].value, aliases, first_line(node))
-                            if shown is not None and _partial_comparison_touches_df(src, node, derived):
+                            if shown is not None and _partial_comparison_touches_df(src, node, scopes):
                                 found.append(
                                     Finding(
                                         "df-comparison",
@@ -2602,9 +2887,13 @@ def _is_literal_palette_slice_expr(src: Source, expr: Node) -> bool:
     if val.type == "call_expression":
         callee = base_name(jl_callee(src, val))
         if callee in ("collect", "range"):
-            pos = [a.value for a in jl_arguments(src, val) if a.position is not None]
-            return bool(pos) and all(
-                _is_literal_index_bound(src, p) or _is_literal_palette_slice_expr(src, p) for p in pos
+            args = jl_arguments(src, val)
+            return (
+                bool(args)
+                and not any(a.splat for a in args)
+                and all(
+                    _is_literal_index_bound(src, a.value) or _is_literal_palette_slice_expr(src, a.value) for a in args
+                )
             )
     return False
 

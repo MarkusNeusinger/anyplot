@@ -300,6 +300,8 @@ class TestMustPassIdioms:
             c_alert = IMPRINT_PALETTE[5]
             c_dyn = IMPRINT_PALETTE[1:min(n, 8)]
             c_range = IMPRINT_PALETTE[1:n]
+            c_kw_len = IMPRINT_PALETTE[range(1; length = n)]
+            c_kw_stop = IMPRINT_PALETTE[range(1; stop = n)]
         """)
         record = check_jl(jl_source(extra=extra))
         assert record.status == "pass"
@@ -366,10 +368,9 @@ class TestLayoutFailures:
         assert any("calls `lines!` inside the Data block" in f.observed for f in by_class(record, "layout"))
 
     def test_set_theme_inside_data_block_fails_layout(self) -> None:
-        block = BLOCK.replace("# Data:", "# Data:\nset_theme!(fontsize = 14)\n# detail:")
-        # Put set_theme! on its own line inside # Data
         block = "\n# Data\nset_theme!(fontsize = 14)\n" + BLOCK.split("\n", 2)[2]
         record = check_jl(jl_source(block=block))
+        assert record.status == "fail"
         assert any("calls `set_theme!` inside the Data block" in f.observed for f in by_class(record, "layout"))
 
     def test_df_not_last_statement_in_block_fails_layout(self) -> None:
@@ -715,6 +716,25 @@ class TestColumnLiteralFailures:
         assert by_class(check_jl(jl_source(block=block, extra="lags = df.lag\n")), "column-literal")
         assert by_class(check_jl(jl_source(block=block, extra='note = "unused_helper"\n')), "column-literal") == []
 
+    def test_symbol_call_and_quoted_field_emit_single_column_literal_finding_and_row_is_scoped(self) -> None:
+        for snippet in (
+            'qs = df[!, Symbol("Quarter")]\n',
+            'sub = select(df, Symbol("Quarter"))\n',
+            'qs = df."Quarter"\n',
+        ):
+            record = check_jl(jl_source(extra=snippet))
+            assert len(by_class(record, "column-literal")) == 1
+
+        scoped_row_extra = textwrap.dedent("""\
+            seen_sales = Float64[]
+            for row in eachrow(df)
+                push!(seen_sales, row[SALES])
+            end
+            row = (Quarter = 1,)
+            unrelated_field = row.Quarter
+        """)
+        assert by_class(check_jl(jl_source(extra=scoped_row_extra)), "column-literal") == []
+
 
 class TestDfComparisonFailures:
     def test_broadcast_dot_eq_comparison_fails_df_comparison(self) -> None:
@@ -772,19 +792,48 @@ class TestDfComparisonFailures:
         assert record.status == "fail"
         assert by_class(record, "df-comparison")
 
-    def test_computed_bounds_inequalities_and_neutral_values_pass_df_comparison(self) -> None:
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            'sub = filter(QUARTER => val -> val == "Q3", df)\n',
+            'sub = subset(df, QUARTER => val -> val .== "Q3")\n',
+            'sub = subset(df, QUARTER => ByRow(val -> val == "Q3"))\n',
+            'sub = df |> subset(QUARTER => ByRow(val -> val == "Q3"))\n',
+            'idx = findfirst(function(val) return val == "Q3" end, df[!, QUARTER])\n',
+        ],
+    )
+    def test_pair_lambdas_byrow_and_anonymous_functions_fail_df_comparison(self, extra: str) -> None:
+        record = check_jl(jl_source(extra=extra))
+        assert record.status == "fail"
+        assert by_class(record, "df-comparison")
+
+    def test_computed_bounds_reassigned_vars_and_unrelated_loops_pass_df_comparison(self) -> None:
         extra = textwrap.dedent("""\
             top_sales = maximum(df[!, SALES])
             peak_rows = df[df[!, SALES] .== top_sales, :]
             high_rows = df[df[!, SALES] .>= 200, :]
             zero_rows = df[df[!, SALES] .== 0, :]
+            choice = "Q1"
+            choice = string("Q", min(4, 2))
+            dynamic_rows = df[df[!, QUARTER] .== choice, :]
+            for i in 1:3
+                lw = i == 2 ? 2.5 : 1.5
+            end
         """)
         assert by_class(check_jl(jl_source(extra=extra)), "df-comparison") == []
 
 
 class TestPaletteFailures:
-    def test_literal_range_slice_fails_palette(self) -> None:
-        record = check_jl(jl_source(extra="cols = IMPRINT_PALETTE[1:3]\n"))
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            "cols = IMPRINT_PALETTE[1:3]\n",
+            "cols = IMPRINT_PALETTE[range(1; length = 3)]\n",
+            "cols = IMPRINT_PALETTE[range(; start = 1, stop = 3)]\n",
+        ],
+    )
+    def test_literal_range_slice_fails_palette(self, extra: str) -> None:
+        record = check_jl(jl_source(extra=extra))
         assert record.status == "fail"
         assert any("slices the palette" in f.observed for f in by_class(record, "palette"))
 
