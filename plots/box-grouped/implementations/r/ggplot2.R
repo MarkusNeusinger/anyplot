@@ -8,17 +8,22 @@ library(dplyr)
 library(tidyr)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -------------------------------------------------------
+# Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+DEPARTMENT <- "Department"          # role: category
+EXPERIENCE <- "Experience Level"    # role: subcategory
+SCORE      <- "Productivity Score"  # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("scores.csv", check.names = FALSE)
+set.seed(42)
 departments <- c("Engineering", "Sales", "Marketing", "Support")
 levels_exp  <- c("Junior", "Mid", "Senior")
 
@@ -28,26 +33,29 @@ level_spread  <- c(Junior = 9, Mid = 8, Senior = 7)
 n_per_group   <- 70
 
 df <- expand.grid(
-  department = departments,
-  experience = levels_exp,
+  dept = departments,
+  exp  = levels_exp,
   stringsAsFactors = FALSE
 ) %>%
   mutate(
-    mean_score = dept_baseline[department] + level_shift[experience],
-    sd_score   = level_spread[experience]
+    mean_score = dept_baseline[dept] + level_shift[exp],
+    sd_score   = level_spread[exp]
   ) %>%
   rowwise() %>%
-  mutate(score = list(rnorm(n_per_group, mean = mean_score, sd = sd_score))) %>%
+  mutate(value = list(rnorm(n_per_group, mean = mean_score, sd = sd_score))) %>%
   ungroup() %>%
-  unnest(score) %>%
+  unnest(value) %>%
   transmute(
-    department = factor(department, levels = departments),
-    experience = factor(experience, levels = levels_exp),
-    score
+    !!DEPARTMENT := dept,
+    !!EXPERIENCE := exp,
+    !!SCORE      := value
   )
 
-# --- Plot -------------------------------------------------------------------
-p <- ggplot(df, aes(x = department, y = score, fill = experience)) +
+# Plot: reads only df and the constants above
+df <- df %>%
+  mutate(across(all_of(c(DEPARTMENT, EXPERIENCE)), \(v) factor(v, levels = unique(v))))
+
+p <- ggplot(df, aes(x = .data[[DEPARTMENT]], y = .data[[SCORE]], fill = .data[[EXPERIENCE]])) +
   geom_boxplot(
     position    = position_dodge(width = 0.75),
     width       = 0.65,
@@ -57,7 +65,7 @@ p <- ggplot(df, aes(x = department, y = score, fill = experience)) +
     outlier.alpha = 0.7
   ) +
   stat_summary(
-    mapping     = aes(x = department, y = score, group = experience, shape = "Mean"),
+    mapping     = aes(x = .data[[DEPARTMENT]], y = .data[[SCORE]], group = .data[[EXPERIENCE]], shape = "Mean"),
     fun         = mean,
     geom        = "point",
     position    = position_dodge(width = 0.75),
@@ -67,12 +75,12 @@ p <- ggplot(df, aes(x = department, y = score, fill = experience)) +
     fill        = PAGE_BG,
     inherit.aes = FALSE
   ) +
-  scale_fill_manual(values = IMPRINT_PALETTE[1:3], name = "Experience Level") +
+  scale_fill_manual(values = IMPRINT_PALETTE, name = EXPERIENCE) +
   scale_shape_manual(values = c("Mean" = 23), name = NULL) +
   labs(
     title = "box-grouped · r · ggplot2 · anyplot.ai",
-    x     = "Department",
-    y     = "Productivity Score"
+    x     = DEPARTMENT,
+    y     = SCORE
   ) +
   guides(
     fill  = guide_legend(order = 1),
@@ -84,7 +92,7 @@ p <- ggplot(df, aes(x = department, y = score, fill = experience)) +
     panel.background    = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.x  = element_blank(),
     panel.grid.minor    = element_blank(),
-    panel.grid.major.y  = element_line(color = INK_SOFT, linewidth = 0.15),
+    panel.grid.major.y  = element_line(color = GRID, linewidth = 0.3),
     axis.title          = element_text(color = INK, size = 10),
     axis.text           = element_text(color = INK_SOFT, size = 8),
     axis.ticks          = element_blank(),
@@ -97,7 +105,7 @@ p <- ggplot(df, aes(x = department, y = score, fill = experience)) +
     legend.title         = element_text(color = INK, size = 9)
   )
 
-# --- Save -------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
