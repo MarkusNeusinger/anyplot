@@ -4,7 +4,6 @@
 #' Quality: 81/100 | Updated: 2026-12-06
 
 library(ggplot2)
-library(dplyr)
 library(scales)
 library(ragg)
 
