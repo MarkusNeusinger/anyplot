@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' histogram-epidemic: Epidemic Curve (Epi Curve)
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-11-30
+#' Quality: pending | Updated: 2026-11-30
 
 library(ggplot2)
 library(scales)
