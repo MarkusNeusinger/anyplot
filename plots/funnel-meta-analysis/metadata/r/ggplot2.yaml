@@ -2,12 +2,12 @@ library: ggplot2
 language: r
 specification_id: funnel-meta-analysis
 created: '2026-06-10T03:57:41Z'
-updated: '2026-06-10T04:14:35Z'
+updated: '2026-12-06T19:24:43Z'
 generated_by: claude-sonnet
-workflow_run: 27251845679
+workflow_run: 47690319136
 issue: 4590
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/r/ggplot2/plot-dark.png
 preview_html_light: null
@@ -15,121 +15,116 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'Correct funnel plot mechanics: inverted Y-axis via scale_y_reverse(), pseudo
-    95% CI funnel shape (geom_polygon + geom_line), pooled effect line, null reference
-    line — all structurally sound'
-  - 'Imprint palette correctly applied: #009E73 (position 1) for study points, #4467A3
-    (position 3) for funnel region; no palette violations'
-  - 'Full theme-adaptive chrome: all INK/INK_SOFT/INK_MUTED tokens correctly flip
-    between light and dark; pooled effect line in dark render turns near-white through
-    INK token'
-  - 'Realistic, neutral scientific data: antihypertensive RCT meta-analysis with plausible
-    log OR and SE values; funnel asymmetry appropriately suggests publication bias'
-  - 'Clean, minimal code: KISS structure, set.seed(42), only required ggplot2 and
-    ragg imports'
+  - Pooled effect computed as the inverse-variance weighted mean (weighted.mean with
+    w = 1/SE^2), so pooled line, funnel apex and caption value all fall out of the
+    shown studies
+  - 'Correct funnel mechanics: scale_y_reverse() puts precise studies on top, geom_polygon
+    plus dashed geom_line draw straight pseudo-95% limits symmetric about the pooled
+    line, dotted null line distinct from the solid pooled line'
+  - 'Theme tokens reach every chrome element, including a GRID token at INK 15 %;
+    points stay #009E73 in both renders with a page-colored outline that keeps the
+    apex cluster readable'
+  - Readable x axis via scales::breaks_extended(n = 8) and a caption that keys every
+    line style (solid pooled, dotted null, dashed funnel)
+  - 'Adaptable data block: column constants with role comments, tibble keyed by !!EFFECT_SIZE
+    :=, plot reads columns via .data[[...]]'
   weaknesses:
-  - 'DE-01 capped at ''well-configured default'': shaded funnel region and Imprint
-    palette are good but no exceptional design element (intentional typographic hierarchy,
-    bold focal annotation) pushes to 6-8/8'
-  - 'DE-03 storytelling limited: subtitle explains context in words but no visual
-    emphasis highlights the key insight (asymmetric cluster of studies outside funnel
-    suggesting bias); annotate() arrow or label on asymmetric cluster would sharpen
-    the narrative'
-  - Funnel fill at alpha=0.09 is very subtle and nearly invisible in both renders;
-    slightly increasing to 0.12-0.15 would maintain subtlety while making the funnel
-    region more structurally visible
+  - 'Suggestion: a slightly lower polygon alpha in the dark render would keep the
+    funnel fill from reading as a bluish slab on #1A1A17.'
+  - 'Suggestion: sizing the points by inverse-variance weight, which the Notes allow,
+    would show which studies drive the pooled estimate.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title 'funnel-meta-analysis · r · ggplot2 · anyplot.ai' bold dark text at ~65% plot width; axis labels 'Log Odds Ratio' and 'Standard Error' in dark ink; tick labels in dark secondary ink; subtitle and caption all readable
-      Data: Inverted funnel shape with blue (#4467A3) dashed boundary lines and very light shaded region (alpha=0.09); solid black pooled effect vertical line at LOR=0.45; gray dotted null reference line at LOR=0; 20 green (#009E73) study points with page-background strokes; SE=0 at top (most precise studies), SE~0.65 at bottom
-      Legibility verdict: PASS — all text clearly readable against light background; no light-on-light issues
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title 'funnel-meta-analysis · r · ggplot2 · anyplot.ai' (~55 % width), INK_SOFT subtitle 'Publication bias assessment — 20 RCTs on antihypertensive treatment vs. placebo', axis titles 'Log Odds Ratio' / 'Standard Error', reversed y ticks 0.0-0.6, x ticks -0.5, 0.0, 0.5, 1.0, 1.5, right-aligned muted caption 'n = 20 studies · pooled log OR = 0.53 (solid line) · null = dotted line · dashed funnel = pseudo 95% CI'. Left and bottom axis lines; subtle grid at INK 15 %. All text readable.
+      Data: 20 #009E73 points with page-colored outlines; light shaded funnel with #4467A3 dashed straight limits meeting at SE = 0 on the solid near-black pooled line at 0.53; dotted gray null line at 0. Precise studies cluster near the apex; two imprecise studies sit on the lower-left limit, one far right at the bottom.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black
-      Chrome: Title, axis labels, tick labels, subtitle, caption all rendered in light off-white colors via INK/INK_SOFT/INK_MUTED tokens; pooled effect line flips to near-white (#F0EFE8) — very prominent; no dark-on-dark failures detected
-      Data: Study point color #009E73 (brand green) is identical to light render — only chrome flips; funnel boundaries remain clearly visible as blue dashed lines; funnel fill barely perceptible against dark background (expected at alpha=0.09)
-      Legibility verdict: PASS — all text clearly readable against dark background; brand green visible on dark surface
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title and axis titles near-white, ticks, subtitle and caption light gray; no dark-on-dark text. Grid subtle light gray at 15 %.
+      Data: point color #009E73 identical to the light render, outlines near-black; pooled line flips to near-white; funnel fill a dark bluish tint with the blue dashed limits still visible; dotted light-gray null line.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12pt, axis.title=10, axis.text=8,
-          subtitle=9, caption=7); all readable in both themes; title ~65% plot width
-          as expected
+        comment: Sizes set explicitly (title 12, axis titles 10, ticks 8, subtitle
+          9, caption 7); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minimal clustering of study points near funnel apex (SE~0.08-0.15)
-          expected for this plot type; all text elements fully separated
+        comment: No text collisions; the points near the apex stay separate thanks
+          to their page-colored outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 study points at size=3.5 alpha=0.9 well-adapted; all structural
-          lines clearly distinguishable
+        comment: 20 sparse points at size 3.5 are prominent; pooled, null and funnel
+          lines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single data series in #009E73; CVD-safe; no red-green-only signals'
+        comment: Green points on a blue funnel; line roles told apart by line style,
+          not by hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good layout utilization; balanced
-          margins; nothing cut off
+        comment: Canvas gate passed (3200x1800); the funnel fills the panel and nothing
+          is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Log Odds Ratio and Standard Error are descriptive and domain-appropriate
+        comment: '''Log Odds Ratio'' and ''Standard Error'' are descriptive; both
+          measures are unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; funnel fill Imprint[3]=#4467A3; backgrounds
-          #FAF8F1/#1A1A17; all chrome theme-adaptive'
+        comment: 'Points #009E73, funnel #4467A3, backgrounds #FAF8F1/#1A1A17, grid
+          INK at 15 % in both themes'
     design_excellence:
       score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Well-configured implementation with Imprint palette and shaded funnel
-          region, but reads as configured theme_minimal without exceptional typographic
-          hierarchy or bold design choices
+        comment: 'Three-level typographic hierarchy beyond the baseline: bold title,
+          INK_SOFT subtitle with the scenario, INK_MUTED right-aligned caption carrying
+          n, the pooled value and the line key'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Solid refinement: panel border removed, minor grid blanked, major
-          grid at INK_MUTED/0.25 linewidth, generous margins — above defaults'
+        comment: Page-colored outlines on the points keep the dense apex cluster legible;
+          x breaks chosen at 0.5 steps for this range
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Subtitle and caption communicate publication bias narrative; funnel
-          shape creates visual hierarchy; but no explicit emphasis to guide viewer
-          to the asymmetry insight
+        comment: Shaded funnel region, chosen beyond the Notes, makes inside versus
+          outside the limits and the lopsided lower corners immediate
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct funnel plot with inverted Y-axis (scale_y_reverse), funnel
-          boundaries, study points
+        comment: Correct funnel plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features present: inverted SE axis, X=effect size,
-          pooled effect vertical line, pseudo 95% CI funnel, study points, null reference
-          line at log OR=0'
+        comment: Inverted SE axis, effect on x, pooled line, straight pseudo-95% diagonals,
+          broken-pattern (dotted) null line distinct from the solid pooled line (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=log_or, Y=std_error (inverted); all 20 studies visible within funnel
+        comment: Marks at their values; x ticks every 0.5 from -0.5 to 1.5 let a reader
+          read effects off the axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed for single series
+        comment: Title format correct; caption keys the solid pooled line, dotted
+          null line and dashed funnel
     data_quality:
       score: 15
       max: 15
@@ -170,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all funnel plot aspects: funnel boundaries, study scatter,
-          pooled effect, null reference, funnel asymmetry suggesting publication bias'
+        comment: Funnel, pooled and null lines, precise-to-imprecise spread and small-study
+          asymmetry
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Antihypertensive RCT meta-analysis; medically plausible, neutral
-          scientific topic
+        comment: Antihypertensive RCT meta-analysis, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Pooled log OR=0.45 and SE range 0.08-0.63 statistically realistic
-          for 20-study clinical meta-analysis
+        comment: No Check values in the spec; checked pooled = inverse-variance weighted
+          mean computed from df (0.53, matches line and caption), limits pooled +/-
+          1.96*SE, SE 0.08-0.63 realistic
     code_quality:
       score: 10
       max: 10
@@ -195,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: tokens -> data -> plot -> save; no functions or classes'
+        comment: Tokens -> columns -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,21 +202,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg; both used
+        comment: ggplot2 and ragg both used; tibble and scales via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic R; appropriate complexity; no fake functionality
+        comment: Appropriate complexity; pooled estimate via weighted.mean
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via current ggplot2/ragg API
+        comment: plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -229,24 +224,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Strong grammar-of-graphics composition: four geom layers, scale_y_reverse(),
-          expansion() for axis padding, clean theme layering on theme_minimal'
+        comment: Layered grammar with a separate data frame per geom, .data[[...]]
+          tidy-eval mapping, scale_y_reverse with expansion(), scales::breaks_extended
+          for the x breaks
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: scale_y_reverse() for axis inversion is distinctive ggplot2; expansion()
-          for axis-end padding; geom_polygon() for funnel region — but advanced features
-          like annotate(), coord_cartesian(), stat_function() not leveraged
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T19:21:28Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
+  - scales
+  - tibble
   techniques:
+  - reference-lines
   - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - weighted-average
   styling:
+  - publication-ready
   - alpha-blending
   - edge-highlighting

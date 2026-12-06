@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: eye-diagram-basic
 created: '2026-06-18T02:20:52Z'
-updated: '2026-12-06T19:05:32Z'
+updated: '2026-12-06T19:14:19Z'
 generated_by: claude-sonnet
-workflow_run: 47688267958
+workflow_run: 47689362715
 issue: 4561
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,50 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - 'imprint_seq with the fields stops of each theme on the density raster: pale mint
-    to dark violet on light, dark olive to pale blue on dark, so the 0 V and 1 V levels
-    stand out as the densest bands and rare excursions recede'
-  - Theme-adaptive chrome throughout; no dark-on-dark or light-on-light text in either
-    render
-  - Eye height computed from the 0.5 % / 99.5 % quantiles at the centre of the second
-    eye (746 mV) and drawn as a bracket the Notes allow
-  - Vectorized NRZ simulation (outer, findInterval, tabulate) with no per-sample loop
+  - Sigmoid centred on the nearest bit boundary (lines 46-51) makes rising and falling
+    edges cross in a clean X at 1.0 UI, with partial eyes at the window edges
+  - 'imprint_seq fields stops per theme on the density raster: the 0 V and 1 V levels
+    are the densest bands and rare excursions recede, in both renders'
+  - scale_fill_gradientn(transform = "sqrt") compresses the color range while the
+    color bar keeps true trace counts (10, 20, 30)
   - geom_raster(interpolate = TRUE) with na.value = PAGE_BG lets the empty eye opening
     show the page
+  - Eye height computed from the 0.5 % / 99.5 % level quantiles at the centre of the
+    second eye (742 mV), matching the bracket on the axis
   weaknesses:
-  - 'SC-02 (both): every transition starts at about 0.5 V right at the bit boundary,
-    so the crossings at 0, 1 and 2 UI show a vertical step and only the half of the
-    sigmoid after the boundary instead of rising and falling edges crossing in an
-    X (C4) → a transition centred on the boundary that runs smoothly from the previous
-    level on its left half to the new level on its right half. Likely cause: sig_s
-    is evaluated only on t_within in [0, 1) of the new bit, so its value at the boundary
-    is already 0.5 while the previous bit holds the old level up to it.'
-  - 'SC-03 (both): the color bar labelled Density shows ticks 1-6, which are square
-    roots of the bin counts, so a reader cannot read a count or density off it → keep
-    the sqrt compression but label true counts. Likely cause: density = sqrt(count_vec)
-    instead of the raw count with scale_fill_gradientn(trans = "sqrt", name = "Trace
-    count").'
-  - 'DQ-03 (both): 598 overlaid traces, above the spec''s 200-500 range (+98 over
-    the maximum) → at most 500 traces. Likely cause: n_bits <- 600.'
-  - 'Suggestion: the hand-written findInterval/tabulate binning (lines 71-91) could
-    become stat_bin_2d(bins = c(200, 150)) with fill = after_stat(count) on a sqrt-transformed
-    scale, if a tile look without raster interpolation is acceptable.'
+  - 'Suggestion: label the bracket as eye height (e.g. ''Eye height 742 mV'') so the
+    measurement reads without context.'
   - 'Suggestion: an eye-width bracket at the 0.5 V level, which the Notes allow, would
     complete the eye measurements.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title "eye-diagram-basic · r · ggplot2 · anyplot.ai" top left in dark ink; "Time (UI)" and "Voltage (V)" axis titles, ticks 0.0-2.0 and -0.25-1.25 in dark grey; subtle major grid; four-sided dark-grey panel frame; Density color bar in an elevated box at the right, ticks 1-6; all readable
-      Data: interpolated density raster on the light fields ramp: pale mint fringes, brand green transitions, deep blue to violet cores at 0 V and 1 V; two eyes, the right one with a red #AE3030 bracket and "746 mV" label; vertical step visible at 1.0 UI where each transition begins
+      Chrome: title 'eye-diagram-basic · r · ggplot2 · anyplot.ai' top left in dark ink; 'Time (UI)' and 'Voltage (V)' axis titles in dark ink, ticks 0.0-2.0 and -0.25-1.25 in dark grey; subtle major grid; four-sided dark-grey frame; 'Trace count' color bar in an elevated box at the right with ticks 10, 20, 30; all readable
+      Data: interpolated density raster on the light fields ramp: pale mint fringes, brand green #009E73 transition paths, deep blue to violet cores along 0 V and 1 V; a full eye in the middle of each UI, rising and falling edges crossing in an X at 1.0 UI and partial crossings at 0 and 2 UI; red #AE3030 bracket from about 0.13 to 0.87 V with a bold '742 mV' label in the right eye
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles in light ink, ticks in light grey, light-grey frame, dark elevated legend box with light text; no dark-on-dark text
-      Data: same field on the dark fields ramp: dark olive fringes, brand green transitions, pale blue cores at the levels; red bracket and label still readable; layout identical to the light render
+      Chrome: title and axis titles in light ink, tick labels light grey, light-grey frame, dark elevated legend box with light text; no dark-on-dark text
+      Data: same field on the dark fields ramp: dark olive fringes, brand green transitions, pale blue cores on the levels (continuous ramp correctly takes the dark stops); same X crossing and eye shapes; red bracket and label still readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,37 +52,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 12 pt, axis titles 10 pt, ticks
-          and legend text 8 pt, annotation 2.5 mm bold); every text reads in both
-          themes
+        comment: Sizes set explicitly at the library prompt's reference (title 12
+          pt, axis titles 10 pt, ticks and legend text 8 pt, annotation 2.5 mm bold);
+          every text reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the eye-height label sits inside
-          the open eye
+        comment: No text collides; the 742 mV label sits inside the open right eye
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dense density field drawn as an opaque interpolated raster; eye openings,
-          bands and crossings all visible; color bar visible in both themes
+        comment: Dense trace field drawn as an interpolated density raster; levels,
+          X crossings and fringes visible; color bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential single-hue-family ramp with a lightness gradient; no red-green
-          signal; the red bracket is a single annotation
+        comment: Sequential ramp with a monotone lightness gradient; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the panel fills the canvas, color
-          bar at the right, nothing cut off
+        comment: Canvas gate passed (3200x1800); panel fills the canvas, color bar
+          at the right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,9 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops of each theme (light #66E2B2 -> #009E73
-          -> #024582 -> #351E45, dark #404C02 -> #009E73 -> #CDD9FF) on a field; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'imprint_seq fields stops per theme (light #66E2B2->#009E73->#024582->#351E45,
+          dark #404C02->#009E73->#CDD9FF); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -128,18 +111,18 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Major grid only, subtle; four-sided panel frame is the enclosed-heatmap
-          exception; nothing beyond the baseline
+        comment: Major grid only, subtle; four-sided frame around the field; nothing
+          beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The computed eye-height bracket placed in the centre of the second
-          eye gives the viewer one quantitative focal point (746 mV) beyond the bare
-          density field
+        comment: Chose the optional eye-height measurement, computed from 0.5/99.5
+          % quantiles at the centre of the second eye, as one quantitative focal point
+          (742 mV)
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,32 +130,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single eye diagram with density coloring, color bar and the eye-height
+        comment: Single eye diagram with density coloring, a color bar and the eye-height
           annotation the Notes allow; no excluded layer
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Density coloring, UI time axis, signal levels, noise/jitter and
-          the eye-height annotation present; C4 missed in part: each transition starts
-          at 0.5 V with a vertical step at the bit boundary (defect line)'
+        passed: true
+        comment: 'C1-C5 all shown: folded 2-UI window with X crossings at 1.0 UI and
+          partial crossings at 0 and 2 UI, density coloring, levels at 0 and 1 V as
+          the densest bands, smooth sigmoid edges crossing, no excluded layers'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Time on x, voltage on y, all data visible; the color bar ticks (1-6)
-          are square roots of the bin counts labelled Density, so no count can be
-          read off it (defect line)
+        passed: true
+        comment: Time on x, voltage on y, all data visible; sqrt scale transform keeps
+          true counts on the color bar (10, 20, 30)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; color bar titled Density
+        comment: Mandated title; color bar titled Trace count, which matches one sample
+          per trace per time bin
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,24 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both signal levels, both eyes, transition spread from jitter,
-          noise on the levels and rare outliers
+        comment: Both levels, a full eye and two partial eyes, X crossings widened
+          by jitter, noisy levels and rare excursions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated NRZ serial link with 5 % noise and 3 % UI jitter, a real
-          signal-integrity scenario, neutral
+        comment: Simulated NRZ serial link, a real signal-integrity scenario, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: levels at 0 and 1 V (axis), noise sigma 0.05 (line 34),
-          jitter sigma 0.03 UI (line 35), eye height 746 mV matching the bracket from
-          about 0.12 to 0.87 V on the axis; trace count 598 is above the spec''s 200-500
-          range (defect line)'
+        passed: true
+        comment: 'Checked: 498 traces (n_bits 500 - 2) inside 200-500; 100 samples
+          per UI; noise sigma 0.05 (line 34); jitter sigma 0.03 UI (line 35); levels
+          at 0 and 1 V on the axis; 742 mV matches the bracket from about 0.13 to
+          0.87 V'
     code_quality:
       score: 10
       max: 10
@@ -207,8 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, theme tokens, Data, density grid, plot, save, top to bottom;
-          no functions
+        comment: Imports, tokens, data, binning, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,21 +201,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg loaded, both used; tibble and scales called by namespace
+        comment: ggplot2 and ragg, both used; tibble and scales by namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized simulation and binning; the hand-binned raster is not
-          reproduced exactly by a stat layer with interpolate = TRUE (see suggestion)
+        comment: Vectorized waveform via nearest-boundary sigmoid; binning with base
+          findInterval/tabulate, no hand loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png with ragg::agg_png; linewidth used, current
-          API
+        comment: ggsave to plot-{THEME}.png with ragg; linewidth and transform= are
+          current API
     library_mastery:
       score: 5
       max: 10
@@ -245,30 +226,31 @@ review:
         max: 5
         passed: false
         comment: geom_raster + scale_fill_gradientn + guide_colorbar + annotate, correct
-          high-level usage, but the 2D binning is pre-computed outside ggplot2's stat
+          high-level usage; the 2D binning is pre-computed outside ggplot2's stat
           layer
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: geom_raster(interpolate = TRUE) with na.value letting the eye opening
-          show the page is a ggplot2-specific touch
+        comment: scale transform = "sqrt" compresses the color range while the guide
+          keeps true count labels; geom_raster(interpolate = TRUE) with na.value letting
+          the eye opening show the page
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T19:01:14Z'
+  rendered_at: '2026-12-06T19:10:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - custom-colormap
-  - interpolation
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - binning
   styling:
-  - grid-styling
+  - custom-colormap
+  - publication-ready
