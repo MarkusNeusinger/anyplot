@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: circos-basic
 created: '2026-09-04T22:16:42Z'
-updated: '2026-12-06T18:05:47Z'
+updated: '2026-12-06T18:13:27Z'
 generated_by: claude-sonnet
-workflow_run: 47682179919
+workflow_run: 47683227380
 issue: 3005
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,15 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - 'Complete circos structure: labeled outer segment ring with 4° gaps, one diverging
     net-balance track aligned with each segment''s span, and value-proportional ribbons
     anchored on sub-arcs of both segments'
   - 'Imprint palette in canonical order with North America in #009E73, identical across
-    themes; the track uses imprint_div with the page-colored fields midpoint in each
-    theme'
+    themes; the track uses imprint_div with the page-colored midpoint in each theme'
   - Segment labels run tangentially and flip upright on the left half, so no label
     reads upside down
   - 'The caption keys both encodings with units: ribbon width as ''Trade flow (USD
@@ -30,20 +29,6 @@ review:
   - Data block with column constants and a derived track column keeps the file adaptable;
     all text sizes set explicitly
   weaknesses:
-  - 'VQ-03 (dark): Europe''s #4467A3 ribbons and Oceania''s #954477 ribbons at alpha
-    0.42 blend to a dim tone close to the #1A1A17 page (about #2B3A52 for Europe),
-    so the large lower-right ribbons read low-contrast against the background → a
-    higher ribbon alpha on the dark render (about 0.55–0.6, +0.15) so every ribbon
-    reads clearly while crossings stay translucent. Likely cause: a single alpha =
-    0.42 in the ribbon geom_polygon for both themes.'
-  - 'DQ-03 (both): the flows carry real region names but contradict the real pattern:
-    East Asia shows a deficit (net −24) and North America a surplus (net +7), while
-    in reality East Asia runs a large trade surplus and North America a large deficit;
-    flows of 19–84 USD billions are also about an order of magnitude below actual
-    inter-regional trade (East Asia → North America alone is several hundred billion)
-    → flows whose sizes and net balances follow the real direction (East Asia net
-    exporter, North America net importer), in the hundreds of USD billions. Likely
-    cause: the hand-typed values in the df tribble.'
   - 'Suggestion: a small numeric key for the inner ring (the deficit and surplus extremes
     in USD billions) would let readers read the balance, not only its sign.'
   - 'Suggestion: say in the caption that each ribbon takes its origin region''s color,
@@ -51,18 +36,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: title "Inter-regional Trade Flows · circos-basic · r · ggplot2 · anyplot.ai" in dark ink at the top, about 88% of the width, fully visible. Seven segment labels (North America, Latin America, Europe, Africa, South Asia, East Asia, Oceania) in dark ink, set tangentially and flipped upright on the left half. Two-line caption in soft grey at the bottom: "Ribbon width: Trade flow (USD billions)" / "Inner ring: net trade balance (red = deficit, cream = balanced, blue = surplus)". Nothing clipped.
-      Data: outer ring of seven colored arcs with gaps — North America #009E73 green, Latin America lavender, Europe blue, Africa ochre, South Asia red, East Asia cyan, Oceania rose. Inside it a thinner track ring colored red↔cream↔blue by net balance (East Asia and South Asia red, Africa and Europe-side blue/pink tones, North America and Oceania near-cream). Translucent (alpha 0.42) ribbons fill the interior, colored by origin, width proportional to flow, anchored on sub-arcs of both segments.
+      Chrome: title "Inter-regional Trade Flows · circos-basic · r · ggplot2 · anyplot.ai" in dark ink at the top, about 88% of the width, fully visible. Seven segment labels (North America, Latin America, Europe, Africa, South Asia, East Asia, Oceania) in dark ink, set tangentially and flipped upright on the left half. Two-line caption in soft grey at the bottom keys ribbon width (Trade flow, USD billions) and the inner ring (red = deficit, cream = balanced, blue = surplus). Nothing clipped.
+      Data: outer ring of seven colored arcs with gaps — North America #009E73 green (largest with Europe and East Asia), Latin America lavender, Europe blue, Africa ochre, South Asia red, East Asia cyan, Oceania rose. Inside it a thinner track ring colored by net balance: North America deep red (deficit), East Asia blue (surplus), Europe and South Asia pale red, Latin America and Africa pale blue-grey, Oceania near cream. Translucent ribbons (alpha 0.42) colored by origin, width proportional to flow, anchored on sub-arcs at both ends; the big East Asia → North America and East Asia → Europe cyan ribbons dominate.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: title, segment labels in light ink, caption in light grey; all clearly readable, no dark-on-dark text.
-      Data: segment ring colors identical to the light render; the track ring takes the dark fields midpoint (near-balanced regions North America and Oceania sit close to the page color, as the fields ramp intends). Ribbons are the same hues at alpha 0.42 over the dark page; the blue Europe and rose Oceania ribbons turn dim and low-contrast against the background, though still visible.
+      Chrome: title and segment labels in light ink, caption in light grey; all clearly readable, no dark-on-dark text.
+      Data: segment ring colors identical to the light render; the track ring uses the dark midpoint, so near-balanced Oceania and Africa sit close to the page color and Europe is a dark rose, North America red and East Asia blue. Ribbons at alpha 0.58 read clearly against the page, including the blue Europe and rose Oceania ribbons; crossings stay translucent.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -70,56 +55,56 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 12 pt, segment labels geom_text 3.2
-          mm ≈ 9 pt, caption 7 pt); everything clearly readable in both themes, title
-          ~88% of width as expected for the long mandated title, no clipping
+        comment: All sizes set explicitly (title 12 pt, segment labels geom_text 3.2
+          mm ≈ 9 pt, caption 7 pt); everything readable in both themes; title fills
+          about 88% of the width, as expected for the long mandated title
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Title, seven tangential segment labels and the two-line caption are
-          all clear of each other and of the rings
+          clear of each other and of the rings
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Rings and ribbons clearly visible in light; in dark the blue Europe
-          and rose Oceania ribbons at alpha 0.42 blend to a dim tone close to the
-          page (defect line)
+        comment: 'Rings and ribbons clearly visible in both themes; the dark render
+          uses ribbon alpha 0.58, so the blue Europe and rose Oceania ribbons stand
+          clear of the #1A1A17 page'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus direct labels; the track uses red↔blue, not red↔green;
-          translucent ribbons keep crossings readable
+        comment: Imprint hues plus direct labels; the track ring is red↔blue, not
+          red↔green; translucent ribbons keep crossings readable
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Round drawing on the square canvas, labels close to the ring, balanced
-          margins; only the circle's corners are free, which is no deduction
+        comment: Round drawing centred on the 2400×2400 square canvas, labels close
+          to the ring, balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; the caption names the ribbon quantity with its unit ('Trade
-          flow (USD billions)') and explains the inner ring
+        comment: No axes; the caption names the ribbon quantity with its unit (Trade
+          flow, USD billions) and explains the inner ring
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Segments in canonical Imprint order starting with #009E73 (North
-          America), identical in both themes; the track ring is imprint_div with the
-          fields stops (#AE3030 ↔ page color ↔ #4467A3), theme-correct; backgrounds
+          America), identical in both themes; the track ring uses imprint_div with
+          the fields stops (#AE3030 ↔ page color ↔ #4467A3) per theme; backgrounds
           #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -127,24 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: tangential segment labels flipped upright on the
-          left half, three concentric layers (ribbons, track, segment ring) spaced
-          and separated by page-colored outlines, quiet two-line caption in INK_SOFT'
+        comment: 'Beyond the baseline: tangential segment labels flipped upright on
+          the left half, three concentric layers (ribbons, track, segment ring) separated
+          by page-colored outlines, a quiet two-line caption in INK_SOFT'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Refinement beyond baseline: consistent 4° gaps through both rings,
-          page-colored polygon borders, ribbons pulled inside the track with a clear
-          gutter, theme_void with no chartjunk'
+        passed: false
+        comment: Consistent 4° gaps carried through both rings, page-colored polygon
+          borders, ribbons pulled inside the track with a clear gutter
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Chose a net-balance diverging track so surplus vs deficit regions
-          read at a glance, and draws large flows first so thin flows stay traceable;
+        passed: false
+        comment: Chose a net-balance diverging track so surplus and deficit regions
+          read at a glance, and draws large flows first so thin flows stay on top;
           no stronger focal hierarchy
     spec_compliance:
       score: 15
@@ -162,16 +146,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 gaps and labeled segments, C2 value-proportional ribbons anchored
-          on both segments, C3 one color per segment reused for its ribbons, C4 one
-          track ring aligned with segment spans and explained by the caption, C5 no
-          extra layers
+        comment: C1 gaps and labeled segments sized by total flow, C2 value-proportional
+          ribbons anchored on both segments, C3 one color per segment reused for its
+          ribbons, C4 one track ring aligned with segment spans and explained by the
+          caption, C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sub-arc widths proportional to each flow on both ends; segment spans
+        comment: Sub-arc widths proportional to each flow at both ends; segment spans
           proportional to total flow; nothing displaced
       - id: SC-04
         name: Title & Legend
@@ -182,7 +166,7 @@ review:
           anyplot.ai' correct; segments directly labeled; caption keys ribbon width
           and the track colors
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -190,8 +174,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 18 asymmetric flows across 7 segments of unequal size, widths from
-          19 to 84, track with both deficit and surplus regions
+        comment: 18 asymmetric flows across 7 segments of unequal size, track with
+          both deficit and surplus regions
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -200,13 +184,13 @@ review:
         comment: 'Inter-regional trade flows: real, comprehensible, neutral'
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked the net balances in the code (East Asia 241−265 = −24, North
-          America 185−178 = +7, Africa +25, South Asia −18): they invert the real
-          pattern for the two largest economies, and the flows are about an order
-          of magnitude below real inter-regional trade (defect line)'
+        passed: true
+        comment: 'Checked the net balances in the code: East Asia 1100−680 = +420
+          (surplus, blue track), North America 570−1070 = −500 (deficit, red track),
+          Europe −80, Latin America +130; they follow the real direction, and flows
+          of 60–480 USD billions are a plausible order of magnitude'
     code_quality:
       score: 10
       max: 10
@@ -217,8 +201,8 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; deg2rad, polar_xy, arc_path, bezier_path, ribbon_polygon
-          and net_to_color are pure geometry/color helpers above their first use,
-          no drawing inside functions
+          and net_to_color are pure geometry/color helpers above their first use;
+          no drawing or save inside a function
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -237,15 +221,14 @@ review:
         max: 2
         passed: true
         comment: 'Hand color mapping is justified: segments and track share one identity
-          fill scale, so scale_fill_gradient2 cannot be used as a second fill scale;
-          no dead code'
+          fill scale, so a second scale_fill_gradient2 is not available; no dead code'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at 6×6 in, 400 dpi; linewidth
-          API
+        comment: Saves plot-{THEME}.png via ragg::agg_png at 6×6 in, 400 dpi; current
+          linewidth API
     library_mastery:
       score: 4
       max: 10
@@ -267,7 +250,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:01:05Z'
+  rendered_at: '2026-12-06T18:10:23Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -275,13 +258,10 @@ impl_tags:
   - layer-composition
   - annotations
   patterns:
-  - data-generation
   - groupby-aggregation
   dataprep:
   - cumulative-sum
-  - normalization
   styling:
   - minimal-chrome
   - alpha-blending
   - custom-colormap
-  - edge-highlighting

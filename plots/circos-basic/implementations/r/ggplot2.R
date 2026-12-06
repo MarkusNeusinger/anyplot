@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' circos-basic: Circos Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -48,24 +48,24 @@ TRACK  <- "Net trade balance (USD billions)"  # role: track_data
 # Segments are laid out clockwise in the order they first appear as an origin.
 df <- tibble::tribble(
     ~src,             ~dst,             ~val,
-    "North America",  "Europe",          62,
-    "North America",  "East Asia",       78,
-    "North America",  "Latin America",   45,
-    "Latin America",  "North America",   36,
-    "Latin America",  "Europe",          19,
-    "Europe",         "North America",   58,
-    "Europe",         "East Asia",       71,
-    "Europe",         "Africa",          33,
-    "Europe",         "South Asia",      29,
-    "Africa",         "Europe",          27,
-    "Africa",         "East Asia",       31,
-    "South Asia",     "East Asia",       41,
-    "South Asia",     "Europe",          22,
-    "East Asia",      "North America",   84,
-    "East Asia",      "Europe",          67,
-    "East Asia",      "South Asia",      52,
-    "East Asia",      "Oceania",         38,
-    "Oceania",        "East Asia",       44
+    "North America",  "Europe",         220,
+    "North America",  "East Asia",      160,
+    "North America",  "Latin America",  190,
+    "Latin America",  "North America",  260,
+    "Latin America",  "Europe",          60,
+    "Europe",         "North America",  330,
+    "Europe",         "East Asia",      240,
+    "Europe",         "Africa",         110,
+    "Europe",         "South Asia",      90,
+    "Africa",         "Europe",         120,
+    "Africa",         "East Asia",       70,
+    "South Asia",     "East Asia",       80,
+    "South Asia",     "Europe",          70,
+    "East Asia",      "North America",  480,
+    "East Asia",      "Europe",         380,
+    "East Asia",      "South Asia",     150,
+    "East Asia",      "Oceania",         90,
+    "Oceania",        "East Asia",      130
 )
 # Track data: each origin region's net balance (exports minus imports), repeated on its rows
 df <- df %>%
@@ -219,13 +219,16 @@ segment_totals <- segment_totals %>%
     )
 
 # --- Plot --------------------------------------------------------------------
+# Dark page: a higher alpha keeps the blue and rose ribbons clear of the background
+RIBBON_ALPHA <- if (THEME == "light") 0.42 else 0.58
+
 title_text <- "Inter-regional Trade Flows · circos-basic · r · ggplot2 · anyplot.ai"
 title_size <- max(8, round(12 * min(1, 67 / nchar(title_text))))
 
 p <- ggplot() +
     geom_polygon(
         data = ribbons, aes(x, y, group = conn_id, fill = color),
-        color = NA, alpha = 0.42
+        color = NA, alpha = RIBBON_ALPHA
     ) +
     geom_polygon(
         data = track_polys, aes(x, y, group = segment, fill = color),
