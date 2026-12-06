@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: line-stock-comparison
 created: '2026-05-23T10:02:15Z'
-updated: '2026-11-26T14:03:46Z'
+updated: '2026-12-06T15:26:59Z'
 generated_by: claude-sonnet
-workflow_run: 45834278829
+workflow_run: 47666293493
 issue: 3748
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,40 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stoc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stock-comparison/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - All four lines start together at exactly 100 and separate by relative performance;
     the dashed 100 reference is subordinate and visible in both themes
-  - Event callouts sit in a headroom band above the data, clear of every line, with
-    dotted markers and the banking-stress span drawn behind the series
+  - Event callouts sit in a headroom band derived from the data range, clear of every
+    line, with dotted markers and the banking-stress span drawn behind the series
   - Bold series-colored end-of-line labels let each final value be read directly
   - Theme tokens thread through all chrome; Imprint line colors identical in both
     renders and in canonical order
-  - 'Idiomatic ggplot2: named theme object, scale_x_date with date_breaks, annotate(''label''),
-    coord_cartesian(clip = ''off'')'
+  - 'Idiomatic ggplot2: named theme object, .data[[COL]] pronoun with column constants,
+    scale_x_date with date_breaks, vectorised annotate(''label''), coord_cartesian(clip
+    = ''off'')'
   weaknesses:
-  - 'SC-01 (both): an unrequested green ribbon fills the area between NOVA and 100,
-    a highlight of one series the spec does not ask for (the Notes allow only event
-    or period highlights) → remove the ribbon. Likely cause: geom_ribbon(data = nvda_df,
-    aes(ymin = 100, ymax = rebased)).'
-  - 'DQ-02 (both): the fourth series is labelled MKTX, a real listed ticker, carrying
-    invented random-walk prices → a clearly fictional symbol (for example IDXF for
-    a fictional benchmark index). Likely cause: tickers <- c(''NOVA'', ''MERI'', ''ORCH'',
-    ''MKTX'').'
   - 'Suggestion: the top legend repeats what the bold end-of-line labels already say;
     dropping it would give the panel more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'line-stock-comparison · r · ggplot2 · anyplot.ai' and subtitle readable; horizontal legend (NOVA, MERI, ORCH, MKTX) in an elevated box top-left; y axis 'Rebased Price (Start = 100)' with ticks 100/125/150/175; x axis 'Date' with rotated ticks Feb '23-Dec '23; subtle major grid. All dark text readable.
-      Data: NOVA #009E73 with a pale green ribbon to 100, MERI #C475FD, ORCH #4467A3, MKTX #BD8233; dashed reference at 100; faint red banking-stress band in March; dotted event lines; horizontal italic label boxes 'Banking Stress', 'Tech Rally', 'Rates Peak' at y~168, clear of all lines; bold end labels NOVA ~139, MKTX ~119, MERI ~107, ORCH ~88.
+      Chrome: title 'line-stock-comparison · r · ggplot2 · anyplot.ai' and subtitle 'Rebased to 100 at start of 2023 · shaded region: banking stress (Mar)' readable; horizontal legend (NOVA, MERI, ORCH, IDXF) in an elevated box top-left; y axis 'Rebased price (start = 100)' with ticks 100/120/140/160; x axis 'Date' with rotated ticks Feb '23-Dec '23; subtle major grid. All dark text readable.
+      Data: NOVA #009E73, MERI #C475FD, ORCH #4467A3, IDXF #BD8233 lines; dashed reference at 100; faint red banking-stress band in March; dotted event lines at late May and late Oct; italic label boxes 'Banking Stress', 'Tech Rally', 'Rates Peak' at ~153, clear of all lines; bold end labels NOVA ~139, IDXF ~119, MERI ~107, ORCH ~88.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles, ticks and legend text in light tones; legend box #242420; grid subtle. No dark-on-dark text; 'Banking Stress' red label dimmer but readable.
-      Data: line colors identical to the light render; ribbon, reference line, band and event markers visible.
+      Chrome: title, subtitle, axis titles, ticks and legend text in light tones; legend box #242420; grid subtle. No dark-on-dark text; the red 'Banking Stress' label is dimmer but readable.
+      Data: line colors identical to the light render; reference line, band and event markers visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,14 +51,14 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 12, axis titles 10, ticks/legend 8, bold end
-          labels); all text readable in both themes
+          labels 3.2 mm); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Event label boxes now sit in a headroom band above the data (y=168)
-          and touch no line; end labels separated
+        comment: Event label boxes sit in a headroom band above the data; end labels
+          well separated; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,20 +71,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue/ochre plus direct labels; no red-green sole signal
+        comment: Green/purple/blue/ochre plus direct end labels; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panel fills the canvas; right margin reserved for end labels; nothing
-          cut off
+        comment: Panel fills the 3200x1800 canvas; right margin reserved for end labels;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Rebased Price (Start = 100)'' names the index basis; ''Date'''
+        comment: '''Rebased price (start = 100)'' names the index basis; ''Date'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -107,57 +101,56 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Color-coded italic event label boxes matching their markers, bold
-          series-colored end labels, subtitle in INK_SOFT under the title
+          series-colored end labels, INK_SOFT subtitle stating the base
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Reserved right margin for end labels, dedicated headroom band for
-          the event callouts, legend left-aligned with the title
+        passed: false
+        comment: Reserved right margin for end labels, a headroom band computed from
+          the data range for the callouts, legend left-aligned with the title
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Series-colored end labels make the final ranking (NOVA > MKTX > MERI
-          > ORCH) the read; the NOVA ribbon is an unasked highlight and earns nothing
+        passed: false
+        comment: Series-colored end labels make the final ranking (NOVA > IDXF > MERI
+          > ORCH) the read
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct multi-line rebased comparison, but an unrequested green ribbon
-          highlights NOVA (defect line)
+        passed: true
+        comment: Multi-line rebased comparison chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Rebased to 100, distinct colors + legend, rebased y axis, dashed
-          100 reference, grid, event spans/annotations behind or clear of the lines
-          (C1-C5)
+        comment: Rebased to 100 (C1), rebased y axis (C2), distinct colors + legend
+          (C3), dashed 100 reference (C4), event span and annotations behind the lines
+          (C5), grid
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates on x, rebased values on y; y fitted ~86-172 without zero, headroom
-          holds the callouts; two-month date ticks
+        comment: Dates on x, rebased values on y; y fitted ~86-160 from the data range
+          without zero; 20-point ticks and two-month date ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend and direct labels name each symbol
+        comment: Mandated title format; legend and end labels name each symbol
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,19 +162,19 @@ review:
           widening spread
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Fictional tickers on simulated prices, but MKTX is a real listed
-          ticker (defect line)
+        passed: true
+        comment: Fictional tickers NOVA, MERI, ORCH and fictional index IDXF on simulated
+          prices; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'No Check values in the spec; checked the rebase: cumprod from 1.0
-          x 100 starts every series at exactly 100; 252 trading days; daily vol 0.8-2.8
-          % plausible'
+        comment: 'No Check values in the spec; checked the rebase: ave(v / v[1] *
+          100) starts every series at exactly 100 on the first date; 252 trading days;
+          daily vol 0.8-2.8 % plausible'
     code_quality:
       score: 10
       max: 10
@@ -191,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; only small lapply closures
+        comment: Flat Imports -> Data -> Plot -> Save script; only lambdas passed
+          to lapply/ave
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,34 +218,33 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Named theme object on theme_minimal, scale_color_manual with named
-          values, scale_x_date date_breaks/date_labels
+        passed: false
+        comment: Named theme object on theme_minimal, .data[[COL]] pronoun with column
+          constants, scale_color_manual with named values, scale_x_date date_breaks/date_labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: annotate('label') callout boxes and coord_cartesian(clip = 'off')
-          for out-of-panel end labels
+        comment: annotate('label') vectorised callout boxes and coord_cartesian(clip
+          = 'off') for out-of-panel end labels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-9715f26d62
-  rendered_at: '2026-11-26T14:00:35Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T15:23:57Z'
 impl_tags:
-  dependencies:
-  - ragg
+  dependencies: []
   techniques:
   - annotations
-  - reference-lines
-  - direct-labels
-  - highlighted-regions
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
   - cumulative-sum
+  - time-series
   styling:
+  - minimal-chrome
   - alpha-blending
-  - publication-ready
+  - grid-styling
