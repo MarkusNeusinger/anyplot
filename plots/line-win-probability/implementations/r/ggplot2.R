@@ -46,7 +46,7 @@ set.seed(42)
 # Spline control points encode the game: the Wolves run 10-0 in Q2, the Hawks storm back
 # in Q3 and seal it with back-to-back 3-pointers in Q4.
 ctrl_t <- c(0,    5,    10,   15,   19,   22,   26,   30,   34,   38,   42,   45,   48)
-ctrl_p <- c(0.50, 0.54, 0.58, 0.52, 0.36, 0.40, 0.52, 0.66, 0.60, 0.68, 0.61, 0.80, 0.87)
+ctrl_p <- c(0.50, 0.54, 0.58, 0.52, 0.36, 0.40, 0.52, 0.66, 0.60, 0.68, 0.61, 0.82, 0.99)
 minute <- seq(0, 48, length.out = 250)
 prob   <- splinefun(ctrl_t, ctrl_p, method = "natural")(minute) + rnorm(250, 0, 0.012)
 event  <- rep(NA_character_, length(minute))
@@ -55,7 +55,7 @@ event[sapply(event_at, \(t) which.min(abs(minute - t)))] <-
   c("Wolves 10-0 run", "Hawks 8-2 run\nto regain lead", "Back-to-back\n3-pointers")
 df <- tibble::tibble(
   !!GAME_TIME := minute,
-  !!WIN_PROB  := pmin(pmax(prob, 0.03), 0.97),
+  !!WIN_PROB  := pmin(pmax(prob, 0.03), 1),
   !!EVENT     := event
 )
 
@@ -64,7 +64,12 @@ game_end <- max(df[[GAME_TIME]], na.rm = TRUE)
 quarter_starts <- seq(0, game_end, length.out = 5)[1:4]
 quarter_ticks  <- c(quarter_starts, game_end)
 events <- df[!is.na(df[[EVENT]]), ]
-events$label_vjust <- ifelse(events[[WIN_PROB]] < TOSS_UP, 1.8, -0.5)
+# Labels of a late, steep surge sit left of their marker so the line stays clear of the text
+late_event <- events[[GAME_TIME]] > 0.85 * game_end
+events$label_vjust <- ifelse(events[[WIN_PROB]] < TOSS_UP, 2.3, -0.5)
+events$label_vjust[late_event] <- 0.5
+events$label_hjust <- ifelse(late_event, 1, 0.5)
+events$label_x     <- events[[GAME_TIME]] - ifelse(late_event, 1.0, 0)
 plot_title <- "line-win-probability · r · ggplot2 · anyplot.ai"
 
 p <- ggplot(df, aes(x = .data[[GAME_TIME]], y = .data[[WIN_PROB]])) +
@@ -90,7 +95,7 @@ p <- ggplot(df, aes(x = .data[[GAME_TIME]], y = .data[[WIN_PROB]])) +
   ) +
   geom_text(
     data = events,
-    aes(label = .data[[EVENT]], vjust = label_vjust),
+    aes(x = label_x, label = .data[[EVENT]], vjust = label_vjust, hjust = label_hjust),
     color = INK, size = 3.3, lineheight = 0.9
   ) +
   # Quarter labels inside the top of each quarter
