@@ -18,8 +18,8 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
-PARTY <- "Party"  # role: group
-SEATS <- "Seats"  # role: value
+PARTY <- "Party"  # role: party
+SEATS <- "Seats"  # role: seats
 
 # Data: replace this block with your own table, for example df <- read.csv("chamber.csv", check.names = FALSE)
 df <- tibble::tibble(
@@ -30,6 +30,7 @@ df <- tibble::tibble(
 
 # Plot: reads only df and the constants above
 df[[PARTY]] <- factor(df[[PARTY]], levels = unique(df[[PARTY]]))
+df[[SEATS]] <- round(dplyr::coalesce(as.numeric(df[[SEATS]]), 0))
 n_seats <- sum(df[[SEATS]])
 
 # Concentric arcs: seats per arc grow with its radius, so spacing stays even
@@ -49,7 +50,7 @@ seats$party <- rep(df[[PARTY]], times = df[[SEATS]])
 seats$x <- seats$radius * cos(seats$angle)
 seats$y <- seats$radius * sin(seats$angle)
 
-legend_labels <- sprintf("%s  (%d)", df[[PARTY]], df[[SEATS]])
+legend_labels <- sprintf("%s  (%.0f)", df[[PARTY]], df[[SEATS]])
 party_colors  <- setNames(IMPRINT_PALETTE[seq_len(nrow(df))], levels(df[[PARTY]]))
 
 p <- ggplot(seats, aes(x = x, y = y, fill = party)) +
@@ -58,7 +59,7 @@ p <- ggplot(seats, aes(x = x, y = y, fill = party)) +
   coord_fixed(clip = "off") +
   labs(title = "parliament-basic · r · ggplot2 · anyplot.ai",
        fill = sprintf("%s (%s)", PARTY, tolower(SEATS))) +
-  guides(fill = guide_legend(override.aes = list(size = 6))) +
+  guides(fill = guide_legend(override.aes = list(size = 6), nrow = 2, byrow = TRUE)) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -72,9 +73,10 @@ p <- ggplot(seats, aes(x = x, y = y, fill = party)) +
     legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
     legend.key        = element_rect(fill = ELEVATED_BG, color = NA),
     legend.text       = element_text(color = INK_SOFT, size = 10),
-    legend.title      = element_text(color = INK, size = 11),
-    legend.position   = "right",
-    legend.margin     = margin(10, 12, 10, 12)
+    legend.position   = "bottom",
+    legend.title.position = "top",
+    legend.title      = element_text(color = INK, size = 11, hjust = 0.5),
+    legend.margin     = margin(8, 12, 8, 12)
   )
 
 # Save
