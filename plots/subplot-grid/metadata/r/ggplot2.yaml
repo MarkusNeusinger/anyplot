@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: subplot-grid
 created: '2026-09-09T19:11:46Z'
-updated: '2026-12-06T23:18:51Z'
+updated: '2026-12-06T23:26:54Z'
 generated_by: claude-sonnet
-workflow_run: 47714719751
+workflow_run: 47715555775
 issue: 2782
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-g
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Four distinct plot types (line, bar, histogram, scatter) in one 2x2 grid read
@@ -23,28 +23,27 @@ review:
     colors are identical in both renders, with blue chosen for rainfall
   - Binning and the regression are computed in the layers (geom_histogram, geom_smooth
     with method = "lm"), and the code reads top to bottom without functions
+  - The fit line in the scatter panel is keyed by a direct label in INK_SOFT, placed
+    in the empty lower-left corner clear of the points
   weaknesses:
-  - 'SC-04 (both): the dashed grey line in the Temp vs Humidity panel is a linear
-    fit with no key or label, so a reader has to guess what it shows → name it, for
-    example in the panel title ("Temp vs Humidity · dashed: linear fit") or a subtitle.
-    Likely cause: geom_smooth() added without a matching label in labs().'
   - 'Suggestion: panel titles at 12 pt match the 12 pt figure title; a smaller or
     lighter panel title would separate the figure title from the panel titles.'
   - 'Suggestion: patchwork (named in the library prompt for grid layouts) aligns the
     panels by construction and can collect a shared title with plot_annotation().'
   - 'Suggestion: anchor the histogram bins (boundary = 0 with binwidth = 2) so the
-    bin edges fall on round humidity values.'
+    bin edges fall on round humidity values, as the library prompt''s ggplot2 4.0
+    note recommends.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 square canvas, not pure white.
-      Chrome: figure title 'subplot-grid · r · ggplot2 · anyplot.ai' centered at the top in dark ink; panel titles Daily Temperature, Weekly Rainfall, Humidity Distribution and Temp vs Humidity at 12 pt; axis titles Date / Temp (°C), Date / Rain (mm), Humidity (%) / Days, Temp (°C) / Humidity (%) at 10 pt; tick labels at 8 pt in soft grey. All readable. The y-only grid is subtle, the L-shaped axis lines are soft, and there are no tick marks. Plot areas line up along rows and columns with even gutters.
-      Data: green #009E73 daily temperature line (Jun–Aug, rising to about 26 °C and falling back), blue #4467A3 weekly rainfall bars on the same date range as the temperature panel (shared axis), a lavender #C475FD humidity histogram with page-colored bin outlines, and a green scatter of temperature against humidity (84 points, alpha 0.75) with a dashed grey linear fit sloping down.
+      Chrome: figure title 'subplot-grid · r · ggplot2 · anyplot.ai' centered at the top in dark ink; panel titles Daily Temperature, Weekly Rainfall, Humidity Distribution and Temp vs Humidity at 12 pt; axis titles Date / Temp (°C), Date / Rain (mm), Humidity (%) / Days, Temp (°C) / Humidity (%) at 10 pt; tick labels at 8 pt in soft grey. All readable. Subtle y-only grid, soft L-shaped axis lines, no tick marks. Plot areas line up along rows and columns with even gutters.
+      Data: green #009E73 daily temperature line (Jun–Aug, rising to about 26 °C and falling back), blue #4467A3 weekly rainfall bars on the same date range (shared axis), lavender #C475FD humidity histogram with page-colored bin outlines, green scatter of temperature against humidity (84 points, alpha 0.75) with a dashed grey linear fit; a soft-grey direct label 'Dashed line: linear fit' sits in the empty lower-left corner of the scatter panel, clear of the points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: figure title, panel titles and axis titles in light ink, tick labels in light grey, all readable; no dark-on-dark text; the grid stays subtle but visible.
-      Data: green, blue and lavender are identical to the light render; the histogram outlines and the fit line take the dark theme's page color and INK_SOFT light grey; the brand green is clearly visible.
+      Chrome: figure title, panel titles and axis titles in light ink, tick labels and the fit-line label in light grey; all readable, no dark-on-dark text; grid subtle but visible.
+      Data: green, blue and lavender identical to the light render; histogram outlines take the dark page color and the fit line the light-grey INK_SOFT; the brand green is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,21 +56,21 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly at the style-guide references (ticks 8, axis
-          titles 10, panel titles 12 pt); all text readable in both themes
+          titles 10, panel titles 12 pt); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data in any panel; the dense scatter
-          stays readable at alpha < 1
+        comment: No text collides with text or data; the 84 scatter points overlap
+          only lightly at alpha 0.75
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Line width 1.0 for 84 daily values, solid bars, page-colored histogram
-          outlines, and the scatter's 84 points at alpha < 1 fit their densities
+          outlines, scatter points at size 3 with alpha 0.75 suit their densities
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,8 +83,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2x2 grid fills the square canvas; even gutters; title close to the
-          top; nothing cut off
+        comment: 2x2 grid fills the 2400x2400 square canvas with even gutters; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,9 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #C475FD and #4467A3 (blue chosen for rain) from Imprint,
-          identical in both themes; #FAF8F1 / #1A1A17 backgrounds and theme-correct
-          chrome'
+        comment: '#009E73 first, #4467A3 for rain and #C475FD from Imprint, identical
+          in both themes; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
       score: 11
       max: 20
@@ -109,26 +107,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond the baseline: one hue per panel picked for its meaning (blue
-          for rain), one shared chrome theme across all four panels'
+        passed: false
+        comment: 'Beyond the baseline: one hue per panel chosen for meaning (blue
+          for rainfall), one shared chrome theme across all four panels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond the baseline: y-only grid with no ticks chosen for these
-          panels, and histogram bins separated by page-colored outlines'
+        passed: false
+        comment: 'Beyond the baseline: y-only grid without tick marks chosen for these
+          panels, histogram bins separated by page-colored outlines'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Data choice tells one station''s summer: the top row is linked on
           one date axis, and the fit line puts the inverse temperature-humidity relation
           in focus'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,21 +142,23 @@ review:
         max: 4
         passed: true
         comment: Configurable ncol/nrow grid, shared date axis on the top row, independent
-          axes below, distinct plot types, even spacing, a title on every panel
+          axes below, distinct plot types per cell, even spacing, a title on every
+          panel
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: All marks at their data values; bars from zero; axes fitted to the
-          data with round ticks
+          data with round, readable ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the dashed fit line in the scatter panel has
-          no key or label (defect line)
+        passed: true
+        comment: 'Title format correct; the dashed fit line in the scatter panel is
+          now keyed by a direct label ''Dashed line: linear fit''; single-series panels
+          need no legend'
     data_quality:
       score: 15
       max: 15
@@ -175,15 +175,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A real, neutral weather-station log
+        comment: A neutral, plausible weather-station log
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: summer temperatures 17–26 °C off the axis, humidity 64–88
-          % falling with temperature, weekly rain 0–23 mm; no check values in the
-          spec'
+        comment: 'Checked off the axes: summer temperatures 17–26 °C, humidity 64–88
+          % falling with temperature, weekly rain 0–23 mm; the spec has no check values'
     code_quality:
       score: 10
       max: 10
@@ -218,7 +217,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg::agg_png at 2400x2400
+        comment: plot-{THEME}.png via ragg::agg_png at 2400x2400; current API
     library_mastery:
       score: 4
       max: 10
@@ -227,33 +226,35 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct ggplot2 layering and a shared theme object; the grid is assembled
-          with gridExtra::arrangeGrob rather than patchwork, which the library prompt
-          names for grid layouts
+        passed: false
+        comment: Correct ggplot2 layering, .data[[...]] column access and one shared
+          theme object; the grid is assembled with gridExtra::arrangeGrob rather than
+          patchwork, which the library prompt names for grid layouts
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Generic usage; nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T23:15:12Z'
+  rendered_at: '2026-12-06T23:23:57Z'
 impl_tags:
   dependencies:
-  - gridExtra
+  - gridextra
   techniques:
   - subplots
-  - regression-line
-  - shared-axes
+  - layer-composition
+  - annotations
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep:
   - binning
-  - aggregation
   - regression
+  - time-series
   styling:
-  - minimal-chrome
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
