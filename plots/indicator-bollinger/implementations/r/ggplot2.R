@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' indicator-bollinger: Bollinger Bands Indicator Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -21,6 +21,12 @@ CLOSE <- "Close ($)"       # role: close
 SMA   <- "20-day SMA ($)"  # role: sma
 UPPER <- "Upper band ($)"  # role: upper_band
 LOWER <- "Lower band ($)"  # role: lower_band
+
+# Legend keys
+KEY_CLOSE <- "Close price"
+KEY_SMA   <- "20-day SMA"
+KEY_BAND  <- "Bands (SMA ± 2 SD)"
+KEYS      <- c(KEY_CLOSE, KEY_SMA, KEY_BAND)
 
 # Data
 set.seed(42)
@@ -45,17 +51,25 @@ df <- tibble::tibble(
 p <- ggplot(df, aes(x = .data[[DATE]])) +
   geom_ribbon(aes(ymin = .data[[LOWER]], ymax = .data[[UPPER]]),
               fill = IMPRINT_PALETTE[1], alpha = 0.15, na.rm = TRUE) +
-  geom_line(aes(y = .data[[UPPER]]), color = IMPRINT_PALETTE[1], linewidth = 0.4, alpha = 0.6, na.rm = TRUE) +
-  geom_line(aes(y = .data[[LOWER]]), color = IMPRINT_PALETTE[1], linewidth = 0.4, alpha = 0.6, na.rm = TRUE) +
-  geom_line(aes(y = .data[[SMA]]), color = IMPRINT_PALETTE[1], linewidth = 0.6,
-            linetype = "dashed", alpha = 0.8, na.rm = TRUE) +
-  geom_line(aes(y = .data[[CLOSE]]), color = IMPRINT_PALETTE[1], linewidth = 0.9) +
+  geom_line(aes(y = .data[[UPPER]], linetype = KEY_BAND, linewidth = KEY_BAND),
+            color = IMPRINT_PALETTE[1], na.rm = TRUE) +
+  geom_line(aes(y = .data[[LOWER]], linetype = KEY_BAND, linewidth = KEY_BAND),
+            color = IMPRINT_PALETTE[1], na.rm = TRUE) +
+  geom_line(aes(y = .data[[SMA]], linetype = KEY_SMA, linewidth = KEY_SMA),
+            color = IMPRINT_PALETTE[1], na.rm = TRUE) +
+  geom_line(aes(y = .data[[CLOSE]], linetype = KEY_CLOSE, linewidth = KEY_CLOSE),
+            color = IMPRINT_PALETTE[1]) +
+  scale_linetype_manual(values = c("solid", "dashed", "dotted"), breaks = KEYS) +
+  scale_linewidth_manual(values = c(1.0, 0.7, 0.5), breaks = KEYS) +
   scale_x_date(date_labels = "%b") +
   labs(
     title = "indicator-bollinger · r · ggplot2 · anyplot.ai",
     x = DATE,
-    y = "Price ($)"
+    y = "Price ($)",
+    linetype = NULL,
+    linewidth = NULL
   ) +
+  guides(linetype = guide_legend(nrow = 1), linewidth = guide_legend(nrow = 1)) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -66,6 +80,12 @@ p <- ggplot(df, aes(x = .data[[DATE]])) +
     axis.title       = element_text(color = INK, size = 10),
     axis.text        = element_text(color = INK_SOFT, size = 8),
     plot.title       = element_text(color = INK, size = 12, face = "plain"),
+    legend.position  = "top",
+    legend.justification = "left",
+    legend.text      = element_text(color = INK_SOFT, size = 8),
+    legend.key.width = unit(14, "mm"),
+    legend.key.height = unit(4, "mm"),
+    legend.margin    = margin(0, 0, 0, 0),
     plot.margin      = unit(c(6, 6, 6, 6), "mm")
   )
 
