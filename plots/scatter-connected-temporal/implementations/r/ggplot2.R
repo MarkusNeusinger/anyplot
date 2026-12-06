@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-connected-temporal: Connected Scatter Plot with Temporal Path
 #' Library: ggplot2 | R
-#' Quality: 82/100 | Updated: 2026-10-08
+#' Quality: pending | Updated: 2026-10-08
 
 library(ggplot2)
 library(scales)
