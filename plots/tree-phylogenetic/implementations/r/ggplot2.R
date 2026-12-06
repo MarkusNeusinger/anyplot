@@ -30,108 +30,51 @@ SPECIES      <- "Species"                  # role: extra
 # Data: replace this block with your own table of branch segments, for example df <- read.csv("tree_segments.csv", check.names = FALSE)
 set.seed(42)
 # Primate phylogeny with divergence times (millions of years ago, mtDNA-based
-# estimates). Ultrametric time tree: every tip sits at the present (age 0);
-# internal-node x is its divergence age. Plotted as x = -age so tips align at
-# x = 0 and the tree grows leftward into the past, with species labels
-# readable to the right of the tips.
-tips <- tibble::tibble(
-  label = c("Human", "Chimpanzee", "Gorilla", "Orangutan",
-            "Gibbon", "Rhesus Macaque", "Common Marmoset"),
-  y     = c(7, 6, 5, 4, 3, 2, 1),
-  clade = c("Great apes (Hominidae)", "Great apes (Hominidae)",
-            "Great apes (Hominidae)", "Great apes (Hominidae)",
-            "Other primates", "Other primates", "Other primates")
-) %>%
-  mutate(x = 0)
+# estimates). Ultrametric time tree: every tip sits at the present (age 0).
+# Plotted as x = -age so tips align at x = 0 and the tree grows leftward into
+# the past, with species labels readable to the right of the tips.
+HOMINIDAE <- "Great apes (Hominidae)"
+OTHER     <- "Other primates"
 
-# Internal nodes: age = divergence time (Mya), y = midpoint of children
+# Edge table: one row per branch, listed child -> parent
+edges <- tibble::tibble(
+  child  = c("Human", "Chimpanzee", "Gorilla", "Orangutan", "Gibbon",
+             "Rhesus Macaque", "Common Marmoset",
+             "human_chimp", "homini", "hominid", "hominoid", "catarrhini"),
+  parent = c("human_chimp", "human_chimp", "homini", "hominid", "hominoid",
+             "catarrhini", "root",
+             "homini", "hominid", "hominoid", "catarrhini", "root")
+)
+# Node table: divergence age (Mya), clade, and tip row (internal rows derive below)
 nodes <- tibble::tibble(
-  node  = c("human_chimp", "homini", "hominid", "hominoid", "catarrhini"),
-  age   = c(6, 8, 15, 18, 29),
-  y     = c((7 + 6) / 2, ((7 + 6) / 2 + 5) / 2,
-            (((7 + 6) / 2 + 5) / 2 + 4) / 2,
-            ((((7 + 6) / 2 + 5) / 2 + 4) / 2 + 3) / 2,
-            (((((7 + 6) / 2 + 5) / 2 + 4) / 2 + 3) / 2 + 2) / 2)
-) %>%
-  mutate(x = -age)
-root_age <- 43
-root_y   <- (nodes$y[nodes$node == "catarrhini"] + 1) / 2
+  node  = c("Human", "Chimpanzee", "Gorilla", "Orangutan", "Gibbon",
+            "Rhesus Macaque", "Common Marmoset",
+            "human_chimp", "homini", "hominid", "hominoid", "catarrhini", "root"),
+  age   = c(0, 0, 0, 0, 0, 0, 0, 6, 8, 15, 18, 29, 43),
+  clade = c(rep(HOMINIDAE, 4), rep(OTHER, 3), rep(HOMINIDAE, 3), rep(OTHER, 3)),
+  y     = c(7, 6, 5, 4, 3, 2, 1, rep(NA_real_, 6))
+)
+# An internal node sits at the midpoint of its two children, oldest last
+for (i in which(is.na(nodes$y))) {
+  kids <- nodes$y[match(edges$child[edges$parent == nodes$node[i]], nodes$node)]
+  nodes$y[i] <- mean(kids)
+}
 
-# Horizontal branches: x = ancestor age, xend = descendant age, at descendant y
+edge_rows <- edges |>
+  mutate(c_i = match(child, nodes$node), p_i = match(parent, nodes$node))
+# Horizontal branch: from the parent's age to the child's age, at the child's row
 branches <- tibble::tibble(
-  x     = c(nodes$x[nodes$node == "human_chimp"],
-            nodes$x[nodes$node == "human_chimp"],
-            nodes$x[nodes$node == "homini"],
-            nodes$x[nodes$node == "homini"],
-            nodes$x[nodes$node == "hominid"],
-            nodes$x[nodes$node == "hominid"],
-            nodes$x[nodes$node == "hominoid"],
-            nodes$x[nodes$node == "hominoid"],
-            nodes$x[nodes$node == "catarrhini"],
-            nodes$x[nodes$node == "catarrhini"],
-            -root_age,
-            -root_age),
-  xend  = c(0, 0,
-            nodes$x[nodes$node == "human_chimp"],
-            0,
-            nodes$x[nodes$node == "homini"],
-            0,
-            nodes$x[nodes$node == "hominid"],
-            0,
-            nodes$x[nodes$node == "hominoid"],
-            0,
-            nodes$x[nodes$node == "catarrhini"],
-            0),
-  y     = c(7, 6,
-            nodes$y[nodes$node == "human_chimp"],
-            5,
-            nodes$y[nodes$node == "homini"],
-            4,
-            nodes$y[nodes$node == "hominid"],
-            3,
-            nodes$y[nodes$node == "hominoid"],
-            2,
-            nodes$y[nodes$node == "catarrhini"],
-            1),
-  clade = c("Great apes (Hominidae)", "Great apes (Hominidae)",
-            "Great apes (Hominidae)",
-            "Great apes (Hominidae)",
-            "Great apes (Hominidae)",
-            "Great apes (Hominidae)",
-            "Great apes (Hominidae)",
-            "Other primates",
-            "Other primates",
-            "Other primates",
-            "Other primates",
-            "Other primates")
-) %>%
-  mutate(yend = y)
+  x = -nodes$age[edge_rows$p_i], xend = -nodes$age[edge_rows$c_i],
+  y = nodes$y[edge_rows$c_i], yend = nodes$y[edge_rows$c_i],
+  clade = nodes$clade[edge_rows$c_i],
+  label = ifelse(nodes$age[edge_rows$c_i] == 0, edges$child, NA_character_)
+)
+# Vertical connector at each internal node, spanning its two children
+connectors <- edge_rows |>
+  summarise(y = min(nodes$y[c_i]), yend = max(nodes$y[c_i]), .by = p_i) |>
+  mutate(x = -nodes$age[p_i], xend = x, clade = nodes$clade[p_i], label = NA_character_)
 
-# Vertical connectors at each internal node, spanning its two children
-connectors <- tibble::tibble(
-  x     = c(nodes$x[nodes$node == "human_chimp"],
-            nodes$x[nodes$node == "homini"],
-            nodes$x[nodes$node == "hominid"],
-            nodes$x[nodes$node == "hominoid"],
-            nodes$x[nodes$node == "catarrhini"],
-            -root_age),
-  y     = c(6, 5, 4, 3, 2, 1),
-  yend  = c(7,
-            nodes$y[nodes$node == "human_chimp"],
-            nodes$y[nodes$node == "homini"],
-            nodes$y[nodes$node == "hominid"],
-            nodes$y[nodes$node == "hominoid"],
-            nodes$y[nodes$node == "catarrhini"]),
-  clade = c("Great apes (Hominidae)", "Great apes (Hominidae)",
-            "Great apes (Hominidae)", "Other primates", "Other primates",
-            "Other primates")
-) %>%
-  mutate(xend = x)
-
-branch_lines <- bind_rows(branches, connectors)
-df <- branch_lines |>
-  left_join(select(tips, label, y), by = join_by(yend == y)) |>
-  mutate(label = ifelse(xend == 0 & x != xend, label, NA_character_)) |>
+df <- bind_rows(branches, connectors) |>
   select(x, xend, y, yend, clade, label)
 names(df) <- c(X_ANCESTOR, X_DESCENDANT, Y_ANCESTOR, Y_DESCENDANT, CLADE, SPECIES)
 
