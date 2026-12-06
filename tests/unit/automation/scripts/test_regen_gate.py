@@ -3565,7 +3565,7 @@ class TestAdaptRoute:
         static = adapt_assess(_adapt_inp(adapt=_adapt(prev="unknown", new="fail")), None)
         assert (static.regression, static.static_regression, static.why) == (True, True, "prev_unknown")
         for adapt in (
-            _adapt(prev="pass", new="fail", language="r"),
+            _adapt(prev="pass", new="fail", language="julia"),
             _adapt(prev="pass", new=_adapt_record("new", "fail", v=2)),
             _adapt(prev="pass", new=None),
             _adapt(prev="pass", new="unknown"),
@@ -3879,7 +3879,7 @@ class TestFormPath:
                 prev=_adapt_record("prev", "fail"),
                 pair=_DIFFERENT,
             ),
-            _adapt(language="r", pair=_DIFFERENT),
+            _adapt(language="julia", pair=_DIFFERENT),
         ],
         ids=["prev-other-spec", "new-other-lib", "status-not-derived", "not-python"],
     )
@@ -4294,7 +4294,7 @@ class TestAdaptRecord:
             (_adapt(), False),  # adapt input without the flag: the route did not hold before the review
             (AdaptInput(route_held=True), True),
             (AdaptInput(), None),
-            (AdaptInput(language="r"), None),
+            (AdaptInput(language="julia"), None),
         ],
     )
     def test_route_pre_review(self, adapt, expected):
@@ -4404,7 +4404,7 @@ class TestAdaptSummary:
 
     def test_no_line_without_adapt_input(self):
         assert "Adapt route" not in render_summary(decide(_inp()), "90", 85)
-        assert "Adapt route" not in render_summary(decide(_inp(adapt=AdaptInput(language="r"))), "90", 85)
+        assert "Adapt route" not in render_summary(decide(_inp(adapt=AdaptInput(language="julia"))), "90", 85)
 
     def test_every_reason_has_a_text(self):
         for why in ADAPT_WHY:
@@ -4788,6 +4788,22 @@ class TestRAdaptGate:
         assert reviewed.adapt.route_pre_review is False
         record = build_record(reviewed, spec_id=ADAPT_SPEC, library=R_LIB, score=85, prev_stored=88)
         assert record["adapt"]["counted"] is True and validate_record(record) == []
+
+    @pytest.mark.parametrize(
+        ("new", "prev"),
+        [
+            (_r_adapt_record("prev", "pass"), "fail"),
+            ("pass", _r_adapt_record("new", "fail")),
+            (_r_adapt_record("new", "pass", spec="other-spec"), "fail"),
+            ("pass", _r_adapt_record("prev", "fail", lib="plotnine")),
+        ],
+        ids=["new-is-prev-side", "prev-is-new-side", "new-other-spec", "prev-other-lib"],
+    )
+    def test_r_records_of_another_side_or_pair_never_open_the_route(self, new, prev):
+        result = decide(_r_inp(adapt=_r_adapt(new=new, prev=prev)))
+        assert result.adapt is not None
+        assert (result.adapt.why, result.adapt.counted) == ("record_invalid", False)
+        assert result.code != "adapt_identity"
 
     def test_r_pair_cli_adapt_route_and_decide(self, tmp_path, monkeypatch, capsys):
         (tmp_path / "adapt-new.json").write_text(json.dumps(_r_adapt_record("new", "pass")), encoding="utf-8")

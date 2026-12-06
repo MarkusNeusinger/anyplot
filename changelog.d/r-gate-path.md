@@ -1,9 +1,11 @@
 ### Changed
 
-- **The regen gate and adapt record accept R implementations.** `regen_gate.py`
-  now reads Python and R adaptability records (`ADAPT_LANGUAGES`) across the
-  adapt route, the form path, the change-request path, and adapt regressions,
-  requiring both the static check and the perturbation smoke run for a pass while
-  keeping Julia and JavaScript as `not_python`. `core.smoke_run.code_sha256` and
-  `adapt_record.code_sha256` also strip a consecutive leading block of R `#'`
-  header lines so review header rewrites do not mark staged R smoke runs stale.
+- **The regen gate reads R adaptability records.** `regen_gate.py` and
+  `adapt_record.py` take an R record as they take a Python one, on the adapt
+  route, the form path, the change-request path and the adapt regression: a
+  pass needs the static check and the perturbation smoke run, as in Python,
+  and Julia and JavaScript stay `not_python`. The three copies of
+  `code_sha256` also drop a leading block of R `#'` header lines, so the
+  header the review rewrites cannot make a staged R smoke run stale. R pairs
+  take this path once the workflows run the R checks; until then they read
+  `no_record` (#18675).

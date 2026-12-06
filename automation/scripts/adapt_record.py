@@ -3,7 +3,8 @@
 
 Standard library only. ``impl-review.yml`` "Adaptability check (record-only)"
 runs it from the copy it takes at its own ref (``$RUNNER_TEMP/regen-tools/``),
-once per side of a Python or R pair:
+once per side of a Python pair (an R pair once the workflows run the R checks;
+the records it writes have the same form for both):
 
 - ``new``: the PR head's implementation. Always, for a checked library.
 - ``prev``: the predecessor from ``origin/main``. A regeneration only.
