@@ -1,4 +1,4 @@
-"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python pair.
+"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python or R pair.
 
 The record format is the interface to the regen gate (`regen_gate.py adapt-route` and
 `decide --adapt-new/--adapt-prev`), so the tests pin the derived status table, the
@@ -582,9 +582,35 @@ class TestRRecord:
     def _r_record(self, tmp_path: Path, *, source_text: str, smoke_source_text: str = R_SOURCE) -> dict[str, Any]:
         src = tmp_path / "ggplot2.R"
         src.write_text(source_text, encoding="utf-8")
-        smoke = _smoke(
-            smoke_source_text, tool="agents.anyplot.code.profiles.r.smoke run", library="ggplot2", language="r"
-        )
+        smoke: dict[str, Any] = {
+            "v": 1,
+            "tool": "agents.anyplot.code.profiles.r.smoke run",
+            "checker_version": 1,
+            "source": str(src),
+            "code_sha256": smoke_run.code_sha256(smoke_source_text),
+            "spec": "bar-grouped",
+            "library": "ggplot2",
+            "language": "r",
+            "shape": "table",
+            "color_role": "group",
+            "static_status": "pass",
+            "themes": ["light", "dark"],
+            "status": "pass",
+            "why": "-",
+            "error": None,
+            "sample": {
+                "status": "pass",
+                "rows": 3,
+                "columns": {"category": "Quarter", "group": "Product line", "value": "Sales"},
+                "error": None,
+                "line": None,
+            },
+            "results": [RESULT_PASS, RESULT_ADVISORY_FAIL],
+            "failed": [],
+            "advisory_failed": ["missing_nullable"],
+            "seconds": 3.4,
+        }
+        assert set(smoke) == set(smoke_run.SmokeRun(src, "matplotlib", ("light",)).to_dict())
         return ar.build_record(
             side="new",
             spec="bar-grouped",

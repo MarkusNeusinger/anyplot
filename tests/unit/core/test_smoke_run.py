@@ -446,6 +446,8 @@ class TestHelpers:
     def test_code_sha256_preserves_pinned_python_hashes(self, rel_path: str, expected_sha: str) -> None:
         text = (PINNED_PLOTS / rel_path).read_text(encoding="utf-8")
         assert code_sha256(text) == expected_sha
+
+    def test_code_sha256_preserves_pinned_leading_comment_python_hash(self) -> None:
         assert code_sha256("# Theme tokens\nx = 1\n") == (
             "3bd8d1413e74338f840dd2513db4da6463136cdf73ea0123c4867c6e25a13a84"
         )

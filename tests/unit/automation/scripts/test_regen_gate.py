@@ -4934,6 +4934,33 @@ class TestRAdaptGate:
         assert adapt_record_problem(r_for_py, "new", ADAPT_SPEC, ADAPT_LIB, "python") == "language is not python"
         assert _why(_adapt_inp(adapt=_adapt(new=r_for_py))) == "record_invalid"
 
+        # Both sides agree with each other, but disagree with adapt.language (--new-impl).
+        both_py_under_r = _r_adapt(
+            language="r", new=py_for_r, prev={**_r_adapt_record("prev", "fail"), "language": "python"}
+        )
+        assert _why(_r_inp(adapt=both_py_under_r)) == "record_invalid"
+        both_py_cr = decide(
+            _r_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                change_request_present=True,
+                adapt=_r_adapt(
+                    language="r", new=py_for_r, prev={**_r_adapt_record("prev", "pass"), "language": "python"}
+                ),
+            )
+        )
+        assert (both_py_cr.verdict, both_py_cr.code) == (KEEP, "no_visible_improvement")
+        assert "malformed or names another pair" in both_py_cr.reason
+
+        both_r_under_py = _adapt(language="python", new=r_for_py, prev=_adapt_record("prev", "fail", language="r"))
+        assert _why(_adapt_inp(adapt=both_r_under_py)) == "record_invalid"
+        both_r_cr = decide(
+            _request_inp(
+                adapt=_adapt(language="python", new=r_for_py, prev=_adapt_record("prev", "pass", language="r"))
+            )
+        )
+        assert (both_r_cr.verdict, both_r_cr.code) == (KEEP, "no_visible_improvement")
+        assert "malformed or names another pair" in both_r_cr.reason
+
         julia_rec = {**_r_adapt_record("new", "pass"), "language": "julia"}
         assert adapt_record_problem(julia_rec, "new", ADAPT_SPEC, R_LIB) == "language is not one of python, r"
 
