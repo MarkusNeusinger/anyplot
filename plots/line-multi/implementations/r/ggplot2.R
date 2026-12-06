@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-multi: Multi-Line Comparison Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 81/100 | Updated: 2026-12-06
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -24,7 +24,7 @@ LINETYPES <- c("solid", "dashed", "dotted", "dotdash", "longdash", "twodash", "1
 
 # Seasonal temperature with daily noise
 seasonal <- function(day, peak_day, amplitude, mean_temp, noise_sd) {
-  mean_temp + amplitude * sin(2 * pi * (day - peak_day) / 365) +
+  mean_temp + amplitude * cos(2 * pi * (day - peak_day) / 365) +
     rnorm(length(day), 0, noise_sd)
 }
 
