@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' sunburst-basic: Basic Sunburst Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 88/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -22,6 +22,16 @@ relative_luminance <- function(hex) {
   channel <- grDevices::col2rgb(hex) / 255
   linear <- ifelse(channel <= 0.03928, channel / 12.92, ((channel + 0.055) / 1.055)^2.4)
   sum(c(0.2126, 0.7152, 0.0722) * linear)
+}
+
+# Ink with the higher WCAG contrast ratio against a fill
+pick_ink <- function(fill_hex) {
+  dark <- "#1A1A17"
+  light <- "#FFFDF6"
+  lum_fill <- relative_luminance(fill_hex)
+  contrast_dark <- (lum_fill + 0.05) / (relative_luminance(dark) + 0.05)
+  contrast_light <- (relative_luminance(light) + 0.05) / (lum_fill + 0.05)
+  if (contrast_dark >= contrast_light) dark else light
 }
 
 # Alpha-composite `hex` over `bg_hex` so luminance (and therefore ink choice)
@@ -70,7 +80,7 @@ dept_order <- leaves %>%
     frac_end   = cumsum(total) / sum(total),
     frac_start = lag(frac_end, default = 0),
     fill_hex   = IMPRINT_PALETTE[seq_len(n())],
-    label_ink  = ifelse(sapply(fill_hex, relative_luminance) > 0.4, "#1A1A17", "#FFFDF6"),
+    label_ink  = sapply(fill_hex, pick_ink),
     grp        = factor(grp, levels = grp)
   )
 
@@ -93,7 +103,7 @@ dept_df <- dept_order %>%
     mid   = (frac_start + frac_end) / 2,
     angle = wedge_label_angle(mid),
     span  = frac_end - frac_start,
-    label_size = pmin(3.0, pmax(1.8, (span * 45) / sqrt(nchar(as.character(grp)))))
+    label_size = pmin(2.5, pmax(1.8, (span * 45) / sqrt(nchar(as.character(grp)))))
   )
 
 # Ring 2 (outer) — teams within each department. Wedges render at
@@ -109,7 +119,7 @@ team_df <- leaves %>%
     span       = team_end - team_start,
     show_label = span > 0.035,
     blended    = mapply(blend_hex, fill_hex, MoreArgs = list(bg_hex = PAGE_BG, alpha = 0.55)),
-    label_ink  = ifelse(sapply(blended, relative_luminance) > 0.4, "#1A1A17", "#FFFDF6")
+    label_ink  = sapply(blended, pick_ink)
   )
 
 plot_title <- "sunburst-basic · r · ggplot2 · anyplot.ai"
