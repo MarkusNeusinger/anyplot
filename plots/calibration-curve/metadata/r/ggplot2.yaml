@@ -12,118 +12,120 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibrati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - Data shows a genuine S-shaped miscalibration (over-confident at low probabilities,
-    under-confident at high probabilities) instead of a trivial near-diagonal fit,
-    exercising the full range of calibration-curve behavior
-  - Point size encodes samples-per-bin, adding a meaningful second data dimension
-    with a clear labeled legend without cluttering the chart
-  - 'Theme-adaptive chrome is fully correct: brand green #009E73 identical in both
-    renders, warm off-white/near-black backgrounds, subtle 15%-alpha grid, INK-toned
-    diagonal reference line'
-  - Subtitle surfaces both Brier score and ECE, exceeding the spec's 'display Brier
-    score or ECE' requirement
-  - coord_fixed() keeps the 45-degree reference line visually true in the square canvas,
-    and title fontsize is computed from title length rather than hardcoded
+  - Straight segments through each computed bin pair with bins as distinct points,
+    so the S-shaped underconfidence reads directly against the diagonal
+  - Point size mapped to samples per bin with a native scale_size_continuous guide
+    whose glyphs match the marks in both themes
+  - coord_fixed() keeps the dashed INK-toned perfect-calibration diagonal at a true
+    45 degrees on one shared probability scale
+  - Brier score and ECE computed from the data and shown in a soft subtitle under
+    the bold mandated title
+  - 'Theme tokens threaded through every chrome element: brand green identical in
+    both renders, readable text on #FAF8F1 and #1A1A17'
   weaknesses:
-  - Smallest bubbles (tail bins near 0% and 100% predicted probability, ~200 samples)
-    are noticeably small and could fade at mobile/thumbnail scale — consider raising
-    the scale_size_continuous(range=...) floor from 3 to ~4-5
-  - Adjacent bubbles between roughly 55-75% predicted probability overlap slightly
-    because of close x-spacing combined with size encoding — a thin white stroke (edgecolor)
-    or alpha ~0.85 would separate them more cleanly
-  - The spec's optional histogram of the predicted-probability distribution is omitted
-    — not required for approval, but would round out the diagnostic view
+  - 'VQ-05 (both): the 1:1 panel plus the right-hand size legend leaves blank bands
+    of roughly 200 px above the title and 300 px below the x-axis title on the 2400×2400
+    canvas, so the chart could be drawn about 15 % larger → let the panel fill the
+    height (for example the legend at the bottom, or a tighter plot.margin). Likely
+    cause: coord_fixed() with legend.position = "right" on a square canvas.'
+  - 'Suggestion: the optional histogram of predicted probabilities as a smaller panel
+    sharing the x axis would show where predictions bunch.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "calibration-curve · r · ggplot2 · anyplot.ai" at top, gray subtitle "Brier score 0.165 · ECE 0.082" below it. Dark axis titles "Mean predicted probability" (x) and "Observed fraction of positives" (y), softer-gray percent-formatted tick labels on both axes. Faint horizontal/vertical gridlines. Legend "Samples per bin" on the right with a size-graduated key (200-600).
-      Data: A single brand-green (#009E73) line with size-graduated green bubble markers tracing the calibration curve, plus a dashed gray 45-degree reference line for perfect calibration. The curve sits below the diagonal at low predicted probabilities and above it at high predicted probabilities, showing a clear S-shaped miscalibration pattern.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold near-black title 'calibration-curve · r · ggplot2 · anyplot.ai', grey subtitle 'Brier score 0.165 · ECE 0.082', dark axis titles 'Mean predicted probability' / 'Observed fraction of positives', soft-grey percent ticks 0-100%, faint grid, thin left/bottom axis lines, legend 'Samples per bin' (200-600) on the right.
+      Data: one #009E73 line through ten size-graded #009E73 bin points, below a grey dashed diagonal at low probabilities and above it at high ones (S shape); the two tail bins drawn as the smallest points.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same layout as light — bold off-white title and subtitle in a lighter gray, light axis titles, softer-gray tick labels, faint gridlines rendered against the dark surface, legend box with light text on the right.
-      Data: Data colors are identical to the light render — same brand-green (#009E73) line and bubbles, same gray dashed reference line. Only the chrome (background, text, grid) has flipped to the dark theme tokens.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark failures observed. Brand green reads well on the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout with off-white title and axis titles, light-grey subtitle, ticks and legend labels, faint light grid; no dark-on-dark text.
+      Data: identical #009E73 line and points as the light render; dashed diagonal in light grey, clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title fontsize computed from length,
-          axis/tick/legend sizes set); readable in both themes; title fits without
-          clipping at ~65% width
+        comment: Title 12 pt bold (computed from length), subtitle 9 pt, axis titles
+          10 pt, ticks 8 pt, legend 8/9 pt; all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; legend clear of the plot area
+        comment: No text collisions; bubbles in the 55-75% stretch touch but stay
+          distinguishable
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Size-graduated bubbles adapt to sample count, but the smallest tail
-          bins (~200 samples) are quite small and borderline at mobile scale
+        comment: Ten bin points prominent (size 4-11 by sample count); line 1.0 and
+          dashed diagonal visible in both themes; size-legend glyphs filled brand
+          green and visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue data + neutral dashed reference line, CVD-safe, good contrast
+        comment: Single hue plus neutral dashed diagonal; no red-green signal; good
+          contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Balanced margins, plot fills a reasonable share of the 2400x2400
-          canvas, legend positioned near the plot
+        passed: false
+        comment: Square panel via coord_fixed plus right legend leaves wide blank
+          bands above the title and below the x-axis title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles, percent-formatted ticks give implicit units
+        comment: '''Mean predicted probability'' / ''Observed fraction of positives''
+          with percent ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, identical across themes; backgrounds and
-          chrome are theme-correct in both renders'
+        comment: 'Curve and bubbles #009E73 identical in both renders; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful bubble-size encoding, subtitle metrics, clean minimal
-          theme — clearly above library defaults
+        comment: 'Beyond baseline: the metrics live in a soft INK_SOFT subtitle under
+          a bold title, giving a clean three-level text hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, ticks removed, generous margins, panel border removed
+        comment: 'Beyond baseline: coord_fixed keeps the diagonal at a true 45 degrees,
+          ticks removed in favour of thin axis lines and a 0.2-step grid matched to
+          the percent breaks'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: S-shaped miscalibration pattern against the reference diagonal, plus
-          sample-size encoding, guides the viewer to the insight
+        comment: Point size by bin count shows where the evidence is, so the reader
+          weighs the S-shaped deviation by sample mass
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct reliability-diagram / calibration-curve type
+        comment: Correct reliability diagram; spec is not -basic
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal reference line, 10 equal-width bins, both Brier score and
-          ECE displayed
+        comment: Diagonal reference, 10 equal-width bins, Brier and ECE shown; C1,
+          C2, C3 met; C4/C5 not applicable (no histogram, single model)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = mean predicted probability, y = observed fraction of positives,
-          matches spec
+        comment: x = mean predicted probability, y = fraction of positives; straight
+          segments through computed bin pairs, no smoothing; both axes 0-1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches required format; legend label 'Samples per
-          bin' matches the size mapping
+        comment: Title in mandated format; legend 'Samples per bin' matches the size
+          mapping
     data_quality:
       score: 15
       max: 15
@@ -164,21 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: S-shaped miscalibration spans the full range, not a trivial near-diagonal
-          fit
+        comment: Clear S-shaped (underconfident) miscalibration across the full range
+          with uneven bin counts
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible diagnostic-screening / bagged-ensemble scenario
+        comment: Diagnostic screening model from a bagged ensemble; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=4000 with ~400/bin average, Brier/ECE values consistent with the
-          visualized miscalibration
+        comment: No 'Check values:' in the Notes; Brier 0.165 and ECE 0.082 are computed
+          from the data and consistent with the visible deviation
     code_quality:
       score: 10
       max: 10
@@ -188,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> binning -> plot -> save, no functions/classes
+        comment: Linear imports -> data -> binning -> plot -> save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,39 +202,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used; scales/tibble namespace-qualified
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Binning via cut/group_by/summarise; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png, linewidth= used (not deprecated
-          size=)
+        comment: ggsave to plot-{THEME}.png with ragg; linewidth API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic grammar-of-graphics layering, scale_size_continuous, theme_minimal
-          + theme overrides
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: coord_fixed() plus aes(size=n) bubble encoding are ggplot2-idiomatic
-          and not trivial to replicate elsewhere
+        comment: Grammar-of-graphics layering, dplyr pipeline into ggplot, scale_*_continuous
+          with scales::percent labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: coord_fixed for a true equal-scale reliability diagram and scale_size_continuous
+          with a native size guide
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 18865
+    code: no_visible_improvement
+    note: '#18865 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

@@ -54,7 +54,7 @@ GATE = "automation/scripts/regen_gate.py"
 # Pull requests merged from the owner's account, and when that was counted, by the search API's total that
 # the release procedure names (agentic/commands/release.md, step 4; `gh pr list` stops at 1,000 results).
 # Updated by that step together with the texts' floor.
-MERGED_PRS_SNAPSHOT = (1040, "2026-11-21")
+MERGED_PRS_SNAPSHOT = (1099, "2026-12-06")
 PR_FLOOR_STEP = 50
 
 NUMBER_WORDS = {
