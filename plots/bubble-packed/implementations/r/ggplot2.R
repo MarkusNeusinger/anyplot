@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' bubble-packed: Basic Packed Bubble Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 81/100 | Updated: 2026-11-27
+#' Quality: 82/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(tibble)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens — Imprint palette (see prompts/default-style-guide.md)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -16,49 +14,12 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-LABEL_COLOR <- if (THEME == "light") INK else "#FFFFFF"
 
 # Imprint categorical palette — first series always #009E73
 IMPRINT_PALETTE <- c(
-  "#009E73",  # 1 brand green  — Consumer
-  "#C475FD",  # 2 lavender     — Infrastructure
-  "#4467A3",  # 3 blue         — Enterprise
-  "#BD8233",  # 4 ochre        — Fintech
-  "#AE3030"   # 5 matte red    — Emerging
+  "#009E73", "#C475FD", "#4467A3", "#BD8233",
+  "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
-
-# Data: global technology market segments (estimated revenue $B)
-sector_levels <- c("Consumer", "Infrastructure", "Enterprise", "Fintech", "Emerging")
-
-segments <- tibble(
-  label = c(
-    "E-Commerce", "Digital Ads", "Social",     "Mobile",   "Streaming",
-    "Cloud",      "Semicon.",    "IoT",        "5G",
-    "ERP",        "AI / ML",    "Analytics",  "Cyber",    "Dev Tools", "SaaS",
-    "Payments",   "Lending",    "InsurTech",
-    "AR / VR",    "EdTech",     "HealthTech"
-  ),
-  value = c(
-    680, 720, 550, 490, 380,
-    580, 510, 200, 260,
-    460, 620, 420, 240, 160, 380,
-    310, 290, 170,
-    110, 130, 180
-  ),
-  sector = c(
-    "Consumer", "Consumer", "Consumer", "Consumer", "Consumer",
-    "Infrastructure", "Infrastructure", "Infrastructure", "Infrastructure",
-    "Enterprise", "Enterprise", "Enterprise", "Enterprise", "Enterprise", "Enterprise",
-    "Fintech", "Fintech", "Fintech",
-    "Emerging", "Emerging", "Emerging"
-  )
-) |>
-  mutate(
-    sector = factor(sector, levels = sector_levels),
-    radius = sqrt(value) * 0.017  # area-proportional radii
-  )
-
-n_segs <- nrow(segments)
 
 # One pass of pairwise overlap resolution: pushes each overlapping pair apart
 separate_pairs <- function(px, py, r, strength, jitter = FALSE) {
@@ -162,33 +123,75 @@ pack_circles <- function(r, sectors = NULL, n_iter = 1500) {
   list(x = px - mean(px), y = py - mean(py))
 }
 
-pos      <- pack_circles(segments$radius, sectors = as.character(segments$sector))
-segments <- segments |> mutate(x = pos$x, y = pos$y)
+# Columns: set these to your table's column names
+LABEL  <- "Segment"                     # role: label
+VALUE  <- "Revenue (USD billion)"       # role: value
+SECTOR <- "Sector"                      # role: group
+
+# Data: global technology market segments; replace this block with your own table,
+# for example df <- read.csv("segments.csv", check.names = FALSE)
+set.seed(42)
+df <- tibble::tibble(
+  !!LABEL := c(
+    "E-Commerce", "Digital Ads", "Social",     "Mobile",   "Streaming",
+    "Cloud",      "Semicon.",    "IoT",        "5G",
+    "ERP",        "AI / ML",    "Analytics",  "Cyber",    "Dev Tools", "SaaS",
+    "Payments",   "Lending",    "InsurTech",
+    "AR / VR",    "EdTech",     "HealthTech"
+  ),
+  !!VALUE := c(
+    680, 720, 550, 490, 380,
+    580, 510, 200, 260,
+    460, 620, 420, 240, 160, 380,
+    310, 290, 170,
+    110, 130, 180
+  ),
+  !!SECTOR := c(
+    rep("Consumer", 5), rep("Infrastructure", 4), rep("Enterprise", 6),
+    rep("Fintech", 3), rep("Emerging", 3)
+  )
+)
+
+# Plot
+df <- df |>
+  filter(!is.na(.data[[VALUE]])) |>
+  mutate(across(all_of(SECTOR), \(v) factor(v, levels = unique(v))))
+sector_levels <- levels(df[[SECTOR]])
+
+# Area-proportional radii: the largest circle spans R_MAX data units
+R_MAX     <- 0.456
+df$radius <- sqrt(df[[VALUE]] / max(df[[VALUE]])) * R_MAX
+
+pos  <- pack_circles(df$radius, sectors = as.character(df[[SECTOR]]))
+df$x <- pos$x
+df$y <- pos$y
 
 # Circle polygons for geom_polygon
 n_pts        <- 72
-circle_polys <- bind_rows(lapply(seq_len(n_segs), function(i) {
-  s     <- segments[i, ]
+circle_polys <- bind_rows(lapply(seq_len(nrow(df)), function(i) {
   theta <- seq(0, 2 * pi, length.out = n_pts + 1)
   tibble(
-    x      = s$x + s$radius * cos(theta),
-    y      = s$y + s$radius * sin(theta),
+    x      = df$x[i] + df$radius[i] * cos(theta),
+    y      = df$y[i] + df$radius[i] * sin(theta),
     id     = i,
-    sector = as.character(s$sector)
+    sector = as.character(df[[SECTOR]][i])
   )
 })) |>
   mutate(sector = factor(sector, levels = sector_levels))
 
 # Labels only for circles large enough to hold text
-label_df <- segments |>
-  filter(radius >= 0.24) |>
+LUM_DARK_FILL <- 0.2  # relative luminance below which a fill takes white label ink
+label_df <- df |>
+  filter(radius >= 0.526 * R_MAX) |>
   mutate(
-    # White text on the dark blue and red fills, theme ink elsewhere (light theme)
-    label_color = if (THEME == "light") {
-      ifelse(sector %in% c("Enterprise", "Emerging"), "#FFFFFF", INK)
-    } else {
-      LABEL_COLOR
-    }
+    # Label ink follows the fill, not the theme: white on dark fills (blue, red),
+    # dark ink on the lighter ones (green, lavender, ochre)
+    fill_hex    = IMPRINT_PALETTE[match(as.character(.data[[SECTOR]]), sector_levels)],
+    fill_lum    = vapply(fill_hex, \(h) {
+      rgb_lin <- (col2rgb(h)[, 1] / 255)^2.2
+      sum(c(0.2126, 0.7152, 0.0722) * rgb_lin)
+    }, numeric(1)),
+    label_color = ifelse(fill_lum < LUM_DARK_FILL, "#FFFFFF", "#1A1A17")
   )
 
 # Title — square canvas, no scaling needed (42 chars < 67)
@@ -205,14 +208,14 @@ p <- ggplot() +
   ) +
   geom_text(
     data     = label_df,
-    aes(x = x, y = y, label = label, color = label_color),
+    aes(x = x, y = y, label = .data[[LABEL]], color = label_color),
     size     = 2.7,
     fontface = "bold"
   ) +
   scale_color_identity() +
   scale_fill_manual(
-    values = setNames(IMPRINT_PALETTE, sector_levels),
-    name   = "Sector"
+    values = setNames(IMPRINT_PALETTE[seq_along(sector_levels)], sector_levels),
+    name   = SECTOR
   ) +
   coord_equal() +
   labs(title = plot_title) +
