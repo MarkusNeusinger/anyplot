@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 80/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -65,7 +65,7 @@ items <- df |>
 zone_anchors <- data.frame(
   zone = c("A",   "B",    "C",    "AB",   "AC",   "BC",   "ABC"),
   ax   = c(0.00, -2.30,   2.30,  -1.60,   1.60,   0.00,   0.00),
-  ay   = c(2.90, -1.70,  -1.70,   0.95,   0.95,  -1.75,   0.05)
+  ay   = c(2.70, -1.70,  -1.70,   0.95,   0.95,  -1.90,   0.05)
 )
 
 # Spread items vertically within each zone
@@ -73,7 +73,7 @@ items <- items |>
   left_join(zone_anchors, by = "zone") |>
   group_by(zone) |>
   mutate(
-    ly = ay + (row_number() - (n() + 1) / 2) * 0.52
+    ly = ay + (row_number() - (n() + 1) / 2) * 0.42
   ) |>
   ungroup()
 
@@ -105,8 +105,8 @@ p <- ggplot() +
            label = CIRCLE_C, color = IMPRINT_PALETTE[3],
            size = 4.0, fontface = "bold", hjust = 0.0, family = "serif") +
   coord_fixed(
-    xlim = c(-5.5, 5.5),
-    ylim = c(-6.5, 5.5)
+    xlim = c(-4.9, 4.9),
+    ylim = c(-4.4, 5.0)
   ) +
   labs(title = plot_title) +
   theme_void() +

@@ -2,53 +2,48 @@ library: ggplot2
 language: r
 specification_id: waterfall-basic
 created: '2026-08-04T11:24:26Z'
-updated: '2026-08-04T11:39:45Z'
+updated: '2026-12-06T23:51:17Z'
 generated_by: claude-sonnet
-workflow_run: 30904344714
+workflow_run: 47718025352
 issue: 777
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'Both previously flagged weaknesses (y-axis unit, running-total labels) are fully
-    resolved: "Amount ($K)" axis title and italic running-total annotations on every
-    intermediate bar'
-  - Net Profit bar now has a bold outline focal treatment, sharpening the data storytelling
-    around the bridge's punchline as requested
-  - 'Well-reasoned Imprint semantic-exception color mapping (profit/gain -> brand
-    green #009E73, loss -> matte red #AE3030, totals -> blue #4467A3), documented
-    in a code comment and applied consistently between light and dark renders'
-  - Explicit font sizing throughout, including a length-aware title-shrink formula
-    for the mandated title, with no overlap or clipping in either theme
-  - Realistic, arithmetically consistent quarterly P&L data (850 - 320 - 180 - 95
-    + 40 - 85 = 210) with a neutral business scenario
-  - Theme-adaptive chrome correctly threaded through background, grid, ticks, legend,
-    connectors, and the focal outline for both renders
+  - 'Semantic Imprint assignment: increases in brand green #009E73, decreases in the
+    matte-red loss anchor #AE3030, both totals in blue #4467A3, identical in both
+    themes'
+  - Every change bar carries a signed delta label in INK plus an italic INK_SOFT running-total
+    label, a two-tier hierarchy that keeps the required running totals readable without
+    competing with the deltas
+  - Running totals fall out of a single cumsum() in the dplyr pipeline; bars, connectors
+    and labels all read the same cum_prev/cum_end, and label offsets scale with the
+    data range
+  - 'Adaptable data block: STEP/VALUE column constants above one tibble, read through
+    .data[[...]], with the axis title taken from the constant'
+  - 'Quiet chrome in both themes: y-only grid at INK 15 %, no ticks or spines, page-colored
+    bar outlines and thin dotted connectors'
   weaknesses:
-  - The waterfall is still built from generic geom_rect/geom_segment/geom_text layering
-    that any imperative plotting library could replicate - nothing here is distinctive
-    to ggplot2 specifically (e.g. no ggplot2-only stats, coordinate systems, or extension
-    packages)
-  - With two stacked labels per bar (delta + running total), the chart is getting
-    label-dense; still readable at full and mobile scale in this review, but worth
-    keeping an eye on if further annotations are ever added
+  - 'Suggestion: compute the end total as the start plus all changes instead of reading
+    it from the last row, so the end bar always matches the connectors when a user''s
+    table is inconsistent.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 - not pure white.
-      Chrome: Bold dark title "Quarterly Profit Bridge · waterfall-basic · r · ggplot2 · anyplot.ai" top-left, within canvas bounds; horizontal legend (Increase/Decrease/Total swatches) below title; dark "Amount ($K)" y-axis title (unit now present); angled (~25°) dark-gray x-axis category labels; subtle horizontal gridlines only.
-      Data: 7 bars - Gross Revenue (blue total, $850K) -> Cost of Goods Sold (red, -$320K) -> Operating Expenses (red, -$180K) -> R&D Investment (red, -$95K) -> Other Income (green, +$40K) -> Taxes (red, -$85K) -> Net Profit (blue total, $210K, bold-outlined as focal bar). Dotted gray connector lines link each bar's ending level to the next bar's start. Each intermediate bar shows a bold delta label plus an italic running-total label (e.g. "-$320K" / "$530K") - satisfies the spec's running-total requirement. No overlap between any labels.
-      Legibility verdict: PASS - all title, axis, tick, legend, and data-label text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "Quarterly Profit Bridge · waterfall-basic · r · ggplot2 · anyplot.ai" top-left at about 75 % of the width; left-aligned legend row (Increase / Decrease / Total) below it; y-axis title "Amount ($K)" with $0K-$750K ticks in INK_SOFT; seven step labels rotated 25 degrees; subtle y-only grid, no spines or ticks. All readable.
+      Data: Gross Revenue total in blue #4467A3 ($850K) from zero; floating red #AE3030 bars for Cost of Goods Sold (-$320K -> $530K), Operating Expenses (-$180K -> $350K), R&D Investment (-$95K -> $255K) and Taxes (-$85K -> $210K); green #009E73 Other Income (+$40K -> $295K); Net Profit total in blue from zero to $210K with a plain label, same styling as the start total. Dotted INK_SOFT connectors link each bar's end to the next bar's start. Delta labels plus italic running totals, no collisions. The $850K label sits a compact gap below the legend.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 - not pure black.
-      Chrome: Same layout as light - title, legend, axis titles/ticks, gridlines, connectors, and the Net Profit focal outline all rendered in light ink (#F0EFE8 primary / #B8B7B0 secondary) against the dark surface.
-      Data: Identical bar colors, delta/running-total labels, and connector styling as the light render (#009E73 green, #AE3030 red, #4467A3 blue) - only chrome flipped to the dark tokens, confirming palette consistency across themes.
-      Legibility verdict: PASS - no dark-on-dark failures; all text (title, ticks, legend, delta labels, running-total labels) reads clearly against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis title and delta labels in light INK #F0EFE8; ticks, legend text and running totals in INK_SOFT #B8B7B0; faint light grid. No dark-on-dark text.
+      Data: bar colors identical to the light render (green #009E73, red #AE3030, blue #4467A3); same layout, labels and connectors, connectors visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -59,73 +54,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, length-aware title-shrink formula;
-          readable in both themes
+        comment: All sizes set explicitly (title 12 pt length-aware, axis title 10,
+          ticks/legend 8, deltas 3.2 mm, running totals 2.6 mm italic); readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Delta labels, running-total labels, connectors, and category ticks
-          are all clear of one another
+        comment: Delta labels, running-total labels, connectors and rotated category
+          labels are clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 7 bars at a sensible width, dotted connectors visible but unobtrusive
+        comment: Seven bars at width 0.62; thin dotted connectors visible in both
+          themes; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red distinguished by position (up vs down) and legend text,
-          not color alone
+        comment: Direction, signed labels and legend text back up the green/red pair;
+          no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, balanced margins, nothing cut off
+        comment: Plot fills the canvas; compact legend-to-data gap; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: y-axis title now ''Amount ($K)'' with explicit unit'
+        comment: '''Amount ($K)'' with unit; self-describing step names'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct Imprint finance semantic-exception (profit=green #009E73,
-          loss=matte red #AE3030, total=blue #4467A3), identical across themes; correct
-          #FAF8F1/#1A1A17 backgrounds'
+        comment: 'Imprint semantic exception: gains #009E73, losses #AE3030, totals
+          #4467A3, identical across themes; #FAF8F1/#1A1A17 backgrounds'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Dual-label annotation layer (delta + running total) and the focal-outline
-          treatment show real design intent
+        passed: false
+        comment: 'Two-tier label typography chosen for this chart: signed deltas in
+          INK, running totals smaller italic INK_SOFT; title and legend left-aligned'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Subtle y-only gridlines, no spines/ticks, generous margins, minimal
-          legend chrome
+        passed: false
+        comment: Page-colored bar outlines separating touching bars, x grid and ticks
+          removed, dotted connectors stopping exactly at the bar edges
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Fixed: Net Profit bar now has a bold outline marking it as the bridge''s
-          punchline'
+        passed: false
+        comment: Data shown clearly; no hierarchy chosen beyond the Notes' running
+          totals and the totals' own color
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct waterfall/bridge chart with all subtypes (increase, decrease,
-          total, connectors)
+        comment: Correct basic waterfall; no excluded highlights or layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed: italic secondary labels now show the literal running total
-          on/near each bar'
+        comment: Semantic colors, connectors, distinct totals, running-total labels
+          on every bar (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, cumulative-positioned value on y, all 7 steps visible
+        comment: Change bars float from the previous running total; totals from zero;
+          axis from $0K with $250K ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match the data
-          semantics
+        comment: Title in mandated format with descriptive prefix; legend Increase
+          / Decrease / Total
     data_quality:
       score: 15
       max: 15
@@ -166,21 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows increases, decreases, and both start/end totals - full feature
-          set for a waterfall
+        comment: Start and end totals, four decreases and one increase of very different
+          sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible quarterly P&L scenario
+        comment: Neutral quarterly P&L bridge from gross revenue to net profit
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values sum correctly (850-320-180-95+40-85=210) and are plausible
-          for a mid-size company's quarter
+        comment: 'Checked: 850-320-180-95+40-85 = 210 equals the end total; rendered
+          running totals 530/350/255/295/210 match the cumsum()'
     code_quality:
       score: 10
       max: 10
@@ -190,31 +186,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Tokens -> columns -> data -> plot -> style -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; data is otherwise fully deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, scales, ragg all actually used
+        comment: ggplot2, dplyr, scales, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean dplyr pipeline, no fake functionality
+        comment: Running totals via one cumsum() in one mutate pipeline
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png, current API
+        comment: ggsave plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
       score: 5
       max: 10
@@ -223,26 +219,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Proper layered grammar-of-graphics usage (geom_rect/geom_segment/geom_text,
-          scale_fill_manual, theme_minimal)
+        passed: false
+        comment: Layered grammar with data-driven geom_rect/geom_segment/geom_text,
+          scales::label_dollar inside scale_y_continuous, expansion(mult=), tidy-eval
+          column constants via .data[[...]] and :=
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic geom-layering waterfall technique, replicable in any imperative
-          plotting library - nothing ggplot2-specific leveraged
+        comment: Generic rect/segment/text layering; nothing ggplot2-specific beyond
+          the mandated theme
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:48:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
+  - minimal-chrome
   - grid-styling
