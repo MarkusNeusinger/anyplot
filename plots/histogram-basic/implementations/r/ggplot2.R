@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' histogram-basic: Basic Histogram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-11-26
+#' Quality: 82/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
@@ -18,7 +18,7 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
-SALARY <- "Annual Salary"  # role: value
+SALARY <- "Annual Salary"  # role: values
 
 # Data: replace this block with your own table, for example df <- read.csv("salaries.csv", check.names = FALSE)
 set.seed(42)
