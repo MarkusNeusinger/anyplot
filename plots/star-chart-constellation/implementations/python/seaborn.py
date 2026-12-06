@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-06
@@ -502,8 +502,8 @@ ax.set_ylabel("")
 # Label placement: each label takes the spot near its anchor, inside the sky disc, that keeps the most
 # room to the stars, the figure lines, the Dec ring labels and the labels already set. Obstacles are
 # rounded boxes on the canvas in points: centre x, centre y, half width, half height, corner radius,
-# and the weight of an overlap (a field star may slip under a label's edge; a figure star or another
-# label may not).
+# and the weight of an overlap (a field star may slip under a label's edge; another label may not, and
+# a figure star least of all).
 fig.canvas.draw()  # the polar disc squares its box and places its tick labels at draw time
 renderer = fig.canvas.get_renderer()
 pt_per_px = 72 / fig.dpi
@@ -511,7 +511,7 @@ disc_centre = ax.transData.transform((0, 0)) * pt_per_px
 disc_radius = np.hypot(*(ax.transData.transform((0, 90 - SOUTH_LIMIT)) * pt_per_px - disc_centre))
 star_pts = ax.transData.transform(sky.loc[located, [THETA, RADIUS]].to_numpy()) * pt_per_px
 star_radii = np.sqrt(np.interp(sky.loc[located, MAGNITUDE], mag_range, star_sizes)) / 2
-star_weights = np.where(named_mask[located], 1, 0.25)
+star_weights = np.where(named_mask[located], 4, 0.25)
 obstacles = [np.column_stack([star_pts, np.zeros((len(star_pts), 2)), star_radii, star_weights])]
 for s1, s2 in edges:
     if s1 in star_lookup and s2 in star_lookup:
