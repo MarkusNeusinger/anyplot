@@ -43,79 +43,68 @@ n_max <- ceiling(max(df[[PRODUCTION]], na.rm = TRUE) / ICON_UNIT)
 rank_order <- order(df[[PRODUCTION]], decreasing = TRUE)
 color_map <- setNames(IMPRINT_PALETTE[seq_len(n_rows)], df[[FRUIT]][rank_order])
 
-# Factor levels: ascending value -> bottom-to-top y-axis order
-cat_levels <- df[[FRUIT]][order(df[[PRODUCTION]])]
+# Row position: highest value on top
+row_y <- setNames(rank(df[[PRODUCTION]], ties.method = "first"), df[[FRUIT]])
 
-# Icon grid: one row per (category x icon slot)
-icons <- do.call(rbind, lapply(seq_len(n_rows), function(i) {
-  v    <- df[[PRODUCTION]][i]
-  nf   <- floor(v / ICON_UNIT)
-  frac <- (v / ICON_UNIT) - nf
-  hp   <- frac > 0.05
-  n_empty <- n_max - nf - as.integer(hp)
-
+# Icon geometry: a circle of radius ICON_R per slot; a filled icon is the disc cut at x_cut,
+# so a fractional remainder fills only that share of the icon's width
+ICON_R <- 0.36
+theta  <- seq(0, 2 * pi, length.out = 73)
+slot_disc <- function(cx, cy, x_cut, id) {
   data.frame(
-    category   = df[[FRUIT]][i],
-    icon_col   = seq_len(n_max),
-    icon_type  = c(rep("full", nf), if (hp) "partial", rep("empty", n_empty)),
-    fill_alpha = c(rep(1.0, nf), if (hp) frac, rep(0.0, n_empty)),
-    stringsAsFactors = FALSE
+    id = id, category = names(row_y)[match(cy, row_y)],
+    x = pmin(cx + ICON_R * cos(theta), x_cut),
+    y = cy + ICON_R * sin(theta)
   )
-}))
-icons$category <- factor(icons$category, levels = cat_levels)
-icon_parts <- split(icons, icons$icon_type)
+}
 
-# Focal emphasis: the top category
-top_cat   <- df[[FRUIT]][rank_order[1]]
-ratio_str <- sprintf("%.1f", max(df[[PRODUCTION]], na.rm = TRUE) / min(df[[PRODUCTION]], na.rm = TRUE))
-subtitle  <- paste0(top_cat, " leads at ", max(df[[PRODUCTION]], na.rm = TRUE), " kt — ",
-                    ratio_str, "× the smallest category")
+slots <- expand.grid(i = seq_len(n_rows), col = seq_len(n_max))
+slots$value <- df[[PRODUCTION]][slots$i]
+slots$cy    <- row_y[df[[FRUIT]][slots$i]]
+slots$share <- pmin(pmax(slots$value / ICON_UNIT - (slots$col - 1), 0), 1)
+slots$id    <- seq_len(nrow(slots))
+
+rings <- do.call(rbind, lapply(seq_len(nrow(slots)), function(k)
+  with(slots[k, ], slot_disc(col, cy, col + ICON_R, id))))
+fills <- slots[slots$share > 0.05, ]
+fills <- do.call(rbind, lapply(seq_len(nrow(fills)), function(k)
+  with(fills[k, ], slot_disc(col, cy, col - ICON_R + 2 * ICON_R * share, id))))
 
 # Value labels: exact totals right of the last icon column
 label_df <- data.frame(
-  category = factor(df[[FRUIT]], levels = cat_levels),
-  x_pos    = n_max + 0.75,
-  label    = paste0(df[[PRODUCTION]], " kt"),
-  fontface = ifelse(df[[FRUIT]] == top_cat, "bold", "plain"),
-  stringsAsFactors = FALSE
+  y     = row_y[df[[FRUIT]]],
+  x_pos = n_max + 0.75,
+  label = paste0(df[[PRODUCTION]], " kt")
 )
 
 p <- ggplot() +
-  # Background rings for all icon slots
-  geom_point(
-    data  = icons,
-    aes(x = icon_col, y = category),
-    shape = 1, size = 5, color = INK_MUTED, stroke = 0.6
+  # Empty slot outlines: a full-length track for every row
+  geom_polygon(
+    data = rings, aes(x = x, y = y, group = id),
+    fill = NA, color = INK_MUTED, linewidth = 0.25
   ) +
-  # Full icons
-  geom_point(
-    data  = icon_parts$full,
-    aes(x = icon_col, y = category, color = category),
-    shape = 19, size = 5
+  # Filled icons, the last one cut in proportion to the fraction
+  geom_polygon(
+    data = fills, aes(x = x, y = y, group = id, fill = category),
+    color = NA
   ) +
-  # Partial icons: alpha-faded to indicate fractional unit
-  geom_point(
-    data  = icon_parts$partial,
-    aes(x = icon_col, y = category, color = category, alpha = fill_alpha),
-    shape = 19, size = 5
-  ) +
-  # Exact value labels at row end; top category bolded for focal emphasis
   geom_text(
-    data  = label_df,
-    aes(x = x_pos, y = category, label = label, fontface = fontface),
+    data = label_df, aes(x = x_pos, y = y, label = label),
     hjust = 0, color = INK_SOFT, size = 3.5
   ) +
-  scale_alpha_identity() +
-  scale_color_manual(values = color_map) +
+  scale_fill_manual(values = color_map) +
   scale_x_continuous(
-    limits = c(0.3, n_max + 2.1),
+    limits = c(0.4, n_max + 2),
     expand = expansion(mult = 0)
   ) +
+  scale_y_continuous(
+    breaks = unname(row_y), labels = names(row_y),
+    expand = expansion(add = 0.5)
+  ) +
+  coord_fixed() +
   labs(
-    title    = "pictogram-basic · r · ggplot2 · anyplot.ai",
-    subtitle = subtitle,
-    caption  = paste0("Each ● represents ", ICON_UNIT,
-                      " thousand tons  |  faded icon = partial unit")
+    title   = "pictogram-basic · r · ggplot2 · anyplot.ai",
+    caption = paste0("Each ● represents ", ICON_UNIT, " thousand tons  |  a partly filled icon is a fraction of one unit")
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -128,9 +117,7 @@ p <- ggplot() +
                                     margin = margin(r = 6)),
     axis.ticks       = element_blank(),
     plot.title       = element_text(color = INK, size = 12, hjust = 0, face = "bold",
-                                    margin = margin(b = 4)),
-    plot.subtitle    = element_text(color = INK_SOFT, size = 9, hjust = 0,
-                                    margin = margin(b = 14)),
+                                    margin = margin(b = 12)),
     plot.caption     = element_text(color = INK_MUTED, size = 9, hjust = 0,
                                     margin = margin(t = 12)),
     legend.position  = "none",
