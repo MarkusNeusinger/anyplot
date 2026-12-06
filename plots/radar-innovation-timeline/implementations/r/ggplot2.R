@@ -38,8 +38,8 @@ df <- tibble::tibble(
   ),
   !!RING := rep(c("Now", "Near-term", "Mid-term", "Future"), times = 4),
   !!SECTOR := rep(c("AI & ML", "Cloud & Infra", "Security", "Dev Tools"), each = 4),
-  !!ANGLE := c(0.50, 0.20, 0.20, 0.04,  0.62, 0.80, 0.80, 0.80,
-               0.62, 0.55, 0.50, 0.50,  0.75, 0.22, 0.72, 0.55)
+  !!ANGLE := c(0.30, 0.20, 0.20, 0.04,  0.62, 0.80, 0.80, 0.80,
+               0.75, 0.75, 0.80, 0.50,  0.75, 0.22, 0.72, 0.55)
 )
 
 # Plot: reads only df and the constants above
@@ -54,7 +54,7 @@ sector_start <- (seq_len(n_sec) - 1) * sec_width
 ring_edges <- 0.2 + 4.1 * (seq(0, n_ring) / n_ring)^0.8
 ring_lo    <- ring_edges[seq_len(n_ring)]
 ring_hi    <- ring_edges[-1]
-ring_mid   <- ring_lo + (ring_hi - ring_lo) * c(0.4, rep(0.5, n_ring - 1))
+ring_mid   <- ring_lo + (ring_hi - ring_lo) * rep(0.5, n_ring)
 outer_edge <- ring_edges[n_ring + 1]
 
 df[[SECTOR]] <- factor(df[[SECTOR]], levels = sector_names)
@@ -66,8 +66,8 @@ df$y     <- ring_mid[ring_idx]
 df$point_size <- seq(6.5, 3.5, length.out = n_ring)[ring_idx]
 # Spaces push each label clear of its marker
 pad <- strrep(" ", 5)
-# Labels run outward: right of the marker on the right half of the dial, left on the left half
-right_side <- sin(df$angle * pi / 180) >= 0
+# Labels read to the right of the marker in the first three sectors, to the left in the last
+right_side <- sec_idx <= n_sec - 1
 df$label <- ifelse(
   right_side,
   paste0(pad, gsub("\n", paste0("\n", pad), df[[NAME]])),
@@ -86,7 +86,7 @@ ring_ann_df <- tibble::tibble(angle = 350, y = ring_mid, label = ring_names)
 # Sector headers outside the outermost ring boundary
 sector_hdr_df <- tibble::tibble(
   angle = sector_start + sec_width / 2,
-  y     = outer_edge + 0.4,
+  y     = outer_edge + 0.27,
   label = sector_names
 )
 
@@ -131,9 +131,9 @@ p <- ggplot() +
     aes(x = angle, y = y, label = label, hjust = hjust),
     size = 2.7, vjust = 0.5, lineheight = 0.85, color = INK, show.legend = FALSE
   ) +
-  coord_polar(theta = "x", start = 0) +
+  coord_polar(theta = "x", start = 0, clip = "off") +
   scale_x_continuous(limits = c(0, 360), breaks = NULL, expand = c(0, 0)) +
-  scale_y_continuous(limits = c(0, outer_edge + 0.65), breaks = NULL) +
+  scale_y_continuous(limits = c(0, outer_edge + 0.05), breaks = NULL, expand = c(0, 0), oob = scales::oob_keep) +
   scale_color_manual(values = rep_len(IMPRINT_PALETTE, n_sec), guide = guide_legend(override.aes = list(size = 5))) +
   labs(title = title_str, color = SECTOR) +
   theme_void(base_size = 8) +
@@ -156,7 +156,7 @@ p <- ggplot() +
     legend.key       = element_blank(),
     legend.margin    = margin(8, 10, 8, 8),
     legend.key.size = unit(0.55, "cm"),
-    plot.margin     = margin(10, 10, 10, 10)
+    plot.margin     = margin(4, 4, 4, 4)
   )
 
 # Save
