@@ -5,7 +5,6 @@
 
 library(ggplot2)
 library(dplyr)
-library(tidyr)
 library(ragg)
 
 # --- Theme tokens -----------------------------------------------------------
@@ -84,7 +83,7 @@ entities <- unique(c(flows$source, flows$target))
 # --- Sector layout: each region gets an arc sized by its total flow ---------
 R_IN   <- 1.00   # inner radius — chords attach here
 R_OUT   <- 1.085  # outer radius — sector band thickness
-R_LAB   <- 1.20   # region labels
+R_LAB   <- 1.12   # region labels, anchored on the side facing away from the ring
 GAP_DEG <- 3      # blank gap between adjacent sectors
 N       <- length(entities)
 
@@ -156,7 +155,9 @@ label_df <- sector_df %>%
   mutate(
     mid = (a_start + a_end) / 2,
     x   = R_LAB * cos(deg2rad(mid)),
-    y   = R_LAB * sin(deg2rad(mid))
+    y   = R_LAB * sin(deg2rad(mid)),
+    hj  = 0.5 - 0.5 * cos(deg2rad(mid)),
+    vj  = 0.5 - 0.5 * sin(deg2rad(mid))
   )
 
 fill_values <- setNames(IMPRINT_PALETTE[seq_len(N)], entities)
@@ -175,8 +176,8 @@ p <- ggplot() +
   ) +
   geom_text(
     data = label_df,
-    aes(x, y, label = entity),
-    color = INK, size = 5.2, fontface = "bold"
+    aes(x, y, label = entity, hjust = hj, vjust = vj),
+    color = INK, size = 3.8, fontface = "bold"
   ) +
   scale_fill_manual(values = fill_values, guide = "none") +
   coord_fixed(xlim = c(-1.62, 1.62), ylim = c(-1.62, 1.62), expand = FALSE) +
