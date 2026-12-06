@@ -2,7 +2,7 @@ library: seaborn
 language: python
 specification_id: contour-basic
 created: '2025-12-23T10:01:23Z'
-updated: '2026-12-06T11:24:40Z'
+updated: '2026-12-06T11:29:15Z'
 generated_by: claude-opus-5-5
 adopted_from: 86ec35eac3bdf84d2c6bb2716da8184f644bbb2d (86ec35eac3bdf84d2c6bb2716da8184f644bbb2d)
 workflow_run: 47643289188
@@ -16,44 +16,38 @@ preview_html_dark: null
 quality_score: 80
 review:
   strengths:
-  - 'Correct Imprint sequential ramp with the theme''s FIELDS stops for filled contours:
-    mint to deep navy in light, olive to pale blue in dark, both background-correct
-    (#FAF8F1 / #1A1A17)'
-  - Isoline and label ink is picked per level by WCAG contrast against the ramp, so
-    lines and labels stay readable on both the pale and the dark bands in both themes
-  - Levels come from MaxNLocator at round 100 m steps, every other level is labelled
-    with a thousands separator, and the colorbar ticks are set to exactly the labelled
-    levels
-  - 'Realistic terrain scenario on a 100 x 100 grid: a steep western summit, a broader
-    eastern hill joined by a saddle, and a south-eastern hollow on ground rising eastward,
-    which shows crowded lines on steep slopes, a saddle and closed rings around peaks
-    and the basin'
-  - The data block is a tidy long table with column constants, pivoted back to a grid,
-    so the code adapts to a user's own elevation table
+  - Isolines and their labels pick, level by level, whichever ink (INK or the page
+    color) has the higher WCAG contrast on the ramp at that level, so lines and labels
+    read on every band in both themes
+  - Levels come from MaxNLocator on round values (300–1,200 m in 100 m steps), every
+    other level is labelled, and the color bar ticks sit exactly on the labelled levels
+  - 'Correct Imprint sequential field stops per theme (light #66E2B2→#351E45, dark
+    #404C02→#CDD9FF) with theme-correct backgrounds and chrome'
+  - 'Plausible terrain on a 100×100 grid: summit, broader hill, saddle and south-east
+    hollow give closed rings, crowded steep slopes, flat ground and edge-cut lines'
+  - Clean data block in a tidy long table with column constants; the grid is rebuilt
+    by pivot_table, and the file passes every adaptability smoke test
   weaknesses:
-  - 'LM-01 (code): seaborn draws none of the data; the filled bands, isolines and
-    level labels come from matplotlib''s ax.contourf, ax.contour and ax.clabel (lines
-    96-100), and seaborn is used only for set_theme and despine. Seaborn has no call
-    that takes a gridded z field (kdeplot only estimates densities from points), so
-    the drawing route stays with matplotlib and LM-01/LM-02 are 0 by the route rule.
-    Likely cause: the plot type has no seaborn API.'
-  - 'CQ-04 (code): the IMPRINT_PALETTE constant on line 25 is never used (the plot
-    uses only the sequential ramp) → delete the line. Likely cause: a template block
-    kept without a categorical series.'
-  - 'Suggestion: the 1,200 m colorbar tick has no matching isoline label, because
-    only every other level is labelled; labelling the summit ring would tie the top
-    of the scale to the map.'
+  - 'LM-01, LM-02 (code): seaborn draws none of the data: the filled bands, isolines
+    and labels come from matplotlib''s ax.contourf / ax.contour / ax.clabel (lines
+    93–97), and seaborn only supplies set_theme and despine → seaborn has no call
+    that takes a given gridded z field (sns.kdeplot estimates a density from samples,
+    sns.heatmap draws cells, not isolines), so no Library Mastery points are available
+    on this route. Likely cause: the spec''s gridded scalar field has no seaborn plotting
+    function.'
+  - 'Suggestion: the color bar label at 9 pt could match the 10 pt axis titles for
+    a more even hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around the plot; no pure white.
-      Chrome: title "contour-basic · python · seaborn · anyplot.ai" centered at about 46 % of the width, dark ink; axis titles "Easting (km)" and "Northing (km)" balanced in size; tick labels in soft dark grey; top and right spines removed; colorbar on the right titled "Elevation (m)" with ticks 400–1,200. All text readable.
-      Data: filled contour bands on the Imprint sequential FIELDS ramp, pale mint (#66E2B2) at about 300 m through brand green #009E73 to deep navy/aubergine at the 1,200 m summit; thin translucent isolines dark on pale bands and light on dark bands; inline labels 400, 1,000, 800, 600, 800, 400 spread across the map, black on pale bands and white on dark bands. Western summit with tight rings, eastern broad hill, saddle near x≈10, closed hollow ring in the south-east. Smooth curves, no crossings.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title "contour-basic · python · seaborn · anyplot.ai" centered at the top (about 46% of the width), axis titles "Easting (km)" and "Northing (km)", ticks 0–20 km and 0–12 km, color bar at the right labelled "Elevation (m)" with ticks 400, 600, 800, 1,000, 1,200. Left and bottom spines only, no grid. All text dark and readable.
+      Data: filled contours on the Imprint sequential field ramp, from light mint #66E2B2 (low ground, west and the SE hollow) through #009E73 to deep navy/plum at the western summit (about 1,200 m). A broader eastern hill reaches about 1,000 m, joined by a saddle near x=10 km. Thin translucent isolines are dark on the light bands and light on the dark bands. Inline labels 400 (twice), 600, 800 (twice) and 1,000 sit on their lines, spread across the plot, in black or off-white by band. Curves are smooth and closed or cut at the edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; no pure black.
-      Chrome: title, axis titles in light ink; tick labels and colorbar ticks in light grey; colorbar title "Elevation (m)" light. No dark-on-dark text anywhere.
-      Data: same contour geometry with the dark-theme FIELDS stops: olive (#404C02) lows through brand green #009E73 to pale blue (#CDD9FF) at the summit — a continuous ramp, so stops differ by theme as required. Isolines light on dark bands and dark on pale bands; labels white on olive/green bands and black on pale bands (1,000 and 800 near the summits). Brand green clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and color bar text in light ink (#F0EFE8 / #B8B7B0), all clearly readable, with no dark-on-dark text. Spines are light grey.
+      Data: the same geometry on the dark field stops of the ramp, from olive #404C02 (low) through #009E73 to pale blue #CDD9FF at the summit; this is a continuous ramp, so its stops flip per theme as required. Isolines and labels switch ink per band: light on the olive and green bands, dark on the pale summit bands. All labels are readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,72 +59,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, labels 10, ticks 8, contour labels 8);
-          all text readable in both themes, label ink chosen per band by contrast
+        comment: Title 12, axis titles 10, ticks 8, color bar label 9 and contour
+          labels 8 pt are set explicitly; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; contour labels sit inline on their own lines
+        comment: Inline contour labels break their lines and touch no other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bands and 0.7 px isolines clearly visible; line ink flips to stay
-          visible on pale and dark bands
+        comment: Isolines at 0.7 px with alpha 0.45 in band-adaptive ink are visible
+          on every band in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monotonic lightness ramp, CVD-safe, no red-green signal
+        comment: Monotonic lightness ramp, CVD-safe; labels pick the higher-contrast
+          ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot and colorbar fill the canvas with balanced margins
+        comment: 3200x1800; tight_layout fills the canvas; title, labels and color
+          bar balanced; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Easting (km), Northing (km), Elevation (m) with units
+        comment: 'Easting (km), Northing (km), Elevation (m): descriptive, with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq with the theme's FIELDS stops; correct backgrounds in
-          both renders
+        comment: imprint_seq with the field stops for each theme; correct backgrounds
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Per-level line and label ink picked by WCAG contrast against the
-          ramp, thousands-separated round levels — typographic decisions beyond the
-          baseline
+        passed: false
+        comment: 'Raised one: per-level WCAG ink selection for isolines and labels,
+          a typography and contrast decision beyond the style guide'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Colorbar ticks aligned exactly to the labelled levels; translucent
-          thin isolines; tick marks removed
+        passed: false
+        comment: 'Raised one: color bar ticks aligned exactly with the labelled levels,
+          every-other-level labelling, and thin translucent isolines'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Terrain built to show steep summit vs. broad hill, a saddle and a
-          hollow, so line spacing reads as slope
+        passed: false
+        comment: 'Default: the field is displayed; no hierarchy beyond what the colormap
+          gives'
     spec_compliance:
       score: 15
       max: 15
@@ -140,28 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled contours with isolines, single field, no unasked layers
+        comment: Filled contour with isolines; no reference lines, markers or extra
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar naming the quantity, contour lines plus fills, key levels
-          labelled, 100x100 grid gives smooth curves; all good-version bullets met
+        comment: Sequential colormap, color bar naming the quantity, lines plus fills,
+          key levels labelled and spread, smooth curves from a 100x100 grid
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes span the full grid; evenly stepped 100 m levels; colorbar ticks
-          readable
+        comment: x/y extents match the grid (0–21 km, 0–12 km); levels evenly stepped
+          at 100 m; color bar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; colorbar serves as the key, single field so no legend
-          needed
+        comment: Title in the mandated format; color bar label 'Elevation (m)'
     data_quality:
       score: 15
       max: 15
@@ -171,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Peaks, saddle, basin, steep and flat gradients, edge-cut lines all
-          shown
+        comment: Closed rings around two peaks and a basin, a saddle, tight spacing
+          on steep slopes and wide spacing on flat ground, lines cut at the edges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral terrain elevation map
+        comment: Neutral terrain elevation survey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 300-1,200 m elevations over 21 x 12 km are sensible; spec has no
-          Check values
+        comment: Elevations of about 300–1,200 m over a 21x12 km area are plausible
+          hill terrain; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -195,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short wcag_contrast helper above its use
+        comment: Linear Imports → Data → Plot → Save; one short helper (wcag_contrast)
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,19 +202,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Unused IMPRINT_PALETTE constant on line 25 (defect line)
+        comment: Appropriate; MaxNLocator for round levels, StrMethodFormatter shared
+          by labels and color bar
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API, no bbox_inches tight
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches
     library_mastery:
       score: 0
       max: 10
@@ -229,18 +225,18 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: The file draws the data with matplotlib contourf/contour/clabel;
-          seaborn only themes (route rule, defect line)
+        comment: 'The file draws the data: matplotlib contourf/contour/clabel (lines
+          93–97); seaborn only themes (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
         max: 5
         passed: false
-        comment: 'Route rule: the library does not draw the data'
-  verdict: REJECTED
+        comment: The file draws the data; no seaborn plotting feature is used
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-06T11:22:16Z'
+  rendered_at: '2026-12-06T11:26:35Z'
   drawn_by_file: unused
 impl_tags:
   dependencies: []
@@ -248,9 +244,14 @@ impl_tags:
   - colorbar
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
+  - long-to-wide
+  - explicit-figure
+  - matrix-construction
   dataprep: []
   styling:
   - custom-colormap
+  - alpha-blending
   - publication-ready
