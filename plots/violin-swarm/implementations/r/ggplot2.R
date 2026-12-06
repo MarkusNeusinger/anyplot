@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' violin-swarm: Violin Plot with Overlaid Swarm Points
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 81/100 | Updated: 2026-11-24
+#' Quality: 81/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -20,7 +20,7 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 CONDITION     <- "Experimental condition"  # role: category
 REACTION_TIME <- "Reaction time (ms)"      # role: value
 
-# --- Data -------------------------------------------------------------------
+# Data
 set.seed(42)
 df <- tibble::tibble(
   !!CONDITION := rep(c("Control", "Treatment A", "Treatment B", "Treatment C"),
@@ -33,14 +33,14 @@ df <- tibble::tibble(
   )
 )
 
-# --- Plot -------------------------------------------------------------------
+# Plot
 df <- df |> mutate(across(all_of(CONDITION), \(v) factor(v, levels = unique(v))))
 
 # Swarm layout: each point sits at its value; only its sideways offset is
 # computed, centred on the violin axis and capped by the violin's half-width.
 VIOLIN_WIDTH <- 0.8
-swarm_offsets <- function(y, half_width_at, spacing_x = 0.05, spacing_y = diff(range(y)) / 28) {
-  ord <- order(y)
+swarm_offsets <- function(y, half_width_at, spacing_x = 0.05, spacing_y = diff(range(y, na.rm = TRUE)) / 28) {
+  ord <- order(y)[seq_len(sum(!is.na(y)))]
   x_off <- numeric(length(y))
   placed <- integer(0)
   for (i in ord) {
@@ -61,7 +61,7 @@ df$swarm_x <- NA_real_
 for (lv in levels(df[[CONDITION]])) {
   idx <- which(df[[CONDITION]] == lv)
   y <- df[[REACTION_TIME]][idx]
-  dens <- density(y)  # same default bandwidth as geom_violin
+  dens <- density(y, na.rm = TRUE)  # same default bandwidth as geom_violin
   half_width_at <- function(v) {
     VIOLIN_WIDTH / 2 * approx(dens$x, dens$y, xout = v, rule = 2)$y / max(dens$y) * 0.92
   }
