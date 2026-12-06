@@ -2,7 +2,7 @@ library: plotnine
 language: python
 specification_id: spectrogram-mel
 created: '2026-03-11T19:40:09Z'
-updated: '2026-12-06T08:51:15Z'
+updated: '2026-12-06T08:57:28Z'
 generated_by: claude-opus-5-5
 adopted_from: fd47781dd0f825ef9326ef2d98c596aeabe86ae6 (fd47781dd0f825ef9326ef2d98c596aeabe86ae6)
 workflow_run: 47629575815
@@ -13,98 +13,81 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 86
 review:
   strengths:
-  - 'Mel axis is correct: harmonics at 330, 660, 990, 1650 and 3300 Hz sit at the
-    matching positions between the Hz ticks (128…8000), and the upper octaves visibly
-    compress toward the top'
-  - Mel filterbank and dB conversion computed from a scipy STFT with the spec's n_fft=2048,
-    hop=512, n_mels=128, normalized so the loudest cell is 0 dB
-  - 'Synthesized signal shows every feature a mel-spectrogram should: decaying harmonic
-    stack, a 2 Hz amplitude-modulated second partial, and broadband percussion bursts
-    as vertical columns'
-  - 'Idiomatic plotnine: tidy long-form raster fed to geom_raster(interpolate=True)
-    with scale_fill_gradientn and a guide_colorbar(nbin=256) labeled Power (dB)'
-  - 'Theme chrome correct in both renders: #FAF8F1 / #1A1A17 surfaces, INK titles
-    and INK_SOFT ticks readable, no grid over the field'
+  - 'Native grammar route: one geom_raster over a long-form (time, mel band, dB) frame
+    with scale_fill_gradientn taking the Imprint fields stops and their positions
+    as values, and guide_colorbar(nbin=256) for a smooth dB key'
+  - 'Mel axis done the grammar way: the raster lives in mel-band index space and scale_y_continuous
+    places Hz breaks (128 to 8000) at their interpolated band positions, so the octave
+    labels visibly crowd toward the top as the spec asks'
+  - 'Correct theme-specific fields ramp in both renders: pale mint to dark violet
+    on the light page, dark olive to pale blue on the dark page, so the loud harmonics
+    stand out from the noise floor in each theme'
+  - 'The harmonics sit where the code puts them (checked off the axis: 330 Hz between
+    256 and 512, 660 Hz between 512 and 1024, 990 Hz just under 1024, 1650 Hz between
+    1024 and 2048, 3300 Hz between 2048 and 4096); the 2 Hz amplitude modulation on
+    660 Hz and the six noise bursts every 0.5 s show as pulses and broadband columns'
+  - Edge-to-edge field with expand=(0, 0), no grid over the cells, and a dB scale
+    normalised to 0 dB at the maximum with a -60 dB floor
   weaknesses:
-  - 'VQ-07 (both): the field uses a hand-made ramp [PAGE_BG, #009E73, #4467A3] instead
-    of the Imprint sequential ramp for fields → use SEQ_FIELDS from the plotnine prompt
-    (light: #66E2B2→#009E73→#024582→#351E45; dark: #404C02→#009E73→#CDD9FF) with scale_fill_gradientn(colors=…,
-    values=…). Likely cause: spectrogram_colors list.'
-  - 'VQ-04 (dark): on the dark surface the ramp is not monotonic in lightness — the
-    -40 dB noise floor in #009E73 is brighter than the 0 dB harmonics in #4467A3,
-    so the loudest bands read dimmer than the background → a ramp whose high end is
-    the lightest on dark (Imprint dark field stops end at #CDD9FF). Likely cause:
-    the same spectrogram_colors list ending at #4467A3 in both themes.'
-  - 'VQ-01 (both): the ''F₀ = 330 Hz'' label renders at roughly 2–3 pt, far below
-    the 8 pt tick labels, and is barely legible on the green field → about 8 pt (≈
-    geom_text size 8 in plotnine 0.15, +4.5) or remove the label with its line. Likely
-    cause: geom_text(size=3.5).'
-  - 'VQ-02 (both): the ochre peak-trajectory line and the dashed cyan F₀ line are
-    drawn directly on the 330 Hz fundamental band and hide that row for the whole
-    3 s → remove the two overlay layers (neither is asked for by the spec) so the
-    fundamental band is visible. Likely cause: geom_line(data=df_peak) and geom_segment(data=df_refline)
-    at f0_band.'
-  - 'SC-04 (both): the ochre peak-trajectory line has no key or direct label, so a
-    reader cannot tell what the line jumping between the 330 and 660 Hz bands means
-    → remove the layer (preferred; the spec does not ask for it) or label it directly.
-    Likely cause: geom_line(data=df_peak) without a legend mapping or text.'
-  - 'Suggestion: interpolate=False on geom_raster would show the mel bands and frames
-    as crisp contiguous cells instead of a smoothed field.'
+  - 'Suggestion: the dB colour bar is short (about a tenth of the panel height); a
+    taller key (legend_key_height) would make the -60 to 0 dB steps easier to read
+    against the field.'
+  - 'Suggestion: scipy.signal.stft pads with zeros at both ends, which leaves a faint
+    lighter column at t = 0 and t = 3 s; boundary=None (or trimming the first and
+    last frame) would remove the edge artefact.'
+  - 'Suggestion: the comment on the fundamental refers to sibling implementations;
+    a comment about the signal itself (E4, 330 Hz) reads better on its own.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around the panel; the field's quietest cells fade to the same page color.
-      Chrome: bold title "spectrogram-mel · python · plotnine · anyplot.ai" centered, x "Time (s)" 0–3, y "Frequency (Hz)" with ticks 128, 256, 512, 1024, 2048, 4096, 8000 spaced on the mel scale; colorbar "Power (dB)" 0 to -60 on the right. All dark text readable; no grid.
-      Data: geom_raster field in a page→#009E73→#4467A3 ramp (not the Imprint field ramp). Blue horizontal harmonic bands at ~330, 660 (dashed by 2 Hz modulation), 990, 1650 and 3300 Hz; six darker vertical percussion columns at ~0.3, 0.8 … 2.8 s; mottled light-green noise floor. An ochre peak-trajectory line steps between the 330 and 660 bands and a dashed cyan F₀ line lies on the 330 Hz band, hiding it; a tiny "F₀ = 330 Hz" label (~2–3 pt) sits above at left.
-      Legibility verdict: PASS (except the tiny F₀ label)
+      Background: warm off-white #FAF8F1 around the panel; the raster fills the panel edge to edge.
+      Chrome: bold dark title "spectrogram-mel · python · plotnine · anyplot.ai" centred, axis titles "Time (s)" and "Frequency (Hz)" in dark ink, tick labels 0-3 s and 128/256/512/1024/2048/4096/8000 Hz in soft dark grey, colour bar titled "Power (dB)" with 0/-20/-40/-60 at the right; all readable, no grid, no overlap.
+      Data: mel spectrogram in the Imprint fields ramp (pale mint low -> brand green -> deep blue -> dark violet high). Dark horizontal lines at 330, 660 (pulsing), 990, 1650 and 3300 Hz; six darker vertical broadband columns at 0.3, 0.8 ... 2.8 s; noise floor mint-green. Upper octaves visibly compressed on the mel axis.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; quietest cells fade to the page color.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text.
-      Data: same layers; the same three-stop ramp with PAGE_BG as low end, so the -40 dB noise floor shows as bright green while the 0 dB harmonics are dull #4467A3 blue, reading dimmer than the background. Ochre and cyan overlays identical to light. F₀ label tiny but light.
-      Legibility verdict: PASS (ramp lightness reversed; F₀ label tiny)
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, tick labels in light grey, colour bar labels light; no dark-on-dark text anywhere.
+      Data: same field with the dark fields stops (dark olive low -> brand green -> pale blue high): harmonics and noise bursts read as bright pale-blue/mint lines and columns over an olive-green floor, mirroring the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis and tick text explicit and readable in both themes; the
-          F₀ label at ~2–3 pt is barely legible (defect line)
+        passed: true
+        comment: Title 12 pt bold, axis titles 10 pt, ticks and colour-bar labels
+          8 pt, all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text collisions; trajectory and F₀ lines cover the fundamental
-          band (defect line)
+        comment: No text collisions; tick labels well spaced on the mel axis
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Harmonic bands and percussion columns clearly visible; colorbar visible
-          in both themes
+        comment: Harmonic lines, bursts and colour bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Dark ramp not monotonic in lightness: loudest cells dimmer than
-          the noise floor (defect line)'
+        passed: true
+        comment: Sequential ramp with a monotonic lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Field fills the landscape canvas, balanced margins, colorbar fits,
-          3200×1800
+        comment: 3200x1800, field fills most of the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -113,37 +96,36 @@ review:
         comment: Time (s), Frequency (Hz), Power (dB)
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Continuous field uses a hand-made ramp, not the Imprint field ramp
-          (defect line); chrome correct
+        passed: true
+        comment: imprint_seq fields stops per theme; correct page backgrounds
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Style-guide baseline, nothing beyond it
+        passed: true
+        comment: Style-guide baseline typography and palette
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Grid removed and expand=0, the spine and grid rules met, nothing
-          beyond
+        passed: true
+        comment: Edge-to-edge raster with expand=(0,0) and a smooth 256-bin colour
+          key give a clean frame
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: The F₀ and trajectory overlays try to set a focal point but hide
-          the band they point at and the trajectory is unexplained; no effective hierarchy
+        passed: true
+        comment: Signal designed so harmonics, a pulsing 660 Hz partial and periodic
+          percussive bursts each read as a distinct pattern
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,26 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Mel-spectrogram raster
+        comment: Mel spectrogram as a raster
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: dB scale, sequential map, time in s, mel axis with Hz labels, dB
-          colorbar, n_fft/hop/n_mels as Notes; tiling bullet met
+        comment: dB scale, sequential ramp, dB colour bar, time in s, mel axis with
+          Hz labels, n_fft 2048 / hop 512 / 128 mels, synthesized audio; all good-version
+          bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their time and band, full extent, readable ticks
+        comment: Cells at their time and band, full range shown
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; ochre trajectory line has no key (defect line)
+        passed: true
+        comment: Mandated title; colour bar titled Power (dB)
     data_quality:
       score: 15
       max: 15
@@ -180,20 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Harmonic stack, modulation, onsets, mel compression all shown
+        comment: Harmonics, amplitude modulation, onsets and noise floor all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: E4 tone with harmonics and percussion bursts — plausible music audio
+        comment: Synthesized tone with harmonics and percussion at 22050 Hz, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 330/660/990/1650/3300 Hz bands sit at the right places
-          against the Hz ticks; 0 dB max, ~-60 dB floor'
+        comment: 'Checked: harmonic lines at 330/660/990/1650/3300 Hz read off the
+          Hz ticks; dB 0 to -60 normalised; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -203,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,15 +204,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy stft; vectorized mel filterbank (librosa not available)
+        comment: STFT via scipy.signal.stft; the mel filterbank is written out but
+          no available package (librosa is not installed) provides one
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 400 dpi
+        comment: Saves plot-{THEME}.png at 3200x1800
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,31 +221,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Tidy long-form data into geom_raster(interpolate=True), scale_fill_gradientn,
-          guides(fill=guide_colorbar(nbin=256))
+        comment: Long-form frame into geom_raster, scale breaks/labels to map Hz onto
+          band space, coord_cartesian for limits
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
-  verdict: REJECTED
+        passed: true
+        comment: geom_raster(interpolate=True) and guide_colorbar(nbin=256)
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-06T08:48:16Z'
+  rendered_at: '2026-12-06T08:54:23Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - colorbar
-  - annotations
-  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
-  - binning
+  - fft
   - normalization
-  - rolling-window
   styling:
-  - custom-colormap
+  - publication-ready

@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 76/100 | Updated: 2026-12-06
+Quality: 86/100 | Updated: 2026-12-06
 """
 
 import os
