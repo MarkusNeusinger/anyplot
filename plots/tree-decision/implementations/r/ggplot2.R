@@ -6,8 +6,6 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens (Imprint palette)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -22,59 +20,73 @@ COL_CHC  <- "#C475FD"  # position 2 — chance nodes (violet)
 COL_TERM <- "#4467A3"  # position 3 — terminal nodes (blue)
 CHC_INK  <- "#1A1A17"  # dark text on the light violet chance nodes, both themes
 
-# Tech startup product launch decision tree
-# Stage 1: Launch vs. Skip (Skip = license the idea out, partner interest uncertain)
-# Stage 2 (if Launch): Market Strong (p=0.6) vs. Weak (p=0.4)
-# Stage 3 (if Strong): Expand vs. Maintain (Maintain faces steady or slumping demand)
-#
-# EMV rollback (in $K):
-#   EMV(C1) = 0.7 * 150 + 0.3 * 90  = 132
-#   EMV(D1) = max(Expand 300, Maintain 132) = 300  -> Expand wins
-#   EMV(C0) = 0.6 * 300 + 0.4 * 20  = 188
-#   EMV(C2) = 0.5 * 60 + 0.5 * 0    = 30
-#   EMV(D0) = max(Launch 188, Skip 30) = 188        -> Launch wins
+# Columns: set these to your table's column names
+NODE_ID      <- "node_id"       # role: node_id
+NODE_TYPE    <- "node_type"     # role: node_type
+PARENT_ID    <- "parent_id"     # role: parent_id
+BRANCH_LABEL <- "branch_label"  # role: branch_label
+PROBABILITY  <- "probability"   # role: probability
+PAYOFF       <- "payoff"        # role: payoff
+EMV          <- "emv"           # role: emv
+PRUNED       <- "pruned"        # role: pruned
 
+# Data: replace this block with your own tree, for example df <- read.csv("tree.csv")
+# Tech startup product launch decision tree, one row per node (parents before children):
+# Launch vs. Skip (Skip = license the idea out), market Strong vs. Weak, then Expand vs. Maintain
+set.seed(42)
+df <-tibble::tibble(
+  !!NODE_ID      := c("D0", "C0", "C2", "D1", "T4", "T1", "C1", "T5", "T6", "T2", "T3"),
+  !!NODE_TYPE    := c("decision", "chance", "chance", "decision", "terminal", "terminal",
+                      "chance", "terminal", "terminal", "terminal", "terminal"),
+  !!PARENT_ID    := c(NA, "D0", "D0", "C0", "C0", "D1", "D1", "C2", "C2", "C1", "C1"),
+  !!BRANCH_LABEL := c(NA, "Launch", "Skip", "Strong", "Weak", "Expand", "Maintain",
+                      "Partner", "None", "Steady", "Slump"),
+  !!PROBABILITY  := c(NA, NA, NA, 0.6, 0.4, NA, NA, 0.5, 0.5, 0.7, 0.3),
+  !!PAYOFF       := c(NA, NA, NA, NA, 20, 300, NA, 60, 0, 150, 90),
+  !!PRUNED       := c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE)
+)
+
+# EMV rollback: terminals carry their payoff, chance nodes the probability-weighted sum
+# of their children, decision nodes the best child; children come after their parents
+value <- df[[PAYOFF]]
+for (i in rev(seq_len(nrow(df)))) {
+  kids <- which(df[[PARENT_ID]] == df[[NODE_ID]][i])
+  if (df[[NODE_TYPE]][i] == "chance") value[i] <- sum(df[[PROBABILITY]][kids] * value[kids])
+  if (df[[NODE_TYPE]][i] == "decision") value[i] <- max(value[kids])
+}
+df[[EMV]] <- ifelse(is.na(df[[PAYOFF]]), value, NA)
+
+# Plot: layout and drawing read only df and the constants above
+# Node kinds in order of first appearance: the root is a decision, the first leaf a terminal
+is_term <- !(df[[NODE_ID]] %in% df[[PARENT_ID]])
+is_dec  <- !is_term & df[[NODE_TYPE]] == df[[NODE_TYPE]][1]
+is_chc  <- !is_term & !is_dec
+dead    <- df[[PRUNED]]
+
+# Tree layout: x steps with depth, y is the hand-placed row of each node
+depth <- integer(nrow(df))
+for (i in seq_len(nrow(df))[-1]) depth[i] <- depth[match(df[[PARENT_ID]][i], df[[NODE_ID]])] + 1
+y_pos <- c(D0 = -0.1, C0 = 0.8, C2 = -0.9, D1 = 1.5, T4 = 0.0, T1 = 2.2, C1 = 0.9,
+           T5 = -0.5, T6 = -1.3, T2 = 1.3, T3 = 0.5)
 nodes <- data.frame(
-  id     = c("D0",  "C0",  "D1",  "C1",  "C2",  "T1",  "T2",  "T3",  "T4",  "T5",  "T6"),
-  type   = c("dec", "chc", "dec", "chc", "chc", "term","term","term","term","term","term"),
-  x      = c(1.0,   2.9,   4.8,   6.7,   2.9,   6.7,   8.6,   8.6,   4.8,   4.8,   4.8),
-  y      = c(-0.1,  0.8,   1.5,   0.9,  -0.9,   2.2,   1.3,   0.5,   0.0,  -0.5,  -1.3),
-  payoff = c(NA,    NA,    NA,    NA,    NA,    300,   150,   90,    20,    60,    0),
-  pruned = c(FALSE, FALSE, FALSE, TRUE,  TRUE,  FALSE, TRUE,  TRUE,  FALSE, TRUE,  TRUE),
-  stringsAsFactors = FALSE
+  x      = 1.0 + 1.9 * depth,
+  y      = unname(y_pos[df[[NODE_ID]]]),
+  pay    = df[[PAYOFF]],
+  emv_lbl = ifelse(is.na(df[[EMV]]), NA, paste0("$", round(df[[EMV]]), "K")),
+  dec = is_dec, chc = is_chc, term = is_term, dead = dead
 )
 
+# Edges run from each node's parent; chance branches carry their probability
+ch  <- which(!is.na(df[[PARENT_ID]]))
+par <- match(df[[PARENT_ID]][ch], df[[NODE_ID]])
 edges <- data.frame(
-  from   = c("D0",     "D0",   "C0",           "C0",          "D1",     "D1",
-             "C1",             "C1",             "C2",             "C2"),
-  to     = c("C0",     "C2",   "D1",           "T4",          "T1",     "C1",
-             "T2",             "T3",             "T5",             "T6"),
-  label  = c("Launch", "Skip", "p=0.6\nStrong", "p=0.4\nWeak", "Expand", "Maintain",
-             "p=0.7\nSteady",   "p=0.3\nSlump",    "p=0.5\nPartner",  "p=0.5\nNone"),
-  prob   = c(NA, NA, 0.6, 0.4, NA, NA, 0.7, 0.3, 0.5, 0.5),
-  pruned = c(FALSE, TRUE,  FALSE,          FALSE,         FALSE,    TRUE,
-             TRUE,             TRUE,             TRUE,             TRUE),
-  mark   = c(FALSE, TRUE,  FALSE,          FALSE,         FALSE,    TRUE,
-             FALSE,            FALSE,            FALSE,            FALSE),
-  stringsAsFactors = FALSE
+  label  = ifelse(is.na(df[[PROBABILITY]][ch]), df[[BRANCH_LABEL]][ch],
+                  paste0("p=", df[[PROBABILITY]][ch], "\n", df[[BRANCH_LABEL]][ch])),
+  dead   = dead[ch],
+  # the double strike marks a rejected option of a decision node
+  mark   = dead[ch] & is_dec[par],
+  x0 = nodes$x[par], y0 = nodes$y[par], x1 = nodes$x[ch], y1 = nodes$y[ch]
 )
-
-# EMV of each chance node from its branches, shown inside the node
-# (decision nodes take the best child: D1 = max(T1, C1), D0 = max(C0, C2))
-emv <- c(
-  C1 = sum(c(150, 90) * c(0.7, 0.3)),
-  C2 = sum(c(60, 0)   * c(0.5, 0.5))
-)
-emv["C0"] <- 0.6 * 300 + 0.4 * 20
-emv["D1"] <- max(300, emv[["C1"]])
-emv["D0"] <- max(emv[["C0"]], emv[["C2"]])
-nodes$emv_lbl <- ifelse(nodes$id %in% names(emv), paste0("$", round(emv[nodes$id]), "K"), NA)
-
-# Attach node coordinates to edges
-fi       <- match(edges$from, nodes$id)
-ti       <- match(edges$to,   nodes$id)
-edges$x0 <- nodes$x[fi];  edges$y0 <- nodes$y[fi]
-edges$x1 <- nodes$x[ti];  edges$y1 <- nodes$y[ti]
 
 # Branch label at 38% from source; offset above/below the line depending on slope
 edges$lx <- edges$x0 + 0.38 * (edges$x1 - edges$x0)
@@ -87,32 +99,32 @@ edges$py <- edges$y0 + 0.70 * (edges$y1 - edges$y0)
 
 # Right-pointing triangle polygons for terminal nodes
 hw <- 0.14
-term_rows <- which(nodes$type == "term")
+term_rows <- which(nodes$term)
 tri_frames <- lapply(seq_along(term_rows), function(i) {
   ni <- term_rows[i]
   data.frame(
     x      = c(nodes$x[ni] - hw, nodes$x[ni] - hw, nodes$x[ni] + hw),
     y      = c(nodes$y[ni] - hw * 0.85, nodes$y[ni] + hw * 0.85, nodes$y[ni]),
-    pruned = nodes$pruned[ni],
+    dead   = nodes$dead[ni],
     grp    = i
   )
 })
 tri_data <- do.call(rbind, tri_frames)
 
 # Subsets for conditional styling
-e_live  <- edges[!edges$pruned, ]
-e_dead  <- edges[edges$pruned, ]
+e_live  <- edges[!edges$dead, ]
+e_dead  <- edges[edges$dead, ]
 e_mark  <- edges[edges$mark, ]
-t_live  <- tri_data[!tri_data$pruned, ]
-t_dead  <- tri_data[tri_data$pruned, ]
-n_dec   <- nodes[nodes$type == "dec", ]
-n_chc   <- nodes[nodes$type == "chc" & !nodes$pruned, ]
-n_chcd  <- nodes[nodes$type == "chc" &  nodes$pruned, ]
-n_emv   <- nodes[!is.na(nodes$emv_lbl) & nodes$type == "dec", ]
-n_emvc  <- nodes[!is.na(nodes$emv_lbl) & nodes$type == "chc" & !nodes$pruned, ]
-n_emvcd <- nodes[!is.na(nodes$emv_lbl) & nodes$type == "chc" &  nodes$pruned, ]
-n_paylv <- nodes[nodes$type == "term" & !nodes$pruned, ]
-n_paydt <- nodes[nodes$type == "term" &  nodes$pruned, ]
+t_live  <- tri_data[!tri_data$dead, ]
+t_dead  <- tri_data[tri_data$dead, ]
+n_dec   <- nodes[nodes$dec, ]
+n_chc   <- nodes[nodes$chc & !nodes$dead, ]
+n_chcd  <- nodes[nodes$chc &  nodes$dead, ]
+n_emv   <- nodes[nodes$dec, ]
+n_emvc  <- nodes[nodes$chc & !nodes$dead, ]
+n_emvcd <- nodes[nodes$chc &  nodes$dead, ]
+n_paylv <- nodes[nodes$term & !nodes$dead, ]
+n_paydt <- nodes[nodes$term &  nodes$dead, ]
 
 KEY_Y <- -1.85
 
@@ -204,13 +216,13 @@ p <- ggplot() +
   # Payoff labels: active terminals (right of triangle)
   geom_text(
     data = n_paylv,
-    aes(x = x + hw + 0.09, y = y, label = paste0("$", payoff, "K")),
+    aes(x = x + hw + 0.09, y = y, label = paste0("$", pay, "K")),
     color = INK, size = 3.4, fontface = "bold", hjust = 0
   ) +
   # Payoff labels: pruned terminals
   geom_text(
     data = n_paydt,
-    aes(x = x + hw + 0.09, y = y, label = paste0("$", payoff, "K")),
+    aes(x = x + hw + 0.09, y = y, label = paste0("$", pay, "K")),
     color = INK_MUTED, size = 3.2, hjust = 0, alpha = 0.6
   ) +
   # Key: Decision node
