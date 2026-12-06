@@ -5,7 +5,6 @@ Quality: 58/100 | Updated: 2026-05-14
 """
 
 import os
-import shutil
 
 import numpy as np
 import pandas as pd
@@ -17,12 +16,14 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_line,
+    geom_point,
     gggrid,
     ggplot,
     ggsave,
     ggsize,
-    ggtitle,
     labs,
+    scale_x_datetime,
+    scale_y_continuous,
     theme,
 )
 from statsmodels.tsa.seasonal import seasonal_decompose
@@ -35,110 +36,111 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Okabe-Ito palette for components
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: one position per component, in panel order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Monthly temperature readings over 5 years (60 months)
+# Constants
+COMPONENTS = ["Original", "Trend", "Seasonal", "Residual"]  # the panels, top to bottom
+# Observations per seasonal cycle, looked up by the spacing of the dates: hourly data cycles daily,
+# daily data weekly, weekly and monthly data yearly, quarterly data yearly
+CYCLE_BY_SPACING = {
+    pd.Timedelta(hours=1): 24,
+    pd.Timedelta(days=1): 7,
+    pd.Timedelta(weeks=1): 52,
+    pd.Timedelta(days=30.44): 12,
+    pd.Timedelta(days=91.31): 4,
+}
+
+
+def round_breaks(low, high, count=5):
+    """About count round values from low to high, at a step of 1, 2, 2.5 or 5 times a power of ten."""
+    if not high > low:
+        return [low]
+    power = 10.0 ** np.floor(np.log10((high - low) / count))
+    step = power * next(m for m in (1, 2, 2.5, 5, 10) if m * power >= (high - low) / count)
+    return list(np.arange(np.ceil(low / step), np.floor(high / step) + 1) * step)
+
+
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: date
+PASSENGERS = "Passengers (thousands)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("passengers.csv")
 np.random.seed(42)
-n_months = 60
-dates = pd.date_range("2019-01-01", periods=n_months, freq="MS")
+months = pd.date_range("2015-01-01", periods=120, freq="MS")
+growth = 2400 * 1.04 ** (np.arange(months.size) / 12)  # about 4 % more travellers each year
+season = 330 * np.cos(2 * np.pi * (months.month - 7.5) / 12) + 70 * np.cos(4 * np.pi * (months.month - 0.5) / 12)
+df = pd.DataFrame({MONTH: months, PASSENGERS: (growth + season + np.random.normal(0, 40, months.size)).round(1)})
 
-# Create realistic temperature data with trend, seasonality, and noise
-trend = np.linspace(15, 18, n_months)  # Gradual warming trend
-seasonal = 12 * np.sin(2 * np.pi * np.arange(n_months) / 12)  # Annual cycle
-noise = np.random.normal(0, 1.5, n_months)
-values = trend + seasonal + noise
+# Plot: reads only df and the constants above
+series = df.dropna(subset=[MONTH]).set_index(MONTH)[PASSENGERS].astype(float)
+series.index = pd.to_datetime(series.index)
+series = series.sort_index()
+spacing = series.index.to_series().diff().median()
+period = CYCLE_BY_SPACING[min(CYCLE_BY_SPACING, key=lambda step: abs(np.log(spacing / step)))]
+observed = series.notna()
 
-# Create DataFrame for decomposition
-df_ts = pd.DataFrame({"date": dates, "value": values})
-df_ts = df_ts.set_index("date")
-
-# Perform seasonal decomposition (additive model)
-decomposition = seasonal_decompose(df_ts["value"], model="additive", period=12)
-
-# Extract components and create plotting DataFrames
-df_original = pd.DataFrame({"date": dates, "value": values, "component": "Original"})
-df_trend = pd.DataFrame({"date": dates, "value": decomposition.trend, "component": "Trend"})
-df_seasonal = pd.DataFrame({"date": dates, "value": decomposition.seasonal, "component": "Seasonal"})
-df_residual = pd.DataFrame({"date": dates, "value": decomposition.resid, "component": "Residual"})
-
-# Create individual plots for each component
-component_colors = {"Original": IMPRINT[0], "Trend": IMPRINT[1], "Seasonal": IMPRINT[2], "Residual": IMPRINT[3]}
+# The decomposition needs two full cycles and no gaps: a missing value is filled over time for the
+# fit only, so the original line keeps its gap and the residual stays empty there.
+decomposed = observed.sum() >= 2 * period
+if decomposed:
+    fit = seasonal_decompose(series.interpolate(method="time", limit_direction="both"), period=period)
+    parts = [series, fit.trend, fit.seasonal, fit.resid.where(observed)]
+    subtitle = f"Additive decomposition over a cycle of {period} observations"
+else:
+    parts = [series] + [series * np.nan] * 3
+    subtitle = f"Trend, seasonal and residual need two full cycles ({2 * period} observations); this series has {observed.sum()}"
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
-    panel_grid_major=element_line(color=INK_SOFT, size=0.5),
-    axis_title=element_text(color=INK, size=16),
-    axis_text=element_text(color=INK_SOFT, size=14),
-    axis_line=element_line(color=INK_SOFT),
-    plot_title=element_text(color=INK, size=20, face="bold"),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
+    panel_grid_major=element_line(color=GRID, size=0.4),
+    panel_grid_minor=element_blank(),
+    axis_line_x=element_line(color=INK_SOFT, size=0.5),
+    axis_ticks_x=element_line(color=INK_SOFT),
+    axis_ticks_y=element_blank(),
+    axis_title_x=element_text(color=INK, size=12),
+    axis_title_y=element_text(color=INK, size=10),
+    axis_text=element_text(color=INK_SOFT, size=10),
+    plot_title=element_text(color=INK, size=11, face="bold"),
 )
 
-# Plot 1: Original Series
-p1 = (
-    ggplot(df_original, aes(x="date", y="value"))
-    + geom_line(color=component_colors["Original"], size=1.2)
-    + labs(x="", y="Temperature (°C)", title="Original Series")
-    + anyplot_theme
-    + theme(axis_text_x=element_blank())
-    + ggsize(1600, 200)
+# One panel per component on the same date range, each with its own y scale and round breaks inside it;
+# date labels as coarse as the span allows, so no two read the same
+span = series.index.max() - series.index.min()
+date_format = "%Y" if span >= pd.Timedelta(days=3 * 365) else "%b %Y" if span >= pd.Timedelta(days=60) else "%d %b"
+y_title = PASSENGERS.replace(" (", "\n(", 1)  # the unit on a line of its own fits a short panel
+panels = []
+for i, (name, part) in enumerate(zip(COMPONENTS, parts, strict=True)):
+    frame = pd.DataFrame({MONTH: series.index, PASSENGERS: part.to_numpy()})
+    color = IMPRINT_PALETTE[i]
+    mark = geom_point(size=1.6, color=color) if name == COMPONENTS[-1] else geom_line(size=1.1, color=color)
+    breaks = round_breaks(part.min(), part.max()) if part.notna().any() else []
+    panel = (
+        ggplot(frame, aes(x=MONTH, y=PASSENGERS))
+        + mark
+        + scale_x_datetime(limits=[series.index.min(), series.index.max()], format=date_format)
+        + scale_y_continuous(breaks=breaks, format=",~g")
+        + labs(title=name, y=y_title)
+        + anyplot_theme
+    )
+    if name != COMPONENTS[-1]:
+        panel += theme(axis_text_x=element_blank(), axis_title_x=element_blank(), axis_ticks_x=element_blank())
+    panels.append(panel)
+
+plot = (
+    gggrid(panels, ncol=1, align=True, heights=[1, 1, 1, 1.25])
+    + labs(title="timeseries-decomposition · python · letsplot · anyplot.ai", subtitle=subtitle)
+    + theme(
+        plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        plot_title=element_text(color=INK, size=16),
+        plot_subtitle=element_text(color=INK_SOFT, size=10),
+    )
+    + ggsize(800, 450)
 )
 
-# Plot 2: Trend Component
-p2 = (
-    ggplot(df_trend.dropna(), aes(x="date", y="value"))
-    + geom_line(color=component_colors["Trend"], size=1.2)
-    + labs(x="", y="Temperature (°C)", title="Trend")
-    + anyplot_theme
-    + theme(axis_text_x=element_blank())
-    + ggsize(1600, 200)
-)
-
-# Plot 3: Seasonal Component
-p3 = (
-    ggplot(df_seasonal, aes(x="date", y="value"))
-    + geom_line(color=component_colors["Seasonal"], size=1.2)
-    + labs(x="", y="Temperature (°C)", title="Seasonal")
-    + anyplot_theme
-    + theme(axis_text_x=element_blank())
-    + ggsize(1600, 200)
-)
-
-# Plot 4: Residual Component
-p4 = (
-    ggplot(df_residual.dropna(), aes(x="date", y="value"))
-    + geom_line(color=component_colors["Residual"], size=1.2)
-    + labs(x="Date", y="Temperature (°C)", title="Residual")
-    + anyplot_theme
-    + theme(axis_text_x=element_text(angle=45))
-    + ggsize(1600, 200)
-)
-
-# Create combined plot using gggrid
-combined = gggrid([p1, p2, p3, p4], ncol=1)
-
-# Add overall title
-final_plot = (
-    combined
-    + ggsize(1600, 900)
-    + ggtitle("timeseries-decomposition · letsplot · anyplot.ai")
-    + theme(plot_title=element_text(color=INK, size=24, face="bold"))
-)
-
-# Save as PNG with scale for 4800x2700 resolution
-ggsave(final_plot, f"plot-{THEME}.png", scale=3)
-
-# Save HTML for interactive version
-ggsave(final_plot, f"plot-{THEME}.html")
-
-# Move files from lets-plot subdirectory to current directory if needed
-lp_dir = "lets-plot-images"
-if os.path.exists(lp_dir):
-    for fname in [f"plot-{THEME}.png", f"plot-{THEME}.html"]:
-        src = os.path.join(lp_dir, fname)
-        if os.path.exists(src):
-            shutil.move(src, fname)
-    if not os.listdir(lp_dir):
-        os.rmdir(lp_dir)
+# Save
+ggsave(plot, f"plot-{THEME}.png", scale=4, path=".")
+ggsave(plot, f"plot-{THEME}.html", path=".")
