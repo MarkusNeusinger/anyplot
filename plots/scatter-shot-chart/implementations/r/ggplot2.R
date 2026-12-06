@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-shot-chart: Basketball Shot Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -24,13 +24,14 @@ MISSED     <- "Missed"
 FREE_THROW <- "free throw"
 
 # NBA half-court dimensions in feet (basket center = origin)
-BASELINE_Y   <- -4.75
-COURT_H      <- 42.25
+BASELINE_Y   <- -5.25  # rim center sits 5.25 ft in from the baseline
+BACKBOARD_Y  <- -1.25  # backboard plane, 1.25 ft behind the rim center
+COURT_H      <- 41.75  # 47 ft deep in total
 COURT_W      <- 25.0
 THREE_R      <- 23.75
 CORNER_X     <- 22.0
 CORNER_Y_TOP <- sqrt(THREE_R^2 - CORNER_X^2)  # ~8.95 ft — arc/corner junction
-FT_Y         <- 15.0
+FT_Y         <- 13.75  # free-throw line, 15 ft from the backboard plane
 PAINT_W      <- 8.0
 RESTRICT_R   <- 4.0
 FT_CIRC_R    <- 6.0
@@ -77,7 +78,8 @@ shot_kind <- c(rep("2-pointer", n_2pt), rep("3-pointer", n_3pt), rep(FREE_THROW,
 
 # Shot outcomes with realistic field-goal percentages
 fg_prob <- ifelse(shot_kind == FREE_THROW, 0.78,
-           ifelse(shot_kind == "3-pointer",  0.37, 0.47))
+           ifelse(shot_kind == "3-pointer",  0.37,
+           ifelse(sqrt(shot_x^2 + shot_y^2) < 9, 0.62, 0.41)))  # close shots go in more often
 df <- tibble::tibble(
   !!SHOT_X    := shot_x,
   !!SHOT_Y    := shot_y,
@@ -166,11 +168,19 @@ p <- ggplot() +
   # Backboard
   annotate("segment",
            x = -3, xend = 3,
-           y = BASELINE_Y + 0.5, yend = BASELINE_Y + 0.5,
+           y = BACKBOARD_Y, yend = BACKBOARD_Y,
            color = COURT_LINE, linewidth = 1.4) +
   # Basket (rim circle)
   geom_path(data = df_basket, aes(x, y),
             color = COURT_LINE, linewidth = 1.0) +
+  # Zone efficiency callouts — FG% per court zone for storytelling (DE-03)
+  annotate("label", x = c(-18.5, -6.5, 5.5, 17.5), y = 29.8,
+           label = c(paste0("Paint\n", zone_fg("paint")),
+                     paste0("Mid-Range\n", zone_fg("mid")),
+                     paste0("3-Pt Arc\n", zone_fg("above3")),
+                     paste0("Corner 3\n", zone_fg("corner3"))),
+           color = INK_SOFT, fill = ELEVATED_BG, linewidth = 0.25, border.colour = COURT_LINE,
+           size = 3.4, lineheight = 1.1) +
   # Shot attempts — missed drawn first, made on top for visibility
   geom_point(data = df,
              aes(x = .data[[SHOT_X]], y = .data[[SHOT_Y]],
@@ -185,23 +195,6 @@ p <- ggplot() +
     name   = OUTCOME,
     values = setNames(c(16, 4), c(MADE, MISSED))
   ) +
-  # Zone efficiency callouts — FG% per court zone for storytelling (DE-03)
-  annotate("label", x = 0, y = 11,
-           label = paste0("Paint\n", zone_fg("paint")),
-           color = INK_SOFT, fill = ELEVATED_BG, linewidth = 0.25, border.colour = COURT_LINE,
-           size = 3.4, lineheight = 1.1) +
-  annotate("label", x = 0, y = 20.6,
-           label = paste0("Mid-Range\n", zone_fg("mid")),
-           color = INK_SOFT, fill = ELEVATED_BG, linewidth = 0.25, border.colour = COURT_LINE,
-           size = 3.4, lineheight = 1.1) +
-  annotate("label", x = 0, y = 31,
-           label = paste0("3-Pt Arc\n", zone_fg("above3")),
-           color = INK_SOFT, fill = ELEVATED_BG, linewidth = 0.25, border.colour = COURT_LINE,
-           size = 3.4, lineheight = 1.1) +
-  annotate("text", x = -23.5, y = 15, label = zone_fg("corner3"),
-           color = INK_SOFT, size = 3.2, angle = 90) +
-  annotate("text", x = 23.5, y = 15, label = zone_fg("corner3"),
-           color = INK_SOFT, size = 3.2, angle = 90) +
   # 1:1 aspect ratio — court must not be distorted
   coord_fixed(ratio = 1, xlim = c(-26, 26), ylim = c(-6, 44)) +
   labs(
