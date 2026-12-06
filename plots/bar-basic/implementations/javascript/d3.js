@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-basic: Basic Bar Chart
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-06
 
 //# anyplot-orientation: landscape
 
@@ -106,16 +106,16 @@ svg
   .attr("x", margin.left + iw / 2)
   .attr("y", height - 24)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "24px")
+  .attr("fill", t.ink)
+  .style("font-size", "22px")
   .text("Product Category");
 
 svg
   .append("text")
   .attr("transform", `translate(36, ${margin.top + ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "24px")
+  .attr("fill", t.ink)
+  .style("font-size", "22px")
   .text("Quarterly Revenue (USD millions)");
 
 // Title — descriptive prefix included; ~72 chars at 28px fits comfortably
