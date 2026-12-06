@@ -7,43 +7,51 @@ library(ggplot2)
 library(gridExtra)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens ------------------------------------------------------------
 THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-GRID     <- if (THEME == "light") "#CDCCC5" else "#454541"
+GRID     <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
+# Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 BRAND <- IMPRINT_PALETTE[1]
 
-# --- Data ----------------------------------------------------------------
+# Columns: set these to your table's column names
+RAINFALL <- "Annual Rainfall (mm)"  # role: x
+YIELD    <- "Crop Yield (t/ha)"     # role: y
+
+# Data: replace this block with your own table, for example df <- read.csv("plots.csv", check.names = FALSE)
 # Annual rainfall vs. crop yield across 400 farm plots, moderately correlated.
+set.seed(42)
 n <- 400
 rainfall_mm <- rnorm(n, mean = 800, sd = 150)
 crop_yield_t_ha <- 1.5 + 0.0035 * rainfall_mm + rnorm(n, mean = 0, sd = 0.55)
-df <- tibble::tibble(rainfall_mm = rainfall_mm, crop_yield_t_ha = crop_yield_t_ha)
+df <- tibble::tibble(
+  !!RAINFALL := rainfall_mm,
+  !!YIELD    := crop_yield_t_ha
+)
 
-x_range <- range(df$rainfall_mm)
-y_range <- range(df$crop_yield_t_ha)
+# Plot: reads only df and the constants above
+x_range <- range(df[[RAINFALL]], na.rm = TRUE)
+y_range <- range(df[[YIELD]], na.rm = TRUE)
 
 # --- Shared chrome ---------------------------------------------------------
 anyplot_theme <- theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major = element_line(color = GRID, linewidth = 0.25),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
     axis.ticks       = element_blank()
   )
 
 # --- Main scatter -----------------------------------------------------------
-p_main <- ggplot(df, aes(rainfall_mm, crop_yield_t_ha)) +
+p_main <- ggplot(df, aes(.data[[RAINFALL]], .data[[YIELD]])) +
   geom_point(color = BRAND, size = 2.4, alpha = 0.6, stroke = 0) +
   coord_cartesian(xlim = x_range, ylim = y_range) +
-  labs(x = "Annual Rainfall (mm)", y = "Crop Yield (t/ha)") +
+  labs(x = RAINFALL, y = YIELD) +
   anyplot_theme +
   theme(
     axis.line   = element_line(color = INK_SOFT, linewidth = 0.3),
@@ -53,7 +61,7 @@ p_main <- ggplot(df, aes(rainfall_mm, crop_yield_t_ha)) +
   )
 
 # --- Top marginal: rainfall distribution ------------------------------------
-p_top <- ggplot(df, aes(rainfall_mm)) +
+p_top <- ggplot(df, aes(.data[[RAINFALL]])) +
   geom_histogram(aes(y = after_stat(density)), bins = 30,
                   fill = BRAND, color = NA, alpha = 0.3) +
   geom_density(color = BRAND, linewidth = 0.6, alpha = 0.6) +
@@ -66,7 +74,7 @@ p_top <- ggplot(df, aes(rainfall_mm)) +
   )
 
 # --- Right marginal: crop yield distribution, flipped ------------------------
-p_right <- ggplot(df, aes(crop_yield_t_ha)) +
+p_right <- ggplot(df, aes(.data[[YIELD]])) +
   geom_histogram(aes(y = after_stat(density)), bins = 30,
                   fill = BRAND, color = NA, alpha = 0.3) +
   geom_density(color = BRAND, linewidth = 0.6, alpha = 0.6) +
@@ -87,7 +95,7 @@ g_right$heights <- g_main$heights
 
 title_grob <- grid::textGrob(
   "scatter-marginal · r · ggplot2 · anyplot.ai",
-  x = 0, hjust = 0,
+  x = grid::unit(12, "pt"), hjust = 0,
   gp = grid::gpar(col = INK, fontsize = 12, fontface = "plain")
 )
 
