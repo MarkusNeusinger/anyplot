@@ -39,17 +39,22 @@ df <- tibble::tibble(
 )
 
 # Plot
-df <- df |> mutate(across(all_of(c(MONTH, DEPARTMENT)), \(v) factor(v, levels = unique(v))))
+df <- df |> mutate(
+  !!MONTH := factor(.data[[MONTH]], levels = unique(.data[[MONTH]])),
+  # ggplot2 stacks the first level on top: reversed levels put the largest component at the base
+  !!DEPARTMENT := factor(.data[[DEPARTMENT]], levels = rev(unique(.data[[DEPARTMENT]])))
+)
 
 totals_df <- df |>
   group_by(.data[[MONTH]]) |>
   summarise(total = sum(.data[[EXPENSE]]), .groups = "drop")
 
 # In-segment label color: dark ink on light fills, white on dark fills
-fill_colors <- rep_len(IMPRINT_PALETTE, nlevels(df[[DEPARTMENT]]))
+fill_colors <- setNames(rep_len(IMPRINT_PALETTE, nlevels(df[[DEPARTMENT]])),
+                        rev(levels(df[[DEPARTMENT]])))
 fill_luma   <- colSums(col2rgb(fill_colors) * c(0.299, 0.587, 0.114)) / 255
 label_colors <- ifelse(fill_luma > 0.5, "#1A1A17", "#FFFFFF")
-label_colors <- setNames(label_colors, levels(df[[DEPARTMENT]]))
+label_colors <- setNames(label_colors, names(fill_colors))
 
 p <- ggplot(df, aes(x = .data[[MONTH]], y = .data[[EXPENSE]], fill = .data[[DEPARTMENT]])) +
   geom_col(position = "stack", width = 0.65, color = PAGE_BG, linewidth = 0.3) +
@@ -92,8 +97,8 @@ p <- ggplot(df, aes(x = .data[[MONTH]], y = .data[[EXPENSE]], fill = .data[[DEPA
     axis.title         = element_text(color = INK, size = 10),
     axis.text          = element_text(color = INK_SOFT, size = 8),
     plot.title         = element_text(color = INK, size = 12),
-    legend.background  = element_rect(fill = ELEVATED_BG, color = INK_SOFT),
-    legend.text        = element_text(color = INK_SOFT, size = 8),
+    legend.background  = element_rect(fill = ELEVATED_BG, color = NA),
+    legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.title       = element_text(color = INK, size = 10),
     legend.position    = "right"
   )
