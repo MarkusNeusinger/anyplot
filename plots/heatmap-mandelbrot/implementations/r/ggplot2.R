@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 81/100 | Updated: 2026-11-28
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -20,24 +20,27 @@ SEQ_FIELDS <- if (THEME == "light") {
     list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
 }
 
-# Mandelbrot parameters
+# Columns: names of the grid table
+REAL   <- "real"           # role: extra
+IMAG   <- "imag"           # role: extra
+ESCAPE <- "escape_smooth"  # role: extra
+
+# Data: replace this block with your own grid, for example df <- read.csv("grid.csv", check.names = FALSE)
 MAX_ITER <- 200
-NX       <- 800
-NY       <- 572  # maintains 3.5 : 2.5 complex-plane aspect ratio
+NX       <- 1120
+NY       <- 800  # NX : NY = 3.5 : 2.5, the aspect of the complex-plane window
 
 x_seq <- seq(-2.5,  1.0,  length.out = NX)
 y_seq <- seq(-1.25, 1.25, length.out = NY)
 
-# Build flat grid vectors (all NX * NY coordinate pairs)
 real_vec <- rep(x_seq, times = NY)
 imag_vec <- rep(y_seq, each  = NX)
 
-# Vectorized Mandelbrot iteration
-# Narrows the active-index set each loop so work shrinks as points escape.
+# Vectorized Mandelbrot iteration; the active set shrinks as points escape
 zr      <- numeric(NX * NY)
 zi      <- numeric(NX * NY)
 escape  <- rep(NA_real_, NX * NY)  # NA = inside the set
-log_mag <- rep(NA_real_, NX * NY)  # log2(log2(|z|)) at escape — for smooth coloring
+log_mag <- rep(NA_real_, NX * NY)  # log2(log2(|z|)) at escape, for smooth coloring
 
 for (i in seq_len(MAX_ITER)) {
     idx <- which(is.na(escape))
@@ -53,32 +56,30 @@ for (i in seq_len(MAX_ITER)) {
     if (any(hit)) {
         hit_idx         <- idx[hit]
         escape[hit_idx] <- as.numeric(i)
-        # Smooth coloring: log2(0.5 * log2(|z|^2)) = log2(log2(|z|))
-        # Stable when mod_sq > 4 because 0.5 * log2(mod_sq) > 1 always holds.
+        # log2(0.5 * log2(|z|^2)) = log2(log2(|z|)), defined because |z|^2 > 4
         log_mag[hit_idx] <- log2(0.5 * log2(mod_sq[hit]))
     }
 }
 
-# Smooth escape count — eliminates integer banding at iteration boundaries
-# escape + 1 - log2(log2(|z|)) : fractional part interpolates between iterations
-escape_smooth <- escape + 1.0 - log_mag  # NA (interior) passes through as NA
-escape_vis    <- sqrt(pmax(escape_smooth, 0.0))  # sqrt spreads boundary detail
-
-df <- data.frame(
-    real = real_vec,
-    imag = imag_vec,
-    esc  = escape_vis
+# Smooth escape count: escape + 1 - log2(log2(|z|)); interior stays NA
+df <- tibble::tibble(
+    !!REAL   := real_vec,
+    !!IMAG   := imag_vec,
+    !!ESCAPE := escape + 1.0 - log_mag
 )
 
+# Plot: reads only df and the constants above
 TITLE <- "heatmap-mandelbrot · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(df, aes(x = real, y = imag, fill = esc)) +
+p <- ggplot(df, aes(x = .data[[REAL]], y = .data[[IMAG]], fill = .data[[ESCAPE]])) +
     geom_raster(interpolate = TRUE) +
     scale_fill_gradientn(
         colours  = SEQ_FIELDS$colours,
         values   = SEQ_FIELDS$values,
         na.value = "#050503",  # fixed dark interior independent of theme
-        name     = "Escape (√)",
+        name     = "Escape iterations",
+        trans    = "sqrt",  # spreads the boundary detail; the bar stays in iterations
+        breaks   = c(10, 50, 100, 200),
         guide    = guide_colorbar(title.position = "top")
     ) +
     coord_fixed(ratio = 1) +
@@ -106,13 +107,13 @@ p <- ggplot(df, aes(x = real, y = imag, fill = esc)) +
         plot.margin       = margin(12, 12, 12, 12)
     )
 
-# Save — square canvas: width = 6, height = 6, dpi = 400 → 2400 × 2400 px
+# Save — landscape canvas: width = 8, height = 4.5, dpi = 400 → 3200 × 1800 px
 ggsave(
     filename = sprintf("plot-%s.png", THEME),
     plot     = p,
     device   = ragg::agg_png,
-    width    = 6,
-    height   = 6,
+    width    = 8,
+    height   = 4.5,
     units    = "in",
     dpi      = 400
 )
