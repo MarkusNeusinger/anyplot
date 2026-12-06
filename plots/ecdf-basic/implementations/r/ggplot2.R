@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' ecdf-basic: Basic ECDF Plot
 #' Library: ggplot2 | R
-#' Quality: 89/100 | Created: 2026-06-25
+#' Quality: pending | Created: 2026-06-25
 
 library(ggplot2)
 library(scales)
