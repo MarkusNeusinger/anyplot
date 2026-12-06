@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' funnel-basic: Basic Funnel Chart
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 88/100 | Created: 2026-09-05
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(tibble)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens ------------------------------------------------------------
 THEME <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -20,19 +18,27 @@ IMPRINT_PALETTE <- c(
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# --- Data: HR recruitment funnel ---------------------------------------------
-stage_names <- c("Applications", "Screened", "Interviewed", "Offer Extended", "Hired")
-value <- c(4200, 2600, 1450, 680, 340)
-n <- length(stage_names)
+# Columns: set these to your table's column names
+STAGE <- "Stage"   # role: stage
+VALUE <- "Applicants"  # role: value
+
+# Data: HR recruitment funnel. Replace this block with your own table, for example df <- read.csv("funnel.csv", check.names = FALSE)
+df <- tibble::tibble(
+  !!STAGE := c("Applications", "Screened", "Interviewed", "Offer Extended", "Hired"),
+  !!VALUE := c(4200, 2600, 1450, 680, 340)
+)
+
+# Plot: reads only df and the constants above
+n <- nrow(df)
+stage_names <- as.character(df[[STAGE]])
+value <- df[[VALUE]]
 stage <- factor(stage_names, levels = stage_names)
 
 # Each trapezoid narrows from its own value at the top to the next stage's
-# value at the bottom; the final stage is a flat-bottomed rectangle. Widened
-# relative to attempt 1 so the funnel + labels use the full landscape canvas
-# instead of leaving the right side empty.
+# value at the bottom; the final stage is a flat-bottomed rectangle.
 half_width <- (value / value[1]) * 0.95
 
-segments <- lapply(seq_len(n), function(i) {
+funnel_df <- bind_rows(lapply(seq_len(n), function(i) {
   top <- half_width[i]
   bottom <- if (i < n) half_width[i + 1] else half_width[i]
   y_top <- n - i + 1
@@ -42,14 +48,12 @@ segments <- lapply(seq_len(n), function(i) {
     x = c(-top, top, bottom, -bottom),
     y = c(y_top, y_top, y_bot, y_bot)
   )
-})
-funnel_df <- bind_rows(segments)
+}))
 
 label_x <- max(half_width) + 0.35
 
 # Thin leader line from each trapezoid's right edge to its label block, so
-# the gap between funnel and text reads as an intentional connector rather
-# than dead space.
+# the gap between funnel and text reads as an intentional connector.
 leaders_df <- tibble(
   stage = stage,
   x_start = (half_width + c(half_width[-1], half_width[n])) / 2,
@@ -63,12 +67,11 @@ labels_df <- tibble(
   y_name = n - seq_len(n) + 0.62,
   y_value = n - seq_len(n) + 0.38,
   name_text = stage_names,
-  value_text = sprintf("%s (%.0f%%)", format(value, big.mark = ","), value / value[1] * 100)
+  value_text = sprintf("%s (%.0f%%)", format(value, big.mark = ",", trim = TRUE), value / value[1] * 100)
 )
 
 title_text <- "funnel-basic · r · ggplot2 · anyplot.ai"
 
-# --- Plot ---------------------------------------------------------------------
 p <- ggplot() +
   geom_polygon(
     data = funnel_df,
@@ -90,7 +93,7 @@ p <- ggplot() +
     aes(x = x, y = y_value, label = value_text),
     hjust = 0, size = 3.2, color = INK_SOFT
   ) +
-  scale_fill_manual(values = IMPRINT_PALETTE[1:n]) +
+  scale_fill_manual(values = rep_len(IMPRINT_PALETTE, n)) +
   coord_cartesian(xlim = c(-1.0, label_x + 1.05), ylim = c(0, n), expand = FALSE) +
   labs(title = title_text) +
   theme_void(base_size = 8) +
