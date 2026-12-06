@@ -2,113 +2,109 @@ library: ggplot2
 language: r
 specification_id: area-elevation-profile
 created: '2026-06-10T06:00:31Z'
-updated: '2026-06-10T06:27:13Z'
+updated: '2026-12-06T16:39:26Z'
 generated_by: claude-sonnet
-workflow_run: 27256230307
+workflow_run: 47673558500
 issue: 4578
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - linearGradient from R's grid package as terrain fill — leverages ggplot2 3.5.0+
-    grid integration for a distinctive landscape-illustration effect not easily replicated
-    in other libraries
-  - 'Complete spec compliance: all required features present (terrain fill, landmark
-    annotations with dashed verticals, start/end labels, vertical exaggeration note)'
-  - 'Perfect theme adaptation: correct #FAF8F1 / #1A1A17 backgrounds with all INK/INK_SOFT
-    tokens properly applied in both renders — no dark-on-dark failures'
-  - Realistic Alpine traverse with plausible named landmarks, factually consistent
-    elevation ranges, and neutral domain
-  - 'Clean idiomatic ggplot2 code: KISS structure, explicit sizing throughout, set.seed(42),
-    all imports used'
+  - linearGradient() terrain fill on geom_ribbon gives the silhouette depth in both
+    themes (ggplot2 >= 3.5 grid integration)
+  - 'Theme tokens threaded through every chrome element: correct #FAF8F1 / #1A1A17
+    backgrounds, no dark-on-dark text'
+  - Landmark dashed verticals meet the profile at open-circle markers, with name and
+    elevation set along each line
+  - Clean top-to-bottom structure with column constants and the .data pronoun, set.seed(42)
   weaknesses:
-  - Landmark labels in the x=18-60 km mountain zone are somewhat dense (Fontaine Col
-    / Aiguille Peak / Lac Hut all within 27 km, all going upper-right at 45deg); consider
-    reducing label font size slightly or staggering vjust offsets for adjacent labels
-    to improve breathing room
-  - Title and subtitle typography are standard — could gain DE-01 points with a bolder
-    title weight (face='bold') or slightly larger subtitle contrast
-  - Upper plot margin is tight when multiple high-peak labels (2800-3000 m) extend
-    toward the top margin; slight increase to plot.margin top (28-30pt) would add
-    breathing room
+  - 'VQ-02 (both): Fontaine Col''s vertical label ''1872 m'' is crossed by the rising
+    profile line between 19 and 22 km → keep the label clear of the line. Likely cause:
+    label y offset of 0.07 × range above a point on a steep climb, while the line
+    keeps rising beside the text.'
+  - 'SC-02 (both): the terrain fill stops at the data minimum (~821 m) and leaves
+    an empty strip down to the x-axis at ~680 m, so the silhouette does not reach
+    the bottom of the plot (C1) → fill down to the panel bottom. Likely cause: geom_ribbon
+    ymin = elev_floor with the default y expansion below it.'
+  - 'DQ-02 (both): ''Valley Start'', ''Valley End'' and ''High Summit'' read as generic
+    placeholders next to named cols and huts → real-sounding place names (a village,
+    a named summit). Likely cause: the START/END values and names_lm.'
+  - 'Suggestion: a bolder title weight would strengthen the hierarchy against the
+    subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — confirmed, not pure white
-      Chrome: Title "area-elevation-profile · r · ggplot2 · anyplot.ai" at 12pt in INK (#1A1A17), centered. Subtitle "Alpine Traverse · 120 km · ~10× vertical exaggeration" in INK_SOFT (#4A4A44). Y-axis label "Elevation (m)" and X-axis label "Distance (km)" in INK at 10pt. Tick labels in INK_SOFT at 8pt. All text dark-on-light, clearly readable.
-      Data: Terrain silhouette filled with vertical linear gradient from #006B4F (40% alpha) at valley floor to #009E73 (65% alpha) at peaks. Profile line in #009E73. Seven open-circle landmark markers with PAGE_BG fill. 45-degree angled text labels for all landmarks. Y-axis grid lines subtle in INK_SOFT.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'area-elevation-profile · r · ggplot2 · anyplot.ai' centered in dark ink, subtitle 'Alpine Traverse · ~10× vertical exaggeration' in soft ink, axis titles 'Distance (km)' / 'Elevation (m)', ticks 0–100 km and 1,000–4,000 m; subtle horizontal grid; all readable
+      Data: #009E73 profile line over a green linear-gradient fill; seven dashed landmark verticals with open circles on the profile; vertical labels with name and elevation (Valley Start 821 m … Valley End 1072 m, the last mirrored left of its line); Fontaine Col's '1872 m' is crossed by the profile line; a strip between the fill base (~821 m) and the x-axis is empty
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — confirmed, not pure black
-      Chrome: Title and axis labels in #F0EFE8 (INK dark), tick labels in #B8B7B0 (INK_SOFT dark). All text light-on-dark, clearly readable. No dark-on-dark failures detected. Horizontal grid lines subtle in INK_SOFT dark-mode tone.
-      Data: Terrain gradient identical to light render (#006B4F→#009E73); profile line remains #009E73. Landmark markers visible with light-colored text labels. Data colors confirm theme-independence.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, axis titles and labels in light ink, ticks in light soft ink, grid subtle but visible; no dark-on-dark text
+      Data: same #009E73 line and markers as light; the gradient fill reads darker on the dark page; label layout identical to light
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis titles 10pt, axis
-          text 8pt, landmark labels size=3.0). Well-proportioned. Minor deduction
-          for slight crowding of 45-degree landmark labels in x=18-60 km zone.
+        comment: All text sized explicitly (title 12, axis titles 10, ticks 8, labels
+          size 3) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Labels close in Fontaine Col / Aiguille Peak zone but vertically
-          offset enough (elevation diff ~780 m, ~119 px gap) to stay readable. No
-          hard overlap.
+        passed: false
+        comment: Fontaine Col's '1872 m' label is crossed by the profile line (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 481-point terrain profile clearly visible; gradient fill full silhouette;
-          profile line linewidth=1.0 well-suited; landmark points size=2.5 clearly
-          visible.
+        comment: 481-point profile line at linewidth 1.0 and seven open-circle landmark
+          markers clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series green on both surfaces; adequate luminance contrast;
-          no red-green conflict.
+        comment: Single green series on both surfaces, strong luminance contrast,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Correct 3200x1800 landscape canvas; canvas gate passed. Good margins.
-          Minor deduction: label texts near high peaks (2800-3000 m) extend close
-          to upper margin with limited breathing room.'
+        comment: Landscape canvas well used; vertical labels fit inside the headroom,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Elevation (m) and Distance (km) with units; subtitle specifies traverse
-          length and vertical exaggeration.
+        comment: '''Distance (km)'' and ''Elevation (m)'' with units; subtitle notes
+          the ~10x vertical exaggeration'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Profile line uses IMPRINT_PALETTE[1] = #009E73. Gradient fill brand-green
-          derivative. Backgrounds #FAF8F1 (light) / #1A1A17 (dark). All chrome tokens
-          correctly theme-adaptive in both renders.'
+        comment: 'Profile line #009E73 (Imprint position 1), terrain fill a green
+          gradient, backgrounds #FAF8F1 / #1A1A17, chrome tokens theme-correct in
+          both renders'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,28 +112,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above well-configured default: linearGradient terrain fill (ggplot2
-          3.5.0+ grid feature) creates landscape-illustration effect; open-circle
-          landmark markers with PAGE_BG fill; informative subtitle. Not yet strong
-          design — standard typography, no bold emphasis on elevation extremes.'
+        comment: 'Raised one above default: linearGradient terrain fill gives the
+          silhouette depth, landmark markers are open circles filled with the page
+          color, subtitle set in INK_SOFT under the title'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped axis lines, panel border removed. Y-axis ticks removed;
-          X-axis ticks kept. Only major Y-grid (no X-grid, no minor grid). Reasonable
-          whitespace.
+        comment: 'Raised one: labels set vertically along their own marker lines,
+          the last one mirrored to the left so it stays inside the panel'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Gradient fill creates visual hierarchy (darker valleys, brighter
-          peaks). Landmark annotations guide viewer. Subtitle explains vertical exaggeration.
-          Effective terrain profile storytelling.
+        passed: false
+        comment: 'Default: landmarks and elevations as the Notes ask; no hierarchy
+          chosen beyond them'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,30 +138,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct area elevation profile: cross-section line with filled terrain
-          silhouette, distance on X, elevation on Y.'
+        comment: 'Correct elevation profile: filled terrain silhouette under a distance/elevation
+          line'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Area fill, start/end labels, landmark annotations with dashed verticals,
-          vertical exaggeration note, optional gradient coloring all present.
+        passed: false
+        comment: Fill, start/end labels with names and elevations, landmark verticals
+          meeting the profile, exaggeration note present; the fill stops at the data
+          minimum and leaves a strip above the x-axis (C1, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Distance (km) on X, elevation (m) on Y, all 481 sample points rendered.
+        comment: Distance on x, elevation on y, all 481 samples at their values; elevation
+          axis not starting at zero is permitted (C6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'area-elevation-profile · r · ggplot2 · anyplot.ai'.
-          No separate legend needed (single-series terrain).
+        comment: Title 'area-elevation-profile · r · ggplot2 · anyplot.ai'; single
+          series, no legend needed (N/A)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -176,23 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: multi-peak terrain, valleys, labeled landmarks
-          (summits, cols, huts), vertical exaggeration factor, start/end annotations.'
+        comment: Multi-peak traverse with climbs, descents, cols, summit, hut and
+          both ends
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Alpine traverse with plausible French/Alpine names (Fontaine Col,
-          Aiguille Peak, Lac Hut, Grand Col); 120 km distance; neutral geography/hiking
-          domain.
+        passed: false
+        comment: Plausible Alpine traverse, but 'Valley Start', 'Valley End' and 'High
+          Summit' read as generic placeholders (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Valley start/end at ~820-1080 m, peak summits at 2652 m and ~2980
-          m — factually consistent with a multi-day Alpine traverse.
+        comment: 'Checked: start ~821 m, end ~1072 m, summit ~2975 m over 120 km —
+          plausible Alpine values; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -202,65 +196,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: imports -> tokens -> data -> plot -> save. No
-          functions or classes.'
+        comment: 'Top to bottom: imports, tokens, column constants, Data block, Plot,
+          Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales, ragg, grid — all used.
+        comment: ggplot2, scales, ragg, grid all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Idiomatic grammar-of-graphics construction; linearGradient as fill
-          value is clean; no over-engineering; no fake UI elements.
+        comment: Spline + cumulative-noise data, no superfluous code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via ragg::agg_png; modern ggplot2 API (linewidth=
-          not deprecated size=).
+        comment: ggsave to plot-{THEME}.png via ragg::agg_png, current linewidth API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert grammar-of-graphics layering (geom_ribbon + geom_line + geom_vline
-          + geom_point + geom_text); correct use of scale_*, coord_cartesian, expansion(),
-          theme_minimal() + theme() layering.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'linearGradient() from R''s grid package as direct fill for geom_ribbon
-          — ggplot2 3.5.0+ feature leveraging R''s native grid graphics system; splinefun()
-          and approx() are R-idiomatic. Minor deduction: other geom choices are standard.'
+        comment: 'Raised: layered geom_ribbon/geom_line/geom_vline/geom_point/geom_text
+          from one data frame, .data pronoun with column constants, coord_cartesian
+          zoom'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Raised: linearGradient() pattern fill on geom_ribbon (ggplot2 >=
+          3.5 grid integration)'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T16:35:53Z'
 impl_tags:
   dependencies:
-  - scales
+  - tibble
   techniques:
   - annotations
-  - layer-composition
+  - gradient-fill
   patterns:
   - data-generation
   dataprep:
   - interpolation
   styling:
-  - gradient-fill
   - alpha-blending
+  - publication-ready

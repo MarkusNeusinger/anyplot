@@ -25,7 +25,7 @@ RAMP_MID  <- if (THEME == "light") "#6B6A63" else "#686762"
 # and the minor direction (stronger on dark so thin strands keep standing out)
 ALPHA_STABLE   <- if (THEME == "light") 0.55 else 0.62
 ALPHA_DOMINANT <- if (THEME == "light") 0.38 else 0.46
-ALPHA_MINOR    <- if (THEME == "light") 0.16 else 0.24
+ALPHA_MINOR    <- if (THEME == "light") 0.16 else 0.32
 
 KIND_ALPHA <- c(minor = ALPHA_MINOR, dominant = ALPHA_DOMINANT, stable = ALPHA_STABLE)
 
