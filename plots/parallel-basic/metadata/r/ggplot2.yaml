@@ -2,140 +2,118 @@ library: ggplot2
 language: r
 specification_id: parallel-basic
 created: '2026-07-24T10:57:38Z'
-updated: '2026-07-24T11:03:14Z'
+updated: '2026-12-06T21:58:02Z'
 generated_by: claude-sonnet
-workflow_run: 30087597411
+workflow_run: 47706446542
 issue: 820
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Idiomatic ggplot2 parallel-coordinates construction: pivot_longer to long format,
-    geom_line grouped by id, geom_point overlay — the correct grammar-of-graphics
-    approach since ggplot2 has no dedicated parcoord geom.'
-  - 'Distinctive touch: real-scale min/max value labels (with unit-aware sprintf formatting
-    — $, ×, ★, %) placed at each axis endpoint via geom_text + coord_cartesian(clip
-    = "off"), giving readers the original scale even though the lines are min-max
-    normalized.'
-  - 'Correct canvas (3200×1800, landscape via ggsave width=8/height=4.5 @ dpi=400),
-    correct Imprint palette (first series #009E73, canonical order for the 3 segments),
-    and fully theme-adaptive chrome — no clipping, dark-on-dark, or light-on-light
-    issues in either render.'
-  - 'Clean, minimal theme: hidden y-axis ticks/text (redundant given the endpoint
-    labels), no panel grid, subtle geom_vline axis guides, generous margins — avoids
-    chartjunk.'
-  - Realistic, well-scaled synthetic data (90 observations × 6 dimensions across 3
-    market segments) with deterministic set.seed(42), reproducible KISS-structured
-    script.
+  - 'Idiomatic ggplot2 construction: pivot_longer to long form and geom_line grouped
+    by observation id, colored by segment through scale_color_manual with the Imprint
+    palette'
+  - Each dimension min-max normalized so all six axes spread, with the original-scale
+    range printed at both ends of every axis (thousands separators, units in the wrapped
+    dimension names)
+  - 'Theme-adaptive chrome threaded from tokens: readable text, legend frame and faint
+    axis guides in both renders'
   weaknesses:
-  - No explicit storytelling focal point beyond the color-by-segment encoding — e.g.
-    an annotation calling out the Budget/Premium separation gap on Customer Satisfaction
-    or Market Share would push Data Storytelling further.
-  - On the Sales Volume and Inventory Turnover axes the 90 crossing lines create moderate
-    visual clutter where Budget (green) and Mid-range (lavender) bands overlap heavily;
-    a touch more transparency (alpha ~0.35 instead of 0.45) or slightly thinner lines
-    would ease mid-density readability without hurting sparser regions.
-  - Points sharing the same normalized value on an axis stack exactly on top of each
-    other (no jitter), so the true observation density at crowded axis positions (e.g.
-    the Budget cluster on Sales Volume) is a bit harder to gauge from the point layer
-    alone.
+  - 'Suggestion: tightening the empty band between the min labels and the dimension
+    names (ylim -0.22) would give the line bundles more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target, not pure white.
-      Chrome: Title "parallel-basic · r · ggplot2 · anyplot.ai" in dark ink, fully visible with clean margin above/below, not clipped. Six vertical axes labeled "Price", "Rating", "Sales Volume", "Inventory Turnover", "Customer Satisfaction", "Market Share" in dark secondary-ink text below the plot; real-scale min/max value labels (e.g. "$10"/"$516", "2.6★"/"5.0★", "60%"/"100%") in soft ink above and below each axis. Legend box (top-right) titled "Segment" with three swatches (Budget/Mid-range/Premium) has a visible ink-colored border and readable text.
-      Data: 90 lines/points across 3 segments, colored green (#009E73, Budget), lavender (#C475FD, Mid-range), blue (#4467A3, Premium) — first series is the mandated brand green. Lines clearly readable against the light background with alpha blending to manage overlap.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'parallel-basic · r · ggplot2 · anyplot.ai' in dark ink top-left; six wrapped dimension names with units below the axes (Price ($), Rating (stars), Sales Volume (units), Inventory Turnover (turns/year), Customer Satisfaction (%), Market Share (%)); original min/max values (10/516, 2.64/5, 100/14,100, 1.48/21.4, 60.5/100, 0.2/26.9) above and below each faint vertical axis; framed 'Segment' legend at right. All readable.
+      Data: 90 translucent polylines with points at each axis, Budget #009E73, Mid-range #C475FD, Premium #4467A3; segments form clear bundles (Premium high price/satisfaction, low sales).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target, not pure black.
-      Chrome: Same title, axis labels, and endpoint value labels now rendered in light ink (#F0EFE8 for title, #B8B7B0 for secondary text) — all clearly legible against the dark background, no dark-on-dark failures observed. Legend box border and text flipped to light tones correctly.
-      Data: Same three segment colors (green/lavender/blue) as the light render — confirmed identical data-color hex values, only chrome (background, text, legend frame) flipped between themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, dimension names, endpoint values and legend text in light soft ink; legend on elevated dark fill with light frame. No dark-on-dark text.
+      Data: identical green/lavender/blue segment colors as the light render; lines read slightly dimmer but clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout; title/axis/tick/endpoint labels all
-          readable in both themes at full resolution.
+        comment: Explicit sizes (title 12, axis text 8, legend 8/10, endpoint labels
+          2.6 mm); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions; line crossings are inherent
-          to the parallel-coordinates form, not a text-overlap issue.
+        comment: No text collisions; line crossings are inherent to the form
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: alpha=0.45 lines / 0.6 points, size 1.5, linewidth 0.5 for n=90 (medium
-          density) — reasonably tuned; slightly more transparency would help the densest
-          crossings.
+        comment: alpha 0.45 lines / 0.6 points for 90 observations; legend glyphs
+          match marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 3-category Imprint palette (green/lavender/blue), CVD-safe, no red-green-only
-          signal.
+        comment: Green/lavender/blue Imprint trio is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 confirmed, no canvas gate failure, no clipping at any edge
-          (verified via crops), generous margins, legend well placed.
+        comment: 3200x1800, nothing clipped, drawing and legend use the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Dimension names plus unit-aware real-scale min/max endpoint labels
-          ($, ★, ×, %).
+        comment: 'Dimension names carry units: Price ($), Rating (stars), Sales Volume
+          (units), …, Market Share (%)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for remaining 2 segments;
-          backgrounds correct in both themes.'
+        comment: 'First series #009E73, canonical Imprint order; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom real-scale endpoint labels and minimal chrome go beyond generic
-          defaults; raised from the DE-01=4 baseline with evidence.
+        comment: Original-scale min/max labels at each axis end with thousands separators,
+          minimal chrome; one step above the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines/grid removed, subtle geom_vline guides, generous whitespace;
-          solid but not exceptional refinement.
+        comment: Redundant normalized y-axis hidden in favour of faint geom_vline
+          axis guides and wrapped dimension names; otherwise the style-guide baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color-by-segment reveals a clear Budget/Premium separation pattern
-          across most axes, but no explicit annotation calls out the insight.
+        passed: false
+        comment: Data displayed with color by segment; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,27 +123,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parallel coordinates plot.
+        comment: Parallel coordinates with straight polylines, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Vertical axes per dimension, connecting lines per observation, category
-          color coding, normalization, alpha for overlap — all spec notes addressed.
+        comment: C1 axes per variable, C2 min-max normalized, C3 transparency, C4
+          color by category with legend - all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 6 dimensions mapped to x, normalized value to y, all data represented.
+        comment: Each observation crosses each axis at its normalized value; endpoint
+          labels give the original range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match segment
-          categories.
+        comment: Mandated title; legend 'Segment' with Budget/Mid-range/Premium
     data_quality:
       score: 15
       max: 15
@@ -175,22 +153,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 dimensions (within 4-10 recommended), 90 observations (within 20-200),
-          category grouping used.
+        comment: 6 dimensions, 90 observations, three separable segment bundles with
+          crossings and strays
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Product feature comparison across market segments — plausible and
-          neutral.
+        comment: Product comparison across market segments - plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible per-segment ranges (price, rating, sales volume, etc.) with
-          realistic spread.
+        comment: Prices $10-516, ratings 2.6-5 stars, satisfaction 60-100 %, share
+          0.2-27 % are sensible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -200,50 +177,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script.
+        comment: Flat script; one short norm_minmax helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42).
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, tidyr, ragg all used.
+        comment: ggplot2, dplyr, tidyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with ragg::agg_png, correct plot-{theme}.png naming.
+        comment: ggsave plot-{THEME}.png via ragg::agg_png
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: pivot_longer + geom_line/group=id is the correct native-grammar approach
-          given ggplot2 has no dedicated parcoord geom.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Unit-aware real-scale endpoint labels via geom_text + coord_cartesian(clip='off')
-          is a genuinely distinctive touch.
+        comment: pivot_longer to long form, geom_line grouped by id, scale_color_manual,
+          expansion() on the discrete axis and coord_cartesian(clip='off') for the
+          endpoint labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T21:55:09Z'
 impl_tags:
   dependencies: []
   techniques:
