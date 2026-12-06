@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
