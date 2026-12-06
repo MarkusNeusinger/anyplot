@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' star-chart-constellation: Star Chart with Constellations
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 80/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -17,9 +17,8 @@ INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
-# Imprint palette — continuous magnitude scale (imprint_seq: brand green -> blue)
-IMPRINT_SEQ_LOW  <- "#009E73"  # brightest stars (low magnitude) -> brand green
-IMPRINT_SEQ_HIGH <- "#4467A3"  # faintest stars  (high magnitude) -> blue
+# Stars: pale on the dark sky, dark on the light printed-atlas ground (magnitude is carried by size)
+STAR_COLOR <- if (THEME == "light") "#1A1A17" else "#F5EBC0"
 
 # Projection: azimuthal equidistant around the north celestial pole, out to this declination
 DEC_LIMIT <- -15
@@ -166,8 +165,7 @@ stars <- df %>%
         ang        = .data[[RA]] * pi / 12,
         radius     = 90 - .data[[DEC]],
         x          = radius * sin(ang),
-        y          = radius * cos(ang),
-        point_size = scales::rescale(-.data[[MAGNITUDE]], to = c(1.0, 7.0))
+        y          = radius * cos(ang)
     ) %>%
     filter(radius <= SKY_RADIUS)
 
@@ -185,7 +183,25 @@ edge_lines <- tibble::tibble(
 con_labels <- stars %>%
     filter(!is.na(.data[[CONSTELLATION]])) %>%
     group_by(.data[[CONSTELLATION]]) %>%
-    summarise(x = mean(x), y = mean(y), .groups = "drop")
+    summarise(cx = mean(x), cy = mean(y), reach = max(radius), .groups = "drop")
+
+# Name position: among spots around the figure, the one whose text box covers the fewest stars
+# (marks never move, only the label does); ties go to the spot nearest the centroid
+label_spots <- tidyr::expand_grid(
+    con_labels, dist = c(0, 8, 14, 20), a = seq(0, 7) * pi / 4
+) %>%
+    mutate(
+        x = cx + dist * sin(a), y = cy + dist * cos(a),
+        covered = vapply(seq_along(x), function(i) {
+            sum(abs(stars$x - x[i]) < 14 & abs(stars$y - y[i]) < 4.5, na.rm = TRUE)
+        }, numeric(1)),
+        off_disc = sqrt(x^2 + y^2) > SKY_RADIUS - 12
+    ) %>%
+    filter(!off_disc) %>%
+    group_by(.data[[CONSTELLATION]]) %>%
+    slice_min(order_by = covered * 100 + dist, n = 1, with_ties = FALSE) %>%
+    ungroup()
+con_labels <- label_spots
 
 # --- Sky scaffolding: disc, declination circles, RA spokes, boundary --------
 disc <- tibble::tibble(t = seq(0, 2 * pi, length.out = 240)) %>%
@@ -204,8 +220,20 @@ ra_spokes <- tibble::tibble(hour = seq(0, 22, by = 2)) %>%
         lab  = paste0(hour, "h")
     )
 
+# Declination tick labels sit on the odd-hour spoke that is emptiest of stars
+tick_hours <- seq(1, 23, by = 2)
+tick_cover <- vapply(tick_hours, function(h) {
+    tx <- (90 - c(0, 30, 60)) * sin(h * pi / 12)
+    ty <- (90 - c(0, 30, 60)) * cos(h * pi / 12)
+    sum(vapply(seq_along(tx), function(i) sum(abs(stars$x - tx[i]) < 8 & abs(stars$y - ty[i]) < 4, na.rm = TRUE), numeric(1)))
+}, numeric(1))
+TICK_HOUR <- tick_hours[which.min(tick_cover)]
 dec_ticks <- tibble::tibble(lat = c(0, 30, 60)) %>%
-    mutate(x = 4, y = 90 - lat, lab = paste0("+", lat, "°"))
+    mutate(
+        x   = (90 - lat) * sin(TICK_HOUR * pi / 12),
+        y   = (90 - lat) * cos(TICK_HOUR * pi / 12),
+        lab = paste0("+", lat, "°")
+    )
 
 # Ecliptic: the Sun's apparent annual path (obliquity 23.44 degrees)
 ecliptic <- tibble::tibble(lambda = seq(0, 360, length.out = 720)) %>%
@@ -241,11 +269,11 @@ p <- ggplot() +
         color = INK_SOFT, alpha = 0.7, linewidth = 0.6
     ) +
     geom_point(
-        data = stars, aes(x, y, size = point_size, color = .data[[MAGNITUDE]])
+        data = stars, aes(x, y, size = .data[[MAGNITUDE]]), color = STAR_COLOR
     ) +
     geom_text(
         data = con_labels, aes(x, y, label = .data[[CONSTELLATION]]),
-        color = INK_SOFT, size = 3.4, fontface = "italic", alpha = 0.9
+        color = INK, size = 3.4, fontface = "italic"
     ) +
     geom_text(
         data = ra_spokes, aes(lx, ly, label = lab),
@@ -253,13 +281,11 @@ p <- ggplot() +
     ) +
     geom_text(
         data = dec_ticks, aes(x, y, label = lab),
-        color = INK_MUTED, size = 2.7, hjust = -0.1
+        color = INK_SOFT, size = 2.7
     ) +
-    scale_size_identity() +
-    scale_color_gradient(
-        low = IMPRINT_SEQ_LOW, high = IMPRINT_SEQ_HIGH,
-        name = "Apparent\nmagnitude",
-        guide = guide_colorbar(reverse = TRUE)
+    scale_radius(
+        range = c(0.5, 4.8), transform = "reverse", breaks = c(0, 1, 2, 3, 4, 5),
+        name = "Apparent\nmagnitude"
     ) +
     coord_fixed(xlim = c(-118, 118), ylim = c(-118, 118), expand = FALSE) +
     labs(title = "star-chart-constellation · r · ggplot2 · anyplot.ai") +
@@ -276,11 +302,7 @@ p <- ggplot() +
         legend.position  = "right",
         plot.margin      = margin(14, 14, 14, 14)
     ) +
-    guides(color = guide_colorbar(
-        reverse = TRUE,
-        barwidth = unit(0.45, "cm"),
-        barheight = unit(3.4, "cm")
-    ))
+    guides(size = guide_legend(override.aes = list(color = STAR_COLOR)))
 
 # --- Save -------------------------------------------------------------------
 ggsave(
