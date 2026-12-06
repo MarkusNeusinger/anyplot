@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' qq-basic: Basic Q-Q Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-06
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -11,6 +11,8 @@ THEME <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+MUTED <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+GRID <- alpha(INK, 0.15)
 IMPRINT_PALETTE <- c(
     "#009E73", "#C475FD", "#4467A3", "#BD8233",
     "#AE3030", "#2ABCCD", "#954477", "#99B314"
@@ -54,7 +56,7 @@ band <- tibble::tibble(
 p <- ggplot(df, aes(sample = .data[[SHAFT_DIAMETER]])) +
     geom_ribbon(
         data = band, aes(x = z, ymin = lower, ymax = upper),
-        inherit.aes = FALSE, fill = INK, alpha = 0.08
+        inherit.aes = FALSE, fill = MUTED, alpha = 0.18
     ) +
     stat_qq_line(color = INK, linewidth = 1.0) +
     stat_qq(color = IMPRINT_PALETTE[1], size = 2.5, alpha = 0.6) +
@@ -68,7 +70,7 @@ p <- ggplot(df, aes(sample = .data[[SHAFT_DIAMETER]])) +
     theme(
         plot.background = element_rect(fill = PAGE_BG, color = PAGE_BG),
         panel.background = element_rect(fill = PAGE_BG, color = NA),
-        panel.grid.major = element_line(color = INK, linewidth = 0.15),
+        panel.grid.major = element_line(color = GRID, linewidth = 0.3),
         panel.grid.minor = element_blank(),
         panel.border = element_blank(),
         axis.title = element_text(color = INK, size = 10),

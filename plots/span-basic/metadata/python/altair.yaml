@@ -2,9 +2,10 @@ library: altair
 language: python
 specification_id: span-basic
 created: '2025-12-23T20:45:45Z'
-updated: '2026-12-02T14:33:13Z'
-generated_by: claude-sonnet
-workflow_run: 46902717868
+updated: '2026-12-06T14:15:15Z'
+generated_by: claude-opus-5-5
+adopted_from: e351346064405e3a548555a239e59f6e2302a4e0 (e351346064405e3a548555a239e59f6e2302a4e0)
+workflow_run: 47659313375
 issue: 980
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,36 +13,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Both span directions over one series: a full-height recession rect (mark_rect
-    x/x2) and a full-width warning band (y/y2), with dashed edge rules and in-span
-    labels as the Notes allow'
-  - 'Theme-specific label inks keep each label readable on its own fill: darkened
-    amber text on light, lightened red text on dark'
-  - Semantic span colors (matte red for the recession, amber anchor for the warning
-    zone), named by their labels
-  - autosize fit with contains='padding' fills the 3200x1800 canvas without post-processing
-  - Y-domain derived from the data and the zone (nice=False), so the series uses the
-    full plot height
-  - Native Vega-Lite tooltips with formatted date and price in the HTML output
+  - 'Each span is a native layer: mark_rect with x/x2 (vertical) and y/y2 (horizontal),
+    so the vertical span fills the full plot height and the horizontal span the full
+    width without any hand-placed coordinates'
+  - 'Span fills at opacity 0.3 in Imprint positions 2 and 3 (#C475FD, #4467A3) keep
+    the brand-green series, its markers and the y-gridlines visible inside both spans
+    in both themes; the overlap blends to a darker violet as expected'
+  - In-span labels drawn in INK ('Recession Period' at the top of the vertical span,
+    'Warning Zone' at the left end of the horizontal span) stay readable on the fill
+    in both themes, and the dashed edge lines mark each span's boundaries as the Notes
+    allow
+  - Date axis ticks on whole months via a Vega labelExpr ('Jan 2007', 'Jul 2007',
+    …) with the x-grid switched off, so the vertical span's edges are not competing
+    with vertical gridlines
+  - 'Plausible scenario: a monthly stock price that falls during the Dec 2007 – Jun
+    2009 recession and dips into an 85–95 $ warning zone'
+  - 'Library-native interactivity in the HTML: tooltips on the series (month label
+    and price) and on both span fills (label, start, end)'
   weaknesses:
-  - 'Suggestion: end the recession span at the price trough (mid-2009) instead of
-    the last data month, so the shaded period matches the dip the series shows'
-  - 'Suggestion: drop the vertical (x) gridlines and keep a y-axis grid only; the
-    dashed span edges already mark the time boundaries'
+  - 'Suggestion: the x-axis could use Altair''s temporal type with real dates (type="temporal",
+    axis format "%b %Y") instead of decimal years plus the hand-built tick_values
+    and month_label() expression, which would shorten the Plot block'
+  - 'Suggestion: the two start/end rule layers per direction could be one rule layer
+    over a folded start/end column (transform_fold), halving the edge-line layers'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white; the chart fills the 3200x1800 canvas with even margins.
-      Chrome: bold dark title "span-basic · python · altair · anyplot.ai", axis titles "Date" and "Stock Price ($)" in dark ink, tick labels 80-125 and Jan 2007-Jul 2009 in soft ink; all readable. Grid faint but visible on both axes.
-      Data: green #009E73 line with filled markers (36 monthly prices). Translucent matte-red recession span Jan 2008-Dec 2009 at full height with dashed red edge rules and a bold red "Recession Period" label near the top; translucent amber band 85-95 $ at full width with dashed amber edges and a dark-brown "Warning Zone" label at the left. Line and gridlines stay visible through both fills; the overlap patch blends orange.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: bold dark title "span-basic · python · altair · anyplot.ai" centred at top; y-axis title "Stock Price ($)", x-axis title "Date" in dark INK; tick labels 85–125 and Jan 2007 … Jul 2009 in INK_SOFT, all clearly readable. Subtle horizontal gridlines, no vertical grid, left and bottom domain lines only.
+      Data: brand-green #009E73 line with filled circle markers (36 monthly points) rising from 100 to ~123, falling through the recession to ~84, then recovering to ~91. A translucent purple (#C475FD, 0.3) vertical span from Dec 2007 to Jul 2009 covers the full plot height with dashed purple edges and a bold "Recession Period" label at its top; a translucent blue (#4467A3, 0.3) horizontal span from 85 to 95 covers the full width with dashed blue edges and a bold "Warning Zone" label at its left end. The overlap reads as a darker violet patch. The line and gridlines remain visible through both fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Grid faint but visible.
-      Data: same green line and markers and same red/amber span fills and edges as the light render (only chrome flips). "Recession Period" is a lightened red that reads clearly on the dark maroon fill; "Warning Zone" is amber on the olive band, readable. Brand green stays vivid.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light INK (#F0EFE8), tick labels in light INK_SOFT; all readable, no dark-on-dark text. Gridlines subtle but visible.
+      Data: identical colors to the light render — #009E73 series, #C475FD vertical span, #4467A3 horizontal span, same dashed edges. Span fills read as muted purple and slate on the dark page but stay distinct from it; the in-span labels flip to light INK and are readable on both fills. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,38 +61,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 12, ticks 10, span labels 11-12
-          bold); all text readable in both themes; Recession Period label lightened
-          on the dark maroon fill, Warning Zone label darkened on the light amber
-          band
+        comment: Font sizes set explicitly (title 16, axis titles 12, ticks 10, span
+          labels 12 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or the line; both labels sit in empty
-          parts of their spans
+        comment: No text collisions; span labels sit clear of the series and the edge
+          lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 36 sparse points as size-90 filled markers on a 3 px line; spans
-          and dashed edges visible in both themes
+        comment: 36 sparse points drawn as size-90 filled markers on a 3 px line;
+          span fills and dashed edges visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Spans are named by text labels and framed by dashed edges, so hue
-          is never the sole signal; the green line contrasts with both fills
+        comment: Purple and blue spans are distinguishable in lightness and hue, and
+          each is directly labelled; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: autosize fit with contains='padding' fills the 3200x1800 canvas with
-          balanced margins; nothing cut off
+        comment: Canvas gate passed; the layered chart fits 3200x1800 with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,11 +102,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Primary series #009E73; recession on matte red and warning band
-          on the amber anchor per the semantic exception, both labelled; backgrounds
-          #FAF8F1 / #1A1A17; grid INK_SOFT at 10%'
+        comment: 'Series #009E73, spans take Imprint positions 2 and 3; #FAF8F1 /
+          #1A1A17 backgrounds; theme-correct chrome in both renders'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,23 +113,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: theme-specific label inks (darkened amber text
-          on light, lightened red text on dark) keep each label readable on its own
-          fill; bold in-span labels form a second typographic tier'
+        comment: 'Beyond baseline: bold in-span labels in INK on the fills, dashed
+          edge rules in each span''s own hue, month-formatted date ticks'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: y-domain fitted to data and zone with nice=False
-          and a 6-month tick interval chosen for the 3-year range; otherwise the baseline'
+        comment: 'Beyond baseline: x-grid switched off so vertical span edges do not
+          compete with gridlines; whole-month tick spacing chosen for the range'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spans and labels shown as the spec asks; no further hierarchy chosen
-          beyond the Notes
+        passed: true
+        comment: The data is shaped so the price decline coincides with the recession
+          span and the trough enters the warning zone, giving the two spans a shared
+          focal point
     spec_compliance:
       score: 15
       max: 15
@@ -134,29 +139,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct span plot: one vertical and one horizontal translucent span
-          over a line series, no unasked layers'
+        comment: 'Span plot: vertical and horizontal shaded regions over a line series;
+          only the optional edge lines and in-span labels added'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Translucent fills (0.30/0.20), both directions, optional edge lines
-          and in-span labels; C1-C5 all hold
+        comment: Alpha 0.3 fill; vertical span over time, horizontal threshold span;
+          spans cover the full height/width; edge lines on boundaries and labels inside
+          the regions
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Line at its data values; vertical span full height, horizontal span
-          full width; y-axis fitted to the data and the 85-95 zone
+        comment: Series drawn at its data values; spans from start to end on the correct
+          axis; axes fitted to series and spans
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'span-basic · python · altair · anyplot.ai'; N/A legend, spans
-          labelled directly
+        comment: Title in mandated format; no legend needed because each span is directly
+          labelled
     data_quality:
       score: 15
       max: 15
@@ -166,22 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both span directions, edge lines, labels, the series visible through
-          the fills, and the overlap patch
+        comment: Shows both span directions and their overlap over an underlying series
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Stock price through a 2008-2009 recession with a warning price band:
-          realistic and neutral'
+        comment: Stock price around the 2007–2009 recession with a price warning zone;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: prices about 84-124 $ over 36 monthly points (axis), band
-          85-95 $ (lines 40-41, read off the axis). The spec has no Check values'
+        comment: Prices 84–124 $ and recession Dec 2007 – Jun 2009 (as the code states)
+          read off the axes; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -191,7 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> Data -> Plot -> Save, no functions or classes
+        comment: Imports → Data → Plot → Save at top level; one short month_label()
+          expression helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,21 +209,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; one rule chart per span for both edges
+        comment: No fake functionality; no written-out algorithm an available call
+          computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current Altair
+          6 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -225,36 +233,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic alt.layer of mark_rect with x/x2 and y/y2, mark_rule and
-          mark_text sharing one alt.Scale, autosize fit with contains='padding'
+        comment: Layered alt.layer composition with x/x2 and y/y2 rect encodings,
+          scale=None color channel, configure_* on the layer
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: 'Native Vega-Lite tooltips with temporal formats in the HTML and
-          a tickCount interval object ({''interval'': ''month'', ''step'': 6}); nothing
-          more distinctive'
+        passed: true
+        comment: 'Vega expressions: axis labelExpr and transform_calculate for month
+          labels in tooltips; layered HTML tooltips'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T14:29:47Z'
-  last_kept:
-    pr: 18493
-    code: no_visible_improvement
-    note: '#18493 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-06T14:12:36Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - layer-composition
   - annotations
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep:
+  - cumulative-sum
   - time-series
   styling:
   - alpha-blending
-  - publication-ready
