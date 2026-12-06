@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' histogram-2d: 2D Histogram Heatmap
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 81/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(tibble)
@@ -42,6 +42,7 @@ p <- ggplot(df, aes(x = .data[[EQUITY]], y = .data[[BOND]])) +
     values = SEQ_FIELDS$values,
     name = "Count (sqrt scale)",
     transform = "sqrt",
+    breaks = c(25, 100, 200, 400, 600),
     labels = scales::label_comma()
   ) +
   labs(
