@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: parallel-categories-basic
 created: '2026-09-05T10:07:15Z'
-updated: '2026-12-06T14:45:00Z'
+updated: '2026-12-06T14:52:36Z'
 generated_by: claude-sonnet
-workflow_run: 47661866411
+workflow_run: 47662812573
 issue: 2501
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,53 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 82
 review:
   strengths:
   - Ribbons stack within each segment in the order of the segments they join (then
     by origin), so ribbons of one hop cross only where their categories require it
   - Category order on each axis set by a weighted-barycenter sweep, the crossing-reducing
     order the Notes suggest; first axis ordered by size
+  - Theme-specific ribbon alpha (0.28 light, 0.5 dark) keeps the four channel hues
+    apart on both surfaces, with guide_legend(override.aes) matching the swatches
+    to the marks
   - 'Imprint palette in canonical order with Organic on #009E73, colors identical
     across themes, chrome fully theme-adaptive'
+  - Every rotated segment label fits inside its segment, and the legend on the right
+    lets the axes use the full canvas height
   - Realistic, neutral customer-journey scenario with plausible conditional probabilities
     across four dimensions
-  - Clean top-to-bottom script driven by the DIMENSIONS constant, reading only df,
-    with no wrapper functions
   weaknesses:
-  - 'VQ-02 (both): the rotated segment labels ''Referral'' (Acquisition Channel) and
-    ''Home & Garden'' (Product) are longer than their segments and run across the
-    segment box outlines, ''Home & Garden'' into the gap above Electronics → each
-    label inside its segment. Likely cause: geom_text size = 3.0 placed at the segment
-    center regardless of segment height; shorten the gap or set the label size from
-    the smallest segment''s height.'
-  - 'VQ-03, VQ-04 (dark): ribbons at alpha = 0.28 over #1A1A17 turn into dark muddy
-    tones; the Social (#4467A3) and Referral (#BD8233) ribbons barely separate from
-    the page, and the legend swatches at alpha 1 no longer match the marks they explain
-    → ribbon alpha around 0.5–0.6 in the dark theme (+0.25), with the legend override
-    matching it. Likely cause: one alpha = 0.28 for both themes plus guide_legend(override.aes
-    = list(alpha = 1)).'
-  - 'VQ-05 (both): an empty band of about 150 px sits between the legend and the top
-    segment, so the axes use less height than the canvas offers → close the band (−100
-    px). Likely cause: scale_y_continuous(expand = expansion(mult = c(0.02, 0.08)))
-    adds 8 % headroom above the tallest stack under a top legend.'
   - 'Suggestion: drop the frame around the legend (legend.background color = NA),
     as the library prompt''s theme block does.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "parallel-categories-basic · r · ggplot2 · anyplot.ai" top left in dark ink; framed legend "Acquisition Channel" (Organic, Paid Search, Social, Referral) on the elevated background under the title; axis names Acquisition Channel, Device, Product, Outcome at the bottom in soft ink; all readable.
-      Data: four axes of outlined page-colored segments with rotated category labels in dark ink; ribbons (alpha 0.28, thin ink outline) colored by channel, Organic #009E73 then #C475FD, #4467A3, #BD8233. Ribbons stack within each segment by target, so hops cross only where categories require. "Referral" and "Home & Garden" labels run past their segment boxes.
+      Chrome: title "parallel-categories-basic · r · ggplot2 · anyplot.ai" top left in dark ink; axis names Acquisition Channel, Device, Product, Outcome at the bottom in soft ink; framed legend "Acquisition Channel" (Organic, Paid Search, Social, Referral) at the right, vertically centered; all readable.
+      Data: four axes of outlined page-colored segments with rotated category labels in dark ink, every label inside its box (Referral, Home & Garden included); ribbons (alpha 0.28, thin ink outline) colored by channel, Organic #009E73 then #C475FD, #4467A3, #BD8233; axes span nearly the full height under the title.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend text and axis names in light ink (#F0EFE8 / #B8B7B0); segment labels light on the dark segment fill; no dark-on-dark text.
-      Data: same categorical hues as the light render (legend swatches identical); at alpha 0.28 the ribbons read dark and muddy, the blue Social and ochre Referral ribbons barely separate from the page.
+      Chrome: title, axis names, legend title and entries in light ink (#F0EFE8 / #B8B7B0); segment labels light on the dark segment fill; no dark-on-dark text.
+      Data: same categorical hues as the light render; ribbons at alpha 0.5 read as distinct green, violet, blue and ochre bands against the page, and the legend swatches match them.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,51 +54,46 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 15 pt, stage labels 10 pt, legend
-          8/10 pt, segment labels 3.0 mm ≈ 8.5 pt); all text readable in both themes
+          8/10 pt, segment labels 2.8 mm ≈ 8 pt); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Segment labels 'Referral' and 'Home & Garden' run past their segment
-          boxes and cross the box outlines (defect line)
+        comment: Every rotated segment label fits inside its segment; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'Ribbons at alpha 0.28 turn muddy on #1A1A17; Social blue ribbons
-          nearly merge with the dark page, and the legend swatches at alpha 1 do not
-          match the marks (defect line)'
+        comment: Ribbons visible in both themes (alpha 0.28 light, 0.5 dark); legend
+          swatches match the marks
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Same alpha issue: low luminance contrast of the blue/ochre ribbons
-          against the dark background (defect line)'
+        comment: Four Imprint hues, distinguishable in both themes; no red-green pair
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: An empty band of about 150 px between the legend and the top of the
-          axes (defect line)
+        comment: Axes span the full height below the title, legend at the right; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Each axis is named after its dimension (Acquisition Channel, Device,
-          Product, Outcome); no numeric axis, no units needed
+        comment: Each axis named after its dimension; no numeric axis, no units needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Organic = #009E73, then #C475FD, #4467A3, #BD8233 in canonical order;
-          backgrounds #FAF8F1/#1A1A17; chrome theme-correct, colors identical across
-          themes'
+        comment: 'Organic = #009E73, then #C475FD, #4467A3, #BD8233; backgrounds #FAF8F1/#1A1A17;
+          colors identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -120,7 +102,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit font
           sizes; nothing decided beyond it'
       - id: DE-02
@@ -135,7 +117,7 @@ review:
         max: 6
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes (barycenter
-          ordering is what the Notes suggest)
+          order is what the Notes suggest)
     spec_compliance:
       score: 15
       max: 15
@@ -151,9 +133,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 all met: named axes with proportional labeled segments, width-proportional
-          ribbons, color by first dimension with legend, crossing-reducing category
-          order, no extra layers'
+        comment: 'C1–C5 met: named axes with proportional labeled segments, width-proportional
+          ribbons, color by first dimension with legend, crossing-reducing order,
+          no extra layers'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -191,9 +173,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 2000 customers, Abandoned ≈ 2/3 of outcomes, Social skewing
-          to Mobile, as the conditional probabilities in lines 31–46 state; no check
-          values in the spec'
+        comment: 'Checked: 2000 customers, Abandoned ≈ 2/3 of outcomes, Social skews
+          to Mobile as the conditional probabilities state; no check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -204,7 +186,7 @@ review:
         max: 3
         passed: true
         comment: 'Top to bottom: tokens → columns → data → ordering/segments/ribbons
-          loops → plot → save; no functions besides lambdas in the Data block'
+          loops → plot → save; only lambdas in the Data block'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,8 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ribbon geometry written out, but no available package (ggalluvial
-          not installed) computes it; compact
+        comment: Ribbon geometry written out, but no installed package computes it;
+          compact
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,32 +221,30 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct layered geom_ribbon/geom_rect/geom_text with scale_fill_manual;
-          geometry computed by hand
+        comment: Layered geom_ribbon/geom_rect/geom_text with scale_fill_manual; geometry
+          computed by hand
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: guide_legend(override.aes) is the only library-specific touch; generic
-          usage otherwise
+        comment: guide_legend(override.aes) is the only library-specific touch
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T14:41:16Z'
+  rendered_at: '2026-12-06T14:49:51Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dplyr
   techniques:
-  - layer-composition
-  - bezier-curves
+  - custom-legend
   - manual-ticks
   patterns:
   - data-generation
-  - groupby-aggregation
   - iteration-over-groups
   dataprep:
+  - aggregation
   - cumulative-sum
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
