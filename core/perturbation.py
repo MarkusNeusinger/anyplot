@@ -14,12 +14,19 @@ the pipeline's (PR 2).
   (`"Value no. 1 (k EUR)"`), and every categorical column's values renamed
   (`"Group 1"`, ...). `renames` maps each old column name to its new one, so columns no
   spec role names (`# role: extra`) follow too; `retired` lists the old category values,
-  so the runner can find a text artist that still shows one.
+  so the runner can find a text artist that still shows one, and `labels` the new ones.
 * `more_categories` and `fewer_categories`: one more value in every categorical column
   (the rows of its last value copied under a new label, numbers scaled by 1.1), and one
   fewer (the rows of its last value dropped), both within eight values and at least one;
   left out for a table without categorical columns. A colour-driving role whose group
   count the spec fixes (`fixed_group_count`: a split violin's two halves) keeps its groups.
+
+Categorical columns that share most of their values (an edge list's source and target, a
+`source_group` beside a `target_group`, a level beside the level a transition goes to) hold
+one set of values (`value_domains`). `renamed` gives such columns one mapping and
+`more_categories` one new value, counted against the eight over their union, and `more_rows`
+keeps the values of every column that shares the colour-driving column's set, so a link
+still joins the same two groups and a group still has one colour.
 * `single_group`: only the rows of the colour-driving role's first value, when the spec
   allows a single group (`single_group_allowed`).
 * `fewer_rows`: per value of the colour-driving role (or overall), the first
@@ -28,7 +35,11 @@ the pipeline's (PR 2).
   (k times the range plus one step), every datetime column past its last date, and
   suffixes the values of the categorical columns. The colour-driving role's column keeps
   its values, numeric codes included (groups 0 and 1 stay two groups).
-* `scaled`: every numeric column times 1,000 plus 100,000.
+* `scaled`: every numeric column times 1,000 plus 100,000, except a column with one value
+  in every row while another numeric column varies: a value repeated on every row is a
+  parameter of the plot (a sample rate, a bin count, a period), and scaling it tests the
+  size of the computation instead of the data's range (a mel spectrogram with 128,100
+  filter banks took 15 GB of memory).
 * `missing_number` and `missing_nullable`: the sample in the dtypes the agent's loader
   hands a table over in (`agents/anyplot/code/loader.py`, `PANDAS_DTYPES`: text becomes
   `string`, integers `Int64`, floats `float64`, booleans `boolean`; datetimes stay as they
@@ -75,6 +86,8 @@ ROW_FACTOR = 10
 SCALE = 1_000
 SHIFT = 100_000
 NEW_LABEL = "Added"
+SHARED_VALUES = 0.5
+"""Two categorical columns hold one set of values when they share at least this share of the smaller one's values."""
 _SINGLE_GROUP_WORDS = ("binary", "two ", "pair", "split", "both", "left/right", "versus", " vs")
 LOADER_NUMBER = "float64"
 LOADER_NULLABLE = ("Int64", "boolean", "string")
@@ -92,6 +105,8 @@ class Perturbation:
     retired: frozenset[str] = field(default_factory=frozenset)
     renames: dict[str, str] = field(default_factory=dict)
     """Old column name -> new one, for every renamed column (spec roles and extras alike)."""
+    labels: frozenset[str] = field(default_factory=frozenset)
+    """The category values this table introduces in place of the `retired` ones (`renamed`)."""
     advisory: bool = False
     """A failure on this table is reported but does not fail the smoke run (`missing_nullable`)."""
 
@@ -137,10 +152,12 @@ def perturbations(
     color_value = role_columns.get(color_role) if color_role else None
     color_column = color_value if isinstance(color_value, str) else None
     categorical = [name for name in df.columns if _is_categorical(df[name])]
+    domains = value_domains(df, categorical)
     fixed = color_column if color_column is not None and fixed_group_count(roles, color_role) else None
     varied = [name for name in categorical if name != fixed]
-    out = [_renamed(df, role_columns, categorical)]
-    for changed in (_more_categories(df, role_columns, varied), _fewer_categories(df, role_columns, varied)):
+    varied_domains = [domain for domain in domains if fixed not in domain]
+    out = [_renamed(df, role_columns, domains)]
+    for changed in (_more_categories(df, role_columns, varied_domains), _fewer_categories(df, role_columns, varied)):
         if len(changed.df) != len(df):  # a table without categorical columns has no categories to change
             out.append(changed)
     if color_column is not None and single_group_allowed(roles, shape, color_role):
@@ -150,10 +167,43 @@ def perturbations(
             Perturbation("single_group", f"only the {color_column!r} value {first!r}", single, dict(role_columns))
         )
     out.append(_fewer_rows(df, role_columns, color_column))
-    out.append(_more_rows(df, role_columns, categorical, color_column))
+    kept = next((domain for domain in domains if color_column in domain), [color_column] if color_column else [])
+    out.append(_more_rows(df, role_columns, categorical, kept))
     out.append(_scaled(df, role_columns))
     out.extend(_missing_values(df, role_columns))
     return out
+
+
+def value_domains(df: pd.DataFrame, categorical: Sequence[str]) -> list[list[str]]:
+    """The categorical columns grouped by the set of values they hold, each group in the table's column order.
+
+    Two columns hold one set when they share at least `SHARED_VALUES` of the smaller one's distinct values (an
+    edge list's endpoints, a source and a target group); the grouping is transitive. Boolean columns are left
+    out: no perturbation relabels or extends them.
+    """
+    names = [name for name in categorical if not pd.api.types.is_bool_dtype(df[name])]
+    values = {name: {str(value) for value in df[name].dropna().unique()} for name in names}
+    parent = {name: name for name in names}
+
+    def root(name: str) -> str:
+        while parent[name] != name:
+            name = parent[name]
+        return name
+
+    for index, first in enumerate(names):
+        for second in names[index + 1 :]:
+            smaller = min(len(values[first]), len(values[second]))
+            if smaller and len(values[first] & values[second]) >= SHARED_VALUES * smaller:
+                parent[root(second)] = root(first)
+    groups: dict[str, list[str]] = {}
+    for name in names:
+        groups.setdefault(root(name), []).append(name)
+    return list(groups.values())
+
+
+def _domain_values(df: pd.DataFrame, domain: Sequence[str]) -> list[object]:
+    """The distinct values of the domain's columns, in order of first appearance, column by column."""
+    return list(dict.fromkeys(value for name in domain for value in df[name].dropna().tolist()))
 
 
 def loader_dtypes(df: pd.DataFrame) -> pd.DataFrame:
@@ -278,22 +328,24 @@ def _remap(columns: Mapping[str, str | list[str]], mapping: Mapping[str, str]) -
     return out
 
 
-def _renamed(df: pd.DataFrame, columns: Mapping[str, str | list[str]], categorical: list[str]) -> Perturbation:
+def _renamed(df: pd.DataFrame, columns: Mapping[str, str | list[str]], domains: list[list[str]]) -> Perturbation:
     table = df.copy()
     retired: set[str] = set()
-    for name in categorical:
-        if pd.api.types.is_bool_dtype(table[name]):
-            continue
-        values = list(dict.fromkeys(table[name].dropna().tolist()))
+    labels: set[str] = set()
+    for domain in domains:
+        # one mapping per set of values: an edge's endpoints still name the same nodes
+        values = _domain_values(table, domain)
         taken = {str(value) for value in values}
         relabel: dict[object, str] = {}
         for position, value in enumerate(values, start=1):
-            label = f"{str(name).split(' ')[0].title()} {position}"
+            label = f"{str(domain[0]).split(' ')[0].title()} {position}"
             while label in taken:
                 label += "·"
             relabel[value] = label
-        retired |= {str(value) for value in values}
-        table[name] = table[name].map(lambda value, relabel=relabel: relabel.get(value, value))
+        retired |= taken
+        labels |= set(relabel.values())
+        for name in domain:
+            table[name] = table[name].map(lambda value, relabel=relabel: relabel.get(value, value))
     mapping = _renamed_columns(table)
     return Perturbation(
         "renamed",
@@ -302,21 +354,28 @@ def _renamed(df: pd.DataFrame, columns: Mapping[str, str | list[str]], categoric
         _remap(columns, mapping),
         frozenset(retired),
         {str(old): new for old, new in mapping.items()},
+        frozenset(labels),
     )
 
 
-def _more_categories(df: pd.DataFrame, columns: Mapping[str, str | list[str]], categorical: list[str]) -> Perturbation:
+def _more_categories(
+    df: pd.DataFrame, columns: Mapping[str, str | list[str]], domains: list[list[str]]
+) -> Perturbation:
     table = df.copy()
-    for name in categorical:
-        if pd.api.types.is_bool_dtype(table[name]):
-            continue
-        values = list(dict.fromkeys(table[name].dropna().tolist()))
+    for domain in domains:
+        # one new value per set of values, counted over the set: the columns share their groups
+        values = _domain_values(table, domain)
         if not values or len(values) >= MAX_GROUPS:
             continue
-        if isinstance(table[name].dtype, pd.CategoricalDtype):
-            table[name] = table[name].astype(object)  # a new label is no category of the old dtype
-        extra = table[table[name] == values[-1]].copy()
-        extra[name] = f"{NEW_LABEL} {name}"
+        # the first column's last value, so the first column (a link's source) gains the new value for sure
+        first = _domain_values(table, domain[:1])
+        last, label = (first or values)[-1], f"{NEW_LABEL} {domain[0]}"
+        for name in domain:
+            if isinstance(table[name].dtype, pd.CategoricalDtype):
+                table[name] = table[name].astype(object)  # a new label is no category of the old dtype
+        extra = table[table[list(domain)].isin([last]).any(axis=1)].copy()
+        for name in domain:
+            extra[name] = extra[name].mask(extra[name] == last, label)
         for numeric in _numeric(extra):
             extra[numeric] = extra[numeric] * 1.1
         table = pd.concat([table, extra], ignore_index=True)
@@ -350,11 +409,12 @@ def _fewer_rows(df: pd.DataFrame, columns: Mapping[str, str | list[str]], color_
 
 
 def _more_rows(
-    df: pd.DataFrame, columns: Mapping[str, str | list[str]], categorical: list[str], color_column: str | None
+    df: pd.DataFrame, columns: Mapping[str, str | list[str]], categorical: list[str], kept: Sequence[str]
 ) -> Perturbation:
-    # the colour-driving column keeps its values: numeric group codes (0 and 1) must stay two groups
-    numeric = [name for name in _numeric(df) if name != color_column]
-    datetimes = [name for name in df.columns if pd.api.types.is_datetime64_any_dtype(df[name]) and name != color_column]
+    # the colour-driving column keeps its values: numeric group codes (0 and 1) must stay two groups; so does
+    # every column holding the same groups (a link's target group beside its source group)
+    numeric = [name for name in _numeric(df) if name not in kept]
+    datetimes = [name for name in df.columns if pd.api.types.is_datetime64_any_dtype(df[name]) and name not in kept]
     copies = [df.copy()]
     for k in range(1, ROW_FACTOR):
         part = df.copy()
@@ -369,7 +429,7 @@ def _more_rows(
             gap = pd.Series(ordered).diff().median() if len(ordered) > 1 else pd.Timedelta(days=1)
             part[name] = stamps + k * ((stamps.max() - stamps.min()) + gap)
         for name in categorical:
-            if name == color_column or pd.api.types.is_bool_dtype(part[name]):
+            if name in kept or pd.api.types.is_bool_dtype(part[name]):
                 continue
             part[name] = part[name].map(lambda value, k=k: value if pd.isna(value) else f"{value} {k + 1}")
         copies.append(part)
@@ -379,9 +439,17 @@ def _more_rows(
 
 def _scaled(df: pd.DataFrame, columns: Mapping[str, str | list[str]]) -> Perturbation:
     table = df.copy()
-    for name in _numeric(table):
+    numeric = _numeric(table)
+    varying = [name for name in numeric if table[name].nunique(dropna=True) > 1]
+    # a value repeated on every row is a parameter (a sample rate, a bin count) when other numbers vary
+    scaled = varying if varying else numeric
+    for name in scaled:
         table[name] = table[name].astype(float) * SCALE + SHIFT
-    return Perturbation("scaled", f"numbers times {SCALE:,} plus {SHIFT:,}", table, dict(columns))
+    kept = [name for name in numeric if name not in scaled]
+    description = f"numbers times {SCALE:,} plus {SHIFT:,}"
+    if kept:
+        description += f"; {', '.join(repr(str(name)) for name in kept)} kept (one value on every row)"
+    return Perturbation("scaled", description, table, dict(columns))
 
 
 def _matrix_perturbations(df: pd.DataFrame, columns: Mapping[str, str | Sequence[str]]) -> list[Perturbation]:
