@@ -9,8 +9,6 @@ library(tibble)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -18,36 +16,40 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
+# Imprint palette: parents take positions in order of their total
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data: quarterly revenue ($M) by business unit and customer region --------
-revenue <- tribble(
-  ~level_1,        ~level_2,        ~value,
-  "Enterprise",    "North America", 420,
-  "Enterprise",    "Europe",        310,
-  "Enterprise",    "Asia-Pacific",  190,
-  "Consumer",      "North America", 380,
-  "Consumer",      "Europe",        240,
-  "Consumer",      "Asia-Pacific",  175,
-  "Consumer",      "Latin America",  95,
-  "Public Sector", "Federal",       300,
-  "Public Sector", "State/Local",   180,
-  "SMB",           "North America", 260,
-  "SMB",           "Europe",        150
+# Constants
+LABEL_THRESHOLD <- 0.06  # children below this share of the total are named in the legend only
+
+# Columns: set these to your table's column names
+LEVEL_1 <- "Business unit"                  # role: level_1
+LEVEL_2 <- "Region"                         # role: level_2
+VALUE   <- "Quarterly revenue ($M)"         # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("revenue.csv", check.names = FALSE)
+set.seed(42)
+df <- tibble::tibble(
+  !!LEVEL_1 := c(rep("Enterprise", 3), rep("Consumer", 4), rep("Public Sector", 2), rep("SMB", 2)),
+  !!LEVEL_2 := c("North America", "Europe", "Asia-Pacific",
+                 "North America", "Europe", "Asia-Pacific", "Latin America",
+                 "Federal", "State/Local",
+                 "North America", "Europe"),
+  !!VALUE   := c(420, 310, 190, 380, 240, 175, 95, 300, 180, 260, 150)
 )
 
-parent_totals <- revenue %>%
-  group_by(level_1) %>%
-  summarise(value = sum(value), .groups = "drop") %>%
-  arrange(desc(value))
+# Plot: reads only df and the constants above
+parent_totals <- df %>%
+  group_by(.data[[LEVEL_1]]) %>%
+  summarise(total = sum(.data[[VALUE]]), .groups = "drop") %>%
+  arrange(desc(total))
+parent_levels <- parent_totals[[LEVEL_1]]
+parent_colors <- setNames(IMPRINT_PALETTE[seq_along(parent_levels)], parent_levels)
 
-revenue <- revenue %>%
-  mutate(level_1 = factor(level_1, levels = parent_totals$level_1)) %>%
-  arrange(level_1)
-
-n_parents <- nrow(parent_totals)
-parent_colors <- setNames(IMPRINT_PALETTE[seq_len(n_parents)], parent_totals$level_1)
+df <- df %>%
+  mutate(parent = factor(.data[[LEVEL_1]], levels = parent_levels)) %>%
+  arrange(parent)
 
 # Consistent color family per parent: same hue, lighter tint for each child
 tint_family <- function(base_hex, n) {
@@ -55,86 +57,83 @@ tint_family <- function(base_hex, n) {
   ramp(seq(0, 0.55, length.out = n))
 }
 
-total_value <- sum(revenue$value)
-label_threshold <- 0.06
+total_value <- sum(df[[VALUE]])
 
-# --- Ring geometry (radial extents as x, cumulative value as y) ---------------
-HOLE        <- 1.3
-INNER_XMAX  <- HOLE + 0.8
-OUTER_XMIN  <- INNER_XMAX + 0.1
-OUTER_XMAX  <- OUTER_XMIN + 0.9
-CHILD_LABEL_X  <- OUTER_XMAX + 0.55
-PARENT_LABEL_X <- CHILD_LABEL_X + 0.85
+# Ring geometry (radial extents as x, cumulative value as y)
+HOLE           <- 1.3
+INNER_XMAX     <- HOLE + 0.8
+OUTER_XMIN     <- INNER_XMAX + 0.1
+OUTER_XMAX     <- OUTER_XMIN + 0.9
+CHILD_LABEL_X  <- OUTER_XMAX + 0.35
+PARENT_LABEL_X <- CHILD_LABEL_X + 0.9
+
+# Text anchored outside the ring grows away from it: hjust/vjust follow the segment angle
+away_hjust <- function(ymid) 0.5 - 0.5 * sin(2 * pi * ymid / total_value)
+away_vjust <- function(ymid) 0.5 - 0.5 * cos(2 * pi * ymid / total_value)
 
 parent_df <- parent_totals %>%
   mutate(
-    color = parent_colors[level_1],
-    ymax  = cumsum(value),
+    color = parent_colors[.data[[LEVEL_1]]],
+    ymax  = cumsum(total),
     ymin  = lag(ymax, default = 0),
-    xmin  = HOLE,
-    xmax  = INNER_XMAX,
-    xmid  = PARENT_LABEL_X,
     ymid  = (ymin + ymax) / 2,
-    label = sprintf("%s\n%.0f%%", level_1, 100 * value / total_value)
+    label = sprintf("%s\n%.0f%%", .data[[LEVEL_1]], 100 * total / total_value)
   )
 
-child_df <- revenue %>%
-  group_by(level_1) %>%
-  mutate(color = tint_family(parent_colors[[as.character(level_1[1])]], n())) %>%
+child_df <- df %>%
+  group_by(parent) %>%
+  mutate(color = tint_family(parent_colors[[as.character(parent[1])]], n())) %>%
   ungroup() %>%
   mutate(
-    ymax  = cumsum(value),
+    ymax  = cumsum(.data[[VALUE]]),
     ymin  = lag(ymax, default = 0),
-    xmin  = OUTER_XMIN,
-    xmax  = OUTER_XMAX,
-    xmid  = CHILD_LABEL_X,
     ymid  = (ymin + ymax) / 2,
-    share = value / total_value,
-    label = ifelse(share >= label_threshold, level_2, NA_character_),
-    legend_label = paste(level_1, level_2, sep = " · ")
+    share = .data[[VALUE]] / total_value,
+    label = ifelse(share >= LABEL_THRESHOLD, .data[[LEVEL_2]], NA_character_),
+    legend_label = paste(.data[[LEVEL_1]], .data[[LEVEL_2]], sep = " · ")
   )
 
 legend_df <- child_df %>% filter(is.na(label))
 legend_colors <- setNames(legend_df$color, legend_df$legend_label)
 
-# --- Plot -----------------------------------------------------------------
 p <- ggplot() +
   geom_rect(
     data = parent_df,
-    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = color),
+    aes(xmin = HOLE, xmax = INNER_XMAX, ymin = ymin, ymax = ymax, fill = color),
     color = PAGE_BG, linewidth = 0.35
   ) +
   geom_rect(
     data = child_df,
-    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = color),
+    aes(xmin = OUTER_XMIN, xmax = OUTER_XMAX, ymin = ymin, ymax = ymax, fill = color),
     color = PAGE_BG, linewidth = 0.35
   ) +
   scale_fill_identity() +
   geom_point(
-    data = legend_df, aes(x = xmid, y = ymid, color = legend_label),
+    data = legend_df, aes(x = CHILD_LABEL_X, y = ymid, color = legend_label),
     size = 0, stroke = 0, alpha = 0, na.rm = TRUE
   ) +
   scale_color_manual(name = "Smaller segments", values = legend_colors) +
   guides(color = guide_legend(override.aes = list(size = 6, shape = 15, alpha = 1))) +
   geom_text(
-    data = parent_df, aes(x = xmid, y = ymid, label = label),
+    data = parent_df, aes(x = PARENT_LABEL_X, y = ymid, label = label),
     color = INK, size = 3.4, lineheight = 0.95, fontface = "bold", na.rm = TRUE
   ) +
   geom_text(
-    data = child_df, aes(x = xmid, y = ymid, label = label),
+    data = child_df,
+    aes(x = CHILD_LABEL_X, y = ymid, label = label, hjust = away_hjust(ymid), vjust = away_vjust(ymid)),
     color = INK_SOFT, size = 2.7, na.rm = TRUE
   ) +
   coord_polar(theta = "y") +
-  scale_x_continuous(limits = c(0, PARENT_LABEL_X + 0.5)) +
+  scale_x_continuous(limits = c(0, PARENT_LABEL_X + 0.1)) +
   labs(title = "Revenue by Business Unit · donut-nested · r · ggplot2 · anyplot.ai") +
   theme_void(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
-    plot.title         = element_text(color = INK, size = 12, hjust = 0.5, margin = margin(b = 14)),
+    plot.title         = element_text(color = INK, size = 12, hjust = 0.5, margin = margin(b = 4)),
     plot.margin        = margin(14, 14, 14, 14),
     legend.position    = "bottom",
-    legend.background  = element_rect(fill = ELEVATED_BG, color = INK_SOFT),
+    legend.background  = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
     legend.title       = element_text(color = INK, size = 10),
     legend.text        = element_text(color = INK_SOFT, size = 8)
   )
