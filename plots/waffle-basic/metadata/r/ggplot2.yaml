@@ -2,136 +2,132 @@ library: ggplot2
 language: r
 specification_id: waffle-basic
 created: '2026-09-09T22:01:30Z'
-updated: '2026-09-09T22:26:48Z'
+updated: '2026-12-06T23:42:10Z'
 generated_by: claude-sonnet
-workflow_run: 34409687589
+workflow_run: 47717034588
 issue: 998
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - Broken 'callout' annotation from attempt 2 (invisible white text, zero rendered
-    pixels) has been removed entirely instead of patched — the plot is now a clean,
-    fully-rendering waffle grid with no dead code paths
-  - 'Custom legend is measured, not guessed: text_width_in() uses grid::grobWidth()
-    to get the real rendered width of each label, so both legend rows (3-item and
-    2-item) are independently centered as whole blocks under the grid with no risk
-    of overrun'
-  - 'Correct Imprint palette in canonical order, first series #009E73, identical data
-    colors across both light and dark renders'
-  - 'Theme-adaptive chrome is fully correct in both renders: warm off-white / near-black
-    backgrounds, readable ink colors, no dark-on-dark or light-on-light failures'
-  - 'Tile counts are pixel-accurate: 32/24/19/15/10 squares exactly match the department
-    shares and the legend percentages'
-  - Canvas is exactly 2400x2400 (square), matching the canonical size with no gate
-    failure
-  - 'Clean KISS structure: imports -> data -> grid construction -> legend construction
-    -> patchwork composition -> save, with set.seed(42) and no unused imports'
+  - geom_tile on a precomputed row-by-row index with coord_equal(expand = FALSE) gives
+    a true 10x10 grid of equal squares with even gaps (tile border in the page color),
+    and theme_void removes every axis and grid line, as a waffle needs
+  - 'Tile counts come out of the data (rep(category, times = round(value))): 32/24/19/15/10
+    squares, each category one contiguous block filled row by row in data order'
+  - 'Imprint palette in canonical order with Engineering on #009E73; data colors identical
+    in both renders, chrome (title INK, legend INK_SOFT, page background) flips correctly'
+  - 'Column constants with role comments, a marked # Data block bound to df, and a
+    grid size derived from the data keep the file adaptable to another table'
   weaknesses:
-  - Data storytelling is limited to the baseline behavior of any correctly-sorted
-    waffle chart (largest category first) — there is no additional visual emphasis
-    (e.g. a subtly bolder/larger swatch, a short callout, or a highlighted outline)
-    on the largest segment, so the design doesn't go beyond 'correct' into 'tells
-    a story'
-  - Legend is a hand-rolled geom_point/geom_text construction rather than ggplot2's
-    native guide_legend — a reasonable choice for precise centering, but not a distinctive
-    native ggplot2 legend feature
-  - Title font size is derived from a character-count heuristic (round(12 * min(1,
-    67/nchar(title_text)))) rather than a fixed style-guide value — works here but
-    is a fragile pattern if the title text changes
+  - 'CQ-04 (code): lines 66-112 build the legend by hand (text_width_in() measuring
+    each label with grid::grobWidth, build_legend_row() computing key positions, a
+    second ggplot of geom_point/geom_text, patchwork stacking) about 45 lines that
+    the native fill legend replaces -> keep the fill mapping''s guide and set guides(fill
+    = guide_legend(nrow = 2, byrow = TRUE)), theme(legend.position = "bottom"), with
+    labels from scale_fill_manual(labels = paste0(level, " (", share, "%)")). Likely
+    cause: scale_fill_manual(guide = "none") plus a hand-built legend panel to center
+    the shorter second row.'
+  - 'Suggestion: the legend''s second row sits well below the first; a tighter row
+    gap would bind it to the grid.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: title "Company Budget Allocation · waffle-basic · r · ggplot2 · anyplot.ai" in dark ink (#1A1A17), centered, comfortably within the canvas with no clipping. Legend sits below the grid in two centered rows ("Engineering (32%)", "Marketing (24%)", "Operations (19%)" on row 1; "Sales (15%)", "R&D (10%)" on row 2) with soft-gray label text, all clearly legible.
-      Data: a 10x10 grid of 100 square tiles, colored in canonical Imprint palette order — green #009E73 (Engineering, fills 3 full rows + 2 squares of row 4 = 32 squares), lavender #C475FD (Marketing, 24 squares), blue #4467A3 (Operations, 19 squares), ochre #BD8233 (Sales, 15 squares), red #AE3030 (R&D, 10 squares, the entire bottom row). Small consistent gaps (tile border matches page background) separate every square cleanly. Tile counts visually match the legend percentages exactly.
-      Legibility verdict: PASS — all title, legend, and data elements are clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white, #FAF8F1, not pure white. 2400x2400 square canvas.
+      Chrome: title "Company Budget Allocation · waffle-basic · r · ggplot2 · anyplot.ai" in dark ink, centered at the top, about 91 % of the width, fully inside the canvas. No axes, ticks or grid lines. Legend below the grid in two centered rows: "Engineering (32%)", "Marketing (24%)", "Operations (19%)" and "Sales (15%)", "R&D (10%)", square color keys with soft-gray labels, all clearly readable.
+      Data: a 10x10 grid of equal squares with even page-colored gaps, filled row by row from top left: green #009E73 Engineering (3 rows + 2 = 32), lavender #C475FD Marketing (24), blue #4467A3 Operations (19), ochre #BD8233 Sales (15), red #AE3030 R&D (10, the whole bottom row). Each category one contiguous block; the grid is completely filled.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17 — not pure black.
-      Chrome: identical title and legend layout, now rendered in light ink (#F0EFE8) and light-gray (#B8B7B0) legend text, fully legible against the dark surface — no dark-on-dark failures anywhere.
-      Data: identical tile colors and counts to the light render (green/lavender/blue/ochre/red in the same positions) — confirming only chrome flipped between themes, exactly as required. The green Engineering block (#009E73) remains bright and clearly visible on the dark background.
-      Legibility verdict: PASS — all chrome and data elements are clearly readable against the dark background.
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: same title in light ink (#F0EFE8) and same two centered legend rows with light-gray (#B8B7B0) labels, all clearly readable; no dark-on-dark text anywhere.
+      Data: tile colors, counts and positions identical to the light render; only chrome flipped. Green #009E73 and all other squares stand out clearly against the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit, character-count-scaled title size plus fixed legend font
-          size; both readable in both themes without overflow or clipping
+        comment: Title 12 pt, legend labels about 8 pt (geom_text 2.9 mm), readable
+          in both themes; title fills about 91 % of the width without clipping, expected
+          for the long mandated title
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between tiles, legend items, or title in either render
+        comment: No text collides with squares, title or other legend items in either
+          render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 100 tiles at consistent, clearly visible size with clean separating
-          gaps
+        comment: 100 large squares with even gaps; legend keys visible and match the
+          tile colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe categorical palette, no red-green-only encoding
+        comment: Five well-separated Imprint hues; no red-green-only signal (green
+          and red blocks also differ in position and legend label)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 2400x2400, grid + legend well-balanced, no cut-off,
-          legend adjacent to grid
+        comment: Square canvas well used by the grid with the legend directly below;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title is descriptive; legend labels carry percentage units
+        comment: No axes by design (position is layout); descriptive title prefix,
+          legend labels carry percentages
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct backgrounds
-          in both renders'
+        comment: 'Canonical Imprint order, first category #009E73, #FAF8F1 / #1A1A17
+          backgrounds, identical data colors across themes'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Gap-separated tile grid with a precisely measured, independently-centered
-          custom legend — clearly above library defaults
+        passed: false
+        comment: Even tile gaps in the page color and a legend whose rows are each
+          centered under the grid as a block, a typographic hierarchy (12 pt ink title,
+          8 pt soft labels) chosen beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: theme_void chrome removal, generous whitespace, consistent tile gaps,
-          polished legend spacing
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Descending size sort gives a natural hierarchy (largest category
-          first/top), but there is no additional emphasis technique beyond that baseline
+        comment: All chrome removed, generous symmetric whitespace around the grid,
+          legend rows centered beneath it
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed in descending order as given; no hierarchy chosen
+          beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -141,26 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 10x10 waffle grid
+        comment: 'Basic waffle: one 10x10 grid of squares, no added layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid, distinct contrasting colors, legend with percentages all present
+        comment: 10x10 grid, whole squares, contiguous row-by-row blocks, distinct
+          colors, legend with percentages (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Tile counts per category exactly match values (32/24/19/15/10)
+        comment: Square counts equal the shares exactly (32/24/19/15/10); layout-positioned
+          type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match categories and percentages
+        comment: Title in the mandated format with descriptive prefix; legend names
+          every category with its percentage
     data_quality:
       score: 15
       max: 15
@@ -170,22 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all waffle chart aspects: full grid, legend, percentages,
-          5 categories'
+        comment: Five categories from a 32 % block to a 10 % row show the waffle's
+          part-of-whole reading and blocks ending partway through rows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral company budget allocation scenario
+        comment: Neutral, plausible company budget split across named departments
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values sum to exactly 100, sensible department split
+        comment: Shares sum to 100, one square = 1 %; no Check values in the spec;
+          counted squares per block match the legend
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -193,63 +192,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> grid -> legend -> compose -> save flow;
-          small helper functions exist only to avoid duplicating the per-row centering
-          math
+        comment: Top to bottom; text_width_in and build_legend_row are short layout
+          helpers above their first use, holding no drawing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: Deterministic data, set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, patchwork, ragg all used; no unused imports
+        comment: ggplot2, patchwork and ragg all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake functionality, no dead code; the broken callout from attempt
-          2 was fully removed
+        passed: false
+        comment: Hand-built legend (about 45 lines) where guide_legend(nrow = 2, byrow
+          = TRUE) would do (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png via ragg::agg_png
+        comment: ggsave to plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: geom_tile + coord_equal + patchwork composition is the correct, idiomatic
-          ggplot2 approach for a waffle grid
+        passed: false
+        comment: geom_tile + coord_equal + theme_void is the idiomatic grid; the legend
+          replaces the native guide, so nothing beyond the default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: grid::grobWidth()-based text measurement for pixel-accurate legend
-          centering, combined via patchwork, is a distinctive ggplot2/grid-ecosystem
-          technique
+        passed: false
+        comment: patchwork composition serves only the hand-built legend stand-in;
+          nothing distinctive beyond the mandate
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:39:02Z'
 impl_tags:
   dependencies:
   - patchwork
   techniques:
   - custom-legend
-  - subplots
+  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome
