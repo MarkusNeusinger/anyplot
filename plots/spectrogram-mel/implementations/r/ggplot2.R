@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' spectrogram-mel: Mel-Spectrogram for Audio Analysis
 #' Library: ggplot2 | R
-#' Quality: 88/100 | Created: 2026-06-03
+#' Quality: pending | Created: 2026-06-03
 
 library(ggplot2)
 library(scales)
