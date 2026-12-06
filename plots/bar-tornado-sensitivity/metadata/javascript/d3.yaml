@@ -12,55 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-torna
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 80
 review:
   strengths:
-  - 'Correct tornado diagram implementation: bars sorted by range (widest at top),
-    bilateral bars extending left/right from the $10M base case dashed reference line'
-  - 'Semantic Imprint palette color assignment is appropriate: brand green (#009E73)
-    for high-scenario (positive NPV impact) and semantic red (#AE3030) for low-scenario
-    (negative NPV impact) — explicitly documented in the code'
-  - 'Modern D3 idioms throughout: .data().join() pattern, scaleBand for categorical
-    Y-axis, tickSize(0) for clean tick removal, hidden domain lines, custom tickFormat'
-  - All font sizes explicitly set (title 22px, y-labels 16px, x-ticks and value labels
-    14px, x-axis label 17px) — readable at 3200px and mobile scale
-  - '''highest impact'' span-line annotation over the widest bar adds storytelling
-    value beyond basic requirements'
-  - Realistic NPV sensitivity analysis data with 8 plausible financial parameters
-    and credible $M values
-  - 'Theme adaptation correct in both renders: warm off-white #FAF8F1 light / warm
-    near-black #1A1A17 dark backgrounds via t.pageBg token, chrome flips correctly'
+  - 'Correct tornado: bars split at a dashed $10M base-case line, sorted by range
+    so the stack tapers from Revenue Growth Rate down to Customer Retention'
+  - 'Scenario colors applied consistently with a matching legend: brand green #009E73
+    for high, matte red #AE3030 for the low (loss) side, identical in both themes'
+  - 'Idiomatic d3: data join with per-row groups, scaleBand for the categories, axisBottom
+    tickFormat for $M ticks'
+  - Theme tokens threaded through all chrome; both renders readable
   weaknesses:
-  - 'VQ-04: Red (#AE3030) and green (#009E73) are the primary color signal for Low
-    vs High scenario — CVD viewers (deuteranopes) would lose the hue distinction;
-    positional encoding (left/right of base) partially compensates but the chart could
-    add a legend swatch border or pattern fill for full accessibility'
-  - 'DE-01: Design is functional and well-configured but sits at the upper end of
-    ''configured default'' — does not reach the ''strongly above defaults'' tier;
-    adding typographic polish (e.g., a subtle subtitle showing the base case value,
-    or slightly softer grid treatment) would push it toward 6/8'
-  - 'DE-02: tick marks removed and domain lines hidden, but gridlines are full-opacity
-    vertical lines rather than the style-guide''s 15% opacity rule — use stroke-opacity
-    0.15 on the grid lines to make them more subtle'
-  - 'LM-02: Uses standard D3 bar chart patterns (scaleBand, axisLeft/Bottom, .join())
-    without reaching truly distinctive D3-only capabilities; no use of d3.format for
-    consistent number formatting, no d3.max/min for dynamic domain calculation (domain
-    is hard-coded as [4,17])'
+  - 'VQ-02 (both): the ''Base: $10M'' label sits jammed under the title, its top touching
+    the descenders of ''javascript · d3'', and the dashed base line rises into the
+    title area → keep at least ~10 px between title and label. Likely cause: title
+    y=52 with base label y=-24 and line y1=-20 in the plot group.'
+  - 'VQ-02 (both): the dashed base line cuts through the ''highest impact'' callout
+    text (''hig|hest'') → anchor the text to one side of the line. Likely cause: callout
+    text centered at topBarMidX, which lies next to the base line.'
+  - 'VQ-02 (both): the base line extends 10 px below the plot area and strikes through
+    the ''$10M'' tick label → end the line at the plot bottom. Likely cause: y2 =
+    ih + 10.'
+  - 'Suggestion: the legend sits isolated in the far right margin; placing it near
+    the top of the plot area would tie it closer to the bars.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface, not pure white.
-      Chrome: Title "bar-tornado-sensitivity · javascript · d3 · anyplot.ai" in bold dark ink at 22px spans ~70% of canvas width — readable. Y-axis parameter names in dark ink (#1A1A17 via t.ink) at 16px — all 8 labels (Revenue Growth Rate, Discount Rate, Operating Costs, Market Size, Tax Rate, Material Costs, Labour Efficiency, Customer Retention) are clearly legible. X-axis tick labels ($4M–$16M) in t.inkSoft at 14px — readable. X-axis label "Net Present Value ($ Millions)" at 17px — readable. "Base: $10M" callout label and "highest impact" annotation both visible. Value labels ($5.5M–$15M) at bar ends in t.inkSoft at 14px — all readable. Legend "High Scenario" / "Low Scenario" in right margin — clear.
-      Data: Bars use brand green (#009E73) for High Scenario and matte red (#AE3030) for Low Scenario at opacity 0.88. Bilateral bars extend left (red) and right (green) from the dashed $10M base case reference line. Tornado shape clearly visible — widest bar (Revenue Growth Rate, $5.5M–$15M) at top, narrowest (Customer Retention, $9M–$11M) at bottom. Vertical subtle gridlines present.
-      Legibility verdict: PASS — all text elements clearly readable against the light background.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title at top; 'Base: $10M' label sits directly beneath the title, its top touching the descenders of 'javascript · d3', with the dashed base line rising into the title area; italic 'highest impact' centered over the top bar is cut through by the dashed base line ('hig|hest'); the base line also runs down through the '$10M' tick label. Parameter names, ticks, axis title, value labels and legend otherwise readable.
+      Data: eight bars split at $10M, low segments in matte red #AE3030 on the left, high segments in brand green #009E73 on the right, sorted by range into a clear tornado; value labels at bar ends.
+      Legibility verdict: PASS (text readable, but three text collisions)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black.
-      Chrome: Title in light-colored ink (t.ink = #F0EFE8 in dark theme) — readable. Y-axis parameter names in light ink — all 8 labels readable against dark background. X-axis tick labels in t.inkSoft (B8B7B0) — readable. X-axis label "Net Present Value ($ Millions)" — readable. "Base: $10M" and "highest impact" annotation both visible in light ink. Value labels at bar ends in t.inkSoft — readable. Legend entries in t.inkSoft — readable. No dark-on-dark text failures observed.
-      Data: Data colors are identical to light render — green (#009E73) for High Scenario, matte red (#AE3030) for Low Scenario. The bilateral tornado structure is equally clear on the dark surface.
-      Legibility verdict: PASS — all text elements clearly readable against the dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: light ink for title and labels, inkSoft for ticks and annotations; same three collisions as in light. No dark-on-dark text.
+      Data: same #AE3030 / #009E73 colors as the light render.
+      Legibility verdict: PASS (text readable, but three text collisions)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -68,82 +57,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title 22px, y-axis labels 16px, x-ticks/value
-          labels 14px, x-axis label 17px. Readable in both themes at 3200px and mobile
-          scale. No overflow, no crowding.
+        comment: Explicit sizes (title 22px bold, parameter names 16px, ticks/value
+          labels 14px, axis title 17px); all text readable in both themes via ink/inkSoft
+          tokens.
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: No overlapping text or data elements in either render.
+        passed: false
+        comment: 'Three text collisions: ''Base: $10M'' jammed under the title, the
+          base line cuts through ''highest impact'', and through the ''$10M'' tick
+          label (defect lines).'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars well-sized for 8 parameters, opacity 0.88 provides slight depth
-          without hurting visibility, colors clearly distinct.
+        comment: Eight bars well sized (band padding 0.38), opacity 0.88 with a page-colored
+          edge; legend swatches match bar fills in both themes.
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Red (#AE3030) vs green (#009E73) as primary hue signal — deuteranopes
-          lose hue distinction. Positional encoding (left/right of base case) partially
-          compensates, but no redundant pattern or border encoding for full CVD safety.
+        passed: true
+        comment: Low and high scenarios also differ by side of the base line and by
+          legend; hues well separated in lightness; no red-green-only signal issue.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Generous margins (top:90, right:150, bottom:100,
-          left:234). Plot fills canvas well. Legend placed in right margin near data.
+        comment: Canvas gate passed; chart uses the canvas with balanced margins;
+          legend in the right margin.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Net Present Value ($ Millions)'' — descriptive with units.
-          Y-axis shows parameter names via D3 axis.'
+        comment: Value axis 'Net Present Value ($ Millions)' with units; parameter
+          names as category labels.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'High scenario = t.palette[0] = #009E73 (brand green, first series).
-          Low scenario = t.palette[4] = #AE3030 (semantic red for financial loss/risk).
-          Backgrounds #FAF8F1 light / #1A1A17 dark via t.pageBg. Data colors identical
-          between themes. Chrome adapts correctly via t.ink/t.inkSoft tokens.'
+        comment: 'High = #009E73 (brand green first), low = Imprint matte red #AE3030
+          for the loss side (semantic exception); correct backgrounds; colors identical
+          across themes.'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful semantic color assignment, clean layout, 'highest impact'
-          annotation adds polish. Above a basic configured default but short of the
-          'strongly above defaults' tier — no typography layering or advanced visual
-          hierarchy beyond the annotation.
+        passed: false
+        comment: 'Style-guide baseline: tokens, explicit fonts, clean title; nothing
+          beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Tick marks removed (tickSize:0), domain lines hidden (stroke:'none'),
-          generous whitespace. However, gridlines use full stroke color rather than
-          the style-guide's 15% opacity — slightly too prominent.
+        passed: false
+        comment: 'Tick marks and domain lines removed, subtle vertical grid: the baseline,
+          nothing beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: The 'highest impact' span-line annotation plus sorted bars creates
-          clear visual hierarchy. Dashed base case line is the central reference.
-          Above the default 'data displayed without interpretation.'
+        passed: false
+        comment: 'The implementation chose a focal point: a dashed span with an italic
+          ''highest impact'' note over the widest bar, reinforcing the ranking.'
     spec_compliance:
       score: 15
       max: 15
@@ -153,30 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct tornado diagram: horizontal bars sorted by range (widest
-          at top), bilateral extension from base case reference line.'
+        comment: 'Correct tornado diagram: horizontal bars split at the base case,
+          sorted by range.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: vertical base case reference line, sorted by
-          total range descending, dual colors for low/high, parameter names on Y-axis,
-          optional value labels at bar ends included.'
+        comment: 'Base-case reference line, descending range sort, two scenario colors,
+          parameter names on the y-axis, optional bar-end values: all C1-C4 bullets
+          met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = NPV output values ($M), Y-axis = parameter names. Full data
-          range shown ($4M–$16M domain).
+        comment: x = NPV ($M), y = parameter; bars at their data values; non-zero
+          axis start is permitted by the spec.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''bar-tornado-sensitivity · javascript · d3 · anyplot.ai''
-          ✓. Legend: ''High Scenario'' (green) and ''Low Scenario'' (red) ✓.'
+        comment: Title matches the mandated format; legend 'High Scenario' / 'Low
+          Scenario' matches the bars.
     data_quality:
       score: 15
       max: 15
@@ -186,26 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all tornado chart features: bilateral bars, sorted by range,
-          base case reference, dual-color encoding, value labels, 8 parameters with
-          varying impact widths creating the characteristic tornado shape.'
+        comment: Eight parameters with distinct ranges give a clear taper; value labels
+          shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real NPV sensitivity analysis scenario for a capital project. Financial
-          parameters (Revenue Growth Rate, Discount Rate, Operating Costs, Market
-          Size, Tax Rate, Material Costs, Labour Efficiency, Customer Retention) are
-          realistic and domain-appropriate. Neutral business context.
+        comment: Plausible capital-project NPV sensitivity with realistic financial
+          drivers; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base NPV $10M, range $5.5M–$15M. Plausible magnitudes for a capital
-          project sensitivity analysis. Revenue Growth Rate as highest-impact parameter
-          is realistic.
+        comment: 'Base $10M, outputs $5.5M-$15M: plausible magnitudes; no Check values
+          in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -215,58 +196,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean flat structure: data → SVG mount → scales → gridlines → reference
-          line → bars → labels → axes → legend → title. No unnecessary abstractions.'
+        comment: 'Flat top-to-bottom script: data, scales, grid, bars, labels, axes,
+          legend, title.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data array, no RNG.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — d3 is a global. All used.
+        comment: No imports; d3 global used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic D3. No fake functionality. Appropriate complexity
-          for a tornado diagram.
+        comment: Appropriate complexity; no dead code or hand-rolled computation.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness handles plot-{theme}.png and plot-{theme}.html output. Code
-          correctly sizes SVG to window.ANYPLOT_SIZE.
+        comment: 'Renders into #container at ANYPLOT_SIZE; harness saves plot-{theme}.png/html.'
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Modern .data().join() pattern, scaleBand for categorical Y-axis,
-          axisLeft/Bottom with tickSize(0) and custom tickFormat, proper margin convention,
-          grouped g elements per data row. Above the default of 3 but short of expert-level
-          D3.
+        passed: false
+        comment: 'Data join with row groups, scaleBand, axisLeft/axisBottom with tickFormat:
+          standard idioms, the default.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: Uses D3-specific SVG data binding with row grouping (selectAll('.row').data(data).join('g')),
-          scaleBand for band positioning, and custom tick formatting. Standard D3
-          patterns applied correctly but no advanced D3-only capabilities (force,
-          geographic, complex path generators). Domain is hard-coded rather than using
-          d3.extent.
+        passed: false
+        comment: Nothing beyond the library prompt's mandated d3 usage.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
+  last_kept:
+    pr: 18683
+    code: criterion_below
+    note: '#18683 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Unused variable topBarMidX (line 119) left over
+      from the moved callout label (defect line).. Do not score lower than the live
+      version on them.'
 impl_tags:
   dependencies: []
   techniques:
