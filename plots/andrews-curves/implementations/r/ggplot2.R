@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' andrews-curves: Andrews Curves for Multivariate Data
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -63,6 +63,7 @@ p <- ggplot(curves_df, aes(x = t, y = f_t, group = obs_id, color = .data[[SPECIE
   scale_color_manual(values = IMPRINT_PALETTE, name = SPECIES) +
   scale_x_continuous(breaks = c(-pi, -pi / 2, 0, pi / 2, pi),
                       labels = c("-π", "-π/2", "0", "π/2", "π")) +
+  guides(color = guide_legend(override.aes = list(alpha = 1, linewidth = 1))) +
   labs(title = "andrews-curves · r · ggplot2 · anyplot.ai",
        x = "t", y = "f(t)") +
   theme_minimal(base_size = 8) +
