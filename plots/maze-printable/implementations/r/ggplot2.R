@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' maze-printable: Printable Maze Puzzle
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -118,11 +118,11 @@ p <- ggplot() +
   ) +
   geom_point(
     data = markers, aes(x = .data[[X_START]], y = .data[[Y_START]], color = color),
-    size = 9, show.legend = FALSE
+    size = 5.6, show.legend = FALSE
   ) +
   geom_text(
     data = markers, aes(x = .data[[X_START]], y = .data[[Y_START]], label = label),
-    color = PAGE_BG, size = 4.2, fontface = "bold"
+    color = PAGE_BG, size = 3.2, fontface = "bold"
   ) +
   scale_color_identity() +
   coord_fixed(
