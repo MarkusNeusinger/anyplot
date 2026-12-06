@@ -2,10 +2,10 @@ library: matplotlib
 language: python
 specification_id: network-basic
 created: '2025-12-23T15:13:20Z'
-updated: '2026-12-05T22:13:56Z'
+updated: '2026-12-06T08:47:45Z'
 generated_by: claude-opus-5-5
-adopted_from: c805ae33d24dbbfa731a5e1ac3e5b737ca49ae7d (c805ae33d24dbbfa731a5e1ac3e5b737ca49ae7d)
-workflow_run: 47574537760
+adopted_from: 92f5e4d39bb0fc7849e24e9a91a557c2585599c7 (92f5e4d39bb0fc7849e24e9a91a557c2585599c7)
+workflow_run: 47629323873
 issue: 989
 language_version: 3.14.10
 library_version: 3.11.2
@@ -13,51 +13,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - 'Force-directed (Fruchterman-Reingold) layout computed in numpy places friends
-    together: the four departments form clear clusters joined by visible bridge edges,
-    with no axes or grid'
-  - Edges are thin, translucent INK_SOFT curves (FancyArrowPatch, arc3) clearly lighter
-    than the opaque nodes, so each of the 31 connections can be followed end to end
-  - 'Node color by department and node size by degree are both keyed: a department
-    legend and a size legend with 2/3/4 reference circles sit side by side in a reserved
-    top band'
-  - 'Theme tokens threaded through every element: title, bold node labels, legend
-    text and ELEVATED_BG legend frames read cleanly on #FAF8F1 and #1A1A17, and the
-    Imprint colors are identical in both renders'
-  - 'matplotlib idioms used well: path_effects.withStroke page-colored halos on labels,
-    page-colored node rims via edgecolors, fig.legend placement in the figure margin'
+  - Spring layout places every department in its own cluster, with the seven cross-department
+    friendships as the bridges between them; connected nodes sit close and no axes
+    or grid remain (ax.axis('off'))
+  - Edges are thin (1.3 pt), lighter (INK_SOFT at alpha 0.55) and slightly curved
+    via FancyArrowPatch connectionstyle arc3, so each of the 31 connections can be
+    followed from node to node without a hairball
+  - Node labels are placed by measuring their rendered extents against the edge paths,
+    nodes and legends (transform_path + intersects_bbox), with a path_effects halo,
+    so all 20 names are legible and clear of other elements in both themes
+  - Node size by degree and node colour by department, both allowed by the spec, are
+    each explained in a framed legend in a reserved top band; the Department legend
+    title comes from the column constant
+  - 'Theme tokens are threaded through every element: page, elevated legend surface,
+    INK title and labels, INK_SOFT edges and legend text; Imprint colours identical
+    across themes'
+  - Nodes drawn in one vectorised ax.scatter with a page-coloured rim so edges end
+    cleanly at the node edge
   weaknesses:
-  - 'VQ-02, SC-02 (both): the ''Noah'' label sits on the Quinn–Noah edge and the ''Ivy''
-    label sits on the Ivy–Leo edge (the halo cuts the edge rather than the label sitting
-    clear of it), against the spec''s ''labels clear of other labels, nodes and edges''
-    → place each label in the gap between incident edges. Likely cause: the label
-    direction is computed from neighbouring node positions only and ignores the directions
-    of the node''s own edges.'
-  - 'VQ-02 (both): in the size legend the largest (degree 4) circle touches the bottom
-    of the legend title ''Connections (node size)'' by a few px → leave at least ~4
-    px between the circles and the title. Likely cause: handleheight=3.4 too small
-    for the 820-pt² reference marker; raise handleheight or reduce the legend marker
-    sizes.'
-  - 'Suggestion: the size legend''s numbers 2/3/4 sit low beside the circles; vertically
-    centering them on the handles would read more cleanly.'
+  - 'Suggestion: the size legend''s three steps (2, 3, 4 connections) differ little
+    in area; a slightly wider SIZE_RANGE would make the degree encoding easier to
+    read at a glance'
+  - 'Suggestion: the people are named alphabetically Alice to Tom in department order;
+    a less sequential name list would read more like a real team'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: title "Social Network · network-basic · python · matplotlib · anyplot.ai" in dark ink at top (~78% width); "Department" legend (Engineering, Research, Marketing, Design) top-left and "Connections (node size)" legend with 2/3/4 circles top-right, both in light elevated frames; all text dark and readable.
-      Data: 20 nodes in four clusters — Engineering #009E73 (right), Research #C475FD (top), Marketing #4467A3 (bottom), Design #BD8233 (left) — sized by degree (Ivy, Noah, Carol largest), joined by thin grey curved edges; bold dark name labels beside each node with page-colored halos. 'Noah' and 'Ivy' labels sit on an edge; the degree-4 legend circle touches the legend title.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no axes, no grid.
+      Chrome: title "Social Network · network-basic · python · matplotlib · anyplot.ai" in dark ink at the top, about 78 % of the width; two framed legends on an elevated #FFFDF6 surface in a band under the title: "Department" (Engineering, Research, Marketing, Design, one row) on the left and "Connections (node size)" (grey circles 2, 3, 4) on the right. All text dark and readable.
+      Data: 20 nodes in four department clusters arranged around a ring by the spring layout: Engineering #009E73 (right), Research #C475FD (top right), Marketing #4467A3 (bottom), Design #BD8233 (left); node size by degree (Carol, Ivy, Noah largest, David smallest). 31 thin, slightly curved grey edges at alpha 0.55 run between nodes; bold name labels sit beside every node with a page-coloured halo, clear of other labels, nodes and edges. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, legend titles and node labels in light ink, legend entries in soft light grey, legend frames #242420 with grey outline; no dark-on-dark text.
-      Data: identical node colors and layout to the light render; edges a lighter grey, size-legend circles light grey; brand green clearly visible.
+      Background: warm near-black #1A1A17, no axes, no grid.
+      Chrome: title in light ink #F0EFE8; legend frames on #242420 with light-grey borders, entry text in light grey, titles in light ink; size-legend circles in light grey. No dark-on-dark text anywhere.
+      Data: identical node positions and identical Imprint categorical colours to the light render (green, purple, blue, ochre); edges in the lighter INK_SOFT grey, still thinner and lighter than the nodes; node labels in light ink with a dark halo, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,48 +61,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 14pt, bold 8.5pt labels, 9-10pt legends; all readable in both
-          themes
+        comment: Title 14 pt, legend 9/10 pt, node labels 8.5 pt bold with halo; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Noah and Ivy labels sit on edges; degree-4 legend circle touches
-          legend title (defect lines)
+        passed: true
+        comment: No label collides with another label, node, edge or legend; label
+          placement checks extents
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes 380-820 pt² prominent; edges visible but subordinate; legend
-          glyphs visible in both themes
+        comment: 20 nodes at 380-820 pt^2 with page rim, edges 1.3 pt at alpha 0.55;
+          legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues, every node labeled by name, no red-green signal
+        comment: Four Imprint hues, CVD-safe, grouping also legible from layout clusters
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the area below a reserved legend band; nothing cut
-          off; title ~78% width
+        comment: Network fills the canvas below a legend band; nothing clipped or
+          overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (network, axes off); descriptive legend titles
+        comment: 'N/A for axes (network has none); legend titles descriptive: ''Department'',
+          ''Connections (node size)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 in order, first #009E73; correct backgrounds
-          in both themes'
+        comment: 'Imprint positions 1-4 in canonical order, first #009E73; #FAF8F1
+          / #1A1A17 backgrounds; chrome flips correctly'
     design_excellence:
       score: 12
       max: 20
@@ -115,25 +112,28 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: halo-backed bold labels, elevated legend frames,
-          a dedicated top legend band balancing two legends'
+        passed: true
+        comment: 'Beyond baseline: halo-backed bold node labels, framed legends side
+          by side on the elevated surface in a dedicated top band, page-coloured node
+          rims'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: 'Beyond baseline: gently curved edges, page-colored node rims so
-          edges end cleanly, labels pushed away from neighbours'
+        passed: true
+        comment: 'Beyond baseline: gently curved edges, labels oriented away from
+          neighbours and placed clear of edges by measurement, consistent whitespace
+          around the ring'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Data built with dense department cliques and few cross-department
-          bridges, so community structure and bridging nodes read at a glance
+        passed: true
+        comment: The layout reads as four department clusters linked by a few bridges,
+          and the hub nodes (Carol, Ivy, Noah) stand out; a modest hierarchy beyond
+          the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,28 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Node-link network; only the allowed size-by-degree and color-by-group
-          encodings
+        comment: Node-link diagram with only the allowed encodings (size by degree,
+          colour by group); no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Spring layout, sparse edges, labels: yes; two labels sit on edges
-          against the ''clear of edges'' bullet (defect line)'
+        passed: true
+        comment: Spring layout, sparse thin edges, labelled nodes clear of others,
+          legends for both optional encodings; all Notes and good-version bullets
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; all 20 nodes and 31 edges shown
+        comment: Layout-positioned type; every edge of df drawn between its two nodes,
+          positions from the force-directed layout
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Social Network · network-basic · python · matplotlib · anyplot.ai';
-          both encodings keyed
+          legends name department colours and degree sizes
     data_quality:
       score: 15
       max: 15
@@ -172,20 +174,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters, bridges, hubs (degree 4) and low-degree nodes shown
+        comment: Clusters, bridges, hubs of degree 4 and low-degree nodes all present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Friendships among 20 named colleagues in 4 departments; neutral
+        comment: Friendships among 20 colleagues across four company departments;
+          plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes inside 10-50; degrees 2-4 match the edge list; no check
-          values in spec
+        comment: 20 nodes and 31 edges, inside the 10-50 node range; no Check values
+          in the Notes. Degree legend 2-4 matches the edge list
     code_quality:
       score: 10
       max: 10
@@ -195,13 +198,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level cells, no functions
+        comment: Top to bottom; one short helper place_label above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data, np.random.seed(30) for layout init
+        comment: np.random.seed(30) for the layout; data deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,13 +216,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written spring layout is justified: networkx is not available'
+        comment: Spring layout hand-written because networkx is not available; label
+          placement serves the spec's legibility note
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, default bbox
+        comment: Saves plot-{THEME}.png at default bbox; current API
     library_mastery:
       score: 7
       max: 10
@@ -228,33 +232,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Vectorised ax.scatter for nodes, patches for edges, fig.legend in
-          figure margin, ax.annotate with offset points
+        passed: true
+        comment: Axes methods, a single vectorised scatter, fig.legend with handles,
+          renderer-measured window extents
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: matplotlib-specific path_effects.withStroke halos and FancyArrowPatch
-          connectionstyle arc3 curved edges
+        passed: true
+        comment: FancyArrowPatch connectionstyle arc3 curves, path_effects.withStroke
+          halos, Path.intersects_bbox for label collision tests
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-05T22:11:05Z'
+  rendered_at: '2026-12-06T08:44:54Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - patches
-  - path-effects
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
-  - network-layout
+  - normalization
   styling:
-  - alpha-blending
-  - edge-highlighting
   - publication-ready
+  - minimal-chrome
+  - alpha-blending
