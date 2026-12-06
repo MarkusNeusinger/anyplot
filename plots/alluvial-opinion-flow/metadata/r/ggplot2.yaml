@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: alluvial-opinion-flow
 created: '2026-05-30T12:56:09Z'
-updated: '2026-12-06T16:31:28Z'
+updated: '2026-12-06T16:39:16Z'
 generated_by: claude-sonnet
-workflow_run: 47672675010
+workflow_run: 47673682339
 issue: 4430
 language_version: 4.6.1
 library_version: 4.0.3
@@ -26,28 +26,23 @@ review:
     beside the Wave 2 blocks; subtitle net change computed from the data'
   - 'Chrome threads the theme tokens; all text readable on both #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'VQ-03 (dark): the minor-direction changer ribbons at alpha 0.24 (e.g. the grey
-    Neutral→Strongly Agree and dark-red Disagree→Strongly Disagree strands) barely
-    lift off the #1A1A17 background → about 0.32 on dark (+0.08), keeping them below
-    the 0.46 dominant tier. Likely cause: ALPHA_MINOR = 0.24 for the dark theme (line
-    28).'
   - 'Suggestion: coloring the outer category labels in their block''s ramp step would
     tie the labels to the blocks without a legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'Support for a national carbon tax · alluvial-opinion-flow · r · ggplot2 · anyplot.ai' in INK_SOFT at ~70% width; two-line subtitle in INK_MUTED: 'Net change Wave 1→3: Neutral −42 · Strongly Disagree +25' and the key 'Strong ribbons = stable respondents · medium = dominant direction of a switch · faint = opposite direction'; bold dark wave headers 'Wave 1 (January)', 'Wave 2 (April)', 'Wave 3 (July)' — all readable
-      Data: three columns of five stacked blocks in ordered ramp steps: Strongly Disagree #AE3030 top, Disagree a muted red-grey, Neutral grey #6B6A63, Agree a muted green-grey, Strongly Agree #009E73 bottom; Bezier ribbons in three opacity tiers (stable strongest, dominant switch medium, opposite switch faint); dark-ink category labels with totals left of Wave 1 (40/110/130/140/80) and right of Wave 3 (65/126/88/139/82); grey counts 54/116/107/145/78 beside Wave 2
+      Chrome: title 'Support for a national carbon tax · alluvial-opinion-flow · r · ggplot2 · anyplot.ai' in INK_SOFT at ~70% width; two-line subtitle in INK_MUTED with the net change (Neutral −42 · Strongly Disagree +25) and the opacity key; bold dark wave headers 'Wave 1 (January)', 'Wave 2 (April)', 'Wave 3 (July)' — all readable
+      Data: three columns of five stacked blocks in ordered ramp steps: Strongly Disagree #AE3030 top, Disagree muted red-brown, Neutral grey #6B6A63, Agree muted green, Strongly Agree #009E73 bottom; Bezier ribbons in three opacity tiers; dark-ink category labels with totals left of Wave 1 (40/110/130/140/80) and right of Wave 3 (65/126/88/139/82); grey counts 54/116/107/145/78 beside Wave 2
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
       Chrome: title and subtitle in light grey, wave headers and category labels in light ink — no dark-on-dark text
-      Data: same ramp steps with the dark grey midpoint #686762 for Neutral; poles #009E73 and #AE3030 identical to light; stable ribbons read as dark tinted bands, dominant switches visible; the faint opposite-direction strands (e.g. grey Neutral and dark-red strands) barely lift off the background
-      Legibility verdict: PASS (text); minor-direction ribbons weak
+      Data: same ramp steps with the dark grey midpoint #686762 for Neutral; poles #009E73 and #AE3030 identical to light; stable ribbons read as dark tinted bands, dominant switches visible; the faint opposite-direction strands (e.g. the dark-red Disagree→Strongly Disagree and grey Neutral strands) now lift visibly off the background at alpha 0.32
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,9 +50,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly; title (9 pt for the longer prefixed title),
-          bold wave headers, outer category labels (3.0 mm ≈ 8.5 pt) and middle-wave
-          counts readable in both themes
+        comment: All sizes set explicitly; title (9 pt for the prefixed title), bold
+          wave headers, outer category labels (3.0 mm) and middle-wave counts readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,12 +62,12 @@ review:
           of the nodes; Wave 2 counts sit legibly on their own stable ribbons
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'Nodes, stable and dominant ribbons clear; minor-direction ribbons
-          at alpha 0.24 on dark (grey Neutral and dark-red strands) barely lift off
-          #1A1A17 (defect line)'
+        passed: true
+        comment: 'Nodes and all three ribbon tiers clear in both themes; the minor-direction
+          strands at alpha 0.32 lift off #1A1A17 while staying below the 0.46 dominant
+          tier'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -105,7 +100,7 @@ review:
           Strongly Disagree, with the theme''s midpoint stop; backgrounds and chrome
           theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -115,15 +110,15 @@ review:
         passed: false
         comment: 'Beyond baseline: cubic Bezier ribbons with horizontal tangents at
           the nodes, page-colored node outlines, category names wrapped above their
-          counts, a three-tier opacity hierarchy tuned per theme'
+          counts, a three-tier ribbon opacity tuned per theme'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: theme_void with labels on the outer sides of the first and last waves
-          and counts beside the middle column; consistent gaps between blocks, generous
-          whitespace around the flow field
+        comment: Consistent gaps between blocks, labels on the outer sides of the
+          first and last waves with counts beside the middle column, generous whitespace
+          around the flow field
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -207,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic matrices (set.seed(42) present)
+        comment: Deterministic flow matrices (set.seed(42) present)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -219,7 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, no dead code; subtitle numbers computed from the data
+        comment: No fake UI, no dead code; no available call computes the alluvial
+          layout in the installed packages; subtitle numbers computed from the data
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,9 +231,9 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Layered grammar: grouped geom_polygon, geom_rect, geom_text, named-vector
-          manual fill scale, a list of layers added to the plot; nothing beyond the
-          default'
+        comment: 'Layered grammar: grouped geom_polygon ribbons, geom_rect nodes,
+          geom_text labels, named-vector manual fill scale, a list of layers added
+          to the plot; nothing beyond the default'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -247,18 +243,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T16:27:30Z'
+  rendered_at: '2026-12-06T16:36:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
+  - data-generation
   - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
   - edge-highlighting
