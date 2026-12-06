@@ -40,7 +40,7 @@ expected  <- ultimates[match(grid$year, years)] * pct_paid[grid$period]
 df <- tibble::tibble(
   !!ACCIDENT_YEAR := grid$year,
   !!DEV_PERIOD    := grid$period,
-  !!CUMULATIVE    := round(ifelse(projected, expected, expected * runif(nrow(grid), 0.99, 1.01))),
+  !!CUMULATIVE    := round(ifelse(projected, expected, expected * runif(nrow(grid), 0.998, 1.002))),
   !!IS_PROJECTED  := projected
 )
 
@@ -101,7 +101,7 @@ p <- ggplot(df, aes(x = dev, y = ay)) +
     drop   = FALSE,
     values = setNames(c(INK_SOFT, RED), c(REGION_ACTUAL, REGION_PROJECTED)),
     guide  = guide_legend(order = 2, nrow = 2, override.aes = list(
-      fill = c(ramp(0.5), ramp(0.5)), linewidth = c(0.4, 1.0)))
+      fill = c(ramp(0.5), scales::col_mix(ramp(0.5), RED, 0.25)), linewidth = c(0.4, 1.0)))
   ) +
   scale_linewidth_manual(
     values = setNames(c(0.15, 0.7), c(REGION_ACTUAL, REGION_PROJECTED)),
