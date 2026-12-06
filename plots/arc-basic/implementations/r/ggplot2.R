@@ -1,15 +1,13 @@
 #' anyplot.ai
 #' arc-basic: Basic Arc Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-02
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(tibble)
 library(tidyr)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens (Imprint palette)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -20,39 +18,42 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Nodes: Hamlet characters ordered by narrative prominence
-node_names <- c("Hamlet", "Horatio", "Claudius", "Gertrude", "Ophelia",
-                "Polonius", "Laertes", "Marcellus", "Rosencrantz", "Guildenstern")
-node_df <- tibble(name = node_names, x = seq_along(node_names))
+# Columns: set these to your table's column names
+SOURCE <- "source"        # role: source
+TARGET <- "target"        # role: target
 
-# Edges with relationship type
-edges_df <- tribble(
-  ~from,         ~to,            ~type,
-  "Hamlet",      "Horatio",      "Friendship",
-  "Hamlet",      "Claudius",     "Political",
-  "Hamlet",      "Gertrude",     "Family",
-  "Hamlet",      "Ophelia",      "Romantic",
-  "Hamlet",      "Polonius",     "Political",
-  "Hamlet",      "Laertes",      "Political",
-  "Hamlet",      "Marcellus",    "Friendship",
-  "Hamlet",      "Rosencrantz",  "Friendship",
-  "Hamlet",      "Guildenstern", "Friendship",
-  "Claudius",    "Gertrude",     "Romantic",
-  "Claudius",    "Polonius",     "Political",
-  "Claudius",    "Rosencrantz",  "Political",
-  "Claudius",    "Guildenstern", "Political",
-  "Ophelia",     "Polonius",     "Family",
-  "Ophelia",     "Laertes",      "Family",
-  "Polonius",    "Laertes",      "Family",
-  "Horatio",     "Marcellus",    "Friendship"
-) %>%
-  left_join(node_df, by = c("from" = "name")) %>%
-  rename(x1 = x) %>%
-  left_join(node_df, by = c("to" = "name")) %>%
-  rename(x2 = x) %>%
+# Data: replace this block with your own table, for example df <- read.csv("edges.csv", check.names = FALSE)
+# Hamlet characters; one row per connection
+set.seed(42)
+df <- tibble::tibble(
+  !!SOURCE := c("Hamlet", "Hamlet", "Hamlet", "Hamlet", "Hamlet", "Hamlet",
+                "Hamlet", "Hamlet", "Hamlet", "Claudius", "Claudius",
+                "Claudius", "Claudius", "Ophelia", "Ophelia", "Polonius",
+                "Horatio"),
+  !!TARGET := c("Horatio", "Claudius", "Gertrude", "Ophelia", "Polonius",
+                "Laertes", "Marcellus", "Rosencrantz", "Guildenstern",
+                "Gertrude", "Polonius", "Rosencrantz", "Guildenstern",
+                "Polonius", "Laertes", "Laertes", "Marcellus"),
+  Relationship = c("Friendship", "Political", "Family", "Romantic", "Political",
+                "Political", "Friendship", "Friendship", "Friendship",
+                "Romantic", "Political", "Political", "Political", "Family",
+                "Family", "Family", "Friendship")
+)
+
+# Plot: reads only df and the constants above
+df <- df %>%
+  filter(!is.na(.data[[SOURCE]]), !is.na(.data[[TARGET]])) %>%
   mutate(edge_id = row_number())
 
-# Semi-ellipse arcs: height proportional to span distance, inlined per-row
+# Nodes sit on the line in the order they first appear in the data
+node_names <- unique(as.vector(rbind(df[[SOURCE]], df[[TARGET]])))
+node_df <- tibble(name = node_names, x = seq_along(node_names))
+
+edges_df <- df %>%
+  mutate(x1 = match(.data[[SOURCE]], node_names),
+         x2 = match(.data[[TARGET]], node_names))
+
+# Semi-ellipse arcs: height proportional to span distance
 arc_data <- edges_df %>%
   rowwise() %>%
   mutate(pts = list({
@@ -64,24 +65,23 @@ arc_data <- edges_df %>%
   ungroup() %>%
   unnest(cols = c(pts))
 
+arc_top <- max(arc_data$arc_y)
+
 # Title: 36 chars < 67 baseline, so full default size
 plot_title <- "arc-basic · r · ggplot2 · anyplot.ai"
 n_chars    <- nchar(plot_title)
 title_size <- max(8L, round(12 * min(1.0, 67 / n_chars)))
 
-# Relationship colors — Imprint palette positions 1–4
-rel_colors <- c(
-  "Family"     = IMPRINT_PALETTE[1],  # #009E73 brand green
-  "Friendship" = IMPRINT_PALETTE[2],  # #C475FD lavender
-  "Political"  = IMPRINT_PALETTE[3],  # #4467A3 blue
-  "Romantic"   = IMPRINT_PALETTE[4]   # #BD8233 ochre
-)
+# Relationship colors: Imprint palette positions in alphabetical order (Family first)
+TYPE       <- setdiff(names(df), c(SOURCE, TARGET, "edge_id"))[1]  # optional edge-type column
+rel_types  <- sort(unique(df[[TYPE]][!is.na(df[[TYPE]])]))
+rel_colors <- setNames(IMPRINT_PALETTE[seq_along(rel_types)], rel_types)
 
 p <- ggplot() +
   # Arcs above the baseline
   geom_path(
     data = arc_data,
-    aes(x = arc_x, y = arc_y, group = edge_id, color = type),
+    aes(x = arc_x, y = arc_y, group = edge_id, color = .data[[TYPE]]),
     linewidth = 0.85, alpha = 0.60
   ) +
   # Horizontal baseline
@@ -93,12 +93,12 @@ p <- ggplot() +
   ) +
   # Node labels rotated below baseline
   geom_text(
-    data = node_df, aes(x = x, y = -0.15, label = name),
+    data = node_df, aes(x = x, y = -0.06 * arc_top, label = name),
     color = INK_SOFT, size = 3.5, angle = 40, hjust = 1, vjust = 1
   ) +
-  scale_color_manual(values = rel_colors, name = "Relationship") +
+  scale_color_manual(values = rel_colors, name = TYPE) +
   scale_x_continuous(expand = expansion(mult = c(0.08, 0.08))) +
-  coord_cartesian(ylim = c(-0.8, 2.8), clip = "off") +
+  coord_cartesian(ylim = c(-0.32 * arc_top, 1.13 * arc_top), clip = "off") +
   labs(title = plot_title) +
   theme_void() +
   theme(
