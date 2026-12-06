@@ -125,8 +125,7 @@ p <- ggplot() +
   # Colored zone arcs, fill mapped to the zone factor
   geom_polygon(
     data = zones_df,
-    aes(x = x, y = y, fill = zone, group = zone),
-    alpha = 0.88
+    aes(x = x, y = y, fill = zone, group = zone)
   ) +
   scale_fill_manual(values = setNames(ZONE_COLORS[seq_len(n_zones)], zone_levels), guide = "none") +
   # Zone boundary separators in the page color
