@@ -15,9 +15,10 @@ INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
-# QR module colors — high contrast ink/paper tones for reliable scanning
-MODULE_DARK  <- INK      # encodes data bits
-MODULE_LIGHT <- PAGE_BG  # background (quiet) modules
+# QR module colors — fixed in both themes: scanners expect dark modules on a
+# light tile, so the code (with its quiet zone) stays a light tile on the dark page
+MODULE_DARK  <- "#1A1A17"  # encodes data bits
+MODULE_LIGHT <- "#FAF8F1"  # background (quiet) modules and quiet zone
 
 # Data: replace these parameters with your own content, for example CONTENT <- "WIFI:S:home;T:WPA;P:secret;;"
 CONTENT          <- "https://anyplot.ai"  # the text or URL to encode
