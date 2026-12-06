@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' flamegraph-basic: Flame Graph for Performance Profiling
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 86/100 | Created: 2026-06-08
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens — Imprint, theme-adaptive chrome
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -16,7 +14,6 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
 # Imprint warm anchors — semantic exception for the conventional
 # flame-graph aesthetic (matte red → ochre → amber).
@@ -28,10 +25,16 @@ FLAME_TIP   <- "#DDCC77"  # amber (Imprint anchor) — tip of flame
 LABEL_DARK  <- "#1A1A17"
 LABEL_LIGHT <- "#F0EFE8"
 
-# Data — simulated CPU profile of a model-training script.
-# Each row is a leaf call stack and its sample count; parent widths
-# are derived by summing all descendant leaves through the prefix.
-stacks <- tibble::tribble(
+# Columns: set these to your table's column names
+FUNCTION_NAME <- "Function"            # role: function
+STACK         <- "Call stack"          # role: stack
+SAMPLES       <- "Samples (CPU time)"  # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("profile.csv", check.names = FALSE)
+# Simulated CPU profile of a model-training script. Each row is a leaf call
+# stack (semicolon-delimited, root first) and its sample count.
+set.seed(42)
+df <- tibble::tribble(
   ~stack, ~value,
   "main;parse_config;tokenize;regex_match",                         24,
   "main;parse_config;tokenize;trim_ws",                              8,
@@ -59,24 +62,25 @@ stacks <- tibble::tribble(
   "main;render_report;format_summary",                               9,
   "main;render_report;write_output",                                 6,
   "main;render_report;compress_artifacts",                           4
-)
+) |>
+  mutate(func = sub(".*;", "", stack)) |>
+  select(func, stack, value) |>
+  setNames(c(FUNCTION_NAME, STACK, SAMPLES))
 
+# Plot: reads only df and the constants above
 # Expand each leaf stack into per-depth prefix frames, then aggregate.
-expand_stack <- function(stack_str, val) {
-  parts <- strsplit(stack_str, ";", fixed = TRUE)[[1]]
+frames <- do.call(rbind, lapply(seq_len(nrow(df)), function(r) {
+  parts <- strsplit(df[[STACK]][r], ";", fixed = TRUE)[[1]]
   tibble::tibble(
     depth  = seq_along(parts),
-    func   = parts,
     prefix = vapply(seq_along(parts),
                     function(i) paste(parts[seq_len(i)], collapse = ";"),
                     character(1)),
-    value  = val
+    !!SAMPLES := df[[SAMPLES]][r]
   )
-}
-
-frames <- do.call(rbind, Map(expand_stack, stacks$stack, stacks$value)) %>%
-  group_by(depth, prefix) %>%
-  summarise(value = sum(value), .groups = "drop") %>%
+})) |>
+  group_by(depth, prefix) |>
+  summarise(value = sum(.data[[SAMPLES]], na.rm = TRUE), .groups = "drop") |>
   mutate(
     func   = vapply(strsplit(prefix, ";", fixed = TRUE),
                     function(p) p[length(p)], character(1)),
@@ -84,8 +88,8 @@ frames <- do.call(rbind, Map(expand_stack, stacks$stack, stacks$value)) %>%
                     function(p) if (length(p) == 1) NA_character_
                                 else paste(p[-length(p)], collapse = ";"),
                     character(1))
-  ) %>%
-  arrange(depth, prefix) %>%
+  ) |>
+  arrange(depth, prefix) |>
   as.data.frame()
 
 # Lay out x positions: each child sits within its parent's span,
@@ -150,7 +154,6 @@ frames$lum <- 0.2126 * fill_lin[, 1] +
               0.0722 * fill_lin[, 3]
 frames$label_color <- ifelse(frames$lum < 0.25, LABEL_LIGHT, LABEL_DARK)
 
-# Plot
 p <- ggplot(frames,
             aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = depth)) +
   geom_rect(color = ELEVATED_BG, linewidth = 0.5) +
@@ -175,7 +178,7 @@ p <- ggplot(frames,
   ) +
   labs(
     title = "flamegraph-basic · r · ggplot2 · anyplot.ai",
-    x     = "Samples (CPU time)",
+    x     = SAMPLES,
     y     = "Call stack depth"
   ) +
   theme_minimal(base_size = 8) +
