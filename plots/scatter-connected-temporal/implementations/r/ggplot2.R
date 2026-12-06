@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-connected-temporal: Connected Scatter Plot with Temporal Path
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
@@ -81,8 +81,7 @@ p <- ggplot(df, aes(x = .data[[UNEMPLOYMENT]], y = .data[[INFLATION]])) +
   geom_path(
     aes(color = .data[[YEAR]]),
     linewidth = 1.0,
-    alpha     = 0.85,
-    lineend   = "round",
+    lineend  = "round",
     linejoin  = "round"
   ) +
   geom_segment(
@@ -94,8 +93,7 @@ p <- ggplot(df, aes(x = .data[[UNEMPLOYMENT]], y = .data[[INFLATION]])) +
   ) +
   geom_point(
     aes(color = .data[[YEAR]]),
-    size  = 3.5,
-    alpha = 0.95
+    size = 3.5
   ) +
   geom_text(
     data     = df_labels,
