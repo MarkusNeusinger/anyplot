@@ -54,7 +54,7 @@ n_axes <- nlevels(df[[COMPETENCY]])
 score_max <- max(df[[SCORE]], na.rm = TRUE)
 ring_step <- 20
 ring_max <- ceiling(score_max / ring_step) * ring_step
-label_radius <- ring_max * 1.11
+label_radius <- ring_max * 1.18
 
 # Duplicate each series' first point at position n_axes + 1 to close the polygon
 radar_df <- df |>
@@ -86,7 +86,7 @@ p <- ggplot(radar_df, aes(x = axis_pos, y = .data[[SCORE]], group = .data[[EMPLO
             hjust = 0.5, vjust = 0.5) +
   coord_radar(theta = "x", start = 0) +
   scale_x_continuous(limits = c(1, n_axes + 1), expand = c(0, 0)) +
-  scale_y_continuous(limits = c(0, ring_max * 1.12), breaks = seq(0, ring_max, ring_step),
+  scale_y_continuous(limits = c(0, label_radius * 1.01), breaks = seq(0, ring_max, ring_step),
                      expand = c(0, 0)) +
   scale_fill_manual(values = IMPRINT_PALETTE) +
   scale_color_manual(values = IMPRINT_PALETTE) +
