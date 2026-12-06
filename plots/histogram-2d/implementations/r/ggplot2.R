@@ -1,13 +1,11 @@
 #' anyplot.ai
 #' histogram-2d: 2D Histogram Heatmap
-#' Library: ggplot2 3.5.1 | R 4.4.1
+#' Library: ggplot2 | R
 #' Quality: 82/100 | Created: 2026-09-05
 
 library(ggplot2)
 library(tibble)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -15,31 +13,41 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
-# --- Data --------------------------------------------------------------------
-# Daily returns (%) for two correlated asset classes: equities vs. bonds.
+# Imprint sequential ramp (fields: coloured cells fill the plot)
+SEQ_FIELDS <- if (THEME == "light") {
+  list(colours = c("#66E2B2", "#009E73", "#024582", "#351E45"), values = c(0, 0.369, 0.803, 1))
+} else {
+  list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
+}
+
+# Columns: set these to your table's column names
+EQUITY <- "Equity Daily Return (%)"  # role: x
+BOND   <- "Bond Daily Return (%)"    # role: y
+
+# Data: replace this block with your own table, for example df <- read.csv("returns.csv", check.names = FALSE)
+set.seed(42)
 n <- 20000
 equity_returns <- rnorm(n, mean = 0.05, sd = 1.2)
 bond_returns <- 0.35 * equity_returns + rnorm(n, mean = 0.02, sd = 0.5)
+df <- tibble::tibble(
+  !!EQUITY := equity_returns,
+  !!BOND   := bond_returns
+)
 
-df <- tibble(equity_returns = equity_returns, bond_returns = bond_returns)
-
-# --- Plot ---------------------------------------------------------------------
-title_text <- "histogram-2d · r · ggplot2 · anyplot.ai"
-
-p <- ggplot(df, aes(x = equity_returns, y = bond_returns)) +
-  geom_bin2d(bins = 28) +
-  scale_fill_gradient(
-    low = "#009E73",
-    high = "#4467A3",
-    name = "Count",
-    trans = "sqrt",
+# Plot: reads only df and the constants above
+p <- ggplot(df, aes(x = .data[[EQUITY]], y = .data[[BOND]])) +
+  geom_bin2d(bins = 20) +
+  scale_fill_gradientn(
+    colours = SEQ_FIELDS$colours,
+    values = SEQ_FIELDS$values,
+    name = "Count (sqrt scale)",
+    transform = "sqrt",
     labels = scales::label_comma()
   ) +
-  stat_density_2d(color = INK_SOFT, linewidth = 0.25, alpha = 0.5) +
   labs(
-    title = title_text,
-    x = "Equity Daily Return (%)",
-    y = "Bond Daily Return (%)"
+    title = "histogram-2d · r · ggplot2 · anyplot.ai",
+    x = EQUITY,
+    y = BOND
   ) +
   theme_minimal(base_size = 8) +
   theme(
