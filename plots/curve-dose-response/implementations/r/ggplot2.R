@@ -8,8 +8,6 @@ library(dplyr)
 library(tibble)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -17,206 +15,211 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+GRID        <- alpha(INK, 0.15)
 
+# Imprint palette
 IMPRINT_PALETTE <- c(
     "#009E73", "#C475FD", "#4467A3", "#BD8233",
     "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# Data — concentrations in nM, 10 points per compound spanning 6 decades
-conc_obs_nM <- 10^seq(-1, 5, length.out = 10)
+# Columns: set these to your table's column names
+CONC     <- "Concentration (nM)"  # role: concentration
+RESPONSE <- "Response (%)"        # role: response
+COMPOUND <- "Compound"            # role: compound
+SEM      <- "SEM (%)"             # role: response_sem
 
-resp_a_true <- 4 + (94 - 4) / (1 + (20  / conc_obs_nM)^1.8)
-resp_b_true <- 6 + (88 - 6) / (1 + (800 / conc_obs_nM)^1.1)
+# Data: replace this block with your own table, for example df <- read.csv("assay.csv", check.names = FALSE)
+set.seed(42)
+conc_nM     <- 10^seq(-1, 5, length.out = 10)
+resp_a_true <- 4 + (94 - 4) / (1 + (20  / conc_nM)^1.8)
+resp_b_true <- 6 + (88 - 6) / (1 + (800 / conc_nM)^1.1)
 
 df <- tibble(
-    conc     = rep(conc_obs_nM, 2),
-    response = c(
+    !!CONC     := rep(conc_nM, 2),
+    !!RESPONSE := c(
         pmax(0, pmin(100, resp_a_true + rnorm(10, 0, 4))),
         pmax(0, pmin(100, resp_b_true + rnorm(10, 0, 4)))
     ),
-    sem      = c(runif(10, 1.5, 3.5), runif(10, 1.5, 3.5)),
-    compound = rep(c("Compound A", "Compound B"), each = 10)
+    !!SEM      := c(runif(10, 1.5, 3.5), runif(10, 1.5, 3.5)),
+    !!COMPOUND  := rep(c("Compound A", "Compound B"), each = 10)
 )
 
-# Fit 4PL models via nonlinear least squares
-fit_a <- nls(
-    response ~ Bottom + (Top - Bottom) / (1 + (EC50 / conc)^Hill),
-    data  = filter(df, compound == "Compound A"),
-    start = list(Bottom = 4, Top = 94, EC50 = 20, Hill = 1.5)
-)
+# Plot: reads only df and the constants above
+compounds <- unique(df[[COMPOUND]])
+comp_colors <- setNames(IMPRINT_PALETTE[seq_along(compounds)], compounds)
 
-fit_b <- nls(
-    response ~ Bottom + (Top - Bottom) / (1 + (EC50 / conc)^Hill),
-    data  = filter(df, compound == "Compound B"),
-    start = list(Bottom = 6, Top = 88, EC50 = 800, Hill = 1.0)
-)
+# Concentration range of the curves: half a decade beyond the data on each side
+log_lo <- log10(min(df[[CONC]], na.rm = TRUE))
+log_hi <- log10(max(df[[CONC]], na.rm = TRUE))
+x_left  <- 10^(log_lo - 0.5)
+x_right <- 10^(log_hi + 0.5)
+conc_fine <- 10^seq(log10(x_left), log10(x_right), length.out = 400)
 
-# Fine concentration grid for smooth curves
-conc_fine <- 10^seq(-1.5, 5.5, length.out = 400)
-
-coef_a <- coef(fit_a)
-coef_b <- coef(fit_b)
-vcov_a <- vcov(fit_a)
-
-pred_a <- predict(fit_a, newdata = data.frame(conc = conc_fine))
-pred_b <- predict(fit_b, newdata = data.frame(conc = conc_fine))
-
-# 95% confidence band for Compound A via delta method (gradient of 4PL w.r.t. params)
-se_a <- sapply(conc_fine, function(x) {
-    B <- coef_a["Bottom"]; Tp <- coef_a["Top"]
-    E <- coef_a["EC50"];   H  <- coef_a["Hill"]
-    r <- (E / x)^H; denom <- 1 + r
-    g <- c(r / denom, 1 / denom,
-           -(Tp - B) * H * r / (E * denom^2),
-           -(Tp - B) * r * log(E / x) / denom^2)
-    sqrt(as.numeric(t(g) %*% vcov_a %*% g))
+# Fit a 4PL model per compound by nonlinear least squares
+fits <- lapply(compounds, function(cmp) {
+    d <- na.omit(data.frame(
+        conc     = df[[CONC]][df[[COMPOUND]] == cmp],
+        response = df[[RESPONSE]][df[[COMPOUND]] == cmp]
+    ))
+    d <- d[d$conc > 0, ]
+    r_lo <- min(d$response)
+    r_hi <- max(d$response)
+    pad  <- 0.5 * (r_hi - r_lo)
+    mid  <- (r_lo + r_hi) / 2
+    # Bounded port fit keeps the optimiser inside the 4PL's valid region
+    nls(
+        response ~ Bottom + (Top - Bottom) / (1 + (EC50 / conc)^Hill),
+        data      = d,
+        start     = list(
+            Bottom = r_lo, Top = r_hi,
+            EC50   = d$conc[which.min(abs(d$response - mid))], Hill = 1.5
+        ),
+        algorithm = "port",
+        control   = nls.control(maxiter = 200, warnOnly = TRUE),
+        lower     = c(r_lo - pad, r_lo, min(d$conc) / 10, 0.2),
+        upper     = c(r_hi, r_hi + pad, max(d$conc) * 10, 8)
+    )
 })
+names(fits) <- compounds
 
-df_curves <- tibble(
-    conc     = rep(conc_fine, 2),
-    response = c(pred_a, pred_b),
-    compound = rep(c("Compound A", "Compound B"), each = 400)
-)
+df_curves <- bind_rows(lapply(compounds, function(cmp) {
+    tibble(
+        !!CONC     := conc_fine,
+        !!RESPONSE := predict(fits[[cmp]], newdata = data.frame(conc = conc_fine)),
+        !!COMPOUND := cmp
+    )
+}))
 
-df_ci_a <- tibble(
-    conc = conc_fine,
-    ymin = pred_a - 1.96 * se_a,
-    ymax = pred_a + 1.96 * se_a
-)
+# Per-compound parameters for the EC50 crosshairs and labels
+info <- bind_rows(lapply(seq_along(compounds), function(i) {
+    cf <- coef(fits[[i]])
+    tibble(
+        !!COMPOUND := compounds[i],
+        ec50   = unname(cf["EC50"]),
+        mid    = unname((cf["Bottom"] + cf["Top"]) / 2),
+        bottom = unname(cf["Bottom"]),
+        top    = unname(cf["Top"]),
+        lab_dy = c(-10, 8)[(i - 1) %% 2 + 1],
+        lab_dx = c(2.0, 1.8)[(i - 1) %% 2 + 1]
+    )
+}))
 
-# EC50 and half-response values for crosshair annotations
-ec50_a <- coef_a["EC50"]
-ec50_b <- coef_b["EC50"]
-hmid_a <- (coef_a["Bottom"] + coef_a["Top"]) / 2
-hmid_b <- (coef_b["Bottom"] + coef_b["Top"]) / 2
-x_left  <- 10^(-1.5)
-x_right <- 10^5.5
+# 95% confidence band for the first compound via the delta method
+# (gradient of the 4PL with respect to its parameters)
+coef_1 <- coef(fits[[1]])
+vcov_1 <- vcov(fits[[1]])
+pred_1 <- predict(fits[[1]], newdata = data.frame(conc = conc_fine))
+se_1 <- sapply(conc_fine, function(x) {
+    r <- (coef_1["EC50"] / x)^coef_1["Hill"]
+    denom <- 1 + r
+    span <- coef_1["Top"] - coef_1["Bottom"]
+    g <- c(r / denom, 1 / denom,
+           -span * coef_1["Hill"] * r / (coef_1["EC50"] * denom^2),
+           -span * r * log(coef_1["EC50"] / x) / denom^2)
+    sqrt(as.numeric(t(g) %*% vcov_1 %*% g))
+})
+df_ci <- tibble(conc = conc_fine, ymin = pred_1 - 1.96 * se_1, ymax = pred_1 + 1.96 * se_1)
 
-comp_colors <- c(
-    "Compound A" = IMPRINT_PALETTE[1],
-    "Compound B" = IMPRINT_PALETTE[2]
-)
+# Response axis: a little beyond the lowest bar and the highest asymptote
+y_lo <- min(df[[RESPONSE]] - df[[SEM]], info$bottom, na.rm = TRUE) - 9
+y_hi <- max(df[[RESPONSE]] + df[[SEM]], info$top, na.rm = TRUE) + 8
 
-# Plot
+# Potency ratio between the first two compounds, when there are two
+short_name <- function(x) sub(".* ", "", x)
+ratio_layer <- if (nrow(info) >= 2) {
+    annotate(
+        "text",
+        x = 10^(log_hi - 1), y = info$bottom[1] + 0.25 * (info$top[1] - info$bottom[1]),
+        label = sprintf(
+            "Potency ratio (%s/%s): %.0f×",
+            short_name(info[[COMPOUND]][2]), short_name(info[[COMPOUND]][1]),
+            info$ec50[2] / info$ec50[1]
+        ),
+        color = INK_MUTED, size = 2.8, hjust = 0.5, fontface = "italic"
+    )
+}
+
 p <- ggplot() +
-    # 95% CI ribbon — Compound A only
+    # 95% CI ribbon: first compound only
     geom_ribbon(
-        data  = df_ci_a,
+        data  = df_ci,
         aes(x = conc, ymin = ymin, ymax = ymax),
         fill  = IMPRINT_PALETTE[1],
         alpha = 0.18
     ) +
-    # Top and bottom asymptote dashed lines (Compound A)
+    # Top and bottom asymptote dashed lines (first compound)
     geom_hline(
-        yintercept = coef_a["Top"],
-        linetype = "dashed", color = INK_SOFT, linewidth = 0.4
-    ) +
-    geom_hline(
-        yintercept = coef_a["Bottom"],
+        yintercept = c(info$top[1], info$bottom[1]),
         linetype = "dashed", color = INK_SOFT, linewidth = 0.4
     ) +
     # Asymptote labels at right margin
     annotate(
         "text",
-        x = x_right * 0.88, y = coef_a["Top"] + 3.5,
-        label = "Top", color = INK_MUTED, size = 2.6, hjust = 1, fontface = "italic"
+        x = x_right * 0.88, y = c(info$top[1], info$bottom[1]) + 3.5,
+        label = c("Top", "Bottom"), color = INK_MUTED, size = 2.6, hjust = 1, fontface = "italic"
     ) +
-    annotate(
-        "text",
-        x = x_right * 0.88, y = coef_a["Bottom"] + 3.5,
-        label = "Bottom", color = INK_MUTED, size = 2.6, hjust = 1, fontface = "italic"
+    # EC50 crosshairs: vertical down to the axis, horizontal out to the left edge
+    geom_segment(
+        data = info,
+        aes(x = ec50, xend = ec50, y = y_lo + 2, yend = mid, color = .data[[COMPOUND]]),
+        linetype = "dashed", linewidth = 0.7
     ) +
-    # EC50 crosshair — Compound A
-    annotate(
-        "segment",
-        x = ec50_a, xend = ec50_a, y = -3, yend = hmid_a,
-        linetype = "dashed", color = IMPRINT_PALETTE[1], linewidth = 0.7
-    ) +
-    annotate(
-        "segment",
-        x = x_left, xend = ec50_a, y = hmid_a, yend = hmid_a,
-        linetype = "dashed", color = IMPRINT_PALETTE[1], linewidth = 0.7
-    ) +
-    # EC50 crosshair — Compound B
-    annotate(
-        "segment",
-        x = ec50_b, xend = ec50_b, y = -3, yend = hmid_b,
-        linetype = "dashed", color = IMPRINT_PALETTE[2], linewidth = 0.7
-    ) +
-    annotate(
-        "segment",
-        x = x_left, xend = ec50_b, y = hmid_b, yend = hmid_b,
-        linetype = "dashed", color = IMPRINT_PALETTE[2], linewidth = 0.7
+    geom_segment(
+        data = info,
+        aes(x = x_left, xend = ec50, y = mid, yend = mid, color = .data[[COMPOUND]]),
+        linetype = "dashed", linewidth = 0.7
     ) +
     # Fitted 4PL curves
     geom_line(
         data      = df_curves,
-        aes(x = conc, y = response, color = compound),
+        aes(x = .data[[CONC]], y = .data[[RESPONSE]], color = .data[[COMPOUND]]),
         linewidth = 1.4
     ) +
     # Observed data: error bars then points (bars behind points)
     geom_errorbar(
         data      = df,
-        aes(x = conc, ymin = response - sem, ymax = response + sem, color = compound),
+        aes(x = .data[[CONC]], ymin = .data[[RESPONSE]] - .data[[SEM]],
+            ymax = .data[[RESPONSE]] + .data[[SEM]], color = .data[[COMPOUND]]),
         width     = 0.08,
         linewidth = 0.7
     ) +
     geom_point(
         data   = df,
-        aes(x = conc, y = response, color = compound),
+        aes(x = .data[[CONC]], y = .data[[RESPONSE]], color = .data[[COMPOUND]]),
         size   = 2.5,
         shape  = 21,
         fill   = PAGE_BG,
         stroke = 1.2
     ) +
-    # EC50 label annotations with background box for visual weight
-    annotate(
-        "label",
-        x = ec50_a * 2.0, y = hmid_a - 10,
-        label        = sprintf("EC50 = %.0f nM", ec50_a),
-        color        = IMPRINT_PALETTE[1],
-        fill         = ELEVATED_BG,
-        label.size   = 0.15,
+    # EC50 value labels with a background box
+    geom_label(
+        data = info,
+        aes(x = ec50 * lab_dx, y = mid + lab_dy, label = sprintf("EC50 = %.0f nM", ec50),
+            color = .data[[COMPOUND]]),
+        fill          = ELEVATED_BG,
+        linewidth     = 0.15,
         label.padding = unit(0.12, "lines"),
-        size = 3.0, hjust = 0, fontface = "italic"
+        size = 3.0, hjust = 0, fontface = "italic",
+        show.legend = FALSE
     ) +
-    annotate(
-        "label",
-        x = ec50_b * 1.8, y = hmid_b + 8,
-        label        = sprintf("EC50 = %.0f nM", ec50_b),
-        color        = IMPRINT_PALETTE[2],
-        fill         = ELEVATED_BG,
-        label.size   = 0.15,
-        label.padding = unit(0.12, "lines"),
-        size = 3.0, hjust = 0, fontface = "italic"
-    ) +
-    # Potency ratio annotation
-    annotate(
-        "text",
-        x = 10^4, y = 30,
-        label = sprintf("Potency ratio (B/A): %.0f×", ec50_b / ec50_a),
-        color = INK_MUTED, size = 2.8, hjust = 0.5, fontface = "italic"
-    ) +
-    # Axis scales
+    ratio_layer +
     scale_x_log10(
-        breaks = c(0.1, 1, 10, 100, 1000, 10000, 100000),
-        labels = c("0.1", "1", "10", "100", "1k", "10k", "100k"),
-        limits = c(x_left, x_right),
-        name   = "Concentration (nM)"
+        breaks = 10^seq(ceiling(log_lo), floor(log_hi) + 1),
+        labels = \(b) ifelse(b >= 1000, paste0(b / 1000, "k"), as.character(b)),
+        limits = c(x_left, x_right)
     ) +
-    scale_y_continuous(
-        breaks = seq(0, 100, 20),
-        limits = c(-5, 108),
-        name   = "Response (%)"
-    ) +
+    scale_y_continuous(breaks = seq(0, 100, 20), limits = c(y_lo, y_hi)) +
     scale_color_manual(values = comp_colors, name = NULL) +
-    labs(title = "curve-dose-response · r · ggplot2 · anyplot.ai") +
+    labs(
+        x = CONC, y = RESPONSE,
+        title = "curve-dose-response · r · ggplot2 · anyplot.ai"
+    ) +
     theme_minimal(base_size = 8) +
     theme(
         plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
         panel.background  = element_rect(fill = PAGE_BG, color = NA),
-        panel.grid.major  = element_line(color = INK_MUTED, linewidth = 0.15),
+        panel.grid.major  = element_line(color = GRID, linewidth = 0.3),
         panel.grid.minor  = element_blank(),
         panel.border      = element_blank(),
         axis.line.x       = element_line(color = INK_SOFT, linewidth = 0.4),
@@ -228,9 +231,7 @@ p <- ggplot() +
             color = INK, size = 12, hjust = 0.5,
             margin = margin(b = 8)
         ),
-        legend.background = element_rect(
-            fill = ELEVATED_BG, color = INK_MUTED, linewidth = 0.25
-        ),
+        legend.background = element_rect(fill = ELEVATED_BG, color = NA),
         legend.text       = element_text(color = INK_SOFT, size = 8),
         legend.key.size        = unit(1.2, "lines"),
         legend.position        = "inside",
