@@ -2,54 +2,51 @@ library: ggplot2
 language: r
 specification_id: scatter-lag
 created: '2026-06-24T23:02:09Z'
-updated: '2026-06-24T23:18:09Z'
+updated: '2026-12-06T12:11:05Z'
 generated_by: claude-sonnet
-workflow_run: 28135023237
+workflow_run: 47647205547
 issue: 5251
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'Full spec compliance: diagonal reference line (geom_abline), temporal color coding
-    (scale_color_gradient), and correlation annotation (annotate label) all implemented
-    correctly'
-  - Canonical imprint_seq palette (low=#009E73, high=#4467A3) used correctly for continuous
-    gradient — no prohibited colormaps
-  - 'Both renders pass theme-readability checks: light render uses warm off-white
-    (#FAF8F1) background with dark text; dark render uses warm near-black (#1A1A17)
-    with light text — no dark-on-dark failures'
-  - 'Annotation box styled for both themes: ELEVATED_BG fill and INK text color in
-    annotate(''label'', ...) with rounded corners (label.r) and explicit padding —
-    correctly adapts to each theme'
-  - 'Good data density handling: 299 points with size=2.5 and alpha=0.65 avoids overplotting
-    without losing individual point visibility'
+  - Continuous time-index coloring uses the imprint_seq marks stops of each theme
+    via scale_color_gradientn(values = ...), so the dark render runs olive -> green
+    -> pale blue and the light one green -> deep blue -> violet
+  - coord_fixed(ratio = 1) with shared padded limits on both axes makes the y = x
+    reference run exactly corner to corner of a square panel, as a lag plot should
+  - Axis titles name the variable, unit and lag order ('Temperature residual (°C)
+    at t + 1'), and the lag is derived from the LAG column so other lags work unchanged
+  - Correlation label is anchored at -Inf/Inf with annotate('label') on the elevated
+    surface, clear of the points in both themes
+  - Both themes thread INK / INK_SOFT / PAGE_BG tokens through every text and chrome
+    element; no dark-on-dark
   weaknesses:
-  - 'library(scales) is imported but no scales:: functions are directly called — scales
-    is auto-loaded by ggplot2 as a dependency; remove this redundant import to clean
-    up the preamble'
-  - axis.line = element_line(...) sets all four axis sides; prefer axis.line.x.bottom
-    and axis.line.y.left to explicitly limit lines to bottom/left for a cleaner no-top-right-spine
-    look
-  - 'Design Excellence could be elevated: consider a subtle subtitle (e.g. ''AR(1)
-    synthetic time series, lag k=1'') to give viewers immediate data context without
-    requiring them to read the correlation annotation first'
+  - 'Suggestion: the square coord_fixed panel with a right-hand colorbar leaves empty
+    bands above the title and below the x-axis title; a slightly wider colorbar block
+    or tighter plot.margin would let the panel grow'
+  - 'Suggestion: stats::arima.sim(list(ar = phi), n) or stats::filter(eps, phi, method
+    = ''recursive'') could replace the 4-line AR(1) loop'
+  - 'Suggestion: at alpha 0.65 the dark ramp''s olive low end reads dim on #1A1A17;
+    a slightly higher alpha would keep the earliest points closer to the colorbar''s
+    colors'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint chrome background, not pure white
-      Chrome: Title "scatter-lag · r · ggplot2 · anyplot.ai" in bold dark text, clearly readable. Axis labels "y(t)" and "y(t + 1)" in dark text, well-proportioned. Tick labels (-2.5, 0.0, 2.5) in medium-dark text, clearly readable. Subtle grid lines visible but not dominant. Correlation annotation "r = 0.66" in a rounded-corner box (top-left) with off-white fill and dark text — fully readable.
-      Data: 299 scatter points colored in a continuous gradient from brand green (#009E73) at low time index to blue (#4467A3) at high time index. Diagonal dashed reference line in medium-dark gray clearly visible. Colorbar legend on right with "Time index" label, tick marks at 100 and 200.
-      Legibility verdict: PASS — all text elements readable against light background
+      Background: warm off-white #FAF8F1 on a square 2400x2400 canvas
+      Chrome: bold title 'scatter-lag · r · ggplot2 · anyplot.ai' top-left, axis titles 'Temperature residual (°C) at t' / 'at t + 1' in dark ink, tick labels -2.5..5.0 in soft dark ink on both axes, subtle grid, left and bottom axis lines; 'r = 0.66' in a bordered label at the top-left of the panel — all readable
+      Data: 299 translucent points coloured by time index on the imprint_seq marks ramp (#009E73 green -> #024582 deep blue -> #351E45 violet), dashed INK_SOFT y = x line corner to corner of the square panel; 'Time index' colorbar (100, 200) on an elevated panel at the right
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark chrome background, not pure black
-      Chrome: Title in light cream text on dark background — fully readable. Axis labels and tick labels in light/muted text, readable with good contrast against the dark surface. Dashed reference line rendered in white/light gray, highly visible. Annotation box "r = 0.66" with dark elevated (#242420) fill and light (#F0EFE8) text — readable. No dark-on-dark failures detected.
-      Data: Scatter point colors are identical to the light render (green → blue gradient unchanged — only chrome flipped). Points are visible and distinguishable from the dark background.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark issues
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles and r label in light ink, ticks in soft light ink, grid subtle, r label on #242420 with light border — no dark-on-dark
+      Data: same points and layout; the continuous ramp uses the dark marks stops (olive #6F7E20 -> #009E73 -> pale blue #CDD9FF), as a continuous ramp should; dashed y = x line in light grey; colorbar on the elevated dark panel
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -60,77 +57,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (axis.title=10, axis.text=8, plot.title=12
-          bold). Readable in both themes. No proportional sizing violations.
+        comment: Title 12 pt bold, axis titles 10 pt, ticks and legend text 8 pt,
+          all explicit; readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotation box (r=0.66) positioned at top-left with -Inf/Inf anchoring
-          — avoids data. No text collisions.
+        comment: No text collisions; the r label sits in the empty top-left corner
+          clear of the points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 299 points at size=2.5, alpha=0.65 — appropriate density handling.
-          Points clearly visible in both themes.
+        comment: 299 points at size 2.5 with alpha 0.65 keep the dense centre readable;
+          colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue gradient is CVD-safe; no red-green as sole signal.
+        comment: Sequential green-blue-violet / olive-green-pale-blue ramp varies
+          in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Good proportions, nothing clipped.
-          Title spans ~60% width — appropriate for mandated title format.
+        comment: Square 2400x2400 canvas (gate passed); coord_fixed panel with a right
+          colorbar; nothing cut off; modest empty bands above the title and below
+          the x title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: y(t) and y(t+1) are precise mathematical notation for a lag plot.
-          Title follows required spec-id · r · ggplot2 · anyplot.ai format.
+        comment: '''Temperature residual (°C) at t'' / ''at t + 1'': variable, unit
+          and lag order'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (low=#009E73, high=#4467A3) used for continuous gradient.
-          Backgrounds #FAF8F1 (light) and #1A1A17 (dark). Both renders theme-correct.'
+        comment: 'imprint_seq marks stops per theme (light #009E73-#024582-#351E45,
+          dark #6F7E20-#009E73-#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above-default polish: canonical imprint palette, annotate(''label'')
-          with rounded corners and explicit padding, guide_colorbar with custom barwidth/barheight.
-          Not at max tier but clearly above default.'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint ramp;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Minor grid disabled, major grid at 0.15 alpha (very subtle), panel
-          border removed, axis lines styled. axis.line applies to all 4 sides — slightly
-          less refined than specifying axis.line.x.bottom + axis.line.y.left.
+        comment: 'Beyond the baseline: shared padded limits plus coord_fixed give
+          a true square lag frame with the diagonal corner to corner, and a slim 0.5-wide
+          colorbar on an elevated panel'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Clear visual hierarchy: temporal coloring reveals how autocorrelation
-          evolves over time; r=0.66 annotation quantifies the pattern; diagonal reference
-          line anchors interpretation. Solid data storytelling.'
+        comment: The temporal coloring and r annotation are Notes-prescribed; no further
+          hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -140,27 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lag scatter plot: y(t) vs y(t+1).'
+        comment: Correct lag scatter y(t) vs y(t+k)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal reference line (geom_abline y=x), temporal color coding,
-          correlation annotation (r=0.66), configurable lag (lag_k variable) all present.
+        comment: y = x dashed reference, configurable lag (LAG column / LAG_K), time-index
+          coloring with labeled colorbar, r annotation; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=y(t), y=y(t+1) correctly mapped. All data visible within axis ranges.
+        comment: x = value at t, y = value at t+1; both axes share the same padded
+          limits; all points visible at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-lag · r · ggplot2 · anyplot.ai' matches required format
-          exactly. Legend 'Time index' colorbar is appropriate.
+        comment: Title 'scatter-lag · r · ggplot2 · anyplot.ai' correct; colorbar
+          titled 'Time index'
     data_quality:
       score: 15
       max: 15
@@ -170,24 +168,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all lag plot aspects: autocorrelation structure, temporal
-          evolution, reference line, quantitative annotation.'
+        comment: Shows a clear positively autocorrelated band with temporal coloring
+          and outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: AR(1) hourly temperature residuals (phi=0.72) is plausible and neutral.
-          Realistic autocorrelation strength (r=0.66).
+        comment: AR(1) hourly temperature residuals, named on the axes with °C — plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=300 within spec range (100-5000). Standardized values (-3 to 3)
-          appropriate for AR process. Lag=1 is default as specified.
+        comment: n = 300 within 100-5000; residuals of about ±4 °C and r = 0.66 consistent
+          with phi = 0.72 (no Check values in the spec)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -195,35 +193,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Clean sequential script.
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'library(scales) imported but no scales:: functions directly called.
-          scales is auto-loaded as a ggplot2 dependency — explicit import is redundant.'
+        passed: true
+        comment: ggplot2 and ragg both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable. No fake UI.
+        comment: Lean; the 4-line AR(1) loop is at most a suggestion
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via sprintf. Uses ragg::agg_png. Current
-          ggplot2 3.5.1 API.
+        comment: Saves plot-{THEME}.png with ragg; ggplot2 4.x annotate label API
+          (border.colour, linewidth)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,27 +228,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar of graphics composition (ggplot + geom + scale + theme),
-          guide_colorbar() with custom dimensions, theme_minimal() + theme() layering,
-          geom_abline() for reference — idiomatic ggplot2.
+        comment: Layered grammar, geom_abline for y = x, annotate('label') anchored
+          at -Inf/Inf, theme_minimal + theme() overrides
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: annotate('label', ...) with rounded corners (label.r) and explicit
-          padding is distinctively ggplot2. guide_colorbar() customization and adjustcolor()
-          for grid alpha are R/ggplot2-specific.
+        comment: coord_fixed(ratio = 1) for an equal-scale lag frame and scale_color_gradientn
+          with explicit values for the ramp stops
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T12:07:30Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - annotations
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
+  - grid-styling
