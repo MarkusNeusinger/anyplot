@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: indicator-bollinger
 created: '2026-05-17T09:55:01Z'
-updated: '2026-12-06T20:22:15Z'
+updated: '2026-12-06T20:30:13Z'
 generated_by: claude-sonnet
-workflow_run: 47696527605
+workflow_run: 47697332489
 issue: 3237
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,37 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - 'Correct Bollinger structure in one Imprint hue: thick solid price, dashed 20-day
-    SMA, thin band edges and a 0.15-alpha ribbon, all readable through the fill in
-    both themes'
+  - 'Correct Bollinger structure on one price axis in a single Imprint hue: thick
+    solid close price, dashed 20-day SMA, dotted band edges and a 0.15-alpha ribbon,
+    with price and SMA readable through the fill in both themes'
+  - 'Idiomatic ggplot2 legend: constant keys mapped inside aes() to linetype and linewidth,
+    with scale_linetype_manual/scale_linewidth_manual sharing the same breaks so ggplot2
+    merges them into one key that names price, SMA and bands'
+  - Legend text 'Bands (SMA ± 2 SD)' and '20-day SMA' state the parameters in the
+    chart itself
   - Bands computed from full 20-period windows only, starting at period 20 as the
     spec permits
-  - Graded line-weight and alpha hierarchy separates price, middle band and envelope
-    without extra colors
-  - Theme tokens threaded through all chrome; grid at INK 15 % per the style guide
+  - Theme tokens threaded through title, axis, tick and legend text; horizontal-only
+    grid at INK 15 %
   weaknesses:
-  - 'SC-04 (both): the solid price line, the dashed 20-day SMA and the band edges/ribbon
-    are all #009E73 with no legend entry or direct label, so a reader cannot tell
-    which line is the price and which the middle band → a key for the three elements
-    (e.g. a short legend via mapped linetype with scale_linetype_manual, or direct
-    labels at the right edge). Likely cause: constant color/linetype set outside aes(),
-    so ggplot2 builds no legend.'
-  - 'Suggestion: mark the squeeze (narrowest bands, mid-March to early April) or add
-    a band-width panel, as the Notes allow'
+  - 'Suggestion: mark the squeeze (narrowest bands, early to mid March) or add a band-width
+    panel, as the Notes allow'
+  - 'Suggestion: the dotted band edges at linewidth 0.5 read faint on the dark background;
+    a slightly heavier dot would give the envelope more presence'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: title 'indicator-bollinger · r · ggplot2 · anyplot.ai' top-left in dark ink; 'Date' and 'Price ($)' axis titles dark; ticks 100/110/120 and Jan-Jun in soft grey; horizontal-only grid at 15 % ink, subtle; all readable
-      Data: all #009E73 - thick solid close line from Jan 1, dashed SMA and thin band edges with a pale green ribbon starting at period 20 (~Jan 20) and running to end of May; bands wide in Jan-Feb and May, narrower in Mar-Apr; no legend
+      Chrome: title 'indicator-bollinger · r · ggplot2 · anyplot.ai' top-left in dark ink; one-row legend below it, left-aligned (Close price solid, 20-day SMA dashed, Bands (SMA ± 2 SD) dotted) in soft ink; 'Date' and 'Price ($)' axis titles dark; ticks 100/110/120 and Jan-Jun in soft grey; horizontal-only subtle grid; all readable
+      Data: all #009E73 - thick solid close line from Jan 1, dashed SMA and dotted band edges with a pale green 0.15 ribbon starting at period 20 (~Jan 20) through end of May; bands wide in late Jan and late Apr-May, narrow in early-mid March; price pierces the upper band in March/April and the lower band in early May
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, 3200x1800
-      Chrome: title and axis titles in light ink, ticks light grey, grid subtle light; no dark-on-dark text
-      Data: identical #009E73 price, dashed SMA and band edges; ribbon reads as dark green tint; price and SMA clearly visible through the fill
+      Chrome: title, axis titles in light ink, ticks and legend text light grey, grid subtle light; no dark-on-dark text
+      Data: identical #009E73 price, dashed SMA and dotted band edges; ribbon reads as a dark green tint; price and SMA clearly visible through the fill; dotted edges thinner but visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,8 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt; all readable in both
-          themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt set explicitly; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,8 +68,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Price 0.9 solid, SMA 0.6 dashed, band edges 0.4 at alpha 0.6, all
-          visible through the 0.15 ribbon in both themes
+        comment: Price 1.0 solid, SMA 0.7 dashed, band edges 0.5 dotted; all visible
+          through the ribbon in both themes; legend glyphs match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,8 +94,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'All data in #009E73; #FAF8F1 / #1A1A17 backgrounds; grid at INK
-          15 % per style guide; chrome flips correctly'
+        comment: 'All data in #009E73; #FAF8F1 / #1A1A17 backgrounds; chrome flips
+          correctly'
     design_excellence:
       score: 9
       max: 20
@@ -104,15 +104,16 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline typography, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Graded line-weight and alpha hierarchy (edges 0.4/0.6, SMA 0.6/0.8,
-          price 0.9/1.0) chosen for this chart; x-grid removed
+        passed: false
+        comment: Graded linewidth + linetype hierarchy (1.0 solid / 0.7 dashed / 0.5
+          dotted) chosen for this chart; legend left-aligned under the title; x-grid
+          removed
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -120,7 +121,7 @@ review:
         passed: false
         comment: Data displayed, no focal point chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,22 +136,22 @@ review:
         max: 4
         passed: true
         comment: Price prominent (C1), shared-color bands with translucent fill (C2),
-          dashed middle band (C3); standard 20/2 parameters so no note required (C4);
-          optional band-width panel not drawn (C5, no deduction)
+          dashed middle band (C3); standard 20/2 parameters (C4); optional band-width
+          panel not drawn (C5, no deduction)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, all lines on one price axis, no displacement; y-axis fitted
-          to the data
+        comment: Date on x, all lines on one price axis at computed values; y-axis
+          fitted to the data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; but solid price, dashed SMA and band edges/ribbon
-          have no legend or direct label (defect line)
+        passed: true
+        comment: Title correct; merged legend names Close price, 20-day SMA and Bands
+          (SMA ± 2 SD)
     data_quality:
       score: 15
       max: 15
@@ -160,8 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bands widen (Jan-Feb, May) and narrow (Mar-Apr), price touches and
-          pierces bands
+        comment: Bands widen and narrow, price touches and pierces both bands
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,9 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Prices ~99-126 sensible; checked: SMA and bands NA for the first
-          19 periods, start at period 20 (late January), full 20-period window and
-          2 sd'
+        comment: 'Prices ~100-125 sensible; checked: SMA and bands NA for the first
+          19 periods, start at period 20, full 20-period window and 2 sd'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, rolling windows via inline vapply in the Data block
+        comment: Linear script Imports -> Data -> Plot -> Save; rolling windows via
+          inline vapply in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,8 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact vapply rolling mean/sd; no available base-R call computes
-          a rolling sd
+        comment: Compact vapply rolling mean/sd; no base-R call computes a rolling
+          sd
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,26 +212,27 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png via ragg at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: Idiomatic geom_ribbon + geom_line layering on one aes(x), scale_x_date(date_labels);
-          nothing beyond the default
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 4
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Constant keys mapped in aes() with manual linetype/linewidth scales
+          sharing breaks; geom_ribbon + geom_line on one aes(x); scale_x_date(date_labels)
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Relies on ggplot2 merging two guides (linetype + linewidth) with
+          identical breaks into one key
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T20:19:07Z'
+  rendered_at: '2026-12-06T20:27:18Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,6 +244,5 @@ impl_tags:
   - cumulative-sum
   - time-series
   styling:
-  - minimal-chrome
   - alpha-blending
   - grid-styling

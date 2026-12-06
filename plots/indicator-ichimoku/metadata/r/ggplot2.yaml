@@ -2,64 +2,58 @@ library: ggplot2
 language: r
 specification_id: indicator-ichimoku
 created: '2026-06-08T01:50:51Z'
-updated: '2026-06-08T02:15:40Z'
+updated: '2026-12-06T20:29:02Z'
 generated_by: claude-sonnet
-workflow_run: 27111318250
+workflow_run: 47696996656
 issue: 4669
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 84
 review:
   strengths:
-  - All five Ichimoku lines at their computed values with standard 9/26/52 windows;
-    Chikou shifted 26 periods back
+  - The cloud now runs 26 trading days past the last candle (dates extended by SHIFT,
+    spans kept in full), with green/red tint per run of the span order, so the future
+    Kumo reads as in a trading terminal
+  - Correct Ichimoku construction with the standard 9/26/52 windows; Senkou spans
+    shifted 26 periods ahead and Chikou 26 periods back, all at their computed values
+  - Role-based line hierarchy (thick solid Tenkan/Kijun, thin dashed Senkou spans,
+    dotted ochre Chikou) keeps all five lines apart from each other and from the candles
+    in both themes
   - 'Idiomatic ggplot2 legend control: a shared ''Lines'' name merges color and linetype
-    into one key, breaks= keeps candle entries out, guide_legend(override.aes) gives
-    the cloud swatches their alpha'
-  - Role-based line hierarchy (thick solid Tenkan/Kijun, thin dashed spans, dotted
-    ochre Chikou) keeps five lines apart in both themes
-  - Cloud tints cleanly green where Span A is above and red where Span B is above,
-    with the candles showing through
+    into one key, breaks= keeps the candle levels out, guide_legend(override.aes)
+    gives the cloud swatches their alpha, and group = run stops a ribbon from bridging
+    the other tint'
+  - Yen price scale near the index's real 2023 level with a ¥ tick prefix and 'Price
+    (JPY)' axis title
   weaknesses:
-  - 'SC-02 (both): the cloud stops at the last candle, so the 26-period future stretch
-    of Senkou Span A/B (spec Notes, C3) is missing → extend the time axis 26 trading
-    days past the last candle and plot the spans there. Likely cause: senkou_span_a/b
-    truncated with [seq_len(n)] and df built only over the price dates.'
-  - 'SC-03 (both): the last 26 computed values of each Senkou span are cut off the
-    plot → all n values shown at their shifted dates. Likely cause: the same [seq_len(n)]
-    truncation.'
-  - 'VQ-03 (both): candle bodies are 0.6 day wide (date ± 0.3) and read almost as
-    thin as the wicks → about 0.7 of a trading-day slot (roughly 2× wider). Likely
-    cause: geom_rect xmin = date - 0.3, xmax = date + 0.3.'
-  - 'DQ-02, DQ-03 (both): the real Nikkei 225 is shown with invented prices of $146–$173
-    in USD, about 200× below its real yen level → a fictional or generic ticker or
-    a yen scale near the index''s level. Likely cause: title prefix ''Nikkei 225'',
-    close_prices <- 150 * exp(...), y label ''Price (USD)''.'
-  - 'DE-02 (both): grid drawn in solid INK_MUTED reads heavy against the data and
-    the legends carry an INK_SOFT frame → grid at INK 15 % (alpha(INK, 0.15)) and
-    frameless legends. Likely cause: panel.grid.major color = INK_MUTED; legend.background
-    color = INK_SOFT.'
-  - 'Suggestion: give Senkou Span A its own Imprint slot so it separates more clearly
-    from the same-green Tenkan-sen.'
+  - 'DQ-02 (both): the real Nikkei 225 is named in the title while its 2023 price
+    path is invented (it ends near ¥26,600 in August 2023, where the real index stood
+    above ¥31,000) → a generic or clearly fictional index name for the synthetic series.
+    Likely cause: title_str prefix ''Nikkei 225'' over the rnorm random walk.'
+  - 'Suggestion: interpolate the crossing point between Senkou Span A and B so the
+    tint changes exactly at the twist instead of leaving a one-period unfilled wedge
+    between runs.'
+  - 'Suggestion: horizontal month labels would read faster than the 30° rotation;
+    nine short labels fit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold title 'Nikkei 225 · indicator-ichimoku · r · ggplot2 · anyplot.ai' in dark ink; y title 'Price (USD)', dollar ticks, month ticks Jan–Jul 2023 rotated 30°; grid in solid mid-grey that reads heavy; legends 'Cloud' and 'Lines' in INK_SOFT-framed boxes. All readable.
-      Data: thin green/red candles over the full x range; thick green Tenkan-sen, thick blue Kijun-sen, dotted ochre Chikou ending ~26 bars before the last candle, thin dashed green Span A / red Span B. Cloud: bearish red Apr–mid-May, bullish green mid-May to the last candle, where both cloud and spans stop — no future cloud. 'Kumo twist' label with arrow at the flip.
+      Background: warm off-white #FAF8F1, 3200x1800 canvas.
+      Chrome: bold title 'Nikkei 225 · indicator-ichimoku · r · ggplot2 · anyplot.ai' in dark ink at ~70 % width; y title 'Price (JPY)', ¥ ticks ¥27,000–¥31,000; month ticks Jan–Sep 2023 rotated 30°; subtle INK-15 % grid; left/bottom axis lines; two frameless legends on an elevated surface ('Cloud': Bullish/Bearish swatches; 'Lines': five entries with color + linetype). All readable.
+      Data: 160 green (#009E73) up / red (#AE3030) down candles with wicks; thick green Tenkan-sen, thick blue Kijun-sen stepping flat, dotted ochre Chikou ending ~26 bars before the last candle, thin dashed green Span A and red Span B. Cloud: bearish red mid-Apr–mid-May, bullish green mid-May–end Jul, bearish red from Aug running ~26 trading days past the last candle (mid-Aug) to late Sep. Translucent, candles show through.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, #B8B7B0 ticks and legend text, legends on #242420 with light frames; grid lines light grey and prominent; no dark-on-dark text.
-      Data: same categorical colors as light; cloud fills darker at alpha 0.25 but visible.
+      Chrome: light title, light-grey ticks and legend text, legends on #242420; grid subtle and visible; no dark-on-dark text.
+      Data: identical categorical colors to light (green/red candles, green Tenkan, blue Kijun, ochre Chikou, green/red spans); cloud at alpha 0.25 reads darker but clearly visible in both tints.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,49 +61,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title ~14 pt bold, axis title 10 pt, ticks and legend 8 pt; all readable
+        comment: Title ~14 pt bold, axis title 10 pt, ticks and legend 8 pt; readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; the unrequested Kumo-twist label
-          sits close to the Kijun-sen line but stays readable
+        comment: No text collisions; lines over candles are the plot type's overlay
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Candle bodies are 0.6 day wide on a ~200-day axis and read almost
-          as thin as the wicks (defect line)
+        passed: true
+        comment: Candle bodies 1.2 days wide fill most of each trading-day slot; five
+          lines distinct by color, weight and linetype; cloud swatches visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red up-down and cloud tints are mandated by the spec and differ
-          in lightness; lines also carry linetype
+        comment: Spec-mandated green/red differ in lightness; lines also carry linetype
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with the legends on the right; nothing
-          clipped
+        comment: Plot fills the 3200x1800 canvas with legends at right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Price (USD)'' with unit; date axis self-explanatory'
+        comment: '''Price (JPY)'' with unit; date axis self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Backgrounds #FAF8F1/#1A1A17; first series #009E73; semantic green/red;
-          colors identical across themes'
+          identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -119,24 +111,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Two separate legend groups (Cloud, Lines) and a deliberate line-weight
-          hierarchy (thick Tenkan/Kijun, thin dashed spans, dotted Chikou)
+        comment: Deliberate line-weight hierarchy by role (thick Tenkan/Kijun, thin
+          dashed spans, dotted Chikou) and two grouped legends
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Grid drawn in solid INK_MUTED reads heavy and legends carry an INK_SOFT
-          frame; line-weight hierarchy offsets it, so the default (defect line)
+        comment: Style-guide grid and spines met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default; the Kumo-twist callout is an unrequested annotation and
-          earns no credit
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,21 +134,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Ichimoku overlay on candlesticks — correct type
+        comment: Ichimoku overlay on candlesticks
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'The cloud stops at the last candle: Senkou Span A/B are cut to n
-          rows, so the 26-period future cloud (C3) is missing (defect line)'
+        passed: true
+        comment: 'C1–C5 all met: green/red candles, two-tint translucent cloud, spans
+          26 ahead with future cloud, Chikou 26 back, distinct Tenkan/Kijun'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The last 26 computed values of each Senkou span are truncated off
-          the axis (defect line)
+        passed: true
+        comment: All computed values at their shifted dates; y axis fitted to the
+          data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,7 +157,7 @@ review:
         comment: Title format correct with descriptive prefix; legend entries readable
           names
     data_quality:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -175,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows bullish and bearish cloud, a twist, lagging Chikou and lookback
-          gaps
+        comment: Up/down candles, bullish and bearish cloud with twists, future cloud,
+          lagging Chikou, lookback gaps
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: A real index (Nikkei 225) carrying invented prices in USD (defect
+        comment: A real index (Nikkei 225) carrying an invented 2023 price path (defect
           line)
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Nikkei 225 at $146–$173 is off its real yen scale by two orders of
-          magnitude (defect line); checked 9/26/52 windows and the ±26 shifts in code
+        passed: true
+        comment: ¥26,500–¥31,000 is in the index's real range; checked 9/26/52 windows
+          (lines 69–72), +26 span shift and −26 Chikou shift (lines 84–86)
     code_quality:
       score: 10
       max: 10
@@ -200,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; roll_high/roll_low/pad are short helpers above first
-          use
+        comment: Flat script; roll_high/roll_low/pad_tail are short helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,45 +209,40 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, no dead code
+        comment: No rolling max/min available in the R set; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png via ragg::agg_png at 8x4.5 in, 400 dpi
+        comment: ggsave plot-{THEME}.png via ragg at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: 'Default: long-format pivot and manual scales'
+        comment: Long format with .data pronoun and group aesthetic for cloud runs;
+          layered geoms over one shared x scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Shared scale name merges color+linetype into one legend, breaks=
-          hides candle keys, guide_legend(override.aes) for cloud swatches
+        comment: Shared scale name merging color+linetype legends, breaks= hiding
+          candle levels, guide_legend(override.aes)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 18402
-    code: regression
-    note: '#18402 was kept because the review found it worse than the live version
-      here: The bearish cloud ribbon now interpolates across the bullish stretch and
-      paints a false red diagonal band through the green cloud, a fill of values the
-      data does not have (cloud between mid-May and la. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-06T20:25:14Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dplyr
+  - tidyr
   techniques:
-  - annotations
   - layer-composition
   - custom-legend
   patterns:
@@ -268,3 +253,4 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - publication-ready
