@@ -18,6 +18,13 @@ INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
+# Imprint sequential ramp (marks stops of the render's theme) for the ordered speed bins
+SEQ_MARKS <- if (THEME == "light") {
+  list(colours = c("#009E73", "#024582", "#351E45"), values = c(0, 0.687, 1))
+} else {
+  list(colours = c("#6F7E20", "#009E73", "#CDD9FF"), values = c(0, 0.21, 1))
+}
+
 # Columns: set these to your table's column names
 DIRECTION <- "Wind direction"    # role: direction
 SPEED     <- "Wind speed"        # role: extra
@@ -55,9 +62,14 @@ n_directions <- nlevels(df[[DIRECTION]])
 p <- ggplot(df, aes(x = .data[[DIRECTION]], y = .data[[FREQUENCY]], fill = .data[[SPEED]])) +
   geom_col(width = 1, color = PAGE_BG, linewidth = 0.3, position = position_stack(reverse = TRUE)) +
   coord_polar(theta = "x", start = -pi / n_directions, clip = "off") +
-  scale_fill_manual(values = rep_len(IMPRINT_PALETTE, nlevels(df[[SPEED]])), name = SPEED) +
+  scale_fill_manual(
+    values = scales::gradient_n_pal(SEQ_MARKS$colours, SEQ_MARKS$values)(
+      seq(0, 1, length.out = nlevels(df[[SPEED]]))
+    ),
+    name = SPEED
+  ) +
   scale_y_continuous(labels = label_percent(scale = 1), expand = expansion(mult = c(0, 0.03))) +
-  labs(title = "polar-bar · r · ggplot2 · anyplot.ai", x = NULL, y = NULL) +
+  labs(title = "polar-bar · r · ggplot2 · anyplot.ai", x = NULL, y = FREQUENCY) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -68,7 +80,8 @@ p <- ggplot(df, aes(x = .data[[DIRECTION]], y = .data[[FREQUENCY]], fill = .data
     axis.line         = element_blank(),
     axis.ticks        = element_blank(),
     axis.text.x       = element_text(color = INK_SOFT, size = 9, margin = margin(t = 3)),
-    axis.text.y       = element_text(color = INK_SOFT, size = 7),
+    axis.text.y       = element_text(color = INK_SOFT, size = 8),
+    axis.title.y      = element_text(color = INK, size = 9),
     plot.title        = element_text(color = INK, size = 12, hjust = 0.5),
     plot.margin       = margin(t = 10, r = 10, b = 6, l = 10),
     legend.background = element_rect(fill = PAGE_BG, color = NA),
