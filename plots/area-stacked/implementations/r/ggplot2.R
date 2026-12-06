@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' area-stacked: Stacked Area Chart
 #' Library: ggplot2 | R
-#' Quality: 92/100 | Updated: 2026-08-18
+#' Quality: pending | Updated: 2026-08-18
 
 library(ggplot2)
 library(scales)
