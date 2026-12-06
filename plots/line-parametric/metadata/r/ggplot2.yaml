@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: line-parametric
 created: '2026-06-20T22:54:31Z'
-updated: '2026-12-06T21:02:34Z'
+updated: '2026-12-06T21:10:46Z'
 generated_by: claude-sonnet
-workflow_run: 47700676335
+workflow_run: 47701483604
 issue: 4424
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,49 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-para
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - geom_path() traces each curve in order of t (not sorted by x), so the Lissajous
-    loops and spiral turns are drawn as one continuous, smooth 1200-point line per
-    curve
-  - scale_color_gradientn with the theme's imprint_seq marks stops (green → deep blue
-    → violet on light, olive → green → pale blue on dark) gives a one-direction gradient
-    with increasing t and a color bar naming t
-  - facet_wrap(scales = 'free') plus aspect.ratio = 1 gives each curve its own equal-aspect
-    square panel, so the spiral's turns are round and the Lissajous lobes keep their
-    proportions
-  - Start and end points marked with distinct shapes (circle vs square) on each curve's
-    true first and last point
-  - Column constants with .data[[...]] and a Data block ending in df keep the plot
-    code adaptable to the reader's own table
-  - 'All chrome threaded through theme tokens: both renders readable, no dark-on-dark
+  - geom_path() traces each curve in order of t as one continuous 1200-point line,
+    so the Lissajous self-crossings and the spiral turns render smooth with no polygon
+    corners
+  - facet_wrap(scales = 'free') with theme(aspect.ratio = 1) gives each curve its
+    own equal-aspect square panel, so the spiral's turns are round and the Lissajous
+    lobes keep their proportions
+  - scale_color_gradientn with the theme's imprint_seq marks stops gives a one-direction
+    gradient with increasing t and a color bar named 't (0 to 1)'
+  - Start and end markers mapped to fill and shape on an Endpoint variable, so ggplot2
+    builds one merged key whose circle and square glyphs match the green and lavender
+    markers on each curve's true first and last point
+  - 'All chrome threaded through theme tokens: both renders readable, with no dark-on-dark
     text'
   weaknesses:
-  - 'VQ-03 (both): the caption key draws its ● and ■ glyphs in grey INK_SOFT while
-    the start and end markers they explain are green #009E73 and blue #4467A3 → key
-    glyphs that match the markers'' colors and shapes (for example a shape/color mapping
-    on a start/end variable so ggplot2 builds the key). Likely cause: the marker key
-    typed as caption text "● start (t = 0)    ■ end (t = max)" with plot.caption color
-    INK_SOFT.'
-  - 'Suggestion: an arrowhead (geom_path(arrow = arrow())) near each curve''s end
-    would mark traversal direction even where the Lissajous start and end markers
-    coincide.'
+  - 'Suggestion: the start/end key inherits legend.key.width = 1.2 cm from the color
+    bar, which leaves a wide gap between each glyph and its label; a key width for
+    the color guide only would tighten it.'
+  - 'Suggestion: an arrowhead near each curve''s end (geom_path(arrow = arrow()))
+    would mark direction where the Lissajous start and end markers coincide.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title "line-parametric · r · ggplot2 · anyplot.ai" top-left in dark ink; bold facet headings "Lissajous (3:2)" and "Archimedean Spiral"; shared axis titles "x(t)" / "y(t)"; grey tick labels; subtle grid; L-shaped axis lines; caption "● start (t = 0)  ■ end (t = max)" bottom-left; framed color bar "t (0 to 1)" at right. All readable.
-      Data: two square equal-aspect panels. Left: Lissajous sin(3t)/sin(2t) figure in [-1,1], six lobes and self-crossings, gradient from brand green #009E73 (t=0) through deep blue to dark violet (t=1); start circle and end square coincide at the origin. Right: Archimedean spiral of two turns from the origin out to (12.6, 0), same gradient; green start circle at the center, blue #4467A3 end square at the outer tip. Lines smooth, no polygon corners.
+      Chrome: title "line-parametric · r · ggplot2 · anyplot.ai" top-left in dark ink; bold facet headings "Lissajous (3:2)" and "Archimedean Spiral"; shared axis titles "x(t)" / "y(t)"; grey tick labels; subtle grid; L-shaped axis lines; framed color bar "t (0 to 1)" and a framed key "start (t = 0)" (green circle) / "end (t = max)" (lavender square) stacked on the right. All readable.
+      Data: two equal-aspect square panels. Left: Lissajous sin(3t)/sin(2t) in [-1,1] with its lobes and self-crossings, gradient brand green #009E73 at t=0 through deep blue to dark violet at t=1; the end square sits on the start circle at the origin. Right: two-turn Archimedean spiral from the origin to (12.57, 0), same gradient; green start circle at the center, lavender #C475FD end square at the outer tip. Markers have a thin page-colored outline. Lines smooth.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title, facet headings, axis titles in light ink #F0EFE8; tick labels and caption in #B8B7B0; grid faint but visible; legend box elevated #242420 with light border. No dark-on-dark text.
-      Data: same geometry and markers (green start circle, blue end square identical to light); the continuous ramp uses the dark marks stops, olive → brand green → pale blue #CDD9FF, so late-t segments read bright against the page.
+      Chrome: title, facet headings and axis titles in light ink; tick and legend labels in #B8B7B0; faint visible grid; legend boxes on elevated #242420 with light borders. No dark-on-dark text.
+      Data: same geometry; marker colors identical to light (green start, lavender end); the continuous ramp uses the dark marks stops olive -> brand green -> pale blue #CDD9FF, so late-t segments read bright on the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,7 +56,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (12/10/8 pt), readable in both themes
+        comment: Sizes set (12/10/8 pt), all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -72,23 +66,23 @@ review:
           by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Curves at linewidth 1.0 clear; caption key glyphs drawn grey and
-          do not match the green/blue markers (defect line)
+        comment: Curves at linewidth 1.0 clear; key glyphs match the start/end markers
+          in shape and color
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-monotone ramp; markers differ in shape as well as color
+        comment: Lightness-monotone ramp; start/end differ by shape as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two square panels and color bar fill the landscape canvas; margins
+        comment: Two square panels plus legends fit the landscape canvas; margins
           from equal aspect are permitted
       - id: VQ-06
         name: Axis Labels & Title
@@ -101,7 +95,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq marks stops of each theme via scale_color_gradientn values;
+        comment: imprint_seq marks stops per theme; markers in Imprint positions;
           backgrounds correct
     design_excellence:
       score: 10
@@ -112,23 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: bold facet headings act as panel titles above lighter
-          axis text, and the color bar sits in an elevated framed box; otherwise style-guide
-          baseline'
+        comment: 'Beyond baseline: bold facet headings as panel titles over lighter
+          axis text; legends in elevated framed boxes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the spine/grid rules: blank strip backgrounds and two aligned
-          square panels sharing one x/y title keep the layout uncluttered'
+        comment: Blank strip backgrounds and two aligned square panels sharing one
+          x/y title keep the layout uncluttered
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Gradient and start/end markers are what the Notes require; no hierarchy
-          chosen beyond them
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -138,28 +131,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Parametric curves traced by t with geom_path
+        comment: Parametric curves traced in t order with geom_path
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equal aspect (C2), gradient with increasing t (C3), Lissajous + spiral
-          labeled by facet strips (C4), start/end markers on true endpoints (C5),
-          1200 points smooth (C1)
+        comment: C1 smooth 1200 points, C2 equal aspect, C3 gradient with color bar
+          naming t, C4 Lissajous + spiral labelled by strips, C5 markers on true endpoints
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x(t) on x, y(t) on y; free scales per panel fit each curve
+        comment: x(t) on x, y(t) on y; free scales fit each curve
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; color bar 't (0 to 1)' names t; marker
-          shapes keyed in caption
+        comment: Mandated title; color bar names t; start/end keyed by a ggplot2 legend
     data_quality:
       score: 15
       max: 15
@@ -176,14 +167,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: The spec's own example curves, classical mathematical curves
+        comment: The spec's own classical curves
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Lissajous x,y span [-1,1]; spiral ends at t=4π at (12.57,
-          0) as read off the x-axis; both computed from the formulas'
+        comment: 'Checked: Lissajous spans [-1,1]; spiral ends at t=4pi at (12.57,
+          0) read off the x-axis; both computed from the formulas'
     code_quality:
       score: 10
       max: 10
@@ -193,13 +184,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → constants → Data → Plot → Save, no functions
+        comment: Imports -> tokens -> constants -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic formulas
+        comment: Deterministic formulas
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -227,31 +218,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_path for parameter order, facet_wrap with free scales, scale_color_gradientn,
-          aspect.ratio in theme
+        comment: geom_path in parameter order, facet_wrap free scales, scale_gradientn,
+          and start/end mapped to fill+shape so ggplot2 merges them into one key
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: ggplot2's faceting system combined with theme(aspect.ratio) gives
-          equal-aspect free-scale small multiples in one call
+        passed: true
+        comment: Faceting combined with theme(aspect.ratio) gives equal-aspect free-scale
+          small multiples in one call
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T20:59:27Z'
+  rendered_at: '2026-12-06T21:07:28Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dplyr
+  - ragg
   techniques:
   - faceting
   - colorbar
-  - layer-composition
-  - custom-legend
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
   - normalization
   styling:
-  - custom-colormap
-  - grid-styling
+  - gradient-fill
+  - publication-ready
