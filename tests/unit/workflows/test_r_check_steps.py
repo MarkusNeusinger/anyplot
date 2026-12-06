@@ -42,7 +42,7 @@ call = {
     "module": __file__,
     "pythonpath": os.environ.get("PYTHONPATH"),
     "grammars": os.environ.get("TREE_SITTER_LANGUAGE_PACK_LIBS_DIR"),
-    "oidc": os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"),
+    "oidc": [os.environ.get(k) for k in ("ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN")],
 }
 if "--prev" in args:
     call["prev_text"] = pathlib.Path(args[args.index("--prev") + 1]).read_text()
@@ -74,7 +74,11 @@ mkdir -p "$UV_PROJECT_ENVIRONMENT/bin"
 printf '#!/bin/sh\\nexec "{sys.executable}" "$@"\\n' > "$UV_PROJECT_ENVIRONMENT/bin/python"
 chmod +x "$UV_PROJECT_ENVIRONMENT/bin/python"
 """
+# As in the repository, agents/ and agents/anyplot/ are regular packages, so without `-P` the workspace's own
+# agents/ (the session's) would win the import over the bare tree's.
 REF_FILES = {
+    "agents/__init__.py": "",
+    "agents/anyplot/__init__.py": "",
     "agents/anyplot/code/__init__.py": "",
     "agents/anyplot/code/profiles/__init__.py": "",
     "agents/anyplot/code/profiles/r/__init__.py": "",
@@ -87,7 +91,10 @@ REF_FILES = {
     "tools/__init__.py": "",
     "tools/tree_sitter_grammars.py": STUB_GRAMMARS,
     "pyproject.toml": "[project]\nname = 'ref'\n",
-    "uv.lock": "version = 1\n",
+    "uv.lock": (
+        'version = 1\n\n[[package]]\nname = "tree-sitter"\nversion = "0.26.1"\n\n'
+        '[[package]]\nname = "tree-sitter-language-pack"\nversion = "1.25.0"\n'
+    ),
     SPEC_FILE: "# spec\n",
 }
 
@@ -147,7 +154,14 @@ class Job:
         self.ws = tmp / "ws"
         subprocess.run(["git", "clone", "-q", str(origin), str(self.ws)], check=True, env=_env())
         _git(self.ws, "checkout", "-q", "-b", f"implementation/{SPEC}/{LIB}")
-        _write(self.ws, {IMPL: "GENERATED\n", "agents/anyplot/code/profiles/r/smoke.py": BRANCH_MODULE})
+        _write(
+            self.ws,
+            {
+                IMPL: "GENERATED\n",
+                "agents/anyplot/code/profiles/r/smoke.py": BRANCH_MODULE,
+                "agents/anyplot/code/profiles/r/form.py": BRANCH_MODULE,
+            },
+        )
         _git(self.ws, "add", "-A")
         _git(self.ws, "commit", "-q", "-m", "feat: implement")
         self.rc = tmp / "anyplot-r-checks"
@@ -265,7 +279,7 @@ class TestSmokeRun:
         assert all(call["pythonpath"] == tools for call in calls)
         assert all(call["module"] == f"{tools}/agents/anyplot/code/profiles/r/smoke.py" for call in calls)
         assert all(call["grammars"] == f"{job.rc}/cache/anyplot/tree-sitter-grammars-9.9.9" for call in calls)
-        assert all(call["oidc"] is None for call in calls)  # model-written code mints no token
+        assert all(call["oidc"] == [None, None] for call in calls)  # model-written code mints no token
         out = str(job.out)
         new, pair, prev = (call["args"] for call in calls)
         assert new == [
@@ -331,6 +345,88 @@ class TestSmokeRun:
         assert result.returncode == 0, result.stdout + result.stderr
         assert "::warning::adapt_smoke_r could not copy the R smoke run" in result.stdout
         assert job.calls() == [] and not job.out.exists()
+
+
+REVIEW_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "impl-review.yml"
+PREPARE_REVIEW = "Prepare the R form check"
+# `python3 -I -m venv DIR` makes a venv whose python logs `-m pip` calls (PIP_FAIL makes them fail) and runs this
+# interpreter for anything else; every other `python3` call is this interpreter.
+FAKE_PYTHON3 = f"""#!/bin/sh
+if [ "$2" = "-m" ] && [ "$3" = "venv" ]; then
+  [ -n "$VENV_FAIL" ] && exit 1
+  mkdir -p "$4/bin"
+  cat > "$4/bin/python" <<'VENV'
+#!/bin/sh
+case " $* " in
+  *" -m pip "*) printf '%s\\n' "$*" >> "$PIP_LOG"; [ -n "$PIP_FAIL" ] && exit 1; exit 0 ;;
+esac
+exec "{sys.executable}" "$@"
+VENV
+  chmod +x "$4/bin/python"
+  exit 0
+fi
+exec "{sys.executable}" "$@"
+"""
+
+
+class TestReviewPrepare:
+    """impl-review's "Prepare the R form check", run for real with a stub venv, pip and grammar fetcher."""
+
+    @staticmethod
+    def run(job: Job, shell: list[str], *, sha: str | None = None, **extra: str):
+        workflow = yaml.safe_load(REVIEW_WORKFLOW.read_text(encoding="utf-8"))
+        (step,) = [s for j in workflow["jobs"].values() for s in j.get("steps", []) if s.get("name") == PREPARE_REVIEW]
+        script = str(step["run"])
+        assert "${{" not in script
+        (job.bin / "python3").write_text(FAKE_PYTHON3, encoding="utf-8")
+        (job.bin / "python3").chmod(0o755)
+        return subprocess.run(
+            [*shell, script],
+            cwd=job.ws,
+            env=_env(
+                PATH=f"{job.bin}:{os.environ['PATH']}",
+                RUNNER_TEMP=str(job.runner_temp),
+                GITHUB_SHA=sha or job.sha,
+                PIP_LOG=str(job.tmp / "pip.log"),
+                **extra,
+            ),
+            capture_output=True,
+            text=True,
+        )
+
+    def test_it_builds_the_tree_installs_the_two_locked_pins_and_fetches_the_grammars(self, tmp_path, shell):
+        job = Job(tmp_path, regeneration=True)
+        result = self.run(job, shell)
+        assert result.returncode == 0, result.stdout + result.stderr
+        form = job.runner_temp / "r-form"
+        for rel in ("core/__init__.py", "agents/anyplot/code/profiles/r/form.py", "tools/tree_sitter_grammars.py"):
+            assert (form / "tree" / rel).is_file(), rel
+        # The workflow ref's form.py, never the branch's; and empty package files, so no agent runtime loads.
+        assert (form / "tree" / "agents/anyplot/code/profiles/r/form.py").read_text(encoding="utf-8") == STUB_MODULE
+        for rel in ("agents/__init__.py", "agents/anyplot/__init__.py"):
+            assert (form / "tree" / rel).read_text(encoding="utf-8") == ""
+        (pip,) = (job.tmp / "pip.log").read_text(encoding="utf-8").splitlines()
+        assert pip.endswith(
+            "-I -m pip install --isolated --only-binary :all: --quiet --disable-pip-version-check "
+            "tree-sitter==0.26.1 tree-sitter-language-pack==1.25.0"
+        )
+        assert (form / "cache" / "anyplot" / "tree-sitter-grammars-9.9.9" / "libtree_sitter_r.so").is_file()
+
+    @pytest.mark.parametrize(
+        ("extra", "warning"),
+        [
+            ({"PIP_FAIL": "1"}, "the R form check's interpreter or grammars are not ready"),
+            ({"VENV_FAIL": "1"}, "the R form check's interpreter or grammars are not ready"),
+            ({"sha": "0" * 40}, "the R form check could not copy its tree or pins"),
+        ],
+        ids=["pip", "venv", "no-ref"],
+    )
+    def test_a_failure_leaves_no_interpreter(self, tmp_path, shell, extra, warning):
+        job = Job(tmp_path, regeneration=True)
+        result = self.run(job, shell, **extra)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert f"::warning::{warning}" in result.stdout
+        assert not (job.runner_temp / "r-form").exists()
 
 
 class TestWiring:

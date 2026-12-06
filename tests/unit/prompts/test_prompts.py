@@ -1486,6 +1486,9 @@ class TestAdaptableCode:
         ) in step
         assert "/tmp/anyplot-r-checks/r-check smoke pair --new" in step
         assert "Julia and JavaScript skip this step." in step
+        # The base rules the generator reads first say the same.
+        generator = (PROMPTS_DIR / "plot-generator.md").read_text()
+        assert "4. **For Python and R**, run the adaptability self-check" in generator
         assert "10-minute timeout" in step
         assert "**At most three attempts in total,**" in step
         assert "Adaptability never blocks the implementation" in step

@@ -180,10 +180,13 @@ RULES = (
 )
 # A deviation the owner allows with a good reason: the self-check names it, the generator decides.
 ADVISORY = frozenset({"palette"})
-# Enforced on a first generation only: a regeneration in R, Julia or JavaScript keeps working data code
-# (the owner's decision of 2026-10-23), so its self-check reports the layout and the review records it.
+# Enforced on a first generation only: a regeneration in Julia or JavaScript keeps working data code
+# (the owner's decision of 2026-10-23), so its self-check reports the layout and the review records it. An R
+# regeneration converts its data code (the owner's decision of 2026-12-05), but the R form check of the
+# generator's Step 3c says how, so the line stays advisory there and points to that check.
 REGENERATION_ADVISORY = frozenset({"data-block"})
 REGENERATION_KEEPS = "a regeneration keeps its working data code, so this is not fixed"
+REGENERATION_CONVERTS = "a regeneration converts its data code as the form check of Step 3c says, so fix it there"
 LANGUAGES = ("python", "r", "julia", "javascript")
 
 # Python blue and yellow, then the variant-D palette. An alpha suffix (#RRGGBBAA) counts too.
@@ -1265,9 +1268,8 @@ def selfcheck_lines(
         what, path, quote = reason(key, library)
         if regeneration and key in REGENERATION_ADVISORY:
             gaps = "; ".join(details[key])
-            lines.append(
-                f"{key} (advisory on a regeneration): {what}: {gaps}; {REGENERATION_KEEPS} → {path}: “{quote}”"
-            )
+            note = REGENERATION_CONVERTS if language == "r" else REGENERATION_KEEPS
+            lines.append(f"{key} (advisory on a regeneration): {what}: {gaps}; {note} → {path}: “{quote}”")
         elif key in advisory_keys:
             listed = ", ".join(details.get(key, []))
             lines.append(f"{key} (advisory): {listed}: {what} → {path}: “{quote}”")

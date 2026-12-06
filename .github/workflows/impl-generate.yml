@@ -956,6 +956,11 @@ jobs:
             exit 0
           fi
           GRAMMARS=$(echo "$RC"/cache/anyplot/tree-sitter-grammars-*)
+          if [ ! -d "$GRAMMARS" ]; then
+            echo "::warning::the R checks found no grammar directory under ${RC}/cache; they do not run"
+            rm -rf "$RC"
+            exit 0
+          fi
           cat > "$RC/r-check" <<LAUNCHER
           #!/bin/sh
           # r-check form|smoke ARGS: the R form check or the R smoke run of ${GITHUB_SHA}.

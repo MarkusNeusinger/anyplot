@@ -271,9 +271,8 @@ merges with the admin token.
 
 ### `adapt_record.py`
 Adapt records (stdlib). `impl-review.yml`'s "Adaptability check (record-only)"
-runs `record` once per side of a Python pair (an R pair once the workflows run
-the R checks; the record has the same form for both, and until then an R pair
-has no record and the gate reads `no_record`): the PR head (`--side new`) and, on
+runs `record` once per side of a Python or R pair (the record has the same form
+for both): the PR head (`--side new`) and, on
 a regeneration, the predecessor from `origin/main` (`--side prev`). It combines
 the checker mirror's `--out` record (verbatim, plus its exit code) with the
 smoke run that impl-generate staged under `staging/.../adapt/`. A missing staged

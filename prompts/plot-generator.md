@@ -616,6 +616,6 @@ After generating the code:
    - Are top/right spines removed?
    - Is the design polished beyond defaults?
 3. **For interactive libraries**, also check `plot-light.html` and `plot-dark.html` render correctly.
-4. **For Python**, run the adaptability self-check (`prompts/workflow-prompts/impl-generate-claude.md`, Step 3c): the static check of the six zones and a smoke run of the file on perturbed tables (renamed columns, more and fewer categories, more and fewer rows, scaled values, a missing value).
+4. **For Python and R**, run the adaptability self-check (`prompts/workflow-prompts/impl-generate-claude.md`, Step 3c): the static check of the six zones and a smoke run of the file on perturbed tables (renamed columns, more and fewer categories, more and fewer rows, scaled values, a missing value).
 
 If there are issues, fix them and re-run both themes until both plots look correct.

@@ -110,14 +110,18 @@ runs:
       # built for another Ubuntu release installs without error and fails only
       # here, at load time, instead of in the middle of a generation run.
       # install.packages only warns when a package fails, so readr, when asked
-      # for, is loaded here too.
+      # for, is loaded here too. It feeds only the record-only R checks, so a
+      # missing readr warns and never stops a generation; CI's R tests fail on
+      # it (ANYPLOT_REQUIRE_R).
       shell: bash
       env:
         SETUP_R_READR: ${{ inputs.readr }}
       run: |
         Rscript -e '
           library(ggplot2); library(ragg); library(tidyr); library(stringr)
-          if (identical(Sys.getenv("SETUP_R_READR"), "true")) library(readr)
+          if (identical(Sys.getenv("SETUP_R_READR"), "true") && !requireNamespace("readr", quietly = TRUE)) {
+            cat("::warning::readr did not install; the R smoke run cannot read its data.csv\n")
+          }
           stopifnot(str_detect("anyplot", "plot"))
           tmp <- tempfile(fileext = ".png")
           ggsave(tmp, ggplot(mtcars, aes(wt, mpg)) + geom_point(),
