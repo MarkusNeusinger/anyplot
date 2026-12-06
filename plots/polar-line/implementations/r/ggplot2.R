@@ -1,50 +1,47 @@
 #' anyplot.ai
 #' polar-line: Polar Line Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 82/100 | Created: 2026-09-05
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome") ----
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-GRID_RULE   <- grDevices::adjustcolor(INK, alpha.f = 0.18)
+# Grid: INK mixed 18 % into the page colour as an opaque hex, so the radial
+# spokes stay subtle where they cross the compass labels
+GRID_RULE   <- colorRampPalette(c(PAGE_BG, INK))(101)[19]
+# Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data: mean wind speed by compass bearing for three monitoring stations ----
+# Constants
+FULL_TURN <- 360  # degrees in one cycle, where the closing point sits
+
+# Columns: set these to your table's column names
+BEARING  <- "Bearing (degrees)"                         # role: theta
+STATIONS <- c("Station A", "Station B", "Station C")    # role: radius
+
+# Data: replace this block with your own table, for example df <- read.csv("wind.csv", check.names = FALSE)
+set.seed(42)
 bearings <- seq(0, 350, by = 10)
-stations <- c("Station A", "Station B", "Station C")
 prevailing_bearing <- c(0, 120, 240)
 mean_speed <- c(18, 14, 21)
 gust_amplitude <- c(8, 6, 9)
 
-wind <- tibble::tibble(
-  station = rep(stations, each = length(bearings)),
-  bearing = rep(bearings, times = length(stations)),
-  prevailing = rep(prevailing_bearing, each = length(bearings)),
-  base = rep(mean_speed, each = length(bearings)),
-  amplitude = rep(gust_amplitude, each = length(bearings))
-) %>%
-  mutate(
-    wind_speed = pmax(base + amplitude * cos((bearing - prevailing) * pi / 180) +
-      rnorm(n(), 0, 1.2), 2)
-  )
+speeds <- sapply(seq_along(STATIONS), \(i) {
+  pmax(mean_speed[i] + gust_amplitude[i] * cos((bearings - prevailing_bearing[i]) * pi / 180) +
+    rnorm(length(bearings), 0, 1.2), 2)
+})
+colnames(speeds) <- STATIONS
+df <- tibble::as_tibble(cbind(setNames(data.frame(bearings), BEARING), speeds), .name_repair = "minimal")
 
-# Duplicate the bearing-0 point at 360 so each station's line closes into a loop
-wind_closed <- wind %>%
-  filter(bearing == 0) %>%
-  mutate(bearing = 360) %>%
-  bind_rows(wind, .) %>%
-  arrange(station, bearing)
-
-# --- Chrome ------------------------------------------------------------------
+# Plot: reads only df and the constants above
+# Chrome
 anyplot_theme <- theme_minimal(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -62,22 +59,33 @@ anyplot_theme <- theme_minimal(base_size = 8) +
     legend.title      = element_text(color = INK, size = 10)
   )
 
-# --- Plot ----------------------------------------------------------------------
-p <- ggplot(wind_closed, aes(x = bearing, y = wind_speed, color = station)) +
+SPEED_LABEL <- "Wind speed (km/h)"
+df_long <- df |>
+  tidyr::pivot_longer(all_of(STATIONS), names_to = "station", values_to = "speed") |>
+  mutate(station = factor(station, levels = STATIONS))
+
+# Duplicate the bearing-0 point at 360 so each station's line closes into a loop
+df_closed <- df_long |>
+  filter(.data[[BEARING]] == min(.data[[BEARING]])) |>
+  mutate(!!BEARING := FULL_TURN) |>
+  bind_rows(df_long) |>
+  arrange(station, .data[[BEARING]])
+
+p <- ggplot(df_closed, aes(x = .data[[BEARING]], y = speed, color = station)) +
   geom_path(linewidth = 1.1) +
-  geom_point(data = filter(wind_closed, bearing != 360), size = 1.8) +
-  scale_color_manual(values = IMPRINT_PALETTE[1:3]) +
+  geom_point(data = filter(df_closed, .data[[BEARING]] != FULL_TURN), size = 1.8) +
+  scale_color_manual(values = IMPRINT_PALETTE) +
   scale_x_continuous(
     breaks = seq(0, 315, by = 45),
     labels = c("N", "NE", "E", "SE", "S", "SW", "W", "NW"),
-    limits = c(0, 360)
+    limits = c(0, FULL_TURN)
   ) +
   scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.08))) +
   coord_polar(theta = "x", start = 0, direction = 1) +
   labs(
     title = "polar-line · r · ggplot2 · anyplot.ai",
     x = NULL,
-    y = "Wind speed (km/h)",
+    y = SPEED_LABEL,
     color = "Station"
   ) +
   anyplot_theme
