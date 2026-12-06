@@ -126,7 +126,7 @@ ALL_FILLS <- c(
 )
 LINE_TYPES <- setNames(c("solid", "solid", "dotted", "dashed", "dashed"), LINE_BREAKS)
 
-title_str <- "Nikkei 225 · indicator-ichimoku · r · ggplot2 · anyplot.ai"
+title_str <- "Sample Equity Index · indicator-ichimoku · r · ggplot2 · anyplot.ai"
 title_fs  <- max(8, round(12 * 67 / nchar(title_str)))
 
 p <- ggplot(df, aes(x = .data[[DATE]])) +
