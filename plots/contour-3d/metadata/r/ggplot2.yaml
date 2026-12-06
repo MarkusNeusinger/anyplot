@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: contour-3d
 created: '2026-09-10T00:14:34Z'
-updated: '2026-12-06T18:13:43Z'
+updated: '2026-12-06T18:21:58Z'
 generated_by: claude-sonnet
-workflow_run: 47683102471
+workflow_run: 47684055495
 issue: 3230
 language_version: 4.6.1
 library_version: 4.0.3
@@ -16,36 +16,40 @@ quality_score: 84
 review:
   strengths:
   - Level curves lifted to their bilinearly interpolated surface heights and repeated
-    as dashed contours directly below on the base plane, matching the spec's 3D contour
+    as dashed contours on the base plane directly below, matching the spec's 3D contour
     form
   - scale_fill_stepsn with the imprint_seq fields stops per theme; its 0.5-step breaks
     coincide with the isoline levels, so bands and lines read as one contour system
-  - 'Theme tokens threaded through all chrome: no dark-on-dark or light-on-light text;
-    isolines switch to INK so they stay distinguishable on the surface in both themes'
+  - Theme tokens threaded through all chrome; isolines switch to INK so they stay
+    distinguishable on the surface in both themes
   - Data block takes a long table with column constants and rebuilds the grid matrix
     from it, tolerating missing cells
+  - The axis lines run behind the surface, so the relief hides the parts of the x,
+    y and z axes it covers
   weaknesses:
-  - 'VQ-02 (both): the x, y and z axis lines start at the back floor corner (x = -4,
-    y = -4, z = -1.2), which the surface hides, yet all three are drawn over the hill
-    and cut across its isolines → layer the axis segments before the surface polygons
-    so the relief covers them. Likely cause: geom_segment(data = axis_lines) added
-    after geom_polygon(data = surface_df).'
+  - 'VQ-02 (both): the far halves of the 0.5 and 1.0 isoline rings and the dashed
+    base-plane contours are drawn on top of the hill and of the surface''s front edge
+    that should hide them, so hidden lines show through the relief → draw each line
+    segment only where the surface does not cover it (depth-sort the line segments
+    with the quads, or draw the base contours before the surface polygons). Likely
+    cause: geom_path(surface_lines) and geom_path(base_lines) layered after geom_polygon(surface_df).'
   - 'Suggestion: color the bands from the isoline polygons (or a finer interpolated
     mesh) so band edges follow the smooth level curves instead of the saw-toothed
     quad steps.'
-  - 'Suggestion: short tick marks from each floating tick label to its axis line would
-    make clear which axis the ''0'' near the corner and the z-axis ''-1'' belong to.'
+  - 'Suggestion: the z tick column (-1..3) sits 4.5 units left of its axis line and
+    its ''-1'' interleaves with the y ticks ''-2'' and ''0''; short tick marks or
+    a smaller offset would tie each label to its axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centred title 'contour-3d · r · ggplot2 · anyplot.ai' in dark ink; three axis lines in soft ink meeting at the back floor corner, bold axis titles x (m), y (m), E (kV/m); floating tick labels (-4..4 on x and y, -1..3 on z) in soft ink; stepped color bar 'E (kV/m)' 0.5-3.0 on the right. All readable.
-      Data: a single smooth peak as a 40x40 quad mesh filled with imprint_seq light fields stops (pale mint low, brand green, deep blue, dark violet summit); six dark isolines on the surface at 0.5-steps; dashed grey contours on the base plane below. Axis lines are drawn over the hill.
+      Chrome: centred title 'contour-3d · r · ggplot2 · anyplot.ai' in dark ink; soft-ink axis lines from the back floor corner, now hidden behind the surface where it covers them (z axis visible above the summit, x and y axes emerging beside the surface); bold axis titles x (m), y (m), E (kV/m); floating tick labels (-4..4 on x and y, -1..3 on z); stepped color bar 'E (kV/m)' 0.5-3.0 on the right. All readable.
+      Data: single smooth peak as a 40x40 quad mesh filled with the imprint_seq light fields stops (pale mint low, brand green #009E73, deep blue, dark violet summit); six dark isolines at 0.5 steps on the surface, their far arcs visible through the hill; dashed grey contours on the base plane, drawn over the surface's front edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout, title and axis titles in light ink, ticks and axis lines light grey; no dark-on-dark text.
-      Data: continuous ramp uses the dark fields stops (dark olive low, brand green, pale blue summit); isolines in light ink stay visible on the surface, including the pale summit ring; dashed base contours faint grey.
+      Chrome: same layout; title and axis titles in light ink, ticks and axis lines light grey; no dark-on-dark text.
+      Data: continuous ramp uses the dark fields stops (dark olive low, brand green, pale blue summit); isolines in light ink visible on the surface including the summit ring; dashed base contours faint grey but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,24 +61,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, bold axis titles, ticks and legend explicitly sized;
-          all readable in both themes
+        comment: Title 12 pt, bold axis titles ~9 pt, tick labels ~8 pt, legend text
+          set; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: The x, y and z axis lines meet at the back floor corner (x = -4,
-          y = -4, below the surface) but are layered after the surface polygons, so
-          all three cross over the hill instead of being hidden by it (defect line);
-          no text collisions
+        comment: Axis lines now behind the surface; far isoline arcs and base contours
+          still drawn over the relief that hides them (defect line); no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 40x40 mesh with hairline page-colored edges, six isolines and dashed
-          base contours all visible
+          base contours visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -98,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields stops per theme (mint-green-blue-violet light,
-          olive-green-pale blue dark); backgrounds correct
+        comment: 'imprint_seq fields stops per theme (mint-green-blue-violet light,
+          olive-green-pale blue dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -109,14 +111,14 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Bold axis titles against soft tick ink, stepped color bands whose
-          breaks coincide with the isoline levels
+        comment: Bold ink axis titles against soft-ink ticks; stepped color bands
+          whose breaks coincide with the isoline levels
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Hairline page-colored mesh edges, translucent dashed base-plane contours
+        comment: Hairline page-colored mesh edges and translucent dashed base contours
           kept quiet beneath the relief
       - id: DE-03
         name: Data Storytelling
@@ -140,14 +142,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Sequential colormap, regular 0.5-step isolines, base-plane projection,
-          color bar: all present; C1-C5 met'
+        comment: Sequential colormap, regular 0.5-step isolines, base-plane projection,
+          color bar; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y/z mapped correctly, isolines at interpolated surface heights,
+        comment: x/y/z mapped correctly; isolines at interpolated surface heights,
           base contours directly below
       - id: SC-04
         name: Title & Legend
@@ -164,7 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Surface, nested isolines, base projection on a 40x40 grid
+        comment: Surface, nested isolines and base projection on a 40x40 grid
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,7 +178,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: -4..4 m grid, 0-3.4 kV/m; no Check values in the spec
+        comment: -4..4 m grid, 0-3.4 kV/m peak; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -186,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short projection/interpolation helpers above first
+        comment: Top to bottom; short projection and interpolation helpers above first
           use, lapply lambdas
       - id: CQ-02
         name: Reproducibility
@@ -228,29 +230,23 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Binned scale_fill_stepsn with stop positions, breaks aligned to the
-          contour levels so bands and isolines coincide
+        comment: Binned scale_fill_stepsn with per-theme stop positions, breaks aligned
+          to the contour levels
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:09:50Z'
+  rendered_at: '2026-12-06T18:18:42Z'
 impl_tags:
-  dependencies:
-  - dplyr
-  - ragg
+  dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - layer-composition
-  - annotations
+  - contour-lines
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - interpolation
-  - binning
+  - contour-extraction
   styling:
-  - minimal-chrome
-  - custom-colormap
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
