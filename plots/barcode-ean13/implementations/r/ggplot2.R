@@ -42,47 +42,50 @@ PARITY <- list(
     "8" = c(0,1,0,1,1,0), "9" = c(0,1,1,0,1,0)
 )
 
-# Build 95-module EAN-13 bitstream; appends check digit when 12 digits supplied
-build_ean13 <- function(code) {
-    d <- as.integer(strsplit(code, "")[[1]])
-    if (length(d) == 12L) {
-        s <- sum(d[c(1,3,5,7,9,11)]) + 3L * sum(d[c(2,4,6,8,10,12)])
-        d <- c(d, (10L - s %% 10L) %% 10L)
-    }
-    par  <- PARITY[[as.character(d[1])]]
-    bits <- c(1L, 0L, 1L)                            # start guard (101)
-    for (i in seq_len(6L)) {
-        ch   <- as.character(d[i + 1L])
-        bits <- c(bits, if (par[i] == 0L) L_CODES[[ch]] else G_CODES[[ch]])
-    }
-    bits <- c(bits, 0L, 1L, 0L, 1L, 0L)              # center guard (01010)
-    for (i in seq_len(6L)) {
-        bits <- c(bits, R_CODES[[as.character(d[i + 7L])]])
-    }
-    list(bits = c(bits, 1L, 0L, 1L), digits = d)     # end guard (101)
+# Constants
+CODE_LEN <- 13L   # digits of a full EAN-13 code, check digit included
+
+# Columns: set these to your table's column names
+CODE <- "Code"  # role: code
+
+# Data: replace this block with your own table (12 or 13 digits; a 12-digit code gets its check digit)
+df <- tibble::tibble(
+    !!CODE := "4006381333931"   # German product (Leifheit AG)
+)
+
+# Plot: reads only df and the constants above
+digits <- as.integer(strsplit(df[[CODE]][1], "")[[1]])
+if (length(digits) < CODE_LEN) {
+    s <- sum(digits[c(1, 3, 5, 7, 9, 11)]) + 3L * sum(digits[c(2, 4, 6, 8, 10, 12)])
+    digits <- c(digits, (10L - s %% 10L) %% 10L)
 }
+parity <- PARITY[[as.character(digits[1])]]
+bits <- c(1L, 0L, 1L)                                # start guard (101)
+for (i in seq_len(6L)) {
+    ch   <- as.character(digits[i + 1L])
+    bits <- c(bits, if (parity[i] == 0L) L_CODES[[ch]] else G_CODES[[ch]])
+}
+bits <- c(bits, 0L, 1L, 0L, 1L, 0L)                  # center guard (01010)
+for (i in seq_len(6L)) {
+    bits <- c(bits, R_CODES[[as.character(digits[i + 7L])]])
+}
+bits <- c(bits, 1L, 0L, 1L)                          # end guard (101)
 
-# --- Data ---
-result <- build_ean13("4006381333931")   # German product (Leifheit AG)
-bits   <- result$bits                    # 95 modules
-digits <- result$digits                  # 13 digits [4,0,0,6,3,8,1,3,3,3,9,3,1]
-
+n_mod     <- length(bits)   # 95 modules
 quiet     <- 9L    # quiet-zone modules each side (EAN-13 spec minimum)
 bar_h     <- 40    # bar height in module units
 guard_ext <- 3     # guard bar descender below y = 0
 
-guard_idx <- c(0L:2L, 45L:49L, 92L:94L)
-bar_pos   <- which(bits == 1L) - 1L          # 0-indexed positions
-is_guard  <- bar_pos %in% guard_idx
-
+pos      <- which(bits == 1L) - 1L   # 0-indexed bar modules
+is_guard <- pos %in% c(0L:2L, 45L:49L, (n_mod - 3L):(n_mod - 1L))
 bar_df <- data.frame(
-    xmin = quiet + bar_pos,
-    xmax = quiet + bar_pos + 1L,
+    xmin = quiet + pos,
+    xmax = quiet + pos + 1L,
     ymin = ifelse(is_guard, -guard_ext, 0),
     ymax = bar_h
 )
 
-total_w <- quiet + 95L + quiet   # 113 modules total
+total_w <- quiet + n_mod + quiet
 
 # Human-readable digit x-coordinates (module units)
 x_first <- quiet / 2                                    # first digit outside left guard
@@ -91,21 +94,22 @@ x_right <- quiet + 3L + 42L + 5L + (0L:5L) * 7L + 3.5 # right group: 6 digits
 
 digit_df <- data.frame(
     x     = c(x_first, x_left, x_right),
-    y     = rep(-guard_ext - 2.5, 13L),
+    y     = rep(-guard_ext - 2.5, length(digits)),
     label = as.character(digits)
 )
 
 # Structural bracket geometry (module-unit coordinates)
-# Left group  occupies bits  3–44 → x = quiet+3 to quiet+45 = 12…54
-# Right group occupies bits 50–91 → x = quiet+50 to quiet+92 = 59…101
-left_x1  <- quiet + 3L;  left_x2  <- quiet + 45L   # 12, 54
-right_x1 <- quiet + 50L; right_x2 <- quiet + 92L   # 59, 101
+# Left group  occupies modules 3-44, right group modules 50-91
+left_x1  <- quiet + 3L;  left_x2  <- quiet + 45L
+right_x1 <- quiet + 50L; right_x2 <- quiet + 92L
 brk_y    <- bar_h + 5                               # bracket line y
 lbl_y    <- bar_h + 12                              # label y (above bracket)
 tick_h   <- 2                                       # bracket tick descent
 
-# --- Plot ---
-p <- ggplot() +
+subtitle <- sprintf("EAN-13 · %s · GS1 prefix %s (Germany) · check digit: %d",
+                    paste(digits, collapse = ""), paste(digits[1:3], collapse = ""), digits[13])
+
+p <-ggplot() +
     # Barcode bars
     geom_rect(
         data = bar_df,
@@ -150,7 +154,7 @@ p <- ggplot() +
     scale_y_continuous(limits = c(-guard_ext - 13, bar_h + 20), expand = c(0, 0)) +
     labs(
         title    = "barcode-ean13 · r · ggplot2 · anyplot.ai",
-        subtitle = "EAN-13 · 4006381333931 · GS1 prefix 400 (Germany) · check digit: 1"
+        subtitle = subtitle
     ) +
     theme_void() +
     theme(
