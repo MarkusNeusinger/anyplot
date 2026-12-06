@@ -18,55 +18,59 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # --- Columns: set these to your table's column names ------------------------
-BIOMARKER <- "Biomarker level"  # role: x (predictor)
-STATUS    <- "Status"           # role: group (binary outcome label)
+BIOMARKER <- "Serum CRP (mg/L)"  # role: x
+STATUS    <- "Status"           # role: y
+PROB      <- "Probability"      # role: probability
+CI_LOWER  <- "CI lower"         # role: ci_lower
+CI_UPPER  <- "CI upper"         # role: ci_upper
 
-# --- Data: replace this block with your own table ---------------------------
-# Medical diagnostic context: biomarker level predicts disease probability
+# Data: replace this block with your own table, for example df <- read.csv("patients.csv", check.names = FALSE)
+# Medical diagnostic context: serum CRP (strictly positive, right-skewed) predicts disease probability
 set.seed(42)
 n <- 150
-biomarker <- rnorm(n, mean = 5, sd = 2)
-disease <- rbinom(n, size = 1, prob = 1 / (1 + exp(-(0.8 * biomarker - 2))))
+biomarker <- rlnorm(n, meanlog = log(5), sdlog = 0.45)
+disease <- rbinom(n, size = 1, prob = plogis(0.8 * (biomarker - 5)))
 df <- tibble::tibble(
   !!BIOMARKER := biomarker,
   !!STATUS    := factor(disease, levels = c(0, 1), labels = c("No Disease", "Disease"))
 )
 
-# --- Plot: reads only df and the constants above ----------------------------
-status_num <- as.integer(df[[STATUS]]) - 1L
-fit <- glm(status_num ~ x, family = binomial(link = "logit"),
-           data = data.frame(x = df[[BIOMARKER]]))
+# Plot: reads only df and the constants above
+status_fct <- as.factor(df[[STATUS]])  # keeps the level order of a factor
+status_num <- as.integer(as.integer(status_fct) > 1L)  # first level = 0, any other = 1
+fit <- glm(y ~ x, family = binomial(link = "logit"),
+           data = data.frame(x = df[[BIOMARKER]], y = status_num))
 
 # Smooth curve with a 95% interval built on the link scale (stays within 0..1)
-x_range <- range(df[[BIOMARKER]])
+x_range <- range(df[[BIOMARKER]], na.rm = TRUE)
 curve <- data.frame(x = seq(x_range[1] - 0.5, x_range[2] + 0.5, length.out = 300))
 pred <- predict(fit, newdata = curve, type = "link", se.fit = TRUE)
-curve$probability <- plogis(pred$fit)
-curve$ci_lower    <- plogis(pred$fit - 1.96 * pred$se.fit)
-curve$ci_upper    <- plogis(pred$fit + 1.96 * pred$se.fit)
+curve[[PROB]]     <- plogis(pred$fit)
+curve[[CI_LOWER]] <- plogis(pred$fit - 1.96 * pred$se.fit)
+curve[[CI_UPPER]] <- plogis(pred$fit + 1.96 * pred$se.fit)
 
 # Jitter along y only, so every point keeps its exact x value
 points_df <- data.frame(
   x      = df[[BIOMARKER]],
-  y      = status_num + rnorm(nrow(df), sd = 0.03),
-  status = df[[STATUS]]
+  status = status_fct
 )
+points_df$y <- status_num + rnorm(nrow(df), sd = 0.03)
 
 p <- ggplot() +
-  geom_ribbon(data = curve, aes(x = x, ymin = ci_lower, ymax = ci_upper),
+  geom_ribbon(data = curve, aes(x = x, ymin = .data[[CI_LOWER]], ymax = .data[[CI_UPPER]]),
               fill = INK_SOFT, alpha = 0.18) +
   geom_hline(yintercept = 0.5, linetype = "dashed", color = INK_SOFT,
              linewidth = 0.5) +
   geom_point(data = points_df, aes(x = x, y = y, color = status),
              size = 2.5, alpha = 0.6) +
-  geom_line(data = curve, aes(x = x, y = probability),
+  geom_line(data = curve, aes(x = x, y = .data[[PROB]]),
             color = INK, linewidth = 1.2) +
-  scale_color_manual(values = IMPRINT_PALETTE[1:2]) +
+  scale_color_manual(values = IMPRINT_PALETTE) +
   scale_y_continuous(limits = c(-0.1, 1.1), breaks = seq(0, 1, 0.25)) +
   labs(
     title = "logistic-regression · r · ggplot2 · anyplot.ai",
     x = BIOMARKER,
-    y = "Probability",
+    y = PROB,
     color = STATUS
   ) +
   theme_minimal(base_size = 8) +
