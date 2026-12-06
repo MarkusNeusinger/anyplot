@@ -2,146 +2,137 @@ library: ggplot2
 language: r
 specification_id: heatmap-calendar
 created: '2026-07-23T22:03:59Z'
-updated: '2026-07-23T22:16:55Z'
+updated: '2026-12-06T15:03:15Z'
 generated_by: claude-sonnet
-workflow_run: 30048156739
+workflow_run: 47663800701
 issue: 1010
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - 'Correct GitHub-style calendar heatmap layout (weeks as columns, weekdays Mon-Sun
-    as rows, months as facet sections) with all required spec features present: weekday
-    labels, month header strips, sequential imprint_seq colorbar, and distinct neutral-gray
-    cells for missing dates'
-  - New peak-activity callout (subtle brand-green background wash on the busiest month's
-    facet, an outlined tile on the single-day high, and a narrative subtitle stating
-    both) directly resolves the prior review's 'no explicit visual emphasis' weakness
-    and gives the chart a clear focal point and storytelling arc
-  - Legend title upgraded from 'Commits' to 'Commits (count)', resolving the prior
-    review's VQ-06 units complaint
-  - 'Theme-adaptive chrome (background, strip fills, text, peak-day outline color)
-    correctly flips between light and dark renders while the imprint_seq gradient
-    (#009E73 to #4467A3) data colors stay pixel-identical, with no edge clipping in
-    either render'
-  - 'Clean, reproducible, KISS-structured code: set.seed(42), explicit theme font
-    sizes, correct ragg::agg_png output naming, and realistic synthetic data (seasonal
-    ramp, weekend dip, missing-tracker days)'
+  - 'Calendar layout built with geom_tile + facet_wrap: weekday rows Mon-Sun, week
+    columns aligned so day 1 lands on its weekday, one labelled section per month'
+  - 'Imprint fields ramp with per-theme stops via scale_fill_gradientn(values = ...):
+    light-to-dark on the light page, dark-to-bright on the dark page'
+  - Missing days drawn as neutral grey via na.value, clearly apart from the low-value
+    cells in both themes
+  - 'Own focal point: busiest month tinted with a facet-keyed geom_rect, single-day
+    high outlined, both named in the subtitle'
+  - Theme-adaptive chrome correct in both renders; reproducible data with weekday
+    rhythm, seasonal swing and tracker gaps
   weaknesses:
-  - x/y axis titles remain NULL (labs(x = NULL, y = NULL)); defensible for a calendar-grid
-    convention since weekday/month labels carry the categorical meaning, but it caps
-    VQ-06 short of an unambiguous full-marks case
-  - The peak-month/peak-day highlight is a solid layered-geom technique but still
-    a fairly common annotation pattern; a more ggplot2-distinctive flourish (e.g.
-    custom guide_colorbar styling, direct data labels on the peak tile) would push
-    Library Mastery further
-  - Typography hierarchy between title (13pt bold) and strip labels (9pt bold) is
-    still fairly flat, carried over from the prior review - slightly more size/weight
-    contrast would sharpen the visual hierarchy
+  - 'SC-04 (both): the grey missing-day cells (#6B6A63 light, #A8A79F dark) have no
+    key, and in the dark render the light grey sits near the pale-blue high end of
+    the colorbar, so a reader cannot tell from the legend what grey means → add a
+    ''No data'' key entry. Likely cause: scale_fill_gradientn(na.value = ...) alone;
+    the colorbar never shows na.value.'
+  - 'CQ-05 (code): guide_colorbar(barwidth = 14, barheight = 0.6) uses arguments deprecated
+    since ggplot2 3.5 → set the bar size with theme(legend.key.width / legend.key.height)
+    or guide_colorbar(theme = theme(...)). Likely cause: 3.x habit in the guide call.'
+  - 'Suggestion: the page-coloured tile borders draw visible seams across the May
+    highlight wash; a tile border of NA (or the wash drawn under a borderless tile)
+    would keep the tint continuous.'
+  - 'Suggestion: the year (2025) appears nowhere on the chart; naming it in the subtitle
+    would anchor the dates.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "heatmap-calendar · r · ggplot2 · anyplot.ai" in bold dark ink at top, fully visible with no clipping. Subtitle "Busiest month: May (208 commits) · single-day high: 15 on Mar 03" in soft dark-gray directly below, fully readable. 12 month facets (Jan-Dec, 3 rows x 4 columns) each with a bold dark-ink label on a subtly elevated cream strip. Weekday labels (Mon-Sun) in soft dark-gray on the y-axis of every facet, clearly legible. The May facet has a faint brand-green background wash distinguishing it as the busiest month; the Mar 03 tile has a bold dark-ink outline marking the single-day high. Bottom horizontal colorbar legend "Commits (count)" with ticks at 0/5/10/15 in dark ink, well separated from the bar with no overlap.
-      Data: Tile grid per month, fill = commits, gradient running from brand green (#009E73, low) through teal to blue (#4467A3, high). A handful of neutral-gray tiles mark missing-tracker days, clearly distinguishable from the green-blue gradient. First-series green confirmed at the low end of the continuous scale.
-      Legibility verdict: PASS - all title, subtitle, strip, weekday, and legend text reads clearly against the light background; no light-on-light text found.
+      Background: warm off-white #FAF8F1; month strips on the slightly brighter elevated tone.
+      Chrome: bold dark title 'heatmap-calendar · r · ggplot2 · anyplot.ai', soft-ink subtitle 'Busiest month: May (208 commits) · single-day high: 15 on Mar 03', 12 month facets (3x4) with bold strip labels, Mon-Sun weekday labels on every row of facets, bottom colorbar 'Commits (count)' 0/5/10/15. All readable.
+      Data: day tiles on the imprint_seq fields ramp, pale mint (low, weekends) -> brand green -> deep blue -> dark violet (high); grey #6B6A63 cells for missing days; May panel tinted green, Mar 03 tile outlined in dark ink.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title and subtitle, now in light/cream ink, fully visible and uncut. Month strips use a dark elevated background (#242420) with light bold text, clearly distinct from the page background. Weekday labels render in light gray, legible against the dark surface. The May facet's highlight wash and the Mar 03 peak-day outline (now a light/cream stroke) are both clearly visible against the dark background. Colorbar legend "Commits (count)" and its 0/5/10/15 ticks render in light gray/cream, easily readable.
-      Data: Tile colors are pixel-identical to the light render (green-to-blue gradient, gray NA cells) - only the chrome (background, strip fills, text, highlight stroke color) flipped, exactly as required.
-      Legibility verdict: PASS - no dark-on-dark failures observed; every title, subtitle, strip, axis, and legend text element is clearly legible against the dark background, and the peak-day outline correctly switched from dark-ink stroke to light stroke for contrast.
+      Background: warm near-black #1A1A17; month strips on #242420.
+      Chrome: title, subtitle, strip labels, weekday labels and colorbar text in light ink, all readable; no dark-on-dark text.
+      Data: the ramp takes the dark fields stops, dark olive (low) -> brand green -> pale blue (high), so low weekend days recede and busy days stand out; missing days in light grey #A8A79F; May tint and a cream outline on Mar 03 visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All key font sizes explicitly set via theme() overrides; title/subtitle/strip/weekday/legend
-          text is well-proportioned and readable in both themes; subtitle at 8.5pt
-          is the smallest element but still legible at full size
+        comment: 'Title 13 pt bold, strips 9 pt bold, weekday and legend text 8 pt,
+          legend title 10 pt: all explicit and readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, subtitle, strip labels, weekday labels,
-          tiles, highlight wash/outline, or legend
+        comment: No text collisions; tiles, strips, subtitle and colorbar stay clear
+          of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tiles (width=0.85, height=0.8) fill their calendar cells well across
-          all 12 facets; peak-day outline is clearly visible without overwhelming
-          neighboring tiles
+        comment: Tiles (0.85 x 0.8 of a cell) clearly visible in all 12 panels; the
+          colorbar reads in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue gradient is CVD-safe with good contrast;
-          NA cells use a distinct neutral gray, not a hue-only signal
+        comment: Imprint fields ramp varies strongly in lightness (mint to violet
+          light, olive to pale blue dark); no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas well suited to the 3x4 facet grid; good utilization,
-          balanced margins, nothing cut off; no canvas-gate failure
+        comment: Square 2400x2400 canvas suits the 3x4 month grid; balanced margins,
+          nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Legend title now reads 'Commits (count)' with a unit qualifier; x/y
-          axis titles are appropriately omitted since weekday tick labels + month
-          facet titles fully carry the categorical meaning of a calendar grid
+        comment: Legend title 'Commits (count)' carries the unit; axis titles are
+          rightly omitted since weekday labels and month strips name the axes
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Uses exactly the imprint_seq stops (#009E73 -> #4467A3) for single-polarity
-          commit data; theme-correct backgrounds and chrome in both renders; data
-          colors identical across themes'
+        comment: 'imprint_seq fields stops per theme via scale_fill_gradientn(values=);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom calendar-alignment data engineering, correct brand gradient,
-          and a new intentional highlight-annotation layer for the busiest month/peak
-          day - clearly above a configured default
+        comment: 'Beyond baseline: bold month strips on elevated ELEVATED_BG bands
+          and a soft-ink subtitle under the bold title give a clear three-level type
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Grid fully removed, ticks removed, generous panel spacing, subtly
-          elevated strip backgrounds - well refined
+        comment: Style-guide baseline (no grid, no ticks); the May wash is crossed
+          by page-coloured tile-border seams, so nothing beyond the default is earned
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Peak-month background wash + peak-day outline + narrative subtitle
-          together create a clear focal point and guide the viewer to the chart's
-          most important insight - resolves prior review's storytelling gap
+        comment: 'Own focal point beyond the Notes: busiest month (May) tinted, single-day
+          high (Mar 03) outlined, and a subtitle naming both'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -149,29 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct calendar-heatmap / GitHub-contribution-graph type, matching
-          the spec's named application
+        comment: 'Correct calendar heatmap: weekday rows, week columns, month sections'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Weekday labels, month headers, sequential colormap, missing-date
-          handling, and legend all present
+        comment: Weekday labels, month section headers, light-to-dark sequential ramp,
+          neutral missing cells and a colour legend all present (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=week-in-month, y=weekday, fill=commits, faceted by month - all
-          data visible across all 12 panels
+        comment: x = week in month, y = weekday, fill = commits, one facet per month;
+          every day at its own date
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title exactly matches 'heatmap-calendar · r · ggplot2 · anyplot.ai';
-          legend labels match the data (Commits (count), 0-15)
+        passed: false
+        comment: Title 'heatmap-calendar · r · ggplot2 · anyplot.ai' correct; colorbar
+          labelled, but the grey missing-day cells have no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -181,23 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full-year coverage, weekday effect, seasonal trend, missing-data
-          gaps, plus the new busiest-month/peak-day callout
+        comment: Shows full year, weekday/weekend rhythm, seasonal swing, missing
+          days and stepped month boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily commit-count tracking is a real, neutral, comprehensible scenario
+        comment: 'Daily commit counts of a developer: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Poisson-distributed commit counts (roughly 0-15/day) with weekday/seasonal
-          lambda scaling are plausible for a developer's activity
+        comment: Poisson counts 0-15 per day, weekends lower; plausible for one developer.
+          The spec has no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -205,34 +195,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Straightforward imports -> data -> plot -> save, no functions/classes
+        comment: Imports -> tokens -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, tibble, ragg all actually used
+        comment: ggplot2, dplyr, tibble, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Peak-month/peak-day callout logic is appropriately complex for the
-          added feature, no over-engineering, no fake functionality
+        comment: Week-in-month arithmetic and the peak summaries are compact; nothing
+          a shorter call replaces
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png as required
+        passed: false
+        comment: Saves plot-{THEME}.png via ragg, but guide_colorbar(barwidth, barheight)
+          are deprecated since ggplot2 3.5 (defect line)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -240,26 +231,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic geom_tile + facet_wrap + scale_fill_gradient + guide_colorbar
-          usage, plus a clean layered geom_rect/geom_tile composition with inherit.aes=FALSE
-          for the highlight, composed cleanly with theme_minimal()
+        comment: Idiomatic geom_tile + facet_wrap + gradient scale with na.value and
+          guide_colorbar, layers with their own data and inherit.aes = FALSE
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: The multi-dataset layer composition (geom_rect + geom_tile with independent
-          data/aes on top of the main mapping) showcases ggplot2's grammar-of-graphics
-          strength, an improvement over the prior generic facet_wrap+colorbar-only
-          implementation, though still a fairly common annotation pattern rather than
-          a truly library-unique feature
+        passed: true
+        comment: 'A geom_rect with -Inf/Inf bounds on a one-row data frame keyed by
+          the facet variable tints exactly one facet panel: a ggplot2 grammar idiom'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:59:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - faceting
-  - annotations
   - layer-composition
   patterns:
   - data-generation
@@ -269,4 +258,3 @@ impl_tags:
   styling:
   - custom-colormap
   - minimal-chrome
-  - publication-ready
