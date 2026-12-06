@@ -2,56 +2,56 @@ library: ggplot2
 language: r
 specification_id: ma-differential-expression
 created: '2026-06-21T01:12:30Z'
-updated: '2026-06-21T01:28:21Z'
+updated: '2026-12-06T14:19:18Z'
 generated_by: claude-sonnet
-workflow_run: 27889207461
+workflow_run: 47659462407
 issue: 4420
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 80
 review:
   strengths:
-  - 'Full Imprint palette compliance: significant genes in brand green (#009E73),
-    non-significant in the muted semantic anchor, LOESS curve in Imprint ochre — all
-    semantically motivated choices'
-  - 'Complete spec coverage: M=0 reference line, ±1 dashed threshold lines, LOESS
-    smoothing curve, transparency for overplotting, and top-10 gene labels all implemented
-    correctly'
-  - Layered geom rendering (non-significant behind significant) creates correct visual
-    depth without explicit Z-order hacks
-  - Realistic DESeq2-style synthetic data with gamma-distributed mean expression,
-    expression-dependent LFC heteroscedasticity, and recognisable gene names adds
-    genuine domain credibility
-  - 'Theme adaptation is correct in both renders: all chrome tokens flip appropriately,
-    data colors stay identical between light and dark'
-  - LOESS subsampled to 3000 points for performance — a thoughtful engineering decision
-    for 12k-point datasets
+  - Significant genes are layered above the gray mass with larger, more opaque markers
+    (alpha 0.55 vs 0.18), so the green points stay visible through the dense band
+    in both themes
+  - 'All spec elements are present: solid no-change line in INK, dashed ±1 thresholds
+    in INK_SOFT across the full x range, an ochre LOESS curve distinct from the reference
+    line, and ten top-gene labels'
+  - 'Theme chrome follows the style guide: grid at INK 15 % (minor at 5 %), borderless
+    elevated legend, all text readable on both backgrounds'
+  - 'Idiomatic ggplot2: one layered plot with per-layer data, .data[[CONSTANT]] pronouns,
+    scale_color_manual and guide_legend(override.aes) for opaque legend keys'
+  - 'Data block is adaptable: column constants with role comments, the plot reads
+    only df, and the adaptability smoke tests pass'
   weaknesses:
-  - 'Minor gene-label crowding: BRCA1, CD8A, and VEGFA labels cluster in the upper-left
-    dense region; despite check_overlap=TRUE, BRCA1 and CD8A are still very close
-    — consider nudging offsets (nudge_y or repel via ggrepel) or reducing the top-gene
-    count to 8'
-  - Grid lines use INK_SOFT at full opacity rather than the style-guide recommended
-    very-subtle rgba(26,26,23,0.15) value — the grid is visually slightly more prominent
-    than ideal for a dense scatter plot
-  - 'DE scores modest: no decorative flourishes or advanced ggplot2 theme polish (e.g.
-    custom legend key design, refined annotation frames for the top genes)'
+  - 'VQ-02 (both): the "BRCA1" label ends directly on the CD8A marker at about A =
+    5.6, M = 7.4 and almost touches the "CD8A" label → leave at least a few px between
+    each label and neighbouring marks, e.g. by labelling fewer top genes or a smaller
+    hjust offset. Likely cause: geom_text with a fixed hjust = -0.15 and check_overlap
+    = TRUE, which only drops label-on-label collisions and ignores markers.'
+  - 'DQ-03 (both): mean expression (A) runs from 0.5 to about 38 log2 units and the
+    x axis to 40, while log2 mean normalized expression in RNA-seq rarely passes ~20
+    → keep A within about 0–18. Likely cause: rgamma(shape = 3, rate = 0.4) + 0.5,
+    whose long right tail puts genes beyond 30.'
+  - 'Suggestion: fit the LOESS on all genes (or a subsample that keeps the tail) so
+    the curve runs through the sparse high-expression end instead of stopping at A
+    ≈ 28.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "ma-differential-expression · r · ggplot2 · anyplot.ai" in dark #1A1A17 at 12pt is fully readable and spans ~70% of plot width. X-axis label "Mean Average Expression (log₂)" and Y-axis label "Log₂ Fold Change" at 10pt in dark ink are readable and balanced. Tick labels at 8pt in INK_SOFT (#4A4A44) are legible. Legend inside top-right with elevated #FFFDF6 background and INK_SOFT border shows "Non-significant" (muted gray dot) and "Significant" (green dot) clearly.
-      Data: Dense scatter of ~12,000 genes; non-significant genes in muted gray (INK_MUTED) with alpha=0.18 form a horizontal band, significant genes in brand green #009E73 with alpha=0.55 are visually prominent. LOESS curve in Imprint ochre #BD8233 runs through the cloud revealing slight low-expression bias. Horizontal solid reference line at M=0 in dark ink; dashed lines at ±1 in INK_SOFT. Ten gene labels (MYC, BRCA1, CD8A, VEGFA, TP53, HIF1A, EGFR, IL6, FOXP3, TNF) in dark ink — BRCA1 and CD8A are visually close together.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issue.
+      Background: warm off-white #FAF8F1 across the canvas, not pure white.
+      Chrome: title "ma-differential-expression · r · ggplot2 · anyplot.ai" in dark ink top-left, ~58 % of the width; axis titles "Mean Average Expression (log₂)" and "Log₂ Fold Change" at 10 pt, tick labels at 8 pt in INK_SOFT; left and bottom axis lines only; grid INK at 15 % with a fainter minor grid. Borderless elevated legend top-right: "Non-significant" (gray) and "Significant" (green). All text readable.
+      Data: ~12,000 points; non-significant genes in muted gray (alpha 0.18) forming a dense band around M = 0 that narrows with expression; significant genes in #009E73 (alpha 0.55) scattered to ±10. Solid dark line at M = 0, dashed lines at ±1 across the full x range, ochre #BD8233 LOESS curve from A ≈ 1 to ≈ 28 lying almost on zero. Ten gene labels (MYC, BRCA1, CD8A, VEGFA, TP53, HIF1A, EGFR, IL6, FOXP3, TNF); "BRCA1" ends on the CD8A marker. X axis spans 0–40.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title, axis labels, and tick labels all rendered in light tokens (#F0EFE8 / #B8B7B0) — fully readable against the dark surface. Legend has elevated #242420 background with INK_SOFT border, text in B8B7B0. No dark-on-dark failure detected anywhere.
-      Data: Data colors are identical to the light render — significant genes in same brand green #009E73, LOESS curve in same ochre #BD8233, reference/threshold lines in light INK/INK_SOFT tokens. Non-significant genes in light muted anchor (#A8A79F dark) — distinctly visible against near-black background.
-      Legibility verdict: PASS — all text readable against dark background; theme adaptation is correct throughout.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and labels in light tokens (#F0EFE8 / #B8B7B0), clearly readable; grid at light INK 15 %; legend on #242420. No dark-on-dark text.
+      Data: significant green #009E73 and ochre LOESS identical to the light render; non-significant points flip to the light muted anchor and read as a pale band; M = 0 line in light ink, dashed ±1 lines in light INK_SOFT, visible through the points. Gene labels in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -62,74 +62,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title 12pt, axis labels 10pt, tick
-          labels 8pt, gene labels 3mm — all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, gene labels 3 mm; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: BRCA1 and CD8A labels are visually very close in the upper-left cluster
-          despite check_overlap=TRUE
+        passed: false
+        comment: '"BRCA1" label ends on the CD8A marker (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Density-appropriate sizing: tiny alpha=0.18 markers for 11k non-sig
-          genes; larger alpha=0.55 for significant; LOESS clearly visible'
+        comment: Small low-alpha gray points for the dense mass, larger green points
+          for significant genes; legend keys opaque
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High contrast between brand green significant and muted gray non-significant;
-          CVD-safe palette
+        comment: Green vs gray differ in lightness and size; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; no clipping; legend inside plot does not obscure
-          data; good whitespace
+        comment: 3200x1800, plot fills the canvas, inside legend sits in empty space
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes labelled with units; title follows mandated format
+        comment: Descriptive axis titles with log2 units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Significant series uses #009E73 (Imprint position 1); non-significant
-          uses INK_MUTED semantic anchor; LOESS uses Imprint ochre; backgrounds correct'
+        comment: 'Significant #009E73, gray muted anchor, LOESS Imprint ochre, grid
+          INK 15 %, correct backgrounds'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful layered rendering, semantically motivated color choices,
-          gene annotations add value — above default but not exceptional
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Top/right spines removed, axis lines retained, legend elevated background
-          — good; grid uses full-opacity INK_SOFT rather than ultra-subtle rgba
+        comment: Spine and grid rules met, borderless legend; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: LOESS curve reveals expression-dependent bias story; gene labels
-          identify key findings; clear visual hierarchy from layered rendering
+        comment: Gene labels are the optional feature the Notes allow; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,29 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: MA plot (log fold change vs mean average expression) correctly implemented
+        comment: 'MA plot: log fold change against mean expression'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec requirements met: significance coloring, M=0 reference
-          line, ±1 dashed lines, LOESS curve, transparency, gene labels'
+        comment: Significance colors, M=0 line, dashed ±1, LOESS, alpha, top-gene
+          labels; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=mean_expression, Y=log_fold_change, correct; full data range shown
+        comment: Points at their values, no jitter; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''ma-differential-expression · r · ggplot2 · anyplot.ai'';
-          legend: Non-significant / Significant'
+        comment: Mandated title; legend Non-significant / Significant
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -169,22 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All plot aspects shown: dense scatter mass, significance coloring,
-          trend overlay, reference lines, gene annotations'
+        comment: Dense band, expression-dependent spread, significant genes inside
+          and outside thresholds, labelled extremes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: DESeq2-style simulation with gamma baseMean, expression-dependent
-          LFC heteroscedasticity, realistic gene names, ~7% significant rate
+        comment: DESeq2-style simulated results with real gene symbols, ~7 % significant
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: LFC range ±10 for extremes, mean expression 0-40 log2 units — realistic
-          for whole-transcriptome
+        passed: false
+        comment: M range ±10 plausible; A runs to ~38 log2 units (defect line)
     code_quality:
       score: 10
       max: 10
@@ -194,59 +186,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions or classes; linear readable script
+        comment: Imports → constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) at top
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg imported, both used
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; data subsetting within geom layers is idiomatic;
-          no fake UI
+        comment: LOESS via geom_smooth, no hand-rolled algorithms
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via ragg::agg_png with correct canvas dimensions
+        comment: plot-{THEME}.png via ragg, current ggplot2 API (legend.position.inside)
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Grammar-of-graphics layers, scale_color_manual, data= filtering in
-          geoms, inherit.aes=FALSE — all idiomatic ggplot2
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses guide_legend(override.aes) for cleaner legend swatches, inherit.aes=FALSE
-          for independent LOESS layer — good but not exceptional
+        comment: 'Layered geoms with per-layer data and .data pronouns: the default,
+          nothing beyond the library prompt'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:16:22Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dplyr
   techniques:
   - annotations
   - layer-composition
   - custom-legend
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - regression
   styling:
   - alpha-blending
+  - grid-styling
+  - publication-ready
