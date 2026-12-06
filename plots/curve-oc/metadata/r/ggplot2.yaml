@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: curve-oc
 created: '2026-06-20T11:15:27Z'
-updated: '2026-12-06T18:26:33Z'
+updated: '2026-12-06T18:34:10Z'
 generated_by: claude-sonnet
-workflow_run: 47684456997
+workflow_run: 47685402997
 issue: 4553
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Correct binomial OC curves (pbinom) for three plans of growing sample size, read
@@ -21,28 +21,24 @@ review:
     zone tint, dashed line and bold label'
   - Theme tokens threaded through every text element and the risk dots (INK flips),
     so both renders read cleanly
-  - 'Adaptable data block: column constants with !!name := tibble columns and .data[[...]]
-    in aes; risk values read off the plotted curve with approx()'
+  - Risk values read off the plotted curve with approx() and printed as α = 1 − Pa(AQL)
+    and β = Pa(LTPD), so the labels follow the data
   weaknesses:
-  - 'SC-02 (both): the risk points are labelled ''Pa = 68%'' and ''Pa = 1%'' but nothing
-    names them as the producer''s risk (alpha) at AQL and the consumer''s risk (beta)
-    at LTPD, and the producer''s risk itself (the 32% gap below certain acceptance)
-    is not stated → label them e.g. ''Producer''s risk α = 32%'' and ''Consumer''s
-    risk β = 1%''. Likely cause: the two annotate(''text'') labels print only sprintf(''Pa
-    = %.0f%%'', ...).'
+  - 'Suggestion: derive the ''(dot on the n=100 curve)'' plan name from plan_levels
+    instead of a literal so the label follows a replaced table.'
   - 'Suggestion: drop the legend frame (legend.background color = NA) as the ggplot2
     library prompt''s theme does.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: title 'curve-oc · r · ggplot2 · anyplot.ai' in near-black at top left; axis titles 'Fraction Defective (p)' and 'Probability of Acceptance  Pa(p)' in INK, percent tick labels (0%–15%, 0%–100%) in INK_SOFT; framed legend 'Sampling Plan' on the right. All readable.
-      Data: three smooth S-shaped OC curves — #009E73 n=50 c=1, #C475FD n=100 c=2, #4467A3 n=150 c=3; faint green tint 0–2% and faint red tint 8–15%; dashed green AQL line at 2% labelled bold 'AQL 2%' near the bottom, dashed red LTPD line at 8% labelled bold 'LTPD 8%' at about 16% height above the curves' tail; near-black risk dots on the n=100 curve at (2%, 68%) and (8%, 1%) with 'Pa = 68%' / 'Pa = 1%' labels. No collisions.
+      Chrome: title 'curve-oc · r · ggplot2 · anyplot.ai' in near-black top left; axis titles 'Fraction Defective (p)' and 'Probability of Acceptance  Pa(p)' in INK; percent tick labels 0%–15% and 0%–100% in INK_SOFT; framed legend 'Sampling Plan' on the right. All readable.
+      Data: three smooth falling OC curves — #009E73 n=50 c=1, #C475FD n=100 c=2, #4467A3 n=150 c=3; faint green tint 0–2% and faint red tint 8–15%; dashed green AQL line at 2% with bold 'AQL 2%' near the bottom, dashed red LTPD line at 8% with bold 'LTPD 8%' at ~16% height; near-black risk dots on the n=100 curve at (2%, 68%) and (8%, 1%); grey labels 'Producer's risk α = 32%' in the green zone below the AQL dot and 'Consumer's risk β = 1% (dot on the n=100 curve)' in the red zone above the LTPD dot. No collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light INK, ticks in light grey INK_SOFT, legend box on #242420 with light frame; no dark-on-dark text.
-      Data: curve colors identical to the light render; risk dots flip to near-white; zone tints darker but present; AQL green and LTPD red labels readable; brand green clearly visible.
+      Chrome: title and axis titles in light INK, ticks in light grey INK_SOFT, legend box on #242420 with a light frame; no dark-on-dark text.
+      Data: curve colors identical to the light render; risk dots flip to near-white; zone tints darker but present; AQL green and LTPD red labels readable; risk labels in light grey; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,45 +50,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, annotations ~8.5–9 pt;
-          all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, annotations ~7.7–8.5
+          pt (geom size 2.7–3.0 mm); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: LTPD/8% label sits above the curves'' tail clear
-          of the axis and risk dot; ''Pa'' labels clear of the curves'
+        comment: 'No collisions: risk labels sit in empty space of the tinted zones,
+          AQL/LTPD labels clear of curves and dots'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Three 1.1 mm curves clearly separated; risk dots in INK flip with
-          the theme; dashed reference lines visible in both renders; legend line samples
-          match the curves
+          the theme; dashed reference lines visible; legend line samples match the
+          curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/lavender/blue are CVD-distinguishable; the green/red
-          zone tint is reinforced by named AQL/LTPD labels, so color is never the
-          sole signal
+        comment: Imprint green/lavender/blue are CVD-distinguishable; green/red zone
+          tint is reinforced by the named AQL/LTPD labels, never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: 3200x1800 canvas; plot fills the width with the legend on the right;
-          nothing overflows
+          nothing overflows or clips
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Fraction Defective (p)'' and ''Probability of Acceptance  Pa(p)''
-          are descriptive; percent tick labels carry the unit'
+          are descriptive; percent ticks carry the unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -118,17 +113,18 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Slightly above default: annotation labels placed deliberately clear
-          of curves, axis and points; minor grid removed'
+        comment: 'Slightly above default: annotation labels placed deliberately in
+          empty space clear of curves, axis and points; minor grid removed'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: acceptance/rejection zone tints frame where the curves
-          must be high and low, and the risk dots on the middle plan anchor the reader'
+        comment: 'Slightly above default: acceptance/rejection zone tints frame where
+          the curves must be high and low, and the named risk dots on the middle plan
+          anchor the reader'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,27 +136,27 @@ review:
           against fraction defective'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Curves, AQL/LTPD lines named, three plans, smooth lines, 0–15% x
-          range all present; the risk points are labelled 'Pa = 68%' / 'Pa = 1%' but
-          never named as producer's risk (alpha) or consumer's risk (beta), and the
-          producer's risk as the gap below 100% (32%) is not stated (defect line)
+        passed: true
+        comment: 'All present: three plans, smooth lines, 0–15% x range, AQL/LTPD
+          lines named, producer''s risk α = 32% at AQL and consumer''s risk β = 1%
+          at LTPD marked with labeled points (C1–C5 met)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = fraction defective, y = probability of acceptance; axes 0–15%
-          and 0–100% fitted to the data; risk points sit on the n=100, c=2 curve
+          and 0–100% fitted; risk points sit on the n=100, c=2 curve at their computed
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'curve-oc · r · ggplot2 · anyplot.ai' correct; legend 'Sampling
-          Plan' with 'n=50, c=1' etc. readable
+          Plan' with 'n=50, c=1' etc.
     data_quality:
       score: 15
       max: 15
@@ -170,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the S-shape, the shoulder, the fall and the tail, three plans
-          of increasing discrimination, both quality levels and both risks
+        comment: Shows the shoulder, the fall and the tail, three plans of increasing
+          discrimination, both quality levels and both risks
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: pbinom(2,100,0.02)=0.677 → render shows 68%; pbinom(2,100,0.08)=0.011
-          → 1%; all curves start at 100% at p=0 and never rise'
+        comment: 'Checked: pbinom(2,100,0.02)=0.677 → α = 32% in the render; pbinom(2,100,0.08)=0.011
+          → β = 1%; all curves start at 100% at p=0 and never rise'
     code_quality:
       score: 10
       max: 10
@@ -208,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales, ragg — all used
+        comment: ggplot2, scales, ragg — all used (tibble via namespace)
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -234,17 +230,17 @@ review:
         passed: true
         comment: 'Above default: idiomatic layer stacking — annotate(''rect''/''text''),
           geom_vline, a second-dataset geom_point with inherit.aes = FALSE, scale_*_continuous
-          with scales::percent_format'
+          with scales::percent_format, .data[[...]] pronoun'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: 'Default: nothing beyond standard layering that only ggplot2 offers'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:22:58Z'
+  rendered_at: '2026-12-06T18:31:08Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -252,9 +248,8 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - interpolation
   styling:
-  - publication-ready
   - alpha-blending
+  - grid-styling
