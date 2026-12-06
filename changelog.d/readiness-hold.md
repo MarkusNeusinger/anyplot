@@ -9,4 +9,4 @@
   chat bans. Now such a file is not approved whatever its score: the review
   names the refusals, the repair must remove exactly those without changing the
   picture, and if it cannot, the live file stays. Review lines no longer make
-  the generator or the repair write a construct the chat refuses.
+  the generator or the repair write a construct the chat refuses. (#18810)
