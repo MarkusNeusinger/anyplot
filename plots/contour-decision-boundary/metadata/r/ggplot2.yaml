@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: contour-decision-boundary
 created: '2026-09-04T23:15:12Z'
-updated: '2026-12-06T18:15:52Z'
+updated: '2026-12-06T18:23:22Z'
 generated_by: claude-sonnet
-workflow_run: 47683320304
+workflow_run: 47684291663
 issue: 2921
 language_version: 4.6.1
 library_version: 4.0.3
@@ -15,39 +15,39 @@ preview_html_dark: null
 quality_score: 84
 review:
   strengths:
-  - k-NN decision surface computed with class::knn on a 150x150 mesh and misclassifications
+  - k-NN decision surface computed with class::knn on a 150x150 mesh, and misclassifications
     flagged honestly with leave-one-out class::knn.cv
-  - Region fills reuse the Imprint class colors at alpha 0.32, so each point's true
-    class can be matched to the region it lies on, and misclassified points read as
-    one class on another's region
-  - geom_raster draws the regular mesh as a clean surface without tile seams
+  - Region fills reuse the Imprint class colors at alpha 0.32, so a misclassified
+    point reads as one class on another class's region
+  - Misclassified x markers at stroke 1.5 stay visible on every region in both themes
   - guide_legend(override.aes = list(color = INK)) keeps the Prediction legend glyphs
     visible in both themes
-  - Theme tokens threaded through backgrounds, text, axis lines and legend panels;
-    both renders fully legible
+  - Theme tokens threaded through backgrounds, text, axis lines and elevated legend
+    panels; both renders fully legible
   weaknesses:
-  - 'VQ-03 (dark): the misclassified virginica x markers at about (4.5, 1.7) and (5.0-5.1,
-    1.5), drawn in #4467A3 at stroke 0.9 with no contrast edge, read weakly against
-    the dark region fills → a heavier stroke (about 1.4-1.6, +0.5) so every marker
-    stays visible on every region (C2). Likely cause: geom_point(size = 2.5, stroke
-    = 0.9) with shape 4.'
+  - 'SC-02 (both): the k-NN raster stops about 0.4 cm short of the panel on every
+    side, leaving page-colored strips between the region fill and the axes, so the
+    plotted feature plane is not wholly filled with predicted regions (C1) → regions
+    reaching the axes. Likely cause: ggplot2''s default 5 % scale expansion around
+    the padded mesh; coord_cartesian(expand = FALSE) or scale_x/y_continuous(expand
+    = c(0, 0)).'
   - 'Suggestion: a thin page-colored outline on the circle markers (shape 21) would
     lift the points further off the region fills in the dark render.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page and panel.
-      Chrome: bold dark title 'Iris Species by Petal Size · contour-decision-boundary · r · ggplot2 · anyplot.ai' at top left, about 80% wide; axis titles 'Petal Length (cm)' and 'Petal Width (cm)', ticks 2/4/6 and 0/1/2 in soft dark ink, left and bottom axis lines, no grid. Two framed legends on the right: 'Prediction' (dark filled circle = Correctly classified, dark x = Misclassified) and 'Species' (setosa, versicolor, virginica). All readable.
-      Data: three translucent kNN regions (green #009E73, lavender #C475FD, blue #4467A3 at alpha 0.32) fill the padded feature plane with ragged kNN boundaries; 150 iris points as solid dots in the same class colors, six misclassified points drawn as x near the versicolor/virginica boundary. First class is #009E73.
+      Chrome: bold dark title 'Iris Species by Petal Size · contour-decision-boundary · r · ggplot2 · anyplot.ai' at 12 pt, about 92 % of the canvas width with a right margin; axis titles 'Petal Length (cm)' / 'Petal Width (cm)', ticks 2/4/6 and 0/1/2 in soft ink, left and bottom axis lines, no grid; framed 'Prediction' (dark dot = Correctly classified, dark x = Misclassified) and 'Species' (setosa, versicolor, virginica) legends on the right. All readable.
+      Data: three translucent k-NN regions (#009E73, #C475FD, #4467A3 at alpha 0.32) with ragged boundaries; 150 iris points as solid dots in their true-class colors, six misclassified points as bold x near the versicolor/virginica boundary. Page-colored strips remain between the raster and the axes. First class is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend panels on the elevated #242420.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text. The Prediction legend glyphs are now light (INK) and clearly visible.
-      Data: same region and point colors as light (identical categorical colors, regions darker because the fill blends with the dark page). Dots stand out well; the thin blue x markers near (5.0, 1.5) read weakly against the dark regions.
+      Background: warm near-black #1A1A17; legend panels on elevated #242420.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text. Prediction legend glyphs light (INK) and clear.
+      Data: identical categorical colors to light; region fills darker as they blend with the dark page. Dots stand out; the stroke-1.5 x markers, including the blue ones at (5.0-5.1, 1.5) on the virginica region, remain visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,37 +55,39 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 10 pt bold, axis titles 10 pt, ticks and legend text 8 pt,
-          all set explicitly and readable in both themes
+        comment: Title 12 pt bold (the library prompt's reference), axis titles 10
+          pt, ticks and legend text 8 pt, all set explicitly and readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the one point overlap near (4.8, 1.8) is data-mark
-          overlap that hides nothing
+        comment: No text collisions; the versicolor x under a virginica dot at (4.8,
+          1.8) is coincident iris data, still visible as x arms, hides no information
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Points at size 2.5 suit 150 points; the thin misclassified x markers
-          read weakly on the dark regions (defect line); Prediction legend glyphs
-          visible in both themes via override.aes
+        comment: Points at size 2.5 suit 150 points; misclassified x markers at stroke
+          1.5 stay visible on every region in both themes; Prediction legend glyphs
+          visible via override.aes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue, no red-green pair; correctness is also encoded
+        comment: Green / lavender / blue, no red-green pair; correctness is also encoded
           by shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot and right-side legends use the 3200x1800 canvas well; title
-          about 80% wide, nothing overflows
+        comment: Panel and right-side legends use the 3200x1800 canvas well; title
+          spans about 92 % of the canvas width at the reference size but keeps a margin
+          and nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +99,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order from #009E73; region fills reuse the class colors;
-          #FAF8F1 / #1A1A17 backgrounds; categorical colors identical across themes'
+        comment: 'Imprint order from #009E73 (setosa), #C475FD, #4467A3; regions reuse
+          the class colors; #FAF8F1 / #1A1A17 backgrounds; categorical colors identical
+          across themes'
     design_excellence:
       score: 9
       max: 20
@@ -108,25 +111,25 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: bold title, explicit sizes, framed elevated
-          legends; nothing typographic beyond it'
+        comment: 'Style-guide baseline: explicit sizes, bold title, theme tokens;
+          nothing typographic beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Grid removed entirely in favour of the region fills, thin 0.3 legend
-          frames and ordered legends (Prediction above Species) keep the right column
-          tidy
+        comment: 'Above default: legends set on the elevated surface with thin 0.3
+          frames and ordered Prediction above Species, grid dropped entirely in favour
+          of the region fills'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the misclassification markers are the Notes'' own option;
+        comment: 'Default: the correct/misclassified markers are the Notes'' own option;
           no further hierarchy chosen'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,30 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct decision-boundary plot: classified mesh with training points
-          overlaid'
+        comment: 'Correct decision-boundary plot: k-NN-classified mesh with training
+          points overlaid'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Translucent class regions, overlaid points by true class, correct
-          vs misclassified marker styles, class legend - all Notes and C1-C5 bullets
-          met
+        passed: false
+        comment: 'C2-C5 and all Notes met; C1 missed in part: page-colored strips
+          between the raster''s edge and the axes leave the plotted plane not wholly
+          filled (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Petal length on x, width on y; all points at their exact values;
-          mesh padded 8% beyond the data
+        comment: Petal length on x, width on y; every point at its exact value; mesh
+          covers the data with 8 % padding
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title with descriptive prefix; Species and Prediction legends
-          explain colors and shapes in both themes
+          explain color and shape in both themes
     data_quality:
       score: 15
       max: 15
@@ -167,7 +170,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Regions, curved kNN boundaries, overlaid points and leave-one-out
+        comment: Regions, curved/ragged kNN boundaries, overlaid points and leave-one-out
           misclassifications all shown
       - id: DQ-02
         name: Realistic Context
@@ -180,7 +183,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Petal lengths 1-7 cm and widths 0.1-2.5 cm match the iris data
+        comment: Petal lengths 1-6.9 cm and widths 0.1-2.5 cm match the iris data;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,26 +201,27 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Deterministic: iris data and deterministic kNN (set.seed set)'
+        comment: 'Deterministic: built-in iris data and deterministic kNN; set.seed(42)
+          set'
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, class, ragg all used
+        comment: ggplot2, class, ragg all used; tibble via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: class::knn / knn.cv do the classification and leave-one-out; no hand-rolled
-          algorithm
+        comment: class::knn and class::knn.cv do the classification and leave-one-out;
+          nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with ragg::agg_png
+        comment: Saves plot-{THEME}.png with ragg::agg_png at 8x4.5 in, 400 dpi
     library_mastery:
       score: 6
       max: 10
@@ -226,22 +231,21 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'geom_raster for the regular 150x150 mesh, scale_*_manual and guides()
-          ordering: idiomatic ggplot2'
+        comment: 'Above default: geom_raster for the regular mesh, .data[[...]] pronoun
+          from constants, scale_*_manual and guides() ordering'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: guide_legend(override.aes = list(color = INK)) gives the shape legend
-          theme-correct glyphs independent of the color scale
+        passed: true
+        comment: 'Above default: guide_legend(override.aes = list(color = INK)) gives
+          the shape legend theme-correct glyphs independent of the color scale'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:12:28Z'
+  rendered_at: '2026-12-06T18:20:16Z'
 impl_tags:
-  dependencies:
-  - class
+  dependencies: []
   techniques:
   - layer-composition
   patterns:
