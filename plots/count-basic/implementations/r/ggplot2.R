@@ -8,8 +8,6 @@ library(dplyr)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -24,7 +22,11 @@ BAR_EDGE    <- INK
 # PAGE_BG instead of using full-opacity INK (which reads as bold as the axis).
 GRID_COLOR  <- colorRampPalette(c(PAGE_BG, INK))(100)[15]
 
-# --- Data ---------------------------------------------------------------
+# Columns: set these to your table's column names
+RESPONSE <- "Survey Response"  # role: category
+
+# Data: replace this block with your own table, for example df <- read.csv("survey.csv", check.names = FALSE)
+set.seed(42)
 # Raw, uncounted survey responses -- ggplot2's geom_bar() tallies them itself.
 support_levels <- c(
   "Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"
@@ -36,24 +38,18 @@ survey_responses <- sample(
   replace = TRUE,
   prob = response_weights
 )
-
+# Order categories by descending frequency for readability
+freq_order <- names(sort(table(survey_responses), decreasing = TRUE))
 df <- tibble::tibble(
-  response = factor(survey_responses, levels = support_levels)
+  !!RESPONSE := factor(survey_responses, levels = freq_order)
 )
 
-# Order categories by descending frequency for readability
-freq_order <- df %>%
-  count(response, name = "n") %>%
-  arrange(desc(n)) %>%
-  pull(response)
-df$response <- factor(df$response, levels = freq_order)
+# Plot: reads only df and the constants above
 n_total <- nrow(df)
-
-# --- Plot -----------------------------------------------------------------
 title_text <- "count-basic · r · ggplot2 · anyplot.ai"
 
 # geom_bar() and geom_text(stat = "count") tally the raw responses themselves
-p <- ggplot(df, aes(x = response)) +
+p <- ggplot(df, aes(x = .data[[RESPONSE]])) +
   geom_bar(width = 0.62, fill = BAR_FILL, color = BAR_EDGE, linewidth = 0.4) +
   geom_text(
     stat = "count",
@@ -75,7 +71,7 @@ p <- ggplot(df, aes(x = response)) +
   labs(
     title    = title_text,
     subtitle = sprintf("Employee survey: \"I would recommend this workplace\", n = %d", n_total),
-    x = "Survey Response",
+    x = RESPONSE,
     y = "Count"
   ) +
   theme_minimal(base_size = 8) +
