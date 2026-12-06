@@ -2,61 +2,57 @@ library: seaborn
 language: python
 specification_id: diagnostic-regression-panel
 created: '2026-05-13T15:54:04Z'
-updated: '2026-05-13T16:14:32Z'
-generated_by: claude-sonnet
-workflow_run: 25809989592
+updated: '2026-12-06T10:14:28Z'
+generated_by: claude-opus-5-5
+adopted_from: 6afb8612a5ae00413fee0f9794c1778fb60ded82 (6afb8612a5ae00413fee0f9794c1778fb60ded82)
+workflow_run: 47636927079
 issue: 5242
-python_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 73
+quality_score: 86
 review:
   strengths:
-  - sns.regplot(lowess=True, ci=None) draws both LOWESS smoothers natively
-  - Consistent green point styling with page-colored edges across all four panels,
-    identical in both themes
-  - Mirrored Cook's D contours at 0.5 and 1.0 told apart by dash style and legend
-  - Observations 42, 99 and 130 labeled in every panel
+  - 'All four diagnostics are computed by statsmodels (OLS fit, get_influence: internally
+    studentized residuals, hat values, Cook''s distance) and the Q-Q quantiles by
+    scipy.stats.probplot, so every mark sits at its computed value'
+  - sns.regplot(lowess=True, ci=None) draws the scatter and the LOWESS smoother of
+    the Residuals vs Fitted and Scale-Location panels in one seaborn call, with shared
+    scatter_kws/line_kws giving identical point styling across all four panels
+  - Cook's distance contours are evaluated from the closed form D = r²h / (p(1−h))
+    with p taken as the trace of the hat matrix, mirrored above and below zero, told
+    apart by line style (dashed 0.5, solid 1) and named inline with clabel in a clear
+    area of the upper contours
+  - Observations 42, 99 and 130 (top three Cook's distance) are labelled in every
+    panel, each label beside its point on the side facing the panel centre, so the
+    outliers can be traced across the four diagnostics
+  - 'Theme tokens are threaded through sns.set_theme rc, tick_params and the annotation
+    colors: both renders are fully legible with identical Imprint data colors (#009E73
+    points, #C475FD smoothers, #BD8233 contours)'
   weaknesses:
-  - 'VQ-05 (both): the saved canvas is 4733x2655 px, not one of the canonical sizes
-    → 3200x1800 (−1533 × −855 px). Likely cause: figsize=(16, 9) with savefig(dpi=300,
-    bbox_inches=''tight'').'
-  - 'VQ-02 (both): the obs-42 label in the Scale-Location panel runs into the panel
-    title, and in the Residuals vs Fitted panel it touches the title row → keep the
-    labels inside the axes, clear of the titles. Likely cause: annotate xytext=(14,
-    10) on the topmost point with default y limits.'
-  - 'VQ-02 (both): the leverage-panel legend box covers the Cook''s D = 0.5 and 1.0
-    contours at the upper right → a spot no contour or point crosses. Likely cause:
-    legend(loc=''upper right'').'
-  - 'SC-04 (both): the title reads ''diagnostic-regression-panel · seaborn · anyplot.ai''
-    without the language → ''diagnostic-regression-panel · python · seaborn · anyplot.ai''.
-    Likely cause: the suptitle string.'
-  - 'CQ-04 (code): the eight-line axis styling block (labels, title, tick_params,
-    despine, spine colors, grid) is repeated for all four axes, lines 83–90, 102–109,
-    117–124, 151–158 → one loop over axes.ravel(). Likely cause: per-subplot copy-paste.'
-  - 'CQ-05 (code): savefig uses dpi=300 and bbox_inches=''tight'', which the seaborn
-    prompt forbids → savefig(f''plot-{THEME}.png'', dpi=400) with figsize=(8, 4.5).
-    Likely cause: the save call.'
-  - 'Suggestion: pass data= with named columns to the seaborn calls instead of raw
-    arrays.'
+  - 'Suggestion: the Q-Q reference line is the least-squares line from scipy.stats.probplot
+    (slope about 0.93 here); drawing the exact identity line (ax.axline((0, 0), slope=1))
+    or R''s quartile line would match the spec''s 45-degree wording literally.'
+  - 'Suggestion: the label placement loop for the contour levels (lines 145–165) could
+    be shortened by letting clabel choose positions on the upper contours only.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 4733x2655.
-      Chrome: title 'diagnostic-regression-panel · seaborn · anyplot.ai' in dark ink; panel titles, axis titles (Fitted Values, Residuals, Theoretical Quantiles, Standardized Residuals, √|Standardized Residuals|, Leverage) and ticks readable. The obs-42 label runs into the Scale-Location title and touches the Residuals vs Fitted title row.
-      Data: #009E73 points in all four panels, #C475FD LOWESS smoothers and Q-Q line, #BD8233 dashed/solid Cook's D contours mirrored around zero; the legend at the upper right of the leverage panel sits over both contours; obs 42, 99, 130 labeled up and to the right of their points in muted ink.
+      Background: warm off-white #FAF8F1 across figure and all four axes.
+      Chrome: shared suptitle "diagnostic-regression-panel · python · seaborn · anyplot.ai" in dark ink, about 82 % of the width; panel titles "Residuals vs Fitted", "Normal Q-Q", "Scale-Location", "Residuals vs Leverage"; axis labels Fitted values / Residuals, Theoretical quantiles / Standardized residuals, Fitted values / √|Standardized residuals|, Leverage / Standardized residuals; ticks in INK_SOFT; top and right spines removed; subtle y-only grid. All text readable.
+      Data: 150 points in #009E73 with thin page-colored outlines in all four panels; LOWESS smoothers and the Q-Q reference line in #C475FD; dashed zero lines in INK_SOFT; Cook's distance contours in #BD8233, dashed at 0.5 and solid at 1, mirrored above and below zero and closing in as leverage grows, labelled inline "Cook's D = 0.5" and "D = 1". Observations 42, 99 and 130 are labelled beside their points in every panel.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, panel titles, labels and ticks in light ink, all readable; no dark-on-dark text; legend frame on the dark elevated surface.
-      Data: identical colors to the light render; only chrome flips.
+      Chrome: suptitle, panel titles and axis labels in light ink #F0EFE8, ticks and spines in #B8B7B0, grid subtle; no dark-on-dark text anywhere, the contour labels and outlier indices read clearly.
+      Data: the same #009E73 points, #C475FD smoothers and #BD8233 contours as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,74 +60,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24, axis titles 20, ticks 16, labels and legend 14, set explicitly;
-          readable in both themes
+        comment: Explicit sizes (suptitle 12, panel titles 11, labels 10, ticks and
+          annotations 8); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: The obs-42 label runs into the Scale-Location title and the Residuals
-          vs Fitted title row; the legend box covers both Cook's D contours at the
-          upper right (defect lines)
+        passed: true
+        comment: Outlier labels sit beside their points without collisions; contour
+          labels in a clear gap of the upper contours
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 points at s=70, alpha 0.65 with page-colored edges; smoothers
-          and contours visible
+        comment: s=18 with alpha 0.75 and page-colored outlines suits 150 points;
+          smoothers and contours clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green points, purple smoothers and ochre contours are CVD-distinct;
-          contour levels also split by dash style
+        comment: Green points, purple smoothers and amber contours are CVD-distinguishable;
+          contour levels also differ by line style
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Saved canvas 4733x2655, not a canonical size (defect line)
+        passed: true
+        comment: 2400x2400 square canvas filled evenly by the 2x2 grid; no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles in every panel; diagnostics are unitless
+        comment: Descriptive statistical labels on every axis, including √|Standardized
+          residuals|
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Points #009E73, smoothers #C475FD, contours #BD8233 (Imprint); #FAF8F1
-          / #1A1A17 backgrounds; data colors identical in both themes'
+        comment: 'Points #009E73, further roles from Imprint positions 2 and 4; correct
+          theme backgrounds'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline typography and palette, nothing beyond
+        passed: true
+        comment: Three-role color hierarchy (data green, fitted structure purple,
+          influence thresholds amber) and medium-weight panel titles under the suptitle,
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: Contour levels named inline with clabel in a clear area toward the
+          right edge; outlier indices placed on the side facing the panel centre
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Influential points labeled as the Notes ask; no hierarchy beyond
-          that
+        comment: The labelled outliers are what the Notes prescribe; no further hierarchy
+          chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,27 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Four-plot regression diagnostic panel, no unasked layers
+        comment: Classic four-plot regression diagnostic panel
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Shared title, zero lines, LOWESS in panels 1 and 3, Q-Q reference
-          line, mirrored Cook's contours, obs 42/99/130 labeled in all four panels
+          line, mirrored Cook's contours at 0.5 and 1 identifiable by level, top-3
+          Cook's D labelled in every panel, consistent point styling
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct mappings; Q-Q labels located through the sort index; marks
-          at their values
+        comment: Marks at computed values; axes show all data, including the three
+          outliers
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment (defect line); legend labels fine
+        passed: true
+        comment: Title in mandated format; single series needs no legend, contour
+          levels labelled directly
     data_quality:
       score: 15
       max: 15
@@ -169,23 +170,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two vertical outliers and one high-leverage point exercise every
-          panel
+        comment: 'Two vertical outliers and one high-leverage outlier exercise every
+          panel: heavy Q-Q tails, scale-location spikes, a point between the 0.5 and
+          1 contours'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plain OLS fit with standard diagnostic quantities; neutral
+        comment: A plausible OLS fit on three predictors with planted outliers, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked contours from D = r²h/(p(1-h)) with p=4: at h=0.145, D=0.5
-          → 3.43 and D=1.0 → 4.86, matching the render'
+        comment: 'Checked: Cook''s contour formula r²h/(p(1−h)) with p = trace of
+          the hat matrix = 4; std residuals ±6 and leverage up to ~0.11 are consistent
+          with n=150, p=4'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -193,7 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom; label_influential is a short helper repeating one
+          labelling step for each panel
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,59 +212,55 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The axis styling block is copied for all four axes (defect line)
+        passed: true
+        comment: Diagnostics from statsmodels get_influence, quantiles from scipy
+          probplot, LOWESS from regplot; nothing hand-rolled
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: savefig with dpi=300 and bbox_inches='tight', which the seaborn prompt
-          forbids (defect line)
+        passed: true
+        comment: plot-{THEME}.png, no bbox_inches, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Axes-level regplot/scatterplot with ax=, but raw arrays instead of
-          data=df
+        passed: true
+        comment: data=df with column constants, sns.set_theme rc for chrome, axes-level
+          regplot/scatterplot, sns.despine
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: regplot's built-in lowess smoother
+        comment: regplot's built-in lowess=True smoother, seaborn-native, instead
+          of a separate smoothing computation
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 18318
-    code: regression
-    note: '#18318 was kept because the review found it worse than the live version
-      here: The ''130'' label now sits on the Cook''s D = 0.5 dashed contour, which
-      runs through the text (it sat clear below the contour before) (Residuals vs
-      Leverage panel, lower right, both renders). Keep these as the live version has
-      them.'
+  rendered_at: '2026-12-06T10:11:24Z'
 impl_tags:
   dependencies:
-  - scipy
   - statsmodels
+  - scipy
   techniques:
   - subplots
   - annotations
-  - custom-legend
+  - contour-lines
+  - reference-lines
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - regression
+  - lowess
+  - quantiles
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - minimal-chrome
