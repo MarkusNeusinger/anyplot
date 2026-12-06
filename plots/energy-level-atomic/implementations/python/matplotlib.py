@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-06
@@ -62,7 +62,6 @@ levels = levels.sort_values("energy").reset_index(drop=True)
 # Sqrt-compressed display positions: y = -sqrt(|E|) keeps the order and spreads the upper levels
 levels["y"] = -np.sqrt(np.abs(levels["energy"] - IONIZATION))
 ion_y = 0.0
-n_levels = len(levels)
 
 # Transitions: every row with a known target level, its arrow between the two levels' positions
 y_of = levels.set_index("level")["y"]
@@ -80,9 +79,7 @@ for rank, row in levels.iterrows():
     ax.text(
         right + 0.02, row["y"], row["level"], fontsize=8, va="center", ha="left", color=INK_SOFT, fontweight="medium"
     )
-    # Upper levels crowd together: stagger the second-highest level's value for separation
-    label_x = (left - 0.05) if rank == n_levels - 2 else (left - 0.02)
-    ax.text(label_x, row["y"], f"{row['energy']:.2f} eV", fontsize=8, va="center", ha="right", color=INK_MUTED)
+    ax.text(left - 0.02, row["y"], f"{row['energy']:.2f} eV", fontsize=8, va="center", ha="right", color=INK_MUTED)
 
 # Ionization limit (dashed, theme-adaptive)
 ax.plot([left, right], [ion_y, ion_y], color=INK_SOFT, linewidth=1.5, linestyle="--", zorder=2)
