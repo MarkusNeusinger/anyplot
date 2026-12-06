@@ -1,17 +1,14 @@
 #' anyplot.ai
 #' scatter-basic: Basic Scatter Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 90/100 | Updated: 2026-06-25
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 81/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
-ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 # Approximate RULE (15% opacity INK blended over PAGE_BG) — ggplot2 lacks rgba
@@ -21,48 +18,32 @@ GRID_LINE   <- if (THEME == "light") "#D8D7D0" else "#3A3A36"
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data — marketing spend vs quarterly revenue across 200 campaigns
+# Columns: set these to your table's column names
+SPEND   <- "Marketing Spend ($K)"    # role: x
+REVENUE <- "Quarterly Revenue ($K)"  # role: y
+
+# Data: replace this block with your own table, for example df <- read.csv("campaigns.csv", check.names = FALSE)
+set.seed(42)
 n       <- 200
 spend   <- runif(n, 5, 150)
-revenue <- 3.5 * spend + 80 + rnorm(n, 0, 150)
-revenue <- pmax(revenue, 10)
+revenue <- pmax(3.5 * spend + 80 + rnorm(n, 0, 150), 10)
+df <- tibble::tibble(
+  !!SPEND   := spend,
+  !!REVENUE := revenue
+)
 
-df <- data.frame(spend = spend, revenue = revenue)
-
-# Pearson r for bottom-right annotation
-r_val   <- cor(df$spend, df$revenue)
-r_label <- sprintf("Pearson r = %.2f", round(r_val, 2))
-
-# Plot
-p <- ggplot(df, aes(x = spend, y = revenue)) +
-  geom_smooth(
-    method    = "lm",
-    se        = TRUE,
-    color     = IMPRINT_PALETTE[1],
-    fill      = IMPRINT_PALETTE[1],
-    alpha     = 0.15,
-    linewidth = 1.0
-  ) +
+# Plot: reads only df and the constants above
+p <- ggplot(df, aes(x = .data[[SPEND]], y = .data[[REVENUE]])) +
   geom_point(
     color = IMPRINT_PALETTE[1],
     size  = 2.5,
     alpha = 0.7,
     shape = 16
   ) +
-  annotate(
-    geom     = "text",
-    x        = max(df$spend),
-    y        = min(df$revenue) + 5,
-    label    = r_label,
-    color    = INK_SOFT,
-    size     = 3,
-    fontface = "italic",
-    hjust    = 1
-  ) +
   labs(
     title = "scatter-basic · r · ggplot2 · anyplot.ai",
-    x     = "Marketing Spend ($K)",
-    y     = "Quarterly Revenue ($K)"
+    x     = SPEND,
+    y     = REVENUE
   ) +
   theme_minimal(base_size = 8) +
   theme(

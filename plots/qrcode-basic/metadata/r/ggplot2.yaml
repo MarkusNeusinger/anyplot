@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: qrcode-basic
 created: '2026-06-24T17:21:53Z'
-updated: '2026-12-06T22:20:56Z'
+updated: '2026-12-06T22:27:57Z'
 generated_by: claude-sonnet
-workflow_run: 47708923288
+workflow_run: 47709701271
 issue: 3184
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,38 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qrcode-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qrcode-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 82
 review:
   strengths:
-  - Uses the R qrcode package (qr_code(..., ecl = 'M')) so the matrix is a real, scannable
-    encoding with quiet zone included
+  - Uses the R qrcode package (qr_code(CONTENT, ecl = 'M')) so the matrix is a real,
+    scannable encoding with its quiet zone included
+  - 'Module colors are fixed (#1A1A17 on #FAF8F1) in both themes, so the dark render
+    shows a correct dark-on-light code on a light tile while the chrome stays theme-adaptive'
   - geom_tile + coord_fixed() gives sharp, equal-size square modules on a regular
     grid
-  - Chrome (title, subtitle, background) is theme-correct and readable in both renders
-  - Subtitle states the encoded URL so the content is readable without a scanner
-  - Encoded content and error-correction level are exposed as two top-level parameters
+  - Content and error-correction level are exposed as two top-level parameters, and
+    the subtitle states the encoded URL
   weaknesses:
-  - 'SC-02 (dark): the code is inverted — modules drawn in light #F0EFE8 on the near-black
-    #1A1A17 page, so the quiet zone is dark and the code is light-on-dark, breaking
-    C2 (white quiet zone) and C3 (black on white in both themes); many standard readers
-    do not scan inverted codes → draw dark modules near-black on a light tile (with
-    its quiet zone) in both themes. Likely cause: MODULE_DARK <- INK and MODULE_LIGHT
-    <- PAGE_BG are theme tokens; use fixed ''#1A1A17''/''#FAF8F1'' (or white) for
-    the modules regardless of THEME.'
   - 'Suggestion: geom_raster() is the lighter ggplot2 idiom for an equal-cell grid
     like this one.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold near-black title "qrcode-basic · r · ggplot2 · anyplot.ai" centered at about 58% of the width, grey subtitle "https://anyplot.ai" below; both clearly readable.
-      Data: 25x25 QR code (version 2) of near-black #1A1A17 square modules on the off-white page, centered, about 62% of the canvas width; finder patterns upper left, upper right and lower left, alignment pattern lower right of center, quiet zone blank. No axes, grid or legend.
+      Data: 25x25 QR code (version 2) of near-black #1A1A17 square modules on the off-white page, centered; finder patterns upper left, upper right and lower left, alignment pattern lower right of center, timing patterns, blank quiet zone. No axes, grid or legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title #F0EFE8 and subtitle #B8B7B0, both clearly readable; no dark-on-dark text.
-      Data: the same module pattern, but inverted — modules drawn light (#F0EFE8) on the near-black page, so the quiet zone is dark. The spec asks for black on white in both themes (a white tile behind the code is permitted); this render breaks that.
-      Legibility verdict: PASS for text; QR code inverted (SC-02)
+      Data: the identical module pattern, dark #1A1A17 modules on a light #FAF8F1 tile that includes the quiet zone, set on the dark page (permitted by the spec). Module colors identical to the light render; only the chrome flips.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -54,8 +48,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold and subtitle 9 pt set explicitly; readable in both
-          themes (INK/INK_SOFT tokens); title spans about 58% of the width
+        comment: Title 12 pt bold (INK) and subtitle 9 pt (INK_SOFT) set explicitly;
+          readable in both themes; title spans about 58% of the width
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,8 +61,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Modules crisp, sharp-edged, one size; finder and alignment patterns
-          clearly visible in both renders
+        comment: Modules crisp, one size, sharp-edged; finder, timing and alignment
+          patterns clearly visible in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,8 +74,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, code centered at about 62% of the width
-          with balanced margins; nothing clipped
+        comment: Square 2400x2400 canvas, code centered with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,7 +91,7 @@ review:
         comment: 'Backgrounds #FAF8F1 / #1A1A17; chrome theme-correct; no categorical
           series'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -105,24 +99,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: bold title, soft subtitle, nothing beyond
+        comment: 'Style-guide baseline: bold title, soft subtitle; nothing beyond
           it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: All axes, grid and legend removed as expected; nothing beyond the
-          baseline
+        comment: Axes, grid and legend removed as expected; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Subtitle states the encoded URL, so the reader knows what the code
-          holds without scanning it — a choice beyond the Notes
+        comment: The code is displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,12 +125,12 @@ review:
         comment: Single basic QR code, no logo, decorations or highlights
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: C1 finder patterns and C4 real encoding met; C2 white quiet zone
-          and C3 black on white in both themes missed in the dark render, where the
-          code is inverted (defect line)
+        passed: true
+        comment: C1 finder patterns, C2 white quiet zone (a light tile on the dark
+          page), C3 dark modules on light in both themes, C4 real encoding and C5
+          single basic code all met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -175,8 +167,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 25x25 modules (version 2) with one alignment pattern, correct
-          for an 18-character URL at ECL M; produced by the qrcode package, not hand-drawn'
+        comment: 'Checked: 25x25 modules (version 2) with one alignment pattern, consistent
+          with an 18-character URL at ECL M; matrix produced by qrcode::qr_code(),
+          not hand-drawn. The spec carries no Check values'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> data -> plot -> save, no functions
+        comment: Imports -> tokens -> parameters -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses qr_code() and as.matrix(); no hand-built algorithm
+        comment: qr_code() and as.matrix() compute the matrix; no hand-built algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,9 +212,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Tidy data frame into geom_tile + scale_fill_manual(guide='none')
-          + coord_fixed — default, idiomatic
+          + coord_fixed — default idiom, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,7 +224,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:18:08Z'
+  rendered_at: '2026-12-06T22:25:28Z'
 impl_tags:
   dependencies:
   - qrcode
