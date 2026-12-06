@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: pending | Created: 2026-05-16
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-06
 """
 
 import os
