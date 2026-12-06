@@ -59,17 +59,18 @@ r_max    <- R0 + GAP * N_CYCLES
 
 df <- df %>% mutate(radius = R0 + GAP * (cycle_index + cycle_frac))
 
-df_earlier <- df %>% filter(cycle_index < max(cycle_index))
-df_latest  <- df %>% filter(cycle_index == max(cycle_index))
+# Bridge rows close each lap: the next year's first day, drawn at theta = 1 on the
+# previous lap's group, so the path runs on into the next lap without wrapping back
+bridge <- df %>%
+  group_by(cycle_year) %>%
+  slice_min(.data[[DATE]], n = 1) %>%
+  ungroup() %>%
+  filter(cycle_index > 0) %>%
+  mutate(cycle_year = cycle_year - 1L, cycle_frac = 1)
+df_path <- bind_rows(df, bridge)
 
-# Concentric rings mark each full-cycle boundary
-circles <- do.call(rbind, lapply(0:N_CYCLES, function(i) {
-  tibble(x = seq(0, 1, length.out = 200), y = R0 + GAP * i, ring = i)
-}))
-
-# Radial spokes mark month subdivisions, labelled around the rim
+# Month subdivisions on the angle axis
 month_frac <- (0:11) / 12
-spokes <- tibble(x = month_frac, xend = month_frac, y = R0, yend = r_max)
 
 # One label per revolution, at its start on the spiral
 cycle_labels <- df %>%
@@ -81,26 +82,19 @@ plot_title <- "spiral-timeseries · r · ggplot2 · anyplot.ai"
 title_size <- max(8, round(12 * min(1, 67 / nchar(plot_title))))
 
 p <- ggplot() +
-  geom_path(data = circles, aes(x, y, group = ring),
-            color = INK, linewidth = 0.3, alpha = 0.18) +
-  geom_segment(data = spokes, aes(x = x, y = y, xend = xend, yend = yend),
-               color = INK, linewidth = 0.3, alpha = 0.18) +
-  geom_path(data = df_earlier,
-            aes(x = cycle_frac, y = radius, color = .data[[TEMPERATURE]], group = 1),
-            linewidth = 1.1, lineend = "round") +
-  geom_path(data = df_latest,
-            aes(x = cycle_frac, y = radius, color = .data[[TEMPERATURE]], group = 1),
-            linewidth = 2.2, lineend = "round") +
+  geom_path(data = df_path,
+            aes(x = cycle_frac, y = radius, color = .data[[TEMPERATURE]], group = cycle_year),
+            linewidth = 1.3, lineend = "round") +
   geom_text(data = cycle_labels, aes(x, y, label = cycle_year),
             color = INK_SOFT, size = 3.2) +
   scale_x_continuous(limits = c(0, 1), breaks = month_frac, labels = month.abb) +
-  scale_y_continuous(limits = c(0, r_max)) +
+  scale_y_continuous(limits = c(0, r_max), breaks = R0 + GAP * (0:N_CYCLES)) +
   scale_color_gradientn(colours = SEQ_MARKS$colours, values = SEQ_MARKS$values,
                         name = TEMPERATURE) +
   coord_radial(theta = "x", start = 0, end = 2 * pi,
                inner.radius = R0 / r_max, expand = FALSE) +
   labs(title = plot_title,
-       subtitle = "One revolution per year, 2021 at the center; bold outer ring = most recent year") +
+       subtitle = "One revolution per year, 2021 at the center; 2024 on the outer lap") +
   theme_void(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -110,15 +104,17 @@ p <- ggplot() +
     plot.subtitle     = element_text(color = INK_SOFT, size = 8,
                                       hjust = 0.5, margin = margin(b = 10)),
     axis.text.theta   = element_text(color = INK_SOFT, size = 8, margin = margin(5, 5, 5, 5)),
-    legend.position    = "right",
+    panel.grid.major   = element_line(colour = alpha(INK, 0.18), linewidth = 0.3),
+    legend.position    = "bottom",
+    legend.key.width   = unit(1.4, "cm"),
+    legend.key.height  = unit(0.5, "cm"),
     legend.background  = element_rect(fill = ELEVATED_BG, color = NA),
     legend.title       = element_text(color = INK, size = 10),
     legend.text        = element_text(color = INK_SOFT, size = 8),
-    legend.box.spacing = unit(4, "pt"),
-    plot.margin        = margin(8, 4, 2, 4)
-  ) +
-  guides(color = guide_colorbar(barwidth = unit(0.5, "cm"),
-                                 barheight = unit(6, "cm")))
+    legend.box.spacing = unit(2, "pt"),
+    legend.title.position = "top",
+    plot.margin        = margin(8, 8, 8, 8)
+  )
 
 # Save (square canvas: symmetric radial layout)
 ggsave(
