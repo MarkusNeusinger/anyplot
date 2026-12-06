@@ -16,60 +16,75 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 GRID_COLOR  <- scales::alpha(INK, 0.15)
 
-# Imprint categorical palette — positions 1, 2, 3 for three yield curves
-IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3")
+# Imprint categorical palette — the first three positions carry the three yield curves
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data: U.S. Treasury yield curves on three historically significant dates
+# Columns: set these to your table's column names
+MATURITY       <- "Maturity"        # role: maturity
+MATURITY_YEARS <- "Maturity (years)"  # role: maturity_years
+YIELD_PCT      <- "Yield (%)"       # role: yield_pct
+CURVE_DATE     <- "Curve date"      # role: date
+
+# Data: replace this block with your own table, for example df <- read.csv("yields.csv", check.names = FALSE)
+# U.S. Treasury yield curves on three historically significant dates
 maturities     <- c("1M",  "3M",  "6M",  "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "20Y", "30Y")
 maturity_years <- c(1/12, 0.25,  0.5,   1.0,  2.0,  3.0,  5.0,  7.0,  10.0,  20.0,  30.0)
-
 # Jan 2021: Normal steep curve (near-zero short rates, post-pandemic QE)
 yields_jan2021 <- c(0.05, 0.06, 0.08, 0.09, 0.12, 0.20, 0.45, 0.80, 1.08, 1.57, 1.83)
 # Jul 2023: Deeply inverted (peak of Fed hiking cycle, 5.25-5.50% fed funds)
 yields_jul2023 <- c(5.30, 5.43, 5.52, 5.44, 4.87, 4.55, 4.28, 4.18, 3.97, 4.11, 3.96)
 # Jan 2024: Still inverted, beginning to normalize
 yields_jan2024 <- c(5.52, 5.43, 5.36, 5.12, 4.43, 4.17, 4.00, 4.01, 3.97, 4.35, 4.22)
+curve_dates    <- c("Jan 2021", "Jul 2023", "Jan 2024")
 
-df <- data.frame(
-  maturity       = rep(maturities, 3),
-  maturity_years = rep(maturity_years, 3),
-  yield_pct      = c(yields_jan2021, yields_jul2023, yields_jan2024),
-  curve_date     = factor(
-    rep(c("Jan 2021", "Jul 2023", "Jan 2024"), each = length(maturities)),
-    levels = c("Jan 2021", "Jul 2023", "Jan 2024")
-  )
+df <- tibble::tibble(
+  !!MATURITY       := rep(maturities, times = 3),
+  !!MATURITY_YEARS := rep(maturity_years, times = 3),
+  !!YIELD_PCT      := c(yields_jan2021, yields_jul2023, yields_jan2024),
+  !!CURVE_DATE     := rep(curve_dates, each = length(maturities))
 )
 
-y_top   <- max(df$yield_pct)
-y_annot <- y_top + 0.30
+# Plot: reads only df and the constants above
+df[[CURVE_DATE]] <- factor(df[[CURVE_DATE]], levels = unique(df[[CURVE_DATE]]))
 plot_title <- "line-yield-curve · r · ggplot2 · anyplot.ai"
 
-# Inversion region of the Jul 2023 curve: where its short-term yields sit
-# above its own 30Y yield (1M–10Y)
-inv_mask <- maturity_years <= 10.0 & yields_jul2023 > yields_jul2023[length(yields_jul2023)]
+# Maturity labels in time order, one per distinct maturity
+ticks <- df[!duplicated(df[[MATURITY_YEARS]]), ]
+ticks <- ticks[order(ticks[[MATURITY_YEARS]]), ]
+
+# Inversion region of the second curve: where its short-term yields sit
+# above its own longest-maturity yield (up to 10 years)
+curve2    <- df[df[[CURVE_DATE]] == levels(df[[CURVE_DATE]])[2], ]
+curve2    <- curve2[order(curve2[[MATURITY_YEARS]]), ]
+y_long    <- tail(na.omit(curve2[[YIELD_PCT]]), 1)
+inv_idx   <- which(curve2[[MATURITY_YEARS]] <= 10 & curve2[[YIELD_PCT]] > y_long)
 inversion_df <- data.frame(
-  maturity_years = maturity_years[inv_mask],
-  ymin           = yields_jul2023[length(yields_jul2023)],
-  ymax           = yields_jul2023[inv_mask]
+  x    = curve2[[MATURITY_YEARS]][inv_idx],
+  ymin = rep(y_long, length(inv_idx)),
+  ymax = curve2[[YIELD_PCT]][inv_idx]
 )
 
-p <- ggplot(df, aes(x = maturity_years, y = yield_pct, color = curve_date)) +
+y_annot <- max(df[[YIELD_PCT]], na.rm = TRUE) + 0.30
+x_annot <- sqrt(min(inversion_df$x, na.rm = TRUE) * max(inversion_df$x, na.rm = TRUE))
+
+p <- ggplot(df, aes(x = .data[[MATURITY_YEARS]], y = .data[[YIELD_PCT]], color = .data[[CURVE_DATE]])) +
   geom_ribbon(
     data = inversion_df,
-    aes(x = maturity_years, ymin = ymin, ymax = ymax),
+    aes(x = x, ymin = ymin, ymax = ymax),
     fill = INK_MUTED, alpha = 0.20, inherit.aes = FALSE
   ) +
   geom_line(linewidth = 1.2, lineend = "round") +
   geom_point(size = 3.5) +
   annotate("text",
-    x     = 0.7,   y     = y_annot,
+    x     = x_annot,   y     = y_annot,
     label = "Inversion zone",
     color = INK_MUTED, size = 3.5, hjust = 0.5, vjust = 0
   ) +
-  scale_color_manual(values = IMPRINT_PALETTE, name = NULL) +
+  scale_color_manual(values = rep_len(IMPRINT_PALETTE, nlevels(df[[CURVE_DATE]])), name = NULL) +
   scale_x_log10(
-    breaks = maturity_years,
-    labels = maturities
+    breaks = ticks[[MATURITY_YEARS]],
+    labels = ticks[[MATURITY]]
   ) +
   scale_y_continuous(
     labels = function(x) sprintf("%.1f%%", x),
@@ -77,8 +92,8 @@ p <- ggplot(df, aes(x = maturity_years, y = yield_pct, color = curve_date)) +
   ) +
   labs(
     title = plot_title,
-    x     = "Maturity",
-    y     = "Yield (%)"
+    x     = MATURITY,
+    y     = YIELD_PCT
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -100,6 +115,7 @@ p <- ggplot(df, aes(x = maturity_years, y = yield_pct, color = curve_date)) +
     plot.margin       = margin(20, 20, 20, 20, "pt")
   )
 
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
