@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' smith-chart-basic: Smith Chart for RF/Impedance
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 80/100 | Updated: 2026-11-22
+#' Quality: pending | Updated: 2026-11-22
 
 library(ggplot2)
 library(ragg)
