@@ -123,22 +123,22 @@ paths <- tibble::tibble(
 EDGE_LABEL_MM    <- 2.5
 STATION_LABEL_MM <- 3.0
 mm_in <- 1 / 25.4
-char_w <- function(mm) mm * 0.55 * 2.845 / 72   # average glyph width in inches
+char_w <- function(mm) mm * 0.62 * 2.845 / 72   # generous glyph width in inches, so boxes never undercount
 
 route_label <- paste0(df[[ROUTE_ID]], " | ", df[[DEPARTURE_TIME]], " → ", df[[ARRIVAL_TIME]])
-lab_w <- nchar(route_label) * char_w(EDGE_LABEL_MM) * 1.0 + 0.12
+lab_w <- nchar(route_label) * char_w(EDGE_LABEL_MM) + 0.12
 lab_h <- EDGE_LABEL_MM * 2.845 / 72 * 1.35 + 0.1
 
 sx <- (stations$x - x_lim[1]) * kx
 sy <- (stations$y - y_lim[1]) * ky
-sw <- nchar(stations$name) * char_w(STATION_LABEL_MM) * 1.1 + 0.15
-sh <- STATION_LABEL_MM * 2.845 / 72 * 1.35 + 0.12
+sw <- nchar(stations$name) * char_w(STATION_LABEL_MM) * 1.1 + 0.2
+sh <- STATION_LABEL_MM * 2.845 / 72 * 1.35 + 0.2
 boxes <- data.frame(
   l = c(sx - sw / 2, sx - NODE_R),
   r = c(sx + sw / 2, sx + NODE_R),
-  b = c(sy + 0.07, sy - NODE_R),
+  b = c(sy + 0.02, sy - NODE_R),
   t = c(sy + 0.07 + sh, sy + NODE_R),
-  wt = rep(c(3, 8), each = nrow(stations))
+  wt = rep(c(12, 12), each = nrow(stations))
 )
 
 box_overlap <- function(x, y, w, h, boxes) {
@@ -146,21 +146,27 @@ box_overlap <- function(x, y, w, h, boxes) {
         pmax(0, pmin(y + h / 2, boxes$t) - pmax(y - h / 2, boxes$b)), na.rm = TRUE)
 }
 
-cand_t <- seq(0.14, 0.86, by = 0.02)
+cand_t <- seq(0.1, 0.9, by = 0.01)
 cand_t <- cand_t[order(abs(cand_t - 0.5))]
 label_x <- label_y <- numeric(n)
-for (i in order(len)) {
-  qx <- curve_x(i, cand_t)
-  qy <- curve_y(i, cand_t)
-  cost <- mapply(function(a, b) box_overlap(a, b, lab_w[i], lab_h, boxes), qx, qy) +
-    100 * (qy + lab_h / 2 > PANEL_H | qy - lab_h / 2 < 0 | qx - lab_w[i] / 2 < 0 | qx + lab_w[i] / 2 > PANEL_W)
-  cost[is.na(cost)] <- Inf
-  k <- which.min(cost)
-  if (length(k) == 0) next
-  label_x[i] <- qx[k]
-  label_y[i] <- qy[k]
-  boxes <- rbind(boxes, data.frame(l = qx[k] - lab_w[i] / 2, r = qx[k] + lab_w[i] / 2,
-                                   b = qy[k] - lab_h / 2, t = qy[k] + lab_h / 2, wt = 1))
+n_st <- nrow(boxes)
+boxes <- rbind(boxes, data.frame(l = rep(0, n), r = 0, b = 0, t = 0, wt = 12))
+# Greedy first pass, then two passes that re-place each label against all the others
+for (pass in 1:3) {
+  for (i in order(len)) {
+    qx <- curve_x(i, cand_t)
+    qy <- curve_y(i, cand_t)
+    others <- boxes[-(n_st + i), ]
+    cost <- mapply(function(a, b) box_overlap(a, b, lab_w[i], lab_h, others), qx, qy) +
+      100 * (qy + lab_h / 2 > PANEL_H | qy - lab_h / 2 < 0 | qx - lab_w[i] / 2 < 0 | qx + lab_w[i] / 2 > PANEL_W)
+    cost[is.na(cost)] <- Inf
+    k <- which.min(cost)
+    if (length(k) == 0) next
+    label_x[i] <- qx[k]
+    label_y[i] <- qy[k]
+    boxes[n_st + i, c("l", "r", "b", "t")] <- c(qx[k] - lab_w[i] / 2, qx[k] + lab_w[i] / 2,
+                                                 qy[k] - lab_h / 2, qy[k] + lab_h / 2)
+  }
 }
 edge_labels <- tibble::tibble(
   x     = x_lim[1] + label_x / kx,
