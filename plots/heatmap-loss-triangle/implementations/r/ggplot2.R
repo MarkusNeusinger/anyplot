@@ -1,14 +1,11 @@
 #' anyplot.ai
 #' heatmap-loss-triangle: Actuarial Loss Development Triangle
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 85/100 | Created: 2026-06-03
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
-library(scales)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens (Imprint palette, theme-adaptive chrome)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -17,106 +14,123 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+RED         <- "#AE3030"  # Imprint matte red: semantic anchor for projected / IBNR
 
-# Data: actuarial loss development triangle (chain-ladder method)
-accident_years <- 2015:2024
-dev_periods    <- 1:10
+# Imprint sequential ramp for fields (colored cells that fill the plot)
+SEQ_FIELDS <- if (THEME == "light") {
+  list(colours = c("#66E2B2", "#009E73", "#024582", "#351E45"), values = c(0, 0.369, 0.803, 1))
+} else {
+  list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
+}
 
-# Cumulative percent of ultimate paid by development period
-pct_paid <- c(0.40, 0.65, 0.80, 0.88, 0.93, 0.96, 0.98, 0.990, 0.995, 1.000)
+# Columns: set these to your table's column names
+ACCIDENT_YEAR <- "Accident year"               # role: accident_year
+DEV_PERIOD    <- "Development period (years)"  # role: development_period
+CUMULATIVE    <- "Cumulative paid ($K)"        # role: cumulative_amount
+IS_PROJECTED  <- "Projected"                   # role: is_projected
 
-# Ultimate claims per accident year (in $M)
-ultimates <- c(42.5, 38.2, 51.3, 47.8, 55.1, 49.6, 61.2, 57.4, 63.8, 68.5)
+# Data: replace this block with your own table, for example df <- read.csv("triangle.csv", check.names = FALSE)
+set.seed(42)
+pct_paid  <- c(0.40, 0.65, 0.80, 0.88, 0.93, 0.96, 0.98, 0.990, 0.995, 1.000)
+ultimates <- c(42.5, 38.2, 51.3, 47.8, 55.1, 49.6, 61.2, 57.4, 63.8, 68.5) * 1000
+years     <- 2015:2024
+grid      <- expand.grid(year = years, period = 1:10)
+projected <- grid$period > (max(years) + 1 - grid$year)
+expected  <- ultimates[match(grid$year, years)] * pct_paid[grid$period]
+df <- tibble::tibble(
+  !!ACCIDENT_YEAR := grid$year,
+  !!DEV_PERIOD    := grid$period,
+  !!CUMULATIVE    := round(ifelse(projected, expected, expected * runif(nrow(grid), 0.99, 1.01))),
+  !!IS_PROJECTED  := projected
+)
 
-# Age-to-age development factors (period p -> period p+1)
-ata_factors <- pct_paid[2:10] / pct_paid[1:9]
+# Plot: reads only df and the constants above
+ATA_ROW <- "ATA factor"
+ay_levels <- c(as.character(sort(unique(df[[ACCIDENT_YEAR]]))), ATA_ROW)
+periods   <- sort(unique(df[[DEV_PERIOD]]))
 
-# y-axis levels: accident years + ATA row at bottom
-y_levels <- c(as.character(accident_years), "ATA Factor")
-y_limits <- c("ATA Factor", rev(as.character(accident_years)))
+# Volume-weighted age-to-age factors from the observed cells where both periods are observed
+ata <- sapply(periods[-1], function(p) {
+  now  <- df[df[[DEV_PERIOD]] == p & !df[[IS_PROJECTED]], ]
+  prev <- df[df[[DEV_PERIOD]] == p - 1 & df[[ACCIDENT_YEAR]] %in% now[[ACCIDENT_YEAR]], ]
+  sum(now[[CUMULATIVE]]) / sum(prev[[CUMULATIVE]])
+})
+df_ata <- tibble::tibble(
+  ay    = factor(ATA_ROW, levels = ay_levels),
+  dev   = factor(periods[-1], levels = periods),
+  label = sprintf("×%.3f", ata)
+)
+df_ata_bg <- tibble::tibble(ay = factor(ATA_ROW, levels = ay_levels), dev = factor(periods, levels = periods))
 
-# Build full 10 x 10 triangle grid
-df <- expand.grid(
-  accident_year = accident_years,
-  dev_period    = dev_periods,
-  stringsAsFactors = FALSE
-) %>%
+REGION_ACTUAL    <- "Actual (observed)"
+REGION_PROJECTED <- "Projected (IBNR)"
+ramp  <- scales::gradient_n_pal(SEQ_FIELDS$colours, SEQ_FIELDS$values)
+rng   <- range(df[[CUMULATIVE]])
+df <- df |>
   mutate(
-    ay_idx     = accident_year - 2014L,
-    is_actual  = dev_period <= (11L - ay_idx),
-    cumulative = ultimates[ay_idx] * pct_paid[dev_period],
-    cumulative = ifelse(
-      is_actual,
-      round(cumulative * runif(n(), 0.97, 1.03), 1),
-      round(cumulative, 1)
-    ),
-    label   = sprintf("$%.1fM", cumulative),
-    dev_fac = factor(dev_period, levels = 1:10),
-    acc_fac = factor(as.character(accident_year), levels = y_levels)
+    ay     = factor(as.character(.data[[ACCIDENT_YEAR]]), levels = ay_levels),
+    dev    = factor(.data[[DEV_PERIOD]], levels = periods),
+    region = factor(ifelse(.data[[IS_PROJECTED]], REGION_PROJECTED, REGION_ACTUAL),
+                    levels = c(REGION_ACTUAL, REGION_PROJECTED)),
+    label  = format(.data[[CUMULATIVE]], big.mark = ","),
+    # cell text flips between dark and light ink by the luminance of the cell color
+    # the projected tint (25 % red) is blended in before the luminance is taken
+    lum    = colSums((
+      sweep(grDevices::col2rgb(ramp((.data[[CUMULATIVE]] - rng[1]) / diff(rng))), 2, ifelse(.data[[IS_PROJECTED]], 0.75, 1), `*`) +
+        outer(grDevices::col2rgb(RED)[, 1], ifelse(.data[[IS_PROJECTED]], 0.25, 0))
+    ) * c(0.2126, 0.7152, 0.0722)) / 255,
+    ink    = ifelse(lum > 0.45, "#1A1A17", "#FFFFFF")
   )
 
-df_proj <- filter(df, !is_actual)
-
-# ATA factor row: background tiles and text annotations
-df_ata_bg <- data.frame(
-  acc_fac = factor(rep("ATA Factor", 10), levels = y_levels),
-  dev_fac = factor(1:10, levels = 1:10)
-)
-
-# ATA factors at periods 2-10 (multiplicative factor from prior period)
-df_ata <- data.frame(
-  acc_fac = factor(rep("ATA Factor", 9), levels = y_levels),
-  dev_fac = factor(2:10, levels = 1:10),
-  label   = sprintf("×%.3f", ata_factors)
-)
-
-# Semi-transparent red tint for projected cells (~15% opacity) + opaque border
-proj_fill <- "#AE303026"
-
-# Plot
-p <- ggplot(df, aes(x = dev_fac, y = acc_fac)) +
-  # ATA factor row: muted elevated background
-  geom_tile(data = df_ata_bg,
-            fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.1) +
-  # Main triangle: colored by cumulative claims (Imprint sequential: green -> blue)
-  geom_tile(aes(fill = cumulative), color = INK_SOFT, linewidth = 0.15) +
-  # Projected cells: semi-transparent red tint + opaque border for stronger contrast
-  geom_tile(data = df_proj,
-            fill = proj_fill, color = "#AE3030", linewidth = 0.5) +
-  # Cell value labels
-  geom_text(aes(label = label),
-            color = "white", size = 2.2, fontface = "bold") +
-  # ATA factor annotations in bottom row
-  geom_text(data = df_ata, aes(label = label),
-            color = INK_MUTED, size = 1.8) +
-  # Imprint sequential colormap: brand green -> blue
-  scale_fill_gradient(
-    low    = "#009E73",
-    high   = "#4467A3",
-    name   = "Claims ($M)",
-    labels = function(x) sprintf("%.0f", x)
+p <- ggplot(df, aes(x = dev, y = ay)) +
+  # ATA factor row: elevated background
+  geom_tile(data = df_ata_bg, fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.1) +
+  # Triangle: fill encodes the cumulative amount, border marks the region
+  geom_tile(aes(fill = .data[[CUMULATIVE]], color = region, linewidth = region)) +
+  # Projected cells: translucent red tint over the ramp color
+  geom_tile(data = filter(df, .data[[IS_PROJECTED]]), fill = "#AE303040", color = NA) +
+  geom_text(aes(label = label, color = NULL), color = df$ink, size = 2.7, fontface = "bold") +
+  geom_text(data = df_ata, aes(label = label), color = INK_SOFT, size = 2.5) +
+  scale_fill_gradientn(
+    colours = SEQ_FIELDS$colours, values = SEQ_FIELDS$values,
+    labels  = function(x) format(x, big.mark = ","),
+    breaks  = scales::breaks_pretty(3),
+    guide   = guide_colourbar(order = 1, theme = theme(legend.key.width = unit(3.2, "cm")))
   ) +
-  # Oldest accident year at top (actuarial convention); ATA row at bottom
-  scale_y_discrete(limits = y_limits) +
+  scale_color_manual(
+    drop   = FALSE,
+    values = setNames(c(INK_SOFT, RED), c(REGION_ACTUAL, REGION_PROJECTED)),
+    guide  = guide_legend(order = 2, nrow = 2, override.aes = list(
+      fill = c(ramp(0.5), ramp(0.5)), linewidth = c(0.4, 1.0)))
+  ) +
+  scale_linewidth_manual(
+    values = setNames(c(0.15, 0.7), c(REGION_ACTUAL, REGION_PROJECTED)),
+    guide  = "none"
+  ) +
+  # Oldest accident year at the top, ATA row at the bottom
+  scale_y_discrete(limits = rev(ay_levels)) +
+  scale_x_discrete(position = "top") +
   labs(
-    title   = "heatmap-loss-triangle · r · ggplot2 · anyplot.ai",
-    x       = "Development Period (Years)",
-    y       = "Accident Year",
-    caption = "▪ Actual (observed)   ▫ Projected / IBNR estimate (red tint + border)"
+    title = "heatmap-loss-triangle · r · ggplot2 · anyplot.ai",
+    x     = DEV_PERIOD,
+    y     = ACCIDENT_YEAR,
+    fill  = CUMULATIVE,
+    color = NULL
   ) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid        = element_blank(),
-    axis.title        = element_text(color = INK,       size = 10),
-    axis.text         = element_text(color = INK_SOFT,  size = 8),
-    plot.title        = element_text(color = INK,       size = 12, face = "bold"),
-    plot.caption      = element_text(color = INK_MUTED, size = 7, hjust = 0),
+    axis.title        = element_text(color = INK, size = 10),
+    axis.text         = element_text(color = INK_SOFT, size = 8),
+    plot.title        = element_text(color = INK, size = 12, face = "bold"),
     legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
-    legend.text       = element_text(color = INK_SOFT,  size = 8),
-    legend.title      = element_text(color = INK,       size = 9),
-    legend.position   = "right",
+    legend.key        = element_rect(fill = NA, color = NA),
+    legend.text       = element_text(color = INK_SOFT, size = 8),
+    legend.title      = element_text(color = INK, size = 9),
+    legend.position   = "bottom",
+    legend.box        = "horizontal",
     plot.margin       = margin(t = 10, r = 10, b = 10, l = 10)
   )
 
