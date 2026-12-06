@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' network-force-directed: Force-Directed Graph
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 78/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2026-12-06
 library(ggplot2)
 library(dplyr)
 library(ragg)
