@@ -26,7 +26,21 @@ IMPRINT_PALETTE <- c(
   "#AE3030"   # 5 — matte red (negative TSB / Fatigued)
 )
 
-# Data — 180-day cyclist build season (Jan–Jul 2024)
+# Constants
+TSB_CENTER <- 60   # primary-axis value where Form (TSB) = 0 sits
+TSB_FACTOR <- 0.6  # primary-axis units per TSB point on the secondary axis
+TSS_BAND   <- 22   # share of the primary axis the daily TSS bars may fill
+
+# Columns: set these to your table's column names
+DATE <- "Date"                              # role: date
+TSS  <- "Training stress score (TSS)"       # role: tss
+CTL  <- "Chronic training load (CTL)"       # role: ctl
+ATL  <- "Acute training load (ATL)"         # role: atl
+TSB  <- "Training stress balance (TSB)"     # role: tsb
+
+# Data: replace this block with your own table, for example df <- read.csv("pmc.csv", check.names = FALSE)
+# 180-day cyclist build season (Jan-Jul 2024)
+set.seed(42)
 n_days <- 180
 dates  <- seq(as.Date("2024-01-15"), by = "day", length.out = n_days)
 
@@ -47,7 +61,7 @@ for (i in seq_len(n_days)) {
   }
 }
 
-# Compute EWMA: CTL (42-day fitness) and ATL (7-day fatigue)
+# EWMA: CTL (42-day fitness) and ATL (7-day fatigue); TSB = previous-day CTL - ATL
 ctl_k  <- 2 / (42 + 1)
 atl_k  <- 2 / (7 + 1)
 ctl    <- numeric(n_days)
@@ -56,58 +70,49 @@ tsb    <- numeric(n_days)
 ctl[1] <- 30
 atl[1] <- 30
 tsb[1] <- 0
-
 for (i in 2:n_days) {
   ctl[i] <- ctl[i - 1] + ctl_k * (tss_raw[i] - ctl[i - 1])
   atl[i] <- atl[i - 1] + atl_k * (tss_raw[i] - atl[i - 1])
   tsb[i] <- ctl[i - 1] - atl[i - 1]
 }
 
-# Scale TSS for display at bottom of chart (0–22 range)
-tss_display <- tss_raw * 22 / max(tss_raw, na.rm = TRUE)
-
-# TSB secondary axis: TSB=0 maps to primary y=60, scale factor=0.6
-# Primary break 30 → TSB -50; break 60 → TSB 0; break 90 → TSB 50
-tsb_center <- 60
-tsb_factor <- 0.6
-
-df <- data.frame(
-  date         = dates,
-  tss_display  = tss_display,
-  ctl          = ctl,
-  atl          = atl,
-  tsb          = tsb,
-  tsb_pos_ymin = tsb_center,
-  tsb_pos_ymax = tsb_center + pmax(tsb * tsb_factor, 0),
-  tsb_neg_ymin = tsb_center + pmin(tsb * tsb_factor, 0),
-  tsb_neg_ymax = tsb_center
+df <- tibble::tibble(
+  !!DATE := dates,
+  !!TSS  := tss_raw,
+  !!CTL  := ctl,
+  !!ATL  := atl,
+  !!TSB  := tsb
 )
 
-title_str <- "line-training-load-pmc · r · ggplot2 · anyplot.ai"
-
 # Plot
-p <- ggplot(df, aes(x = date)) +
+RIBBON_ALPHA <- 0.45
+# Daily TSS is scaled into a thin band at the bottom of the primary axis
+tss_scale <- TSS_BAND / max(df[[TSS]], na.rm = TRUE)
+y_top     <- max(df[[CTL]], df[[ATL]], TSB_CENTER + df[[TSB]] * TSB_FACTOR, na.rm = TRUE) * 1.12
+p <- ggplot(df, aes(x = .data[[DATE]])) +
   # TSB ribbons — two-toned; fill hardcoded so only color drives the single legend
   geom_ribbon(
-    aes(ymin = tsb_neg_ymin, ymax = tsb_neg_ymax, color = "Fatigued (TSB < 0)"),
-    fill = IMPRINT_PALETTE[5], alpha = 0.35, linewidth = 0
+    aes(ymin = TSB_CENTER + pmin(.data[[TSB]] * TSB_FACTOR, 0), ymax = TSB_CENTER,
+        color = "Fatigued (TSB < 0)"),
+    fill = IMPRINT_PALETTE[5], alpha = RIBBON_ALPHA, linewidth = 0
   ) +
   geom_ribbon(
-    aes(ymin = tsb_pos_ymin, ymax = tsb_pos_ymax, color = "Fresh (TSB > 0)"),
-    fill = IMPRINT_PALETTE[3], alpha = 0.35, linewidth = 0
+    aes(ymin = TSB_CENTER, ymax = TSB_CENTER + pmax(.data[[TSB]] * TSB_FACTOR, 0),
+        color = "Fresh (TSB > 0)"),
+    fill = IMPRINT_PALETTE[3], alpha = RIBBON_ALPHA, linewidth = 0
   ) +
   # Daily TSS segments — raw load at bottom, mapped to color for legend entry
   geom_segment(
-    aes(xend = date, y = 0, yend = tss_display, color = "Daily TSS"),
-    linewidth = 0.2, alpha = 0.55
+    aes(xend = .data[[DATE]], y = 0, yend = .data[[TSS]] * tss_scale, color = "Daily TSS"),
+    linewidth = 0.45, alpha = 0.55
   ) +
   # ATL line — fatigue, faster-reacting to recent training
-  geom_line(aes(y = atl, color = "Fatigue (ATL)"), linewidth = 1.0) +
+  geom_line(aes(y = .data[[ATL]], color = "Fatigue (ATL)"), linewidth = 1.0) +
   # CTL line — fitness, slowly built over ~42 days
-  geom_line(aes(y = ctl, color = "Fitness (CTL)"), linewidth = 1.3) +
+  geom_line(aes(y = .data[[CTL]], color = "Fitness (CTL)"), linewidth = 1.3) +
   # TSB = 0 reference: above = fresh, below = fatigued
   geom_hline(
-    yintercept = tsb_center,
+    yintercept = TSB_CENTER,
     color = INK_SOFT, linewidth = 0.55, linetype = "dashed"
   ) +
   scale_color_manual(
@@ -124,8 +129,8 @@ p <- ggplot(df, aes(x = date)) +
     guide = guide_legend(
       override.aes = list(
         fill      = c(NA, NA, NA,
-                      adjustcolor(IMPRINT_PALETTE[3], alpha.f = 0.35),
-                      adjustcolor(IMPRINT_PALETTE[5], alpha.f = 0.35)),
+                      adjustcolor(IMPRINT_PALETTE[3], alpha.f = RIBBON_ALPHA),
+                      adjustcolor(IMPRINT_PALETTE[5], alpha.f = RIBBON_ALPHA)),
         linewidth = c(1.3, 1.0, 1.0, 0, 0),
         alpha     = c(1, 1, 0.55, 1, 1)
       )
@@ -134,15 +139,15 @@ p <- ggplot(df, aes(x = date)) +
   scale_x_date(date_breaks = "1 month", date_labels = "%b %Y") +
   scale_y_continuous(
     name   = "Fitness / Fatigue (TSS points)",
-    limits = c(0, 125),
-    breaks = c(0, 30, 60, 90, 120),
+    limits = c(0, y_top),
+    breaks = seq(0, y_top, by = 30),
     sec.axis = sec_axis(
-      ~ (. - tsb_center) / tsb_factor,
+      ~ (. - TSB_CENTER) / TSB_FACTOR,
       name   = "Form / TSB",
       labels = function(x) round(x)
     )
   ) +
-  labs(title = title_str, x = NULL) +
+  labs(title = "line-training-load-pmc · r · ggplot2 · anyplot.ai", x = NULL) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -162,7 +167,7 @@ p <- ggplot(df, aes(x = date)) +
     legend.text        = element_text(color = INK_SOFT, size = 8),
     legend.title       = element_text(color = INK, size = 9),
     legend.position        = "inside",
-    legend.position.inside = c(0.08, 0.82),
+    legend.position.inside = c(0.08, 0.98),
     legend.justification   = c(0, 1),
     legend.key.size    = unit(0.9, "lines"),
     legend.box         = "vertical",
