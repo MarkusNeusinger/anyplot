@@ -7,8 +7,6 @@ library(ggplot2)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -17,122 +15,111 @@ INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
-# Imprint categorical palette — first series always #009E73
+# Imprint palette: all eight positions, canonical order
 IMPRINT_PALETTE <- c(
-  "#009E73",  # 1 — brand green (Hawks / home team winning zone)
+  "#009E73",  # 1 - brand green (home team winning zone)
   "#C475FD",  # 2
   "#4467A3",  # 3
   "#BD8233",  # 4
-  "#AE3030",  # 5 — matte red (Wolves / away team winning zone)
+  "#AE3030",  # 5 - matte red (away team winning zone, semantic loss colour)
   "#2ABCCD",  # 6
   "#954477",  # 7
   "#99B314"   # 8
 )
+HOME_COLOR <- IMPRINT_PALETTE[1]
+AWAY_COLOR <- IMPRINT_PALETTE[5]
 
-HOME_COLOR <- IMPRINT_PALETTE[1]  # #009E73: Hawks (home)
-AWAY_COLOR <- IMPRINT_PALETTE[5]  # #AE3030: Wolves (away) — semantic red for loss zone
+# Constants
+HOME_TEAM  <- "Hawks"
+AWAY_TEAM  <- "Wolves"
+FINAL_TEXT <- "Final: Hawks 108 – Wolves 101"
+TOSS_UP    <- 0.5                                   # win probability of an even game
+FILL_ALPHA <- if (THEME == "light") 0.18 else 0.34  # keeps the zone fills visible on the dark page
 
-# Win probability via spline control points encoding the game narrative:
-# Hawks start slightly ahead, Wolves mount a 10-0 run in Q2 to take the lead,
-# Hawks storm back in Q3, then seal it with back-to-back 3-pointers in Q4.
-ctrl <- data.frame(
-  t = c(0,    5,    10,   15,   19,   22,   26,   30,   34,   38,   42,   45,   48),
-  p = c(0.50, 0.54, 0.58, 0.52, 0.36, 0.40, 0.52, 0.66, 0.60, 0.68, 0.61, 0.80, 0.87)
+# Columns: set these to your table's column names
+GAME_TIME <- "Game time (minutes)"     # role: game_time
+WIN_PROB  <- "Hawks win probability"   # role: win_probability
+EVENT     <- "Key event"               # role: event
+
+# Data: replace this block with your own table, for example df <- read.csv("game.csv", check.names = FALSE)
+set.seed(42)
+# Spline control points encode the game: the Wolves run 10-0 in Q2, the Hawks storm back
+# in Q3 and seal it with back-to-back 3-pointers in Q4.
+ctrl_t <- c(0,    5,    10,   15,   19,   22,   26,   30,   34,   38,   42,   45,   48)
+ctrl_p <- c(0.50, 0.54, 0.58, 0.52, 0.36, 0.40, 0.52, 0.66, 0.60, 0.68, 0.61, 0.80, 0.87)
+minute <- seq(0, 48, length.out = 250)
+prob   <- splinefun(ctrl_t, ctrl_p, method = "natural")(minute) + rnorm(250, 0, 0.012)
+event  <- rep(NA_character_, length(minute))
+event_at <- c(19, 29, 44)
+event[sapply(event_at, \(t) which.min(abs(minute - t)))] <-
+  c("Wolves 10-0 run", "Hawks 8-2 run\nto regain lead", "Back-to-back\n3-pointers")
+df <- tibble::tibble(
+  !!GAME_TIME := minute,
+  !!WIN_PROB  := pmin(pmax(prob, 0.03), 0.97),
+  !!EVENT     := event
 )
 
-n        <- 250
-minute   <- seq(0, 48, length.out = n)
-wp_fn    <- splinefun(ctrl$t, ctrl$p, method = "natural")
-win_prob <- pmin(pmax(wp_fn(minute) + rnorm(n, 0, 0.012), 0.03), 0.97)
-df       <- data.frame(minute = minute, win_prob = win_prob)
-
-# Key annotated events
-event_times <- c(19, 29, 44)
-events <- data.frame(
-  minute    = event_times,
-  win_prob  = approx(df$minute, df$win_prob, xout = event_times)$y,
-  label     = c("Wolves 10-0 run", "Hawks 8-2 run\nto regain lead", "Back-to-back\n3-pointers"),
-  vjust_lbl = c(1.8, -0.5, -0.5)
-)
-
-# Quarter dividers
-qt <- data.frame(minute = c(12, 24, 36), label = c("Q2", "Q3", "Q4"))
-
+# Plot: reads only df and the constants above
+game_end <- max(df[[GAME_TIME]], na.rm = TRUE)
+quarter_starts <- seq(0, game_end, length.out = 5)[1:4]
+quarter_ticks  <- c(quarter_starts, game_end)
+events <- df[!is.na(df[[EVENT]]), ]
+events$label_vjust <- ifelse(events[[WIN_PROB]] < TOSS_UP, 1.8, -0.5)
 plot_title <- "line-win-probability · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(df, aes(x = minute, y = win_prob)) +
-  # Home winning zone: fill between 50% and line when Hawks are ahead
+p <- ggplot(df, aes(x = .data[[GAME_TIME]], y = .data[[WIN_PROB]])) +
+  # Home zone: between the toss-up line and the win probability while the home team leads
   geom_ribbon(
-    aes(ymin = 0.5, ymax = pmax(win_prob, 0.5)),
-    fill = HOME_COLOR, alpha = 0.18
+    aes(ymin = TOSS_UP, ymax = pmax(.data[[WIN_PROB]], TOSS_UP)),
+    fill = HOME_COLOR, alpha = FILL_ALPHA
   ) +
-  # Away winning zone: fill between line and 50% when Wolves are ahead
+  # Away zone: between the win probability and the toss-up line while the away team leads
   geom_ribbon(
-    aes(ymin = pmin(win_prob, 0.5), ymax = 0.5),
-    fill = AWAY_COLOR, alpha = 0.18
+    aes(ymin = pmin(.data[[WIN_PROB]], TOSS_UP), ymax = TOSS_UP),
+    fill = AWAY_COLOR, alpha = FILL_ALPHA
   ) +
-  # Quarter dividers
   geom_vline(
-    data = qt, aes(xintercept = minute),
+    xintercept = quarter_starts[-1],
     color = INK_MUTED, linewidth = 0.35, linetype = "dotted"
   ) +
-  # 50% reference line
-  geom_hline(
-    yintercept = 0.5,
-    color = INK_SOFT, linewidth = 0.55, linetype = "dashed"
-  ) +
-  # Win probability line
+  geom_hline(yintercept = TOSS_UP, color = INK_SOFT, linewidth = 0.55, linetype = "dashed") +
   geom_line(color = HOME_COLOR, linewidth = 1.0) +
-  # Key event markers
   geom_point(
-    data = events, aes(x = minute, y = win_prob),
-    shape = 21, size = 3.0,
+    data = events, shape = 21, size = 3.2,
     fill = ELEVATED_BG, color = INK, stroke = 0.8
   ) +
-  # Key event labels
   geom_text(
     data = events,
-    aes(x = minute, y = win_prob, label = label, vjust = vjust_lbl),
-    color = INK_SOFT, size = 2.4, lineheight = 0.9
+    aes(label = .data[[EVENT]], vjust = label_vjust),
+    color = INK, size = 3.3, lineheight = 0.9
   ) +
-  # Quarter labels at top of panel
+  # Quarter labels inside the top of each quarter
   annotate(
-    "text",
-    x = c(0.4, qt$minute), y = 0.963,
-    label = c("Q1", qt$label),
-    color = INK_MUTED, size = 2.6, hjust = c(0, 0.5, 0.5, 0.5)
+    "text", x = quarter_starts + 0.4, y = 0.965,
+    label = paste0("Q", seq_along(quarter_starts)),
+    color = INK_MUTED, size = 3.1, hjust = 0
   ) +
   # Zone labels
-  annotate("text", x = 1.5, y = 0.88,
-    label = "Hawks winning", color = HOME_COLOR,
-    size = 2.8, hjust = 0, fontface = "bold"
-  ) +
-  annotate("text", x = 1.5, y = 0.12,
-    label = "Wolves winning", color = AWAY_COLOR,
-    size = 2.8, hjust = 0, fontface = "bold"
-  ) +
-  # Final score
-  annotate("text", x = 47.2, y = 0.963,
-    label = "Final: Hawks 108 – Wolves 101",
-    color = INK_SOFT, size = 2.6, hjust = 1
-  ) +
+  annotate("text", x = 0.8, y = 0.88, label = paste(HOME_TEAM, "winning"),
+    color = HOME_COLOR, size = 3.5, hjust = 0, fontface = "bold") +
+  annotate("text", x = 0.8, y = 0.12, label = paste(AWAY_TEAM, "winning"),
+    color = AWAY_COLOR, size = 3.5, hjust = 0, fontface = "bold") +
+  # Final score, bottom right where the line has left the area
+  annotate("text", x = game_end - 0.8, y = 0.06, label = FINAL_TEXT,
+    color = INK_SOFT, size = 3.3, hjust = 1) +
   scale_y_continuous(
     labels = scales::percent_format(accuracy = 1),
     limits = c(0, 1),
-    breaks = c(0, 0.25, 0.5, 0.75, 1.0),
+    breaks = seq(0, 1, by = 0.25),
     expand = c(0, 0)
   ) +
   scale_x_continuous(
-    limits = c(0, 48),
-    breaks = c(0, 12, 24, 36, 48),
-    labels = c("0'", "12'", "24'", "36'", "48'"),
+    limits = range(df[[GAME_TIME]], na.rm = TRUE),
+    breaks = quarter_ticks,
+    labels = paste0(round(quarter_ticks), "'"),
     expand = c(0.005, 0)
   ) +
-  labs(
-    title = plot_title,
-    x = "Game Time (minutes)",
-    y = "Hawks Win Probability"
-  ) +
+  labs(title = plot_title, x = GAME_TIME, y = WIN_PROB) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
