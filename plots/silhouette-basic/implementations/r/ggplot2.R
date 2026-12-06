@@ -52,7 +52,7 @@ sil_min      <- min(sil_df[[SILHOUETTE]])
 sil_max      <- max(sil_df[[SILHOUETTE]])
 sil_range    <- sil_max - sil_min
 label_x      <- sil_min - 0.02
-mean_label_x <- min(as.integer(sil_df$sample_order)) + 1
+mean_label_x <- nrow(sil_df)
 
 p <- ggplot(sil_df, aes(x = sample_order, y = .data[[SILHOUETTE]], fill = .data[[CLUSTER]])) +
   geom_col(width = 1, color = NA) +
@@ -67,11 +67,11 @@ p <- ggplot(sil_df, aes(x = sample_order, y = .data[[SILHOUETTE]], fill = .data[
   ) +
   annotate(
     "text", x = mean_label_x, y = avg_sil, label = sprintf("mean = %.2f", avg_sil),
-    hjust = -0.1, vjust = -0.6, size = 3.3, color = INK_SOFT
+    hjust = -0.1, vjust = 1, size = 3.3, color = INK_SOFT
   ) +
   scale_fill_manual(values = rep_len(IMPRINT_PALETTE, nlevels(sil_df[[CLUSTER]]))) +
   scale_color_manual(values = rep_len(IMPRINT_PALETTE, nlevels(sil_df[[CLUSTER]]))) +
-  scale_y_continuous(limits = c(label_x - 0.55 * sil_range, sil_max + 0.05 * sil_range)) +
+  scale_y_continuous(limits = c(label_x - 0.3 * sil_range, sil_max + 0.05 * sil_range)) +
   labs(
     title = "silhouette-basic · r · ggplot2 · anyplot.ai",
     x = "Samples (sorted within cluster)",
