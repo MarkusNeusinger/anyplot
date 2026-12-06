@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' mohr-circle: Mohr's Circle for Stress Analysis
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-11-28
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -24,10 +24,23 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 lime
 )
 
-# Stress state (MPa) — structural member under combined axial and shear loading
-sigma_x <- 80
-sigma_y <- -20
-tau_xy  <- 40
+# Columns: set these to your table's column names
+SIGMA_X <- "σx (MPa)"   # role: sigma_x
+SIGMA_Y <- "σy (MPa)"   # role: sigma_y
+TAU_XY  <- "τxy (MPa)"  # role: tau_xy
+
+# Data: stress state of a structural member under combined axial and shear loading;
+# replace with your own row, for example df <- read.csv("stress.csv", check.names = FALSE)
+df <- tibble::tibble(
+  !!SIGMA_X := 80,
+  !!SIGMA_Y := -20,
+  !!TAU_XY  := 40
+)
+
+# Plot: reads only df and the constants above
+sigma_x <- df[[SIGMA_X]][1]
+sigma_y <- df[[SIGMA_Y]][1]
+tau_xy  <- df[[TAU_XY]][1]
 
 # Mohr's circle parameters
 center_x    <- (sigma_x + sigma_y) / 2
@@ -55,13 +68,11 @@ mid_angle   <- two_theta_p * pi / 360
 arc_label_x <- center_x + arc_r * 1.5 * cos(mid_angle)
 arc_label_y <- arc_r * 1.5 * sin(mid_angle)
 
-# Build labels using paste0 with unicode escapes so Edit tool can match ASCII source
+# Build labels with paste0 from the symbol strings
 sigma_sym  <- "σ"
 tau_sym    <- "τ"
 theta_sym  <- "θ"
 deg_sym    <- "°"
-sub1       <- "₁"
-sub2       <- "₂"
 
 label_A     <- paste0("A  (", sigma_sym, "x=", sigma_x, ")")
 label_B     <- paste0("B  (", sigma_sym, "y=", sigma_y, ")")
@@ -121,10 +132,10 @@ p <- ggplot() +
   annotate("text", x = sigma_x + 6, y = tau_xy + 5,
            label = label_A,
            color = IMPRINT_PALETTE[3], hjust = 0, vjust = 0, size = 3.8) +
-  # Label B: positioned to the right+below to stay within panel
-  annotate("text", x = sigma_y + 3, y = -tau_xy - 6,
+  # Label B: below and left of the marker, outside the circle stroke
+  annotate("text", x = sigma_y - 3, y = -tau_xy - 5,
            label = label_B,
-           color = IMPRINT_PALETTE[5], hjust = 0, vjust = 1, size = 3.8) +
+           color = IMPRINT_PALETTE[5], hjust = 1, vjust = 1, size = 3.8) +
   # Label sigma1: centered below intersection (outside lower arc)
   annotate("text", x = sigma_1 + 5, y = 3,
            label = label_s1,
@@ -145,7 +156,8 @@ p <- ggplot() +
   annotate("text", x = center_x - 3, y = -tau_max - 4,
            label = paste0(tau_sym, "min=\u2212", round(tau_max, 1)),
            color = IMPRINT_PALETTE[4], hjust = 1, vjust = 1, size = 3.8) +
-  coord_fixed(ratio = 1, clip = "off", xlim = c(-62, 136), ylim = c(-76, 76), expand = FALSE) +
+  coord_fixed(ratio = 1, clip = "off", xlim = c(center_x - radius * 1.437, center_x + radius * 1.656),
+           ylim = c(-radius * 1.187, radius * 1.187), expand = FALSE) +
   labs(
     x     = paste0("Normal Stress ", sigma_sym, " (MPa)"),
     y     = paste0("Shear Stress ", tau_sym, " (MPa)"),
