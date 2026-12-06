@@ -9,6 +9,593 @@ only a release folds them in. How entries and releases get here is in
 
 ## [Unreleased]
 
+## [4.3.0] — 2026-12-06 — Ready for your data
+
+### Added
+
+- **Rights metadata embedded in every published render.** `core/images.py` now
+  writes an XMP packet (creator, credit line, copyright notice, web statement
+  and licensor URL pointing at `/legal`) into each PNG after pngquant and into
+  each WebP, so Google Images can show "Image metadata" and the statement
+  travels with downloads and hotlinks. The values live once in
+  `core/constants.py` and feed the bot pages' JSON-LD `ImageObject` too, so file
+  and page never disagree. Existing renders pick it up as they are regenerated.
+  (#17904)
+- **The pipeline can run on a second Claude subscription.** The repository
+  variable `CLAUDE_AUTH` takes `subscription-2`, which uses the secret
+  `CLAUDE_CODE_OAUTH_TOKEN_2` in all 13 Claude steps. Both tokens stay
+  stored, so going back is the same one command, where overwriting the one
+  secret would have lost the other account's token. A missing second token
+  stops the job; it never falls back to the first account. The weekly
+  report's cost reader knows the new mode. (#15949)
+- **A generation says how its session ended.** A session that ended without a
+  push failed the run, and nothing said whether it had changed nothing, stopped
+  halfway or failed to push. `impl-generate.yml` now prints one `session-end`
+  line per session (`session_end.py`): pushed, commits, the file against the
+  base, the renders, the turns, the last tool and the last words. (#15233)
+- **Every review says who drew the chart, the library or the file.** The answer
+  goes into `review_route.json`. A file that draws its data itself, through a
+  plugin, a renderer, a layer of its own, internals, or the finished output,
+  gets fewer library-mastery points, and so does one that doesn't use its
+  library. The workflow applies it, whatever the review typed. The question is
+  asked of the file, so no plot is exempt and no list names any. A small extra
+  the file draws earns no library-mastery point and costs none. (#15207)
+- **`draw_route.py` reads from the source who draws the data.** It hands the
+  reviewer the counts, and it decides the unmistakable cases, which no review
+  overrules: no series of the file holds data (pygal, plotly, Chart.js,
+  Highcharts, ECharts, MUI X), or the file never uses its library (all 15). It
+  names 245 of the 4,863 live files. (#15207)
+- **The quality tab says why a plot lost points for it.** The reason stands
+  under the score, and the points are shown as on every other plot. (#15207)
+- **A review has to say who drew the data.** Where the source doesn't answer and
+  the review doesn't either, it counts as missing output and runs once more.
+  (#15207)
+- **The regen gate replaces a chart the file draws itself by one its library
+  draws.** The native route carries such a regeneration on its own, and the
+  criterion floor doesn't hold against such a live file; the score tolerance
+  and the regression rule still do. The other way round nothing passes
+  (`route_regression`). (#15207)
+- **The generator's contract self-check checks the Data block of new R,
+  Julia and JavaScript files.** `contract_check.py` gains a `data-block`
+  rule for ggplot2, makie and the five JavaScript libraries, quoting each
+  library prompt's "Data block" section: the `# Data` and `# Plot` markers
+  (`//` in JavaScript), column constants with `# role:` comments above the
+  block, and the `df` or `const data` the block binds. It asks only for what
+  the spec's data shape needs, as the Python checker does, and reads the
+  shape from the spec through the adaptability checker's mirror; map specs
+  aren't judged. The review's CQ-01 criterion now scores code structure
+  only, so the self-check enforces this layout instead of a review point.
+  On a first generation the line must be fixed. On a regeneration
+  (`selfcheck --regeneration true`, from the session's `IS_REGENERATION`)
+  it's only reported, because a regeneration in these languages keeps its
+  working data code. The review's record-only check lists it on every file;
+  the record goes to version 3 and names the shape it used. On `main`, the
+  rule flags 1,242 of 1,617 JavaScript files (5 of 323 in MUI X), 297 of
+  325 R files and 305 of 325 Julia files. (#14730)
+- **The generator checks its file against the library prompt's mandates
+  before the first render.** `contract_check.py` gains one rule per setting a
+  library prompt states as mandatory, as a hard rule or as forbidden: the
+  bokeh page paint and toolbar, equal pygal tick sizes and both pygal guide
+  colours, altair's `autosize` fit, no plotly `autosize=True`, the lets-plot
+  canvas wrap, no `bbox_inches="tight"`, and the entrance animation off in
+  Chart.js, ECharts, Highcharts and MUI X. Each rule quotes the prompt's own
+  words. A new `selfcheck` command prints them for the session (Step 2b of
+  the generate prompt, every language), which fixes what it reports and
+  writes a `Contract self-check:` line into the commit body. The review keeps
+  re-running the check record-only. A regeneration had carried a line that a
+  gate checks into nearly every file, but a line that is only read into
+  about half: 9 of 16 replaced bokeh files painted the page, 7 of 16 pygal
+  files set both tick sizes alike. (#14702)
+- **The generator recomputes what its plot claims.** Step 4 of the generate
+  prompt now lists every claim the plot states that its data or structure
+  can confirm (printed numbers and words, two parts showing one quantity,
+  the legend, an axis title's sign, a named projection or interval, a
+  structural rule such as one route through a maze or a check digit), checks
+  each with a computation outside the file, and fixes what fails in its one
+  fix round. The result goes into a `Claims self-check:` line. The review
+  reads the picture and can't recompute it, so sealed mazes, a "Mercator"
+  title over another projection and change indicators that contradict their
+  sparkline had passed it. (#14702)
+- **A kept regeneration leaves a note for the pair's next attempt.** When the
+  regen gate keeps the live implementation, its record now says why in one
+  plain line (`keep_note`): the criteria the attempt scored below its
+  re-score with the review's comment on each, what got worse and where, the
+  adaptability or chat-readiness refusal, or that nothing visible improved.
+  The keep write-back stores the note with the re-score as
+  `review.last_kept`, and a write-back without a note removes an older one.
+  The pair's next generation reads it in a fenced "Last kept attempt" section
+  of its previous review, framed as data from that review and never as a
+  change request or a weakness. Only the generator gets it: the reviewer's copy
+  never holds it, because it would anchor the blind re-score. The write-back
+  check in `impl-merge.yml` compares the stored note with the gate record's,
+  and records written before the key existed still pass. Until now a later
+  attempt learned only what the live file lacks, never why the last attempt
+  failed; the owner chose this note instead of switching on the immediate
+  retry, which stays off. (#14598)
+- **The weekly regen review counts regenerations that change their data source.**
+  The collector reads each regeneration's implementation diff and flags one that
+  adds an example-dataset loader its predecessor did not have (seaborn's
+  `load_dataset`, scikit-learn's toy loaders, sample-data modules, R `data()`,
+  `RDatasets`, or a data file fetched by URL), and the metric table counts them
+  with a target of 0. The readiness gate no longer keeps such a regeneration, so
+  this count is what still checks the rule that a regeneration keeps its data
+  source. Over the 1,352 regenerations since 2026-11-04 it finds two, both
+  choropleths that download their map boundaries during the render. (#14256)
+- **One follow-up regeneration after a gated regeneration, behind two
+  switches.** When the regen gate replaces a live implementation and the
+  new review still names a defect, `impl-merge.yml` can dispatch one more
+  regeneration of the pair after the merge (`REGEN_REPAIR_ROUND`). When the
+  gate keeps the live implementation for a regression, `impl-review.yml` can
+  dispatch one with that regression as a note (`REGEN_RETRY`). The same gate
+  judges each follow-up against the file that is live by then, so the winner
+  merges exactly as it would have, and an implementation still never gets
+  worse. A follow-up is never followed up: the PR body line `**Follow-up
+  of:**`, a marker comment on the predecessor and a seven-day check of the
+  pair's pull requests bound it, with no label involved, and anything
+  unreadable means no dispatch. A kept follow-up writes no re-score back. The
+  gate record gains `defect_lines`, `follow_up_trigger`, `follow_up_of` and
+  `follow_up_kind`, and the weekly collector and `gate-report` pair each
+  follow-up with its predecessor. Both switches are off until the owner sets
+  them. (#14244)
+
+### Changed
+
+- **Dependencies:** 7 Dependabot PRs. The python-minor group takes 10 updates,
+  among them `google-adk` 2.15.0 (#14239), and the npm-minor group 9 (#15219).
+  In `app/` `@testing-library/jest-dom` 7.0.1 → 8.0.0, a major version
+  (#14237), and `react-router-dom` 7.18.6 (#14233). The JavaScript renderer
+  moves to `@mui/x-charts` 9.18.1 (#14235) and `playwright` 1.65.1 (#14234),
+  and the actions group takes 4 updates (#14238).
+- **A repair can no longer take a plot out of the chat.** Before a plot's code
+  goes live, an AI review scores it and a repair round fixes what the review
+  found. On the way to a new plot or a forced regeneration only the score
+  decided, so a repair could write code the chat of "Use with my data" refuses
+  into a file the chat used to adapt: on 2026-12-05 two of 114 adopted plots
+  lost the chat this way, one because a review line had asked for a package the
+  chat bans. Now such a file is not approved whatever its score: the review
+  names the refusals, the repair must remove exactly those without changing the
+  picture, and if it cannot, the live file stays. Review lines no longer make
+  the generator or the repair write a construct the chat refuses. (#18810)
+- **A confirmed code-only change request carries in the regen gate.** A
+  regeneration whose change request asked for a change only the code shows,
+  such as zone boundaries read from table columns instead of a constant, now
+  replaces the live file when the review confirms the request applied and
+  lists no visible improvement, and the two renders stay within the identity
+  bound, as long as the review finds no regression, the data scenario and the
+  encodings stay unchanged, and the score tolerance and the full criterion
+  floor hold. Such merges carry the reason code `change_request_identity`.
+  Until now the gate kept them for no visible improvement; a visible
+  improvement still needs a carrier, so a request for a visible change does
+  not merge on the request alone. (#18585)
+- **Better code counts as an improvement in the regen gate.** A regeneration
+  that converts a pair to the adaptable-code convention, the predecessor
+  failing the form check and the new source passing it, now replaces the live
+  file even when its renders differ and the review saw no visible improvement,
+  as long as the review finds no regression, the data scenario and the
+  encodings stay unchanged, and the score tolerance and the criterion floor
+  hold. Such merges carry the reason code `adapt_form`. Until now only
+  pixel-identical conversions merged without a carrier, so a same-looking
+  picture with better code was kept; users pick a plot by its picture and
+  then use its code. (#18265)
+- **Every data role of a spec is one column of a flat table.** 26 specs, among
+  them the network graphs, the scatter matrix, the PCA biplot, the UpSet and
+  Venn diagrams and the bullet chart, described some of their data as a pair of
+  nodes, a family of columns named in words, a list of objects or a value no
+  column holds, so the chat could bind only one column of it. Their data
+  sections now name one column per role: a network is an edge list of source
+  and target, a family is numbered columns, and a list of objects is one row
+  per object. The spec template says the same, so new specs follow it.
+  (#17534)
+- **The chat accepts the R sequence logo.** The R version of the sequence logo
+  draws each letter as a shape, from the letter's outline in a font file, and
+  the chat refused it because the font package it uses was not on the chat's
+  list of allowed packages. The chat now allows exactly the three functions
+  that find a font and read a letter's outline, and still refuses everything
+  else in that package, such as downloading or installing fonts. (#17283)
+- **The unit tests read the plot catalogue as of a fixed commit.** The tests
+  that check the chat's code handling against every catalogue file, and the
+  others that read plot implementations or their metadata, now read `plots/`
+  at the commit pinned in `tests/catalogue_pin.py` instead of the working
+  tree. The pipeline merges regenerated plots without running the unit tests,
+  so a regeneration could leave a test red that only the next code pull
+  request found, which happened twice in one week; the regenerations of the
+  R, Julia and JavaScript plots in blocks of about 200 files would have done
+  it again. Tests that read only specification files still read the working
+  tree, because a specification change runs the tests; a plot snapshot that
+  the chat's tests build comes from the pin whole, its specification text
+  included. Moving the pin is a deliberate pull request of its own
+  (`docs/development.md`, "Re-pin the catalogue"). (#17236)
+- **The Python plotting runtime includes `wordcloud` for every library.** Every per-library extra installs the word-placement package, and the generator's and the review's package lists name it, with `WordCloud.layout_` as the example. Before, only the `plotting` extra had it, so `wordcloud-basic` for matplotlib imported a package that no per-library environment installed, and the other libraries had to place their words without help. (#16772)
+- **The Python plotting runtime includes `qrcode`.** Every per-library extra installs the QR encoder, and the generator's and the review's package lists name it. No extra installed it before, so `qrcode-basic` rendered only when a generation session found the package some other way: on 2026-12-02 the first session of three pairs stopped and asked for the package instead, and those generations failed. A QR code can't be drawn without an encoder, so the package belongs to the runtime. (#16349)
+- **The palette page links the person it thanks and the works it cites.** The
+  line under the lineage names who gave input on colour harmony and chroma;
+  the name is now the link, to the GitHub profile, in place of a sentence
+  about one project. Petroff 2021 and Machado et al. 2009 are links too.
+  (#15699)
+- **The repository reference says how a spec's source is chosen and written.**
+  Few sources, the original ones; a paper with its authors, a project by its
+  own title without a person; the concept DOI for software; a check of every
+  address. The first use of the `sources` block had shown where the rule was
+  too short. (#15689)
+- **The adaptable-code design drops the path that skips the chat's adapter.**
+  It was planned for files that pass the adaptability check and never built.
+  The document now says what the owner decided: the model reads the file
+  every time and changes next to nothing when it already fits. (#15655)
+- **A commit no longer reports a claims check that nothing proves.** The
+  `Claims self-check:` line is gone from the generate prompt, with its
+  examples. The check stays: the session still recomputes what the plot
+  claims and fixes what fails. Of 145 sessions read, 85 mentioned the check
+  at their end, and at least 41 of those said that the "pass" in the line
+  stood for no computation; no step of the pipeline read it. (#15654)
+- **A chart its library didn't draw gets 0 of 10 for library mastery, and
+  nothing else is lowered.** The cap of 79 is gone: it would have put nine of
+  ten such files on the same score, and a visitor couldn't tell why. The other
+  90 points say how good the chart is, and the points shown add up to the score
+  as on any plot. The same holds for a chart whose main content another library
+  draws, such as matplotlib in a seaborn file; matplotlib beside a seaborn chart
+  costs nothing. The workflow takes the points off the score and off the
+  checklist (`route-score`), and the regen gate compares both files without
+  them. (#15218)
+- **The quality tab says "Library mastery 0 of 10" and why.** The stored review
+  carries the reason as `drawn_by_file`. (#15218)
+- **Every review that gives library-mastery points says who drew the data.** The
+  answer was required from 80 points on; now it's required wherever those
+  points are given, also in the re-score of the live file. (#15218)
+- **A file that doesn't use its library loses points instead of being
+  rejected.** AR-05 was a score of 0 on paper that no workflow enforced.
+  (#15207)
+- **"No credit for a class" goes by the route, not by the class.** Calls that
+  only a library's internals reach, such as pygal's `svg.node(...)`, earn no
+  library-mastery point inside a class or outside one. Reviews had credited
+  them although the class itself earned nothing. (#15207)
+- **The pygal prompt lists every native chart type.** It names the charts
+  pygal still draws itself without a type of their own (a heatmap as stacked
+  bars of equal length, floating bars on a transparent offset) and says what it
+  doesn't draw. The list had named 7 of the 24. (#15207)
+- **The retest harness is version 3.** Every cell's session finds the
+  drawing-route note, so a baseline recorded on version 2 can't be compared. A
+  cell's record holds the review's answer on who draws the data. (#15207)
+- **A regeneration that the agent chat can now serve replaces the live plot.** The regen gate
+  counts it as an improvement when the chat's validator refused the predecessor for a Python class
+  and accepts the new file, even if the picture stays the same. The gate confirms the class
+  removal in the code itself, since the validator's verdict comes from the generating runner; the
+  score tolerance, the criterion floor and the regression rule still apply. The review no longer credits a Python class as library mastery,
+  since the code-quality rule deducts it and the chat refuses it. In the batch of 2026-11-27 the
+  gate kept two pygal files whose class removal would have made them usable in the chat.
+  (#15152)
+- **A plot script may use short helper functions.** The code criterion CQ-01
+  now asks for a script that reads top to bottom, cell by cell (imports, data,
+  plot, save), and scores it on four steps by how much of the drawing sits
+  inside functions in total: a short helper above its first use, such as a
+  skew-T transform, costs nothing, and the whole plot inside a `main()`, a
+  builder, a class or a callback costs all three points. A Python class always
+  costs a point, because the agent chat refuses classes. What the library or
+  the harness asks for, such as the muix component or a Chart.js plugin, is
+  not scored. The rubric, the generator, the regeneration and repair prompts
+  and the adaptable-code zones say so together, replacing the interim rule of
+  #14424 that a fix adds no function, and a stored review line that only asks
+  to inline a short helper binds a regeneration no longer. In the first
+  catalogue batch of 2026-11-26, the regen gate kept 10 of 117 regenerations
+  only because a new helper cost CQ-01 a point. (#14701)
+- **A regeneration's fix stays a top-down script.** The generator now reads
+  that a fix in a regeneration or a repair round adds no function or class:
+  repeated steps become a loop over their values or a few written-out calls.
+  In the first catalogue batch of 2026-11-26, the regen gate kept 10 of 117
+  regenerations only because a new helper function cost the KISS criterion
+  (CQ-01) a point, one of them a repair round that had fixed 5 of 6 named
+  defects and gained 12 points. (#14424)
+- **The regen gate keeps a regeneration that trades one criterion for another.**
+  A regeneration now replaces the live implementation only when each of the 24
+  review criteria, design and library mastery included, scores at least its
+  value in the same session's re-score of the live file (reason code
+  `criterion_below` otherwise). The one-point score tolerance nets the criteria
+  against each other, so a carrier's gain, such as the continuous-ramp upgrade
+  that VQ-07 now rewards, could pay for a two-point loss elsewhere. An
+  incomplete re-score or new review keeps the same way; a change request the
+  review confirms applied lifts the floor for a criterion that fell, never for
+  a missing score. The adapt route keeps its own floor, the technical items,
+  because its renders are held identical, and now also turns off when the
+  re-score leaves a technical item out. (#14255)
+- **The review states four rules its judges already applied, and judges
+  canvas use by eye.** An axis fits its data (zero only for bars, areas or a
+  reference the reader needs), ticks let a reader read a value off (color bars
+  included), every color, line style, marker or shading a reader must tell
+  apart has a key or a direct label, and a label on a colored fill stays
+  readable on that fill in both themes, by its own color or a halo or box. The
+  layout score no longer rates canvas use in percentages: the review asks
+  whether the same drawing, enlarged, would still fit with its title, labels
+  and legend. The generator prompts' axis-limit example, which started at
+  zero, now says that zero is the baseline of a bar chart and that lines and
+  points take their limits from the data. (#14241)
+- **The continuous colour ramps have their own stops per theme, for fields and for marks.**
+  `imprint_seq` was one green-to-blue ramp for both themes, so narrow in lightness that high and low
+  values barely separated in a heatmap. It now has four ramps in the brand hues, as positioned stops:
+  a wide one for filled fields (pale mint to navy on the light page, deep green to pale blue on the
+  dark one) and one for points, lines, outlines and bars whose every colour keeps 3:1 against its
+  page. In both themes high values stand out from the page. `imprint_div` keeps the page as its
+  midpoint for fields; for marks it takes a grey that keeps at least 3:1 against the page, the
+  `muted` anchor `#6B6A63` on the light page and `#686762` on the dark one, where the brighter
+  `muted` ink would outshine the poles, so a mark at the midpoint no longer vanishes and the
+  extremes lead. A label on a coloured fill (a bar segment, a heatmap cell) now takes the light or
+  dark ink that reads on that fill, or a halo carries it, and the ramp helpers (`ramp_color` in
+  Python, `rampAt` in JavaScript) give a missing value no colour instead of the low end.
+  `core/palette.py` (`sequential_stops`, `diverging_stops`, `sequential`, `diverging`,
+  `ramp_color`), the style guide, the review rubric, the fifteen library prompts, the JavaScript
+  harness's tokens (`seqFields`, `seqMarks`, `divFields`, `divMarks`; `seq` and `div` stay for
+  existing files) and the palette page carry the new stops. (#14243)
+- **The generator checks its own picture with the review's questions before
+  it commits.** Step 4 of the generation prompt asked five questions about the
+  palette and the theme; the review then deducted for things the generator was
+  never asked to look at. Now it opens both renders and asks of each whether
+  every required `A good version shows:` bullet of the spec is in the picture
+  (with the spec's own conditions), whether the palette follows the Imprint
+  order and ramps (ordered categories and semantic colors excepted, as in the
+  review) without resting on red against green, whether text reads at a size
+  that fits it, whether the plot uses the canvas, whether everything stays
+  whole and clear of overlap, whether text on marks reads, whether legend
+  glyphs match the marks and the legend speaks to a reader, whether every
+  series stands out on the dark page with markers that suit their number, and
+  whether the axis titles carry units. Every question reads "yes" for a clean
+  plot. A "no" is fixed in one round of its own, never by deleting an element,
+  and the commit body records the result in a `Visual self-check:` line, so the
+  next regeneration run can measure how much it catches. (#14240)
+- **The chat adapts catalogue files that load an example dataset.** A
+  scikit-learn toy loader or generator (built-in data), or `sns.load_dataset`
+  (which downloads its CSV), in a catalogue original is now a hint for the
+  adapter at the eligibility scan (`validate_original`) instead of a security
+  refusal, the way R's dataset packages already were. The original never runs,
+  which is why even seaborn's download is accepted there and nowhere else:
+  adapted code that keeps the loader or its import is refused as before, and
+  scikit-learn's own downloads (`fetch_*`) and path readers stay refused in the
+  original too. 68 of the 69 Python files that load such a dataset (the
+  machine-learning specs) become eligible. The Python adapter prompt now counts
+  an example-dataset loader and every import only it uses as part of the data
+  block the first attempt replaces, as the R prompt does for dataset packages,
+  and the hint tells the adapter to drop every import that only the loader
+  uses. The readiness self-check accepts these files, and the generator prompts
+  no longer tell the sessions to keep a dataset refusal. The eval harness's
+  preflight renders a catalogue file only when it passes the adapted code's
+  security profile, so nothing renders an original that profile refuses.
+  (#14245)
+
+### Fixed
+
+- **The smoke run no longer takes a CI runner down or fails correct code on its
+  own tables.** The pipeline's perturbation smoke run tries each plot's code on
+  changed copies of its example data. One plot, a mel spectrogram, got its
+  filter-bank count scaled from 128 to 128,100 with the rest of the numbers,
+  needed 15 GB of memory, and the runner stopped the generation step, so no
+  pull request opened. Now a number repeated on every row is kept as a
+  parameter, and each execution stops above 3 GB with an error that names the
+  measured memory. Columns that hold the same values, such as a link's source
+  and target group, are renamed and extended together, so a network's groups
+  no longer pass the eight colors in the larger table. A renamed column title
+  that contains a word of the example's categories no longer counts as a
+  stale label. (#18674)
+- **Pipeline sessions no longer wait on background work.** The Claude
+  sessions that generate, repair and review an implementation run with
+  background tasks off and without the Monitor tool. Two generations had
+  started a background check, ended their turn to wait for it, and were cut
+  off with nothing pushed; a long command now runs in the foreground with its
+  own timeout. (#18608)
+- **The unit tests pass again after last night's regenerations.** Eight tests
+  failed on every code pull request, though the code was fine. Seven used the
+  grouped bar chart's matplotlib file as their example of a plot without the
+  adaptable form, and the Python run has just converted that file; they now
+  read the file as it was before its conversion, a copy the tests already
+  keep. The eighth reads every R plot: the R sequence logo now draws its
+  letters with a font package that the chat does not allow, so the chat
+  declines that one file, as it does for a few map plots, and the test lists
+  it with its reason. (#17225)
+- **The agents tests read a pinned scatter-basic file instead of the live catalogue.** The runtime tests script the adapter's edits against `scatter-basic/matplotlib`, and the regeneration of that file broke 233 of them: a merge that touches only `plots/` runs no unit tests, so `main` stayed green while every code pull request failed "Run Tests". The fixture case `scatter-basic-matplotlib` now carries a `snapshot.json` of the June version, and `tests/unit/agents/conftest.py` makes every agents test read a pair's pinned snapshot where its case pins one. (#16773)
+- **A plot draws every row of the table it gets.** Some files drew only every
+  fifteenth row, the last 120 rows or a random fifteen per group, or started
+  an indicator chart after its lookback. Nobody notices on the example, whose
+  size the file chose itself, but a user's own rows went missing. The
+  convention for adaptable code now says that the plot code leaves no row
+  out, with the exceptions: what the spec itself lets the plot leave out, and a
+  thinning that comes from the row count and keeps the peaks. The chat's adapter had the rule
+  already and still kept a step the file brought, so the rule belongs where
+  the files are written. New and regenerated files follow it; existing files
+  change on their next regeneration. (#15796)
+- **A lost "Complete" comment no longer fails a finished merge.** `impl-merge`
+  posts it after the pull request is merged and the renders are promoted.
+  When GitHub answered with an error, the step failed, the run ended red as
+  if the pair were half live, and the issue close and the sync dispatch were
+  skipped. It now warns and goes on, like the comment on a failed promotion. (#15926)
+- **The palette page says which ΔE steps are its own.** The line under the
+  tables read as if the 5/10/15 steps came from Petroff 2021. The paper gave
+  the idea and holds other numbers; the page now calls the steps its own,
+  inspired by the paper, and links it. (#15699)
+- **lets-plot panels lose the dark frame nobody asked for.** The library
+  prompt's own theme example gave `panel_background` a fill and no stroke,
+  and lets-plot then draws its default one on all four sides, under every
+  theme; 171 of 325 files carry that line. The example now sets `size=0`
+  (hiding the stroke in the page color would paint over the axis lines), and
+  the generator's contract self-check flags the bare form as
+  `letsplot-panel-frame`, so a regeneration fixes it. A file that sets a
+  stroke on purpose is left alone. (#15654)
+- **The Highcharts prompt names two defaults that broke live charts.** A
+  value axis ends on a tick, which moved limits outward and cut off the last
+  row of a chart with its own tick positions, and stacks grow from the last
+  series up, which put confidence and percentile bands at the wrong height
+  and load layers upside down. (#15654)
+- **A second opinion no longer loses an answer that takes longer than four
+  minutes.** While the model thinks, nothing moves on the connection, and a
+  silent connection was dropped on the way after about 240 seconds without
+  notice, so the request sat out its whole timeout, up to three times. That is
+  why Gemini 4 Carbon gave no answer on most larger briefings. The script now
+  sends TCP keepalive probes every 30 seconds. (#15557)
+- **A review or a repair reads today's rules, whatever `main` the pull request
+  was cut from.** The checkout of a pull request's head brought that older
+  `main`'s prompts, settings, lock files and Python packages into the
+  workspace. `workspace_overlay.py` replaces everything outside `plots/` by the
+  version of the workflow's own ref, right after the checkout, and hides it
+  from git, so a commit on the branch still holds the pair's files only. It
+  replaces the step that overlaid `prompts/` on feature branches. (#15220)
+- **A repair refuses a head that changes more than its pair's two files.**
+  `impl-repair.yml` runs `pr_tree_check.py` before the checkout, as
+  `impl-review.yml` does, and a refused head gets no label, comment or retry.
+  Both fetch `main` first, so a head updated from a newer `main` passes.
+  (#15220)
+- **`impl-merge.yml` checks out `main` on the label event.** There the
+  workflow's own commit is the pull request's merge commit. (#15220)
+- **A retest set's lock is written only after its upload is verified.**
+  `review_retest freeze --execute --write-lock` wrote the lock first, so a
+  failed or partial upload left a lock for renders that weren't public.
+  `--write-lock` is refused now without `--execute` and when the lock already
+  exists. (#15221)
+- **The spec-polish gate of `daily-regen.yml` goes by the files of the open
+  PRs.** It asked GitHub's search for `in:files`, a qualifier that doesn't
+  exist, so it matched text: an open PR that only named a spec held the polish
+  back, and one that edited a spec without naming it did not. It now lists the
+  open PRs with their files, counts a PR whose file list came back cut off as
+  touching the spec, and skips the polish when the listing fails. Only spec
+  mode is affected, because pair mode skips the polish anyway. (#15206)
+- **The review job checks a regeneration's chat readiness itself.** impl-review scanned no
+  code for the agent chat's validator: it read the record the generate or repair runner had
+  staged, where the generating model had a shell, so a forged record could hide a new refusal
+  or claim a file the chat refused was now usable. "Readiness check" now scans the PR head and
+  the file on `main` itself, before any model session of the job, with the validator and its
+  pinned pydantic from the workflow's own ref. A scan that starts and doesn't finish keeps the
+  live implementation; when the scan can't run at all, the staged record still counts, but
+  only to keep. (#15197)
+- **The review job refuses an implementation pull request that changes more than its two
+  files.** The pipeline writes exactly the pair's implementation and its metadata on an
+  implementation branch, but impl-review checked out whatever the branch held into the
+  workspace its later steps run in. "Checkout PR code" now compares the head with `main`
+  before that checkout and stops the job when it adds or changes any other path, or anything
+  that isn't a regular file. 360 implementation pull requests from September to November each
+  changed exactly their two files. A Python step that runs in the workspace before the review
+  also keeps the workspace off its import path now. (#15196)
+- **The generator replaces a ramp stop that the style guide has retired.**
+  `contract_check.py` gains a `retired-ramp` rule for `#002850`, `#00573D`
+  and `#007755`, the ends of the per-theme ramps before they turned in hue.
+  It must be fixed, also on a regeneration. In the regeneration batch of
+  2026-11-27, 4 of 34 merged regenerations of files on the old ramps had
+  copied their predecessor's ramp and kept it under the advisory `palette`
+  line, with the reason that its stops were the style guide's. On `main` the
+  rule flags 9 of 4,863 files. (#15000)
+- **Library mastery no longer credits what the spec's variant excludes.** A
+  feature that is itself such an addition earns no LM-01 or LM-02 credit, in
+  the re-score of the live file exactly as in the review of the new one. On a
+  `-basic` spec that includes a control that changes what the chart shows,
+  such as range selector buttons or a range slider, in the PNG or only in the
+  HTML; hover, tooltips and zoom stay creditable. A re-score had credited a
+  wrong-variant area chart's range selector on LM-02, so the regen gate's
+  criterion floor kept it over an attempt that had removed the extras. (#14701)
+- **The sequential colour ramps change hue along their whole length, and their lowest values stay
+  visible on a dark map.** In the per-theme ramps a long stretch changed in lightness only, so
+  neighbouring levels read as one colour: blue to navy over the upper two thirds of the light ramps,
+  deep green to brand green below the middle of the dark ones. The stops now take palette hues in
+  one order from low to high, lime → green → blue → lavender: on the light page brand green → deep
+  blue `#024582` → dark violet `#351E45` (fields start at pale mint as before), on the dark page
+  olive or dark olive → brand green → pale blue. Positions stay proportional to lightness, and the
+  smallest colour difference between neighbouring tenths rises or holds (light marks 3.9 → 5.3, dark
+  fields 5.3 → 6.7 in CAM02-UCS); only the dark marks ramp, shorter at its low end, loses some under
+  protanopia and tritanopia (4.5 → 3.8, 3.3 → 2.9). The low end of the dark marks ramp
+  moves from `#007755` to `#6F7E20`, which keeps 3:1 against the page, the elevated shade and a land
+  fill close to the page. A new style guide rule draws whatever a ramp colours opaque, or, where a
+  spec asks for translucent lines, lets the opacity fall from 1 at the low end to the spec's alpha;
+  it gives lines and points on a map the marks ramp and keeps a dark map's land close to the page.
+  Translucency and light land fills had pushed thin low-value routes to 1.6:1 against the land; with
+  the new stops and the rule a render measures 3.2:1. `core/palette.py`, the style guide, the
+  generator prompt, the library prompts, the JavaScript harness's tokens, the contract check's
+  allowed colours and the palette page carry the new stops; the palette page also keeps a stop's
+  label clear of the end labels when the two sit close. (#14724)
+- **lets-plot figures with a fixed aspect fill the canvas instead of
+  leaving blank bands.** The canvas wrap painted the strips but left them
+  empty. The library prompt now places the legend on the side where the
+  blank bands are (below a panel with bands above and below it), picks the
+  canvas by the figure with its title and legend, and widens a map's shorter
+  span from the data. On scratch renders this took the blank share of two
+  square maps from about a quarter of the height to a twentieth. (#14702)
+- **Matte red is the fifth categorical colour again, not a colour kept back.**
+  The style guide called `#AE3030` a red "reached intentionally, not by ordinal
+  position", while the generator, the chat's code convention and the review's
+  palette criterion list it fifth in the default order. The review then took a
+  point from plots that followed the generator (seen in the joint retest of
+  2026-11-25). The style guide now says what the palette was built for: red
+  comes after the four hue families, a fifth series without meaning takes it at
+  its place, and a category that means bad, loss or error takes it at any
+  position. (#14257)
+- **The style guide's palette claims match the plot surfaces.** The contrast sentence now gives the
+  WCAG ratios measured on `#FAF8F1` and `#1A1A17`: lavender, cyan, lime and amber below 3:1 on the
+  light page, matte red and rose below it on the dark page. The continuous ramps are no longer
+  called perceptually uniform in CAM02-UCS, because they are straight sRGB blends between their
+  stops, and "identical across themes" now covers the categorical colours only. (#14243)
+- **Generation runs start again.** After the follow-up regenerations of
+  #14244, GitHub refused the generation workflow: its failure step had grown
+  past the 21,000-character limit GitHub sets for a value that holds an
+  expression, so no generation could be dispatched and the nightly
+  regeneration of 2026-11-25 ran none. The step now reads the run's link and
+  the repository from environment variables, so it holds no expression, and a
+  test keeps every workflow value with an expression well below the limit.
+  (#14254)
+- **Five more library prompts no longer write a layout defect into every
+  file.** A count over the 3,250 live renders of five libraries traced six
+  recurring defects to a snippet in the library prompt. In
+  `prompts/library/bokeh.md` the screenshot paints the browser page in the
+  theme's page color, which removes the 1 px light line along the top and
+  left edge of 299 of 325 dark renders, and a legend's keys grow from the
+  20 px default to 40 px beside the 34pt labels. In `altair.md` the chart
+  takes `autosize` fit at 800×450 (600×600), so title, axes and legend fill
+  the canvas instead of a small view padded to it (70 % of altair files
+  showed an empty frame); a compound chart that cannot fit is scaled down
+  and padded instead of stopping the run with `SystemExit`, which had led
+  sessions to a PIL `thumbnail` the chat's validator refuses. In
+  `ggplot2.md` the grid is INK at 15 % and 5 % instead of solid ink, with
+  no panel border and no legend frame, as the plotnine prompt already has
+  it. In `letsplot.md` a fixed-aspect plot is wrapped in a one-panel
+  `gggrid` and a composite takes the page color, so neither leaves
+  transparent or white strips at the canvas edge. In `seaborn.md`
+  `plt.tight_layout()` runs before the save, and a figure-level plot resets
+  its size after the legend widened it past the canvas and reserves the
+  legend's measured width, so a long-labelled legend stays off the data. A
+  seaborn `jointplot` lays itself out without the `tight_layout()` its
+  `JointGrid` lacks, a faceted seaborn grid divides the canvas among its
+  facets, an altair layer carries `autosize`,
+  `padding`, `background` and `configure_*` itself instead of on a member,
+  a bokeh legend title takes the labels' 34pt in INK instead of 13px dark
+  grey, and a lets-plot composite title and facet strips take INK on the
+  dark page. (#14242)
+- **Four library prompts no longer pin a value the review deducts for.** A
+  comparison of 298 regenerated pairs traced four recurring defects to a
+  snippet in the library prompt itself. In `prompts/library/plotly.md` the top
+  margin drops from `t=80` to `t=60`, which removes the empty band under the
+  title on the 450 px layout; margins stay explicit. In `pygal.md` the grid
+  takes `guide_stroke_color` and `major_guide_stroke_color` from `INK_MUTED`,
+  because pygal ignores `foreground_subtle` for guide lines and its black
+  default almost vanishes on the dark page; both tick sizes are now 44, the
+  style guide's tick size, so one axis no longer shows two sizes. In
+  `plotnine.md` the four-sided panel border, the legend frame and the
+  page-colored key tiles are gone; the frame uses `color="none"` because
+  `color=None` inherits a black outline under `theme_minimal()`. In
+  `letsplot.md` the grid is INK at 15 % and the minor grid INK at 5 %, as in
+  plotnine, instead of full INK; lets-plot reads the alpha from an `rgba()`
+  color. (#14017)
+- **The chat no longer turns your dates into numbers to fill an axis by
+  itself.** In the chat of "Use with my data", the assistant sometimes put a
+  date column on an axis that takes numbers, such as a scatter plot's x, was
+  refused, and then added the dates as a decimal year or as days since the
+  first date, which nobody had asked for. Which numbers a date becomes is your
+  choice. Now that refusal says so, and in the same turn the server makes no
+  such column and no row numbers; the reply can offer them instead. When you
+  ask for the days or the year yourself, the assistant makes them first and
+  binds them after, as before. (#13757)
+- **The release procedure counts merged pull requests with the search API's
+  total.** Step 4 of `agentic/commands/release.md` counted them with
+  `gh pr list --limit 5000`, which stops at 1,000 results whatever the limit,
+  so the count read exactly 1,000 at the v4.2.0 cut while 1,038 had merged.
+  It now reads `total_count` of a GitHub issue search. (#13706)
+
+*Catalog: no new specs and no new implementations. 3,086 Python
+implementations were replaced by a regeneration or an adopted fix (#13696 to
+#18754), and for 676 more the regen gate kept the live implementation and
+stored its re-score (#13701 to #18596). Every Python implementation now passes
+the adaptable-code form check: 2,492 files, with the 13 map specs left out by
+design. Five spec PRs sharpened spec texts (#15675 to #18606).*
+
 ## [4.2.0] — 2026-11-21 — Ask first
 
 ### Added
@@ -9768,7 +10355,8 @@ interactive HTML previews.
   Actions workflows (spec creation, impl generation, AI review, auto-merge); Cloud Run +
   Cloud SQL + GCS; 1,081 unit tests.
 
-[Unreleased]: https://github.com/MarkusNeusinger/anyplot/compare/v4.2.0...HEAD
+[Unreleased]: https://github.com/MarkusNeusinger/anyplot/compare/v4.3.0...HEAD
+[4.3.0]: https://github.com/MarkusNeusinger/anyplot/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/MarkusNeusinger/anyplot/compare/v4.1.0...v4.2.0
 [4.1.0]: https://github.com/MarkusNeusinger/anyplot/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/MarkusNeusinger/anyplot/compare/v3.6.0...v4.0.0
