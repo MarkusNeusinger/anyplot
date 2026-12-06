@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: survival-kaplan-meier
 created: '2026-09-09T19:48:55Z'
-updated: '2026-12-06T15:01:13Z'
+updated: '2026-12-06T15:09:22Z'
 generated_by: claude-sonnet
-workflow_run: 47663582763
+workflow_run: 47664429955
 issue: 2441
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,41 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/survival-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Stairstep confidence bands built with geom_rect per interval, so the band steps
-    with its curve instead of the linear interpolation of geom_ribbon
-  - survival::survfit and survdiff compute the estimate, the 95 % CI and the log-rank
-    test; curves anchored at 100 % at t=0
-  - 'Theme tokens throughout: grid at INK 15 %, frameless elevated legend, identical
-    Imprint colors in both renders'
-  - Merged color+fill legend whose keys show the line over its band; legend placed
-    in the empty upper-right region
-  - Column constants and one Data block make the script adaptable to a user's own
-    table
+  - survival::survfit and survdiff compute the Kaplan-Meier estimate, its 95 % CI
+    and the log-rank test; each curve is anchored at 100 % at t=0 and drawn with geom_step
+  - Stairstep confidence bands built with geom_rect per interval, so each band steps
+    with its curve instead of the linear interpolation of geom_ribbon; 15 % alpha
+    keeps the overlapping early bands distinguishable in both themes
+  - Censoring marks are vertical-only ticks (shape '|') at each censoring time and
+    the curve's height, so they can no longer be read as an extra step
+  - Merged color+fill legend whose keys show the line over its band, placed in the
+    empty upper-right region on the elevated surface
+  - 'Theme tokens throughout: y-only grid at INK 15 %, INK/INK_SOFT text, identical
+    Imprint colors (#009E73, #C475FD) in both renders'
   weaknesses:
-  - 'SC-02 (both): censoring marks are ''+'' (shape 3), so where a censoring follows
-    a drop the horizontal arm extends at the new level under the previous step and
-    reads as a short extra step (green ~19-20 months, lavender ~20-25 months), against
-    C3 ''small enough not to be mistaken for a step'' → a vertical-only tick of the
-    same height. Likely cause: geom_point(shape = 3) on censor_marks; use shape =
-    ''|'' (or 124).'
   - 'Suggestion: a median-survival marker where each curve crosses 50 % would give
     the comparison a focal point (the Notes allow it).'
-  - 'Suggestion: an at-risk table below the axis (patchwork) would show the shrinking
-    risk sets behind the wider late bands.'
+  - 'Suggestion: an at-risk table below the axis, aligned with the time axis, would
+    show the shrinking risk sets behind the wider late bands (the Notes allow it).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title 'survival-kaplan-meier · r · ggplot2 · anyplot.ai', grey subtitle 'Log-rank test: p < 0.001', axis titles 'Time Since Enrollment (months)' and 'Survival Probability', percent ticks 0-100 %, subtle y-only grid at INK 15 %, L-shaped axis lines, frameless elevated legend 'Treatment Arm' upper right; all dark text, readable
-      Data: Standard care in #009E73 and New therapy in #C475FD as step curves from 100 % at t=0, translucent stairstep CI bands, '+' censoring marks bunched from ~18 months; green ends ~13 %, lavender ~41 %
+      Background: warm off-white #FAF8F1, 3200x1800
+      Chrome: title 'survival-kaplan-meier · r · ggplot2 · anyplot.ai' in dark ink, grey subtitle 'Log-rank test: p < 0.001', axis titles 'Time Since Enrollment (months)' and 'Survival Probability', percent ticks 0-100 %, x ticks 0/10/20/30, subtle y-only grid, L-shaped axis lines, legend 'Treatment Arm' on an elevated frameless box upper right; all text dark and readable
+      Data: Standard care in #009E73 and New therapy in #C475FD as step curves from 100 % at t=0, translucent stairstep CI bands that overlap early, vertical-only censoring ticks bunched from ~18 months; green ends ~13 %, lavender ~41 %
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles in light ink, ticks and subtitle in soft light grey, subtle grid, legend on #242420 without frame; no dark-on-dark text
-      Data: same #009E73 / #C475FD curves, bands and censoring marks as the light render; only chrome flipped
+      Chrome: title and axis titles in light ink, ticks and subtitle in soft light grey, subtle grid, legend on #242420 without frame; no dark-on-dark text
+      Data: same #009E73 / #C475FD curves, bands and vertical censoring ticks as the light render; only chrome flipped
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,22 +53,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, legend 8/10 pt; all readable
-          in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, legend 8/10 pt, subtitle
+          9 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Legend sits in the empty upper-right region; bunched censoring ticks
-          are permitted by C6
+          are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 1.0 lw steps, 15 % bands and censoring marks clearly visible on both
-          surfaces; legend keys show line and band
+          surfaces; legend keys show line over band
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,7 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, nothing clipped
+        comment: 3200x1800, plot fills the canvas, nothing clipped, balanced axis
+          titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,8 +94,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 then #C475FD, correct backgrounds, grid at INK 15 % in both
-          themes'
+        comment: '#009E73 then #C475FD, correct backgrounds, chrome flips correctly
+          in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -123,10 +119,10 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: Curves and log-rank p-value as the Notes allow; no hierarchy chosen
+        comment: Curves and the log-rank p-value the Notes allow; no hierarchy chosen
           beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,12 +133,12 @@ review:
         comment: Kaplan-Meier step plot, two arms
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Censoring marks are '+' (shape 3); where a censoring sits just after
-          a drop, the horizontal arm extends at the new level under the previous step
-          and reads as a short extra step at ~19-25 months (C3) (defect line)
+        passed: true
+        comment: Step curves, 95 % CI bands, censoring as vertical-only ticks at the
+          curve's height, legend for the two groups; all Notes and good-version bullets
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,7 +151,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Treatment Arm' with arm names
+        comment: Mandated title; legend 'Treatment Arm' with readable arm names
     data_quality:
       score: 15
       max: 15
@@ -165,7 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Steps, CI bands, censoring, two groups that cross early, log-rank
+        comment: Steps, CI bands, censoring, two groups that overlap early, log-rank
           test
       - id: DQ-02
         name: Realistic Context
@@ -178,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 220 patients over 36 months, survival 13-41 % at the end; no Check
-          values in the spec
+        comment: 220 patients over 36 months, survival ~13 % and ~41 % at the end;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -214,7 +210,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png with ragg
+        comment: ggsave plot-{THEME}.png with ragg, current API
     library_mastery:
       score: 6
       max: 10
@@ -224,8 +220,9 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Layered grammar: geom_rect band layer, geom_step curve, geom_point
-          censor layer sharing one color/fill mapping and a merged legend'
+        comment: 'Layered grammar: geom_rect band layer, geom_step curve and geom_point
+          censor layer share one color/fill mapping, with survival::survfit feeding
+          the data'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -236,19 +233,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T14:58:00Z'
+  rendered_at: '2026-12-06T15:06:30Z'
 impl_tags:
   dependencies:
   - survival
   techniques:
-  - layer-composition
-  - annotations
-  - manual-ticks
+  - confidence-band
+  - legend-inside
   patterns:
   - data-generation
   dataprep:
-  - survival-analysis
+  - survival-estimation
   styling:
   - alpha-blending
   - minimal-chrome
-  - grid-styling
