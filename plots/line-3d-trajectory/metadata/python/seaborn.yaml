@@ -2,7 +2,7 @@ library: seaborn
 language: python
 specification_id: line-3d-trajectory
 created: '2026-05-16T08:48:35Z'
-updated: '2026-12-06T10:18:18Z'
+updated: '2026-12-06T10:23:22Z'
 generated_by: claude-opus-5-5
 adopted_from: 98788bb9399dd851eed81e60863866e9621afe73 (98788bb9399dd851eed81e60863866e9621afe73)
 workflow_run: 47637355197
@@ -16,50 +16,37 @@ preview_html_dark: null
 quality_score: 82
 review:
   strengths:
-  - Lorenz attractor integrated with scipy solve_ivp at tight tolerances from a point
-    on the attractor, 2000 samples over 20 time units, so both wings and several switches
-    between them show in one continuous path
-  - Time encoded along the path with the Imprint sequential ramp at the marks stops
-    for each theme (green to deep purple on light, olive through green to pale blue
-    on dark), explained by a horizontal colour bar titled 'Time t (dimensionless)'
-    with readable 0–20 ticks
-  - Axis titles name the physical meaning of the Lorenz variables (convection rate,
-    horizontal and vertical temperature variation) instead of bare x, y, z
-  - Oblique view (elev=25, azim=-55) with a tuned box aspect and transparent panes
-    shows the extent of the path in all three dimensions on a canvas the attractor
-    fills
-  - Start and End markers in the ramp colour of their time, drawn above the path with
-    computed_zorder off, anchor the reading of the sequence in both renders
-  - 'Theme tokens threaded through every chrome element: all text readable in both
-    themes, grid at 15 % ink opacity carried in the colour because mplot3d ignores
-    grid.alpha'
+  - 'Theme-correct Imprint sequential ramp with the marks stops per theme (#009E73
+    → #024582 → #351E45 light, #6F7E20 → #009E73 → #CDD9FF dark), explained by a horizontal
+    colour bar titled ''Time t (dimensionless)'''
+  - 'Lorenz attractor integrated with solve_ivp at 2000 samples: one continuous, smooth
+    path through both wings with every point at its computed x, y, z'
+  - Oblique view (elev 25, azim -55) with a 4:4:3.6 box aspect shows the path's extent
+    in all three dimensions; transparent panes and a 15 % ink grid keep the chrome
+    quiet
+  - Start (circle) and End (square) markers coloured by their own time value link
+    the legend to the colour bar and give the eye an entry and exit point
+  - Opaque 1.3 pt line with round caps keeps the tightly wound strands of the right
+    wing individually traceable in both themes
   weaknesses:
-  - 'LM-01, LM-02 (code): seaborn draws none of the data; the path is a matplotlib
-    Line3DCollection (lines 85-88) and the start and end points are ax.scatter calls
-    (lines 91-102), seaborn appears only in sns.set_theme → seaborn has no 3D call
-    that takes x, y and z, so the library cannot draw this data; the route scores
-    LM at 0. Likely cause: seaborn has no 3D axes support.'
-  - 'SC-02 (both): the outermost loops of the left wing show visible straight-segment
-    corners (about a dozen facets along the large outer loop) where the path should
-    read as a smooth curve, against the spec''s ''enough points that a curved path
-    reads as a smooth curve'' bullet → keep 2000 points but spend them on a shorter
-    span (about 12 time units, still covering both wings) so each segment is shorter.
-    Likely cause: times = np.linspace(0.0, 20.0, 2000) spreads 2000 samples over 20
-    time units, about 0.01 per step on the fast outer loops.'
-  - 'Suggestion: a slightly thinner line (about 1.0) in the densely wound inner spirals
-    of the left wing would separate the late dark-purple loops a little more on the
-    light render.'
+  - 'LM-01 (code): seaborn draws none of the data — the path is a matplotlib Line3DCollection
+    (lines 86–89) and the Start/End markers are ax.scatter calls on an mplot3d axes
+    (lines 92–103); seaborn only sets the theme (lines 36–49) → seaborn has no 3D
+    plotting call that takes x, y, z, so the data cannot be handed to it. Likely cause:
+    the spec''s 3D form lies outside seaborn''s axes-level and figure-level API.'
+  - 'Suggestion: a second short trajectory from a nearby initial condition would show
+    the attractor''s sensitivity, which the Notes mention as an option.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, transparent 3D panes, faint grid lines at low ink opacity.
-      Chrome: title "line-3d-trajectory · python · seaborn · anyplot.ai" centred at the top in near-black, about 67 % of the width; axis titles "Convection rate x", "Horizontal temperature variation y", "Vertical temperature variation z" in near-black; tick labels (−16…16, −15…15, 10…40) in dark grey; horizontal colour bar top right titled "Time t (dimensionless)" with ticks 0–20; frameless legend top left with Start (circle) and End (square). All readable.
-      Data: a Lorenz butterfly drawn as one continuous line, coloured by time on the Imprint sequential marks ramp from #009E73 (start) through #024582 to #351E45 (end). Green start circle at the upper middle, dark purple end square below centre. Strands remain traceable; a few facets visible on the largest outer loop.
+      Background: warm off-white #FAF8F1 (pixel-checked), 2400×2400 square canvas.
+      Chrome: title "line-3d-trajectory · python · seaborn · anyplot.ai" in dark ink at the top; three 3D axes with labels "Convection rate x", "Horizontal temperature variation y", "Vertical temperature variation z" in dark ink and grey tick labels (−16…16, −20…20, 10…40); transparent panes with a faint grid; horizontal colour bar top right titled "Time t (dimensionless)" (0–12); frameless legend top left with Start (circle) and End (square). All text readable, nothing clipped.
+      Data: a Lorenz attractor path, both wings, coloured along time from #009E73 green through #024582 blue to #351E45 aubergine (Imprint sequential, marks stops); green Start circle and aubergine End square with dark outlines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, transparent panes, grid subtle in light ink at low opacity.
-      Chrome: title, axis titles and legend text in light #F0EFE8, tick labels in light grey #B8B7B0, axis lines light grey — no dark-on-dark text anywhere.
-      Data: same geometry, coloured with the dark-theme marks stops of the continuous ramp (#6F7E20 olive at t=0 through #009E73 to #CDD9FF pale blue at t=20), as a continuous ramp should flip; start marker olive, end marker pale blue with light outlines. Colour bar matches the line colours.
+      Background: warm near-black #1A1A17 (pixel-checked).
+      Chrome: title, axis labels and colour-bar label in light ink, tick labels light grey, axis lines light grey, grid faint; no dark-on-dark text anywhere.
+      Data: same path and layout; the continuous ramp uses the dark marks stops (#6F7E20 olive → #009E73 → #CDD9FF pale blue), as required for a continuous ramp; olive Start circle and pale-blue End square with light outlines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -71,50 +58,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (12/10/9/8 pt); all text readable in both themes
+        comment: Title 12 pt, labels 10 pt, ticks 8 pt, all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend and colour bar sit in free corners; strand
-          crossings are permitted by the spec
+        comment: No text collisions; legend and colour bar sit clear of the path
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.3 linewidth keeps 2000-point path traceable; markers and legend
-          glyphs visible in both themes
+        comment: 1.3 pt line suits 2000 points; tight loops remain distinguishable;
+          markers visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monotone-lightness sequential ramp, CVD-safe, good contrast in both
-          themes
+        comment: Monotone-lightness Imprint ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas well filled; nothing cut off; balanced labels
+        comment: Canvas gate passed; the attractor fills the square with title, legend
+          and colour bar fitted
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles naming the Lorenz variables; time marked
-          dimensionless
+        comment: Descriptive Lorenz-variable labels; time marked dimensionless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq with the theme's marks stops; correct backgrounds in
-          both renders
+        comment: imprint_seq with theme-specific marks stops; correct backgrounds
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -122,25 +106,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Horizontal colour bar with top label and no outline, frameless legend
-          balancing it on the left, transparent panes — a considered hierarchy beyond
-          the baseline
+        comment: 'Balanced top band: frameless legend left, compact horizontal colour
+          bar with top label right'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: MaxNLocator(5) grid density, tuned box aspect and tick padding, grid
-          opacity carried in the colour
+        comment: Transparent panes, outline-free colour bar, round line caps, tuned
+          box aspect and tick pads
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Start and End markers in their time colour give focal points that
-          frame the time gradient
+        comment: Start/End markers coloured by their time anchor the reading of the
+          time ramp
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,27 +131,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 3D line trajectory as specified
+        comment: 3D line trajectory
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Gradient, colour bar, oblique view, all three axes present; outer
-          loops show visible facets against the smooth-curve bullet (defect line)
+        passed: true
+        comment: Continuous sequential line, oblique view with three labelled axes,
+          time gradient with named colour bar
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points in sequence at their x, y, z values; limits fit the data with
-          4 % margin
+        comment: Points at their values; limits fit the data with 4 % room
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; colour bar names the variable; Start/End legend
+        comment: Mandated title; colour bar names the variable; legend explains markers
     data_quality:
       score: 15
       max: 15
@@ -178,20 +160,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curved continuous path, wing switches, tight inner loops, time progression
+        comment: Both wings, crossings and tight loops shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz convection model with physically named variables; neutral
+        comment: Lorenz convection model, named spec example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Classic parameters sigma=10, rho=28, beta=8/3; x about ±18, z about
-          5-47 read off the axes, matching the attractor's known extent
+        comment: Classic parameters; x about ±18, y about ±24, z about 5–45 as expected;
+          no Check values in spec
     code_quality:
       score: 10
       max: 10
@@ -201,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only a lambda passed to solve_ivp
+        comment: Linear script; the lambda is passed to solve_ivp
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,13 +201,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Segments built with one np.stack; solve_ivp computes the trajectory
+        comment: solve_ivp for the integration, Line3DCollection for the gradient
+          line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at default bbox
+        comment: Saves plot-{THEME}.png at 400 dpi without bbox tight
     library_mastery:
       score: 0
       max: 10
@@ -235,18 +218,18 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: The file draws the data with matplotlib's mplot3d; seaborn only sets
-          the theme (defect line)
+        comment: 'The file draws the data: matplotlib Line3DCollection and ax.scatter;
+          seaborn only sets the theme (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
         max: 5
         passed: false
-        comment: No seaborn feature draws data; route scores 0
-  verdict: REJECTED
+        comment: No seaborn plotting feature used
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-06T10:15:40Z'
+  rendered_at: '2026-12-06T10:20:29Z'
   drawn_by_file: unused
 impl_tags:
   dependencies:
@@ -256,8 +239,9 @@ impl_tags:
   - colorbar
   patterns:
   - data-generation
-  dataprep:
-  - ode-integration
+  - explicit-figure
+  dataprep: []
   styling:
   - custom-colormap
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
