@@ -2,12 +2,12 @@ library: ggplot2
 language: r
 specification_id: heatmap-loss-triangle
 created: '2026-06-03T10:10:24Z'
-updated: '2026-06-03T10:27:54Z'
+updated: '2026-12-06T19:40:05Z'
 generated_by: claude-sonnet
-workflow_run: 26877530338
+workflow_run: 47691977042
 issue: 4581
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/r/ggplot2/plot-dark.png
 preview_html_light: null
@@ -15,122 +15,123 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - 'Perfect spec compliance: all required features (actual/projected triangle, cell
-    annotations, ATA factors, color encoding, legend, axis labels) are present and
-    correct.'
-  - 'Correct Imprint sequential palette (#009E73 → #4467A3) applied to continuous
-    claims data — exactly the required imprint_seq colormap.'
-  - Semantic red (#AE3030) for projected/IBNR cells with redundant encoding (tint
-    + border) — correct actuarial domain convention.
-  - 'Theme-adaptive chrome fully implemented: all title, label, tick, legend, and
-    background tokens flip correctly between light and dark themes.'
-  - Square canvas (2400×2400) is the correct format choice for this symmetric grid-based
-    visualization.
-  - ATA factor row adds analytical depth beyond the base spec requirement.
+  - 'Correct imprint_seq fields stops per theme via scale_fill_gradientn(colours,
+    values): mint→green→blue→violet on light, olive→green→pale blue on dark, with
+    backgrounds #FAF8F1/#1A1A17'
+  - Cell labels flip between dark and white ink by the luminance of each (tinted)
+    cell, so every amount with its thousands separator reads in both themes
+  - Region legend built with guide_legend(override.aes) and a mapped linewidth scale,
+    so the actual and projected swatches carry the cells' border styling; colourbar
+    and region legend share one bottom row
+  - Development periods as column headers on top (scale_x_discrete(position = 'top'))
+    and the volume-weighted ATA factors in an elevated row below the triangle, each
+    under the later of the two periods it links
+  - Factors are computed from the observed cells in the plot rather than hard-coded
   weaknesses:
-  - 'library(scales) is imported but unused — no scales:: functions are called in
-    the script; remove this import.'
-  - Cell annotation text at size=2.2 mm (~6.3pt) and ATA factor labels at size=1.8
-    mm (~5.1pt) are smaller than the recommended 8pt minimum for secondary text on
-    this canvas size; consider increasing to size=2.6 and size=2.0 respectively.
-  - 'The projected-cell red tint fill (#AE303026, ~15% opacity) is quite subtle and
-    may not survive JPEG compression in the catalog; consider raising opacity slightly
-    to #AE303040 (~25%) or increasing the border linewidth to 0.7 for a stronger visual
-    signal.'
+  - 'VQ-03 (both): the ''Projected (IBNR)'' legend swatch is the plain ramp midpoint
+    with a red outline, but the projected cells also carry the 25 % red tint, so the
+    swatch does not match the marks it explains → give the projected key the same
+    tinted fill. Likely cause: override.aes fill = c(ramp(0.5), ramp(0.5)) without
+    the tint blend for the second entry.'
+  - 'DQ-03 (both): observed cumulative paid falls between consecutive periods (2015:
+    41,796 → 41,690; 2016: 37,797 → 37,546; 2017: 50,535 → 50,499), which drives the
+    period-8 ATA factor to ×0.997 (below 1) → late-period noise smaller than the late
+    development increments so every observed row is non-decreasing and every factor
+    ≥ 1.000. Likely cause: runif(nrow(grid), 0.99, 1.01) noise applied independently
+    per cell.'
+  - 'Suggestion: a lighter projected tint (or hatching) would keep the dark render''s
+    projected cells closer to the colourbar''s colors; at 25 % red the high values
+    turn grey-pink.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "heatmap-loss-triangle · r · ggplot2 · anyplot.ai" in bold dark ink (#1A1A17), clearly readable. X-axis label "Development Period (Years)" and Y-axis label "Accident Year" in dark ink (10pt). Tick labels (accident years 2015-2024, development periods 1-10) in INK_SOFT (#4A4A44, 8pt), clearly readable. Caption in INK_MUTED at bottom-left. Legend title and text in themed colors. All chrome readable against light background.
-      Data: Imprint sequential gradient (brand green #009E73 for low values → blue #4467A3 for high values) encodes cumulative claims magnitude. Cell annotations in white bold text (dollar amounts). Projected cells carry semi-transparent red tint overlay and red border (#AE3030). ATA factor row in muted ink on elevated background.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title "heatmap-loss-triangle · r · ggplot2 · anyplot.ai" in dark ink; x-axis title "Development period (years)" with period ticks 1–10 on top; y-axis title "Accident year" with 2015–2024 plus an "ATA factor" row label; all in dark/soft ink, readable. Bottom row holds a framed colourbar "Cumulative paid ($K)" (20,000/40,000/60,000) and a framed region legend "Actual (observed)" / "Projected (IBNR)".
+      Data: 10×10 tile grid colored by imprint_seq fields stops (pale mint → #009E73 → deep blue → dark violet). Projected lower-right cells carry a red #AE3030 border (thicker) and a 25 % red tint, forming a staircase along the evaluation diagonal. Every cell shows the amount with a thousands separator, dark ink on light cells, white on dark cells. ATA row on elevated background shows ×1.624 … ×1.007 under periods 2–10.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light ink (#F0EFE8), clearly readable against dark background. Axis labels and tick labels in INK_SOFT dark token (#B8B7B0), all readable. No dark-on-dark failures detected. ATA factor labels in INK_MUTED dark token (#A8A79F), legible. Legend background elevated dark (#242420). All chrome adapts correctly to dark theme.
-      Data: Colors identical to light render — same green-to-blue gradient. Red borders and tint on projected cells remain clearly visible. White cell annotations readable on colored tiles in dark mode.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles in light ink; tick labels in INK_SOFT light grey; legends on #242420 with light text. No dark-on-dark text.
+      Data: same layout; the ramp uses the dark fields stops (dark olive → #009E73 → pale blue), so early periods recede and high values are bright. Red borders on projected cells stay visible. Cell text flips to dark ink on bright cells and white on the olive first column — all readable. Projected high values become grey/lavender-pink under the red tint. ATA row readable on elevated dark tiles.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title (12pt), axis labels (10pt), tick labels (8pt) all well-sized.
-          Cell annotations at size=2.2mm (~6.3pt) borderline small; ATA factor labels
-          at size=1.8mm (~5.1pt) quite small but legible.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, cell labels 2.7 mm bold,
+          ATA 2.5 mm; all readable in both themes, ink flips per cell
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap — each cell has dedicated tile space; ATA row clearly
-          separated; legend does not overlap data.
+        comment: Each label sits inside its tile; legends clear of the grid
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Color gradient clearly visible. Projected cell red tint (~15% opacity)
-          is subtle; red border carries most visual weight for actual/projected distinction.
+        passed: false
+        comment: Projected legend swatch lacks the red tint the projected cells carry
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential (green→blue) is CVD-safe. Red borders for projected
-          cells provide redundant encoding.
+        comment: Region told apart by border weight and tint as well as hue; ramp
+          lightness monotone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas 2400×2400 correct for symmetric heatmap. No clipping
-          or overflow in either render.
+        comment: Square canvas well filled; legends in one bottom row; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title format correct. X: ''Development Period (Years)'', Y: ''Accident
-          Year''. Caption explains actual/projected distinction.'
+        comment: '''Development period (years)'', ''Accident year'', ''Cumulative
+          paid ($K)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73→#4467A3) used for continuous data. Backgrounds
-          #FAF8F1/#1A1A17. Both renders theme-correct.'
+        comment: imprint_seq fields stops per theme; correct backgrounds; red anchor
+          for projected
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: semantic red (#AE3030) for IBNR cells, correct Imprint
-          sequential colormap, ATA factor row adds analytical depth. Clean professional
-          layout.'
+        passed: false
+        comment: Per-cell luminance-driven ink choice and a typographic hierarchy
+          (bold amounts vs. regular factors) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: No grid (correct for tile-based heatmap). Legend has framed elevated
-          background. Caption-as-legend is thoughtful. Tidy layout with good margins.
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Actual/projected distinction with red overlay creates clear visual
-          narrative. ATA factors provide chain-ladder context. Diagonal boundary readable
-          from color and border pattern.
+        passed: false
+        comment: Column headers on top like an actuarial table, ATA row on an elevated
+          band aligned with the columns, both legends framed in one balanced bottom
+          row
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Displays the triangle the Notes describe; no further focal point
+          chosen
     spec_compliance:
       score: 15
       max: 15
@@ -140,32 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: actuarial loss development triangle as heatmap with triangular
-          data structure.'
+        comment: Loss development triangle as a tile heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: actual/projected distinction, cell dollar annotations,
-          ATA factors, color intensity encoding, legend/caption, correct row/column
-          labeling.'
+        comment: Actual/projected styling, thousands-separated amounts, ATA row below,
+          color intensity, region legend, year/period labels — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: development periods 1-10; Y: accident years 2015-2024 (oldest
-          at top); fill: cumulative claims magnitude.'
+        comment: Every cell at its year and period; oldest year at top; colourbar
+          ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'heatmap-loss-triangle · r · ggplot2 · anyplot.ai' correct.
-          Caption distinguishes actual from projected.
+        comment: Mandated title; colourbar and region legend with reader-facing labels
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -173,24 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 10×10 triangular grid, actual upper-left, projected lower-right,
-          ATA factors, realistic development pattern.
+        comment: Full 10×10 with 55 observed / 45 projected cells, single observed
+          cell for 2024, flattening factors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Insurance claims with plausible ultimates ($38M-$68M), realistic
-          chain-ladder pct_paid curve (40%→100%), neutral domain.
+        comment: Cumulative paid claims in $K for accident years 2015–2024, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Cumulative claims $15M-$68M range. ATA factors decreasing over development
-          periods as expected (1.625→1.005).
+        passed: false
+        comment: 'Checked the ATA row against the cells: observed cumulative paid
+          decreases in several rows and the period-8 factor is ×0.997 (defect line)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -198,64 +195,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; sequential script flow.
+        comment: Linear script; sapply lambda for factors only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) at top.
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'library(scales) imported but unused — labels argument uses base
-          R sprintf(), not any scales:: function.'
+        passed: true
+        comment: 'ggplot2, dplyr, ragg all used; tibble/scales via ::'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Clean, readable code; no fake UI; alpha hex #AE303026 is valid and
-          compact.'
+        comment: No fake UI; complexity matches the task
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-%s.png via sprintf with THEME; uses ragg::agg_png device.
+        comment: ggsave plot-{THEME}.png with ragg, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct geom_tile for heatmap, scale_fill_gradient, scale_y_discrete
-          for ordering, data= argument for layer-specific data subsets.
+        passed: false
+        comment: Layered geom_tile with data= subsets, .data pronoun, scale_fill_gradientn
+          with stop values, scale_*_manual
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Multi-layer heatmap (3 geom_tile + 2 geom_text layers with different
-          data= arguments) is distinctively ggplot2. Factor-level ordering via y_limits
-          demonstrates idiomatic discrete axis control.
+        passed: false
+        comment: guide_colourbar(theme=) per-guide theming (ggplot2 3.5) and linewidth
+          mapped to region with override.aes
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T19:36:10Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
+  - custom-legend
   - layer-composition
   patterns:
   - data-generation
   - matrix-construction
   dataprep: []
   styling:
-  - custom-colormap
+  - publication-ready
   - alpha-blending
   - edge-highlighting
