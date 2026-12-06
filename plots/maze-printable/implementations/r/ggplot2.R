@@ -118,11 +118,11 @@ p <- ggplot() +
   ) +
   geom_point(
     data = markers, aes(x = .data[[X_START]], y = .data[[Y_START]], color = color),
-    size = 9, show.legend = FALSE
+    size = 5.6, show.legend = FALSE
   ) +
   geom_text(
     data = markers, aes(x = .data[[X_START]], y = .data[[Y_START]], label = label),
-    color = PAGE_BG, size = 4.2, fontface = "bold"
+    color = PAGE_BG, size = 3.2, fontface = "bold"
   ) +
   scale_color_identity() +
   coord_fixed(
