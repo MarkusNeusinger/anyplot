@@ -1,7 +1,7 @@
 """ anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-05
+Quality: 89/100 | Updated: 2026-12-06
 """
 
 import os
@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import Akima1DInterpolator
 
 
 # Theme tokens (Imprint palette — theme-adaptive chrome)
@@ -21,7 +21,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Constants
-TRANSIT_EDGE = np.exp(-4.5)  # in transit: the model dips by more than this share of its depth (3 sigma of a Gaussian)
+TRANSIT_EDGE = 0.01  # in transit: the model dips by more than this share of its depth
 
 # Columns: set these to your table's column names
 TIME = "Time (phase)"  # role: time
@@ -31,22 +31,31 @@ FLUX_ERR = "Flux error"  # role: flux_err
 MODEL_FLUX = "Model flux"  # role: model_flux
 
 # Data: replace this block with your own table, for example df = pd.read_csv("lightcurve.csv")
-# Simulated exoplanet transit (phase-folded, Kepler-style): time is already the phase, so the period is 1
+# Simulated exoplanet transit (phase-folded, Kepler-style): exposures at a fixed cadence over one orbit,
+# so time is already the phase and the period is 1
 np.random.seed(42)
 
-n_points = 200
-phase = np.sort(np.random.uniform(0.0, 1.0, n_points))
+n_points = 600
+phase = (np.arange(n_points) + 0.5) / n_points  # a fixed exposure step of 1/600 of the orbit
 
 transit_center = 0.5
-transit_duration = 0.08
-transit_depth = 0.01
+transit_duration = 0.08  # first to fourth contact, in phase
+k = 0.094  # planet radius over star radius: a transit about 1 % deep
+impact = 0.5  # closest approach of the planet to the star's centre, in stellar radii
+u1, u2 = 0.40, 0.26  # quadratic limb-darkening coefficients of a Sun-like star
 
-# Limb-darkened transit model (Gaussian approximation)
-model_phase = np.linspace(0.0, 1.0, 500)
-sigma = transit_duration / 3.5
-model_flux_curve = 1.0 - transit_depth * np.exp(-0.5 * ((model_phase - transit_center) / sigma) ** 2)
+# Limb-darkened transit model (quadratic law, small-planet approximation): z is the planet's distance from
+# the star's centre in stellar radii; the dip is the share of the stellar disc the planet covers, weighted by
+# the limb-darkened brightness behind it against the disc's mean brightness
+z = np.hypot((phase - transit_center) * np.sqrt((1 + k) ** 2 - impact**2) / (transit_duration / 2), impact)
+kappa0 = np.arccos(np.clip((k**2 + z**2 - 1) / (2 * k * z), -1.0, 1.0))
+kappa1 = np.arccos(np.clip((1 - k**2 + z**2) / (2 * z), -1.0, 1.0))
+lens = (k**2 * kappa0 + kappa1 - 0.5 * np.sqrt(np.clip(4 * z**2 - (1 + z**2 - k**2) ** 2, 0.0, None))) / np.pi
+covered = np.where(z <= 1 - k, k**2, np.where(z >= 1 + k, 0.0, lens))
+mu = np.sqrt(1 - np.minimum(z, 1) ** 2)
+brightness = (1 - u1 * (1 - mu) - u2 * (1 - mu) ** 2) / (1 - u1 / 3 - u2 / 6)
 
-model_flux = np.interp(phase, model_phase, model_flux_curve)
+model_flux = 1 - covered * brightness
 flux_err = np.random.uniform(0.0015, 0.003, n_points)
 flux = model_flux + np.random.normal(0, 1, n_points) * flux_err
 
@@ -84,9 +93,14 @@ for i in range(len(obs)):
     error_bar_points.append({"value": (x, round(float(fluxes[i] + errors[i]), 6)), "label": label})
     error_bar_points.append(None)
 
-# Model curve: shape-preserving interpolation of the model values onto a dense phase grid
+# Model curve: a modified Akima interpolation of the model values onto a dense phase grid. Each piece follows
+# the slopes of its own neighbourhood, so the curve stays on the flat baseline next to ingress and egress, where
+# a cubic spline would ring above it, and it rounds the bottom of the dip instead of holding a flat slope at the
+# lowest sample, as a shape-preserving interpolation does
 model = obs.dropna(subset=[MODEL_FLUX]).drop_duplicates(subset=TIME)
-model_curve = PchipInterpolator(model[TIME].to_numpy(dtype=float), model[MODEL_FLUX].to_numpy(dtype=float))
+model_curve = Akima1DInterpolator(
+    model[TIME].to_numpy(dtype=float), model[MODEL_FLUX].to_numpy(dtype=float), method="makima"
+)
 model_grid = np.linspace(model[TIME].min(), model[TIME].max(), 1000)
 model_points = [
     (round(float(p), 5), round(float(m), 6)) for p, m in zip(model_grid, model_curve(model_grid), strict=True)
@@ -104,6 +118,8 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=("#009E73", "#C475FD", INK_SOFT, "#4467A3"),
     title_font_size=title_fs,
     label_font_size=56,
