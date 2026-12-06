@@ -43,9 +43,9 @@ servers <- c(
 )
 df <- bind_rows(lapply(servers, function(server) {
   n        <- length(timestamps)
-  drift    <- cumsum(rnorm(n, 0, 0.12))
-  seasonal <- sin(seq_len(n) / 24 * 2 * pi + runif(1, 0, 2 * pi)) * runif(1, 0.6, 1.6)
-  noise    <- rnorm(n, 0, 0.25)
+  drift    <- cumsum(rnorm(n, 0, 1.2))
+  seasonal <- sin(seq_len(n) / 24 * 2 * pi + runif(1, 0, 2 * pi)) * runif(1, 6, 16)
+  noise    <- rnorm(n, 0, 2.5)
   raw      <- drift * 0.3 + seasonal + noise
   tibble::tibble(
     !!DATE   := timestamps,
