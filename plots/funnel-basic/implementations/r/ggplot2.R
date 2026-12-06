@@ -94,7 +94,7 @@ p <- ggplot() +
     hjust = 0, size = 3.2, color = INK_SOFT
   ) +
   scale_fill_manual(values = rep_len(IMPRINT_PALETTE, n)) +
-  coord_cartesian(xlim = c(-1.0, label_x + 1.05), ylim = c(0, n), expand = FALSE) +
+  coord_cartesian(xlim = c(-1.0, label_x + 0.75), ylim = c(0, n), expand = FALSE) +
   labs(title = title_text) +
   theme_void(base_size = 8) +
   theme(
