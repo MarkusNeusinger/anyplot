@@ -2,124 +2,137 @@ library: seaborn
 language: python
 specification_id: bar-permutation-importance
 created: '2025-12-31T10:56:07Z'
-updated: '2026-05-17T12:31:29Z'
-generated_by: claude-haiku
-workflow_run: 25990643795
+updated: '2026-12-06T10:12:22Z'
+generated_by: claude-opus-5-5
+adopted_from: 6afb8612a5ae00413fee0f9794c1778fb60ded82 (6afb8612a5ae00413fee0f9794c1778fb60ded82)
+workflow_run: 47636745928
 issue: 2998
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 72
+quality_score: 85
 review:
   strengths:
-  - sns.barplot with hue and legend=False draws every bar, sorted highest at top
-  - Theme tokens threaded through sns.set_theme rc; all text readable in both themes
-  - Real breast-cancer dataset through sklearn's permutation_importance with n_repeats=10
-  - Error bars and a full-height zero line visible against the bars in both themes
+  - Real permutation importance computed with sklearn.inspection.permutation_importance
+    (n_repeats=10) on a random forest fitted to the sklearn diabetes data; the coded
+    s1–s6 serum features are written out as readable clinical names, correctly mapped.
+  - 'Every spec property is met in both themes: bars sorted highest at top, horizontal
+    error bars centered on each bar''s end, a full-height zero line, negative means
+    (Total serum cholesterol, Low-density lipoproteins) extending left of zero.'
+  - 'The sequential color comes from the imprint_seq marks stops of each theme via
+    Normalize on the importance values, so color and bar length tell the same ranking
+    and the weakest bar (olive #6F7E20 in dark, #009E73 in light) stays distinct from
+    the page.'
+  - 'Error bars are ink-colored with a page-colored stroke halo (matplotlib patheffects),
+    so whiskers stay visible over the darkest purple bar in light and the palest #CDD9FF
+    bar in dark.'
+  - The left spine is removed because the zero line is the bars' baseline, y-tick
+    marks are suppressed and only an x grid is drawn, which keeps the chrome minimal
+    around the ranking.
+  - 'Idiomatic seaborn 0.13 bar call: hue=y with a dict palette, legend=False, explicit
+    order and orient=''h''; sns.despine for the spine layout.'
   weaknesses:
-  - 'VQ-05 (both): the renders are 4744x2653 px, off both canonical canvases → 3200x1800
-    (−1544 × −853). Likely cause: figsize=(16, 9) with savefig(dpi=300, bbox_inches="tight").'
-  - 'VQ-07 (both): the bars use seaborn''s ''viridis'' palette, a forbidden colormap
-    → imprint_seq with the theme''s marks stops (light #009E73 → #024582 → #351E45,
-    dark #6F7E20 → #009E73 → #CDD9FF). Likely cause: sns.color_palette("viridis",
-    ...).'
-  - 'SC-02 (both): the gradient is assigned by rank position, so bars of equal importance
-    (compactness error, radius error) get different colors and the 20 zero bars carry
-    a spread of colors → map the color to the importance values through a Normalize
-    over the means. Likely cause: color_order = reversed(color_palette(..., n_colors=len(...))).'
-  - 'SC-04 (both): the title reads ''bar-permutation-importance · seaborn · anyplot.ai''
-    without the language → ''bar-permutation-importance · python · seaborn · anyplot.ai''.
-    Likely cause: the set_title string.'
-  - 'DQ-03 (both): permutation importance is computed on the training data the random
-    forest memorised, so the largest accuracy drop is about 0.0025 and 20 of 30 features
-    are exactly 0 → evaluate on a held-out split so drops reach a realistic 0.01–0.05.
-    Likely cause: permutation_importance(clf, X, y, ...).'
+  - 'Suggestion: hand seaborn the 10 shuffle repeats in long form (result.importances
+    melted to one row per repeat) and let sns.barplot compute the bars and whiskers
+    with errorbar=''sd'' instead of the separate ax.errorbar layer.'
+  - 'Suggestion: in the light render the eight low-importance bars all land in nearly
+    the same green because the norm spans the BMI outlier; a power or log norm would
+    spread the ramp across the long tail.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 4744x2653.
-      Chrome: title 'bar-permutation-importance · seaborn · anyplot.ai' (no language segment) in dark ink; axis titles 'Mean Importance (Decrease in Accuracy)' and 'Feature'; tick labels in INK_SOFT; subtle vertical grid; top and right spines removed. All text readable.
-      Data: 30 horizontal bars sorted highest at top, colored by rank position with reversed viridis (yellow to green); 20 features at exactly zero show no bar; gray capped error bars, two crossing zero; gray zero line full height. Largest mean about 0.0025.
+      Background: warm off-white #FAF8F1 across canvas and axes.
+      Chrome: title "bar-permutation-importance · python · seaborn · anyplot.ai" in dark ink at the top, about 62 % of the width; y-axis title "Feature", x-axis title "Mean decrease in R² score (held-out data)"; feature tick labels (9 pt) and x ticks 0.00–0.30 (8 pt) in dark grey; subtle vertical grid lines; bottom spine only, left spine removed. All text readable.
+      Data: 10 horizontal bars sorted top-down from Body mass index (~0.28, dark purple #351E45 end of imprint_seq) and Log serum triglycerides (~0.19, navy) down to Total serum cholesterol (~-0.015) and Low-density lipoproteins (~-0.005) extending left of zero; the low bars are in Imprint green #009E73. Black whiskers with page-colored halos sit centered on each bar end; Age's and LDL's whiskers cross zero. A dark-grey zero line runs the full height.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink / light gray; no dark-on-dark text.
-      Data: bar colors identical to the light render with thin light outlines; light-gray error bars and zero line visible.
+      Chrome: title and axis titles in near-white #F0EFE8, tick labels in light grey #B8B7B0, faint grid; no dark-on-dark text anywhere.
+      Data: same bars and order; the continuous ramp takes the dark marks stops: pale periwinkle #CDD9FF for BMI, teal-grey for triglycerides, #009E73 for blood pressure, darker greens and olive #6F7E20 for the weakest (negative) bar — all distinct from the page. Whiskers in near-white with dark halos remain visible on the pale top bar. The light-grey zero line runs the full height.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
+      max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly and readable in both themes
+        comment: Sizes set explicitly (title 12, axis titles 10, y ticks 9, x ticks
+          8); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; whiskers sit cleanly over bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, gray error bars and zero line visible in both themes
+        comment: 10 bars well sized (width 0.68); haloed whiskers visible on every
+          bar fill in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness ramp plus bar length; no red-green signal
+        comment: Ramp is monotonic in lightness; length carries the value redundantly
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: 4744x2653 px, off both canonical canvases (defect line)
+        passed: true
+        comment: Drawing fills the canvas with balanced margins; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with the unit
+        comment: '''Mean decrease in R² score (held-out data)'' names the metric and
+          the evaluation set'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: viridis, a forbidden colormap, colors the bars (defect line)
-      max: 30
+        passed: true
+        comment: 'imprint_seq with the theme''s marks stops on bars; #FAF8F1/#1A1A17
+          backgrounds; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 11
+      max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it
+        passed: true
+        comment: 'Above baseline: page-colored halo on whiskers so they read over
+          both ramp ends, thin page-colored bar edges, ink hierarchy between title/axis
+          titles and soft tick labels'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: 'Above baseline: left spine dropped because the zero line is the
+          baseline, y tick marks suppressed, x-only grid chosen for horizontal bars'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Sorted data displayed; no hierarchy beyond the Notes
-      max: 20
+        comment: 'Default: the gradient and sorting are prescribed by the Notes; no
+          further emphasis chosen'
     spec_compliance:
-      score: 13
+      score: 15
+      max: 15
       items:
       - id: SC-01
         name: Plot Type
@@ -129,62 +142,65 @@ review:
         comment: Horizontal permutation-importance bar chart
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Sorted, error bars, zero line present; C5 missed: the gradient follows
-          rank position, not the importance values (defect line)'
+        passed: true
+        comment: Sorted highest at top, horizontal error bars, sequential gradient,
+          full-height zero line, negative bars to the left — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their means, error bars centered on bar ends
+        comment: Bars from zero at their means; x axis covers all whiskers with a
+          little room; round ticks 0.00–0.30
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title misses the language segment (defect line)
-      max: 15
+        passed: true
+        comment: Mandated title format; no legend needed (color repeats the x value)
     data_quality:
-      score: 13
+      score: 15
+      max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
         score: 6
         max: 6
         passed: true
-        comment: Ranking, variability, error bars crossing zero, near-zero tail
+        comment: Positive and negative importances, whiskers crossing zero, very different
+          widths, near-zero tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real breast-cancer dataset with a random forest
+        comment: Real sklearn diabetes dataset, random forest, held-out R² drop
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: importance computed on the training data (permutation_importance(clf,
-          X, y)); top drop about 0.0025, 20 of 30 exactly zero (defect line)'
-      max: 15
+        passed: true
+        comment: Values computed by permutation_importance, not placed; checked feature-name
+          mapping s1–s6 (tc, ldl, hdl, tch, ltg, glu) and that BMI/ltg dominate as
+          known for this dataset; no check values in the spec
     code_quality:
       score: 10
+      max: 10
       items:
       - id: CQ-01
         name: KISS Structure
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Top-to-bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: random_state=42
+        comment: random_state=42 on split, forest and permutation
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -196,47 +212,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; importance computed by sklearn
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png, current API
-      max: 10
     library_mastery:
       score: 4
+      max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: sns.barplot with hue/palette/legend=False; baseline
+        passed: true
+        comment: sns.barplot with hue/palette dict/legend=False/order and sns.despine;
+          whiskers from a separate ax.errorbar rather than seaborn's errorbar
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
-      max: 10
+        comment: Generic usage beyond the mandated theme block
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 18284
-    code: regression
-    note: '#18284 was kept because the review found it worse than the live version
-      here: Error bars no longer visible against the bar fill on the extreme bars
-      (C3): near-black whisker inside the dark purple/navy top bars, near-white whisker
-      inside the lavender top bar (''worst area'' and ''w. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-06T10:09:23Z'
 impl_tags:
   dependencies:
   - sklearn
-  techniques: []
+  techniques:
+  - layer-composition
   patterns:
   - dataset-loading
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - normalization
   styling:
+  - custom-colormap
+  - edge-highlighting
   - grid-styling
