@@ -2,12 +2,12 @@ library: ggplot2
 language: r
 specification_id: histogram-cumulative
 created: '2026-09-05T04:17:11Z'
-updated: '2026-09-05T04:28:36Z'
+updated: '2026-12-06T20:02:42Z'
 generated_by: claude-sonnet
-workflow_run: 33943920596
+workflow_run: 47694430224
 issue: 2549
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/r/ggplot2/plot-dark.png
 preview_html_light: null
@@ -15,118 +15,110 @@ preview_html_dark: null
 quality_score: 84
 review:
   strengths:
-  - geom_step(direction = "hv") plus geom_point() at each bin's right edge gives a
-    crisp, correctly-shaped ogive with clear bin-boundary markers
-  - Theme tokens (PAGE_BG, INK, INK_SOFT) are threaded through plot.background, panel.background,
-    axis.title, axis.text, and plot.title, so both renders are fully legible with
-    identical brand-green data color
-  - Realistic, neutral data story (cereal box packaging line targeting 500 g, n =
-    600, bin width 3 g) matches the spec's quality-control application example
-  - 'Minimal, refined chrome: only major horizontal gridlines, ticks removed, generous
-    whitespace, correct 3200x1800 canvas'
+  - 'geom_step(direction = "hv") plus geom_point() at each bin''s right edge draws
+    a crisp ogive: one level per contiguous 3 g bin, monotonically rising from 0 to
+    the full n = 600 at the last bin'
+  - scale_y_continuous(expand = expansion(mult = c(0, 0.09))) seats the first step
+    exactly on the zero baseline and leaves headroom so the 'Total (n = 600)' label
+    renders above the plateau in both themes
+  - 'The faint dashed brand-green total line with its INK_SOFT label gives the plateau
+    meaning: the reader sees where the running total reaches the full sample'
+  - 'Theme tokens (PAGE_BG, INK, INK_SOFT, GRID at INK 15 %) are threaded through
+    every chrome element, so both renders are fully legible with the identical #009E73
+    data color'
+  - Realistic, neutral quality-control scenario (cereal box fill weights around a
+    500 g target) with column constant and a marked Data block that make the script
+    easy to adapt
   weaknesses:
-  - The 'Total (n = 600)' annotate() label is completely invisible in BOTH renders.
-    The y-axis panel has no headroom above 600 (the y=600 gridline sits flush against
-    the top panel border), and vjust = -0.7 pushes the text block entirely above that
-    line, so coord_cartesian's default clip = "on" clips 100% of the glyph pixels
-    — nothing renders. Fix by either giving the scale headroom (scale_y_continuous(expand
-    = expansion(mult = c(0, 0.08)))) or repositioning the label inside the panel (e.g.
-    vjust = 1.4, or hjust = 1, vjust = 1 with y slightly below n_total) so it is verifiably
-    visible.
-  - Because the total label never renders, the dashed reference geom_hline at y =
-    600 has no caption and just duplicates the '600' axis tick with an unexplained
-    dashed line — the intended storytelling payoff (labeling the plateau as the full
-    sample size) is lost.
-  - annotate() call is dead code in its current position (zero visible pixels in either
-    theme) — this is the kind of ineffective styling code that should either work
-    or be removed.
+  - 'Suggestion: a proportion secondary reading (0–1) next to the count axis would
+    help the ''what share is below X?'' use the spec names.'
+  - 'Suggestion: x ticks every 10 g instead of every 20 g would make reading thresholds
+    off the steps easier.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches spec.
-      Chrome: Title "histogram-cumulative · r · ggplot2 · anyplot.ai" in dark ink, ~48% of panel width, comfortably sized, not overflowing. Axis titles "Box fill weight (g)" (x) and "Cumulative count" (y) in dark ink, tick labels (480, 500, 520 / 0, 200, 400, 600) in soft dark gray. Only major horizontal gridlines shown, subtle and visible against the background. All text confirmed readable against the light background via pixel-level crop inspection.
-      Data: Single brand-green (#009E73) step line (direction="hv") with matching green point markers at each bin's right edge, monotonically increasing from 0 to 600. A dashed green horizontal reference line sits at y=600 but its accompanying "Total (n = 600)" text label is NOT visible anywhere in the render (confirmed by cropping the top-right quadrant and the full top strip at pixel level — no text pixels found near the line).
-      Legibility verdict: PASS for all rendered chrome/data text, but the annotate() label is a rendering FAILURE (renders zero pixels, effectively invisible) — flagged as a weakness, not a legibility contrast problem.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title "histogram-cumulative · r · ggplot2 · anyplot.ai" in dark ink at the top left (~55 % of the width); axis titles "Box fill weight (g)" and "Cumulative count" in dark ink; tick labels 480/500/520 and 0/200/400/600 in soft dark gray; faint horizontal grid only (INK at 15 %); left and bottom axis lines; small "Total (n = 600)" label in INK_SOFT above the plateau at the right end, fully visible.
+      Data: one #009E73 step line (hv) with matching points at every bin's right edge, rising from 0 at about 471 g to 600 at about 531 g; steep through 495–510 g, flat runs in the tails. A faint dashed green line at y = 600 marks the total.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches spec.
-      Chrome: Same title and axis text, now in light ink (#F0EFE8) / soft light gray (#B8B7B0), fully legible against the dark background — no dark-on-dark failures observed. Gridlines are a light, subtle color, visible but not dominant.
-      Data: Identical brand-green (#009E73) step line and point markers as the light render — confirmed data colors do not shift between themes. Same dashed reference line at y=600 with the same missing "Total (n = 600)" annotation (confirmed via the same top-right/top-strip crops).
-      Legibility verdict: PASS for chrome and data; same annotate() rendering failure as the light render (theme-independent bug, not a dark-mode-specific contrast issue).
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, tick labels and the total label in soft light gray, all clearly readable; grid lines subtle light gray; no dark-on-dark text.
+      Data: identical #009E73 step line and points as the light render; dashed total line dimmer but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All rendered chrome/data text is readable and correctly sized in
-          both themes
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8, label ~9 pt);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: Total label sits clear above the last points; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step line and point markers clearly visible and appropriately sized
-          for ~20 bins
+        comment: 1.1 mm step line and 2.75 points prominent for ~20 bins
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single high-contrast brand green, no red-green reliance
+        comment: Single high-contrast green; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Correct 3200x1800 canvas, no clipping at edges, but the annotate()
-          total label is fully clipped by the panel's zero headroom above y=600
+        passed: true
+        comment: Panel fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (g)
+        comment: '''Box fill weight (g)'' with unit and ''Cumulative count'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73, correct theme-adaptive backgrounds, identical
-          data color across themes'
+        comment: '#009E73 first series, correct backgrounds, grid at INK 15 %, identical
+          data color in both themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Clean step+point combination is a nice touch beyond a bare geom_step,
-          but overall fairly conventional
+        passed: false
+        comment: Style-guide baseline typography and hierarchy; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Minimal grid (major-y only), no panel border, generous whitespace
+        passed: false
+        comment: Zero bottom expansion seats the first step on the baseline and top
+          headroom gives the total label room; x grid and ticks removed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Intended focal-point label (Total n) never renders, leaving an unexplained
-          dashed line and a weaker narrative than designed
+        comment: Faint dashed total line with 'Total (n = 600)' label gives the plateau
+          a reading, a focal point beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,53 +128,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step-based cumulative histogram (ogive)
+        comment: Step-based cumulative histogram (ogive)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Binned numeric variable, monotonic non-decreasing cumulative count,
-          step display all present
+        comment: Cumulative count axis from 0 to n, monotonic, discrete steps; C1–C3
+          shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = weight, y = cumulative count, full data range shown
+        comment: Levels at the running totals at each bin's upper edge; y starts at
+          zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no legend needed for single
-          series
+        comment: Mandated title; single series, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows full monotonic accumulation to n=600; only the count variant
-          is shown (proportion variant is optional per spec)
+        comment: Flat tails, steep middle rise and plateau at full n all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral QC packaging scenario matching the spec's application
-          list
+        comment: Cereal box fill weights on a packaging line, neutral QC scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=600, bin width 3g sensible for sd=9g
+        comment: n = 600, sd 9 g, 3 g bins; last level reads 600 on the axis and equals
+          length(weights); no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -190,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions/classes
+        comment: 'Flat script: constants, Data, Plot, Save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,39 +193,39 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 + ragg, both used
+        comment: ggplot2 and ragg, both used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: annotate() call renders zero visible pixels in both themes - dead
-          code as currently positioned
+        passed: true
+        comment: hist(plot = FALSE) + cumsum, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at the correct dimensions
+        comment: plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic geom_step/geom_point/geom_hline/annotate layering, proper
-          theme_minimal overrides
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: direction="hv" step control and per-step points are a nice touch
-          but overall usage is fairly standard
+        comment: Standard layered geoms and theme_minimal overrides
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T19:59:29Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -247,3 +238,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
+  - grid-styling
