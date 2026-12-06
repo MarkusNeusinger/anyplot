@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' circlepacking-basic: Circle Packing Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -197,19 +197,18 @@ pal_rgb        <- col2rgb(fill_values)
 pal_luma       <- (0.299 * pal_rgb["red", ] + 0.587 * pal_rgb["green", ] + 0.114 * pal_rgb["blue", ]) / 255
 leaf_label_ink <- ifelse(pal_luma < 0.5, "#FAF8F1", "#1A1A17")
 
-# --- The largest leaf in each category, kept only for the 2 biggest ------
+# --- Leaves large enough to hold their file name ----------------------
 # categories, so every labeled circle is actually large enough to hold its
 # text: a small category's own biggest leaf can still be too tiny to read.
 leaf_top <- leaves_final %>%
-  group_by(category) %>%
-  slice_max(order_by = r, n = 1, with_ties = FALSE) %>%
-  ungroup() %>%
-  slice_max(order_by = r, n = 2, with_ties = FALSE) %>%
   mutate(
     # size so the file name fits inside its circle (bold glyph width ~0.7 x size)
     label_size = pmin(3.2, 0.9 * (2 * r / (2 * root_r * 1.12)) * 148 / (nchar(label) * 0.7)),
     text_color = leaf_label_ink[category]
-  )
+  ) %>%
+  # label only leaves whose circle holds the name at 2.5 mm or more
+  filter(label_size >= 2.5) %>%
+  slice_max(order_by = r, n = 4, with_ties = FALSE)
 
 # --- Plot ------------------------------------------------------------------
 p <- ggplot() +
