@@ -17,16 +17,16 @@ review:
   strengths:
   - Page-colored outlines separate the nested letter-value boxes cleanly in both themes,
     and the median segment flips with INK so it stays the strongest mark
-  - Box widths step down with each deeper level, all centered on the category, and
-    the legend names each level with its tail probabilities
+  - Box widths step down with each deeper level, all centered on the category, with
+    the quartile box drawn on top around the median
   - Depth, widths and legend labels come from one LEVELS table computed per endpoint
     with dplyr group_by() + reframe()
   - Theme tokens are threaded through every chrome element; both renders are theme-correct
   weaknesses:
   - 'SC-02 (both): the boxes stop at the sixteenths although each endpoint has 3,000
     observations, so about 12.5 % of every sample (about 375 points per endpoint)
-    is drawn as outlier columns instead of further letter-value boxes out into the
-    tails (C1, C4) → continue the levels to about log2(n) - 3 = 8. Likely cause: LEVELS
+    is drawn as outlier columns instead of further letter-value boxes into the tails
+    (C1) → continue the levels to about floor(log2(n)) - 3 = 8. Likely cause: LEVELS
     hard-codes three p_low values (0.0625, 0.125, 0.25).'
   - 'VQ-07 (both): the ordered quantile levels are filled from a hand-made two-stop
     green->#4467A3 interpolation, not from steps of the imprint_seq marks ramp (style
@@ -38,8 +38,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: bold title "boxen-basic · r · ggplot2 · anyplot.ai" top left; y-axis "Response time (ms)" 0-600, x-axis "Server endpoint"; subtle horizontal grid; legend "Quantile level" on the right listing Sixteenths, Eighths, Quartiles. All text dark and readable.
-      Data: per endpoint three nested boxes - Quartiles (blue #4467A3, widest), Eighths (teal), Sixteenths (green #009E73, narrowest) - with page-colored outlines and a near-black median bar. Beyond the sixteenths, hollow grey circles pile into solid columns (API Reports ~430-600 ms and 40-85 ms, API Search ~180-340 ms, API Users short stubs).
+      Chrome: bold title "boxen-basic · r · ggplot2 · anyplot.ai" top left; y-axis "Response time (ms)", x-axis "Server endpoint"; subtle horizontal grid; legend "Quantile level" on the right listing Sixteenths, Eighths, Quartiles. All text dark and readable.
+      Data: per endpoint three nested boxes - Quartiles (blue #4467A3, widest, on top around the median), Eighths (teal), Sixteenths (green #009E73, narrowest) - with page-colored outlines and a near-black median bar. Beyond the sixteenths, hollow grey circles pile into solid columns (API Reports ~430-600 ms and 40-85 ms, API Search ~180-340 ms, API Users short stubs).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -84,7 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, drawing fills the panel, nothing cut off
+        comment: 3200x1800 canvas, drawing fills the panel beside the legend, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,10 +98,9 @@ review:
         max: 2
         passed: false
         comment: Ordered quantile levels take a hand-made two-stop green->#4467A3
-          ramp instead of the SEQ_MARKS steps (defect line); the three steps stay
-          distinguishable; backgrounds correct
+          ramp instead of the SEQ_MARKS steps (defect line)
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -111,11 +111,11 @@ review:
         comment: Style-guide baseline typography and hierarchy, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Page-colored outlines between the nested boxes separate the levels
-          cleanly, a refinement beyond the spine and grid rules
+        comment: Spine and grid rules met; page-colored box outlines, nothing beyond
+          the baseline that changes the read
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -123,7 +123,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,12 +135,12 @@ review:
           unrequested layers'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
         comment: Depth stops at the sixteenths with 3,000 points per endpoint, so
           about 12.5 % of each sample is drawn as outlier columns instead of further
-          letter values into the tails (C1, C4; defect line)
+          letter values (C1; defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -153,8 +153,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend 'Quantile level' with readable
-          entries
+        comment: Title in the mandated format; legend 'Quantile level' names every
+          level with its tail probabilities
     data_quality:
       score: 15
       max: 15
@@ -187,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Letter values from one LEVELS table via reframe(); ggplot2 has no
-          native boxen geom to replace it
+        comment: Letter values from one LEVELS table via group_by() + reframe(); ggplot2
+          has no native boxen geom to replace it
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,12 +235,12 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
   rendered_at: '2026-11-22T04:15:22Z'
   last_kept:
-    pr: 18793
+    pr: 19180
     code: regression
-    note: '#18793 was kept because the review found it worse than the live version
-      here: The quantile levels are no longer distinguishable by color: with eight
-      steps on the same two-stop green-to-blue interpolation, Quartiles, Eighths,
-      Sixteenths and Thirty-seconds are near-identical teal. Keep these as the live
+    note: '#19180 was kept because the review found it worse than the live version
+      here: The quartile box no longer sits on top around the median: the deeper,
+      taller boxes are painted over it, so it shows only as two outer slivers and
+      the median region reads as the 256ths color (C1) (all. Keep these as the live
       version has them.'
 impl_tags:
   dependencies: []
