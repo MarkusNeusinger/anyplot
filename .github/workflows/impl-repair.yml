@@ -405,13 +405,27 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           PR_NUM: ${{ inputs.pr_number }}
         run: |
-          FEEDBACK=$(gh api --paginate "repos/${REPOSITORY}/issues/${PR_NUM}/comments?per_page=100" 2>/dev/null \
-            | jq -s -r 'add // []
-                | [.[] | select(.user.login == "claude[bot]") | select((.body // "") | contains("AI Review"))]
-                | last | .body // ""' 2>/dev/null || echo "")
+          COMMENTS=$(gh api --paginate "repos/${REPOSITORY}/issues/${PR_NUM}/comments?per_page=100" 2>/dev/null \
+            | jq -s -c 'add // []' 2>/dev/null || echo "[]")
+          REVIEWS='[.[] | select(.user.login == "claude[bot]") | select((.body // "") | contains("AI Review"))]'
+          FEEDBACK=$(jq -r "${REVIEWS} | last | .body // \"\"" <<< "$COMMENTS" 2>/dev/null || echo "")
 
           if [ -z "$FEEDBACK" ]; then
             FEEDBACK="No specific feedback available. Review the implementation against the spec."
+          fi
+
+          # impl-review's readiness hold (the agent chat serves main's file and
+          # refuses this one) is the workflow's own comment, posted right after
+          # that review: it belongs to this repair only when it is newer than
+          # the last AI review, so an old hold never outlives a later review.
+          HOLD=$(jq -r "(${REVIEWS} | last | .created_at // \"\") as \$review
+                | [.[] | select(.user.login == \"github-actions[bot]\")
+                       | select((.body // \"\") | contains(\"<!-- readiness-hold:v1 -->\"))
+                       | select(\$review != \"\" and (.created_at // \"\") > \$review)]
+                | last | .body // \"\"" <<< "$COMMENTS" 2>/dev/null || echo "")
+          if [ -n "$HOLD" ]; then
+            FEEDBACK=$(printf '%s\n\n%s\n' "$FEEDBACK" "$HOLD")
+            echo "::notice::readiness hold appended to the repair feedback"
           fi
 
           echo "$FEEDBACK" > /tmp/ai_feedback.md

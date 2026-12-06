@@ -212,6 +212,8 @@ Subcommands::
     regen_gate.py nothing-to-repair --score N [--checklist review_checklist.json] \
         [--weaknesses review_weaknesses.json]
 
+    regen_gate.py readiness-hold --readiness $RUNNER_TEMP/readiness-verdict.json [--keys-out FILE]
+
     regen_gate.py route-score --score N [--checklist review_checklist.json] [--route review_route.json] \
         [--draw-route $RUNNER_TEMP/draw-route.json]
 
@@ -1803,6 +1805,20 @@ def readiness_regression_text(readiness: Readiness) -> str:
 # The side statuses of a file the agent chat can serve: ``coupled`` is served
 # too, with its data coupled to the drawing.
 READY_SIDES = ("clean", "coupled")
+
+
+def readiness_hold(readiness: Readiness) -> bool:
+    """The repair loop must not approve the new source: the chat serves the live file and refuses this one.
+
+    The first-generation path (a first generation, or a forced regeneration that
+    skips the regen gate) approves by score alone, so a repair could write a
+    construct the agent chat refuses into a file it served before. Only that
+    case holds: a ``regression`` with added keys, the predecessor served
+    (``READY_SIDES``) and the new source ``blocked``. A first generation, a file
+    the chat refused already, an excluded map spec and every indefinite verdict
+    (missing, invalid, stale, unreadable) leave the approval as it is.
+    """
+    return readiness.regression and readiness.prev in READY_SIDES and readiness.new == "blocked"
 
 
 def readiness_gain(readiness: Readiness) -> bool:
@@ -4800,6 +4816,19 @@ def cmd_nothing_to_repair(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_readiness_hold(args: argparse.Namespace) -> int:
+    """Print ``true`` when the approval holds for readiness, else ``false``; an unreadable verdict is ``false``.
+
+    ``--keys-out`` gets the refusal keys the new source added, one per line, only on ``true``.
+    """
+    readiness = load_readiness(args.readiness)
+    hold = readiness_hold(readiness)
+    if hold and args.keys_out:
+        Path(args.keys_out).write_text("\n".join(readiness.added) + "\n", encoding="utf-8")
+    print("true" if hold else "false")
+    return 0
+
+
 def cmd_route_score(args: argparse.Namespace) -> int:
     """Print the review's score, without Library Mastery points when the file draws its data itself.
 
@@ -4845,6 +4874,14 @@ def build_parser() -> argparse.ArgumentParser:
     ntr.add_argument("--checklist", default="review_checklist.json")
     ntr.add_argument("--weaknesses", default="review_weaknesses.json")
     ntr.set_defaults(func=cmd_nothing_to_repair)
+
+    hold = sub.add_parser(
+        "readiness-hold",
+        help="Whether a first-generation-path review must not approve: the chat serves main's file, not this one",
+    )
+    hold.add_argument("--readiness", required=True, help="the verdict impl-review's readiness check wrote")
+    hold.add_argument("--keys-out", default=None, help="write the added refusal keys here, one per line")
+    hold.set_defaults(func=cmd_readiness_hold)
 
     points = sub.add_parser(
         "route-score", help="The review's score, without Library Mastery points when the file draws its data"
