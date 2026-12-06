@@ -8,8 +8,6 @@ library(dplyr)
 library(tibble)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens ------------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -20,50 +18,56 @@ INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data: one year of daily commit activity, one mini-calendar per month ---
+# Imprint sequential ramp for filled cells ("fields" stops, per theme)
+SEQ_FIELDS <- if (THEME == "light") {
+  list(colours = c("#66E2B2", "#009E73", "#024582", "#351E45"), values = c(0, 0.369, 0.803, 1))
+} else {
+  list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
+}
+
+# Columns: set these to your table's column names
+DATE    <- "Date"             # role: date
+COMMITS <- "Commits (count)"  # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("commits.csv", check.names = FALSE)
+set.seed(42)
 dates <- seq(as.Date("2025-01-01"), as.Date("2025-12-31"), by = "day")
 n <- length(dates)
-
 weekday_num <- as.integer(format(dates, "%u")) # 1 = Mon ... 7 = Sun
 seasonal_wave <- 1 + 0.5 * sin(2 * pi * seq_len(n) / n) # busier toward year-end
 base_lambda <- ifelse(weekday_num %in% 6:7, 1.2, 6.0) * seasonal_wave
 commits <- rpois(n, lambda = base_lambda)
-
 # A handful of days have no recorded activity (tracker offline)
-missing_idx <- sample.int(n, size = round(0.03 * n))
-commits[missing_idx] <- NA_integer_
-
-day_labels <- c("1" = "Mon", "2" = "Tue", "3" = "Wed", "4" = "Thu",
-                "5" = "Fri", "6" = "Sat", "7" = "Sun")
-
-df <- tibble(
-  date = dates,
-  month_label = factor(format(dates, "%b"), levels = month.abb),
-  day_of_month = as.integer(format(dates, "%d")),
-  day_label = factor(day_labels[as.character(weekday_num)],
-                      levels = rev(c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"))),
-  weekday_num = weekday_num,
-  commits = commits
+commits[sample.int(n, size = round(0.03 * n))] <- NA_integer_
+df <- tibble::tibble(
+  !!DATE    := dates,
+  !!COMMITS := commits
 )
 
-# Week-of-month row index (1-indexed), aligned so day 1 lands on its weekday
-month_offsets <- df %>%
-  filter(day_of_month == 1) %>%
-  transmute(month_label, offset = weekday_num - 1)
+# Plot: reads only df and the constants above
+# Calendar position of each day: weekday row, week-in-month column, month facet
+day_labels <- c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+cal <- tibble(
+  date = df[[DATE]],
+  commits = df[[COMMITS]],
+  month_label = factor(format(df[[DATE]], "%b"), levels = month.abb),
+  day_of_month = as.integer(format(df[[DATE]], "%d")),
+  weekday_num = as.integer(format(df[[DATE]], "%u"))
+) %>%
+  mutate(
+    day_label = factor(day_labels[weekday_num], levels = rev(day_labels)),
+    week_in_month = (day_of_month - 1 + (weekday_num - day_of_month) %% 7) %/% 7 + 1
+  )
 
-df <- df %>%
-  left_join(month_offsets, by = "month_label") %>%
-  mutate(week_in_month = (day_of_month - 1 + offset) %/% 7 + 1)
-
-# --- Peak-activity callout: busiest month + single-day high ------------
-month_totals <- df %>%
+# Peak-activity callout: busiest month + single-day high
+month_totals <- cal %>%
   group_by(month_label) %>%
   summarise(total = sum(commits, na.rm = TRUE), .groups = "drop")
 peak_month_row <- month_totals %>% slice_max(total, n = 1, with_ties = FALSE)
 peak_month     <- peak_month_row$month_label
 peak_panel     <- tibble(month_label = peak_month)
 
-peak_day <- df %>%
+peak_day <- cal %>%
   filter(!is.na(commits)) %>%
   slice_max(commits, n = 1, with_ties = FALSE)
 
@@ -72,10 +76,9 @@ subtitle_str <- sprintf(
   peak_month, peak_month_row$total, peak_day$commits, format(peak_day$date, "%b %d")
 )
 
-# --- Plot ---------------------------------------------------------------
 title_str <- "heatmap-calendar · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(df, aes(x = week_in_month, y = day_label, fill = commits)) +
+p <- ggplot(cal, aes(x = week_in_month, y = day_label, fill = commits)) +
   geom_rect(
     data = peak_panel, aes(xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf),
     inherit.aes = FALSE, fill = IMPRINT_PALETTE[1], alpha = 0.10
@@ -86,9 +89,9 @@ p <- ggplot(df, aes(x = week_in_month, y = day_label, fill = commits)) +
     inherit.aes = FALSE, fill = NA, color = INK, linewidth = 1.1,
     width = 0.85, height = 0.8
   ) +
-  scale_fill_gradient(
-    low = IMPRINT_PALETTE[1], high = IMPRINT_PALETTE[3],
-    na.value = INK_MUTED, name = "Commits (count)",
+  scale_fill_gradientn(
+    colours = SEQ_FIELDS$colours, values = SEQ_FIELDS$values,
+    na.value = INK_MUTED, name = COMMITS,
     guide = guide_colorbar(barwidth = 14, barheight = 0.6, ticks = FALSE)
   ) +
   scale_x_continuous(breaks = NULL) +
@@ -115,7 +118,7 @@ p <- ggplot(df, aes(x = week_in_month, y = day_label, fill = commits)) +
     plot.margin       = margin(t = 12, r = 16, b = 10, l = 10)
   )
 
-# --- Save --------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
