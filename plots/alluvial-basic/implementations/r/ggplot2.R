@@ -134,6 +134,10 @@ block_labels <- blocks |>
     x     = if_else(stage == first_stage, stage - NODE_WIDTH - 0.03, stage + NODE_WIDTH + 0.03),
     hjust = if_else(stage == first_stage, 1, 0)
   )
+# Inner columns have flows on both sides, so their names sit on the block itself
+inner_labels <- blocks |>
+  filter(!stage %in% c(first_stage, last_stage)) |>
+  mutate(y = (ymin + ymax) / 2, x = as.numeric(stage))
 
 p <- ggplot() +
   geom_ribbon(
@@ -151,6 +155,12 @@ p <- ggplot() +
     data = block_labels,
     aes(x = x, y = y, label = category, hjust = hjust),
     size = 4, color = INK
+  ) +
+  geom_label(
+    data = inner_labels,
+    aes(x = x, y = y, label = category),
+    size = 3.6, color = INK, fill = PAGE_BG, linewidth = 0,
+    label.padding = unit(0.18, "lines")
   ) +
   scale_fill_manual(values = CATEGORY_COLORS, guide = "none") +
   scale_x_continuous(
