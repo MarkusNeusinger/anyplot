@@ -2,114 +2,107 @@ library: ggplot2
 language: r
 specification_id: root-locus-basic
 created: '2026-06-18T00:07:14Z'
-updated: '2026-06-18T00:28:04Z'
+updated: '2026-12-06T22:39:00Z'
 generated_by: claude-sonnet
-workflow_run: 27727430705
+workflow_run: 47709689020
 issue: 4414
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Correct numerical root locus computed via polyroot for a classic 3rd-order system
-    G(s) = K/(s(s+2)(s+4)); imaginary axis crossing at K=48 derived analytically via
-    Routh-Hurwitz
-  - Domain-specific reference grid (damping ratio rays zeta=0.2/0.4/0.6/0.8 and natural
-    frequency circles omega_n=1-5) adds professional control-system context
-  - Full Imprint palette compliance with theme-adaptive chrome; pole markers correctly
-    flip between black (light) and white (dark) via INK token
-  - Direction arrows on all three branches using geom_segment with closed arrow heads
-    correctly indicating increasing gain K direction
-  - Equal-aspect scaling (coord_equal) preserves geometric relationships as required
-    by the specification
-  - Clean linear code structure; modern linewidth= API throughout; set.seed(42) for
-    reproducibility
+  - Branches tracked by nearest-neighbour root matching, so each locus is one continuous
+    geom_path through the breakaway point at s ≈ -0.845 and the real-axis segments
+    [-2, 0] and (-∞, -4] are drawn without spurious joins
+  - Imaginary-axis crossings computed from the swept data by interpolation and land
+    exactly at ±2.83j (K = 48), marked with matte-red diamonds on the branches
+  - Square canvas with coord_equal(expand = FALSE) keeps the circular natural-frequency
+    arcs circular and frames the whole locus, origin and imaginary axis included
+  - Damping-ratio rays and natural-frequency arcs restricted to the left half-plane,
+    dashed and muted, staying behind the locus in both themes
+  - geom_segment with arrow() gives direction-of-gain arrows whose shape ggplot2 carries
+    into the legend keys automatically
+  - Theme tokens threaded through every chrome element; poles flip from near-black
+    to near-white crosses while branch colors stay identical
   weaknesses:
-  - 'Branch tracking discontinuity at the breakaway point (K~3.08): the order(Im(r))
-    sort swaps which physical pole each branch label tracks as the system transitions
-    from 3 real roots to 1 real + 2 complex roots, causing geom_path to draw a spurious
-    real-axis segment from s~-0.845 to s=-4 through the non-locus region. Fix: track
-    branches by nearest-neighbour distance to previous root positions instead of sorting
-    by imaginary part, or restructure by generating pre/post-breakaway data frames
-    with explicit branch assignments.'
-  - 'xlim=c(-7,2) leaves ~1.5 units of unnecessary empty space to the left (real-axis
-    branch only reaches x~-5.5 at K=40). Fix: tighten to coord_equal(xlim=c(-6,1),
-    ylim=c(-6,6)) to better frame the locus.'
-  - 'Gain range K=0 to 40 leaves the locus 17% short of the imaginary axis crossing
-    (K=48). Fix: extend gain_vals to K=55 so the locus visually reaches past the crossing
-    point.'
+  - 'DQ-01 (both): the gain sweep stops at K = 55, so branches 1 and 2 end abruptly
+    at Re ≈ +0.06 just past the crossing and branch 3 ends at s ≈ -6.1 inside a plane
+    drawn to -8, so the locus visibly stops instead of continuing toward infinity
+    → extend the gain sweep until the branches reach the plot edges (e.g. K up to
+    ~200 with limits from the data), so the locus runs off the plane. Likely cause:
+    gain_vals capped at seq(20, 55).'
+  - 'Suggestion: the solid Cartesian grid in INK_MUTED competes with the dashed damping
+    grid; INK at 15 % (the library prompt''s GRID token) would let the control-specific
+    grid lead.'
+  - 'Suggestion: the legend frame (legend.background color = INK_SOFT) could be dropped,
+    as in the library prompt''s chrome mapping.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "root-locus-basic · r · ggplot2 · anyplot.ai" in dark near-black ink (#1A1A17), clearly readable. X-axis label "Real Axis" and Y-axis label "Imaginary Axis" in dark ink at 10pt, readable. Tick labels at 8pt in INK_SOFT (#4A4A44), readable. Grid lines subtle (linewidth 0.15/0.08 in INK_MUTED with alpha).
-      Data: Three root locus branches — Branch 1 in #009E73 (brand green), Branch 2 in #C475FD (lavender), Branch 3 in #4467A3 (blue). Open-loop poles at s=0,-2,-4 marked with bold × in near-black. Red diamond markers (#AE3030) at imaginary axis crossings (0, ±2.83j). Dashed concentric circles (omega_n=1-5) and radial rays (zeta=0.2-0.8) in muted gray. Direction arrows on all three branches. Legend boxed with elevated background.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1, square 2400×2400 canvas.
+      Chrome: title "root-locus-basic · r · ggplot2 · anyplot.ai" in dark ink at top left, about 55 % of the width; "Real Axis" / "Imaginary Axis" titles and ticks (-8…0, -5.0…5.0) in dark grey, all readable. Solid thin Cartesian grid plus dashed muted natural-frequency arcs and damping-ratio rays in the left half-plane. Framed legend at bottom "Locus branch" with arrow keys.
+      Data: branch 1 #009E73 from s=0 left to the breakaway at ≈-0.85 then down to -2.83j; branch 2 #C475FD from -2 right to the breakaway then up to +2.83j; branch 3 #4467A3 from -4 left to ≈-6.1. Arrows on each branch toward increasing gain. Bold black × at poles 0, -2, -4; matte-red diamonds at ±2.83j on the imaginary axis.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title and axis labels switch to near-white (#F0EFE8) for primary text, #B8B7B0 for secondary text (ticks, legend). All text clearly readable against dark background. No dark-on-dark failures observed. Pole markers flip from near-black to near-white (via INK token) — correctly visible. Legend box uses elevated dark background #242420.
-      Data: All three Imprint palette branch colors (#009E73, #C475FD, #4467A3) are identical to the light render — data colors unchanged. Red diamond stability crossings (#AE3030) remain visible. Dashed reference grid adapts appropriately.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in near-white, ticks in light grey, grid and dashed reference grid light grey and subtle; legend box on #242420 with light text. No dark-on-dark text.
+      Data: branch colors identical to the light render (#009E73, #C475FD, #4467A3), red crossing diamonds unchanged, pole crosses flip to near-white and stay visible over the branches.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set per style guide (title=12, axis=10,
-          ticks=8). Readable in both themes. Minor: 8pt ticks approach mobile readability
-          threshold.'
+        comment: Title 12, axis titles 10, ticks 8 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements.
+        comment: No text collisions; markers sit cleanly on branches
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All locus branches, arrows, pole markers, stability crossings, and
-          reference grid clearly visible in both themes.
+        comment: Branches 1.0 lw, arrows, poles and crossing diamonds clearly visible;
+          legend arrow keys match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Direction arrows and legend labels add
-          redundant encoding beyond hue.
+        comment: Imprint hues, branches also told apart by position and direct arrows
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Equal-aspect scaling preserved. xlim=c(-7,2) leaves ~1.5 units excess
-          empty space to the left; locus only reaches ~x=-5.5.
+        comment: Square canvas suits the equal-scaled plane; panel fills most of it
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real Axis and Imaginary Axis are correct and descriptive for a complex-plane
-          plot.
+        comment: Real Axis / Imaginary Axis, standard for the s-plane
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Branch 1 = #009E73, multi-series uses Imprint positions 1-3. Light
-          bg #FAF8F1, dark bg #1A1A17. Chrome is theme-adaptive.'
+        comment: 'First branch #009E73, Imprint order, correct backgrounds in both
+          themes'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -117,26 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above default (4). Domain-specific reference grid (damping ratio
-          rays + omega_n circles) with Imprint palette and elevated legend background
-          demonstrates genuine control-system design intent.
+        comment: 'Clear hierarchy: bold ink pole crosses, red crossing diamonds as
+          the stability accent, muted reference grid'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Panel border removed; axis lines used instead. Reference elements
-          use alpha=0.55 and INK_MUTED. Grid linewidth 0.15/0.08 is appropriately
-          subtle.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Direction arrows and red stability-boundary markers tell a control-system
-          story. Branch tracking discontinuity at K~3.08 reduces narrative clarity.
+        comment: Reference grid confined to the left half-plane and fitted to the
+          panel radius; expand = FALSE framing
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Data displayed as the Notes ask; no focal hierarchy beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,57 +134,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct root locus plot with continuous curves, direction arrows,
-          and control-system reference grid.
+        comment: Standard root locus of one system, no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Poles marked with x, direction arrows, imaginary axis crossings,
-          damping ratio and omega_n reference grid, equal-axis scaling all present.
-          Deduction: Im-sort branch tracking discontinuity at K~3.08 draws spurious
-          segment through non-locus region.'
+        comment: x poles (no zeros in system), continuous branches with arrows, real-axis
+          segments, crossing marks, dashed zeta/omega grid, equal scaling
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real and imaginary axes correctly assigned; gain K drives locus trajectories.
+        comment: Real/imaginary correctly mapped; marks at their computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: root-locus-basic · r · ggplot2 · anyplot.ai. Legend shows
-          Branch 1/2/3 matching data.'
+        comment: Mandated title; legend 'Locus branch' with Branch 1–3
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 'All root locus features covered: 3 branches, open-loop poles, stability
-          crossings, direction arrows, damping ratio grid, natural frequency circles,
-          equal-axis scaling.'
+        comment: Breakaway, crossing and real-axis segments shown, but the sweep stops
+          at K = 55 so branches end inside the plane (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s) = K/(s(s+2)(s+4)) is a classic 3rd-order control systems textbook
-          example. Imaginary axis crossing at K=48 derived via Routh-Hurwitz. Domain-appropriate
-          damping ratios and natural frequencies.
+        comment: Classic G(s) = K/(s(s+2)(s+4)) textbook system
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Gain swept K=0 to 40 covering the key dynamics. Plot range covers
-          the relevant region. Numerical root computation via polyroot is accurate.
+        comment: 'Checked: breakaway at ≈-0.845, crossing at ±2.83j (√8, K = 48),
+          both falling out of the computation'
     code_quality:
       score: 10
       max: 10
@@ -204,35 +187,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: theme tokens -> data generation -> plot layers -> save.
-          No functions or classes.'
+        comment: Linear zones; only lambdas passed to lapply
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg -- all used.
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. lapply loops for root computation are idiomatic
-          R. No fake UI.
+        comment: Root tracking via polyroot + permutation matching is the needed computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via sprintf. Modern linewidth= used throughout.
+        comment: plot-{THEME}.png via ragg
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -240,26 +221,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Good ggplot2 grammar: geom_path with group aesthetic, geom_segment
-          with arrow() decoration, coord_equal(), scale_color_manual, inherit.aes=FALSE
-          for reference elements.'
+        comment: .data pronoun with column constants, grouped geom_path, inherit.aes
+          = FALSE reference layers, coord_equal(expand = FALSE)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: coord_equal(xlim,ylim) for constrained equal-aspect zoom, multiple
-          geom layers with inherit.aes=FALSE, arrow(type='closed') on geom_segment
-          -- all ggplot2-distinctive.
+        comment: grid arrow() on geom_segment, carried into the legend key glyphs
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:35:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
+  - grid-styling
