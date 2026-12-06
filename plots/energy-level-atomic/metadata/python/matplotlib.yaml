@@ -2,9 +2,10 @@ library: matplotlib
 language: python
 specification_id: energy-level-atomic
 created: '2026-02-27T20:45:31Z'
-updated: '2026-12-05T12:43:50Z'
-generated_by: claude-sonnet
-workflow_run: 47520687838
+updated: '2026-12-06T13:48:11Z'
+generated_by: claude-opus-5-5
+adopted_from: a85254812fa1dc7febf822e16d25ce31131ec5ee (a85254812fa1dc7febf822e16d25ce31131ec5ee)
+workflow_run: 47656156629
 issue: 4434
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,43 +13,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/energy-le
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/energy-level-atomic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'Lyman series in brand green #009E73 and Balmer arrows in Imprint hues matched
-    to their visible wavelengths (semantic exception), wavelengths computed from hc/dE
-    into the table''s wavelength column'
-  - Sqrt-compressed energy axis with real-eV tick labels (0, -0.5, -1, -2, -4, -8,
-    -14) spreads the converging upper levels and shows its nonlinearity
-  - 'Clear type hierarchy: bolder ground-state line, quantum labels right in INK_SOFT,
-    energy values left in muted ink, italic series labels in their arrow color'
-  - Levels and wavelengths computed from E_n = -13.6/n^2, so every value beside the
-    levels is correct
-  - 'Theme tokens threaded through all chrome and labels: no dark-on-dark text in
-    the dark render'
+  - Energy axis uses a square-root compression with real-energy tick labels (0, -0.5,
+    -1, -2, -4, -8, -14), which spreads the converging n = 4-6 levels while staying
+    monotonic and readable, as the Notes allow
+  - Every arrow starts and ends exactly on its two level lines; Lyman and Balmer arrows
+    sit in separate column bands so each can be followed from level to level
+  - Balmer arrows take the colour of their visible wavelength (red H-α 656 nm to violet
+    H-δ 410 nm) and the legend gives each computed wavelength; the wavelengths fall
+    out of E_n = -13.6/n² and hc = 1239.84 eV·nm
+  - Ionization limit is a dashed INK_SOFT line labelled 'Ionization (0 eV)', clearly
+    told apart from the solid blue level lines
+  - Each level carries its quantum label on the right and its energy on the left;
+    the ground state is drawn bolder as the diagram's anchor
+  - 'Theme tokens thread through every chrome element: both renders read cleanly,
+    data colours identical across themes'
+  - 'Idiomatic matplotlib: ax.annotate with arrowprops for transitions and mpatches.Patch
+    proxy handles for the legend'
   weaknesses:
-  - 'CQ-04 (code): line 70 builds y_of, a level-to-position dict nothing reads any
-    more, and line 61 recomputes level_energy, the same Series energy_of already holds
-    from line 54 → delete y_of and reuse energy_of (about -2 lines, no render change).
-    Likely cause: leftovers of the replaced gap-based arrow code.'
-  - 'Suggestion: the ''Balmer series (Visible)'' label takes the H-β cyan; a neutral
-    ink would not tie the whole series to one line''s color.'
-  - 'Suggestion: ax.set_yscale(''function'', functions=(fwd, inv)) with a FixedLocator
-    would let matplotlib carry the sqrt compression instead of hand-mapped positions
-    and ticks.'
-  - 'Suggestion: the legend repeats the direct Lyman series label; it could carry
-    only the Balmer wavelengths.'
+  - 'Suggestion: the square-root energy mapping and its tick placement (lines 64-65
+    and 147-153) could use ax.set_yscale(''function'', functions=(fwd, inv)) so the
+    ticks are placed on real energies directly.'
+  - 'Suggestion: the Balmer arrow colours are picked by row index (SPECTRAL[k]) rather
+    than derived from the WAVELENGTH column, so a replaced table would not colour
+    by wavelength; mapping wavelength to a spectral colour would keep the encoding
+    data-driven.'
+  - 'Suggestion: the ''Balmer series (Visible)'' label is drawn in the H-β cyan, which
+    reads faintly on the light background; a neutral INK_SOFT label would read more
+    firmly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'energy-level-atomic · python · matplotlib · anyplot.ai' in dark ink (~55% of width), 'Energy (eV)' y label, sqrt-spaced ticks 0/-0.5/-1/-2/-4/-8/-14 in INK_SOFT, energy values left of each level in muted gray (-0.54 eV staggered left), n = 1…6 labels right, 'Ionization (0 eV)' beside the dashed top line, legend lower right on an elevated frame. All readable.
-      Data: six Imprint-blue level lines over the central part of the width (n = 1 bolder); five Lyman emission arrows in #009E73 on the left from each upper level to n = 1, four Balmer arrows on the right to n = 2 in red (656 nm), cyan (486 nm), lavender (434 nm), plum (410 nm); every tail sits on its own upper level and every head on the lower level; italic series labels beside each band.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title "energy-level-atomic · python · matplotlib · anyplot.ai" in dark ink at top centre; y-axis "Energy (eV)" with ticks 0, -0.5, -1, -2, -4, -8, -14 on a square-root-compressed scale; subtle horizontal grid; only the left spine; no x ticks. All text readable.
+      Data: six blue (#4467A3) level lines n = 1..6 spanning the middle ~55 % of the width, quantum labels on the right, energy values (-13.60 ... -0.38 eV) on the left; dashed grey ionization line at 0 eV. Five green (#009E73) Lyman arrows down to n = 1 on the left; four Balmer arrows down to n = 2 on the right in red, cyan, purple, magenta (H-α 656, H-β 486, H-γ 434, H-δ 410 nm). Italic series labels "Lyman series (UV)" and "Balmer series (Visible)"; legend lower right with five swatches. Upper levels n = 5/6 crowd together as the spec permits.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title and y label in light ink, ticks, energy values and n labels in light grays, legend frame #242420 with light text, dashed ionization line light gray; no dark-on-dark text.
-      Data: colors identical to the light render (blue levels, green Lyman, red/cyan/lavender/plum Balmer), all visible on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis label in light ink, ticks and level labels in light grey, legend frame elevated dark with light text; no dark-on-dark text.
+      Data: level lines, arrow colours, series labels and legend swatches identical to the light render; dashed ionization line flips to light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,52 +65,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set (12 title / 10 axis label / 8 ticks and labels per
-          the library prompt); every label reads clearly in both themes
+        comment: All text set explicitly (12/10/8 pt) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the tight n = 5 / n = 6 labels follow the converging
-          levels, which the spec permits; -0.54 eV value staggered left clear of its
-          neighbours
+        comment: No collisions; the tight n = 5/6 labels are the converging levels
+          the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Level lines (2.5-3.5 lw) and arrows (2.2 lw) read clearly in both
-          themes; legend swatches match the arrow colors
+        comment: Level lines 2.5-3.5 lw, arrows 2.2 lw, legend swatches visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lyman and Balmer also separated by position and direct labels; no
-          red-green as sole signal
+        comment: Arrow colours backed by legend wavelengths and series labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); drawing fills the canvas, legend
-          in the empty lower right, nothing cut off
+        comment: 3200x1800, canvas well used, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Energy (eV)'' with unit; x axis suppressed because horizontal
-          position is schematic'
+        comment: Energy (eV) with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Lyman (first series) #009E73; Balmer arrows on Imprint hues by visible
-          wavelength (semantic exception); levels Imprint blue; backgrounds #FAF8F1
-          / #1A1A17, chrome theme-correct'
+        comment: 'First series (Lyman) #009E73; Balmer uses Imprint hues in the semantic
+          wavelength order; correct backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -114,23 +113,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: bolder ground-state anchor, muted energy values
-          against the quantum labels, italic series labels in their arrow color'
+        passed: true
+        comment: 'Typographic hierarchy beyond baseline: italic coloured series labels,
+          muted energy values left vs quantum labels right'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Beyond baseline: staggered -0.54 eV value for the crowded upper
-          levels, series labels placed beside their arrow bands'
+        passed: true
+        comment: Bottom spine and x ticks dropped for the schematic x axis, grid tied
+          to the energy ticks
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Series grouped into a UV band left and a visible band right, tying
-          the diagram to the observed spectrum
+        passed: true
+        comment: Bolder ground state as anchor and series split into separate bands
+          guide the reading
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Energy level diagram: partial-width horizontal level lines, vertical
-          transition arrows'
+        comment: Energy level diagram with transition arrows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all present: arrow tails start on their own upper level and
-          heads end on the lower level (shrinkA/shrinkB = 0)'
+        comment: Partial-width labelled levels, arrows level-to-level, colour by wavelength/region,
+          ionization line, nonlinear scale with ticks
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Levels at their energies on a sqrt-compressed axis with real-eV ticks
-          (0, -0.5, -1, -2, -4, -8, -14)
+        comment: Levels at their energies on a monotonic sqrt scale with real-energy
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend entries are reader text with wavelengths;
-          ionization line labeled
+        comment: Mandated title; legend entries readable
     data_quality:
       score: 15
       max: 15
@@ -172,24 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two series, six levels, ionization limit, wavelength coloring; absorption
-          arrows are not required
+        comment: 6 levels, 9 transitions in two series, ionization limit
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Hydrogen Lyman and Balmer series: textbook, neutral physics'
+        comment: Hydrogen atom, spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: -13.60, -3.40, -1.51, -0.85, -0.54, -0.38 eV match -13.6/n^2;
-          Balmer 656/486/434/410 nm computed from hc/dE. No Check values bullet in
-          the spec'
+        comment: Checked E_n = -13.6/n² (-3.40, -1.51, -0.85, -0.54, -0.38) and Balmer
+          wavelengths 656/486/434/410 nm computed from hc
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,33 +192,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: imports, tokens, data, plot loops, save; no functions
-          or classes'
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic analytic data
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.patches, pyplot, numpy, pandas all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Dead code: unused y_of dict (line 70) and level_energy duplicating
-          energy_of (lines 54/61) (defect line)'
+        passed: true
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; current API
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 4
       max: 10
@@ -232,19 +225,18 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'Axes methods, annotate with arrowprops, Patch legend handles: correct
-          baseline usage'
+        passed: true
+        comment: 'Axes methods, annotate arrowprops, Patch proxy legend: the default'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond generic usage
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-05T12:40:55Z'
+  rendered_at: '2026-12-06T13:45:08Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,5 +248,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
   - minimal-chrome
+  - publication-ready
