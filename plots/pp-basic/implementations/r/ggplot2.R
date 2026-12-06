@@ -7,8 +7,6 @@ library(ggplot2)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -28,31 +26,28 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 — lime
 )
 
-# Data: reaction time measurements (ms) for a quality control process
-# 200 observations with a slight right tail — compared against a fitted normal
-n_obs        <- 200
-base_times   <- rnorm(160, mean = 145, sd = 12)
-delayed_obs  <- rnorm(40,  mean = 162, sd = 8)
-observed     <- c(base_times, delayed_obs)
+# Columns: set these to your table's column names
+OBSERVED     <- "Reaction time (ms)"  # role: observed
+DISTRIBUTION <- "Distribution"        # role: theoretical_distribution
 
-# Fit normal distribution parameters (MLE)
-fit_mean <- mean(observed)
-fit_sd   <- sd(observed)
-
-# Empirical CDF via Hazen plotting positions: (i - 0.5) / n
-sorted_obs      <- sort(observed)
-empirical_cdf   <- (seq_len(n_obs) - 0.5) / n_obs
-theoretical_cdf <- pnorm(sorted_obs, fit_mean, fit_sd)
-
-df <- data.frame(
-  theoretical = theoretical_cdf,
-  empirical   = empirical_cdf
+# Data: replace this block with your own table, for example df <- read.csv("times.csv", check.names = FALSE)
+set.seed(42)
+df <- tibble::tibble(
+  !!OBSERVED     := c(rnorm(160, mean = 145, sd = 12), rnorm(40, mean = 162, sd = 8)),
+  !!DISTRIBUTION := "normal"
 )
 
-# Build plot
+# Plot: reads only df and the constants above
+# Empirical CDF via Hazen plotting positions (i - 0.5) / n against a fitted normal CDF
+sorted_obs <- sort(df[[OBSERVED]])
+n_obs      <- length(sorted_obs)
+pp <- data.frame(
+  theoretical = pnorm(sorted_obs, mean(sorted_obs), sd(sorted_obs)),
+  empirical   = (seq_len(n_obs) - 0.5) / n_obs
+)
 plot_title <- "pp-basic · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(df, aes(x = theoretical, y = empirical)) +
+p <- ggplot(pp, aes(x = theoretical, y = empirical)) +
   geom_abline(
     slope     = 1,
     intercept = 0,
