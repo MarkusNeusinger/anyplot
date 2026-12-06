@@ -2,104 +2,109 @@ library: ggplot2
 language: r
 specification_id: spc-xbar-r
 created: '2026-06-20T13:07:25Z'
-updated: '2026-06-20T13:26:59Z'
+updated: '2026-12-06T23:04:54Z'
 generated_by: claude-sonnet
-workflow_run: 27871886542
+workflow_run: 47713136533
 issue: 4551
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Correct and complete SPC chart with all required statistical elements (CL, UCL,
-    LCL, ±2σ) and proper control chart constants (A2, D3, D4 for n=5)
-  - 'Excellent semantic color mapping: green=stable, red=alarm, blue=control limits,
-    ochre=warnings — immediately legible to SPC practitioners'
-  - OOC detection with redundant encoding (color + shape + size) is CVD-safe
-  - 'Strong data storytelling: callout labels (n=8, n=27, n=22) immediately identify
-    problematic subgroups across both panels'
-  - Clean idiomatic ggplot2 code using long-format data with facet_wrap for dual-panel
-    SPC
-  - Correct theme-adaptive chrome in both renders; no dark-on-dark failures
+  - Complete X-bar/R pair with A2/D3/D4 limits for n = 5, computed from the data,
+    on one shared sample axis via facet_wrap(scales = 'free_y')
+  - Limit labels knocked out of their reference lines with page-filled geom_label
+    boxes, readable in both themes
+  - Redundant out-of-control encoding (red, diamond, larger) that is CVD-safe
+  - 'Role-based colors: brand green process, blue control limits, lighter ochre dotted
+    warning limits, neutral ink center line that flips with the theme'
+  - Correct theme-adaptive chrome with the style-guide grid (INK at 15 %) and no vertical
+    grid on the time axis
   weaknesses:
-  - OOC callout label text (geom_text size=2.5mm ≈ 7pt) is borderline small for mobile
-    viewports (~400px); increase to size=3.0
-  - Vertical major grid lines (panel.grid.major.x) add noise to a time-series SPC
-    chart — consider removing with panel.grid.major.x = element_blank()
-  - Right-side annotation margin is tight (X_LIM_MAX = n_samples + 8L) with 4 stacked
-    labels in the X-bar panel; consider increasing to n_samples + 10L
+  - 'VQ-03, SC-04 (both): the legend draws ''Out of control'' as a small red circle
+    while the out-of-control marks are larger red diamonds, so the key does not match
+    the marks → show the diamond in the legend. Likely cause: scale_shape_manual(guide
+    = ''none'') and scale_size_manual(guide = ''none'') drop shape and size from the
+    merged legend; use guide_legend(override.aes = list(shape = c(16, 18), size =
+    c(2, 3.5))) on the color guide.'
+  - 'SC-02 (both): the R chart''s LCL line at 0 is drawn dashed but carries no label,
+    while the spec asks for UCL and LCL each labeled → add ''LCL = 0.000'' beside
+    it. Likely cause: ann_data lists only UCL and CL for the R chart.'
+  - 'Suggestion: the callout text ''n=8'' reads like a subgroup size in SPC notation;
+    ''#8'' or ''Sample 8'' would avoid the ambiguity.'
+  - 'Suggestion: the x scale shows a ''0'' tick although samples start at 1.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface, not pure white
-      Chrome: Title "spc-xbar-r · r · ggplot2 · anyplot.ai" top-left, dark ink, fully readable. Facet strip headers ("X-bar Chart (Shaft Diameter, mm)" and "R Chart (Sample Range, mm)") bold dark text on elevated #FFFDF6 strip. X-axis label "Sample Number" clearly readable. Tick labels in INK_SOFT (#4A4A44) readable. Right-side limit annotations (UCL=25.140, +2σ, CL=25.017, LCL=24.893; UCL=0.453, CL=0.214) readable in grey. Legend ("In control" / "Out of control") readable in styled box.
-      Data: Process-mean line in #009E73 (brand green) ✓. In-control points as green circles (size 2.0). OOC points as red diamonds #AE3030 (size 3.5) at samples 8, 27 (X-bar) and 22 (R). UCL/LCL as dashed blue (#4467A3) lines. ±2σ warning limits as dotted ochre (#BD8233) in X-bar panel. Center line solid dark. All data colors first series = #009E73 ✓.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failures
+      Background: warm off-white #FAF8F1, correct light surface.
+      Chrome: title 'spc-xbar-r · r · ggplot2 · anyplot.ai' top-left in dark ink; elevated facet strips 'X-bar Chart (Shaft Diameter, mm)' and 'R Chart (Sample Range, mm)' in bold dark text; tick labels and 'Sample Number' readable; right-side limit labels (UCL = 25.140, +2σ, CL = 25.017, LCL = 24.893; UCL = 0.453, CL = 0.214) on page-colored boxes that cut the lines; framed legend 'In control' / 'Out of control' at the bottom. Subtle horizontal grid only.
+      Data: brand-green #009E73 line and circles for 30 samples; red #AE3030 diamonds at samples 8 and 27 (X-bar) and 22 (R) with 'n=' callouts above; dashed blue UCL/LCL, dotted ochre ±2σ, solid dark center lines. R chart LCL at 0 unlabeled; legend shows OOC as a circle, not a diamond.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black
-      Chrome: Title in near-white (#F0EFE8 INK dark token), fully readable. Facet strips on #242420 elevated dark background with near-white bold text. Axis tick labels in #B8B7B0 (INK_SOFT dark), readable. Right-side annotations in #B8B7B0, readable. Legend box on #242420 background with light text. Center line flips to near-white (INK dark) as expected. No dark-on-dark failures — all chrome elements correctly use light tokens.
-      Data: Data colors identical to light render — process-mean line #009E73, OOC markers #AE3030, control limit lines #4467A3, warning limit lines #BD8233. Imprint palette data colors unchanged between themes as required.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures detected
+      Background: warm near-black #1A1A17, correct dark surface.
+      Chrome: title, strip text and axis title in light ink; tick labels and limit labels in light grey on dark label boxes; legend on #242420 with light text. No dark-on-dark text.
+      Data: identical categorical colors to the light render (green, red, blue, ochre); the center line flips to near-white ink as chrome.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set. Both renders fully readable. Minor:
-          OOC callout text at 2.5mm borderline for mobile readability.'
+        comment: Explicit sizes (title 12, strips 9, axis title 10, ticks 8, limit
+          labels 2.8 mm); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Right-side annotations (UCL/+2σ/CL/LCL) are spaced
-          cleanly despite tight Y-range.
+        comment: Limit labels sit on page-filled label boxes that cut the lines; callouts
+          clear of the strips; no collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 30-sample chart with appropriately sized markers (2.0 in-control,
-          3.5 OOC). All data elements clearly visible.
+        comment: Markers and lines suit 30 samples, but the legend shows the out-of-control
+          entry as a red circle while the marks are diamonds (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red OOC distinction supplemented by redundant shape+size encoding.
-          CVD-safe.
+        comment: 'OOC signal is redundant: red plus diamond shape plus larger size;
+          blue/ochre/green distinguishable under CVD'
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: '3200x1800 landscape, dual facets fill space well. Minor: right annotation
-          margin tight with 4 stacked labels in X-bar panel.'
+        comment: Landscape 3200x1800, stacked panels fill the canvas; right extension
+          carries the limit labels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Sample Number''. Facet strips carry full descriptive labels
-          with units. Y=NULL appropriate given panel headers.'
+        comment: '''Sample Number'' x-axis, facet strips carry the quantity and unit
+          (mm)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 ✓. OOC semantic red #AE3030 ✓. Control limits
-          #4467A3 ✓. Warning limits #BD8233 ✓. Backgrounds correct. Chrome flips correctly.'
+        comment: 'Data line #009E73, OOC #AE3030 semantic red, limits #4467A3, warnings
+          #BD8233; grid INK at 15 %; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -107,27 +112,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above configured default: semantic color assignments, facet strip
-          elevation, redundant OOC encoding. Not yet publication-ready but clearly
-          intentional design.'
+        comment: Role-based color system (green process, blue limits, ochre warnings,
+          neutral ink center line) and elevated facet strips beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Subtle grid (INK_MUTED, linewidth=0.25), minor grid disabled, styled
-          facet strips. Vertical major grid lines add noise to time-series context;
-          Y-axis-only grid would be cleaner.
+        comment: Limit labels knocked out of their lines with page-colored label boxes;
+          x-grid removed for the time axis
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Excellent SPC narrative: OOC focal points with callout labels, dual-panel
-          enables mean-shift vs. variance-spike tracing. One point withheld: no subtitle
-          distinguishing the two types of process upset.'
+        comment: Sample-number callouts on each signal point make the three assignable-cause
+          events the focal points
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -135,29 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct dual-panel SPC chart: X-bar on top, R on bottom, sharing
-          x-axis.'
+        comment: X-bar chart over R chart on one shared sample axis
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: UCL/LCL dashed+labelled, CL solid, OOC highlighted, ±2σ warning limits,
-          ≥3 OOC events, correct A2/D3/D4 constants for n=5.
+        comment: CL solid, UCL/LCL dashed, OOC highlighted, warning limits lighter,
+          A2/D3/D4 used; R chart LCL (0) is drawn but not labeled (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=sample_id, y=xbar or range per facet. 30 samples within 20-50 specified
-          range.
+        comment: Every point at its sample number and value; axes fitted to the data
+          with readable ticks
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: 'Title: ''spc-xbar-r · r · ggplot2 · anyplot.ai'' ✓. Legend: ''In
-          control'' / ''Out of control'' ✓.'
+        comment: Title format correct; legend glyph for 'Out of control' does not
+          match the diamond marks (defect line)
     data_quality:
       score: 15
       max: 15
@@ -167,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All SPC features shown: in-control run, mean shifts, elevated range,
-          warning zone excursions, full UCL/LCL/CL/±2σ structure.'
+        comment: Mean shifts in X-bar (8, 27), a variance spike in R (22), runs around
+          the center line, full limit structure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CNC shaft diameter (25.0mm ±0.080mm SD), n=5 subgroups, 30 samples.
-          Classic manufacturing QC scenario, neutral.
+        comment: CNC shaft diameter 25 mm, subgroups of 5 — neutral manufacturing
+          QC
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: A2=0.577 for n=5 is correct Shewhart constant. Injected shifts produce
-          realistic but visible OOC events.
+        comment: Checked A2=0.577, D3=0, D4=2.114 for n=5; UCL 25.140 = 25.017 + 0.577*0.214;
+          R UCL 0.453 = 2.114*0.214; computed, not placed
     code_quality:
       score: 10
       max: 10
@@ -192,36 +193,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → frames → plot → save. No functions
-          or classes.'
+        comment: 'Top to bottom: tokens, constants, columns, Data block, plot, save;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) at top of script.
+        comment: set.seed(42) at the head of the Data block
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg imported; both used.
+        comment: ggplot2 and ragg, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Long-format data with facet_wrap is the idiomatic ggplot2 approach.
-          Separate data frames for ref_lines, ann_data, ooc_callouts are clean.
+        comment: Appropriate complexity; no fake UI, nothing a library call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via sprintf. Uses ragg::agg_png. No deprecated
-          size= for linewidth.
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png; current API (linewidth,
+          border.colour)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,26 +229,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Expert use of facet_wrap(free_y), geom_hline with data subsets, scale_*_manual
-          for OOC encoding, expansion() for y breathing room.
+        comment: Long data through facet_wrap(scales = 'free_y'), per-facet geom_hline
+          from data subsets, manual scales for status
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: facet_wrap with free_y for coupled SPC panels is distinctively ggplot2.
-          Long-format data feeding faceted chart is grammar-of-graphics architecture.
-          Not a creative or non-obvious feature usage.
+        passed: false
+        comment: geom_label with page fill and border.colour = NA to knock labels
+          out of reference lines (ggplot2 4 label API)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:01:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
   - annotations
-  - layer-composition
+  - reference-lines
+  - custom-legend
   patterns:
   - data-generation
-  - matrix-construction
-  dataprep: []
+  - long-format
+  - columns-as-constants
+  dataprep:
+  - control-limits
+  - aggregation
   styling:
+  - publication-ready
+  - theme-adaptive
   - alpha-blending
