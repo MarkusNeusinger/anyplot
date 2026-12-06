@@ -10,19 +10,27 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import LinearSegmentedColormap, Normalize
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito palette
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Apply theme to seaborn
+# Imprint sequential ramp, marks stops: the scatter points sit on the page, so every step keeps 3:1 against it
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
+
 sns.set_theme(
     style="ticks",
     rc={
@@ -34,125 +42,101 @@ sns.set_theme(
         "xtick.color": INK_SOFT,
         "ytick.color": INK_SOFT,
         "grid.color": INK,
-        "grid.alpha": 0.10,
-        "legend.facecolor": ELEVATED_BG,
-        "legend.edgecolor": INK_SOFT,
+        "grid.alpha": 0.15,
     },
 )
 
-# Data - Environmental monitoring scenario
+# Columns: set these to your table's column names
+HOUR = "Hours since start"  # role: x
+TEMPERATURE = "Temperature (°C)"  # role: y
+HUMIDITY = "Relative humidity (%)"  # role: extra
+AQI = "Air quality index (AQI)"  # role: extra
+PRESSURE = "Pressure (hPa)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("station.csv")
+# 48 hourly readings of one environmental monitoring station
 np.random.seed(42)
-
-# Time series: 48 hours of hourly readings
 hours = np.arange(48)
-dates = pd.date_range("2024-03-15", periods=48, freq="h")
-
-# Temperature readings (Celsius) - realistic pattern with daily cycle
-base_temp = 15 + 8 * np.sin(np.pi * hours / 24)
-temperature = base_temp + np.random.normal(0, 0.8, 48)
-
-# Humidity readings (%)
-base_humidity = 60 + 15 * np.sin(np.pi * (hours - 6) / 24)
-humidity = base_humidity + np.random.normal(0, 3, 48)
-
-# Air quality index (AQI)
+temperature = 15 + 8 * np.sin(np.pi * hours / 24) + np.random.normal(0, 0.8, 48)
+humidity = 60 + 15 * np.sin(np.pi * (hours - 6) / 24) + np.random.normal(0, 3, 48)
 aqi = 40 + 20 * np.abs(np.sin(np.pi * hours / 48)) + np.random.normal(0, 2, 48)
-
-# Pressure readings (hPa)
 pressure = 1013 + np.cumsum(np.random.normal(0, 0.1, 48))
+df = pd.DataFrame({HOUR: hours, TEMPERATURE: temperature, HUMIDITY: humidity, AQI: aqi, PRESSURE: pressure})
 
-# Create DataFrame
-df = pd.DataFrame(
-    {
-        "Hour": hours,
-        "DateTime": dates,
-        "Temperature": temperature,
-        "Humidity": humidity,
-        "AQI": aqi,
-        "Pressure": pressure,
-    }
+# Plot: reads only df and the constants above
+# Top row: the two time series over the hours; bottom row: a distribution and a relationship
+fig, axes = plt.subplots(2, 2, figsize=(8, 4.5), dpi=400)
+ax_temp, ax_air, ax_hist, ax_scatter = axes.flat
+
+# Temperature over time
+sns.lineplot(data=df, x=HOUR, y=TEMPERATURE, color=IMPRINT_PALETTE[0], linewidth=2, ax=ax_temp)
+
+# Air quality as bars on the left axis, pressure as a line on its own right axis
+sns.barplot(
+    data=df, x=HOUR, y=AQI, native_scale=True, color=IMPRINT_PALETTE[2], edgecolor=PAGE_BG, linewidth=0.3, ax=ax_air
 )
+ax_pressure = ax_air.twinx()
+sns.lineplot(
+    data=df,
+    x=HOUR,
+    y=PRESSURE,
+    color=IMPRINT_PALETTE[3],
+    linewidth=1.6,
+    marker="o",
+    markersize=3.5,
+    markeredgecolor=PAGE_BG,
+    markeredgewidth=0.4,
+    ax=ax_pressure,
+)
+ax_pressure.set_ylabel(PRESSURE, fontsize=10, color=INK)
+ax_pressure.tick_params(axis="y", labelsize=8, colors=INK_SOFT)
+ax_pressure.ticklabel_format(axis="y", useOffset=False)
+ax_pressure.spines["top"].set_visible(False)
 
-# Create 2x2 subplot grid
-fig, axes = plt.subplots(2, 2, figsize=(16, 9), facecolor=PAGE_BG)
+# Humidity distribution
+sns.histplot(data=df, x=HUMIDITY, color=IMPRINT_PALETTE[1], edgecolor=PAGE_BG, linewidth=0.5, alpha=1, ax=ax_hist)
 
-# Subplot 1: Temperature Time Series (top-left)
-ax1 = axes[0, 0]
-sns.lineplot(data=df, x="Hour", y="Temperature", ax=ax1, color=IMPRINT[0], linewidth=3)
-ax1.set_title("Temperature Over Time", fontsize=24, fontweight="medium", color=INK)
-ax1.set_xlabel("Hours Since Start", fontsize=20, color=INK)
-ax1.set_ylabel("Temperature (°C)", fontsize=20, color=INK)
-ax1.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
-ax1.spines["top"].set_visible(False)
-ax1.spines["right"].set_visible(False)
-ax1.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
-
-# Subplot 2: Humidity Distribution (top-right)
-ax2 = axes[0, 1]
-sns.histplot(data=df, x="Humidity", bins=15, ax=ax2, color=IMPRINT[1], alpha=0.7, edgecolor=PAGE_BG)
-ax2.set_title("Humidity Distribution", fontsize=24, fontweight="medium", color=INK)
-ax2.set_xlabel("Humidity (%)", fontsize=20, color=INK)
-ax2.set_ylabel("Frequency", fontsize=20, color=INK)
-ax2.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
-ax2.spines["top"].set_visible(False)
-ax2.spines["right"].set_visible(False)
-ax2.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
-
-# Subplot 3: Temperature vs Humidity Scatter (bottom-left)
-ax3 = axes[1, 0]
+# Temperature against humidity, each point colored by its hour on the Imprint sequential ramp
+hour_norm = Normalize(vmin=df[HOUR].min(), vmax=df[HOUR].max())
 sns.scatterplot(
     data=df,
-    x="Temperature",
-    y="Humidity",
-    hue="Hour",
-    palette="viridis",
-    s=150,
-    alpha=0.8,
-    ax=ax3,
+    x=TEMPERATURE,
+    y=HUMIDITY,
+    hue=HOUR,
+    palette=imprint_seq,
+    hue_norm=hour_norm,
+    legend=False,
+    s=36,
     edgecolor=PAGE_BG,
-    linewidth=0.5,
+    linewidth=0.4,
+    ax=ax_scatter,
 )
-ax3.set_title("Temperature vs Humidity", fontsize=24, fontweight="medium", color=INK)
-ax3.set_xlabel("Temperature (°C)", fontsize=20, color=INK)
-ax3.set_ylabel("Humidity (%)", fontsize=20, color=INK)
-ax3.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
-ax3.spines["top"].set_visible(False)
-ax3.spines["right"].set_visible(False)
-ax3.grid(True, alpha=0.10, linewidth=0.8, color=INK)
-ax3.legend(title="Hour", fontsize=12, title_fontsize=13, loc="best")
-
-# Subplot 4: Air Quality and Pressure (bottom-right)
-ax4 = axes[1, 1]
-ax4_twin = ax4.twinx()
-
-# Plot AQI as bars
-bars = ax4.bar(
-    df["Hour"], df["AQI"], alpha=0.6, color=IMPRINT[2], label="AQI", width=0.8, edgecolor=PAGE_BG, linewidth=0.5
+colorbar = fig.colorbar(
+    ScalarMappable(norm=hour_norm, cmap=imprint_seq), cax=ax_scatter.inset_axes([1.03, 0.0, 0.035, 1.0])
 )
+colorbar.set_label(HOUR, fontsize=10, color=INK)
+colorbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
+colorbar.outline.set_visible(False)
 
-# Plot Pressure as line on twin axis
-line = ax4_twin.plot(
-    df["Hour"], df["Pressure"], color=IMPRINT[3], linewidth=3, marker="o", markersize=6, label="Pressure"
-)
+# Style: one title per cell, independent axes each with its own titles; the twin-axis cell's
+# title says which mark reads on which axis, so no legend has to cover its bars or its line
+cells = [
+    (ax_temp, "Temperature over time"),
+    (ax_air, "AQI (bars) and pressure (line)"),
+    (ax_hist, "Humidity distribution"),
+    (ax_scatter, "Temperature against humidity"),
+]
+for ax, title in cells:
+    ax.set_title(title, loc="left", fontsize=10.5, fontweight="medium", color=INK)
+    ax.set_xlabel(ax.get_xlabel(), fontsize=10, color=INK)
+    ax.set_ylabel(ax.get_ylabel(), fontsize=10, color=INK)
+    ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
+    ax.yaxis.grid(True, linewidth=0.5)
+    ax.spines[["top", "right"]].set_visible(False)
+ax_scatter.xaxis.grid(True, linewidth=0.5)
+ax_hist.set_ylabel("Number of readings", fontsize=10, color=INK)
 
-ax4.set_title("Air Quality & Pressure", fontsize=24, fontweight="medium", color=INK)
-ax4.set_xlabel("Hours Since Start", fontsize=20, color=INK)
-ax4.set_ylabel("AQI", fontsize=20, color=INK)
-ax4_twin.set_ylabel("Pressure (hPa)", fontsize=20, color=INK)
+fig.suptitle("subplot-grid · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 
-ax4.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
-ax4_twin.tick_params(axis="y", labelsize=16, colors=INK_SOFT)
-ax4.spines["top"].set_visible(False)
-ax4_twin.spines["top"].set_visible(False)
-ax4.yaxis.grid(True, alpha=0.10, linewidth=0.8, color=INK)
-
-# Combined legend
-lines1, labels1 = ax4.get_legend_handles_labels()
-lines2, labels2 = ax4_twin.get_legend_handles_labels()
-ax4.legend(lines1 + lines2, labels1 + labels2, fontsize=14, loc="upper left")
-
-# Main title
-fig.suptitle("subplot-grid · seaborn · anyplot.ai", fontsize=24, fontweight="medium", color=INK, y=0.98)
-
-plt.tight_layout(rect=[0, 0, 1, 0.95])
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.tight_layout()
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
