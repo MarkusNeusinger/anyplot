@@ -8,8 +8,6 @@ library(dplyr)
 library(ragg)
 library(scales)
 
-set.seed(42)
-
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -20,86 +18,98 @@ IMPRINT_UP   <- "#AE3030"  # Imprint semantic anchor for bad/loss/error — up-r
 IMPRINT_DOWN <- "#4467A3"  # Imprint blue — down-regulated
 IMPRINT_NS   <- INK_MUTED  # Imprint muted anchor — not significant
 
-# --- Data ---------------------------------------------------------------
-# Simulated differential gene expression results (RNA-seq treatment vs control)
-n_genes <- 2400
+# --- Constants --------------------------------------------------------------
+FC_CUTOFF  <- 1              # 2-fold change on the log2 scale
+P_CUTOFF   <- 0.05           # significance threshold on the raw p-value
+N_LABELLED <- 3              # top hits named per direction
 
-log2_fold_change <- c(
+# Columns: set these to your table's column names
+LOG2FC  <- "Log2 Fold Change"   # role: log2_fold_change
+NEGLOGP <- "-Log10 (p-value)"   # role: neg_log10_pvalue
+GENE    <- "Gene"               # role: label
+
+# Data: replace this block with your own table, for example df <- read.csv("de_results.csv", check.names = FALSE)
+set.seed(42)
+n_genes <- 2400
+fold_change <- c(
   rnorm(n_genes * 0.88, mean = 0, sd = 0.6),
   rnorm(n_genes * 0.06, mean = 2.4, sd = 0.9),
   rnorm(n_genes * 0.06, mean = -2.4, sd = 0.9)
 )
-n_total <- length(log2_fold_change)
-
-neg_log10_pvalue <- pmax(
+neg_log_p <- pmax(
   0,
-  0.55 * abs(log2_fold_change) + rgamma(n_total, shape = 1.6, rate = 1.4)
+  0.55 * abs(fold_change) + rgamma(length(fold_change), shape = 1.6, rate = 1.4)
+)
+# Gene symbols in the style of HGNC: 60 family prefixes x 40 members, all distinct
+prefixes <- c(
+  "CDK", "MAPK", "IL", "TNF", "STAT", "SOX", "FOXO", "HOX", "KRT", "COL",
+  "MMP", "CXCL", "CCL", "IFIT", "ISG", "SLC", "ABC", "CYP", "GST", "HSP",
+  "BCL", "CASP", "TP", "MYC", "JUN", "FOS", "EGR", "NFK", "RAB", "RHO",
+  "PIK", "AKT", "SMAD", "WNT", "FGF", "VEGF", "TGF", "BMP", "NOTCH", "HES",
+  "LAMB", "ITG", "CDH", "MUC", "APO", "LDL", "PPAR", "SREBF", "FASN", "ACAC",
+  "GATA", "PAX", "KLF", "ZNF", "DUSP", "SERP", "TIMP", "LGALS", "CD", "HLA"
+)
+symbols <- with(expand.grid(prefix = prefixes, member = 1:40, stringsAsFactors = FALSE),
+                paste0(prefix, member))
+df <- tibble::tibble(
+  !!GENE    := sample(symbols, length(fold_change)),
+  !!LOG2FC  := fold_change,
+  !!NEGLOGP := neg_log_p
 )
 
-genes <- data.frame(
-  gene             = paste0("GENE", seq_len(n_total)),
-  log2_fold_change = log2_fold_change,
-  neg_log10_pvalue = neg_log10_pvalue
-)
+# Plot: reads only df and the constants above
+title_text <- "volcano-basic · r · ggplot2 · anyplot.ai"
+sig_cutoff <- -log10(P_CUTOFF)
 
-fc_cutoff <- 1
-sig_cutoff <- -log10(0.05)
-
-genes <- genes %>%
+df <- df %>%
   mutate(
     status = case_when(
-      neg_log10_pvalue >= sig_cutoff & log2_fold_change >= fc_cutoff  ~ "Up-regulated",
-      neg_log10_pvalue >= sig_cutoff & log2_fold_change <= -fc_cutoff ~ "Down-regulated",
-      TRUE                                                            ~ "Not significant"
+      .data[[NEGLOGP]] >= sig_cutoff & .data[[LOG2FC]] >= FC_CUTOFF  ~ "Up-regulated",
+      .data[[NEGLOGP]] >= sig_cutoff & .data[[LOG2FC]] <= -FC_CUTOFF ~ "Down-regulated",
+      TRUE                                                           ~ "Not significant"
     ),
     status = factor(status, levels = c("Not significant", "Up-regulated", "Down-regulated"))
   )
 
-# --- Plot -----------------------------------------------------------------
-title_text <- "volcano-basic · r · ggplot2 · anyplot.ai"
-
 # ggrepel is not installed in the CI R environment (see .github/actions/setup-r),
-# so the top-hit gene labels below use a manual rank-based x/y nudge fan-out
-# instead of geom_text_repel() collision avoidance.
-top_labels <- genes %>%
+# so the top-hit gene labels use a manual rank-based x/y nudge fan-out instead of
+# geom_text_repel() collision avoidance. Only the labels move, never the points.
+top_labels <- df %>%
   filter(status != "Not significant") %>%
   group_by(status) %>%
-  slice_max(order_by = neg_log10_pvalue, n = 3) %>%
-  arrange(status, desc(neg_log10_pvalue)) %>%
+  slice_max(order_by = .data[[NEGLOGP]], n = N_LABELLED) %>%
+  arrange(status, desc(.data[[NEGLOGP]])) %>%
   mutate(
     rank_in_group = row_number(),
-    label_x = log2_fold_change + if_else(log2_fold_change > 0, 0.35, -0.35),
-    label_y = neg_log10_pvalue + 0.7 * rank_in_group
+    label_x = .data[[LOG2FC]] + if_else(.data[[LOG2FC]] > 0, 0.35, -0.35),
+    label_y = .data[[NEGLOGP]] + 0.7 * rank_in_group
   ) %>%
   ungroup()
 
-n_up   <- sum(genes$status == "Up-regulated")
-n_down <- sum(genes$status == "Down-regulated")
-
-p <- ggplot(genes, aes(x = log2_fold_change, y = neg_log10_pvalue, color = status)) +
-  geom_vline(xintercept = c(-fc_cutoff, fc_cutoff), color = INK_SOFT,
+p <- ggplot(df, aes(x = .data[[LOG2FC]], y = .data[[NEGLOGP]], color = status)) +
+  geom_vline(xintercept = c(-FC_CUTOFF, FC_CUTOFF), color = INK_SOFT,
              linewidth = 0.4, linetype = "dashed") +
   geom_hline(yintercept = sig_cutoff, color = INK_SOFT,
              linewidth = 0.4, linetype = "dashed") +
-  geom_point(data = filter(genes, status == "Not significant"),
+  geom_point(data = filter(df, status == "Not significant"),
              size = 1.0, alpha = 0.22) +
-  geom_point(data = filter(genes, status != "Not significant"),
+  geom_point(data = filter(df, status != "Not significant"),
              size = 2.2, alpha = 0.8) +
   geom_text(
     data = top_labels,
-    aes(label = gene, x = label_x, y = label_y),
+    aes(label = .data[[GENE]], x = label_x, y = label_y),
     hjust = 0.5,
     vjust = 0,
     size = 2.6,
     fontface = "italic",
     show.legend = FALSE
   ) +
-  annotate("text", x = Inf, y = Inf, label = paste0(n_up, " up"),
-           hjust = 1.15, vjust = 1.8, size = 2.8, fontface = "bold",
-           color = IMPRINT_UP) +
-  annotate("text", x = -Inf, y = Inf, label = paste0(n_down, " down"),
-           hjust = -0.15, vjust = 1.8, size = 2.8, fontface = "bold",
-           color = IMPRINT_DOWN) +
+  annotate("text", x = Inf, y = sig_cutoff, label = paste0("p = ", P_CUTOFF),
+           hjust = 1.1, vjust = -0.6, size = 2.6, color = INK_SOFT) +
+  annotate("text", x = -FC_CUTOFF, y = -Inf, label = "2-fold down",
+           hjust = 1.08, vjust = -0.8, size = 2.6, color = INK_SOFT) +
+  annotate("text", x = FC_CUTOFF, y = -Inf, label = "2-fold up",
+           hjust = -0.08, vjust = -0.8, size = 2.6, color = INK_SOFT) +
   scale_color_manual(
     values = c(
       "Not significant" = IMPRINT_NS,
@@ -110,7 +120,7 @@ p <- ggplot(genes, aes(x = log2_fold_change, y = neg_log10_pvalue, color = statu
   ) +
   labs(
     title = title_text,
-    x = "Log2 Fold Change",
+    x = LOG2FC,
     y = expression(-Log[10] * " (p-value)")
   ) +
   theme_minimal(base_size = 8) +
