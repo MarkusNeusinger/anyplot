@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 89/100 | Created: 2026-06-30
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -15,72 +13,44 @@ INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
-# Panorama-specific colors (atmospheric tones, not categorical palette)
-SKY_BOTTOM    <- if (THEME == "light") "#C8DCEC" else "#12203A"
-SKY_TOP       <- if (THEME == "light") "#DDEEF8" else "#0A121E"
-MOUNTAIN_FILL <- if (THEME == "light") "#2C2A28" else "#2A2825"
-MOUNTAIN_FG   <- if (THEME == "light") "#1E1C1A" else "#1A1815"
-RIDGE_COLOR   <- if (THEME == "light") "#4A4540" else "#3E3A35"
+# Panorama-specific colors (atmospheric tones, not the Imprint categorical palette)
+SKY_BOTTOM    <- if (THEME == "light") "#C8DCEC" else "#3A5A86"
+SKY_TOP       <- if (THEME == "light") "#DDEEF8" else "#1B2E4A"
+MOUNTAIN_FILL <- if (THEME == "light") "#2C2A28" else "#0F0E0D"
+MOUNTAIN_FG   <- if (THEME == "light") "#1E1C1A" else "#070706"
+RIDGE_COLOR   <- if (THEME == "light") "#4A4540" else "#6A645C"
 
-# Peak data: Wallis panorama — 10 summits in a west-to-east sweep
-peaks_df <- data.frame(
-  name      = c("Weisshorn", "Dent Blanche", "Matterhorn", "Breithorn",
-                "Liskamm", "Dufourspitze", "Strahlhorn", "Allalinhorn",
-                "Alphubel", "Dom"),
-  angle_deg = c(  8,  28,  47,  63,  76,  90,  98, 105, 112, 118),
-  elev_m    = c(4506, 4358, 4478, 4164, 4527, 4634, 4190, 4027, 4206, 4545),
+# Constants
+ANCHOR <- "Matterhorn"  # the focal summit of the Zermatt view
+
+# Columns: set these to your table's column names
+ANGLE     <- "Bearing (degrees)"  # role: angle_deg
+ELEVATION <- "Elevation (m)"      # role: elevation_m
+PEAK      <- "Summit"             # role: peak
+
+# Data: replace this block with your own table, for example df <- read.csv("panorama.csv", check.names = FALSE)
+set.seed(42)
+summits <- data.frame(
+  name  = c("Weisshorn", "Dent Blanche", "Matterhorn", "Breithorn",
+            "Liskamm", "Dufourspitze", "Strahlhorn", "Allalinhorn",
+            "Alphubel", "Dom"),
+  angle = c(  8,  28,  47,  63,  76,  90,  98, 105, 112, 118),
+  elev  = c(4506, 4358, 4478, 4164, 4527, 4634, 4190, 4027, 4206, 4545),
+  slp_left  = c(290, 245, 370, 205, 295, 340, 230, 215, 245, 315),
+  slp_right = c(215, 290, 260, 255, 245, 265, 250, 230, 220, 270),
   stringsAsFactors = FALSE
 )
-
-# Label stagger heights — SPECIAL for focal peaks, alternating HIGH/LOW for rest
-peaks_df$label_y <- c(
-  5300,  # Weisshorn     HIGH
-  5050,  # Dent Blanche  LOW
-  5500,  # Matterhorn    SPECIAL (focal)
-  5050,  # Breithorn     LOW
-  5300,  # Liskamm       HIGH
-  5500,  # Dufourspitze  SPECIAL (highest)
-  5050,  # Strahlhorn    LOW
-  5300,  # Allalinhorn   HIGH
-  5050,  # Alphubel      LOW
-  5300   # Dom           HIGH
-)
-
-# Horizontal label positions — spread dense right cluster (Strahlhorn–Dom in 20° span)
-peaks_df$label_x <- c(
-   8,   # Weisshorn
-  28,   # Dent Blanche
-  47,   # Matterhorn
-  63,   # Breithorn
-  76,   # Liskamm
-  90,   # Dufourspitze
-  93,   # Strahlhorn (nudged left from 98°)
- 105,   # Allalinhorn
- 112,   # Alphubel
- 120    # Dom (nudged right from 118°, 4° from right edge)
-)
-
-# Derived label positions
-peaks_df$seg_y1 <- peaks_df$label_y
-peaks_df$elev_y <- peaks_df$label_y + 30
-peaks_df$name_y <- peaks_df$label_y + 30 + 80 + 30
-
-# Skyline: sum of tent functions (asymmetric flanks) + smoothed noise
-BASE_ELEV <- 2750
+base_elev <- 2750
 angles    <- seq(0, 124, by = 0.08)
 n_pts     <- length(angles)
 
-slp_left  <- c(290, 245, 370, 205, 295, 340, 230, 215, 245, 315)
-slp_right <- c(215, 290, 260, 255, 245, 265, 250, 230, 220, 270)
-
-skyline <- rep(BASE_ELEV, n_pts)
-for (i in seq_len(nrow(peaks_df))) {
-  pa   <- peaks_df$angle_deg[i]
-  pe   <- peaks_df$elev_m[i]
-  tent <- ifelse(angles <= pa,
-                 pe - slp_left[i]  * (pa - angles),
-                 pe - slp_right[i] * (angles - pa))
-  skyline <- pmax(skyline, pmax(tent, BASE_ELEV))
+# Sum of tent functions with asymmetric flanks
+skyline <- rep(base_elev, n_pts)
+for (i in seq_len(nrow(summits))) {
+  tent <- ifelse(angles <= summits$angle[i],
+                 summits$elev[i] - summits$slp_left[i]  * (summits$angle[i] - angles),
+                 summits$elev[i] - summits$slp_right[i] * (angles - summits$angle[i]))
+  skyline <- pmax(skyline, tent, base_elev)
 }
 
 # Ridge jaggedness: smoothed noise + micro-roughness
@@ -88,95 +58,114 @@ noise_sm <- as.numeric(stats::filter(rnorm(n_pts, 0, 28), rep(1 / 7, 7), sides =
 noise_sm[is.na(noise_sm)] <- 0
 skyline <- skyline + noise_sm + rnorm(n_pts, 0, 9)
 
-# Re-anchor named summits to exact elevations
-for (i in seq_len(nrow(peaks_df))) {
-  skyline[which.min(abs(angles - peaks_df$angle_deg[i]))] <- peaks_df$elev_m[i]
+# Re-anchor named summits to their exact elevations and mark them in the peak column
+peak_name <- rep("", n_pts)
+for (i in seq_len(nrow(summits))) {
+  k <- which.min(abs(angles - summits$angle[i]))
+  skyline[k]   <- summits$elev[i]
+  peak_name[k] <- summits$name[i]
 }
 
-panorama_df <- data.frame(angle = angles, elev = skyline)
+df <- tibble::tibble(
+  !!ANGLE     := angles,
+  !!ELEVATION := skyline,
+  !!PEAK      := peak_name
+)
+
+# Plot: reads only df and the constants above
+peaks <- df[df[[PEAK]] != "", ]
+peaks <- peaks[order(peaks[[ANGLE]]), ]
+n_peaks <- nrow(peaks)
+
+# Stagger label heights in four tiers; the anchor summit gets its own, highest tier
+y_floor <- floor(min(df[[ELEVATION]]) / 50) * 50
+tiers   <- y_floor + c(2000, 2330, 2660, 2990)
+peaks$label_y <- tiers[(seq_len(n_peaks) - 1) %% 4 + 1]
+is_anchor     <- peaks[[PEAK]] == ANCHOR
+peaks$label_y[is_anchor] <- max(tiers) + 330
+peaks$name_size <- ifelse(is_anchor, 4.0, 3.4)
+peaks$elev_size <- ifelse(is_anchor, 3.4, 3.0)
+peaks$elev_y    <- peaks$label_y + 40
+peaks$name_y    <- peaks$label_y + 40 + 95 + 30
+y_ceiling <- max(peaks$name_y) + 230
 
 # Foreground ridge: closer terrain adding visual depth
-fg_ridge <- BASE_ELEV + 80 +
-  35 * sin(angles * 0.14 + 0.4) +
-  18 * cos(angles * 0.07) +
-  rnorm(n_pts, 0, 10)
-fg_df <- data.frame(angle = angles, ridge = fg_ridge)
+fg_df <- data.frame(
+  angle = df[[ANGLE]],
+  ridge = y_floor + 80 +
+    35 * sin(df[[ANGLE]] * 0.14 + 0.4) +
+    18 * cos(df[[ANGLE]] * 0.07) +
+    rnorm(nrow(df), 0, 10)
+)
 
-# Sky gradient raster — top row (ymax) = SKY_TOP, bottom row (ymin) = SKY_BOTTOM
-n_sky    <- 80
-sky_grad <- colorRampPalette(c(SKY_TOP, SKY_BOTTOM))(n_sky)
-sky_mat  <- matrix(sky_grad, nrow = n_sky, ncol = 1)
+# Sky gradient raster: top row = SKY_TOP, bottom row = SKY_BOTTOM
+n_sky   <- 80
+sky_mat <- matrix(colorRampPalette(c(SKY_TOP, SKY_BOTTOM))(n_sky), nrow = n_sky, ncol = 1)
 
-# Title — 67 chars → ratio = 1.0 → title_size = 12
+# Title: long mandated string, size shrinks past 67 characters
 title_str  <- "Wallis Panorama · area-mountain-panorama · r · ggplot2 · anyplot.ai"
-title_n    <- nchar(title_str)
-title_size <- max(8, round(12 * 67 / title_n))
+title_size <- max(8, round(12 * 67 / nchar(title_str)))
 
 p <- ggplot() +
-  # Sky gradient background (annotation_raster: row 1 = ymax = top)
   annotation_raster(
     raster      = sky_mat,
-    xmin        = 0,
-    xmax        = 124,
-    ymin        = BASE_ELEV,
-    ymax        = 5850,
+    xmin        = min(df[[ANGLE]]),
+    xmax        = max(df[[ANGLE]]),
+    ymin        = y_floor,
+    ymax        = y_ceiling,
     interpolate = TRUE
   ) +
-  # Main mountain silhouette
   geom_ribbon(
-    data  = panorama_df,
-    aes(x = angle, ymin = BASE_ELEV, ymax = elev),
+    data  = df,
+    aes(x = .data[[ANGLE]], ymin = y_floor, ymax = .data[[ELEVATION]]),
     fill  = MOUNTAIN_FILL,
     color = NA
   ) +
-  # Foreground ridge (depth layer)
   geom_ribbon(
     data  = fg_df,
-    aes(x = angle, ymin = BASE_ELEV, ymax = ridge),
+    aes(x = angle, ymin = y_floor, ymax = ridge),
     fill  = MOUNTAIN_FG,
     color = NA
   ) +
-  # Ridgeline edge
   geom_line(
-    data      = panorama_df,
-    aes(x = angle, y = elev),
+    data      = df,
+    aes(x = .data[[ANGLE]], y = .data[[ELEVATION]]),
     color     = RIDGE_COLOR,
     linewidth = 0.35
   ) +
-  # Leader lines: summit tip → label base (angled to spread-label positions)
+  # Leader lines: summit tip to label base
   geom_segment(
-    data = peaks_df,
-    aes(x = angle_deg, xend = label_x, y = elev_m + 20, yend = seg_y1),
+    data = peaks,
+    aes(x = .data[[ANGLE]], xend = .data[[ANGLE]],
+        y = .data[[ELEVATION]] + 20, yend = label_y),
     color     = INK_MUTED,
     linewidth = 0.4
   ) +
-  # Elevation labels
   geom_text(
-    data     = peaks_df,
-    aes(x = label_x, y = elev_y, label = paste0(elev_m, " m")),
-    color    = INK_SOFT,
-    size     = 2.8,
-    hjust    = 0.5,
-    vjust    = 0
+    data  = peaks,
+    aes(x = .data[[ANGLE]], y = elev_y,
+        label = paste0(format(round(.data[[ELEVATION]]), big.mark = ""), " m"),
+        size = elev_size),
+    color = INK_SOFT,
+    hjust = 0.5,
+    vjust = 0
   ) +
-  # Peak names (bold, above elevation)
   geom_text(
-    data     = peaks_df,
-    aes(x = label_x, y = name_y, label = name),
-    color    = INK,
-    size     = 3.0,
-    hjust    = 0.5,
-    vjust    = 0,
+    data  = peaks,
+    aes(x = .data[[ANGLE]], y = name_y, label = .data[[PEAK]], size = name_size),
+    color = INK,
+    hjust = 0.5,
+    vjust = 0,
     fontface = "bold"
   ) +
-  scale_x_continuous(limits = c(0, 124), expand = expansion(0)) +
+  scale_size_identity(guide = "none") +
+  scale_x_continuous(limits = range(df[[ANGLE]]), expand = expansion(0)) +
   scale_y_continuous(
-    limits = c(BASE_ELEV, 5850),
-    breaks = c(3000, 3500, 4000, 4500, 5000),
-    labels = function(x) paste0(x, " m"),
+    limits = c(y_floor, y_ceiling),
+    breaks = scales::breaks_width(500),
     expand = expansion(0)
   ) +
-  labs(title = title_str, x = NULL, y = "Elevation") +
+  labs(title = title_str, x = NULL, y = ELEVATION) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -189,7 +178,7 @@ p <- ggplot() +
     axis.title.x       = element_blank(),
     axis.text.x        = element_blank(),
     axis.ticks.x       = element_blank(),
-    axis.title.y       = element_text(color = INK_SOFT, size = 9),
+    axis.title.y       = element_text(color = INK_SOFT, size = 10),
     axis.text.y        = element_text(color = INK_SOFT, size = 8),
     axis.ticks.y       = element_blank(),
     plot.title         = element_text(color = INK, size = title_size,
