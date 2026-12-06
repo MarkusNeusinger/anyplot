@@ -1,14 +1,11 @@
 #' anyplot.ai
 #' timeseries-decomposition: Time Series Decomposition Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 91/100 | Created: 2026-09-09
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
-library(tidyr)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -------------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -26,34 +23,45 @@ IMPRINT_PALETTE <- c(
   "#009E73", # 1 - brand green (Original)
   "#C475FD", # 2 - lavender (Trend)
   "#4467A3", # 3 - blue (Seasonal)
-  "#BD8233"  # 4 - ochre (unused)
+  "#BD8233", # 4
+  "#AE3030", # 5
+  "#2ABCCD", # 6
+  "#954477", # 7
+  "#99B314"  # 8
 )
 
-# --- Data: monthly retail sales over 10 years, additive decomposition --------
-n_years   <- 10
-n_months  <- n_years * 12
+# Constants
+PERIOD <- 12  # observations per seasonal cycle (monthly data)
+COMPONENT_LEVELS <- c("Original", "Trend", "Seasonal", "Residual")
+
+# Columns: set these to your table's column names
+DATE  <- "Date"                       # role: date
+VALUE <- "Retail Sales (thousands $)" # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("sales.csv", check.names = FALSE)
+set.seed(42)
+n_months  <- 10 * 12
 month_idx <- 0:(n_months - 1)
+df <- tibble::tibble(
+  !!DATE  := seq(as.Date("2015-01-01"), by = "month", length.out = n_months),
+  !!VALUE := 520 + 7.5 * month_idx +
+    65 * sin(2 * pi * month_idx / 12) + 30 * cos(2 * pi * month_idx / 6) +
+    rnorm(n_months, mean = 0, sd = 22)
+)
 
-trend_component    <- 520 + 7.5 * month_idx
-seasonal_component <- 65 * sin(2 * pi * month_idx / 12) + 30 * cos(2 * pi * month_idx / 6)
-noise               <- rnorm(n_months, mean = 0, sd = 22)
-retail_sales        <- trend_component + seasonal_component + noise
+# Plot: reads only df and the constants above
+# decompose() needs two full cycles and no gaps: shorten the cycle for short
+# tables and bridge a missing value by interpolation for the fit only.
+period  <- max(2, min(PERIOD, nrow(df) %/% 2))
+fit_in  <- approx(seq_len(nrow(df)), df[[VALUE]], xout = seq_len(nrow(df)), rule = 2)$y
+decomp  <- decompose(ts(fit_in, frequency = period), type = "additive")
 
-dates <- seq(as.Date("2015-01-01"), by = "month", length.out = n_months)
-sales_ts <- ts(retail_sales, start = c(2015, 1), frequency = 12)
-decomp <- decompose(sales_ts, type = "additive")
-
-component_levels <- c("Original", "Trend", "Seasonal", "Residual")
-
-df <- tibble(
-  date     = dates,
-  Original = as.numeric(decomp$x),
-  Trend    = as.numeric(decomp$trend),
-  Seasonal = as.numeric(decomp$seasonal),
-  Residual = as.numeric(decomp$random)
-) %>%
-  pivot_longer(cols = -date, names_to = "component", values_to = "value") %>%
-  mutate(component = factor(component, levels = component_levels))
+components <- tibble::tibble(
+  date      = rep(df[[DATE]], times = 4),
+  component = factor(rep(COMPONENT_LEVELS, each = nrow(df)), levels = COMPONENT_LEVELS),
+  value     = c(df[[VALUE]],as.numeric(decomp$trend),
+                as.numeric(decomp$seasonal), as.numeric(decomp$random))
+)
 
 component_colors <- c(
   "Original" = IMPRINT_PALETTE[1],
@@ -62,8 +70,8 @@ component_colors <- c(
   "Residual" = INK_MUTED
 )
 
-zero_ref <- tibble(
-  component = factor("Residual", levels = component_levels),
+zero_ref <- tibble::tibble(
+  component = factor("Residual", levels = COMPONENT_LEVELS),
   yint      = 0
 )
 
@@ -82,9 +90,9 @@ title_fontsize    <- if (title_len > square_baseline) {
 title_fontsize <- max(title_fontsize, 8)
 
 # --- Plot -----------------------------------------------------------------------
-p <- ggplot(df, aes(x = date, y = value, color = component)) +
+p <- ggplot(components, aes(x = .data[["date"]], y = .data[["value"]], color = .data[["component"]])) +
   geom_line(
-    data = filter(df, component %in% c("Original", "Trend", "Seasonal")),
+    data = filter(components, component %in% c("Original", "Trend", "Seasonal")),
     linewidth = 1.0
   ) +
   geom_hline(
@@ -92,7 +100,7 @@ p <- ggplot(df, aes(x = date, y = value, color = component)) +
     color = INK_SOFT, linewidth = 0.4, linetype = "dashed"
   ) +
   geom_point(
-    data = filter(df, component == "Residual"),
+    data = filter(components, component == "Residual"),
     size = 2.1, alpha = 0.75
   ) +
   facet_wrap(~component, ncol = 1, scales = "free_y") +
@@ -100,8 +108,8 @@ p <- ggplot(df, aes(x = date, y = value, color = component)) +
   scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
   labs(
     title = title_text,
-    x     = "Date",
-    y     = "Retail Sales (thousands $)"
+    x     = DATE,
+    y     = VALUE
   ) +
   theme_minimal(base_size = 8) +
   theme(
