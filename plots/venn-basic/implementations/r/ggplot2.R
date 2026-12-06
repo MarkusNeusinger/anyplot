@@ -12,69 +12,91 @@ THEME     <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG   <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK       <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT  <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-IMPRINT_PALETTE <- c(
-  "#009E73", # 1 - Python
-  "#C475FD", # 2 - SQL
-  "#4467A3"  # 3 - R
+
+# Imprint palette: all eight positions, one per set in order
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
+
+# Columns: set these to your table's column names
+SET_A <- "Python"      # role: set_a
+SET_B <- "SQL"         # role: set_b
+SET_C <- "R"           # role: set_c
+SIZE  <- "Candidates"  # role: size
+
+# Data: replace this block with your own table, for example df <- read.csv("sets.csv", check.names = FALSE)
+# One row per set and per overlap; each size is inclusive (the row for A alone is all of A).
+df <- tibble::tibble(
+  !!SET_A := c(TRUE,  FALSE, FALSE, TRUE,  TRUE,  FALSE, TRUE),
+  !!SET_B := c(FALSE, TRUE,  FALSE, TRUE,  FALSE, TRUE,  TRUE),
+  !!SET_C := c(FALSE, FALSE, TRUE,  FALSE, TRUE,  TRUE,  TRUE),
+  !!SIZE  := c(120, 95, 70, 40, 25, 30, 12)
 )
 
-# --- Data: skill overlap across job candidates -------------------------------
-python_total <- 120
-sql_total    <- 95
-r_total      <- 70
-python_sql   <- 40
-python_r     <- 25
-sql_r        <- 30
-all_three    <- 12
+# Plot: reads only df and the constants above
+set_names <- c(SET_A, SET_B, SET_C)
+flags     <- as.matrix(df[, set_names])
+n_sets    <- length(set_names)
+n_rows    <- nrow(df)
+n_flagged <- rowSums(flags)
 
-python_only     <- python_total - python_sql - python_r + all_three
-sql_only        <- sql_total - python_sql - sql_r + all_three
-r_only          <- r_total - python_r - sql_r + all_three
-python_sql_only <- python_sql - all_three
-python_r_only   <- python_r - all_three
-sql_r_only      <- sql_r - all_three
+# Exclusive count of each region by inclusion-exclusion over the inclusive sizes
+exclusive <- vapply(seq_len(n_rows), function(i) {
+  covers <- vapply(seq_len(n_rows), function(j) all(flags[j, flags[i, ]]), logical(1))
+  sum(df[[SIZE]][covers] * (-1)^(n_flagged[covers] - n_flagged[i]))
+}, numeric(1))
 
-circle_points <- function(cx, cy, radius, n = 200) {
-  theta <- seq(0, 2 * pi, length.out = n)
-  tibble::tibble(x = cx + radius * cos(theta), y = cy + radius * sin(theta))
-}
+# Circle areas follow the set sizes: radius scales with sqrt(size), the three
+# centres sit on a ring at 90, 210 and 330 degrees around the origin
+set_size <- vapply(set_names, function(s) max(0, df[[SIZE]][flags[, s]], na.rm = TRUE), numeric(1))
+radius   <- 2.2 * sqrt(set_size / max(set_size))
+angle    <- (pi / 2 + 2 * pi * (seq_len(n_sets) - 1) / n_sets)
+ring     <- 0.65 * mean(radius)
+cx       <- ring * cos(angle)
+cy       <- ring * sin(angle)
 
-# Radii scaled by sqrt(set_size) relative to the largest set, so circle area
-# is proportional to set size while the three-circle triangular layout stays intact.
-radius_python <- 2.2
-radius_sql    <- radius_python * sqrt(sql_total / python_total)
-radius_r      <- radius_python * sqrt(r_total / python_total)
+theta   <- seq(0, 2 * pi, length.out = 200)
+circles <- bind_rows(lapply(seq_len(n_sets), function(k) {
+  tibble::tibble(
+    x = cx[k] + radius[k] * cos(theta),
+    y = cy[k] + radius[k] * sin(theta),
+    set = set_names[k]
+  )
+})) |> mutate(set = factor(set, levels = set_names))
 
-center_python <- c(0, 1.27)
-center_sql    <- c(-1.10, -0.635)
-center_r      <- c(1.10, -0.635)
+# Square view that holds every circle plus room for the set labels
+label_gap <- 0.4
+x_mid  <- 0
+y_lo   <- min(cy - radius) - 0.8
+y_hi   <- max(cy + radius) + 0.8
+half   <- max(max(abs(cx) + radius) + 0.5, (y_hi - y_lo) / 2)
+y_mid  <- (y_lo + y_hi) / 2
 
-circles <- bind_rows(
-  circle_points(center_python[1], center_python[2], radius_python) |> mutate(set = "Python"),
-  circle_points(center_sql[1], center_sql[2], radius_sql) |> mutate(set = "SQL"),
-  circle_points(center_r[1], center_r[2], radius_r) |> mutate(set = "R")
-) |> mutate(set = factor(set, levels = c("Python", "SQL", "R")))
-
-total_n <- python_only + sql_only + r_only + python_sql_only + python_r_only + sql_r_only + all_three
+# Region labels sit at the centroid of the pixels that fall in exactly that region
+grid <- expand.grid(
+  x = seq(x_mid - half, x_mid + half, length.out = 500),
+  y = seq(y_mid - half, y_mid + half, length.out = 500)
+)
+inside <- vapply(seq_len(n_sets), function(k) {
+  (grid$x - cx[k])^2 + (grid$y - cy[k])^2 <= radius[k]^2
+}, logical(nrow(grid)))
+region_xy <- t(vapply(seq_len(n_rows), function(i) {
+  in_region <- apply(inside, 1, function(row) all(row == flags[i, ]))
+  c(mean(grid$x[in_region]), mean(grid$y[in_region]))
+}, numeric(2)))
 
 region_counts <- tibble::tibble(
-  x = c(0, -1.81, 1.71, -0.88, 0.86, 0, 0),
-  y = c(2.0, -1.27, -1.18, 0.87, 0.83, -1.06, 0.04),
-  count = c(python_only, sql_only, r_only, python_sql_only, python_r_only, sql_r_only, all_three),
-  focal = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE)
-) |> mutate(pct_label = paste0(round(100 * count / total_n), "%"))
+  x = region_xy[, 1],
+  y = region_xy[, 2],
+  count = exclusive,
+  focal = n_flagged == n_sets
+) |> mutate(pct_label = paste0(round(100 * count / sum(count)), "%"))
 
 set_name_labels <- tibble::tibble(
-  x = c(0, -1.81, 1.71),
-  y = c(3.15, -1.85, -1.90),
-  label = c(
-    paste0("Python (n=", python_total, ")"),
-    paste0("SQL (n=", sql_total, ")"),
-    paste0("R (n=", r_total, ")")
-  )
+  x = cx,
+  y = ifelse(cy > 0, cy + radius + label_gap, cy - radius - label_gap),
+  label = paste0(set_names, " (n=", set_size, ")")
 )
 
-# --- Plot ---------------------------------------------------------------------
 p <- ggplot() +
   geom_polygon(
     data = circles, aes(x = x, y = y, fill = set, group = set),
@@ -94,10 +116,13 @@ p <- ggplot() +
   ) +
   geom_text(
     data = region_counts, aes(x = x, y = y - 0.34, label = pct_label),
-    color = INK_SOFT, size = 3.2, fontface = "plain"
+    color = INK_SOFT, size = 3.6, fontface = "plain"
   ) +
   scale_fill_manual(values = IMPRINT_PALETTE) +
-  coord_fixed(xlim = c(-3.6, 3.6), ylim = c(-3.6, 3.6), expand = FALSE) +
+  coord_fixed(
+    xlim = c(x_mid - half, x_mid + half), ylim = c(y_mid - half, y_mid + half),
+    expand = FALSE
+  ) +
   labs(title = "venn-basic · r · ggplot2 · anyplot.ai") +
   theme_void(base_size = 8) +
   theme(
