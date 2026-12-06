@@ -12,52 +12,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dos
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 81
 review:
   strengths:
-  - 'All 8 spec requirements fully implemented: log x-axis, 4PL NLS fit, EC50 crosshairs,
-    SEM error bars, top/bottom asymptote lines, 2 compounds, legend, and 95% CI ribbon
-    for Compound A'
-  - Sophisticated delta-method CI computation producing accurate confidence bands
-    — a distinctively R/NLS technique
-  - 'Theme-adaptive chrome correctly implemented: PAGE_BG, INK, INK_SOFT, INK_MUTED
-    tokens applied to all non-data elements; both renders fully legible'
-  - Open-circle markers (shape=21, fill=PAGE_BG) adapt to theme background, providing
-    excellent readability on both light and dark surfaces
-  - EC50 annotation label boxes use ELEVATED_BG fill — subtle but visually effective;
-    potency ratio annotation adds quantitative insight beyond basic EC50 marking
-  - All font sizes explicitly set (plot.title=12, axis.title=10, axis.text=8, legend.text=8)
-    with balanced proportions
-  - Very subtle grid (linewidth=0.15 in INK_MUTED) and disabled minor grid keeps the
-    visual clean
-  - 'Imprint palette correctly used: Compound A = #009E73 (brand green), Compound
-    B = #C475FD (lavender) in canonical order'
+  - 'All Notes requirements are implemented: log10 concentration axis, 4PL nls fits,
+    dashed EC50 crosshairs meeting each curve at half-max, SEM error bars, dashed
+    top and bottom asymptotes, two compounds with a legend, and a 95% CI ribbon'
+  - The 95% CI comes from the nls variance-covariance matrix through the delta method,
+    so the band is a real confidence band of the fitted curve
+  - Theme tokens drive the text, the legend and label boxes, and the open-circle fill,
+    so both renders are legible
+  - 'Imprint palette in canonical order (Compound A #009E73, Compound B #C475FD),
+    identical across themes'
   weaknesses:
-  - 'DQ-02: Compound names ''Compound A'' / ''Compound B'' are generic placeholder
-    labels — using realistic drug names (e.g., common inhibitor names or IUPAC-style
-    identifiers) would elevate data realism to 5/5'
-  - 'DE-01: Design is strong but stops short of publication-ready polish — consider
-    refining typography (e.g., slightly bolder axis titles) or adding a descriptive
-    subtitle to push from ''well-configured'' to ''FiveThirtyEight-level'''
-  - 'LM-02: The delta method CI is a sophisticated R technique but the NLS fitting
-    setup (nls() with manual gradient derivation) could be made even more distinctive
-    by leveraging drc package or dose-response-specific R idioms if available; however
-    this is a minor point'
+  - 'VQ-07 (both): the grid is drawn in opaque INK_MUTED (#6B6A63 light / #A8A79F
+    dark) and reads darker than the style guide''s grid → INK at 15% alpha. Likely
+    cause: panel.grid.major = element_line(color = INK_MUTED, linewidth = 0.15).'
+  - 'VQ-02 (both): the ''EC50 = 1137 nM'' label box starts on the Compound B curve,
+    which runs through its first letters at about 2 uM / 57% → clear of the curve
+    by at least a few pixels. Likely cause: x = ec50_b * 1.8, y = hmid_b + 8 places
+    the box''s left edge on the rising curve.'
+  - 'SC-04 (both): the green 95% confidence band has no key or direct label, so a
+    reader cannot tell what the shading is → a legend entry or direct label such as
+    ''95% CI (Compound A)''. Likely cause: geom_ribbon with a fixed fill and no annotation.'
+  - 'DQ-02 (both): the compounds are labelled ''Compound A'' and ''Compound B'', which
+    read as placeholders in an otherwise realistic assay → plausible compound identifiers.
+    Likely cause: the compound values in the data tibble.'
+  - 'CQ-05 (code): annotate(''label'', ..., label.size = 0.15) uses the deprecated
+    label.size parameter → linewidth = 0.15. Likely cause: the pre-4.0 label border
+    API.'
+  - 'Suggestion: build the EC50 crosshairs and labels as data-driven geom_segment
+    and geom_label layers from a per-compound table instead of repeated annotate()
+    calls.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white consistent with #FAF8F1 — passes theme check.
-      Chrome: Title "curve-dose-response · r · ggplot2 · anyplot.ai" centered in dark ink, fills ~75% of width. X-axis label "Concentration (nM)" and Y-axis label "Response (%)" visible in dark ink (size 10pt). Tick labels (size 8pt) fully readable in dark INK_SOFT color. Legend box with subtle INK_MUTED border positioned inside at upper-left showing Compound A (green circle) and Compound B (purple circle) — text legible.
-      Data: Compound A sigmoid in #009E73 (brand green) rising steeply around x=10–100 nM. Compound B sigmoid in #C475FD (lavender) rising around x=100–10k nM. Open-circle markers (shape=21, fill=PAGE_BG) with error bars. Green CI ribbon (alpha=0.18) for Compound A. Dashed crosshair lines in respective compound colors pointing to EC50 values. EC50 annotation boxes: "EC50 = 20 nM" (green) and "EC50 = 1137 nM" (purple). Potency ratio "57×" annotation in INK_MUTED. Top and bottom asymptote dashed lines in INK_SOFT with italic "Top"/"Bottom" labels at right margin.
-      Legibility verdict: PASS — all text clearly readable against light background; no light-on-light issues.
+      Background: warm off-white, consistent with #FAF8F1. 3200x1800 landscape.
+      Chrome: centered title 'curve-dose-response · r · ggplot2 · anyplot.ai' in dark ink. Axis titles 'Concentration (nM)' and 'Response (%)', tick labels 0.1 to 100k and 0 to 100, all in dark ink tokens. The grid is drawn in opaque gray and reads clearly darker than a subtle grid. The legend box at top left has a thin gray frame. Italic muted 'Top'/'Bottom' labels and a 'Potency ratio (B/A): 57x' note. All readable.
+      Data: Compound A sigmoid in #009E73 with a translucent green 95% CI ribbon, and Compound B in #C475FD. Open circles filled with the page color, with SEM error bars. Dashed EC50 crosshairs in compound colors meeting each curve at half-max. Boxed labels 'EC50 = 20 nM' and 'EC50 = 1137 nM', the latter touching the purple curve. Gray dashed top and bottom asymptotes.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black consistent with #1A1A17 — passes theme check.
-      Chrome: Title in light off-white (#F0EFE8), clearly readable. Axis labels and tick labels in light INK_SOFT (#B8B7B0) — all legible. Legend box with dark elevated background (#242420) and light text. EC50 annotation boxes with #242420 fill correctly adapt to dark theme.
-      Data: Compound A color #009E73 (brand green) identical to light render — PASS. Compound B color #C475FD (lavender) identical to light render — PASS. Open-circle markers now have dark PAGE_BG fill (#1A1A17), maintaining the open-circle style on dark background. Grid lines subtle in dark theme. All crosshairs and annotations visible.
-      Legibility verdict: PASS — no dark-on-dark failures; all text is light-colored on dark background; brand green #009E73 remains clearly visible.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink. The grid is light gray, fairly prominent. The legend box is #242420 with a light frame and light text. No dark-on-dark text.
+      Data: #009E73 and #C475FD identical to the light render. Circles filled with the dark page color, and the CI ribbon is a dark green band through which the curve and points stay visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -65,79 +66,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title=12pt, axis.title=10pt, axis.text=8pt,
-          legend.text=8pt. Proportions balanced, readable in both themes.'
+        comment: All theme sizes set explicitly (12/10/8/8 pt) and annotations at
+          2.6-3.0 mm. Everything readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: EC50 boxes, legend, potency ratio annotation, and asymptote labels
-          all clearly separated. No overlapping text.
+        passed: false
+        comment: The 'EC50 = 1137 nM' box starts on the Compound B curve (defect line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data (10 pts/compound); size=2.5 markers with error bars well
-          visible. Curve linewidth=1.4, CI ribbon alpha=0.18.
+        comment: 10 open circles per compound with error bars and 1.4 curves. Legend
+          glyphs match the marks.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are CVD-distinguishable hue
-          families. No red-green confusion.
+        comment: Green and purple are CVD-safe, and the CI ribbon at alpha 0.18 leaves
+          the marks visible.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape canvas. Good margins, legend inside, plot fills
-          canvas well. No canvas gate failure.
+        comment: 3200x1800, the panel fills the canvas with balanced margins.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Concentration (nM)'' with units. Y: ''Response (%)'' with units.'
+        comment: '''Concentration (nM)'' and ''Response (%)'' with units.'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Compound A = #009E73 (position 1), Compound B = #C475FD (position
-          2). Light bg #FAF8F1, dark bg #1A1A17. Both themes correct.'
+        passed: false
+        comment: Imprint palette correct and backgrounds correct. The grid is opaque
+          INK_MUTED instead of the INK 15% grid token (defect line).
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: EC50 crosshairs, CI ribbon, annotation label boxes
-          with ELEVATED_BG fill, open-circle markers with PAGE_BG fill. Clearly above
-          defaults but not FiveThirtyEight publication level.'
+        comment: Open circles filled with the page color, boxed colored EC50 labels
+          on ELEVATED_BG, and a muted italic annotation tier go beyond the baseline.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Panel border removed, very subtle grid (linewidth=0.15 in INK_MUTED),
-          minor grid disabled, L-shaped axis lines. Legend has subtle border. Well-refined
-          overall.
+        comment: The grid is heavier than the style guide's token, which offsets the
+          label-placement refinements, so it stays at the baseline.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: EC50 crosshairs guide viewer to key potency metric, annotation boxes
-          give exact values, potency ratio annotation quantifies comparison. Active
-          data storytelling beyond mere display.
+        comment: The colored EC50 crosshairs and value boxes plus the potency-ratio
+          note make the potency comparison the focal point.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,27 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sigmoidal dose-response curves with log x-axis and 4PL model.
+        comment: 4PL sigmoid dose-response on a log10 axis.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: log x-axis, 4PL NLS fit, EC50 crosshairs, SEM error
-          bars, top/bottom asymptote dashed lines, 2 compounds, legend, 95% CI ribbon.'
+        comment: 'All Notes bullets and C1-C5 are present: log x, 4PL fits, EC50 crosshairs
+          at half-max, SEM bars, asymptote lines, 2 compounds, a legend, and a CI
+          ribbon.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=concentration (nM) log scale, Y=response (%), full range shown.
+        comment: Correct mapping. The axes fit the data with modest padding.
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 'Title: ''curve-dose-response · r · ggplot2 · anyplot.ai'' — correct
-          format. Legend: Compound A/B with correct colors.'
+        passed: false
+        comment: The title is correct and the legend matches. The CI shading has no
+          key (defect line).
     data_quality:
       score: 14
       max: 15
@@ -175,25 +172,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full sigmoid range shown (bottom to top asymptote), EC50 crosshairs,
-          CI band, error bars, two compounds with 57× potency difference.
+        comment: Both plateaus, two distinct curves, a CI band, and scatter around
+          the fits.
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
-        passed: true
-        comment: Pharmacological context is real and domain-appropriate (nM concentrations,
-          proper EC50 values 20 nM vs 1137 nM, 4PL fitting). Names 'Compound A/B'
-          are slightly generic placeholders.
+        passed: false
+        comment: A realistic assay, but the compounds are named 'Compound A' and 'Compound
+          B' (defect line).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Concentrations 0.1–100k nM spanning 6 decades appropriate for pharmacology.
-          EC50 values physiologically realistic. Response 4%–94% realistic assay range.
+        comment: 'Checked: Compound A''s crosshair meets at about 20 nM and about
+          51%, halfway between the ~5 and ~96 plateaus. Compound B is about 1.1 uM.
+          The EC50 values come from nls() on the data.'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -201,56 +198,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: imports → tokens → data → fitting → CI → plot
-          → save. No functions/classes.'
+        comment: Flat top-to-bottom script, and the only function is a lambda passed
+          to sapply.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) at top.
+        comment: set.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr (filter), tibble (tibble()), ragg (agg_png) — all
-          used.
+        comment: ggplot2, dplyr (filter), tibble and ragg are all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Delta method CI computation is appropriately complex for the visualization.
-          No fake functionality.
+        comment: The delta-method CI is fine to write out. Nothing is dead.
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: ggsave with sprintf('plot-%s.png', THEME), ragg::agg_png, modern
-          linewidth= API.
+        passed: false
+        comment: Saves plot-{THEME}.png correctly, but annotate('label', label.size
+          = 0.15) uses the deprecated label.size (defect line).
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: 'Expert ggplot2 grammar: geom_ribbon, geom_line, geom_errorbar, geom_point
-          layered correctly. scale_x_log10, scale_color_manual, annotate(''label'')
-          all idiomatic.'
+        comment: Correct ggplot2 layering, but the crosshairs and labels are duplicated
+          annotate() calls per compound instead of data-driven layers.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: NLS 4PL fitting with nls(), delta method gradient CI computation,
-          shape=21 with PAGE_BG fill for theme-adaptive open circles, annotate('label')
-          with ELEVATED_BG for styled annotation boxes.
+        comment: geom_label boxes and theme-adaptive shape-21 fill are mildly ggplot2-specific.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 18901
+    code: regression
+    note: '#18901 was kept because the review found it worse than the live version
+      here: The response axis now runs from about -17 to about 117 (was about -11
+      to 114) around data spanning about -2 to 104, so the empty bands below 0 and
+      above the top bars grow and the curves are squeezed i. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
