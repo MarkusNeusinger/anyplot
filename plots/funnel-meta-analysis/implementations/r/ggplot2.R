@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -15,6 +15,7 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 
 # Imprint palette — first categorical series always #009E73
 IMPRINT_PALETTE <- c(
@@ -113,13 +114,14 @@ p <- ggplot() +
   scale_y_reverse(
     expand = expansion(mult = c(0.02, 0.08))
   ) +
+  scale_x_continuous(breaks = scales::breaks_extended(n = 8)) +
   labs(
     x        = EFFECT_SIZE,
     y        = STD_ERROR,
     title    = title_str,
     subtitle = "Publication bias assessment — 20 RCTs on antihypertensive treatment vs. placebo",
     caption  = sprintf(
-      "n = %d studies  ·  pooled log OR = %.2f  ·  dashed funnel = pseudo 95%% CI",
+      "n = %d studies  ·  pooled log OR = %.2f (solid line)  ·  null = dotted line  ·  dashed funnel = pseudo 95%% CI",
       n_studies, pooled_lor
     )
   ) +
@@ -127,7 +129,7 @@ p <- ggplot() +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major = element_line(color = INK_MUTED, linewidth = 0.25),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
     panel.border     = element_blank(),
     axis.title       = element_text(color = INK, size = 10),
