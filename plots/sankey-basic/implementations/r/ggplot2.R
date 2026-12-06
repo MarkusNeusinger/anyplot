@@ -162,7 +162,7 @@ p <- ggplot() +
     plot.title        = element_text(color = INK, size = title_fontsize,
                                       margin = margin(b = 16)),
     legend.position   = "none",
-    plot.margin       = margin(t = 24, r = 100, b = 14, l = 100)
+    plot.margin       = margin(t = 24, r = 20, b = 14, l = 20)
   )
 
 # --- Save -------------------------------------------------------------------
