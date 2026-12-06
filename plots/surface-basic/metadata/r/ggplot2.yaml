@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: surface-basic
 created: '2026-09-10T01:03:13Z'
-updated: '2026-11-08T20:55:35Z'
-generated_by: claude-opus
-workflow_run: 42521391770
+updated: '2026-12-06T23:26:16Z'
+generated_by: claude-sonnet
+workflow_run: 47715112804
 issue: 1013
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,47 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/surface-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - A 45x45 bimodal Gaussian surface drawn entirely in ggplot2 as one depth-sorted
-    geom_polygon per grid cell; the painter's ordering is correct, so the surface
-    reads as one continuous sheet without holes, tears or wrongly overlapping facets
-    in either render
-  - A projected 3D axis box with x, y and z ticks in data units, a faint pane grid
-    on the floor and back walls, and axis titles rotated along their edges gives a
-    proper oblique view that shows both peaks and the saddle between them
-  - 'Fill follows height through the imprint_seq two-stop gradient (#009E73 to #4467A3)
-    with a matching ''Height (z)'' color bar whose breaks equal the z-axis ticks,
-    so color and height tell the same story'
-  - 'All chrome is threaded through the theme tokens: page background, INK and INK_SOFT
-    text, the mesh outline and the ELEVATED_BG legend box flip correctly between light
-    and dark while the data colors stay identical'
-  - Mesh lines are thin and translucent (linewidth 0.07, alpha 0.45), so they trace
-    the curvature without hiding the color
+  - 'A 45x45 bimodal response surface drawn with ggplot2 geoms: one depth-sorted geom_polygon
+    per grid cell, so the surface reads as one continuous sheet without holes, tears
+    or wrongly overlapping facets in either render'
+  - A projected 3D axis box with x, y and z ticks in data units (160-240 °C, 3-7 bar,
+    0.0-1.0 yield), a faint pane grid on the floor and back walls, and axis titles
+    rotated along their edges gives an oblique view that shows both optima and the
+    saddle between them
+  - Fill follows height through imprint_seq with the theme's fields stops (mint ->
+    brand green -> deep blue -> violet on light, olive -> brand green -> pale blue
+    on dark), and the 'Relative yield' color bar's breaks equal the z-axis ticks,
+    so color and height tell the same story
+  - Axis titles name the process scenario with units (Temperature (°C), Pressure (bar),
+    Relative yield), and the tick labels show the data units while the projection
+    works in rescaled plot units
+  - 'Layering chosen for this chart: back panes and grid behind the surface, front
+    axes and outward ticks on top, a thin translucent mesh (linewidth 0.07) that traces
+    curvature without hiding the color'
+  - 'All chrome threaded through theme tokens: page background, INK/INK_SOFT text,
+    mesh outline and the ELEVATED_BG legend box flip correctly between themes'
   weaknesses:
-  - 'DQ-02 (both): the axes are labelled only ''X'', ''Y'' and ''Z (height)'' while
-    the code comment describes a yield surface from two process settings, so the render
-    reads as an abstract function → name the two inputs and the output after that
-    scenario (for example ''Temperature (°C)'', ''Pressure (bar)'', ''Yield''), with
-    matching tick ranges. Likely cause: the title labels c("X", "Y", "Z (height)")
-    in text_df and the fill-scale name.'
-  - 'Suggestion: the subtitle says ''Isometric projection'', but elevation 30° and
-    azimuth -35° is a general orthographic view; ''Orthographic view'' would be exact.'
-  - 'Suggestion: the 44x44 quad loop with a list of lists plus bind_rows could be
-    built vectorised from index grids (expand.grid over i and j), which would shorten
-    the mesh block.'
+  - 'Suggestion: the 44x44 quad loop that fills a list of lists and then binds it
+    could be built vectorised from index grids (expand.grid over i and j), which would
+    shorten the mesh block.'
+  - 'Suggestion: the gap between the y-axis title and the color bar is wide; moving
+    the legend a little closer would tighten the composition.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas; the legend box uses the slightly lighter elevated surface.
-      Chrome: title "surface-basic · r · ggplot2 · anyplot.ai" top-left in dark ink, grey subtitle "Isometric projection · elevation 30° · azimuth -35°". A projected 3D axis box: z axis on the left with ticks 0.0–1.0 and rotated title "Z (height)", x axis along the front-left floor edge (-4…4, title "X" rotated along the edge), y axis along the front-right floor edge (-4…4, title "Y"). Faint grid on the two back walls, thin grey box edges. All text dark on light and clearly readable; no overlap, nothing clipped.
-      Data: a continuous 45x45 surface with a dominant peak (z≈1.0) toward the back right and a smaller peak (z≈0.6) at front left, flat low regions in brand green #009E73 rising to blue #4467A3 at the summit; thin dark translucent mesh lines trace the curvature. Color bar "Height (z)" 0.0–1.0 on the right in a framed box.
+      Background: warm off-white #FAF8F1 across the canvas; the color-bar box uses the slightly lighter elevated surface with a thin INK_SOFT frame.
+      Chrome: title "surface-basic · r · ggplot2 · anyplot.ai" top-left in dark ink, grey subtitle "Orthographic view · elevation 30° · azimuth -35°". A projected 3D axis box: z axis on the left with ticks 0.0-1.0 and rotated title "Relative yield"; x axis along the front-left floor edge with ticks 160-240 and the title "Temperature (°C)" rotated along the edge; y axis along the front-right floor edge with ticks 3-7 and "Pressure (bar)". Faint grid on the two back walls and floor, thin grey box edges. All text dark on light and clearly readable; no overlap, nothing clipped.
+      Data: a continuous 45x45 surface with a dominant optimum (yield ≈ 1.0) toward the back right and a smaller one (≈ 0.6) at front left, low regions in pale mint #66E2B2 through brand green #009E73 to deep blue and dark violet at the summit (imprint_seq light fields stops); thin translucent mesh lines trace the curvature. Color bar "Relative yield" 0.0-1.0 on the right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; legend box on the #242420 elevated surface.
       Chrome: title and axis titles in light ink, tick labels and subtitle in light grey #B8B7B0, box edges and wall grid in light translucent grey. No dark-on-dark text anywhere; all text readable.
-      Data: identical green→blue surface fill and identical geometry to the light render; only the mesh outline flips to light translucent grey. Brand green clearly visible.
+      Data: identical geometry; the continuous ramp uses the dark fields stops (dark olive #404C02 -> brand green #009E73 -> pale blue #CDD9FF), so the low plateau recedes into the page and the peaks stand out bright. Mesh outline flips to light translucent grey. Brand green clearly visible in the mid slopes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,14 +62,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 3.5 mm (~10 pt), ticks 2.8 mm (~8 pt) per
-          the ggplot2 sizing; readable in both themes
+        comment: Title 12 pt, axis titles 3.5 mm (~10 pt), ticks 2.8 mm (~8 pt); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Tick labels, axis titles and the color bar are all clear of each
+        comment: Tick labels, rotated axis titles and the color bar are clear of each
           other and of the surface
       - id: VQ-03
         name: Element Visibility
@@ -85,52 +83,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Height is double-encoded by elevation and fill; green-to-blue ramp
-          is CVD-safe
+        comment: Height double-encoded by elevation and fill; lightness ramp is CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, surface fills the plot area, legend balanced on
-          the right, nothing clipped
+        comment: 3200x1800 canvas, surface fills the plot area, color bar balanced
+          on the right, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All three axes titled; the spec asks for x, y, z labels
+        comment: 'Temperature (°C), Pressure (bar), Relative yield: descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq #009E73 to #4467A3 for continuous height; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'imprint_seq with the theme''s fields stops in both renders, opaque
+          fill; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: a projected axis box with pane grid on the back
-          walls, axis titles rotated along their edges, title/subtitle hierarchy'
+        passed: false
+        comment: 'Beyond baseline: projected axis box with pane grid on the back walls
+          and floor, axis titles rotated along their edges, title/subtitle hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: 'Layering chosen for this chart: back panes behind the surface, front
-          axes and outward ticks on top, mesh at alpha 0.45'
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: 'Layering chosen for this chart: back panes behind the surface, front
+          axes and outward ticks drawn on top, mesh at alpha 0.45 and linewidth 0.07'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: A dominant and a secondary optimum separated by a saddle give the
+          surface a clear focal peak the reader finds first
     spec_compliance:
       score: 15
       max: 15
@@ -147,21 +146,22 @@ review:
         max: 4
         passed: true
         comment: 'Smooth colormap, x/y/z labels, color bar, oblique view showing peaks
-          and valley, 45x45 smooth grid, light mesh: all characteristic bullets met'
+          and valley, 45x45 smooth grid, light mesh: C1-C4 and C6 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each quad sits at its grid z values; z ticks span the full range
+        comment: Each quad sits at its grid z values; z ticks span 0-1.0, x/y ticks
+          in data units over the full range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; color bar titled 'Height (z)'
+        comment: Title in the mandated format; color bar titled 'Relative yield'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,22 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two peaks of different height and a saddle show the full range of
-          surface features
+        comment: Two optima of different height and a saddle show peaks, valleys and
+          slopes
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Neutral, but the labels X/Y/Z read as an abstract function although
-          the code describes a yield surface (defect line)
+        comment: 'Reaction yield over temperature and pressure: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: z in 0-1.0, grid -4..4; no Check values in the spec; peak z≈1.0 matches
-          the color bar top
+        comment: 160-240 °C, 3-7 bar, relative yield 0-1.0; no Check values in the
+          spec
     code_quality:
       score: 10
       max: 10
@@ -194,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no named functions
+        comment: Top-level script with column constants and a marked Data block; only
+          lambdas passed to lapply/vapply/outer
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +219,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png via ragg; current ggplot2 4 API (linewidth)
+        comment: ggsave to plot-{THEME}.png via ragg; current API
     library_mastery:
       score: 4
       max: 10
@@ -228,9 +228,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Grammar layers (geom_polygon with group, geom_segment, geom_text,
-          coord_fixed) at the default; the projection itself is hand math
+          scale_fill_gradientn with values, coord_fixed) at the default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -239,22 +239,21 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-195cdba0ef
-  rendered_at: '2026-11-08T20:52:27Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:22:50Z'
 impl_tags:
   dependencies: []
   techniques:
-  - 3d-projection
   - colorbar
+  - 3d-projection
   - layer-composition
   - manual-ticks
-  - patches
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
+  - publication-ready
   - custom-colormap
-  - minimal-chrome
-  - alpha-blending
   - grid-styling

@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' ternary-basic: Basic Ternary Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-08-04
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(tibble)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -19,29 +17,31 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 BRAND <- IMPRINT_PALETTE[1]
 
-# --- Data: soil texture samples (sand / silt / clay, % sum to 100) ------
+# Columns: set these to your table's column names
+SAND <- "Sand (%)"  # role: component_a
+SILT <- "Silt (%)"  # role: component_b
+CLAY <- "Clay (%)"  # role: component_c
+
+# Data: replace this block with your own table, for example df <- read.csv("soil.csv", check.names = FALSE)
+set.seed(42)
 n_samples <- 90
-sand_raw <- -log(runif(n_samples))
-silt_raw <- -log(runif(n_samples))
-clay_raw <- -log(runif(n_samples))
-total_raw <- sand_raw + silt_raw + clay_raw
+raw <- matrix(-log(runif(n_samples * 3)), ncol = 3)
+shares <- raw / rowSums(raw) * 100
+df <- tibble::tibble(
+  !!SAND := shares[, 1],
+  !!SILT := shares[, 2],
+  !!CLAY := shares[, 3]
+)
 
-soil <- tibble(
-  sand = sand_raw / total_raw,
-  silt = silt_raw / total_raw,
-  clay = clay_raw / total_raw
-) %>%
-  mutate(
-    x = clay + 0.5 * sand,
-    y = sand * sqrt(3) / 2,
-    balance_dist = sqrt((sand - 1 / 3)^2 + (silt - 1 / 3)^2 + (clay - 1 / 3)^2)
-  )
-
-# Focal point: the sample closest to an even 1/3-1/3-1/3 split ("balanced loam")
-balanced_sample <- soil %>% slice_min(balance_dist, n = 1)
+# Plot: reads only df and the constants above
+# Barycentric layout: sand -> top vertex, silt -> bottom-left, clay -> bottom-right
+total <- df[[SAND]] + df[[SILT]] + df[[CLAY]]
+points_xy <- tibble(
+  x = (df[[CLAY]] + 0.5 * df[[SAND]]) / total,
+  y = df[[SAND]] / total * sqrt(3) / 2
+)
 
 # --- Ternary scaffold: triangle border, grid lines, edge ticks ----------
-# Barycentric layout: sand -> top vertex, silt -> bottom-left, clay -> bottom-right
 vertices <- tibble(
   x     = c(0.5, 0, 1),
   y     = c(sqrt(3) / 2, 0, 0),
@@ -133,26 +133,15 @@ p <- ggplot() +
   ) +
   geom_text(
     data = edge_labels, aes(x = x, y = y, label = label),
-    color = INK_SOFT, size = 2.3, alpha = 0.95
+    color = INK_SOFT, size = 3, alpha = 0.95
   ) +
   geom_path(
     data = triangle_outline, aes(x = x, y = y),
     color = INK_SOFT, linewidth = 0.7
   ) +
   geom_point(
-    data = soil, aes(x = x, y = y),
+    data = points_xy, aes(x = x, y = y),
     color = BRAND, size = 2.5, alpha = 0.75
-  ) +
-  geom_point(
-    data = balanced_sample, aes(x = x, y = y),
-    color = IMPRINT_PALETTE[4], fill = IMPRINT_PALETTE[4],
-    shape = 21, size = 5, stroke = 1
-  ) +
-  geom_label(
-    data = balanced_sample,
-    aes(x = x + 0.1, y = y + 0.03, label = "Balanced loam"),
-    color = IMPRINT_PALETTE[4], fill = PAGE_BG, label.size = 0,
-    size = 2.8, fontface = "bold", hjust = 0
   ) +
   geom_text(
     data = vertices %>% mutate(
