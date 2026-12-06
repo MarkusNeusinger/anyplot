@@ -2,132 +2,126 @@ library: ggplot2
 language: r
 specification_id: span-basic
 created: '2026-07-25T14:31:21Z'
-updated: '2026-07-25T14:45:18Z'
+updated: '2026-12-06T23:02:41Z'
 generated_by: claude-sonnet
-workflow_run: 30161632440
+workflow_run: 47713021404
 issue: 980
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/span-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/span-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - Horizontal span (baseline_zone) now added alongside the vertical recession spans,
-    fully demonstrating both values of the spec's 'direction' field — directly resolves
-    the attempt-1 weakness about only showing the vertical case
-  - Gridlines now use mix_color(PAGE_BG, INK, 0.18) to blend a faint tint instead
-    of full-opacity INK, matching the style guide's subtle 15-25%-opacity target —
-    a genuine, theme-adaptive ggplot2-specific fix since panel.grid has no alpha channel
-  - In-span text labels (recession year labels '2001'/'2008' plus the 'Below baseline'
-    annotation) add direct-label storytelling without needing a legend, resolving
-    the attempt-1 note about missing in-span labels
-  - 'Correct semantic-anchor usage: theme-adaptive neutral for the recession reference
-    bands, Imprint amber for the below-baseline warning/caution zone — exactly matches
-    the style guide''s semantic-anchor guidance rather than borrowing categorical
-    palette slots'
-  - Both themes remain fully legible with data colors (green line, gray/amber bands)
-    unchanged across light/dark; canvas gate passed with no clipping
+  - Vertical spans use geom_rect with ymin = -Inf / ymax = Inf, the native ggplot2
+    way to cover the full panel height regardless of scale
+  - 'Semantic colour roles: theme-adaptive neutral tint for the recession spans, amber
+    for the caution zone, Imprint green for the series; identical in both themes'
+  - Translucent fills (alpha 0.2/0.25) keep the line and gridlines visible, and the
+    vertical/horizontal overlap blends legibly
+  - 'Both themes fully legible: all chrome is threaded through INK / INK_SOFT tokens'
   weaknesses:
-  - Library Mastery is still fairly generic overall — the mix_color grid-blending
-    workaround is a nice ggplot2-specific touch, but the core geom_rect/geom_line/geom_text
-    layering could be replicated with minor syntax changes in almost any grammar-of-graphics
-    library
-  - Tick label size (8pt) sits at the style-guide floor default — a touch larger would
-    strengthen legibility at mobile widths without crowding the axis
+  - 'SC-02 (both): the horizontal ''Below baseline'' span stops at the first and last
+    month and leaves uncovered strips at the left and right edges of the panel (C1:
+    full width for a horizontal span) → let it reach the panel edges. Likely cause:
+    geom_rect(xmin = x_min, xmax = x_max) instead of xmin = -Inf, xmax = Inf.'
+  - 'SC-02 (both): the in-span labels read only ''2001'' and ''2008'', a year the
+    x-axis already gives, and do not name what the spans mark (C4: each label naming
+    what the span marks) → name the event, e.g. ''2001 recession''. Likely cause:
+    label = floor((start + end) / 2).'
+  - 'Suggestion: optional thin edge lines on the recession span boundaries would make
+    the start and end months easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: dark-ink title "Market Index · span-basic · r · ggplot2 · anyplot.ai" (~55% of plot width), dark axis titles ("Year", "Market Index Value"), softer-gray tick labels. Horizontal gridlines only, now a faint blended tint (mix of ink and page background) rather than full-opacity ink — subtle and non-competing. Ticks removed, top/right spines removed. All chrome elements clearly readable.
-      Data: single green (#009E73) line tracing a monthly market index from 2000-2013; two gray semi-transparent vertical bands (alpha 0.25, full plot height) mark the 2001 and 2007-2009 recessions, each labeled directly above the band ("2001", "2008") in soft-ink text; a semi-transparent amber horizontal band spans the full x-range from the plot floor up to the y=100 baseline, labeled "Below baseline" in the lower-right in soft-ink text. Where the amber and gray bands overlap, the combined tint reads slightly darker/olive — an intentional, legible layering artifact, not a defect.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Market Index · span-basic · r · ggplot2 · anyplot.ai' in dark ink (~58% width), axis titles 'Year' / 'Market Index Value' dark, tick labels soft grey, even-year x ticks 2000-2012, y ticks 100-130; faint horizontal grid only, L-shaped axis lines. All readable.
+      Data: #009E73 monthly line 2000-2013 (~94-135); two grey translucent full-height vertical spans (Mar-Nov 2001, Dec 2007-Jun 2009) labelled '2001'/'2008' at the top; translucent amber horizontal span from ~93 to 100 labelled 'Below baseline' at the right, stopping short of the panel's left and right edges; overlap patches read olive.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: title, axis titles, and tick labels rendered in light ink / soft-gray tones, fully legible against the dark surface. No dark-on-dark failures. Gridlines present as a faint light tint (same blending technique, flipped direction), ticks/spines removed same as light theme.
-      Data: same green (#009E73) line, same-positioned gray recession bands, and same amber baseline zone as the light render — data colors unchanged between themes, only chrome flipped. The "2001"/"2008" and "Below baseline" labels remain legible against the band tints in this theme too.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels soft light grey, faint grid; no dark-on-dark text.
+      Data: same #009E73 line and amber span as light; the neutral span tint flips to a light-ink tint (theme-adaptive anchor). Labels '2001', '2008', 'Below baseline' readable on their fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; tick labels
-          (8pt) sit at the style-guide floor, slightly small for mobile
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, in-span labels ~7.4 pt;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, axis text, in-span labels, or data
+        comment: No text collisions; labels sit clear of the line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Single continuous line appropriate for dense monthly series; span
-          fills use appropriate 0.2-0.25 alpha
+        comment: 1.0 linewidth line suits 156 monthly points; spans at alpha 0.2/0.25
+          visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast, CVD-safe, no red/green-as-sole-signal
+        comment: Green line against neutral and amber fills; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, title ~55% width, no overflow or clipping, balanced
-          margins
+        comment: 3200x1800, panel fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Year' / 'Market Index Value' labels
+        comment: '''Year'' and ''Market Index Value'' (unitless index)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct neutral/amber semantic anchors for
-          reference and warning bands, theme-correct backgrounds in both renders'
+        comment: 'Series #009E73; theme-adaptive neutral for reference spans, amber
+          #DDCC77 for the caution zone; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Intentional semantic color hierarchy (data green, neutral reference
-          bands, amber warning zone) — clearly above a configured default
+        passed: false
+        comment: 'Deliberate semantic hierarchy: neutral ink tint for event spans,
+          amber for the caution zone, green data on top'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Grid now blended to a subtle tint (fixed from attempt 1), spines/ticks
-          removed, generous whitespace
+        passed: false
+        comment: x-grid dropped so the vertical spans carry the x structure; only
+          faint y-grid kept, axis ticks removed
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: Two-layered narrative — recession bands correlated with downturns,
-          plus a directly labeled 'Below baseline' warning zone — clear, immediate
-          insight
+        passed: false
+        comment: Data built so the drawdowns fall inside the recession spans and the
+          2001 dip into the below-baseline zone, giving an immediate read
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -135,27 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Matches spec's span-plot definition
+        comment: Span plot with vertical and horizontal spans over a line; no excluded
+          layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Both 'vertical' (recession spans) and 'horizontal' (baseline threshold
-          zone) directions from the spec are now demonstrated
+        passed: false
+        comment: 'C1 missed: horizontal span does not cover the full panel width;
+          C4 missed: labels ''2001''/''2008'' do not name what the span marks'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, index value on y, full range shown
+        comment: Year on x, index on y, all data shown, line at its values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; no legend needed given
-          direct in-span labels
+        comment: Title 'Market Index · span-basic · r · ggplot2 · anyplot.ai'; no
+          legend needed (direct labels)
     data_quality:
       score: 15
       max: 15
@@ -165,20 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Now covers vertical recession spans, horizontal baseline zone, and
-          optional in-span labels — full feature coverage per spec notes
+        comment: Both span directions, spans of different width, overlap of vertical
+          and horizontal spans
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral market index scenario with generic recession periods
+        comment: Plausible neutral market index with recession periods
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Index values ~94-135 around a sensible baseline of 100
+        comment: Index ~94-135 around a baseline of 100; spans Mar-Nov 2001 and Dec
+          2007-Jun 2009 read off the x-axis; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -188,8 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; the small mix_color helper is a color-math utility,
-          not a plot-building abstraction
+        comment: Top to bottom; mix_color is a short helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,13 +196,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg loaded
+        comment: ggplot2 and ragg only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,34 +210,35 @@ review:
         passed: true
         comment: ggsave with ragg::agg_png to plot-{THEME}.png
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: geom_rect() + inherit.aes = FALSE, annotate(), and geom_text() layered
-          idiomatically for the span pattern
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: The mix_color grid-tint workaround is a genuine ggplot2-specific
-          fix for the missing per-element grid alpha, but the rest of the plot remains
-          generic layer composition
+        comment: geom_rect with -Inf/Inf and inherit.aes = FALSE, .data pronoun; standard
+          layering
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:59:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - publication-ready
   - alpha-blending
-  - theme-adaptive
+  - minimal-chrome
