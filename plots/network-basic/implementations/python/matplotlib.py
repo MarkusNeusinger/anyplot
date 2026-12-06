@@ -167,33 +167,7 @@ for src, tgt in edges:
 # Nodes: one vectorised scatter, opaque so edges end cleanly at the node rim
 ax.scatter(xy[:, 0], xy[:, 1], s=node_sizes, c=node_colors, edgecolors=PAGE_BG, linewidths=1.8, zorder=2)
 
-# Labels beside each node, on the side facing away from its nearest neighbours (measured in
-# inches on the page, so the wide axes don't skew the direction), with a page-colored halo
-# so a passing edge never cuts through the text
-axes_inches = ax.get_position().size * fig.get_size_inches()
-page_xy = xy * axes_inches
-away = page_xy[:, None, :] - page_xy[None, :, :]
-away_dist = np.maximum(np.linalg.norm(away, axis=2), 1e-6)[:, :, None]
-directions = (away / away_dist**3).sum(axis=1)
-directions /= np.maximum(np.linalg.norm(directions, axis=1, keepdims=True), 1e-9)
-halo = [path_effects.withStroke(linewidth=3, foreground=PAGE_BG)]
-for name, (x, y), s, direction in zip(node_names, xy, node_sizes, directions, strict=True):
-    offset = direction * (np.sqrt(s) / 2 + 2)
-    ax.annotate(
-        name,
-        (x, y),
-        xytext=tuple(offset),
-        textcoords="offset points",
-        ha="left" if direction[0] > 0.35 else "right" if direction[0] < -0.35 else "center",
-        va="bottom" if direction[1] > 0.35 else "top" if direction[1] < -0.35 else "center",
-        fontsize=8.5,
-        fontweight="bold",
-        color=INK,
-        path_effects=halo,
-        zorder=3,
-    )
-
-# Style
+# Style: the limits are set before the labels, which measure their boxes against the drawn edges
 title = "Social Network · network-basic · python · matplotlib · anyplot.ai"
 fig.suptitle(title, fontsize=14, fontweight="medium", color=INK, y=0.965)
 ax.set_xlim(-0.02, 1.02)
@@ -227,7 +201,10 @@ legends = [
         ncol=len(size_handles),
         title="Connections (node size)",
         columnspacing=1.2,
-        handleheight=3.4,
+        # Each circle is centred on its number, with room between the largest one and the title
+        scatteryoffsets=[0.15],
+        labelspacing=0.9,
+        handleheight=4,
         handlelength=2.4,
         **legend_style,
     ),
@@ -237,5 +214,65 @@ for leg in legends:
     leg.get_frame().set_edgecolor(INK_SOFT)
     plt.setp(leg.get_texts(), color=INK_SOFT)
     leg.get_title().set_color(INK)
+
+# Labels beside each node, with a page-colored halo so a passing edge never cuts through the text.
+# Each label first takes the side facing away from its nearest neighbours (measured in inches on the
+# page, so the wide axes don't skew the direction). When its box, padded by the halo, touches an edge
+# as drawn, another node, an earlier label or a legend, the label turns around its node in 20-degree
+# steps and keeps the first clear side, or the side with the fewest touches
+axes_inches = ax.get_position().size * fig.get_size_inches()
+page_xy = xy * axes_inches
+away = page_xy[:, None, :] - page_xy[None, :, :]
+away_dist = np.maximum(np.linalg.norm(away, axis=2), 1e-6)[:, :, None]
+directions = (away / away_dist**3).sum(axis=1)
+directions /= np.maximum(np.linalg.norm(directions, axis=1, keepdims=True), 1e-9)
+halo = [path_effects.withStroke(linewidth=3, foreground=PAGE_BG)]
+renderer = fig.canvas.get_renderer()
+halo_px = 1.5 * fig.dpi / 72
+edge_paths = [patch.get_transform().transform_path(patch.get_path()) for patch in ax.patches]
+node_px = ax.transData.transform(xy)
+node_radius_px = np.sqrt(node_sizes) / 2 * fig.dpi / 72
+turns = np.radians([0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 120, -120, 140, -140, 160, -160, 180])
+rotations = [np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]) for t in turns]
+taken = [leg.get_window_extent(renderer) for leg in legends]
+
+
+def place_label(label, side, offset):
+    """Put the label `offset` points from its node toward `side`, aligned away from the node; return its box."""
+    label.xyann = tuple(side * offset)
+    label.set_ha("left" if side[0] > 0.35 else "right" if side[0] < -0.35 else "center")
+    label.set_va("bottom" if side[1] > 0.35 else "top" if side[1] < -0.35 else "center")
+    return label.get_window_extent(renderer).padded(halo_px)
+
+
+for i, (name, (x, y), s, direction) in enumerate(zip(node_names, xy, node_sizes, directions, strict=True)):
+    label = ax.annotate(
+        name,
+        (x, y),
+        xytext=(0, 0),
+        textcoords="offset points",
+        fontsize=8.5,
+        fontweight="bold",
+        color=INK,
+        path_effects=halo,
+        zorder=3,
+    )
+    sides = [rotation @ direction for rotation in rotations]
+    touches = []
+    for side in sides:
+        box = place_label(label, side, np.sqrt(s) / 2 + 2)
+        gap = np.hypot(
+            np.clip(node_px[:, 0], box.x0, box.x1) - node_px[:, 0],
+            np.clip(node_px[:, 1], box.y0, box.y1) - node_px[:, 1],
+        )
+        touches.append(
+            sum(path.intersects_bbox(box, filled=False) for path in edge_paths)
+            + np.delete(gap < node_radius_px, i).sum()
+            + sum(box.overlaps(other) for other in taken)
+            + (not (fig.bbox.contains(box.x0, box.y0) and fig.bbox.contains(box.x1, box.y1)))
+        )
+        if touches[-1] == 0:
+            break
+    taken.append(place_label(label, sides[int(np.argmin(touches))], np.sqrt(s) / 2 + 2))
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)  # bbox_inches MUST stay default (None)
