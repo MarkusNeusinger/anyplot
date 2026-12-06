@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' energy-level-atomic: Atomic Energy Level Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2026-11-28
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -11,108 +11,123 @@ THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+# Imprint palette: one color per spectral series, in order
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Hydrogen atom energy levels (E_n = -13.6 / n^2 eV, n = 1..5)
-# Display y = -1/n: spaces levels proportionally to quantum number
-# so the crowded upper levels stay legible. Y-axis labels show actual energies.
-n_vals  <- 1:5
-e_n     <- -13.6 / n_vals^2
-y_disp  <- -1.0 / n_vals
+# Constants
+SERIES        <- c("Lyman (UV)", "Balmer (visible)", "Paschen (IR)")  # spectral regions
+SERIES_EDGES  <- c(0, 400, 750)         # nm: lower bound of each region
+SERIES_LINES  <- c("Ly", "H", "Pa")     # name prefix of a series' first line (alpha)
+SERIES_X      <- list(c(0.14, 0.44), c(0.52, 0.66), c(0.72, 0.89))  # schematic x span of each series' arrows
+X_LEFT        <- 0.08                  # schematic x range of the level lines
+X_RIGHT       <- 0.90
+ARROW_GAP     <- 0.015                  # display units: arrowhead stops above the lower line
 
-levels_df <- data.frame(
-  n     = n_vals,
-  energy = e_n,
-  y     = y_disp,
-  label = paste0("n = ", n_vals)
+# Columns: set these to your table's column names
+LEVEL         <- "Level"            # role: level
+ENERGY        <- "Energy (eV)"      # role: energy
+TRANSITION_TO <- "Transition to"    # role: transition_to
+WAVELENGTH    <- "Wavelength (nm)"  # role: wavelength
+
+# Data: replace this block with your own table, for example df <- read.csv("levels.csv", check.names = FALSE)
+# Hydrogen atom, E_n = -13.6 / n^2 eV; one row per emission transition (upper level -> lower level)
+n_vals <- 1:5
+e_n    <- -13.6 / n_vals^2
+upper  <- c(2, 3, 4, 3, 4, 4, 5)
+lower  <- c(1, 1, 1, 2, 2, 3, 3)
+df <- tibble::tibble(
+  !!LEVEL         := paste0("n = ", upper),
+  !!ENERGY        := e_n[upper],
+  !!TRANSITION_TO := paste0("n = ", lower),
+  !!WAVELENGTH    := 1239.84 / (e_n[upper] - e_n[lower])
 )
+# the ground state starts no transition: one row with an empty transition_to
+df <- rbind(df, tibble::tibble(
+  !!LEVEL         := "n = 1",
+  !!ENERGY        := e_n[1],
+  !!TRANSITION_TO := NA_character_,
+  !!WAVELENGTH    := NA_real_
+))
 
-# Emission transitions (downward arrows): y_start at upper level, y_end near lower level
-# Arrow stops 0.015 display-units above the lower level line so the head clears the line
-transitions_df <- data.frame(
-  n_upper  = c(2, 3, 4,    3, 4,    4, 5),
-  n_lower  = c(1, 1, 1,    2, 2,    3, 3),
-  series   = c(
-    "Lyman (UV)", "Lyman (UV)", "Lyman (UV)",
-    "Balmer (visible)", "Balmer (visible)",
-    "Paschen (IR)", "Paschen (IR)"
-  ),
-  x_pos    = c(0.14, 0.30, 0.44,   0.52, 0.66,   0.72, 0.89),
-  wl_label = c("Lyα 122 nm", "", "", "Hα 656 nm", "", "Paα 1875 nm", ""),
-  stringsAsFactors = FALSE
+# Plot: reads only df and the constants above
+# Display y = -sqrt(E / E_ground): spaces the converging upper levels so they stay
+# legible; the axis ticks show the real energies.
+levels_df <- df[!duplicated(df[[LEVEL]]), ]
+levels_df$y <- -sqrt(levels_df[[ENERGY]] / min(levels_df[[ENERGY]]))
+
+tr <- df[!is.na(df[[TRANSITION_TO]]), ]
+tr$y_start <- levels_df$y[match(tr[[LEVEL]], levels_df[[LEVEL]])]
+tr$y_end   <- levels_df$y[match(tr[[TRANSITION_TO]], levels_df[[LEVEL]])] + ARROW_GAP
+tr$y_mid   <- (tr$y_start + tr$y_end) / 2
+tr$series  <- SERIES[findInterval(tr[[WAVELENGTH]], SERIES_EDGES)]
+tr$x_pos   <- NA_real_
+for (i in seq_along(SERIES)) {
+  in_series <- which(tr$series == SERIES[i])
+  tr$x_pos[in_series] <- seq(SERIES_X[[i]][1], SERIES_X[[i]][2], length.out = length(in_series))
+}
+tr$wl_label <- ""
+first_of_series <- !duplicated(tr$series)
+tr$wl_label[first_of_series] <- sprintf(
+  "%sα %.0f nm",
+  SERIES_LINES[findInterval(tr[[WAVELENGTH]][first_of_series], SERIES_EDGES)],
+  tr[[WAVELENGTH]][first_of_series]
 )
-transitions_df$y_start <- -1.0 / transitions_df$n_upper
-transitions_df$y_end   <- -1.0 / transitions_df$n_lower + 0.015
-transitions_df$y_mid   <- (transitions_df$y_start + transitions_df$y_end) / 2
+wl_df <- tr[first_of_series, ]
+series_colors <- setNames(IMPRINT_PALETTE[seq_along(SERIES)], SERIES)
+series_x <- aggregate(x_pos ~ series, data = tr, FUN = mean)
+series_x$color <- series_colors[series_x$series]
+y_floor <- min(levels_df$y) * 1.09
 
-series_colors <- c(
-  "Lyman (UV)"       = IMPRINT_PALETTE[1],
-  "Balmer (visible)" = IMPRINT_PALETTE[2],
-  "Paschen (IR)"     = IMPRINT_PALETTE[3]
-)
-
-# Subset for wavelength annotations (only labeled transitions)
-wl_df <- transitions_df[transitions_df$wl_label != "", ]
-
-# Adaptive title size
 title_str  <- "Hydrogen Atom · energy-level-atomic · r · ggplot2 · anyplot.ai"
 title_size <- max(8, round(12 * 67 / nchar(title_str)))
 
-# Y-axis breaks at the display positions, labeled with actual energies
-y_breaks <- c(y_disp, 0)
-y_labels <- c(sprintf("%.2f eV", e_n), "0 eV")
-
-# Plot
 p <- ggplot() +
   # Ionization limit
   geom_hline(yintercept = 0, color = INK_SOFT,
              linetype = "dashed", linewidth = 0.45) +
-  # Energy level horizontal lines
+  # Energy level lines
   geom_segment(
     data = levels_df,
-    aes(x = 0.08, xend = 0.90, y = y, yend = y),
+    aes(x = X_LEFT, xend = X_RIGHT, y = y, yend = y),
     color = INK, linewidth = 0.9
   ) +
   # Quantum number labels (right side)
   geom_text(
     data = levels_df,
-    aes(x = 0.92, y = y, label = label),
+    aes(x = X_RIGHT + 0.02, y = y, label = .data[[LEVEL]]),
     hjust = 0, color = INK_SOFT, size = 3.0
   ) +
-  # Emission transition arrows
+  # Emission transition arrows, colored by spectral series
   geom_segment(
-    data = transitions_df,
-    aes(x = x_pos, xend = x_pos,
-        y = y_start, yend = y_end,
-        color = series),
+    data = tr,
+    aes(x = x_pos, xend = x_pos, y = y_start, yend = y_end, color = series),
     arrow       = arrow(length = unit(0.065, "inches"), type = "closed"),
     linewidth   = 1.1,
     show.legend = FALSE
   ) +
-  # Wavelength annotations for representative transitions in each series
+  # Wavelength annotation for the first line of each series
   geom_text(
     data = wl_df,
     aes(x = x_pos + 0.018, y = y_mid, label = wl_label),
     color = INK_SOFT, size = 2.8, hjust = 0, fontface = "italic"
   ) +
-  # Series labels below the n=1 level
-  annotate("text", x = 0.30, y = -1.09, label = "Lyman (UV)",
-           color = IMPRINT_PALETTE[1], size = 2.9, fontface = "bold") +
-  annotate("text", x = 0.59, y = -1.09, label = "Balmer (visible)",
-           color = IMPRINT_PALETTE[2], size = 2.9, fontface = "bold") +
-  annotate("text", x = 0.805, y = -1.09, label = "Paschen (IR)",
-           color = IMPRINT_PALETTE[3], size = 2.9, fontface = "bold") +
-  # Ionization label (size increased to 3.0 for better mobile readability)
-  annotate("text", x = 0.50, y = 0.032, label = "Ionization limit (0 eV)",
-           color = INK_SOFT, size = 3.0, hjust = 0.5) +
+  # Series labels below the ground level, in the series colors (they act as the key)
+  geom_text(
+    data = series_x,
+    aes(x = x_pos, y = y_floor, label = series, color = series),
+    size = 2.9, fontface = "bold", show.legend = FALSE
+  ) +
+  # Ionization label above the dashed line
+  annotate("text", x = (X_LEFT + X_RIGHT) / 2, y = 0, vjust = -0.8,
+           label = "Ionization limit (0 eV)", color = INK_SOFT, size = 3.0) +
   scale_color_manual(values = series_colors) +
   scale_x_continuous(limits = c(-0.03, 1.05), expand = c(0, 0)) +
   scale_y_continuous(
-    name   = "Energy (eV)",
-    breaks = y_breaks,
-    labels = y_labels,
-    limits = c(-1.15, 0.06)
+    name   = ENERGY,
+    breaks = c(levels_df$y, 0),
+    labels = c(sprintf("%.2f eV", levels_df[[ENERGY]]), "0 eV"),
+    limits = c(min(levels_df$y) * 1.15, 0.06)
   ) +
   coord_cartesian(clip = "off") +
   labs(title = title_str, x = NULL) +
