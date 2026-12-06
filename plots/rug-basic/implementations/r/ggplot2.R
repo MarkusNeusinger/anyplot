@@ -7,8 +7,6 @@ library(ggplot2)
 library(tibble)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME     <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG   <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -22,30 +20,33 @@ IMPRINT_PALETTE <- c(
 )
 BRAND <- IMPRINT_PALETTE[1]
 
-# --- Data -----------------------------------------------------------------
-# Reaction times from a cognitive test: a fast, practiced group and a
-# slower, hesitant group combine into a bimodal distribution. The rug
-# marks reveal that clustering directly, something the smooth density
-# curve alone would blur into a single wide hump.
-reaction_ms <- c(
-  rnorm(85, mean = 380, sd = 40),
-  rnorm(55, mean = 620, sd = 70)
-)
-df <- tibble(reaction_ms = reaction_ms)
+# Columns: set these to your table's column names
+REACTION <- "Reaction Time (ms)"  # role: values
 
-# --- Plot -------------------------------------------------------------------
-p <- ggplot(df, aes(x = reaction_ms)) +
+# Data: replace this block with your own table, for example df <- read.csv("times.csv", check.names = FALSE)
+# Reaction times from a cognitive test: a fast, practiced group and a
+# slower, hesitant group combine into a bimodal distribution.
+set.seed(42)
+df <- tibble(
+  !!REACTION := c(
+    rnorm(85, mean = 380, sd = 40),
+    rnorm(55, mean = 620, sd = 70)
+  )
+)
+
+# Plot: reads only df and the constants above
+p <- ggplot(df, aes(x = .data[[REACTION]])) +
   geom_density(fill = BRAND, color = BRAND, alpha = 0.25, linewidth = 1.0) +
   geom_rug(
     sides     = "b",
     color     = BRAND,
-    alpha     = 0.3,
+    alpha     = if (THEME == "light") 0.35 else 0.6,
     linewidth = 0.6,
     length    = unit(0.035, "npc")
   ) +
   labs(
     title = "rug-basic · r · ggplot2 · anyplot.ai",
-    x     = "Reaction Time (ms)",
+    x     = REACTION,
     y     = "Density"
   ) +
   theme_minimal(base_size = 8) +
