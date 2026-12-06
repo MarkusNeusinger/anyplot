@@ -2,65 +2,48 @@ library: ggplot2
 language: r
 specification_id: sankey-basic
 created: '2026-07-25T12:03:03Z'
-updated: '2026-07-25T12:19:59Z'
+updated: '2026-12-06T22:32:13Z'
 generated_by: claude-sonnet
-workflow_run: 30157152292
+workflow_run: 47709953530
 issue: 810
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - 'All three attempt-1 weaknesses are directly and verifiably addressed: the stack_nodes()/make_curve()
-    helper functions are gone (now a flat dplyr/tidyr pipeline, satisfying strict
-    KISS), every ribbon gets a thin source-colored edge stroke that keeps individual
-    flows traceable through the dense crossing zone, and the dominant Coal -> Industrial
-    flow is redrawn on top at higher saturation with an ink outline so the chart''s
-    main insight reads at a glance.'
-  - Fully hand-rolled Sankey diagram built from pure ggplot2 primitives (geom_ribbon
-    + geom_rect + geom_text) with a custom smoothstep-eased curve algorithm -- a genuinely
-    creative solution given ggplot2 has no native Sankey geom and the library rules
-    forbid falling back to another backend.
-  - 'Clean, uncluttered layout: theme_void() strips all chrome, node labels sit directly
-    beside their bars (''Coal · 380 PJ'') instead of a separate legend, and coord_cartesian(clip=''off'')
-    with generous plot.margin gives labels room without touching the canvas edge.'
-  - 'Imprint palette applied correctly and canonically: first source (Coal) is #009E73,
-    remaining sources follow palette positions 2-5 in canonical order, target nodes
-    use theme-adaptive INK_SOFT to visually distinguish sink nodes from source categories,
-    and flow colors are pixel-identical between light and dark renders.'
-  - Realistic, neutral energy-flow dataset (17 flows, 5 sources -> 4 sectors, values
-    10-220 PJ) within the spec's 5-50 flow range, with plausible real-world proportions
-    (coal/gas dominating industrial and residential use, renewables smaller shares).
+  - 'Every flow drawn by ggplot2 itself: geom_ribbon over a vectorized tidyr::crossing()
+    smoothstep interpolation, geom_rect node bars and geom_text labels, with link
+    widths exact along the whole length'
+  - Direct node labels with totals ('Coal  ·  380 PJ') replace a legend and stay clear
+    of the links in both themes
+  - Thin same-hue edge strokes on every translucent ribbon keep crossing links separable
+    in light and dark
+  - 'Imprint palette in canonical order from #009E73, neutral INK_SOFT target bars,
+    theme tokens threaded to every text element'
+  - 'Column constants and a single # Data block make the file adaptable to a user''s
+    own flow table'
   weaknesses:
-  - The dominant-flow ink outline (color = INK, linewidth = 0.35 on the Coal -> Industrial
-    ribbon) is barely perceptible at render resolution -- pixel-sampling the boundary
-    shows only a 1px antialiased transition, not a visible dark stroke. The saturation
-    boost still reads clearly, so this doesn't hurt legibility, but the outline itself
-    is effectively invisible; consider bumping linewidth to ~0.6-0.8 if a visible
-    stroke is wanted.
-  - The densest crossing band (Gas/Nuclear/Wind ribbons overlapping around the Residential/Commercial
-    column) still blends into a slightly busy area even with the new edge strokes
-    -- a minor readability cost inherent to 17 flows over 4 targets, not a defect
-    to fix at the cost of the dataset's realism.
-  - 'LM-01: the aes(fill = I(fill_color)) escape hatch for node rects is a minor workaround
-    rather than a pure mapped aesthetic -- functionally fine but not the most idiomatic
-    ggplot2 pattern.'
+  - 'VQ-05 (both): about 17% of the canvas width stays blank on each side of the labels
+    (labels span roughly 18%-85% of the width) → trim the side margins so the diagram
+    and its labels fill the width (about -80 pt per side). Likely cause: plot.margin(l
+    = 100, r = 100) on top of coord_cartesian(xlim = c(-0.34, 1.34)).'
+  - 'Suggestion: drop the unused set.seed(42); the data is fully deterministic.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "sankey-basic · r · ggplot2 · anyplot.ai" in dark ink near the top-left, comfortably sized (~35% of canvas width, well below the 90% overflow threshold), not clipped. Node labels ("Coal · 380 PJ" ... "Transport · 50 PJ") in dark ink flank the diagram on both sides, clearly legible against the light background with no overlap onto the ribbons.
-      Data: Five source nodes (Coal, Gas, Nuclear, Wind, Solar) stacked left as solid color bars; four target nodes (Industrial, Residential, Commercial, Transport) stacked right as dark-gray bars. Flow ribbons connect them with widths proportional to value, colored by source in canonical Imprint order (Coal=#009E73 green, Gas=lavender, Nuclear=blue, Wind=ochre, Solar=matte red). Every ribbon now carries a thin source-colored edge stroke, and the single largest flow (Coal -> Industrial, 220 PJ) is redrawn on top at higher saturation/opacity so it visually dominates the composition -- addressing the prior review's "dominant flow not emphasized" note.
-      Legibility verdict: PASS -- all title and node-label text is clearly readable against the light background, no dark-on-light or light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'sankey-basic · r · ggplot2 · anyplot.ai' in dark ink top-left, about 39% of the width, unclipped; node labels 'Coal · 380 PJ' ... 'Solar · 90 PJ' left and 'Industrial · 440 PJ' ... 'Transport · 50 PJ' right, dark ink, clear of links. No axes (theme_void).
+      Data: five source bars (Coal #009E73, Gas #C475FD, Nuclear #4467A3, Wind #BD8233, Solar #AE3030), four dark-gray target bars; 17 translucent ribbons colored by source with a thin same-hue edge stroke, widths proportional to PJ. Large blank side margins.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Title and all node labels render in light ink (near-white), clearly legible against the dark background. Target-node bars flip to a light-gray tone (INK_SOFT for dark theme) instead of the dark-gray used in the light render, correctly following the theme-adaptive chrome rule.
-      Data: Flow ribbon colors are pixel-identical to the light render -- same green/lavender/blue/ochre/red source colors -- confirming only chrome (background, text, target-node fill) flips between themes, not the categorical data colors. The dominant Coal -> Industrial highlight is equally visible here.
-      Legibility verdict: PASS -- no dark-on-dark failures; all title and node-label text is clearly visible against the near-black background, and the brand green remains visible on both surfaces.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and node labels in light ink, fully readable; target bars flip to light gray INK_SOFT. No dark-on-dark text.
+      Data: source bar and ribbon hues identical to the light render (translucent ribbons read darker over the dark page); brand green visible; edge strokes keep crossings separable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -68,80 +51,79 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title_fontsize computed, geom_text
-          size=3.2, INK/INK_SOFT colors); readable in both themes with no overflow
+        comment: Title 12 pt, node labels geom_text size 3.2 (~9 pt), INK on both
+          surfaces; every label readable in both renders
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Node labels sit outside the node bars with margin; no collisions
-          with links or other text in either render
+        comment: Node labels sit outside the bars, clear of links and of each other
+          (Transport/Commercial included) in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Fixed from attempt 1: thin source-colored edge stroke now added
-          to every ribbon, keeping individual flows traceable through the dense crossing
-          zone instead of blending into a muddy overlap'
+        comment: Ribbons and node bars clearly visible; hair-thin Solar->Industrial
+          link is permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe by design; no red-green-only encoding
+        comment: Imprint hues on both surfaces, colors backed by direct node labels;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Diagram fills most of the canvas with balanced margins; verified
-          no edge clipping on title, node labels, or ribbons at any border
+        passed: false
+        comment: 'About 17% of the canvas width stays blank on each side: plot.margin
+          l/r = 100 pt on top of the xlim expansion (defect line)'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (Sankey), but every node carries a descriptive
-          value label with units (PJ)
+        comment: No axes (Sankey); node labels name each node with its total and unit
+          (PJ)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for sources 1-5, theme-correct
-          backgrounds and chrome in both renders, data colors identical across themes'
+        comment: 'Sources in canonical Imprint order starting #009E73; target bars
+          INK_SOFT chrome; #FAF8F1 / #1A1A17 backgrounds; link colors identical across
+          themes'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Fixed from attempt 1: ribbons are no longer flat uniform fills --
-          added edge strokes plus a saturated, ink-bordered dominant-flow overlay
-          give real visual depth beyond the previous version'
+        comment: 'Beyond baseline: a thin same-hue edge stroke on every translucent
+          ribbon gives each link a crisp outline; ''Name  ·  total PJ'' label typography'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: theme_void removes all chrome, generous whitespace via expanded coord_cartesian
-          and margins, subtle PAGE_BG-colored node borders for separation
+        comment: Page-colored borders separate stacked node bars; ribbon edge strokes
+          keep crossing bands separable; whitespace around labels
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Fixed from attempt 1: the dominant Coal -> Industrial flow is now
-          explicitly emphasized (higher saturation, re-drawn on top), sharpening the
-          visual hierarchy so the chart''s main insight is immediate'
+        comment: Target bars in neutral INK_SOFT so the source colors alone carry
+          the flows - a chosen hierarchy beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -151,28 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Sankey diagram with multi-source, multi-target flows
+        comment: Correct basic Sankey; no highlight, callout or second variable (C5
+          met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: source/target/value all present, no circular flows, distinct source
-          colors, link opacity used for crossing flows
+        comment: No circular flows, labels clear of links, distinct source colors
+          carried by the links, translucency used; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Left-to-right flow layout correctly represents source -> target with
-          proportional widths
+        comment: Link widths equal values along the whole length; bar heights equal
+          the attached links (Coal 380 = 220+40+90+30)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'sankey-basic · r · ggplot2 · anyplot.ai';
-          direct node labeling substitutes appropriately for a legend
+        comment: Title 'sankey-basic · r · ggplot2 · anyplot.ai'; direct node labels
+          replace a legend
     data_quality:
       score: 15
       max: 15
@@ -182,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 17 flows across 5 sources and 4 targets, wide range of magnitudes
-          (10-220 PJ), within spec's 5-50 flow range
+        comment: 17 flows, 5 sources -> 4 sectors, 10-220 PJ, crossing links, a receive-only
+          Transport node
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral energy-supply scenario matching the spec's example
-          application
+        comment: Neutral national energy-supply scenario (Coal/Gas/Nuclear/Wind/Solar
+          to end-use sectors)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible real-world proportions (coal/gas dominate industrial and
-          residential, renewables smaller shares)
+        comment: PJ/year values plausible for a small national system; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -207,68 +190,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Fixed from attempt 1: the stack_nodes()/make_curve() helper functions
-          have been removed -- now a flat imports -> data -> layout pipeline -> plot
-          -> save script using only dplyr/tidyr pipes'
+        comment: Flat imports -> constants -> data -> layout pipeline -> plot -> save;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present, data is otherwise deterministic tribble
+        comment: Fully deterministic data (set.seed(42) present)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, tidyr, tibble, ragg all used
+        comment: ggplot2, dplyr, tidyr (crossing), tibble, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity for a custom chart
-          type, vectorized crossing() approach avoids per-row helpers
+        comment: Vectorized tidyr::crossing() smoothstep interpolation; no fake UI;
+          ggplot2 has no Sankey geom to call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at the correct 8x4.5in/400dpi
-          landscape canvas
+        comment: ggsave plot-{THEME}.png via ragg::agg_png, 8x4.5 in at 400 dpi
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Correct layered grammar-of-graphics composition (geom_ribbon + geom_rect
-          + geom_text + theme_void); the aes(fill = I(fill_color)) escape hatch for
-          node rects is a minor workaround
+        comment: Layered geom_ribbon + geom_rect + geom_text with mapped fill/color
+          and scale_*_manual; aes(fill = I()) for nodes - the default level
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: Custom smoothstep-eased ribbon curves, layered edge-stroke + dominant-highlight
-          technique, and coord_cartesian(clip='off') label overflow are distinctive
-          uses of ggplot2's flexible layer system
+        comment: Nothing beyond what the library prompt mandates (coord_cartesian(clip='off'),
+          theme_void are standard)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:28:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - bezier-curves
   - layer-composition
+  - patches
   patterns:
   - data-generation
   - groupby-aggregation
+  - matrix-construction
   dataprep:
   - cumulative-sum
   - interpolation
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
   - edge-highlighting
