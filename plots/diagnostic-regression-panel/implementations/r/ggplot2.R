@@ -9,7 +9,6 @@ library(ragg)
 library(gridExtra)
 
 grDevices::pdf(NULL)  # null device so building text grobs pre-render doesn't leave a stray Rplots.pdf
-set.seed(42)
 
 # --- Theme tokens ------------------------------------------------------
 THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -17,6 +16,7 @@ PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
+# Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 ANYPLOT_AMBER <- "#DDCC77"
@@ -26,49 +26,59 @@ INFLUENTIAL_COLOR <- IMPRINT_PALETTE[5]  # top Cook's distance points (semantic:
 SMOOTH_COLOR      <- IMPRINT_PALETTE[3]  # LOWESS trend
 CONTOUR_COLOR     <- ANYPLOT_AMBER       # Cook's distance contours (warning threshold)
 
-# --- Data: apartment rent regressed on floor area, with a deliberately ------
-# misspecified linear fit (true relation has mild curvature and the noise
-# scales with size) so the diagnostics show realistic non-linearity and
-# heteroscedasticity instead of a textbook-clean fit.
+# Constants
+COOK_LEVELS <- c(0.5, 1.0)  # the conventional Cook's distance thresholds
+N_LABELED   <- 3            # most influential observations named in every panel
+
+# Columns: set these to your table's column names
+FITTED        <- "Fitted Values ($/month)"  # role: fitted
+RESIDUALS     <- "Residuals"                # role: residuals
+STD_RESIDUALS <- "Standardized Residuals"   # role: std_residuals
+LEVERAGE      <- "Leverage"                 # role: leverage
+COOKS_D       <- "Cook's distance"          # role: cooks_d
+
+# Data: replace this block with your own table, for example df <- read.csv("diagnostics.csv", check.names = FALSE)
+# Apartment rent regressed on floor area, with a deliberately misspecified linear
+# fit (the true relation has mild curvature and the noise scales with size) so the
+# diagnostics show realistic non-linearity and heteroscedasticity.
+set.seed(42)
 n_obs <- 150
 floor_area_m2 <- runif(n_obs, 35, 160)
-noise_sd <- 25 + 0.9 * floor_area_m2
 monthly_rent <- 320 + 9.4 * floor_area_m2 + 0.028 * floor_area_m2^2 +
-  rnorm(n_obs, mean = 0, sd = noise_sd)
-
-listings <- tibble::tibble(floor_area_m2 = floor_area_m2, monthly_rent = monthly_rent)
-model <- lm(monthly_rent ~ floor_area_m2, data = listings)
-
-diagnostics <- tibble::tibble(
-  obs_id        = seq_len(n_obs),
-  fitted        = fitted(model),
-  residuals     = resid(model),
-  std_residuals = rstandard(model),
-  leverage      = hatvalues(model),
-  cooks_d       = cooks.distance(model)
+  rnorm(n_obs, mean = 0, sd = 25 + 0.9 * floor_area_m2)
+model <- lm(monthly_rent ~ floor_area_m2)
+df <- tibble::tibble(
+  !!FITTED        := fitted(model),
+  !!RESIDUALS     := resid(model),
+  !!STD_RESIDUALS := rstandard(model),
+  !!LEVERAGE      := hatvalues(model),
+  !!COOKS_D       := cooks.distance(model)
 )
 
-n_labeled <- 3
-influential_ids <- diagnostics$obs_id[order(diagnostics$cooks_d, decreasing = TRUE)][1:n_labeled]
-diagnostics$is_influential <- diagnostics$obs_id %in% influential_ids
-influential_points <- diagnostics[diagnostics$is_influential, ]
+# Plot: reads only df and the constants above
+n_obs <- nrow(df)
+n_labeled <- min(N_LABELED, n_obs)
+df$obs_id <- seq_len(n_obs)
+influential_ids <- df$obs_id[order(df[[COOKS_D]], decreasing = TRUE)][seq_len(n_labeled)]
+df$sqrt_abs_std_resid <- sqrt(abs(df[[STD_RESIDUALS]]))
+influential_points <- df[df$obs_id %in% influential_ids, ]
 
-# Spread the 3 index labels apart along each panel's x-axis, AND stack them at
+# Spread the index labels apart along each panel's x-axis, AND stack them at
 # different heights (vjust) by rank — horizontal nudging alone isn't enough
 # when two influential points have close fitted/leverage values (their x-nudges
 # land near each other), so the perpendicular vjust offset guarantees the
 # labels never visually cluster.
 label_spread <- 0.09
 influential_points$nudge_fitted <-
-  (rank(influential_points$fitted) - (n_labeled + 1) / 2) *
-  label_spread * diff(range(diagnostics$fitted))
+  (rank(influential_points[[FITTED]]) - (n_labeled + 1) / 2) *
+  label_spread * diff(range(df[[FITTED]], na.rm = TRUE))
 influential_points$nudge_leverage <-
-  (rank(influential_points$leverage) - (n_labeled + 1) / 2) *
-  label_spread * diff(range(diagnostics$leverage))
+  (rank(influential_points[[LEVERAGE]]) - (n_labeled + 1) / 2) *
+  label_spread * diff(range(df[[LEVERAGE]], na.rm = TRUE))
 influential_points$vjust_fitted <-
-  -0.9 - (rank(influential_points$fitted) - 1) * 0.35
+  -0.9 - (rank(influential_points[[FITTED]]) - 1) * 0.35
 influential_points$vjust_leverage <-
-  -0.9 - (rank(influential_points$leverage) - 1) * 0.35
+  -0.9 - (rank(influential_points[[LEVERAGE]]) - 1) * 0.35
 
 # --- Title -------------------------------------------------------------
 title_text <- "diagnostic-regression-panel · r · ggplot2 · anyplot.ai"
@@ -95,36 +105,37 @@ point_size  <- 2.5
 point_alpha <- 0.6
 
 # --- Panel 1: Residuals vs Fitted --------------------------------------
-p_resid_fitted <- ggplot(diagnostics, aes(x = fitted, y = residuals)) +
+p_resid_fitted <- ggplot(df, aes(x = .data[[FITTED]], y = .data[[RESIDUALS]])) +
   geom_hline(yintercept = 0, linetype = "dashed", color = INK_SOFT, linewidth = 0.4) +
   geom_point(color = POINT_COLOR, size = point_size, alpha = point_alpha) +
   geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
               color = SMOOTH_COLOR, linewidth = 0.9) +
   geom_point(data = influential_points, color = INFLUENTIAL_COLOR, size = point_size + 0.6) +
   geom_text(data = influential_points,
-            aes(x = fitted + nudge_fitted, label = obs_id, vjust = vjust_fitted),
+            aes(x = .data[[FITTED]] + nudge_fitted, label = obs_id, vjust = vjust_fitted),
             color = INK, size = 2.8, fontface = "plain") +
   scale_y_continuous(expand = expansion(mult = c(0.05, 0.20))) +
-  labs(title = "Residuals vs Fitted", x = "Fitted Values ($/month)", y = "Residuals") +
+  labs(title = "Residuals vs Fitted", x = FITTED, y = RESIDUALS) +
   anyplot_theme
 
 # --- Panel 2: Normal Q-Q -------------------------------------------------
-qq_order <- order(diagnostics$std_residuals)
+std_ok   <- !is.na(df[[STD_RESIDUALS]])
+qq_order <- df$obs_id[std_ok][order(df[[STD_RESIDUALS]][std_ok])]
 qq_data <- tibble::tibble(
   obs_id      = qq_order,
-  theoretical = qnorm(ppoints(n_obs)),
-  sample      = diagnostics$std_residuals[qq_order]
+  theoretical = qnorm(ppoints(length(qq_order))),
+  sample      = df[[STD_RESIDUALS]][qq_order]
 )
 qq_influential <- qq_data[qq_data$obs_id %in% influential_ids, ]
 qq_influential$nudge_theoretical <-
-  (rank(qq_influential$theoretical) - (n_labeled + 1) / 2) *
+  (rank(qq_influential$theoretical) - (nrow(qq_influential) + 1) / 2) *
   label_spread * diff(range(qq_data$theoretical))
 qq_influential$vjust_theoretical <-
   -0.9 - (rank(qq_influential$theoretical) - 1) * 0.35
 
 qq_probs      <- c(0.25, 0.75)
-qq_slope      <- diff(quantile(diagnostics$std_residuals, qq_probs)) / diff(qnorm(qq_probs))
-qq_intercept  <- quantile(diagnostics$std_residuals, qq_probs[1]) - qq_slope * qnorm(qq_probs[1])
+qq_slope      <- diff(quantile(qq_data$sample, qq_probs)) / diff(qnorm(qq_probs))
+qq_intercept  <- quantile(qq_data$sample, qq_probs[1]) - qq_slope * qnorm(qq_probs[1])
 
 p_qq <- ggplot(qq_data, aes(x = theoretical, y = sample)) +
   geom_abline(slope = qq_slope, intercept = qq_intercept,
@@ -135,71 +146,61 @@ p_qq <- ggplot(qq_data, aes(x = theoretical, y = sample)) +
             aes(x = theoretical + nudge_theoretical, label = obs_id, vjust = vjust_theoretical),
             color = INK, size = 2.8, fontface = "plain") +
   scale_y_continuous(expand = expansion(mult = c(0.05, 0.20))) +
-  labs(title = "Normal Q-Q", x = "Theoretical Quantiles", y = "Standardized Residuals") +
+  labs(title = "Normal Q-Q", x = "Theoretical Quantiles", y = STD_RESIDUALS) +
   anyplot_theme
 
 # --- Panel 3: Scale-Location ---------------------------------------------
-diagnostics$sqrt_abs_std_resid <- sqrt(abs(diagnostics$std_residuals))
-influential_points$sqrt_abs_std_resid <- sqrt(abs(influential_points$std_residuals))
-
-p_scale_location <- ggplot(diagnostics, aes(x = fitted, y = sqrt_abs_std_resid)) +
+p_scale_location <- ggplot(df, aes(x = .data[[FITTED]], y = sqrt_abs_std_resid)) +
   geom_point(color = POINT_COLOR, size = point_size, alpha = point_alpha) +
   geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
               color = SMOOTH_COLOR, linewidth = 0.9) +
   geom_point(data = influential_points, color = INFLUENTIAL_COLOR, size = point_size + 0.6) +
   geom_text(data = influential_points,
-            aes(x = fitted + nudge_fitted, label = obs_id, vjust = vjust_fitted),
+            aes(x = .data[[FITTED]] + nudge_fitted, label = obs_id, vjust = vjust_fitted),
             color = INK, size = 2.8, fontface = "plain") +
   scale_y_continuous(expand = expansion(mult = c(0.05, 0.20))) +
-  labs(title = "Scale-Location", x = "Fitted Values ($/month)",
-       y = expression(sqrt("|Standardized Residuals|"))) +
+  labs(title = "Scale-Location", x = FITTED,
+       y = bquote(sqrt(.(paste0("|", STD_RESIDUALS, "|"))))) +
   anyplot_theme
 
 # --- Panel 4: Residuals vs Leverage (with Cook's distance contours) ------
-p_params <- length(coef(model))  # intercept + slope = 2
-max_leverage <- max(diagnostics$leverage)
+# The hat values of a fitted model sum to its number of parameters.
+p_params <- round(sum(df[[LEVERAGE]], na.rm = TRUE))
+max_leverage <- max(df[[LEVERAGE]], na.rm = TRUE)
 leverage_grid <- seq(max_leverage * 0.02, max_leverage * 1.15, length.out = 200)
 
-# Both contours are decreasing functions of leverage, so their lowest values
-# over the plotted range are reached at max leverage — the y-axis must extend
-# at least that far or the contour is invisible. Size the axis off the
-# stricter D=1.0 threshold so it's always visibly reachable (not just D=0.5),
-# even though this widens the axis and shrinks the primary point cloud a bit.
-cook_1_floor <- sqrt(1.0 * p_params * (1 - max_leverage) / max_leverage)
-y_limit <- max(4, max(abs(diagnostics$std_residuals)) * 1.3, cook_1_floor * 1.15)
+# Every contour is a decreasing function of leverage, so its lowest value over
+# the plotted range is reached at max leverage — the y-axis must extend at
+# least that far or the contour is invisible. Size the axis off the stricter
+# threshold so it's always visibly reachable, even though this widens the axis
+# and shrinks the primary point cloud a bit.
+cook_floor <- sqrt(max(COOK_LEVELS) * p_params * (1 - max_leverage) / max_leverage)
+y_limit <- max(max(abs(df[[STD_RESIDUALS]]), na.rm = TRUE) * 1.3, cook_floor * 1.15)
 
-cook_contours <- tibble::tibble(
-  leverage      = rep(leverage_grid, 4),
-  std_residuals = c(
-    sqrt(0.5 * p_params * (1 - leverage_grid) / leverage_grid),
-    -sqrt(0.5 * p_params * (1 - leverage_grid) / leverage_grid),
-    sqrt(1.0 * p_params * (1 - leverage_grid) / leverage_grid),
-    -sqrt(1.0 * p_params * (1 - leverage_grid) / leverage_grid)
-  ),
-  # each sign/level combination is its own monotonic branch — sharing a group
-  # between the positive and negative halves of the same level would make
-  # geom_line zigzag between the two branches instead of drawing two curves
-  branch = rep(c("0.5-upper", "0.5-lower", "1.0-upper", "1.0-lower"), each = length(leverage_grid))
-)
+# each sign/level combination is its own monotonic branch — sharing a group
+# between the positive and negative halves of the same level would make
+# geom_line zigzag between the two branches instead of drawing two curves
+cook_contours <- expand.grid(leverage = leverage_grid, level = COOK_LEVELS, sign = c(1, -1))
+cook_contours$std_residuals <-
+  cook_contours$sign * sqrt(cook_contours$level * p_params * (1 - cook_contours$leverage) / cook_contours$leverage)
+cook_contours$branch <- paste(cook_contours$level, cook_contours$sign)
 
-# Place both labels close to max leverage (where each curve is lowest) so
-# their required height stays near the axis's data-driven floor; staggering
-# the leverage position also keeps "D=0.5" and "D=1.0" from colliding in x.
-cook_label_leverage <- max_leverage * c(0.82, 1.00)
-cook_labels <- tibble::tibble(
-  leverage      = cook_label_leverage,
-  std_residuals = c(
-    sqrt(0.5 * p_params * (1 - cook_label_leverage[1]) / cook_label_leverage[1]),
-    sqrt(1.0 * p_params * (1 - cook_label_leverage[2]) / cook_label_leverage[2])
-  ),
-  label = c("D=0.5", "D=1.0")
+# Place the labels close to max leverage (where each curve is lowest) so their
+# required height stays near the axis's data-driven floor; staggering the
+# leverage position also keeps the labels from colliding in x.
+cook_labels <- data.frame(
+  level    = COOK_LEVELS,
+  leverage = max_leverage * seq(0.82, 1.00, length.out = length(COOK_LEVELS))
 )
+cook_labels$std_residuals <-
+  sqrt(cook_labels$level * p_params * (1 - cook_labels$leverage) / cook_labels$leverage)
+cook_labels$label <- sprintf("D=%.1f", cook_labels$level)
 cook_labels <- cook_labels[cook_labels$std_residuals <= y_limit, ]
 
-p_resid_leverage <- ggplot(diagnostics, aes(x = leverage, y = std_residuals)) +
-  geom_line(data = cook_contours, aes(group = branch),
+p_resid_leverage <- ggplot(df, aes(x = .data[[LEVERAGE]], y = .data[[STD_RESIDUALS]])) +
+  geom_line(data = cook_contours, aes(x = leverage, y = std_residuals, group = branch),
             color = CONTOUR_COLOR, linetype = "dashed", linewidth = 0.6) +
-  geom_text(data = cook_labels, aes(label = label),
+  geom_text(data = cook_labels, aes(x = leverage, y = std_residuals, label = label),
             color = CONTOUR_COLOR, size = 2.6, hjust = 0.5, vjust = -1.0) +
   geom_hline(yintercept = 0, linetype = "dashed", color = INK_SOFT, linewidth = 0.4) +
   geom_point(color = POINT_COLOR, size = point_size, alpha = point_alpha) +
@@ -207,11 +208,11 @@ p_resid_leverage <- ggplot(diagnostics, aes(x = leverage, y = std_residuals)) +
               color = SMOOTH_COLOR, linewidth = 0.9) +
   geom_point(data = influential_points, color = INFLUENTIAL_COLOR, size = point_size + 0.6) +
   geom_text(data = influential_points,
-            aes(x = leverage + nudge_leverage, label = obs_id, vjust = vjust_leverage),
+            aes(x = .data[[LEVERAGE]] + nudge_leverage, label = obs_id, vjust = vjust_leverage),
             color = INK, size = 2.8, fontface = "plain") +
-  coord_cartesian(xlim = range(diagnostics$leverage) * c(0.9, 1.1),
-                   ylim = c(-y_limit, y_limit)) +
-  labs(title = "Residuals vs Leverage", x = "Leverage", y = "Standardized Residuals") +
+  coord_cartesian(xlim = range(df[[LEVERAGE]], na.rm = TRUE) * c(0.9, 1.1),
+                  ylim = c(-y_limit, y_limit)) +
+  labs(title = "Residuals vs Leverage", x = LEVERAGE, y = STD_RESIDUALS) +
   anyplot_theme
 
 # --- Combine into a 2x2 grid with a shared title and legend caption ------
@@ -220,7 +221,8 @@ combined <- arrangeGrob(
   ncol = 2, nrow = 2,
   top = grid::textGrob(title_text, gp = grid::gpar(col = INK, fontsize = title_fontsize)),
   bottom = grid::textGrob(
-    "Green = observation  ·  Red = top 3 by Cook's distance  ·  Blue = LOESS trend\nAmber (panel 4) = Cook's distance contours at D=0.5 and D=1.0",
+    sprintf("Green = observation  ·  Red = top %d by Cook's distance  ·  Blue = LOESS trend\nAmber (panel 4) = Cook's distance contours at D=%s and D=%s",
+            n_labeled, format(COOK_LEVELS[1], nsmall = 1), format(COOK_LEVELS[2], nsmall = 1)),
     gp = grid::gpar(col = INK_SOFT, fontsize = 8, lineheight = 1.3)
   )
 )
