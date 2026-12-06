@@ -14,7 +14,7 @@ An alluvial diagram visualizes how entities flow or transition between discrete 
 
 - `time_point` (categorical/ordinal) - discrete time steps or ordered stages (columns)
 - `category` (categorical) - the category or state at each time point
-- `value` (numeric) - count or proportion of entities in each category at each time point
+- `value` (numeric) - Computed: the size of each category's block at a time point, the sum of the flows that leave it (at the last time point, of those that arrive); a count or proportion of entities, which a table may also carry as a column
 - `flow` (numeric) - magnitude of transition between categories across time points
 - Size: 3-6 time points, 3-8 categories per time point
 - Example: Invented customer counts across four quarters as time points, with subscription plans (Free, Basic, Pro, Churned) as categories

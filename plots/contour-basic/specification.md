@@ -15,7 +15,7 @@ A contour plot displays isolines (level curves) of a 2D scalar field, connecting
 
 - `x` (numeric) - X-axis coordinates forming a regular grid
 - `y` (numeric) - Y-axis coordinates forming a regular grid
-- `z` (numeric) - Scalar values at each (x, y) grid point representing the surface height
+- `z` (numeric) - Computed by a density route (a kernel density estimate over x and y points), otherwise the scalar values at each (x, y) grid point representing the surface height
 - Size: Grid of 20x20 to 100x100 points
 - Example: Mathematical function z = f(x, y) evaluated on a meshgrid, or interpolated measurement data
 
