@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' feynman-basic: Feynman Diagram for Particle Interactions
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-01
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -20,6 +20,8 @@ COL_FERMION <- "#009E73"  # pos 1 — quarks/fermions (green)
 COL_BOSON   <- "#C475FD"  # pos 2 — scalar Higgs boson (lavender)
 COL_PHOTON  <- "#4467A3"  # pos 3 — photons (blue, EM radiation)
 COL_GLUON   <- "#BD8233"  # pos 4 — gluons (ochre, QCD)
+
+# Constants
 
 # --- Helper: wavy photon line (sinusoidal, perpendicular to path) -----------
 wavy_line <- function(x0, y0, x1, y1, n_waves = 3, amplitude = 0.35, n_pts = 300) {
@@ -46,6 +48,7 @@ gluon_line <- function(x0, y0, x1, y1, n_loops = 5, radius = 0.3, n_pts = 600) {
          y = y0 + along * uy + across * py)
 }
 
+# Data: the diagram's geometry, replace this block with your own vertices and lines
 # --- Diagram: gg -> H -> gamma gamma (Higgs via gluon fusion) ---------------
 # Coordinate space: x in [0, 16], y in [0, 9]  (16:9 aspect ratio)
 #
@@ -102,12 +105,17 @@ labels_df <- tibble(
   label = c("g",  "g",  "H",  "γ",   "γ",   "t", "t", "t",  "t",  "t",  "t"),
   hjust = c(1.0,  1.0,  0.5,  0.0,   0.0,   0.5, 0.5, 0.5,  0.5,  0.5,  0.5),
   vjust = c(0.5,  0.5,  0.0,  0.5,   0.5,   0.5, 0.5, 0.5,  0.5,  0.5,  0.5),
-  col   = c(rep(COL_GLUON, 2), COL_BOSON, rep(COL_PHOTON, 2), rep(COL_FERMION, 6))
+  kind  = c(rep("gluon", 2), "boson", rep("photon", 2), rep("fermion", 6))
 )
 
+# Plot: reads only the geometry above
 # --- Title ------------------------------------------------------------------
 plot_title    <- "feynman-basic · r · ggplot2 · anyplot.ai"
 plot_subtitle <- "Higgs Boson Production via Gluon Fusion:  gg → H → γγ"
+
+# Label colors follow the line type of each particle
+line_colors    <- c(fermion = COL_FERMION, boson = COL_BOSON, photon = COL_PHOTON, gluon = COL_GLUON)
+labels_colored <- labels_df |> mutate(col = unname(line_colors[kind]))
 
 # --- Build plot -------------------------------------------------------------
 p <- ggplot() +
@@ -132,8 +140,8 @@ p <- ggplot() +
   # Interaction vertex dots (theme-adaptive INK color)
   geom_point(data = vertices, aes(x = x, y = y),
              color = INK, size = 3.5, shape = 16) +
-  # Particle labels — colored italic, using scale_color_identity()
-  geom_text(data = labels_df,
+    # Particle labels — colored italic, using scale_color_identity()
+  geom_text(data = labels_colored,
             aes(x = x, y = y, label = label,
                 hjust = hjust, vjust = vjust, color = col),
             size = 5.5, fontface = "italic") +
