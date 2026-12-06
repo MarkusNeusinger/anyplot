@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -41,7 +41,8 @@ PATIENT_WT  <- "Patient weight (kg)"                            # role: patient_
 set.seed(42)
 age_months   <- 0:60
 z_scores     <- c(-1.880, -1.280, -0.675, 0, 0.675, 1.280, 1.880)
-p50_fn       <- function(t) 3.3 + 2.0 * sqrt(t) - 0.016 * t
+p50_fn       <- splinefun(c(0, 1, 3, 6, 12, 24, 36, 48, 60),
+                          c(3.2, 4.2, 5.8, 7.3, 8.9, 11.5, 13.9, 16.1, 18.2), method = "monoH.FC")
 sd_fn        <- function(t) 0.45 + 0.12 * sqrt(t)
 patient_ages <- c(0, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36, 42, 48, 54, 60)
 patient_wt   <- p50_fn(patient_ages) - 0.45 * sd_fn(patient_ages) +
@@ -82,6 +83,11 @@ p <- ggplot(df, aes(x = .data[[AGE]])) +
   # Patient measurements: connected markers in brand green
   geom_line(data = patient_df, aes(x = .data[[PATIENT_AGE]], y = .data[[PATIENT_WT]]), color = BRAND, linewidth = 1.2) +
   geom_point(data = patient_df, aes(x = .data[[PATIENT_AGE]], y = .data[[PATIENT_WT]]), color = BRAND, size = 2.5, shape = 16) +
+  # Direct label for the patient series
+  geom_label(data = patient_df[ceiling(nrow(patient_df) * 0.75), ],
+             aes(x = .data[[PATIENT_AGE]], y = .data[[PATIENT_WT]], label = "Patient"),
+             color = BRAND, fill = PAGE_BG, linewidth = 0, size = 3.6, fontface = "bold",
+             nudge_y = -1.3, label.padding = unit(0.15, "lines")) +
   # Right-margin percentile labels (clip = "off" draws them past the panel edge)
   geom_text(data = label_df, aes(x = x, y = y, label = label),
             color = INK_MUTED, size = 3.4, hjust = 0, inherit.aes = FALSE) +
