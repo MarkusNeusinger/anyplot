@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-load-duration: Load Duration Curve for Energy Systems
 #' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 93/100 | Created: 2026-06-10
+#' Quality: 79/100 | Created: 2026-06-10
 
 library(ggplot2)
 library(scales)
