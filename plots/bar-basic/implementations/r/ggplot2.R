@@ -19,26 +19,30 @@ IMPRINT_PALETTE <- c(
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# Data - Annual budget by department (USD millions), descending order
-departments <- c(
-  "Engineering", "R&D", "Operations", "Sales",
-  "Marketing", "Finance", "Design", "HR"
-)
-budgets     <- c(48.5, 42.1, 35.7, 31.2, 22.8, 18.4, 14.9, 11.3)
+# Columns: set these to your table's column names
+DEPARTMENT <- "Department"                    # role: category
+BUDGET     <- "Annual Budget (USD Millions)"  # role: value
 
-df <- data.frame(
-  department = factor(departments, levels = departments),
-  budget     = budgets,
-  highlight  = ifelse(departments == "Engineering", "top", "rest")
+# Data: replace this block with your own table, for example df <- read.csv("budgets.csv", check.names = FALSE)
+df <- tibble::tibble(
+  !!DEPARTMENT := c(
+    "Engineering", "R&D", "Operations", "Sales",
+    "Marketing", "Finance", "Design", "HR"
+  ),
+  !!BUDGET     := c(48.5, 42.1, 35.7, 31.2, 22.8, 18.4, 14.9, 11.3)
 )
 
-# Plot
+# Plot: reads only df and the constants above
 plot_title <- "bar-basic · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(df, aes(x = department, y = budget, fill = highlight)) +
+# Keep the data's order on the axis; accent the largest bar
+df[[DEPARTMENT]] <- factor(df[[DEPARTMENT]], levels = unique(df[[DEPARTMENT]]))
+df$emphasis <- ifelse(df[[BUDGET]] == max(df[[BUDGET]], na.rm = TRUE), "top", "rest")
+
+p <- ggplot(df, aes(x = .data[[DEPARTMENT]], y = .data[[BUDGET]], fill = emphasis)) +
   geom_col(width = 0.70) +
   geom_text(
-    aes(label = sprintf("$%.1fM", budget)),
+    aes(label = sprintf("$%.1fM", .data[[BUDGET]])),
     vjust = -0.5,
     size  = 2.8,
     color = INK_SOFT
@@ -56,8 +60,8 @@ p <- ggplot(df, aes(x = department, y = budget, fill = highlight)) +
   ) +
   labs(
     title = plot_title,
-    x     = "Department",
-    y     = "Annual Budget (USD Millions)"
+    x     = DEPARTMENT,
+    y     = BUDGET
   ) +
   theme_minimal(base_size = 8) +
   theme(
