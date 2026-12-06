@@ -7,17 +7,28 @@ library(ggplot2)
 library(tibble)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -------------------------------------------------------------
+# Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
+
+# Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
-BRAND <- IMPRINT_PALETTE[1]
 
-# --- Data: term frequencies from a renewable-energy report scan ---------------
+# Continuous ramp for colored marks (Imprint, theme-specific stops)
+SEQ_MARKS <- if (THEME == "light") {
+  list(colours = c("#009E73", "#024582", "#351E45"), values = c(0, 0.687, 1))
+} else {
+  list(colours = c("#6F7E20", "#009E73", "#CDD9FF"), values = c(0, 0.21, 1))
+}
+
+# Columns: set these to your table's column names
+WORD      <- "Word"       # role: word
+FREQUENCY <- "Frequency"  # role: frequency
+
+# Data: replace this block with your own table, for example df <- read.csv("terms.csv", check.names = FALSE)
+set.seed(42)
 terms <- c(
   "solar", "wind", "energy", "renewable", "grid", "battery", "storage",
   "efficiency", "carbon", "emissions", "turbine", "hydropower", "biomass",
@@ -26,11 +37,16 @@ terms <- c(
   "consumption", "demand", "supply", "market", "subsidy", "reliability",
   "recycling"
 )
-rank_order <- seq_along(terms)
-base_freq  <- 150 / rank_order^0.65
-frequency  <- pmax(round(base_freq + rnorm(length(terms), mean = 0, sd = 4)), 5)
+base_freq <- 150 / seq_along(terms)^0.65
+df <- tibble::tibble(
+  !!WORD      := terms,
+  !!FREQUENCY := pmax(round(base_freq + rnorm(length(terms), mean = 0, sd = 4)), 5)
+)
 
-word_freq <- tibble(word = terms, frequency = frequency)
+# Plot: reads only df and the constants above
+word_freq <- tibble::tibble(word = df[[WORD]], frequency = df[[FREQUENCY]])
+# A word without a frequency has no size, so it is left out of the layout.
+word_freq <- word_freq[!is.na(word_freq$frequency), ]
 word_freq <- word_freq[order(-word_freq$frequency), ]
 
 # Font size scales with sqrt(frequency) so rendered AREA (not height) tracks
@@ -145,7 +161,6 @@ for (i in seq_len(n_words)) {
 word_freq$x <- placed_x
 word_freq$y <- placed_y
 
-# --- Plot -----------------------------------------------------------------
 plot_title <- "wordcloud-basic · r · ggplot2 · anyplot.ai"
 title_ratio <- if (nchar(plot_title) > 67) 67 / nchar(plot_title) else 1.0
 title_size <- round(12 * title_ratio)
@@ -154,7 +169,8 @@ p <- ggplot(word_freq, aes(x = x, y = y, label = word,
                             size = text_size, color = frequency)) +
   geom_text(fontface = "bold", family = "sans") +
   scale_size_identity() +
-  scale_color_gradient(low = BRAND, high = "#4467A3", guide = "none") +
+  scale_color_gradientn(colours = SEQ_MARKS$colours, values = SEQ_MARKS$values,
+                        guide = "none") +
   scale_x_continuous(limits = c(-box_half_w, box_half_w), expand = c(0, 0)) +
   scale_y_continuous(limits = c(-box_half_h, box_half_h), expand = c(0, 0)) +
   coord_fixed(ratio = 1, clip = "off") +
