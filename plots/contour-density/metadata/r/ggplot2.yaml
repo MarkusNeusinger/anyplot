@@ -2,106 +2,109 @@ library: ggplot2
 language: r
 specification_id: contour-density
 created: '2026-09-04T23:11:40Z'
-updated: '2026-09-04T23:40:24Z'
+updated: '2026-12-06T18:16:28Z'
 generated_by: claude-sonnet
-workflow_run: 33928307073
+workflow_run: 47683531324
 issue: 2552
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-density/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Both defects flagged in attempts 1 and 2 are now fixed: the smaller cluster''s
-    outer contour band closes cleanly (verified via zoomed crops in both themes) and
-    the subtitle "Two distinct eruption modes: short/frequent and long/rare bursts"
-    now renders correctly, restoring the intended data-storytelling cue'
-  - 'Correct Imprint imprint_seq gradient (#009E73 -> #4467A3) for the density fill,
-    identical between light and dark renders'
-  - Uses the real, built-in Old Faithful dataset (faithful$eruptions vs faithful$waiting)
-    -- a textbook-neutral, genuinely bimodal showcase for density contours
-  - Idiomatic stat_density_2d(geom = "polygon", contour_var = "density") with after_stat(level)
-    plus a low-alpha geom_point() overlay gives both density gradient and raw-data
-    context, matching the spec's optional scatter-overlay note
-  - Theme-adaptive chrome (background, ink, grid, legend) correctly threaded through
-    both renders; canvas size gate passed (3200x1800)
-  - Well-documented padding rationale (25% scale-range padding) explaining why the
-    KDE grid needs slack beyond the raw data range for both clusters to close
+  - 'Filled density contours use the Imprint imprint_seq fields stops of each theme
+    (light #66E2B2 → #009E73 → #024582 → #351E45, dark #404C02 → #009E73 → #CDD9FF),
+    so the eight bands are clearly told apart and the strongest color marks the densest
+    core in both renders'
+  - 'Idiomatic stat_density_2d(geom = "polygon", contour_var = "density") with fill
+    mapped through after_stat(level): ggplot2''s stat layer computes the KDE and the
+    levels, and the Density color bar states which way density rises'
+  - 'Real, neutral Old Faithful data (faithful$eruptions vs faithful$waiting): two
+    separate clusters, each inside its own nested rings, with sparse tail points between
+    them'
+  - Scatter overlay drawn as small faint INK points (size 1, alpha 0.25) at their
+    exact values, so the contours stay the main signal and can be checked against
+    the points
+  - 'Adaptable structure: column constants with role comments above one Data block,
+    columns read through .data[[...]] and axis titles set from the constants'
+  - 'Clear typographic hierarchy: bold title, soft INK_SOFT subtitle stating the two
+    eruption modes, ticks and minor grid removed'
   weaknesses:
-  - Center of the large (long-eruption) cluster still shows some point overplotting
-    at size = 1.0, alpha = 0.25, though noticeably reduced from attempt 2's size =
-    1.3, alpha = 0.35 -- a slightly lower alpha (~0.15-0.2) in the densest core would
-    further sharpen individual-point resolution without losing the overlay's value
-  - Design Excellence is solid but not exceptional -- the two-cluster composition
-    is clean and correctly polished now, but nothing (e.g. a peak-pointing annotation
-    or emphasis technique) pushes it beyond "well-executed" into genuinely distinctive
-    storytelling territory
+  - 'SC-03 (both): both axes run far past the data — the y axis spans about 27–112
+    min while waiting times lie 43–96, the x axis about 0.7–6.1 min while durations
+    lie 1.6–5.1 — leaving empty bands below, left and right of the clusters (roughly
+    a third of the plot area) → limits a little outside the data (about 5–10 % padding);
+    outer contours cut at the plot edge are expected by the spec. Likely cause: x_pad
+    / y_pad = 25 % of the data range in scale_x_continuous / scale_y_continuous limits.'
+  - 'Suggestion: a slightly lower point alpha in the dark core of the long-eruption
+    cluster would keep individual points readable against the #351E45 band in the
+    light render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white and not dark.
-      Chrome: Bold dark title "Old Faithful Eruptions · contour-density · r · ggplot2 · anyplot.ai" at top, fully visible and uncropped. Subtitle "Two distinct eruption modes: short/frequent and long/rare bursts" now renders correctly directly beneath it in softer gray (this was missing in attempt 2). Dark-ink axis titles "Eruption Duration (min)" / "Waiting Time to Next Eruption (min)" and softer gray tick labels are all clearly legible. A "Density" colorbar legend sits to the right with generous margin from the canvas edge.
-      Data: Two filled density-contour islands use the Imprint imprint_seq gradient (#009E73 -> #4467A3), green outer / blue core, over the classic Old Faithful scatter points in low-alpha dark ink. Zoomed inspection of the smaller cluster's outer boundary (notched in attempts 1-2) confirms it is now a clean, smoothly closed ellipse with no gaps.
-      Legibility verdict: PASS (all text readable, no clipping).
+      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
+      Chrome: Bold dark title "Old Faithful Eruptions · contour-density · r · ggplot2 · anyplot.ai" at top-left (about 75 % of the width), soft gray subtitle "Two distinct eruption modes: short/frequent and long/rare bursts" beneath it. Dark axis titles "Eruption Duration (min)" and "Waiting Time to Next Eruption (min)", gray tick labels (2/4/6, 30–110), subtle major grid, no ticks. "Density" color bar at the right (0.005–0.020). Nothing clipped or overlapping.
+      Data: Two filled density-contour islands in the imprint_seq light fields ramp: mint #66E2B2 outer band through brand green #009E73 and blue #024582 to a deep plum #351E45 core in the long-eruption cluster (around 4.3 min / 80 min); the short-eruption cluster (around 2 min / 54 min) reaches the teal-blue mid levels. Bands are clearly distinct. Small faint dark points (alpha 0.25) overlay the clusters with sparse tail points between them. Axes padded generously: empty space below about 40 min and beyond the clusters left/right.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black and not light.
-      Chrome: Title, subtitle, axis titles, and tick labels all flip to light/off-white tones and remain fully legible -- no dark-on-dark failures. Subtitle renders correctly here too.
-      Data: Data colors are pixel-identical to the light render (same green->blue gradient, same two islands, same point pattern) -- only chrome flipped. Zoomed inspection confirms the smaller cluster's outer band is likewise a clean, closed ellipse in this theme, matching the light-render fix.
-      Legibility verdict: PASS (all text readable in dark theme, no dark-on-dark or light-on-light issues).
+      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
+      Chrome: Title, subtitle, axis titles and tick labels flip to light/off-white tones and are fully legible; no dark-on-dark text. Grid subtle but visible; color bar labels readable.
+      Data: Same geometry; the continuous ramp correctly takes the dark fields stops: olive #404C02 outer band → brand green #009E73 → pale periwinkle #CDD9FF core, so the strongest (brightest) color marks the densest region on the dark page. Points flip to light ink at low alpha. Bands distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit sizes, readable in both themes, title and now-working subtitle
-          both fit without clipping
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, or data
+        comment: No text collisions; points over filled bands are faint overlay
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Contour bands and points visible; some residual overplotting in the
-          dense core of the larger cluster
+        comment: Bands distinct in both themes; small faint points suit 272 observations;
+          color bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential gradient is CVD-safe and high-contrast
+        comment: Lightness-monotone Imprint ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, legend near plot, nothing cut off
+        comment: Drawing fills the canvas; legend near the plot; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (min)
+        comment: Descriptive titles with units (min)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient correct, theme-correct chrome in both renders
+        comment: imprint_seq with the fields stops of each theme; theme-correct chrome
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -109,24 +112,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Thoughtful gradient and clean composition, both prior defects resolved,
-          but short of publication-tier polish
+        comment: 'Bold title over a soft subtitle, ticks removed, borderless polygons:
+          a deliberate hierarchy slightly beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Contour bands now close cleanly in both themes; subtle grid, minimal
-          chrome, generous whitespace
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Working subtitle explicitly states the bimodal insight and gradient
-          reinforces it, but no further emphasis technique beyond that
+        comment: Minor grid and ticks dropped, legend without frame, clean band edges
+          (color = NA)
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Subtitle states the two eruption modes the contours reveal; data
+          chosen for its bimodal story
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,25 +137,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct filled density-contour plot
+        comment: Filled 2D KDE contour plot with optional scatter overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contour levels, density gradient, scatter overlay all present
+        comment: 'C1–C5 met: nested rings per cluster, several levels with a Density
+          color bar, fitting smoothing, faint overlay, sequential fill with distinct
+          bands'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correctly assigned, full data range visible
+        passed: false
+        comment: Axes run far past the data (25 % padding) — defect line
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend label matches data
+        comment: Mandated title with descriptive prefix; 'Density' color bar
     data_quality:
       score: 15
       max: 15
@@ -162,20 +167,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both bimodal clusters, inner/outer density gradient, scatter overlay
-          all shown
+        comment: Two separate peaks, density gradient, tail points
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral, well-known Old Faithful dataset
+        comment: Real Old Faithful dataset, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values match known real-world eruption/waiting ranges
+        comment: Durations 1.6–5.1 min and waits 43–96 min match the faithful data;
+          no Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -185,49 +190,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: 'Linear script: tokens, column constants, Data, Plot, Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: Deterministic built-in data, set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, ragg, scales all used
+        comment: ggplot2, ragg, scales (alpha) all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake functionality
+        comment: KDE and levels computed by stat_density_2d; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct ggsave + ragg::agg_png, plot-{theme}.png naming
+        comment: ggsave with ragg::agg_png to plot-{THEME}.png at 3200x1800
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Canonical stat_density_2d(geom="polygon") + after_stat(level) usage
+        passed: false
+        comment: stat_density_2d with contour_var and after_stat(level), .data[[...]]
+          pronoun, gradientn with stop values
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: ggplot2's stat-layer contour machinery and NSE after_stat() mapping
-          are reasonably distinctive to the grammar-of-graphics approach
+        comment: after_stat() mapping of a stat-computed variable to fill is a grammar-of-graphics
+          idiom specific to ggplot2
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T18:13:14Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -238,5 +247,6 @@ impl_tags:
   dataprep:
   - kde
   styling:
+  - custom-colormap
   - alpha-blending
-  - gradient-fill
+  - grid-styling
