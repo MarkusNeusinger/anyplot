@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 #' Library: ggplot2 | R
-#' Quality: 76/100 | Created: 2026-06-08
+#' Quality: pending | Created: 2026-06-08
 
 library(ggplot2)
 library(dplyr)
