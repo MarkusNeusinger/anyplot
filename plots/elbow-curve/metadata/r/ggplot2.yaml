@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: elbow-curve
 created: '2026-09-05T00:43:30Z'
-updated: '2026-12-06T18:53:57Z'
+updated: '2026-12-06T19:01:25Z'
 generated_by: claude-sonnet
-workflow_run: 47687405529
+workflow_run: 47688158083
 issue: 2333
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,42 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/elbow-cur
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Theme tokens threaded through every element: grid at INK 15%, ink-ringed elbow
-    marker flips its stroke with the theme, text light-on-dark and dark-on-light'
+  - 'Theme tokens reach every element: grid at INK 15%, the ring on the elbow marker
+    switches with the theme (dark ink on light, light ink on dark), and all text is
+    dark on the light page and light on the dark page'
   - 'Elbow found by a Kneedle computation (k=4) and marked at the curve''s own point
-    by an enlarged shape=21 marker, a dashed vertical guide and a ''Elbow: k = 4''
+    by an enlarged shape=21 marker, a dashed vertical guide and an ''Elbow: k = 4''
     label'
+  - Y axis breaks every 1000 (scales::breaks_width(1000)) so every point, including
+    k=1 near 5400, can be read off a nearby tick
+  - The tinted post-elbow plateau is explained by a direct label 'Diminishing returns
+    beyond the elbow' set in INK_SOFT, one step below the INK elbow label
   - Per-layer data= overrides in one ggplot stack (plateau slice for geom_ribbon,
-    single-row highlight layer) — idiomatic grammar-of-graphics layering
-  - 'Adaptable structure: column constants with roles, a single # Data block ending
-    in df, and plot code reading columns through .data[[...]]'
-  - Whole-number x breaks from the data (scale_x_continuous(breaks = df[[K]])) so
-    every tested k is labelled
+    single-row highlight layer) are idiomatic grammar-of-graphics layering
+  - Whole-number x breaks from the data (scale_x_continuous(breaks = df[[K]])) label
+    every tested k
   weaknesses:
-  - 'SC-03 (both): the y axis is labelled only at 0, 2000 and 4000, so the k=1 point
-    near 5400 sits above the last tick and its value cannot be read off → breaks every
-    1000 through 5000 or 6000 (+3 ticks). Likely cause: scale_y_continuous(limits
-    = c(0, NA)) with default breaks.'
-  - 'SC-04 (both): the translucent green band under the curve from k=4 to k=10 has
-    no legend entry or direct label, so the reader cannot tell what the shading means
-    → give it a short direct label or drop the band. Likely cause: geom_ribbon(data
-    = df_plateau) drawn without any key.'
   - 'Suggestion: format the y tick labels with a thousands separator (scales::label_comma())
     for faster reading.'
+  - 'Suggestion: set the ''Diminishing returns beyond the elbow'' label a little lower,
+    nearer the tinted band it explains.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'elbow-curve · r · ggplot2 · anyplot.ai' top-left in dark ink (~45% width); axis titles 'Number of Clusters (k)' and 'Inertia (Within-Cluster Sum of Squares)' in dark ink; tick labels 1–10 and 0/2000/4000 in soft grey; three subtle y gridlines at INK 15%; no x grid, no ticks; grey dashed vertical guide at k=4; 'Elbow: k = 4' label in dark ink.
-      Data: single #009E73 line with 10 round markers falling from ~5400 (k=1) to ~215 (k=10); k=4 point enlarged with a dark ink ring; pale green tint under the curve from k=4 to k=10.
+      Chrome: title 'elbow-curve · r · ggplot2 · anyplot.ai' at top left in dark ink (~38% width, 12 pt); axis titles 'Number of Clusters (k)' and 'Inertia (Within-Cluster Sum of Squares)' in dark ink; tick labels 1–10 and 0–5000 every 1000 in soft grey; subtle horizontal gridlines at INK 15%; no x grid, no ticks; grey dashed vertical guide at k=4; 'Elbow: k = 4' in dark ink and 'Diminishing returns beyond the elbow' in soft grey, both clear of the curve. All text readable.
+      Data: one #009E73 line with 10 round markers falling from ~5400 (k=1) to ~215 (k=10); the k=4 point is enlarged with a dark ink ring; pale green tint under the curve from k=4 to k=10.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and elbow label in light ink; tick labels in light grey; gridlines subtle light at 15%; dashed guide visible grey. No dark-on-dark text.
-      Data: identical #009E73 line and markers; elbow marker ring flips to light ink; plateau tint reads as a dark green wash.
+      Chrome: title, axis titles and elbow label in light ink; tick labels and the diminishing-returns label in light grey; gridlines subtle; dashed guide visible in grey. No dark-on-dark text.
+      Data: the same #009E73 line and markers as the light render; the ring on the elbow marker switches to light ink; the plateau tint reads as a dark green wash.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,53 +56,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 14 pt, axis titles 10 pt, ticks 8 pt,
-          annotation 3.4 mm ≈ 9.7 pt); all text readable in both themes; title ~45%
-          of width
+        comment: Sizes set explicitly (title 12 pt, axis titles 10 pt, ticks 8 pt,
+          annotations 3.4/3.2 mm); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: the elbow label sits above-right of its marker, clear
-          of the line and the dashed guide'
+        comment: Both annotations sit clear of the curve, the guide and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 sparse points at size 3.8 with a 1.1 mm line — prominent and suited
-          to the density; elbow marker enlarged with an ink ring
+        comment: 10 sparse points at size 3.8 on a 1.1 mm line; enlarged ringed elbow
+          marker
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series with a grey dashed guide; no hue-only distinction,
-          good contrast on both pages
+        comment: Single green series and grey guide; no hue-only distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the 3200×1800 canvas; margins hold only title, axis
-          titles and ticks; nothing cut off
+        comment: 3200x1800, the drawing fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Number of Clusters (k)'' and ''Inertia (Within-Cluster Sum of
-          Squares)'' — descriptive, inertia is unitless'
+        comment: Descriptive axis titles; inertia is unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: '#009E73 identical in both renders; backgrounds #FAF8F1/#1A1A17;
-          grid at INK 15%, text and guide theme-correct'
+          chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -113,25 +105,25 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: Imprint green, theme tokens, explicit sizes;
-          nothing typographic decided beyond it'
+        comment: Style-guide baseline (library-prompt sizes, Imprint green, theme
+          tokens); nothing typographic decided beyond it
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: x grid and ticks removed for a line chart, layered
+          weights (1.1 mm line, 0.6-alpha dashed guide, 0.12-alpha tint), annotations
+          placed clear of the curve'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Self-chosen focal hierarchy: the post-elbow plateau is tinted, isolating
-          the diminishing-returns region beyond the Notes'' optional elbow highlight'
-      - id: DE-02
-        name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: 'Beyond baseline: x-grid and ticks removed for a line chart, layered
-          weights (1.1 mm line, 0.6-alpha dashed guide, 0.12-alpha tint), annotation
-          placed clear of the curve'
+        comment: 'Self-chosen focal hierarchy: tinted, directly labelled plateau of
+          diminishing returns beyond the Notes'' optional elbow highlight'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,29 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct elbow curve: line + markers over k'
+        comment: 'Elbow curve: line plus markers over k'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Markers at every k, line joining them in k order (straight segments),
-          whole-number x ticks 1–10, optimal k marked at the curve's own point by
-          marker, vertical line and label (C1–C4 met)
+        comment: Markers at every k, straight segments in k order, whole-number x
+          ticks, optimal k marked at its own point (C1-C4 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: x=k, y=inertia correct, but the y axis carries only 0/2000/4000 and
-          the k=1 point (~5400) sits above the last tick (defect line)
+        comment: x=k, y=inertia from zero; y ticks every 1000 to 5000, values readable
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title format correct; the green plateau shading has no key or direct
-          label (defect line)
+        comment: Title format correct; single series needs no legend; the plateau
+          shading has a direct label
     data_quality:
       score: 15
       max: 15
@@ -178,16 +168,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: K-means inertia diagnostic for customer segmentation — a real, neutral
-          ML scenario
+        comment: K-means customer segmentation diagnostic, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: inertia falls monotonically 5401→216 (seed 42 noise sd
-          15 never reverses the decline); elbow k=4 falls out of the Kneedle computation,
-          not placed'
+        comment: 'Checked: inertia falls monotonically ~5400 to ~215 in render and
+          code; elbow k=4 comes from the Kneedle computation, not set by hand; the
+          spec gives no Check values'
     code_quality:
       score: 10
       max: 10
@@ -197,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → column constants → Data → elbow computation →
-          Plot → Save, no functions
+        comment: Imports, tokens, constants, Data, elbow computation, Plot, Save;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,22 +199,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg loaded; tibble used namespaced
+        comment: ggplot2 and ragg only; tibble and scales namespaced
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Kneedle elbow detection in three lines; no available R call computes
-          it; no dead code
+        comment: Kneedle in three lines; no available call computes it; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png via ragg::agg_png, 8×4.5 in at 400 dpi
+        comment: ggsave plot-{THEME}.png via ragg, 8x4.5 in at 400 dpi
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -233,20 +221,18 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Beyond the mandated pattern: per-layer data= overrides (plateau
-          subset for geom_ribbon, single-row highlight layer) and the shape=21 fill/colour
-          idiom'
+        comment: Per-layer data= overrides (plateau slice, single-row highlight) and
+          the shape=21 fill/colour idiom
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Layer-wise data subsets in one grammar-of-graphics stack (ribbon
-          over a df slice) — some ggplot2-specific layering, otherwise generic
+        comment: Nothing distinctive beyond the mandated ggplot2 pattern
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:50:28Z'
+  rendered_at: '2026-12-06T18:58:13Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -259,5 +245,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
