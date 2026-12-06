@@ -12,123 +12,129 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 80
 review:
   strengths:
-  - Correct three-panel UpSet composition (horizontal set-size bars, top intersection-cardinality
-    bars, dot-matrix) assembled with patchwork::plot_layout, matching the canonical
-    UpSet layout precisely
-  - Intersection degree is encoded through a genuine continuous imprint_seq gradient
-    (brand green → blue) on the connected dots and lines, giving real visual hierarchy
-    without chartjunk
-  - Realistic genomics dataset built from a shared latent liability so higher-order
-    intersections naturally emerge — good coverage across degrees 1–6, from single-set
-    exclusives to the full 6-way overlap
-  - Theme-adaptive chrome and Imprint palette are fully correct and identical in structure
-    across both renders; no clipping, no overlap, no dark-on-dark/light-on-light failures
-  - Subtle alternating row striping in the matrix panel aids row-tracking readability
-    without adding visual clutter
+  - Canonical three-panel UpSet composed with patchwork::plot_layout(design = ...)
+    so the top bars align with the matrix columns and the left bars with its rows
+  - Member dots filled and joined by clearly visible lines, non-members muted at alpha
+    0.28 but present, distinguishable in both themes
+  - Intersections sorted by size descending with zero-based count bars on a labelled
+    'Elements' axis
+  - Shared-liability data generation yields a realistic genomics overlap structure
+    covering degrees 1 through 6
+  - Alternating ELEVATED_BG row stripes help track each set across the matrix
   weaknesses:
-  - Axis titles "Set Size" and "Elements" could add explicit units/context (e.g. "Set
-    Size (genes)") for full clarity, though the implied count semantics are acceptable
-    for this plot type
-  - Data storytelling relies mainly on size-sorting plus degree-color; no callout
-    highlights the single most notable intersection (not spec-required, but would
-    push distinctiveness further)
-  - The degree legend uses a continuous colorbar for an inherently discrete integer
-    variable (1–6); a discretely stepped legend would communicate “degree” slightly
-    more precisely, though the current gradient is still clear and spec-compliant
+  - 'VQ-02 (both): the set-size tick labels ''750'', ''500'' and ''250'' touch and
+    read as one string ''750500250'' → keep at least one character of space between
+    labels (fewer or narrower labels, or a wider left panel). Likely cause: default
+    breaks of scale_x_reverse on the narrow left panel.'
+  - 'VQ-07 (both): the ''Sets combined'' degree ramp runs #009E73 -> #4467A3 with
+    identical colors in both themes, the retired two-stop imprint_seq, and the degree
+    legend sits in a box framed with INK_SOFT → color degree with the imprint_seq
+    marks stops of the render''s theme (light #009E73 -> #024582 -> #351E45, dark
+    #6F7E20 -> #009E73 -> #CDD9FF), as ordered steps for the integer degrees, and
+    drop the legend frame. Likely cause: scale_color_gradient(low = BRAND, high =
+    BLUE) and legend.background = element_rect(color = INK_SOFT).'
+  - 'DE-02 (both): the major grid of the top and left bar panels is solid INK at full
+    opacity (near-black lines on light, near-white on dark) and competes with the
+    bars → INK at 15 % (GRID <- alpha(INK, 0.15)). Likely cause: panel.grid.major.*
+    = element_line(color = INK, linewidth = 0.2).'
+  - 'Suggestion: label the count axes with their unit, for example ''Set size (genes)''
+    and ''Intersection size (genes)''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "upset-basic · r · ggplot2 · anyplot.ai" in dark ink at top-left; horizontal set-size bar chart on the left ("Set Size" axis, reversed 750→0 scale); vertical intersection-size bar chart on top ("Elements" axis); dot-matrix in the center with set-name row labels (RNA-seq, ATAC-seq, ChIP-seq, Proteomics, Methylation, SNP-array); a boxed "Sets combined" gradient legend (1–6) on the right.
-      Data: First/lowest-degree dots and all set-size/intersection bars render in brand green (#009E73); connected-dot lines shift from green to blue (#4467A3) as intersection degree increases, culminating in a deep-blue 6-way intersection column on the right; unconnected dots are shown as small muted-gray circles with alpha ~0.28 to indicate non-membership.
-      Legibility verdict: PASS — title, axis titles, tick labels, row labels, and legend text are all clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white; matrix rows alternate with the slightly lighter ELEVATED_BG stripe.
+      Chrome: title 'upset-basic · r · ggplot2 · anyplot.ai' top left in dark ink; top panel 'Elements' axis 0-150; left panel reversed 'Set Size' axis labelled 750, 500, 250, 0 with the first three labels touching ('750500250'); set names RNA-seq, ATAC-seq, ChIP-seq, Proteomics, Methylation, SNP-array; framed 'Sets combined' colorbar 1-6 at right. Grid lines are solid near-black. All text readable.
+      Data: set-size and intersection bars in #009E73; 15 intersections sorted descending (~165 down to ~32); member dots and connecting lines colored green (degree 1) to blue #4467A3 (degree 6); non-member dots light grey.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, same panel layout (set-size bars left, intersection bars top, dot-matrix center, legend right), all text and axis lines now rendered in light ink/gray tones appropriate for the dark surface; matrix row striping shows as a slightly lighter charcoal band on alternating rows.
-      Data: Data colors are pixel-identical to the light render — green for low-degree/single-set bars and dots, transitioning to blue for higher-degree intersections; unconnected dots remain muted gray, still distinguishable against the dark background.
-      Legibility verdict: PASS — all titles, axis labels, tick labels, row labels, and legend text are clearly visible in light color against the dark background; no dark-on-dark failures detected; brand green and blue both remain visually distinct from the near-black surface.
+      Background: warm near-black #1A1A17, not pure black; stripes in #242420.
+      Chrome: same layout, set-size tick labels touching as in light; title, axis titles, set names and legend text in light ink, tick labels in soft grey; grid lines solid near-white; no dark-on-dark text.
+      Data: bar and dot colors identical to the light render (the degree ramp does not take dark stops); non-member dots dark grey but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; no overflow
-          or clipping
+        comment: Explicit sizes (12 pt title, 10 pt axis titles, 8-9 pt ticks, set
+          names and legend); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No overlapping text or data elements in either render
+        passed: false
+        comment: Set-size tick labels '750', '500', '250' run together into '750500250'
+          with no gap (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dot sizes (member 3.4 vs non-member 2.6@alpha 0.28) and line widths
-          well adapted to the 15x6 matrix density
+        comment: Member dots (3.4) and 1.1 linewidth connectors stand out; non-member
+          dots muted at alpha 0.28 but present in both themes; colorbar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue gradient plus muted-gray non-membership dots give strong
-          contrast, not reliant on hue alone
+        comment: Green-to-blue degree ramp plus grey non-member dots; no red-green
+          signal; good contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced 3-panel proportions, blank corner is conventional UpSet
-          layout, legend adjacent to plot, no cut-off content
+        comment: Three panels fill the canvas; the free top-left corner is the UpSet
+          layout's; legend sits next to the matrix
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Set Size" and "Elements" are descriptive for count-based UpSet
-          axes'
+        comment: '''Set Size'' and ''Elements'' read as counts; set names are reader
+          text'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First/degree-1 series is #009E73; continuous degree encoding correctly
-          uses imprint_seq (green→blue); theme-correct backgrounds/chrome in both
-          renders'
+        passed: false
+        comment: 'Backgrounds correct, first series #009E73, but the degree ramp is
+          the old two-stop #009E73 -> #4467A3 (same in both themes, not the imprint_seq
+          marks stops), and the legend carries an INK_SOFT frame (defect line)'
     design_excellence:
-      score: 15
+      score: 7
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful degree-gradient coloring and clean multi-panel composition,
-          clearly above library defaults
+        passed: false
+        comment: 'The style-guide baseline: clean sans typography, consistent sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 1
         max: 6
-        passed: true
-        comment: Ticks removed, grid minimized to single subtle axis per panel, generous
-          whitespace, subtle row striping
+        passed: false
+        comment: Alternating ELEVATED_BG row stripes in the matrix are a refinement,
+          but the major grid is solid INK at full opacity (high-contrast, below the
+          15 % baseline; defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Size-sorted bars plus degree-color create clear visual hierarchy,
-          though no explicit callout on the standout intersection
+        passed: false
+        comment: Size sorting and the degree coloring are what the Notes ask; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -138,27 +144,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct UpSet plot with all three canonical panels
+        comment: Correct UpSet plot; degree coloring is offered by the Notes; no unasked
+          layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted-by-size intersections, connected/unconnected dots, degree
-          shading, horizontal + vertical bars all present
+        comment: 'C1 bars aligned with columns and rows, C2 connected filled dots
+          vs muted dots, C3 size-descending order, C4 zero-based count bars, C5 basic
+          variant: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows=sets, columns=intersections, bar values match matrix correctly
+        comment: Rows are sets, columns intersections, bars from zero; the set-size
+          axis carries 0/250/500/750
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches mandated pattern; legend labels match
-          degree semantics
+        comment: Title 'upset-basic · r · ggplot2 · anyplot.ai' correct; degree legend
+          titled 'Sets combined'
     data_quality:
       score: 15
       max: 15
@@ -168,21 +177,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the full degree range (1 through 6-way overlap) with varied
-          intersection sizes
+        comment: Degrees 1 through 6 all present, exclusive sets, pairs, triples and
+          the 6-way intersection
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible genomics differential-expression scenario
+        comment: 'Plausible, neutral genomics scenario: DE genes across RNA-seq, ChIP-seq,
+          ATAC-seq, Proteomics, Methylation, SNP-array'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Set sizes and intersection counts are proportionally sensible for
-          2500 genes across 6 assays
+        comment: '~2,500 genes, set sizes ~300-880, top intersections 30-165: sensible;
+          no Check values in the spec; checked that intersection bars count exact
+          combinations (combo_key + count)'
     code_quality:
       score: 10
       max: 10
@@ -192,51 +203,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes, clear section comments
+        comment: 'Linear script: tokens, data, three panels, compose, save; only a
+          vapply lambda in the data section'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) used
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, patchwork, ragg all actually used
+        comment: ggplot2, dplyr, patchwork, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality; complexity matches the multi-panel construction
-          needed
+        comment: Complexity matches the three-panel construction; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave via ragg::agg_png at 8x4.5in/400dpi → exact 3200x1800 canvas
+        comment: ggsave plot-{THEME}.png via ragg at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Expert use of ggplot2 grammar plus patchwork composition
+        passed: false
+        comment: Correct grammar (geom_col, geom_point, geom_line with group), default
+          level
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: patchwork::plot_layout with a custom ASCII design string and plot_annotation
-          for a shared title spanning panels is distinctive to the ggplot2/patchwork
-          ecosystem
+        passed: false
+        comment: patchwork plot_layout with an ASCII design string and plot_annotation
+          for the shared title, beyond the single-panel baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 19155
+    code: regression
+    note: '#19155 was kept because the review found it worse than the live version
+      here: The set-size axis lost its 250 and 750 ticks, so set sizes above 500 (RNA-seq,
+      ATAC-seq, ChIP-seq) can no longer be read off (left set-size axis, both renders:
+      labels only at 500 and 0 under bars reac. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies:
   - patchwork
