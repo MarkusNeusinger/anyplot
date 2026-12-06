@@ -636,6 +636,9 @@ def _probe(source: str, record: Record, library: str, rscript: str, directory: P
     head = "".join(source.splitlines(keepends=True)[: plot_line - 1])
     classes_path = (directory / CLASSES_FILE).resolve()
     rows_path = (directory / ROWS_FILE).resolve()
+    # As with the PNGs: a kept directory's earlier sample must not stand in for this one.
+    classes_path.unlink(missing_ok=True)
+    rows_path.unlink(missing_ok=True)
     script = directory / f"{library}.R"
     script.write_text(head + _probe_epilogue(classes_path, rows_path), encoding="utf-8")
     execution = execute([rscript, script.name], directory, r_execution_env(PROBE_THEME), timeout)

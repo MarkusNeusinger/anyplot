@@ -752,8 +752,8 @@ class TestExecutionWithR:
         )
         assert source != BASE_R_PASSING
         smoke = run(_catalogue(tmp_path, source), themes=LIGHT)
-        assert smoke.why != "runner_error"
         assert smoke.sample is not None and smoke.sample["status"] == "pass" and smoke.sample["rows"] == 12
+        assert (smoke.status, smoke.failed) == ("pass", [])
 
     @needs_readr
     def test_non_ascii_column_name_passes_when_the_parent_locale_is_c(
