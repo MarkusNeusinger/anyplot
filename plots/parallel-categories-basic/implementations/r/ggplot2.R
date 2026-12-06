@@ -20,7 +20,8 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 
 # Constants
 NODE_WIDTH <- 0.055  # half-width of a category segment, in axis units
-GAP_SHARE  <- 0.05   # gap between stacked segments, as a share of the observations
+GAP_SHARE  <- 0.03   # gap between stacked segments, as a share of the observations
+RIBBON_ALPHA <- if (THEME == "light") 0.28 else 0.5  # dark page needs more opacity to keep hues apart
 N_SMOOTH   <- 40     # points per ribbon edge curve
 
 # Columns: set these to your table's column names
@@ -133,7 +134,7 @@ p <- ggplot() +
   geom_ribbon(
     data = bands,
     aes(x = x, ymin = ymin, ymax = ymax, group = group_id, fill = origin),
-    color = INK, linewidth = 0.12, alpha = 0.28
+    color = INK, linewidth = 0.12, alpha = RIBBON_ALPHA
   ) +
   geom_rect(
     data = nodes,
@@ -143,15 +144,15 @@ p <- ggplot() +
   geom_text(
     data = nodes,
     aes(x = stage, y = (ymin + ymax) / 2, label = category),
-    angle = 90, size = 3.0, color = INK
+    angle = 90, size = 2.8, color = INK
   ) +
   scale_fill_manual(values = setNames(IMPRINT_PALETTE[seq_along(orders[[1]])], orders[[1]])) +
   scale_x_continuous(
     breaks = seq_len(n_dim), labels = dims,
-    expand = expansion(mult = c(0.06, 0.06))
+    expand = expansion(mult = c(0.1, 0.06))
   ) +
-  scale_y_continuous(expand = expansion(mult = c(0.02, 0.08))) +
-  guides(fill = guide_legend(override.aes = list(alpha = 1))) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.02))) +
+  guides(fill = guide_legend(override.aes = list(alpha = RIBBON_ALPHA + 0.2))) +
   labs(
     title = "parallel-categories-basic · r · ggplot2 · anyplot.ai",
     x = NULL, y = NULL, fill = dims[1]
@@ -166,7 +167,7 @@ p <- ggplot() +
     axis.ticks        = element_blank(),
     axis.text.x       = element_text(color = INK_SOFT, size = 10),
     plot.title        = element_text(color = INK, size = 15),
-    legend.position   = "top",
+    legend.position   = "right",
     legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT),
     legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.title      = element_text(color = INK, size = 10),
