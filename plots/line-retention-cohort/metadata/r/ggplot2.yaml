@@ -2,114 +2,100 @@ library: ggplot2
 language: r
 specification_id: line-retention-cohort
 created: '2026-06-20T03:35:42Z'
-updated: '2026-06-20T03:41:21Z'
+updated: '2026-12-06T15:05:19Z'
 generated_by: claude-sonnet
-workflow_run: 27858842281
+workflow_run: 47664002884
 issue: 4572
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - 'Full Imprint palette compliance: correct positions 1-4 (#009E73, #C475FD, #4467A3,
-    #BD8233) with identical data colors across both themes'
-  - Dual aesthetic encoding — scale_linewidth_manual paired with scale_color_manual
-    using matching legend names merges into a single legend, an idiomatic ggplot2
-    pattern
-  - 'All spec requirements met: 100% start, exponential decay with realistic floors,
-    4 cohorts, formatted legend labels (n=1,245), 20% dashed reference line, age-ordered
-    line weights'
-  - 'Theme-adaptive chrome throughout: PAGE_BG, ELEVATED_BG, INK, INK_SOFT, INK_MUTED
-    all flip correctly between light (#FAF8F1) and dark (#1A1A17) renders'
-  - Clean L-shaped axis (panel.border blank + explicit axis.line) with subtle 15%-alpha
-    grid using scales::alpha — follows library guide exactly
-  - 'Excellent code quality: set.seed(42), no functions/classes, clean lapply/do.call
-    pattern, only used imports, correct sprintf output naming'
+  - All four curves start at exactly 100% at week 0 and decay toward realistic floors,
+    with the y axis fixed 0-100% as the spec asks
+  - Color and linewidth scales share name and labels, so ggplot2 merges them into
+    one legend reading 'Jan 2025 (n=1,245)'
+  - Older cohorts drawn thinner and the dashed 20% benchmark kept muted behind the
+    curves, both themes legible
+  - Theme tokens threaded through every chrome element; Imprint colors identical in
+    light and dark
+  - Column constants and a .data[[...]] plot block make the file adaptable to a user's
+    table
   weaknesses:
-  - Annotation 'annotate("text", size=2.5)' renders at ~39 source-px, which shrinks
-    to ~5px at 400px mobile display width — increase annotation size to 3.0-3.5 for
-    better mobile readability
-  - 'DE-01 moderate: Design is clean and correct but stops short of outstanding —
-    no focal-point emphasis (e.g., direct line labels, subtle area fills, or end-point
-    markers) that would elevate it above a solid textbook example'
-  - 'DE-02 moderate: Minor grid is already disabled (good), but no tick marks removal
-    and legend box frame (INK_SOFT border) adds visual weight — consider using legend.box
-    = ''none'' or a hairline border'
-  - 'LM-02 limited: Does not showcase deeper ggplot2 grammar capabilities such as
-    stat_smooth for trend overlays, geom_ribbon for confidence bands, or secondary
-    annotation via coord_trans/annotate(''segment'')'
+  - 'Suggestion: direct end-of-line cohort labels at week 12 could complement the
+    legend for quick reading.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correctly not pure white, matches anyplot standard
-      Chrome: Title "line-retention-cohort · r · ggplot2 · anyplot.ai" in bold dark ink, ~65% canvas width, clearly readable. Y-axis label "Retained Users (%)" and X-axis label "Weeks Since Signup" in dark ink at 10pt, well-proportioned. Tick labels ("Week 0"–"Week 12", "0%"–"100%") in INK_SOFT at 8pt, all readable. Legend "Signup Cohort" with four entries including sample sizes (n=1,245 format) in elevated-bg box with subtle border — readable.
-      Data: 4 lines in Imprint palette positions 1-4: Jan 2025 (#009E73 brand green, thinnest), Feb 2025 (#C475FD lavender), Mar 2025 (#4467A3 blue), Apr 2025 (#BD8233 ochre, thickest). All start at 100% at Week 0, exhibit exponential decay. Dashed horizontal reference line at 20% with italic annotation "20% retention target" (small but readable in full res). Subtle major grid (both axes) at ~15% opacity.
-      Legibility verdict: PASS — all primary text clearly readable; annotation is small (~2.5mm) but visible at full resolution
+      Background: warm off-white #FAF8F1, elevated #FFFDF6 legend panel without border
+      Chrome: bold title 'line-retention-cohort · r · ggplot2 · anyplot.ai', axis titles 'Weeks Since Signup' / 'Retained Users (%)', tick labels Week 0..Week 12 and 0%..100%, all dark and readable; subtle grid; L-shaped axis lines
+      Data: four lines (Jan #009E73 thinnest, Feb #C475FD, Mar #4467A3, Apr #BD8233 thickest) from 100% at week 0 decaying to ~16/20/24/34%; dashed muted line at 20% with italic '20% retention target' label above it at the left
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correctly not pure black, matches anyplot standard
-      Chrome: Title in light near-white ink (#F0EFE8), clearly readable against dark background. Axis labels and tick labels in INK_SOFT (#B8B7B0) — light enough for dark background. Legend background elevated (#242420) with subtle border, text readable. Grid lines faint (rgba(240,239,232,0.15)) — subtle but visible. No dark-on-dark failures observed.
-      Data: Colors are identical to light render — #009E73 (Jan), #C475FD (Feb), #4467A3 (Mar), #BD8233 (Apr). Line weights identical. Dashed reference line visible in muted tone. Data colors remain fully visible and distinguish all four cohorts clearly on the dark surface.
-      Legibility verdict: PASS — all text readable; data colors identical to light render; only chrome flips as expected
+      Background: warm near-black #1A1A17, legend panel #242420
+      Chrome: title and axis titles in light ink, ticks and legend text in soft light grey, all readable; no dark-on-dark text
+      Data: categorical colors identical to the light render; benchmark line and label in the light muted tone
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All major text readable in both themes. Annotation text (size=2.5mm)
-          is small at mobile scale but main labels are good.
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all at the
+          style-guide reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements; legend positioned right without
-          collision
+        comment: No text collisions; the threshold label sits above the dashed line,
+          clear of every curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 4 cohort lines clearly visible with distinct colors and line
-          weights; reference line visible
+        comment: Four sparse lines (13 points each) at 0.55-1.10 widths, all clearly
+          visible in both themes; legend line samples match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1-4 are CVD-safe; line weight adds redundant
-          encoding
+        comment: Imprint green/purple/blue/ochre are CVD-distinguishable and also
+          separated by line width
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good margins; legend on right does
-          not crowd plot
+        comment: Landscape 3200x1800; plot area and right legend use the canvas well,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct format; X='Weeks Since Signup', Y='Retained Users (%)'
-          both descriptive with units
+        comment: '''Weeks Since Signup'' and ''Retained Users (%)'' are descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Imprint positions 1-4 in canonical order;
-          backgrounds #FAF8F1/#1A1A17; data colors identical across themes'
+        comment: 'Imprint positions 1-4 in canonical order, #009E73 first; backgrounds
+          #FAF8F1/#1A1A17; data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,22 +103,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default (4): uses Imprint palette, line-weight hierarchy,
-          reference line. Not outstanding — no focal emphasis or advanced finishing.'
+        comment: 'Above default: italic muted tertiary label for the benchmark gives
+          a clear typographic level below the data, elevated legend surface'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2): minimal grid (15% alpha), L-shaped axes, elevated
-          legend bg. Legend border adds minor visual weight.'
+        comment: 'Above default: lighter 0.3 grid, borderless elevated legend panel,
+          benchmark label placed in the empty lower-left clear of the curves'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2): line weights encode cohort age; 20% reference
-          line guides viewer; retention improvement trend clearly visible.'
+        comment: 'Above default: data built so each newer cohort decays slower to
+          a higher floor, so the line-width emphasis lands on a visible improving
+          trend relative to the 20% target'
     spec_compliance:
       score: 15
       max: 15
@@ -142,27 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line chart with multiple cohort curves
+        comment: Multi-cohort retention line chart, correct type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 100% start, distinct colors, n= legend labels, 0-100% Y-axis, weeks-since-signup
-          X-axis, thinner lines for older cohorts, 20% dashed reference
+        comment: All curves start at 100%, distinct colors, legend 'Jan 2025 (n=1,245)',
+          0-100% y with gridlines, weeks-since-signup x, thinner older cohorts, dashed
+          20% reference behind the curves (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=week, Y=retention%, color=cohort — all correct
+        comment: X = weeks, y = retention %, color/linewidth = cohort; y fixed 0-100
+          as the spec asks; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches {spec-id} · r · ggplot2 · anyplot.ai format; legend
-          labels in 'Jan 2025 (n=1,245)' format
+        comment: Title in mandated format; merged color+linewidth legend with cohort
+          label and size
     data_quality:
       score: 15
       max: 15
@@ -172,22 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All plot features shown: decay, floor effects, multi-cohort comparison,
-          benchmark line, line weight encoding'
+        comment: Steep early drop, flattening plateau, cohort separation and the benchmark
+          crossing all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic SaaS cohorts Jan-Apr 2025, plausible user sizes (1,245-1,891),
-          realistic retention rates (floor 10.5-18%)
+        comment: Plausible monthly signup cohorts Jan-Apr 2025 with realistic sizes
+          and 10-18% floors
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100% Y range, 0-12 weeks X range, cohort sizes realistic for a
-          growing product
+        comment: Retention 100% at week 0 decaying to ~16-34% by week 12; 12 weekly
+          periods and 4 cohorts inside the spec's ranges; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -197,62 +186,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; linear script; clear sections
+        comment: Top-down Imports -> Data -> Plot -> Save; the lapply function is
+          inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales, ragg — all used
+        comment: ggplot2, scales, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean lapply/do.call pattern; no fake UI; appropriate complexity
+        comment: Appropriate complexity, no fake UI, nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png using sprintf; ragg::agg_png device; no
-          bare plot.png
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering; scale_color_manual + scale_linewidth_manual
-          with matched names for merged legend; expansion(); element_* theme functions
+        comment: 'Above default: grammar layering, .data[[...]] pronoun, expansion(),
+          scale_linewidth_manual sharing name and labels with scale_color_manual'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Dual-scale legend merging is distinctively ggplot2; lineend=''round'';
-          expansion() for padding. Missing: stats, ribbons, or faceting that would
-          showcase more of the grammar.'
+        passed: false
+        comment: 'Above default: two aesthetic scales merged into one legend through
+          identical name/labels, a ggplot2 guide-merging idiom'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T15:02:23Z'
 impl_tags:
-  dependencies:
-  - scales
-  - ragg
+  dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - grid-styling
