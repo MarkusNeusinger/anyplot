@@ -2,135 +2,127 @@ library: ggplot2
 language: r
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:50:34Z'
-updated: '2026-06-14T21:05:45Z'
+updated: '2026-12-06T14:55:38Z'
 generated_by: claude-sonnet
-workflow_run: 27511272277
+workflow_run: 47662954037
 issue: 8648
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Correct Imprint palette with brand green as the outer primary ring, lavender for
-    exercise, and blue for stand — canonical order and colors identical between themes
-  - 'Complete spec compliance: concentric arcs with rounded end caps, faint background
-    tracks, center average percentage, and per-ring color-coded labels with value/goal/percentage'
-  - Square canvas (2400x2400) and theme_void are ideal choices for this radial chart
-    — no unnecessary chrome
-  - Clean, readable code with efficient arc/track helper functions using trigonometric
-    path generation in Cartesian coordinates
-  - Proper theme-adaptive chrome tokens applied throughout — background, center text,
-    and label colors adapt correctly between light and dark renders
+  - Three concentric arcs start at 12 o'clock and sweep clockwise with rounded caps
+    over faint full-circle tracks, matching value/goal exactly (70 %, 83 %, 75 %)
+  - 'Clear label hierarchy: bold ring-colored metric names with units over soft-ink
+    value and percent lines, grouped with gaps — readable in both themes'
+  - Imprint positions 1–3 in canonical order, looked up by position from the full
+    eight-hue palette, identical in both themes
+  - Square canvas with coord_fixed keeps true circles; theme_void removes all unneeded
+    chrome; column constants make the Data block replaceable
   weaknesses:
-  - 'Blue ring (Stand label #4467A3) has borderline contrast against the near-black
-    dark background (#1A1A17) — consider lightening the label text to INK_SOFT (#B8B7B0)
-    for the unit/percentage values while keeping the metric name in ring color'
-  - 'DE-03: Center focal point limited to a single average percentage — the storytelling
-    could be stronger by visually emphasizing the near-complete Exercise ring (83%)
-    or adding a short motivational annotation'
-  - The right-side label block (3 metrics × 3 lines each) is functional but somewhat
-    dense — a small vertical gap between label groups would improve scannability
+  - 'Suggestion: when a metric exceeds its goal, print the unclamped percentage (value/goal)
+    instead of the clamped one so the excess is indicated, since the sweep is clamped
+    at one turn.'
+  - 'Suggestion: coord_radial would let ggplot2 compute the arcs instead of the hand-written
+    cos/sin paths.'
+  - 'Suggestion: the rings could grow slightly into the empty band below them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white.
-      Chrome: Title "gauge-activity-rings · r · ggplot2 · anyplot.ai" in dark ink (#1A1A17), centered at top, ~45% canvas width, clearly readable. Center "76%" in dark ink (large, bold), "avg" in muted gray below — both clearly readable.
-      Data: Three concentric progress arcs — outer green (#009E73, Move 70%), middle lavender (#C475FD, Exercise 83%), inner blue (#4467A3, Stand 75%). Each arc has a faint full-circle background track at alpha=0.15. Rounded end caps present. Right-side labels color-coded to match rings; metric name, value/goal/unit, and percentage all displayed.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'gauge-activity-rings · r · ggplot2 · anyplot.ai' in dark ink, centered, about 61 % of the width; center '76%' bold dark ink over a muted 'avg'; no axes or grid (theme_void).
+      Data: three concentric arcs from 12 o'clock clockwise with rounded caps — outer #009E73 Move 70 %, middle #C475FD Exercise 83 %, inner #4467A3 Stand 75 % — each over a faint full-circle track of its own color. Right-hand label block in three groups: bold ring-colored name ('Move (kcal)', 'Exercise (min)', 'Stand (hr)') over soft-ink 'value/goal' and percent lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface.
-      Chrome: Title in light cream text (#F0EFE8), readable. Center "76%" in light text, "avg" in muted warm gray — both readable against dark background. No dark-on-dark failures observed for chrome text.
-      Data: Data colors identical to light render — green outer ring, lavender middle, blue inner. Background tracks slightly more prominent against the dark surface but still subtly correct at alpha=0.15. Right-side labels use the same ring colors: the "Stand" label (#4467A3 blue) is the least vibrant against the near-black background, borderline readable but within acceptable range.
-      Legibility verdict: PASS with minor note — the blue "Stand" label (#4467A3) has reduced contrast on #1A1A17; all other text is clearly readable. No catastrophic dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title and '76%' in light cream ink, 'avg' and the value/percent lines in light soft grey — all readable, no dark-on-dark.
+      Data: ring and name colors identical to the light render; tracks appear as dark tints of each ring color, still visible. The blue 'Stand (hr)' name is the dimmest text but legible at its bold size.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: 'Title, center labels, and ring labels readable in both themes. Minor
-          concern: blue Stand label (#4467A3) has borderline contrast on dark background
-          (#1A1A17). Overall legibility is good.'
+        comment: All sizes set explicitly (title 12 pt, metric names geom_text 4.6
+          mm ≈ 13 pt bold, details 4.2 mm ≈ 12 pt, center 7.5 mm bold); every text
+          readable in both themes, title about 61 % of the width.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; rings are properly separated by radius,
-          labels are well-spaced at ly=1.5/0.0/-1.5.
+        comment: 'No collisions: the center headline sits inside the innermost ring,
+          the label block is clear of the outer ring.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All three progress arcs clearly visible; background tracks at alpha=0.15
-          are subtly visible; rounded end caps achieved with lineend='round'.
+        comment: Thick arcs (linewidth 9) with rounded caps, faint full-circle tracks
+          at alpha 0.15 visible on both pages.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1-3 used in canonical order. CVD-safe selection.
-          No red-green as sole signal.
+        comment: Green, lavender and blue are told apart by lightness as well as hue,
+          and each ring has a direct label; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400 square, correct for radial chart).
-          theme_void removes all unnecessary chrome. Coord_fixed ensures circular
-          rings.
+        comment: Square 2400×2400 canvas, coord_fixed keeps true circles; rings and
+          label block fill the canvas, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches required format 'gauge-activity-rings · r · ggplot2
-          · anyplot.ai'. Per-ring color labels serve as legend/axis context in theme_void
-          setting.
+        comment: N/A for axes (theme_void, no axes per spec); title in the mandated
+          format.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First ring = #009E73 (brand green), second = #C475FD (lavender),
-          third = #4467A3 (blue) — canonical Imprint order. Backgrounds: light=#FAF8F1,
-          dark=#1A1A17. Data colors identical between themes.'
+        comment: 'Imprint positions 1–3 in canonical order (#009E73 outer, #C475FD,
+          #4467A3), identical in both themes; pages #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Above default 4. Captures the iconic Apple-fitness-tracker aesthetic
-          with rounded end caps, faint background tracks, center percentage summary,
-          and color-coded per-metric labels. Not exceptional but clearly crafted.
+        comment: 'Typographic hierarchy decided beyond the baseline: bold ring-colored
+          metric names over soft-ink value and percent lines, and a bold INK headline
+          over a muted ''avg''.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Above default 2. theme_void is the right clean choice, background
-          tracks at subtle alpha, colored labels create cohesive visual identity.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Above default 2. Center 76% average provides a focal summary. Ring
-          ordering (outer=primary metric) mirrors real fitness tracker convention.
-          Per-ring labels contextualize each arc.
+        comment: Label block grouped with a clear gap between metric groups and aligned
+          on one left edge; no chrome at all.
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: The center average is the headline the Notes offer as optional; no
+          hierarchy chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radial progress arcs starting at 12 o'clock (pi/2), sweeping
-          clockwise, with rounded end caps and faint full-circle background tracks.
+        comment: Concentric activity rings drawn as partial arcs from 12 o'clock,
+          clockwise.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: thick partial arcs, background tracks, value/goal
-          fractions, clamped sweep, outer-to-inner ordering, per-ring labels, center
-          summary.'
+        comment: Rounded caps, faint full tracks, clamp to one turn in code, outer-to-inner
+          order, equal widths and gaps, per-ring labels, center headline — all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Exactly 3 rings with spec example data: Move 420/600 kcal (70%),
-          Exercise 25/30 min (83%), Stand 9/12 hr (75%). Arc lengths correctly proportional.'
+        comment: 'Sweeps match value/goal: Move ends at 252° (70 %), Exercise at 300°
+          (83 %), Stand at 270° (75 %).'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''gauge-activity-rings · r · ggplot2 · anyplot.ai'' — matches
-          required format. Color-coded labels on right side effectively serve as legend.'
+        comment: Title 'gauge-activity-rings · r · ggplot2 · anyplot.ai' correct;
+          direct labels in ring colors map each ring to its metric.
     data_quality:
       score: 15
       max: 15
@@ -173,22 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: concentric layout, partial arcs, background tracks,
-          rounded caps, center summary, color coding.'
+        comment: Shows arcs, tracks, caps, concentric order and center summary; no
+          metric exceeds its goal, so the over-goal case is a conditional requirement
+          the data does not trigger.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fitness tracker data (Move/Exercise/Stand) is realistic, neutral,
-          and widely recognizable. Values are plausible daily fitness goals.
+        comment: Daily fitness summary (Move kcal, Exercise min, Stand hr) — realistic
+          and neutral, the spec's own example.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 420/600 kcal, 25/30 min, 9/12 hr are sensible and realistic target/current
-          values for daily fitness goals.
+        comment: 'Checked: 420/600 = 70 %, 25/30 = 83 %, 9/12 = 75 %, mean 76 % —
+          all match the render.'
     code_quality:
       score: 10
       max: 10
@@ -198,64 +190,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Two small helper functions (make_track, make_arc) are appropriate
-          — they abstract repetitive arc math without over-engineering.
+        comment: 'Top to bottom: tokens, column constants, Data, one 3-line arc_path
+          helper above first use, Plot, Save; lapply lambdas are API callbacks.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Data is fully hardcoded; no random generation needed. Deterministic
-          by construction.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg imported, both used.
+        comment: ggplot2 and ragg, both used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable, well-commented. Arc path approach is the correct
-          ggplot2 solution for custom shapes.
+        comment: Appropriate complexity; one short trig helper feeds both the tracks
+          and the arcs.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via sprintf(). Uses ragg::agg_png device
-          correctly.
+        comment: Saves plot-{THEME}.png via ragg::agg_png at 6×6 in, 400 dpi; current
+          API.
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Above default 3. geom_path for custom arc shapes, scale_color_identity,
-          coord_fixed, lineend='round' — all idiomatic for this kind of custom radial
-          geometry in ggplot2.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Above default 1. Trigonometric arc path generation in Cartesian space,
-          multi-layer composition (tracks + arcs + labels + annotations) demonstrates
-          real ggplot2 geometry mastery.
+        comment: geom_path with lineend = 'round', scale_color_identity and coord_fixed
+          — the default level; arcs are computed by hand rather than through coord_radial.
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:51:52Z'
 impl_tags:
-  dependencies:
-  - ragg
+  dependencies: []
   techniques:
   - annotations
   - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
