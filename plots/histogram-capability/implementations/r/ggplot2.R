@@ -62,7 +62,8 @@ p <- ggplot(df, aes(x = .data[[MEASUREMENT]])) +
   # Histogram bars scaled to probability density
   geom_histogram(
     aes(y = after_stat(density)),
-    bins      = 25,
+    binwidth  = (usl - lsl) / 25,
+    boundary  = target,
     fill      = IMPRINT_PALETTE[1],
     color     = PAGE_BG,
     alpha     = 0.75,
