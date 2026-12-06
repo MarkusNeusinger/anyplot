@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' area-elevation-profile: Terrain Elevation Profile Along Transect
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
@@ -41,12 +41,12 @@ km       <- seq(0, 120, by = 0.25)
 elv      <- pmax(sfn(km) + cumsum(rnorm(length(km), 0, 3)) * 0.25, 750)
 # Landmarks sit on sample points: a name on that row, NA elsewhere
 peaks    <- c(18, 30, 45, 60, 78)
-names_lm <- c("Fontaine Col", "Aiguille Peak", "Lac Hut", "Grand Col", "High Summit")
+names_lm <- c("Fontaine Col", "Aiguille Peak", "Lac Hut", "Grand Col", "Mont Rouge")
 df <- tibble::tibble(
   !!DISTANCE  := km,
   !!ELEVATION := elv,
-  !!START     := "Valley Start",
-  !!END       := "Valley End",
+  !!START     := "Servoz",
+  !!END       := "Les Marécottes",
   !!LANDMARK  := names_lm[match(km, peaks)]
 )
 
@@ -62,8 +62,14 @@ label_name[n] <- df[[END]][n]
 landmarks     <- df[!is.na(label_name), ]
 landmarks$label <- paste0(label_name[!is.na(label_name)], "\n",
                           round(landmarks[[ELEVATION]]), " m")
-# Vertical labels sit right of their line, the last one left of it
-landmarks$lbl_vjust <- ifelse(landmarks[[DISTANCE]] >= max(df[[DISTANCE]]), -0.3, 1.3)
+# Vertical labels sit right of their line; where the profile keeps climbing within
+# the next 4 km (and at the last row) they sit left of it, clear of the line
+ahead_max <- vapply(landmarks[[DISTANCE]], function(d) {
+  max(df[[ELEVATION]][df[[DISTANCE]] >= d & df[[DISTANCE]] <= d + 4])
+}, numeric(1))
+climbing  <- ahead_max > landmarks[[ELEVATION]] + 15
+climbing[1] <- FALSE  # the start row has no room on its left
+landmarks$lbl_vjust <- ifelse(climbing | landmarks[[DISTANCE]] >= max(df[[DISTANCE]]), -0.3, 1.3)
 
 # Gradient from muted deep green at valley floor to bright brand green at peaks
 terrain_fill <- linearGradient(
@@ -74,7 +80,7 @@ terrain_fill <- linearGradient(
 p <- ggplot(df, aes(x = .data[[DISTANCE]])) +
   # Terrain silhouette: gradient fill from the valley floor to the profile
   geom_ribbon(
-    aes(ymin = elev_floor, ymax = .data[[ELEVATION]]),
+    aes(ymin = -Inf, ymax = .data[[ELEVATION]]),
     fill = terrain_fill, color = NA
   ) +
   geom_line(
@@ -106,8 +112,10 @@ p <- ggplot(df, aes(x = .data[[DISTANCE]])) +
     y        = ELEVATION
   ) +
   scale_x_continuous(expand = expansion(mult = c(0.02, 0.04))) +
-  scale_y_continuous(labels = scales::comma) +
-  coord_cartesian(ylim = c(elev_floor, elev_top + 0.45 * (elev_top - elev_floor))) +
+  scale_y_continuous(
+    labels = scales::comma, expand = expansion(0),
+    limits = c(elev_floor - 0.05 * (elev_top - elev_floor), elev_top + 0.45 * (elev_top - elev_floor))
+  ) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
