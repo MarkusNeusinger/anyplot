@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-pitch-events: Soccer Pitch Event Map
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: pending | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
