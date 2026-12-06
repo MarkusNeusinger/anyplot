@@ -2,45 +2,42 @@ library: ggplot2
 language: r
 specification_id: sudoku-basic
 created: '2026-06-25T07:53:33Z'
-updated: '2026-06-25T08:07:02Z'
+updated: '2026-12-06T14:24:53Z'
 generated_by: claude-sonnet
-workflow_run: 28155020183
+workflow_run: 47660116775
 issue: 1311
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 82
 review:
   strengths:
-  - 'Perfect spec compliance: thick 3x3 box boundaries, thin cell lines, blank empty
-    cells, monochrome design exactly as specified'
-  - 'Excellent theme adaptation: both light (#FAF8F1 bg, dark ink) and dark (#1A1A17
-    bg, cream ink) renders are fully readable with no dark-on-dark failures'
-  - Clean code structure with well-chosen variable names and explicit font sizing
-    throughout (geom_text size=8, plot.title size=12)
-  - Correct coord_fixed(ratio=1) enforces the required square grid aspect ratio and
-    canvas gate passed
+  - 'Clear line hierarchy: thin INK_SOFT cell lines (0.25) and thick INK box lines
+    (1.5) drawn as separate geom_segment layers, distinct in both themes'
+  - 'Theme tokens threaded through every element: page, digits, title and both line
+    weights flip correctly between light and dark'
+  - coord_fixed(ratio = 1, expand = FALSE) gives equal square cells with exact bounds
+    on the square canvas
+  - Empty cells filtered out of the text layer, so blanks stay blank; givens form
+    the valid classic starter puzzle
   weaknesses:
-  - Design Excellence is limited by the monochrome spec — no additional artistic refinement
-    beyond functional requirements; consider subtle visual enhancements like per-cell
-    fill tints for filled vs empty cells
-  - 'LM-02: Grid built entirely with geom_segment() rather than higher-level ggplot2
-    constructs — consider geom_tile() for cell backgrounds to enable per-cell styling'
+  - 'Suggestion: a faint alternating tint of the 3x3 boxes, which the spec permits,
+    could make the box structure read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "sudoku-basic · r · ggplot2 · anyplot.ai" in dark ink, bold, centered, ~65% canvas width. No axis labels (correct for grid type).
-      Data: 9x9 Sudoku grid with thin gray (INK_SOFT) cell lines and thick dark (INK) 3x3 box boundary lines. Bold black numbers centered in cells. Empty cells shown as blank.
-      Legibility verdict: PASS — all numbers and title clearly readable against warm off-white background
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: bold dark title 'sudoku-basic · r · ggplot2 · anyplot.ai' centered above the grid at ~60% width; no axes (correct for a puzzle grid)
+      Data: 9x9 grid of equal square cells, thin gray-ink cell lines and thick near-black box borders; 30 bold near-black givens centered in their cells, empty cells blank; monochrome, no categorical series
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light cream (#F0EFE8), fully readable. Thin lines in INK_SOFT (#B8B7B0), thick box lines in INK (#F0EFE8).
-      Data: Numbers rendered as bold cream-white text, clearly readable against dark cell backgrounds. Data colors identical to light render (monochrome by spec — no color series).
-      Legibility verdict: PASS — no dark-on-dark failures; cream numbers on near-black background are fully legible
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title in light cream ink, fully readable; no dark-on-dark text
+      Data: same grid with light-gray thin lines and cream thick box borders; givens in bold cream, identical positions; monochrome ink flips with the theme as intended
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -51,73 +48,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set throughout (geom_text size=8, title size=12).
-          Both renders perfectly proportioned, no overflow.
+        comment: Title size 12 and digits size 8 bold set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements in either render.
+        comment: Digits sit centered in their cells, clear of all grid lines; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sudoku numbers prominently visible; thin vs thick line weight distinction
-          is clear.
+        comment: Thin INK_SOFT cell lines and thick INK box lines both visible and
+          clearly distinguishable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome design, maximum contrast, no CVD concerns.
+        comment: Monochrome ink on page, maximum contrast, no color signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills ~80% of 2400x2400 square canvas with balanced margins.
-          Canvas gate passed.
+        comment: Square 2400x2400 canvas; the grid fills most of it with balanced
+          margins; title ~60% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels appropriate for this grid type; title format is correct.
+        comment: 'N/A: no data axes for a puzzle grid (spec permission); title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Monochrome by spec (no categorical series). Backgrounds #FAF8F1/#1A1A17
-          correct. Chrome tokens theme-adaptive.'
+        comment: 'Monochrome per spec; backgrounds #FAF8F1 / #1A1A17; INK and INK_SOFT
+          tokens flip with the theme'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Clean and functional for monochrome grid — spec mandates monochrome
-          so no custom palette applicable. Well-configured but not artistically sophisticated.
+        passed: false
+        comment: 'The style-guide baseline: theme tokens, bold digits, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: theme_void() appropriately removes all unnecessary chrome. Margins
-          explicitly set. Line weights deliberately differentiated (0.25 thin vs 1.5
-          thick).
+        passed: false
+        comment: theme_void and the two line weights the spec asks for; no refinement
+          beyond that
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Static puzzle display with functional hierarchy but no data story
-          or focal point emphasis beyond spec requirements.
+        comment: Puzzle displayed as specified; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -127,27 +123,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 9x9 Sudoku grid visualization.
+        comment: Correct 9x9 Sudoku grid, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: thick 3x3 boundaries, thin cell lines, numbers
-          centered, empty cells blank, monochrome design.'
+        comment: 'C1 thin vs thick lines, C2 centered readable digits, C3 blanks for
+          empty cells, C4 valid givens, C5 monochrome unsolved puzzle: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: y = 10 - row correctly places row 1 at top. All 81 cells correctly
-          mapped.
+        comment: Row 1 drawn at the top (y = n_rows + 1 - row), column left to right;
+          every given at its cell
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'sudoku-basic · r · ggplot2 · anyplot.ai'. No legend needed.
+        comment: Title 'sudoku-basic · r · ggplot2 · anyplot.ai'; no legend needed
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -157,21 +154,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all features: filled cells (1-9), empty cells, full 9x9 grid,
-          3x3 box structure.'
+        comment: Givens and blanks, full 9x9 grid, all nine 3x3 boxes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic starter Sudoku puzzle (known valid configuration). Neutral,
-          educational context.
+        comment: The classic starter puzzle, a real solvable Sudoku; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Digits 1-9 correct domain for Sudoku; puzzle layout logically consistent.
+        comment: 'Checked every row, column and box of the 30 givens: no repeated
+          digit; digits 1-9 only'
     code_quality:
       score: 10
       max: 10
@@ -181,57 +177,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions or classes.
+        comment: Imports, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic puzzle data; no random generation needed.
+        comment: Hard-coded puzzle, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg imported, both used.
+        comment: ggplot2 and ragg, both used; tibble referenced via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic R. Data frames for line positions are a neat pattern.
-          No over-engineering.
+        comment: Clean, appropriate complexity; four geom_segment layers from small
+          data frames, no redundant passes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via sprintf. Uses current ggplot2 API (linewidth
-          not size). ragg device specified.
+        comment: Saves plot-{THEME}.png via ragg; current API (linewidth)
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert use of ggplot2 primitives: annotate(), geom_segment() layers,
-          coord_fixed(), theme_void(), geom_text(). Well-suited for a non-standard
-          visualization type.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Uses ggplot2-specific coord_fixed, annotate rect, theme_void but
-          primarily relies on manual segment drawing rather than higher-level constructs
-          like geom_tile.
+        passed: false
+        comment: 'ggplot2 layers with data frames (geom_segment, geom_text), coord_fixed
+          with expand = FALSE, theme_void: the default level'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:22:06Z'
 impl_tags:
-  dependencies:
-  - ragg
+  dependencies: []
   techniques:
   - layer-composition
   - annotations
