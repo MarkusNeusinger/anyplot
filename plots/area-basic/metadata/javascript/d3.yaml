@@ -12,32 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-basic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - 'Idiomatic D3: scaleTime and scaleLinear, axisBottom and axisLeft with d3.timeWeek.every(2)
     and d3.format(''~s''), and area and line generators with d3.curveMonotoneX under
-    a separate line for a crisp top edge.'
+    a separate line for a crisp top edge that never overshoots the daily values.'
   - 'Theme chrome threaded through window.ANYPLOT_TOKENS (ink, inkSoft, grid): both
     renders pass the legibility check, and the Imprint green is identical in both
     themes.'
   - A vertical gradient (0.55 to 0.05 opacity) keeps the gridlines visible through
-    the area in both themes and the solid top edge distinct.
+    the area in both themes and the solid top edge distinct; the value axis starts
+    at zero.
   - 'Realistic data: 90 days of documentation-site traffic with a growth trend, weekend
-    dips and seeded noise, on a value axis that starts at zero.'
+    dips and seeded noise.'
   weaknesses:
-  - 'LM-01 (code): the data is built as {date, visitors} literals in a loop and the
-    axis titles are typed strings, not the role constants and records keyed by them
-    that the d3 prompt''s Data block prescribes → declare DATE and VISITORS constants,
-    build `const data` keyed by them, and read the axis titles from the constants.
-    Likely cause: the data block was written before the column-constant convention.'
+  - 'LM-01 (code): the data is built as {date, visitors} literals in the loop (line
+    31) and the axis titles are typed strings (lines 137, 145), not the role constants
+    and records keyed by them that the d3 prompt''s Data block prescribes → declare
+    DATE and VISITORS constants, build `const data` keyed by them, read fields with
+    d[DATE] / d[VISITORS], and take the axis titles from the constants. Likely cause:
+    the data block predates the column-constant convention.'
   - 'Suggestion: a slightly heavier axis-title weight would separate the axis titles
     from the tick labels more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, about #FAF8F1; not pure white.
       Chrome: semibold dark title 'area-basic · javascript · d3 · anyplot.ai' centred at the top; x ticks Mar 08 to May 17 every two weeks and y ticks 0 to 10k in soft dark ink; axis titles 'Date (2026)' and 'Daily visitors' (rotated) in dark ink; subtle horizontal gridlines visible through the fill. All readable.
-      Data: one #009E73 line drawn as a monotone curve through the 90 daily values, with rounded turns at each peak and dip, rising from about 3.2k in early March to about 8.4k at the end of May with weekly dips; a vertical green gradient fill from about 55 % opacity at the top to about 5 % at the zero baseline.
+      Data: one #009E73 line drawn as a monotone curve through 90 daily values, rising from about 3.2k in early March to about 8.4k at the end of May with weekly dips; a vertical green gradient fill from about 55 % opacity at the top to about 5 % at the zero baseline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -108,19 +110,20 @@ review:
         max: 8
         passed: true
         comment: 'Style-guide baseline: Imprint green, theme tokens, explicit sizes.
-          The gradient is the spec''s own Notes suggestion, so it raises nothing.'
+          The gradient is the spec''s own Notes suggestion, so it raises nothing;
+          default.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above baseline: tick marks removed, y-only grid at six ticks, and
-          a bi-weekly %b %d date tick interval chosen for a 90-day series.'
+        comment: 'Raised from 2: tick marks removed, a y-only grid at six ticks, and
+          a bi-weekly %b %d date interval chosen for a 90-day series.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed (growth plus weekly dips) without a hierarchy chosen
           beyond the spec; default.
     spec_compliance:
@@ -133,7 +136,7 @@ review:
         max: 5
         passed: true
         comment: A single filled area under one line over a time axis; no unasked
-          layers.
+          layers (C4).
       - id: SC-02
         name: Required Features
         score: 4
@@ -148,8 +151,8 @@ review:
         max: 3
         passed: true
         comment: x = date (scaleTime), y = visitors from a zero baseline (C2); d3.curveMonotoneX
-          joins the daily values; monotone interpolation keeps every local extremum
-          at a data point, so the curve never swings past the values it connects.
+          keeps every local extremum at a data point, so the curve never swings past
+          the values it connects.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,9 +182,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No check values in the spec; visitors range from about 3.2k to 8.4k
+        comment: No Check values in the spec; visitors range from about 3.2k to 8.4k
           per day with weekend dips of about 1.2k, plausible for a docs site (read
-          off the axis and lines 27-30).
+          off the axis and the data loop).
     code_quality:
       score: 10
       max: 10
@@ -191,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; the only function is the tiny seeded LCG the d3 library
-          prompt prescribes for browser determinism.
+        comment: Linear script; the only function is the seeded LCG the d3 prompt
+          allows for browser determinism.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,30 +221,36 @@ review:
         max: 1
         passed: true
         comment: Mount-node contract met (#container, ANYPLOT_SIZE); the harness writes
-          the PNG and HTML; d3 7 API.
+          PNG and HTML; d3 7 API.
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Raised from 3: d3.area with y0/y1, d3.timeWeek.every(2) as the tick
-          interval and d3.format(''~s'') for SI ticks are idiomatic D3. Stays below
-          5 because the data is not in the role-constant record form the d3 prompt''s
-          Data block asks for.'
+        comment: The idioms (d3.area y0/y1, d3.timeWeek.every(2), d3.format('~s'))
+          would raise it to 4, but the data is built as {date, visitors} literals
+          with typed axis-title strings instead of the role-constant records the d3
+          prompt's Data block prescribes (defect line); 3.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: 'Raised from 1: d3-time intervals drive the axis ticks. The SVG defs
-          gradient implements a Notes suggestion and raises nothing.'
+        passed: false
+        comment: 'Raised from 1: d3-time intervals (d3.timeWeek.every(2)) drive the
+          axis ticks. The SVG defs gradient implements a Notes suggestion and raises
+          nothing.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-53e2d5557c
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
+  last_kept:
+    pr: 18676
+    code: no_visible_improvement
+    note: '#18676 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
