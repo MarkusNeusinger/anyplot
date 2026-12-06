@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-06
@@ -248,7 +248,7 @@ p.scatter(
 )
 
 # Hub labels — names of the best-connected people (about one in ten), each placed on the side of
-# its node with the most room, so no label covers a node
+# its node that covers no other node and sits nearest the node it names, so each name is unambiguous
 node_radius = node_size / 2
 hub_ids = list(np.argsort(-degrees, kind="stable")[: max(1, n // 10)])
 hub_x, hub_y, hub_dx, hub_dy, hub_labels = [], [], [], [], []
@@ -268,9 +268,14 @@ for i in hub_ids:
         for bx, by, bw, bh in placed_boxes:
             box_gap = max(abs(bx - cx) - bw - half_w, abs(by - cy) - bh - half_h)
             clearance = min(clearance, box_gap)
-        if best is None or clearance > best[0]:
+        # The eye pairs a label with the node whose edge is nearest the label's centre: rank the
+        # sides that cover nothing by how much farther the nearest other node is than the own one
+        centre_to_node = np.hypot(node_px[:, 0] - cx, node_px[:, 1] - cy) - node_radius
+        margin = np.delete(centre_to_node, i).min() - centre_to_node[i]
+        score = (clearance > 4, margin)
+        if best is None or score > best[0]:
             # bokeh's screen offsets grow downwards, so the y offset flips sign
-            best = (clearance, cx, cy, ux * (gap + half_w), -uy * (gap + half_h))
+            best = (score, cx, cy, ux * (gap + half_w), -uy * (gap + half_h))
     placed_boxes.append((best[1], best[2], half_w, half_h))
     hub_x.append(positions[i][0])
     hub_y.append(positions[i][1])
