@@ -2,57 +2,59 @@ library: ggplot2
 language: r
 specification_id: scatter-connected-temporal
 created: '2026-06-09T23:28:54Z'
-updated: '2026-10-08T03:23:09Z'
+updated: '2026-12-06T22:40:37Z'
 generated_by: claude-sonnet
-workflow_run: 37721906965
+workflow_run: 47710849549
 issue: 4675
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
-  - geom_path() keeps the true temporal order (not sorted by x like geom_line), so
-    the loops of the Phillips curve read correctly
-  - A single continuous color aesthetic on both the path and the points carries the
-    Imprint sequential green-to-blue gradient through time, and its light end shows
-    on both pages
-  - Year labels on the start, the end and each decade sit clear of the path, the markers
-    and each other in both renders
-  - Historical-looking Phillips-curve data with the 1980s disinflation and the 2009
-    recession excursion shows loops and reversals that the plot type is built for
-  - 'Fully theme-adaptive chrome: title, ticks, labels and legend box flip correctly
-    between #FAF8F1 and #1A1A17'
+  - geom_path() keeps the true temporal order rather than sorting by x, so the loops
+    and reversals of the Phillips curve read correctly
+  - 'One continuous colour aesthetic on both path and points carries the Imprint imprint_seq
+    marks ramp with the theme''s own stops via scale_color_gradientn(values = SEQ_MARKS$values):
+    green to deep violet on light, olive to pale blue on dark, low end visible on
+    both pages'
+  - The start arrow now stops at 80 % of the first step, so its 0.25 cm head sits
+    fully visible beside the 1981 marker
+  - Year labels on the start, the end and each decade are placed from the data on
+    the side away from the next point, clear of the path, the markers and each other
+    in both renders
+  - Grid drawn with the style-guide token alpha(INK, 0.15) and fully theme-adaptive
+    chrome in both renders
+  - Column constants with .data[[...]] in every aes() and labels, breaks and arrow
+    derived from df
   weaknesses:
-  - 'VQ-03 (both): the start arrow''s head (0.18 cm) is drawn underneath the 1981
-    marker, so only a sliver of it shows and the direction cue nearly disappears →
-    keep the head visible beside the marker, e.g. draw the segment above geom_point
-    or end it short of the 1981 point. Likely cause: geom_segment ends at exactly
-    (7.6, 10.3) and is layered before geom_point(size = 3.5).'
-  - 'VQ-07 (both): the major grid is drawn in opaque INK_MUTED (#6B6A63 / #A8A79F)
-    and reads as a medium-gray lattice, heavier than the style guide''s grid token
-    → rgba ink at 15 % (#1A1A17 / #F0EFE8 at alpha 0.15). Likely cause: panel.grid.major
-    = element_line(color = INK_MUTED).'
-  - 'Suggestion: a short muted note or larger weight on the 2009 excursion could give
-    the chart a focal point beyond the decade labels.'
+  - 'VQ-07 (both): the ramp-coloured path is drawn at alpha 0.85 and the markers at
+    0.95, so their colours mix with the page and no longer match the colour key; the
+    style guide draws everything coloured by a ramp opaque → alpha 1 on geom_path
+    and geom_point (+0.15 / +0.05). Likely cause: geom_path(alpha = 0.85), geom_point(alpha
+    = 0.95).'
+  - 'Suggestion: in the dark render the start arrow is brand green #009E73 while the
+    path''s low end is olive #6F7E20; drawing the arrow in the ramp''s low-end colour
+    would tie it to the path.'
+  - 'Suggestion: the unused set.seed(42) can go, since the data is hard-coded.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "Phillips Curve Dynamics · scatter-connected-temporal · r · ggplot2 · anyplot.ai" in near-black ink across ~76% of the width; axis titles "Unemployment Rate" / "Inflation Rate" in dark ink; % tick labels (4%-10%, 0%-15%) in INK_SOFT; L-shaped axis lines; medium-gray major grid on both axes; bottom "Year" colorbar on an elevated #FFFDF6 box with 1980, 1990, 2000, 2010, 2019 breaks. All text readable.
-      Data: 40 markers joined by a straight path, colored from brand green #009E73 (1980, top right at 13.5%) to blue #4467A3 (2019, left at 3.5%). Green arrow from 1980 toward 1981, its head mostly hidden under the 1981 marker. Bold year labels 1980, 1990, 2000, 2010, 2019; 2019 sits below-left of its marker, clear of 2000 and of the path.
+      Background: warm off-white #FAF8F1, not pure white, 3200x1800 landscape.
+      Chrome: bold title "Phillips Curve Dynamics · scatter-connected-temporal · r · ggplot2 · anyplot.ai" in near-black ink across ~76% of the width (expected for the long mandated title); axis titles "Unemployment Rate" / "Inflation Rate" in dark ink; % tick labels (4%-10%, 0%-15%) in INK_SOFT; L-shaped axis lines; subtle 15% ink grid on both axes; bottom "Year" colorbar on an elevated #FFFDF6 box with 1980/1990/2000/2010/2019 breaks. All text readable.
+      Data: 40 markers joined by a straight path in time order, coloured by the Imprint imprint_seq marks ramp from brand green #009E73 (1980, top at 13.5%) through deep blue to dark violet #351E45 (2019, far left at 3.5%). A green arrow from 1980 points toward 1981, its head fully visible before the 1981 marker. Bold year labels 1980 (left of its marker), 1990, 2000, 2010 and 2019 (below-left) sit clear of the path, markers and each other.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and year labels in light ink #F0EFE8; ticks in #B8B7B0; light-gray grid; colorbar box #242420 with light text. No dark-on-dark text.
-      Data: path, markers, arrow and gradient identical to the light render (#009E73 -> #4467A3); the green start reads well on the dark page.
+      Chrome: title, axis titles and year labels in light ink #F0EFE8; ticks in #B8B7B0; subtle light grid; colorbar box #242420 with light text. No dark-on-dark text.
+      Data: same path, markers and labels; the continuous ramp takes the dark marks stops, olive #6F7E20 (1980s) through brand green to pale blue #CDD9FF (2019), so the recent years stand out and the olive low end still shows against the page. The start arrow stays brand green #009E73.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -60,52 +62,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 10 pt, axis titles 10 pt, ticks 8 pt, year
-          labels 3.2 mm bold); readable in both themes and at thumbnail size
+        comment: All sizes explicit (title 10 pt scaled for length, axis titles 10,
+          ticks 8, year labels 3.2 mm bold); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Year labels clear of each other, the path and the markers; 2019 now
-          sits below-left of its marker, well apart from 2000. Marker bunching in
-          the 2000s cluster is permitted by the spec (C5)
+        comment: Year labels clear of each other, the path and the markers; marker
+          bunching in the 2000s is permitted (C5)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 40 markers at size 3.5 well visible; the start arrow's head is mostly
-          hidden under the 1981 marker (defect line)
+        comment: 40 markers at size 3.5 well visible; arrow head now fully visible
+          before the 1981 marker
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential gradient, CVD-safe, no red-green signal
+        comment: Sequential ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, title ~76% width (expected for the long mandated title),
-          balanced axis labels, nothing cut off
+        comment: 3200x1800, balanced axis labels, nothing cut off, plot fills the
+          canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Unemployment Rate / Inflation Rate with % units on the tick labels
+        comment: Unemployment Rate / Inflation Rate with % units on the ticks
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Imprint sequential #009E73 -> #4467A3, backgrounds #FAF8F1/#1A1A17
-          correct; grid drawn in opaque INK_MUTED instead of the 15% ink grid token
-          (defect line)'
+        comment: imprint_seq marks ramp with the theme's stops, correct backgrounds
+          and grid token; ramp-coloured path at alpha 0.85 and markers at 0.95 instead
+          of opaque (defect line)
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -116,10 +117,12 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: The spine and grid rules met, nothing beyond
+        comment: Label placement computed per point on the side away from the next
+          point, with the end label below its marker; colorbar breaks match the labelled
+          decades
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,29 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Connected scatter via geom_path (time order, not x order) plus geom_point
+        comment: Connected scatter via geom_path (time order) plus geom_point
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Chronological straight segments (C1), start/end and decade labels
-          plus gradient and arrow (C2), labels clear (C3), markers visible at every
-          year, light end of gradient visible on both pages (C4)
+        comment: C1 straight chronological segments, C2 start/end and decade labels
+          plus gradient and arrow, C3 labels clear, C4 markers visible and light end
+          visible on both pages
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x=unemployment, y=inflation, markers at exact values; only labels
-          are offset, not marks
+          offset
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Phillips Curve Dynamics · scatter-connected-temporal · r · ggplot2
-          · anyplot.ai''; Year colorbar with 1980-2019 breaks'
+        comment: Descriptive prefix plus mandated title; Year colorbar
     data_quality:
       score: 15
       max: 15
@@ -168,23 +170,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Loops, reversals, 1980s disinflation and the 2009 excursion show
-          everything a connected scatter can
+        comment: Loops, reversals, the 1980s disinflation and the 2009 excursion
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Phillips-curve unemployment vs inflation, 40 annual points, neutral
-          economic context
+        comment: Phillips-curve unemployment vs inflation, neutral economic context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked 1980 (7.2%, 13.5%) and 2009 (9.3%, -0.4%) against historical
-          US values; ranges 3.5-9.7% and -0.4-13.5% plausible. No Check values in
-          the Notes
+        comment: Checked 1980 (7.2%, 13.5%) and 2009 (9.3%, -0.4%) as plausible US
+          values; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -200,13 +199,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, set.seed(42)
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales (label_number), ragg (agg_png) all used
+        comment: ggplot2, scales (alpha, label_number), ragg (agg_png) all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -228,21 +227,21 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_path for time order, one continuous color aesthetic shared across
-          path and point layers, scales::label_number for % ticks
+        comment: geom_path for time order, one continuous colour aesthetic shared
+          across layers, .data[[...]] pronoun, scale_color_gradientn with stop values
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: grid::arrow() on geom_segment and a customised guide_colorbar (top
-          title, compact bar)
+        comment: grid::arrow() on geom_segment and a customised guide_colorbar
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-c9b8f090a9.aqr-19d1d793cc.sg-7006008fc6.lib-2476dd0292
-  rendered_at: '2026-10-08T03:19:55Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:37:17Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
   techniques:
   - annotations
   - colorbar
@@ -251,5 +250,5 @@ impl_tags:
   dataprep: []
   styling:
   - custom-colormap
-  - grid-styling
   - alpha-blending
+  - grid-styling

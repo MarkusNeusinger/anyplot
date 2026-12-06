@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' sankey-basic: Basic Sankey Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -162,7 +162,7 @@ p <- ggplot() +
     plot.title        = element_text(color = INK, size = title_fontsize,
                                       margin = margin(b = 16)),
     legend.position   = "none",
-    plot.margin       = margin(t = 24, r = 100, b = 14, l = 100)
+    plot.margin       = margin(t = 24, r = 20, b = 14, l = 20)
   )
 
 # --- Save -------------------------------------------------------------------
