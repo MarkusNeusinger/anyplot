@@ -6,8 +6,6 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -15,78 +13,94 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
-# Data: synthetic chroma features for a I-vi-IV-V chord progression in C major
+# Imprint sequential ramp (fields: coloured cells fill the plot), stops per theme
+SEQ_FIELDS <- if (THEME == "light") {
+    list(colours = c("#66E2B2", "#009E73", "#024582", "#351E45"), values = c(0, 0.369, 0.803, 1))
+} else {
+    list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
+}
+
+# Columns: set these to your table's column names
+TIME        <- "Time (seconds)"  # role: time
+PITCH_CLASS <- "Pitch class"     # role: pitch_class
+ENERGY      <- "Energy"          # role: energy
+CHORD       <- "Chord"           # role: extra
+
+# Data: replace this block with your own table, for example df <- read.csv("chroma.csv", check.names = FALSE)
+# Synthetic chroma features for a I-vi-IV-V chord progression in C major
+set.seed(42)
 n_frames    <- 80
-time_sec    <- seq(0, 8, length.out = n_frames)
 pitch_names <- c("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-
-# Chord pitch-class indices (1-based): C=1, C#=2, D=3, ..., B=12
 chords <- list(
-    c(1, 5, 8),   # C major: C, E, G
-    c(10, 1, 5),  # A minor: A, C, E
-    c(6, 10, 1),  # F major: F, A, C
-    c(8, 12, 3)   # G major: G, B, D
+    C  = c(1, 5, 8),   # C major: C, E, G
+    Am = c(10, 1, 5),  # A minor: A, C, E
+    F  = c(6, 10, 1),  # F major: F, A, C
+    G  = c(8, 12, 3)   # G major: G, B, D
 )
-chord_seq <- c(rep(1, 20), rep(2, 20), rep(3, 20), rep(4, 20))
+chord_seq <- rep(names(chords), each = n_frames / length(chords))
 
-# Build 12 x n_frames energy matrix: background noise + chord energy peaks
+# Background noise plus chord energy peaks, one 12 x n_frames matrix
 energy_mat <- matrix(pmax(0, rnorm(12 * n_frames, mean = 0.05, sd = 0.04)), nrow = 12)
 for (f in seq_len(n_frames)) {
     active <- chords[[chord_seq[f]]]
     energy_mat[active, f] <- pmin(1, pmax(0, rnorm(length(active), mean = 0.78, sd = 0.07)))
 }
 
-# Long-format data frame using integer frame indices for clean tile placement
-df <- data.frame(
-    frame       = rep(seq_len(n_frames), each = 12),
-    pitch_class = factor(rep(pitch_names, times = n_frames), levels = pitch_names),
-    energy      = as.vector(energy_mat)
+df <- tibble::tibble(
+    !!TIME        := rep(seq(0, 8, length.out = n_frames), each = 12),
+    !!PITCH_CLASS := rep(pitch_names, times = n_frames),
+    !!ENERGY      := as.vector(energy_mat),
+    !!CHORD       := rep(chord_seq, each = 12)
 )
 
-# Primary x-axis: time labels at 2-second intervals
-label_frames <- c(1, 21, 41, 61, 80)
-label_times  <- round(time_sec[label_frames])
+# Plot: reads only df and the constants above
+frames <- sort(unique(df[[TIME]]))
+step   <- median(diff(frames))
+x_span <- diff(range(frames)) + step
 
-# Secondary x-axis: chord names at midpoints of each 20-frame region
-chord_midpoints <- c(10.5, 30.5, 50.5, 70.5)
-chord_labels    <- c("C", "Am", "F", "G")
+# Chord regions: a boundary halfway between frames where the chord changes, a label at each run's middle
+frame_chord <- df[[CHORD]][match(frames, df[[TIME]])]
+run_id      <- cumsum(c(TRUE, frame_chord[-1] != frame_chord[-length(frame_chord)]))
+boundaries  <- (frames[-1] + frames[-length(frames)])[diff(run_id) == 1] / 2
+run_middle  <- tapply(frames, run_id, function(t) mean(range(t)))
+run_label   <- tapply(frame_chord, run_id, function(c) c[1])
 
-# Plot
+df[[PITCH_CLASS]] <- factor(df[[PITCH_CLASS]], levels = unique(df[[PITCH_CLASS]]))
+
 plot_title <- "heatmap-chromagram · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(df, aes(x = frame, y = pitch_class, fill = energy)) +
-    geom_tile() +
+p <- ggplot(df, aes(x = .data[[TIME]], y = .data[[PITCH_CLASS]], fill = .data[[ENERGY]])) +
+    geom_tile(width = step) +
     # Thin dashed separators at chord-change boundaries
     geom_vline(
-        xintercept = c(20.5, 40.5, 60.5),
+        xintercept = boundaries,
         color = INK_SOFT, linewidth = 0.4, linetype = "dashed"
     ) +
-    scale_fill_gradient(
-        low    = "#009E73",
-        high   = "#4467A3",
-        name   = "Energy",
-        limits = c(0, 1),
-        breaks = c(0, 0.25, 0.5, 0.75, 1.0)
+    scale_fill_gradientn(
+        colours = SEQ_FIELDS$colours,
+        values  = SEQ_FIELDS$values,
+        limits  = c(0, 1),
+        breaks  = c(0, 0.25, 0.5, 0.75, 1.0)
     ) +
     # Primary axis: seconds; secondary axis: chord name per region
     scale_x_continuous(
-        breaks = label_frames,
-        labels = paste0(label_times, "s"),
+        limits = range(frames) + c(-1, 1) * step / 2,
         expand = c(0, 0),
         sec.axis = sec_axis(
             ~ .,
-            breaks = chord_midpoints,
-            labels = chord_labels,
-            name   = "Chord"
+            breaks = run_middle,
+            labels = run_label,
+            name   = CHORD
         )
     ) +
     scale_y_discrete(expand = c(0, 0)) +
-    # coord_fixed: lock panel to square so the plot fills the square canvas
-    coord_fixed(ratio = n_frames / 12) +
+    # coord_fixed: lock the panel to a square so the plot fills the square canvas
+    coord_fixed(ratio = x_span / nlevels(df[[PITCH_CLASS]])) +
     labs(
         title = plot_title,
-        x     = "Time (seconds)",
-        y     = "Pitch Class"
+        x     = TIME,
+        y     = PITCH_CLASS,
+        fill  = ENERGY
     ) +
     theme_minimal(base_size = 8) +
     theme(
@@ -106,7 +120,7 @@ p <- ggplot(df, aes(x = frame, y = pitch_class, fill = energy)) +
         legend.text       = element_text(color = INK_SOFT, size = 8),
         legend.title      = element_text(color = INK, size = 10),
         legend.position   = "right",
-        legend.key.height = unit(1.5, "in"),
+        legend.key.height = unit(0.3, "in"),
         legend.key.width  = unit(0.25, "in")
     )
 
