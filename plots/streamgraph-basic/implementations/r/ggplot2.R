@@ -9,18 +9,24 @@ library(tidyr)
 library(tibble)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens ------------------------------------------------------------
+# Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030")
+# Imprint palette
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data: monthly streaming hours (thousands) by music genre over 2 years --
-months      <- seq(as.Date("2022-01-01"), by = "month", length.out = 24)
+# Columns: set these to your table's column names
+MONTH  <- "Month"                       # role: time
+GENRE  <- "Genre"                       # role: category
+HOURS  <- "Streaming hours (thousands)" # role: value
+
+# Data: monthly streaming hours (thousands) by music genre over 2 years
+set.seed(42)
+months <- seq(as.Date("2022-01-01"), by = "month", length.out = 24)
 genre_params <- tibble::tribble(
   ~genre,        ~level, ~trend, ~amp, ~phase,
   "Pop",          420,     2.5,   80,  0.3,
@@ -29,8 +35,7 @@ genre_params <- tibble::tribble(
   "Rock",         180,    -1.5,   35,  0.9,
   "Jazz",          90,     0.8,   20,  5.1
 )
-
-raw_data <- genre_params %>%
+df <- genre_params %>%
   tidyr::crossing(month_idx = 0:23) %>%
   mutate(
     month = months[month_idx + 1],
@@ -40,33 +45,32 @@ raw_data <- genre_params %>%
       5
     )
   ) %>%
-  select(genre, month, value)
+  transmute(!!MONTH := month, !!GENRE := genre, !!HOURS := value)
 
-# Stack order + palette assignment: largest total genre gets the brand color
-genre_order <- raw_data %>%
-  group_by(genre) %>%
-  summarise(total = sum(value), .groups = "drop") %>%
+# Plot: reads only df and the constants above
+# Stack order: largest total genre first, so it gets the brand color
+genre_order <- df %>%
+  group_by(.data[[GENRE]]) %>%
+  summarise(total = sum(.data[[HOURS]]), .groups = "drop") %>%
   arrange(desc(total)) %>%
-  pull(genre)
+  pull(1)
 
-raw_data <- raw_data %>% mutate(genre = factor(genre, levels = genre_order))
-
-# --- Smooth interpolation (natural cubic spline) for flowing curves --------
-time_numeric <- as.numeric(months)
+# Smooth interpolation (natural cubic spline) for flowing curves
+time_numeric <- as.numeric(unique(df[[MONTH]]))
 fine_time    <- seq(min(time_numeric), max(time_numeric), length.out = 200)
 
 interp_data <- lapply(genre_order, function(g) {
-  sub <- raw_data %>% filter(genre == g) %>% arrange(month)
-  fit <- spline(x = as.numeric(sub$month), y = sub$value, xout = fine_time, method = "natural")
-  tibble(genre = g, time_num = fit$x, value = pmax(fit$y, 0))
+  sub <- df %>% filter(.data[[GENRE]] == g) %>% arrange(.data[[MONTH]])
+  fit <- spline(x = as.numeric(sub[[MONTH]]), y = sub[[HOURS]], xout = fine_time, method = "natural")
+  tibble(!!GENRE := g, time_num = fit$x, value = pmax(fit$y, 0))
 }) %>%
   bind_rows() %>%
-  mutate(genre = factor(genre, levels = genre_order))
+  mutate(!!GENRE := factor(.data[[GENRE]], levels = genre_order))
 
-# --- Symmetric (silhouette) baseline: centered around the x-axis -----------
+# Symmetric (silhouette) baseline: centered around the x-axis
 stream_data <- interp_data %>%
   group_by(time_num) %>%
-  arrange(genre, .by_group = TRUE) %>%
+  arrange(.data[[GENRE]], .by_group = TRUE) %>%
   mutate(
     ymax = cumsum(value) - sum(value) / 2,
     ymin = ymax - value
@@ -74,17 +78,15 @@ stream_data <- interp_data %>%
   ungroup() %>%
   mutate(time = as.Date(time_num, origin = "1970-01-01"))
 
-# --- Plot ---------------------------------------------------------------
-p <- ggplot(stream_data, aes(x = time, ymin = ymin, ymax = ymax, fill = genre)) +
+p <- ggplot(stream_data, aes(x = time, ymin = ymin, ymax = ymax, fill = .data[[GENRE]])) +
   geom_ribbon(color = PAGE_BG, linewidth = 0.15, alpha = 0.92) +
-  scale_fill_manual(values = setNames(IMPRINT_PALETTE, genre_order), name = "Genre") +
+  scale_fill_manual(values = setNames(IMPRINT_PALETTE[seq_along(genre_order)], genre_order), name = GENRE) +
   scale_x_date(date_labels = "%b %Y", date_breaks = "4 months",
                expand = expansion(mult = c(0.01, 0.05))) +
   labs(
     title    = "streamgraph-basic · r · ggplot2 · anyplot.ai",
-    subtitle = "Electronic and Hip-Hop trend upward while Rock cools off",
-    x        = "Month",
-    y        = "Streaming hours (thousands)"
+    x        = MONTH,
+    y        = HOURS
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -98,7 +100,6 @@ p <- ggplot(stream_data, aes(x = time, ymin = ymin, ymax = ymax, fill = genre)) 
     axis.ticks        = element_blank(),
     axis.line.x       = element_line(color = INK_SOFT, linewidth = 0.3),
     plot.title        = element_text(color = INK, size = 12),
-    plot.subtitle     = element_text(color = INK_SOFT, size = 9),
     legend.position   = "bottom",
     legend.background = element_rect(fill = ELEVATED_BG, color = NA),
     legend.text       = element_text(color = INK_SOFT, size = 8),
