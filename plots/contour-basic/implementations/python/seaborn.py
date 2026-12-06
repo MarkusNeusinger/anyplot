@@ -10,8 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap, to_rgba
-from matplotlib.ticker import MaxNLocator
+from matplotlib.colors import LinearSegmentedColormap, to_rgb, to_rgba
+from matplotlib.ticker import MaxNLocator, StrMethodFormatter
 
 
 # Theme tokens
@@ -24,7 +24,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential ramp (fields stops: filled cells cover the plot)
+# Imprint sequential ramp (fields stops: filled contours cover the plot)
 SEQ_FIELDS = (
     [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
@@ -33,21 +33,35 @@ SEQ_FIELDS = (
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Constants
-LEVELS = 12  # filled bands and isolines share these
-THRESH = 0.02  # lowest density share left unfilled
+LEVELS = 12  # about this many evenly stepped levels, shared by the filled bands and the isolines
+
+
+def wcag_contrast(color_a, color_b):
+    """WCAG 2.1 contrast ratio of two colours, to pick the ink that reads on a fill."""
+    lums = []
+    for color in (color_a, color_b):
+        r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(color))
+        lums.append(0.2126 * r + 0.7152 * g + 0.0722 * b)
+    return (max(lums) + 0.05) / (min(lums) + 0.05)
+
 
 # Columns: set these to your table's column names
-WIND = "Wind Speed (m/s)"  # role: x
-PRESSURE = "Barometric Pressure (hPa)"  # role: y
+EASTING = "Easting (km)"  # role: x
+NORTHING = "Northing (km)"  # role: y
+ELEVATION = "Elevation (m)"  # role: z
 
-# Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
-# Weather-station readings across two synoptic regimes (a cold front and a warm front)
-rng = np.random.default_rng(42)
-cold_front = rng.multivariate_normal(mean=[4.8, 1021.5], cov=[[3.2, -1.3], [-1.3, 7.8]], size=1500)
-warm_front = rng.multivariate_normal(mean=[11.6, 1013.2], cov=[[6.0, 2.0], [2.0, 5.0]], size=900)
-samples = np.vstack([cold_front, warm_front])
-samples = samples[samples[:, 0] > 0]  # wind speed is never negative
-df = pd.DataFrame(samples, columns=[WIND, PRESSURE])
+# Data: replace this block with your own grid, for example df = pd.read_csv("elevation.csv")
+# Terrain elevation on a regular 100 x 100 grid (21 km by 12 km): a steep summit in the west, a broad lower
+# hill in the east joined to it by a saddle, and a hollow in the south-east, on ground that rises eastward
+easting, northing = np.meshgrid(np.linspace(0, 21, 100), np.linspace(0, 12, 100))
+elevation = (
+    320
+    + 10 * easting
+    + 800 * np.exp(-((easting - 6.0) ** 2 + (northing - 7.0) ** 2) / (2 * 2.0**2))
+    + 520 * np.exp(-((easting - 14.5) ** 2 / (2 * 2.7**2) + (northing - 6.0) ** 2 / (2 * 2.4**2)))
+    - 260 * np.exp(-((easting - 17.5) ** 2 + (northing - 2.3) ** 2) / (2 * 1.5**2))
+)
+df = pd.DataFrame({EASTING: easting.ravel(), NORTHING: northing.ravel(), ELEVATION: elevation.ravel()})
 
 # Plot: reads only df and the constants above
 sns.set_theme(
@@ -61,70 +75,50 @@ sns.set_theme(
         "xtick.color": INK_SOFT,
         "ytick.color": INK_SOFT,
         "axes.linewidth": 0.9,
-        "axes.axisbelow": True,
     },
 )
+
+# The grid back from the long table: one row per northing, one column per easting, both ascending
+grid = df.pivot_table(index=NORTHING, columns=EASTING, values=ELEVATION)
+xs = grid.columns.to_numpy(dtype=float)
+ys = grid.index.to_numpy(dtype=float)
+zs = grid.to_numpy(dtype=float, na_value=np.nan)
+
+# Evenly stepped levels at round values across the field's range
+levels = MaxNLocator(nbins=LEVELS, steps=[1, 2, 2.5, 5, 10]).tick_values(np.nanmin(zs), np.nanmax(zs))
+level_format = StrMethodFormatter("{x:,g}")
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 fig.set_facecolor(PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Filled KDE contours: seaborn's kdeplot with its integrated colorbar
-sns.kdeplot(
-    data=df,
-    x=WIND,
-    y=PRESSURE,
-    fill=True,
-    cmap=imprint_seq,
-    thresh=THRESH,
-    levels=LEVELS,
-    clip=((0, None), (None, None)),
-    cbar=True,
-    cbar_kws={"shrink": 0.85, "pad": 0.02, "label": "Reading Density"},
-    ax=ax,
-)
+# Filled bands, then isolines on the band edges in the ink that reads on the ramp at each level
+fills = ax.contourf(xs, ys, zs, levels=levels, cmap=imprint_seq)
+ramp_at_levels = fills.cmap(fills.norm(levels))
+inks = [INK if wcag_contrast(fill, INK) >= wcag_contrast(fill, PAGE_BG) else PAGE_BG for fill in ramp_at_levels]
+lines = ax.contour(xs, ys, zs, levels=levels, colors=[to_rgba(ink, 0.45) for ink in inks], linewidths=0.7)
+ax.clabel(lines, levels=lines.levels[1::2], inline=True, fontsize=8, fmt=level_format, colors=inks[1::2])
 
-# Isolines: a second kdeplot on the same estimate and levels, so lines sit on the band edges
-sns.kdeplot(
-    data=df,
-    x=WIND,
-    y=PRESSURE,
-    fill=False,
-    levels=LEVELS,
-    thresh=THRESH,
-    clip=((0, None), (None, None)),
-    colors=[to_rgba(INK, 0.45)],
-    linewidths=0.7,
-    ax=ax,
-)
-cs = ax.collections[-1]
-ax.clabel(cs, levels=cs.levels[2::3], inline=True, fontsize=8, fmt="%.3f", colors=INK)
-
-# Axes end at the data; colorbar ticks at round densities
-ax.set_xlim(max(df[WIND].min(), 0), df[WIND].max())
-ax.set_ylim(df[PRESSURE].min(), df[PRESSURE].max())
-ax.collections[0].colorbar.locator = MaxNLocator(nbins=6, steps=[1, 2, 5, 10])
-ax.collections[0].colorbar.update_ticks()
-
-# Grid
-ax.yaxis.grid(True, color=INK, alpha=0.12, linewidth=0.6, linestyle="--")
+# Colorbar: the field's quantity, ticks at the labelled levels
+cbar = fig.colorbar(fills, ax=ax, shrink=0.85, pad=0.02, label=ELEVATION)
+cbar.set_ticks(levels[1::2])
+cbar.formatter = level_format
+cbar.update_ticks()
 
 # Style
 ax.set_title("contour-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=14)
-ax.set_xlabel(WIND, fontsize=10, color=INK, labelpad=10)
-ax.set_ylabel(PRESSURE, fontsize=10, color=INK, labelpad=10)
+ax.set_xlabel(EASTING, fontsize=10, color=INK, labelpad=10)
+ax.set_ylabel(NORTHING, fontsize=10, color=INK, labelpad=10)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, length=0)
 sns.despine(ax=ax)
 
 # Colorbar chrome (theme-adaptive)
-cbar_ax = fig.axes[-1]
-cbar_ax.tick_params(labelsize=8, colors=INK_SOFT, length=0)
-cbar_ax.yaxis.label.set_color(INK)
-cbar_ax.yaxis.label.set_fontsize(9)
-cbar_ax.set_facecolor(ELEVATED_BG)
-for spine in cbar_ax.spines.values():
-    spine.set_color(INK_SOFT)
-    spine.set_linewidth(0.8)
+cbar.ax.tick_params(labelsize=8, colors=INK_SOFT, length=0)
+cbar.ax.yaxis.label.set_color(INK)
+cbar.ax.yaxis.label.set_fontsize(9)
+cbar.ax.set_facecolor(ELEVATED_BG)
+cbar.outline.set_edgecolor(INK_SOFT)
+cbar.outline.set_linewidth(0.8)
 
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
