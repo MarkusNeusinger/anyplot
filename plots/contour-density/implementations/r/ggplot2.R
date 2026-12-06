@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' contour-density: Density Contour Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -38,12 +38,12 @@ df <- tibble::tibble(
 # Plot
 # stat_density_2d evaluates its KDE grid exactly over the trained scale range,
 # so a point at the min/max of that range leaves no room for its contour to
-# close. Padding the scale limits by 25% of the data range lets both clusters
-# taper to zero before the grid edge.
+# close. Padding the scale limits by 8% of the data range keeps the clusters
+# in frame; outer bands may run to the edge.
 x_rng <- range(df[[ERUPTION_DURATION]])
 y_rng <- range(df[[WAITING_TIME]])
-x_pad <- diff(x_rng) * 0.25
-y_pad <- diff(y_rng) * 0.25
+x_pad <- diff(x_rng) * 0.08
+y_pad <- diff(y_rng) * 0.08
 
 p <- ggplot(df, aes(x = .data[[ERUPTION_DURATION]], y = .data[[WAITING_TIME]])) +
   stat_density_2d(
