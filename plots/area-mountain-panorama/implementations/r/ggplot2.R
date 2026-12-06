@@ -36,9 +36,15 @@ summits <- data.frame(
             "Alphubel", "Dom"),
   angle = c(  8,  28,  47,  63,  76,  90,  98, 105, 112, 118),
   elev  = c(4506, 4358, 4478, 4164, 4527, 4634, 4190, 4027, 4206, 4545),
-  slp_left  = c(290, 245, 370, 205, 295, 340, 230, 215, 245, 315),
-  slp_right = c(215, 290, 260, 255, 245, 265, 250, 230, 220, 270),
+  slp_left  = c(135, 105, 190, 120, 150, 170, 150, 150, 135, 160),
+  slp_right = c(110, 150, 130, 140, 125, 140, 140, 130, 125, 150),
   stringsAsFactors = FALSE
+)
+# Unnamed sub-peaks and shoulders that make the ridge between summits rugged
+sub_peaks <- data.frame(
+  angle = c(17, 37, 55, 70, 83, 94, 101, 108.5, 122),
+  elev  = c(3950, 3800, 3900, 3750, 4150, 4300, 3950, 3800, 3900),
+  slp   = c(190, 170, 180, 160, 200, 220, 190, 170, 180)
 )
 base_elev <- 2750
 angles    <- seq(0, 124, by = 0.08)
@@ -51,6 +57,10 @@ for (i in seq_len(nrow(summits))) {
                  summits$elev[i] - summits$slp_left[i]  * (summits$angle[i] - angles),
                  summits$elev[i] - summits$slp_right[i] * (angles - summits$angle[i]))
   skyline <- pmax(skyline, tent, base_elev)
+}
+for (i in seq_len(nrow(sub_peaks))) {
+  tent <- sub_peaks$elev[i] - sub_peaks$slp[i] * abs(angles - sub_peaks$angle[i])
+  skyline <- pmax(skyline, tent)
 }
 
 # Ridge jaggedness: smoothed noise + micro-roughness
@@ -78,13 +88,16 @@ peaks <- peaks[order(peaks[[ANGLE]]), ]
 n_peaks <- nrow(peaks)
 
 # Stagger label heights in four tiers; the anchor summit gets its own, highest tier
-y_floor <- floor(min(df[[ELEVATION]]) / 50) * 50
+y_floor <- floor((min(df[[ELEVATION]]) - 500) / 50) * 50
 tiers   <- y_floor + c(2000, 2330, 2660, 2990)
-peaks$label_y <- tiers[(seq_len(n_peaks) - 1) %% 4 + 1]
+# Tier per summit, west to east, chosen so that a taller neighbour's leader never
+# runs through a label: in the dense right cluster the widest name sits on the top tier
+tier_pattern  <- c(1, 3, 4, 1, 3, 4, 1, 3, 1, 4)
+peaks$label_y <- tiers[tier_pattern[(seq_len(n_peaks) - 1) %% length(tier_pattern) + 1]]
 is_anchor     <- peaks[[PEAK]] == ANCHOR
 peaks$label_y[is_anchor] <- max(tiers) + 330
-peaks$name_size <- ifelse(is_anchor, 4.0, 3.4)
-peaks$elev_size <- ifelse(is_anchor, 3.4, 3.0)
+peaks$name_size <- ifelse(is_anchor, 4.0, 3.0)
+peaks$elev_size <- ifelse(is_anchor, 3.4, 2.8)
 peaks$elev_y    <- peaks$label_y + 40
 peaks$name_y    <- peaks$label_y + 40 + 95 + 30
 y_ceiling <- max(peaks$name_y) + 230
