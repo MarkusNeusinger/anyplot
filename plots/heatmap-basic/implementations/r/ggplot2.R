@@ -13,66 +13,62 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+# Imprint diverging ramp: the page color is the midpoint for filled cells
 DIV_MID     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 
-# Data: pairwise correlations across mtcars vehicle performance metrics
-data(mtcars)
+# Columns: set these to your table's column names
+COLUMN_VAR <- "Column variable"  # role: x
+ROW_VAR    <- "Row variable"     # role: y
+CORR       <- "Correlation (r)"  # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("matrix.csv", check.names = FALSE)
+# Pairwise correlations across mtcars vehicle performance metrics
 selected_vars <- c("mpg", "cyl", "disp", "hp", "drat", "wt", "qsec", "gear")
 var_labels    <- c("MPG", "Cylinders", "Displacement", "Horsepower",
                    "Rear Axle", "Weight", "1/4 Mile", "Gears")
 
-cor_mat           <- cor(mtcars[, selected_vars])
-rownames(cor_mat) <- var_labels
-colnames(cor_mat) <- var_labels
+cor_mat <- cor(mtcars[, selected_vars])
+dimnames(cor_mat) <- list(var_labels, var_labels)
 
-# Reorder variables by hierarchical clustering — groups similar variables together
-hc_order  <- hclust(as.dist(1 - cor_mat))$order
-hc_labels <- var_labels[hc_order]
+# Order variables by hierarchical clustering so similar variables sit together
+hc_labels <- var_labels[hclust(as.dist(1 - cor_mat))$order]
 
-# Reshape to long format
-cor_df       <- as.data.frame(cor_mat)
-cor_df$y_var <- rownames(cor_df)
-cor_long     <- pivot_longer(cor_df, cols = -y_var,
-                             names_to = "x_var", values_to = "correlation")
+df <- pivot_longer(
+  data.frame(row_var = rownames(cor_mat), cor_mat, check.names = FALSE),
+  cols = -row_var, names_to = COLUMN_VAR, values_to = CORR
+)
+names(df)[names(df) == "row_var"] <- ROW_VAR
 
-# Lower triangle masking (including diagonal) to eliminate redundancy
-x_idx    <- match(cor_long$x_var, hc_labels)
-y_idx    <- match(cor_long$y_var, hc_labels)
-cor_long <- cor_long[y_idx >= x_idx, ]
+# Lower triangle including the diagonal removes the mirrored duplicates
+keep <- match(df[[ROW_VAR]], hc_labels) >= match(df[[COLUMN_VAR]], hc_labels)
+df   <- df[keep, ]
+df[[COLUMN_VAR]] <- factor(df[[COLUMN_VAR]], levels = hc_labels)
+df[[ROW_VAR]]    <- factor(df[[ROW_VAR]], levels = rev(hc_labels))
 
-# Apply clustered ordering; reverse y levels so diagonal runs top-left to bottom-right
-cor_long$x_var <- factor(cor_long$x_var, levels = hc_labels)
-cor_long$y_var <- factor(cor_long$y_var, levels = rev(hc_labels))
+# Plot: reads only df and the constants above
+# In-cell numbers switch to the page color on the saturated light-theme tiles
+label_ink <- if (THEME == "light") {
+  ifelse(abs(df[[CORR]]) > 0.75, PAGE_BG, INK)
+} else {
+  INK
+}
 
-# Mark diagonal cells and strong off-diagonal correlations for visual treatment
-cor_long$on_diag   <- as.character(cor_long$x_var) == as.character(cor_long$y_var)
-cor_long$is_strong <- abs(cor_long$correlation) > 0.7 & !cor_long$on_diag
-
-plot_title    <- "heatmap-basic · r · ggplot2 · anyplot.ai"
-plot_subtitle <- "MPG clusters negatively with Weight, Displacement, and Cylinders"
-
-p <- ggplot(cor_long, aes(x = x_var, y = y_var, fill = correlation)) +
+p <- ggplot(df, aes(x = .data[[COLUMN_VAR]], y = .data[[ROW_VAR]], fill = .data[[CORR]])) +
   geom_tile(color = PAGE_BG, linewidth = 0.8) +
-  # Highlight border on strong off-diagonal correlations (|r| > 0.7)
-  geom_tile(data = cor_long[cor_long$is_strong, ],
-            fill = NA, color = INK, linewidth = 1.0) +
-  # Off-diagonal annotations in INK; diagonal (trivial 1.00) in INK_SOFT
-  geom_text(data = cor_long[!cor_long$on_diag, ],
-            aes(label = sprintf("%.2f", correlation)),
-            color = INK, size = 3.0) +
-  geom_text(data = cor_long[cor_long$on_diag, ],
-            aes(label = sprintf("%.2f", correlation)),
-            color = INK_SOFT, size = 3.0) +
+  geom_text(aes(label = sprintf("%.2f", .data[[CORR]])), color = label_ink, size = 3.4) +
   scale_fill_gradient2(
     low      = "#AE3030",
     mid      = DIV_MID,
     high     = "#4467A3",
     midpoint = 0,
-    limits   = c(-1, 1),
-    name     = "r"
+    limits   = c(-1, 1)
   ) +
   coord_fixed() +
-  labs(title = plot_title, subtitle = plot_subtitle, x = NULL, y = NULL) +
+  labs(
+    title    = "heatmap-basic · r · ggplot2 · anyplot.ai",
+    subtitle = "MPG clusters negatively with Weight, Displacement, and Cylinders",
+    x = NULL, y = NULL, fill = "r"
+  ) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -80,7 +76,7 @@ p <- ggplot(cor_long, aes(x = x_var, y = y_var, fill = correlation)) +
     panel.border      = element_rect(color = INK_SOFT, fill = NA, linewidth = 0.3),
     panel.grid        = element_blank(),
     axis.text.x       = element_text(color = INK_SOFT, size = 9,
-                                     angle = 35, hjust = 1),
+                                     angle = 35, hjust = 1, vjust = 1),
     axis.text.y       = element_text(color = INK_SOFT, size = 9),
     plot.title        = element_text(color = INK, size = 12, face = "bold",
                                      margin = margin(b = 4)),
