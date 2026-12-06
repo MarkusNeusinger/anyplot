@@ -6,14 +6,13 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens (Imprint palette — see prompts/default-style-guide.md)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)
 
 IMPRINT_PALETTE <- c(
   "#009E73",  # 1 — brand green  (histogram bars)
@@ -26,32 +25,40 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 — lime
 )
 
-# Process parameters — shaft diameter (mm), slightly off-centre mean
-LSL    <- 9.95
-USL    <- 10.05
-TARGET <- 10.00
-N      <- 200
-MU     <- 10.01
-SIGMA  <- 0.012
+# Columns: set these to your table's column names
+MEASUREMENT <- "Shaft Diameter (mm)"  # role: measurement
+LSL         <- "LSL (mm)"             # role: lsl
+USL         <- "USL (mm)"             # role: usl
+TARGET      <- "Target (mm)"          # role: target
 
-# Generate synthetic measurements
-measurements <- rnorm(N, mean = MU, sd = SIGMA)
+# Data: replace this block with your own table, for example df <- read.csv("shafts.csv", check.names = FALSE)
+set.seed(42)
+n_parts <- 200
+df <- tibble::tibble(
+  !!MEASUREMENT := rnorm(n_parts, mean = 10.01, sd = 0.012),
+  !!LSL         := 9.95,
+  !!USL         := 10.05,
+  !!TARGET      := 10.00
+)
+
+# Plot: reads only df and the constants above
+lsl    <- df[[LSL]][1]
+usl    <- df[[USL]][1]
+target <- df[[TARGET]][1]
 
 # Capability indices computed from sample statistics
-mu_hat    <- mean(measurements)
-sigma_hat <- sd(measurements)
-Cp  <- (USL - LSL) / (6 * sigma_hat)
+mu_hat    <- mean(df[[MEASUREMENT]], na.rm = TRUE)
+sigma_hat <- sd(df[[MEASUREMENT]], na.rm = TRUE)
+Cp  <- (usl - lsl) / (6 * sigma_hat)
 Cpk <- min(
-  (USL - mu_hat) / (3 * sigma_hat),
-  (mu_hat - LSL) / (3 * sigma_hat)
+  (usl - mu_hat) / (3 * sigma_hat),
+  (mu_hat - lsl) / (3 * sigma_hat)
 )
 
 # Peak of the fitted normal curve (used for annotation y-positioning)
 max_dens <- dnorm(mu_hat, mean = mu_hat, sd = sigma_hat)
 
-df <- data.frame(x = measurements)
-
-p <- ggplot(df, aes(x = x)) +
+p <- ggplot(df, aes(x = .data[[MEASUREMENT]])) +
   # Histogram bars scaled to probability density
   geom_histogram(
     aes(y = after_stat(density)),
@@ -71,33 +78,33 @@ p <- ggplot(df, aes(x = x)) +
   ) +
   # Specification limit lines (LSL and USL — semantic red for limits)
   geom_vline(
-    xintercept = c(LSL, USL),
+    xintercept = c(lsl, usl),
     color      = IMPRINT_PALETTE[5],
     linetype   = "dashed",
     linewidth  = 0.9
   ) +
   # Target / nominal value line
   geom_vline(
-    xintercept = TARGET,
+    xintercept = target,
     color      = IMPRINT_PALETTE[4],
     linetype   = "dotdash",
     linewidth  = 0.9
   ) +
   # LSL label — positioned to the right of the line (low-density tail)
   annotate("text",
-    x = LSL, y = max_dens * 0.90,
+    x = lsl, y = max_dens * 0.90,
     label = "LSL", color = IMPRINT_PALETTE[5],
     hjust = -0.15, size = 3.5, fontface = "bold"
   ) +
   # USL label — positioned to the left of the line
   annotate("text",
-    x = USL, y = max_dens * 0.90,
+    x = usl, y = max_dens * 0.90,
     label = "USL", color = IMPRINT_PALETTE[5],
     hjust = 1.15, size = 3.5, fontface = "bold"
   ) +
   # Target label — positioned to the left of the line
   annotate("text",
-    x = TARGET, y = max_dens * 0.75,
+    x = target, y = max_dens * 0.75,
     label = "Target", color = IMPRINT_PALETTE[4],
     hjust = 1.12, size = 3.5, fontface = "bold"
   ) +
@@ -109,25 +116,26 @@ p <- ggplot(df, aes(x = x)) +
   ) +
   # Cp / Cpk annotation box in the upper-right region
   annotate("label",
-    x          = USL - 0.001,
-    y          = max_dens * 0.55,
-    label      = sprintf("Cp  = %.2f\nCpk = %.2f", Cp, Cpk),
-    color      = INK,
-    fill       = ELEVATED_BG,
-    hjust      = 1,
-    label.size = 0.3,
-    size       = 3.8
+    x             = usl - 0.01 * (usl - lsl),
+    y             = max_dens * 0.55,
+    label         = sprintf("Cp  = %.2f\nCpk = %.2f", Cp, Cpk),
+    color         = INK,
+    fill          = ELEVATED_BG,
+    hjust         = 1,
+    linewidth     = 0.3,
+    border.colour = INK_SOFT,
+    size          = 3.8
   ) +
   labs(
     title = "Shaft Diameter · histogram-capability · r · ggplot2 · anyplot.ai",
-    x     = "Shaft Diameter (mm)",
+    x     = MEASUREMENT,
     y     = "Density"
   ) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG,   color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG,   color = NA),
-    panel.grid.major = element_line(color = INK_SOFT, linewidth = 0.2),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
     panel.border     = element_blank(),
     axis.line        = element_line(color = INK_SOFT, linewidth = 0.4),
