@@ -4,10 +4,7 @@
 #' Quality: 81/100 | Created: 2026-09-02
 
 library(ggplot2)
-library(dplyr)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -15,37 +12,32 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 BRAND       <- "#009E73"  # Imprint palette position 1 — always first series
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+FERTILIZER   <- "Fertilizer Treatment"  # role: category
+PLANT_HEIGHT <- "Plant Height (cm)"     # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("plants.csv", check.names = FALSE)
+set.seed(42)
 fertilizers <- c("Control", "Nitrogen", "Phosphorus", "Compost")
+group_mean  <- c(Control = 18, Nitrogen = 27, Phosphorus = 22, Compost = 25)
+group_sd    <- c(Control = 3.5, Nitrogen = 5.0, Phosphorus = 4.0, Compost = 4.5)
 n_per_group <- 60
-
-growth_df <- bind_rows(lapply(fertilizers, function(fertilizer) {
-  base <- switch(fertilizer,
-    Control    = 18,
-    Nitrogen   = 27,
-    Phosphorus = 22,
-    Compost    = 25
+df <- tibble::tibble(
+  !!FERTILIZER   := factor(rep(fertilizers, each = n_per_group), levels = fertilizers),
+  !!PLANT_HEIGHT := rnorm(
+    length(fertilizers) * n_per_group,
+    mean = rep(group_mean[fertilizers], each = n_per_group),
+    sd   = rep(group_sd[fertilizers], each = n_per_group)
   )
-  spread <- switch(fertilizer,
-    Control    = 3.5,
-    Nitrogen   = 5.0,
-    Phosphorus = 4.0,
-    Compost    = 4.5
-  )
-  data.frame(
-    fertilizer  = fertilizer,
-    plant_height = rnorm(n_per_group, mean = base, sd = spread)
-  )
-}))
+)
 
-growth_df$fertilizer <- factor(growth_df$fertilizer, levels = fertilizers)
-
-# --- Plot -------------------------------------------------------------------
+# Plot: reads only df and the constants above
 title_text <- "cat-box-strip · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(growth_df, aes(x = fertilizer, y = plant_height)) +
+p <- ggplot(df, aes(x = .data[[FERTILIZER]], y = .data[[PLANT_HEIGHT]])) +
   geom_boxplot(
     color = INK_SOFT,
     fill = ELEVATED_BG,
@@ -70,8 +62,8 @@ p <- ggplot(growth_df, aes(x = fertilizer, y = plant_height)) +
   ) +
   labs(
     title = title_text,
-    x = "Fertilizer Treatment",
-    y = "Plant Height (cm)"
+    x = FERTILIZER,
+    y = PLANT_HEIGHT
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -79,7 +71,7 @@ p <- ggplot(growth_df, aes(x = fertilizer, y = plant_height)) +
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.x = element_blank(),
     panel.grid.minor  = element_blank(),
-    panel.grid.major.y = element_line(color = INK, linewidth = 0.2),
+    panel.grid.major.y = element_line(color = GRID, linewidth = 0.3),
     axis.title        = element_text(color = INK, size = 10),
     axis.text         = element_text(color = INK_SOFT, size = 8),
     axis.ticks        = element_blank(),
