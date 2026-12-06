@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' polar-basic: Basic Polar Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 80/100 | Updated: 2026-12-06
+#' Quality: 81/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -61,9 +61,9 @@ df[[DIRECTION]] <- factor(df[[DIRECTION]], levels = unique(df[[DIRECTION]]))
 # exactly where the default theta-axis labels sit (a ggplot2 rendering
 # quirk, not a theme setting) - so compass labels are placed manually at a
 # radius comfortably inside that boundary instead of via axis.text.x.
-grid_max <- ceiling(max(df[[FREQUENCY]], na.rm = TRUE) / 5) * 5
-label_radius <- grid_max + 2.5
-boundary_limit <- grid_max + 5
+grid_max <- ceiling(max(df[[FREQUENCY]], na.rm = TRUE) / 2.5) * 2.5
+label_radius <- grid_max + 1.5
+boundary_limit <- grid_max + 3
 
 p <- ggplot(df, aes(x = .data[[DIRECTION]], y = .data[[FREQUENCY]])) +
     geom_col(fill = BRAND, width = 0.85, alpha = 0.9) +
@@ -71,7 +71,7 @@ p <- ggplot(df, aes(x = .data[[DIRECTION]], y = .data[[FREQUENCY]])) +
         aes(y = label_radius, label = .data[[DIRECTION]]),
         color = INK, size = 2.8
     ) +
-    coord_polar(theta = "x") +
+    coord_polar(theta = "x", start = -pi / nrow(df)) +
     scale_y_continuous(
         limits = c(0, boundary_limit),
         breaks = seq(0, grid_max, by = 5),
