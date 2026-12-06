@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-arrhenius: Arrhenius Plot for Reaction Kinetics
 #' Library: ggplot2 | R
-#' Quality: 91/100 | Created: 2026-06-24
+#' Quality: pending | Created: 2026-06-24
 
 library(ggplot2)
 library(ragg)
