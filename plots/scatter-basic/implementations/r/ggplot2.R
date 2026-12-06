@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-basic: Basic Scatter Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: pending | Updated: 2026-06-25
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 81/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
