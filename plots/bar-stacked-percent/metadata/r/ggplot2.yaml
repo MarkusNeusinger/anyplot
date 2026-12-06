@@ -2,64 +2,48 @@ library: ggplot2
 language: r
 specification_id: bar-stacked-percent
 created: '2026-08-18T15:12:35Z'
-updated: '2026-08-18T15:18:24Z'
+updated: '2026-12-06T17:19:33Z'
 generated_by: claude-sonnet
-workflow_run: 32151100551
+workflow_run: 47677757119
 issue: 2008
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - Percentage labels are placed inside each segment via geom_text with position_fill(vjust
-    = 0.5), aligned exactly to the stacked positions — a nontrivial ggplot2 technique
-    executed correctly
-  - Per-category label ink (label_ink lookup, LABEL_DARK vs LABEL_LIGHT) is chosen
-    by each fill color's own luminance, keeping text legible on the light lavender/ochre
-    segments as well as the darker green/blue ones, in both page themes
-  - Labels are suppressed below a 5% share threshold, avoiding cramped or overlapping
-    text on the thinnest slices instead of forcing tiny numbers into segments too
-    small to hold them
-  - Correct Imprint palette in canonical order with brand green (#009E73) as the first
-    series, identical data colors across light and dark renders, and theme-correct
-    chrome (background, ink, grid-free minimal frame) in both
-  - Bar edges stroked in the page background color create clean separation between
-    stacked segments without adding a competing outline color
-  - Title format, axis mapping, and legend labels all match the specification exactly;
-    data tells a coherent 'Compute share growing over FY2021-FY2025' story that shows
-    through the green segment's visual dominance
+  - geom_col(position = 'fill') with scale_y_continuous(labels = percent_format(),
+    expand = c(0, 0)) gives every bar the full 0–100 % length on an untruncated percent
+    axis
+  - Percentage labels placed with position_fill(vjust = 0.5) sit exactly at segment
+    centers; shares under 5 % stay unlabeled instead of crammed into slivers
+  - Label ink is chosen per segment from the fill's relative luminance (light on Networking
+    blue, dark on green/lavender/ochre), readable in both themes
+  - 'Imprint palette in canonical order with #009E73 first, identical data colors
+    in both renders and theme-correct chrome'
+  - Segment strokes in the page color separate neighboring segments cleanly on both
+    backgrounds
   weaknesses:
-  - Support & Security segments in FY2023/FY2024 shrink to roughly 2-3% share, becoming
-    a barely-visible sliver with no label — consider a small floor/synthetic adjustment
-    to the data so every bar keeps at least one clearly legible slice per component
-    for visual consistency
-  - No gridlines at all (panel.grid = element_blank()) means readers must trace bars
-    against the far-left axis ticks with no in-plot reference lines to gauge intermediate
-    percentages precisely — acceptable for this category count but a very faint y-axis-only
-    grid would aid precision without adding clutter
-  - Design Excellence is solid (contrast-aware label ink, PAGE_BG bar-edge separation)
-    but stops short of an explicit focal-point device (e.g. a callout or emphasis
-    on the FY2021→FY2025 Compute share shift) that would push the storytelling from
-    good to excellent
+  - 'Suggestion: a very faint y-only grid at 25 % steps could help read unlabeled
+    slivers against the axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "Cloud Infrastructure Spend Mix · bar-stacked-percent · r · ggplot2 · anyplot.ai" in dark ink at top-left, clearly visible; x-axis "Fiscal Year" and y-axis "Share of Annual Cloud Spend" labels in dark ink; percent-formatted y tick labels (0%, 25%, 50%, 75%, 100%) in soft dark-gray ink; legend "Spend Category" with four swatches (Compute, Storage, Networking, Support & Security) on the right, dark text on the light background.
-      Data: Five fiscal-year bars (FY2021-FY2025), each stacked to 100% and split into four segments: Compute (brand green #009E73, largest and growing from ~49% to ~65% across the years), Storage (lavender), Networking (blue), Support & Security (ochre, thin in the two middle years). Bold percentage labels sit inside each segment large enough to read (dark labels on green/lavender/ochre, white label on the blue Networking segment for contrast). Thin bar-edge strokes in the page background color separate segments cleanly.
-      Legibility verdict: PASS — all title, axis, tick, legend, and in-segment text is clearly readable against the light background; no light-on-light text found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Cloud Infrastructure Spend Mix · bar-stacked-percent · r · ggplot2 · anyplot.ai' in dark ink at top left; axis titles 'Fiscal Year' and 'Share of Annual Cloud Spend' in dark ink; 0%–100% ticks and FY2021–FY2025 labels in soft gray ink; legend 'Spend Category' on the right with Compute, Storage, Networking, Support & Security. No grid, thin x-axis line. All readable.
+      Data: five full-height bars split into Compute (#009E73, top, 49 % → 65 %), Storage (lavender #C475FD), Networking (blue #4467A3), Support & Security (ochre #BD8233, a 2 % unlabeled sliver in FY2023/FY2024). Bold percentage labels centered in each segment: dark on green/lavender/ochre, light on blue. Page-colored strokes separate segments.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, tick labels, and legend text now rendered in light ink (#F0EFE8 primary / #B8B7B0 secondary), clearly legible against the dark background.
-      Data: Identical segment colors and identical percentage values to the light render — Compute green, Storage lavender, Networking blue, Support & Security ochre are unchanged; only the chrome (background, axis/tick/title/legend ink) flipped to the dark-theme tokens. In-segment percentage labels use the same per-category contrast-aware ink (dark labels on green/lavender/ochre segments, white label on the blue Networking segment) and remain fully legible against both the segment fill and the dark page background — no dark-on-dark failures observed.
-      Legibility verdict: PASS — no unreadable text in either render; brand green reads clearly on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and legend text in light ink (#F0EFE8 / #B8B7B0); x-axis line light gray. No dark-on-dark text.
+      Data: segment colors and labels identical to the light render; segment gaps now in the dark page color; in-segment labels keep their per-fill ink and stay readable; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,76 +51,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via theme(); title fontsize dynamically
-          scaled to the mandated-string length formula; well-proportioned and readable
-          in both themes
+        comment: Sizes set explicitly at the ggplot2 references (ticks 8, axis/legend
+          titles 10, title scaled to 10 for its 81 chars); in-segment labels bold
+          3.4 mm; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions; sub-5% labels are suppressed
-          rather than forced into too-small segments
+        comment: No text collisions; labels under 5 % share are suppressed instead
+          of crammed into slivers
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bars and labels well-sized overall, but the Support & Security segment
-          shrinks to a barely-visible sliver in FY2023/FY2024
+        comment: Bars at width 0.65 well sized; legend swatches filled like the bars
+          and visible in both themes; the unlabeled 2 % Support & Security slivers
+          in FY2023/FY2024 are permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Per-segment label ink chosen by fill luminance keeps every label
-          legible; distinct hues, no red-green-only encoding
+        comment: Four distinct Imprint hues, no red-green-only signal; label ink chosen
+          per fill luminance (light on blue, dark on green/lavender/ochre)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas confirmed 3200x1800; balanced margins; legend sits close to
-          the plot; nothing cut off
+        comment: 3200x1800 canvas well used; legend close to the panel; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles; y-axis carries percent-formatted ticks conveying
-          the unit
+        comment: '''Fiscal Year'' and ''Share of Annual Cloud Spend'' with percent
+          ticks — descriptive, unit carried by the tick format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, brand green first, identical data colors
-          across themes, theme-correct chrome in both renders
+        comment: 'Imprint in canonical order, #009E73 first; data colors identical
+          across themes; #FAF8F1 / #1A1A17 backgrounds with theme-correct ink'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Contrast-aware label ink and PAGE_BG bar-edge separation are thoughtful
-          touches above a configured default, short of full publication polish
+        passed: false
+        comment: 'Above baseline: per-fill contrast-aware bold label ink computed
+          from relative luminance, so the labels read on every segment in both themes'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines/ticks removed, generous whitespace; grid fully omitted (defensible
-          for 5 simple categories) rather than a subtle reference grid
+        passed: false
+        comment: 'Above baseline: PAGE_BG-colored segment strokes (linewidth 1.2)
+          give clean gaps between segments in both themes; grid dropped in favor of
+          direct value labels'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Growing green Compute share creates real visual hierarchy across
-          the years; no explicit callout pushing it to excellent
+        passed: false
+        comment: The chosen scenario builds a visible story — Compute's green share
+          rising from 49 % to 65 % dominates the top of every bar; no further focal
+          device
     spec_compliance:
       score: 15
       max: 15
@@ -146,53 +132,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: geom_col(position = "fill") is the canonical 100%-stacked-bar approach
+        comment: geom_col(position = 'fill') — a true 100 % stacked bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, clear legend, in-segment percentage labels, consistent
-          component order across bars
+        comment: Distinct colors, clear legend, optional in-segment percentage labels,
+          consistent component order; C1–C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = fiscal_year, y = spend_millions normalized to 100% share; all
-          data visible
+        comment: Fiscal year on x, share on y from 0 to 100 % with expand = 0; segments
+          at their computed shares
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive} · bar-stacked-percent · r · ggplot2
-          · anyplot.ai'; legend labels match category names exactly
+        comment: Title '{Descriptive} · bar-stacked-percent · r · ggplot2 · anyplot.ai';
+          legend 'Spend Category' with readable component names
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows a real compositional shift over time (Compute rising, others
-          diluting) rather than static/uniform shares
+        comment: Shows compositional shift over five years with four components, including
+          a near-sliver share
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Cloud infrastructure spend mix is a realistic, neutral business scenario
+        comment: Cloud infrastructure spend mix by fiscal year — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Values plausible; the Support & Security share's dip-then-recovery
-          in the middle years is a slightly under-motivated random-noise artifact
-          rather than a deliberate trend
+        comment: Spend in millions USD at plausible magnitudes; labels match segment
+          shares (rounded totals off by at most a point, permitted); no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -202,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Imports → tokens → column constants → Data → Plot → Save at top level;
+          only a lambda passed to apply()
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,36 +207,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity; no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave(plot-{THEME}.png, device = ragg::agg_png), current API
+        comment: ggsave to plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: geom_col(position = "fill") + scale_y_continuous(percent_format())
-          is the idiomatic ggplot2 pattern for 100% stacked bars
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: position_fill(vjust = 0.5) text alignment plus a separate contrast-aware
-          color aes/scale for labels is a distinctly ggplot2 grammar-of-graphics technique
+        passed: false
+        comment: 'Idiomatic: position = ''fill'' with scale_y_continuous(labels =
+          percent_format()), scale_fill_manual, a separate color scale with guide
+          = ''none'' for label ink'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: position_fill(vjust = 0.5) on geom_text stacks labels exactly at
+          segment centers — a ggplot2 position-adjustment idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T17:16:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - groupby-aggregation
@@ -257,4 +249,3 @@ impl_tags:
   - normalization
   styling:
   - edge-highlighting
-  - publication-ready
