@@ -20,7 +20,7 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 X_COORD <- "Easting (km)"   # role: x
 Y_COORD <- "Northing (km)"  # role: y
 
-# Data: replace this block with your own table of seed points, for example df <- read.csv("seeds.csv", check.names = FALSE)
+# Data: 25 cell-tower sites; replace this block with your own table of seed points, for example df <- read.csv("seeds.csv", check.names = FALSE)
 set.seed(42)
 n_points <- 25
 df <- tibble::tibble(
@@ -91,7 +91,7 @@ cell_df <- do.call(rbind, lapply(seq_along(cells), function(i) {
   data.frame(cell = i, x = cells[[i]]$x, y = cells[[i]]$y, fill = IMPRINT_PALETTE[cell_color[i]])
 }))
 
-p <-ggplot(cell_df, aes(x = x, y = y, group = cell, fill = fill)) +
+p <- ggplot(cell_df, aes(x = x, y = y, group = cell, fill = fill)) +
   geom_polygon(color = PAGE_BG, linewidth = 0.3) +
   geom_point(
     data = df,
@@ -105,7 +105,7 @@ p <-ggplot(cell_df, aes(x = x, y = y, group = cell, fill = fill)) +
   scale_y_continuous(expand = c(0, 0)) +
   coord_fixed(clip = "off") +
   labs(
-    title = "voronoi-basic · r · ggplot2 · anyplot.ai",
+    title = "Cell Towers · voronoi-basic · r · ggplot2 · anyplot.ai",
     x = X_COORD,
     y = Y_COORD
   ) +
