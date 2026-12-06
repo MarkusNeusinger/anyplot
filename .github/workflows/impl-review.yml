@@ -2521,7 +2521,49 @@ jobs:
           fi
           echo "nothing_to_repair=${NOTHING_TO_REPAIR}" >> "$GITHUB_OUTPUT"
 
-          if [ "$SCORE" -ge "$THRESHOLD" ] || [ "$NOTHING_TO_REPAIR" = "true" ]; then
+          # Readiness hold: the agent chat serves the implementation on main and
+          # refuses this one, because a repair wrote a construct its validator
+          # bans. This path has no regen gate to keep main's file, so the hold
+          # turns the approval into a repair, whose feedback names the refusals
+          # (the comment below; impl-repair's "Extract AI feedback" appends it).
+          # When the attempts run out, the loop's own end keeps main's file. A
+          # first generation, a file refused already and any unreadable verdict
+          # are "false" (regen_gate.py readiness-hold).
+          READINESS_HOLD=false
+          HOLD_KEYS="$RUNNER_TEMP/readiness-hold-keys.txt"
+          rm -f "$HOLD_KEYS"
+          if [ -s "$RUNNER_TEMP/readiness-verdict.json" ]; then
+            READINESS_HOLD=$(python3 "$RUNNER_TEMP/regen-tools/regen_gate.py" readiness-hold \
+              --readiness "$RUNNER_TEMP/readiness-verdict.json" --keys-out "$HOLD_KEYS" \
+              2>/dev/null) || READINESS_HOLD=false
+            [ "$READINESS_HOLD" = "true" ] || READINESS_HOLD=false
+          fi
+          echo "readiness_hold=${READINESS_HOLD}" >> "$GITHUB_OUTPUT"
+
+          if [ "$READINESS_HOLD" = "true" ]; then
+            KEYS=$(paste -sd, "$HOLD_KEYS" | sed 's/,/, /g')
+            {
+              echo "## Readiness hold"
+              echo ""
+              echo "<!-- readiness-hold:v1 -->"
+              echo "The agent chat serves the implementation on main and refuses this one for: ${KEYS}."
+              echo "This review does not approve it for that reason, whatever its score. Remove exactly these refusals"
+              echo "(the readiness check names their lines) and change nothing visible; this comes before every"
+              echo "weakness line above."
+            } > "$RUNNER_TEMP/readiness-hold.md"
+            POSTED=0
+            for attempt in 1 2 3; do
+              if gh pr comment "$PR_NUM" --body-file "$RUNNER_TEMP/readiness-hold.md" 2> /tmp/hold-comment.err; then
+                POSTED=1; break
+              fi
+              [ "$attempt" -lt 3 ] && sleep $((attempt * 10))
+            done
+            [ "$POSTED" = "1" ] \
+              || echo "::warning::the readiness hold comment was not posted; the repair sees the refusals in its own check"
+            echo "::notice::Readiness hold: the agent chat serves main's file and refuses this one (${KEYS})"
+          fi
+
+          if [ "$READINESS_HOLD" != "true" ] && { [ "$SCORE" -ge "$THRESHOLD" ] || [ "$NOTHING_TO_REPAIR" = "true" ]; }; then
             echo "approved=true" >> "$GITHUB_OUTPUT"
             if [ "$NOTHING_TO_REPAIR" = "true" ]; then
               echo "::notice::Adding ai-approved label (score $SCORE < $THRESHOLD, but no defect line and every technical item at its maximum: nothing to repair)"
@@ -2531,7 +2573,11 @@ jobs:
             add_label "ai-approved" || exit 1
           else
             echo "approved=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Adding ai-rejected label (score $SCORE < $THRESHOLD)"
+            if [ "$READINESS_HOLD" = "true" ]; then
+              echo "::notice::Adding ai-rejected label (readiness hold; score $SCORE, threshold $THRESHOLD)"
+            else
+              echo "::notice::Adding ai-rejected label (score $SCORE < $THRESHOLD)"
+            fi
             add_label "ai-rejected" || exit 1
 
             if [ "$SCORE" -lt 50 ]; then

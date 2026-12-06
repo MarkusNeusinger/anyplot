@@ -234,7 +234,7 @@ class TestNothingToRepair:
         result, labels, outputs = self._early(tmp_path, runner, {**CRITERIA, **JUDGMENT})
         assert result.returncode == 0, result.stdout + result.stderr
         assert labels == ["ai-approved"]
-        assert outputs == {"nothing_to_repair": "true", "approved": "true"}
+        assert outputs == {"nothing_to_repair": "true", "readiness_hold": "false", "approved": "true"}
         assert "nothing to repair" in result.stdout
 
     @pytest.mark.parametrize("criterion", ["VQ-01", "SC-02", "DQ-01", "CQ-01"])
@@ -242,7 +242,7 @@ class TestNothingToRepair:
         checklist = {**CRITERIA, **JUDGMENT, criterion: CRITERIA[criterion] - 1}
         _, labels, outputs = self._early(tmp_path, runner, checklist)
         assert labels == ["ai-rejected"]
-        assert outputs == {"nothing_to_repair": "false", "approved": "false"}
+        assert outputs == {"nothing_to_repair": "false", "readiness_hold": "false", "approved": "false"}
 
     def test_below_80_takes_the_repair(self, tmp_path, runner):
         at_79 = {**CRITERIA, "DE-01": 4, "DE-02": 2, "DE-03": 2, "LM-01": 1, "LM-02": 0}
@@ -252,24 +252,24 @@ class TestNothingToRepair:
     def test_a_score_off_the_checklist_sum_takes_the_repair(self, tmp_path, runner):
         _, labels, outputs = self._early(tmp_path, runner, {**CRITERIA, **JUDGMENT}, SCORE="86")
         assert labels == ["ai-rejected"]
-        assert outputs == {"nothing_to_repair": "false", "approved": "false"}
+        assert outputs == {"nothing_to_repair": "false", "readiness_hold": "false", "approved": "false"}
 
     def test_a_defect_line_on_a_judgment_item_takes_the_repair(self, tmp_path, runner):
         """A clean technical sheet, but the review names a DE defect a repair can fix."""
         line = "DE-02 (both): the y = 80 grid line lands on the top edge of the axes → drop it. Likely cause: yticks."
         _, labels, outputs = self._early(tmp_path, runner, {**CRITERIA, **JUDGMENT}, (line, *self.SUGGESTIONS))
         assert labels == ["ai-rejected"]
-        assert outputs == {"nothing_to_repair": "false", "approved": "false"}
+        assert outputs == {"nothing_to_repair": "false", "readiness_hold": "false", "approved": "false"}
 
     def test_no_checklist_is_the_plain_threshold(self, tmp_path, runner):
         _, labels, outputs = self._early(tmp_path, runner, None)
         assert labels == ["ai-rejected"]
-        assert outputs == {"nothing_to_repair": "false", "approved": "false"}
+        assert outputs == {"nothing_to_repair": "false", "readiness_hold": "false", "approved": "false"}
 
     def test_no_weakness_file_is_the_plain_threshold(self, tmp_path, runner):
         _, labels, outputs = self._early(tmp_path, runner, {**CRITERIA, **JUDGMENT}, None)
         assert labels == ["ai-rejected"]
-        assert outputs == {"nothing_to_repair": "false", "approved": "false"}
+        assert outputs == {"nothing_to_repair": "false", "readiness_hold": "false", "approved": "false"}
 
     def test_no_gate_script_is_the_plain_threshold(self, tmp_path, runner):
         (runner / "regen-tools" / "regen_gate.py").unlink()
@@ -280,7 +280,7 @@ class TestNothingToRepair:
     def test_at_the_threshold_the_rule_is_not_consulted(self, tmp_path, runner):
         _, labels, outputs = self._early(tmp_path, runner, {**CRITERIA, **JUDGMENT, "VQ-01": 7}, SCORE="93")
         assert labels == ["ai-approved"]
-        assert outputs == {"nothing_to_repair": "false", "approved": "true"}
+        assert outputs == {"nothing_to_repair": "false", "readiness_hold": "false", "approved": "true"}
 
     def test_the_cascade_is_unchanged(self, tmp_path, runner):
         script = _step("impl-review.yml", EARLY)["run"]
@@ -290,6 +290,48 @@ class TestNothingToRepair:
         checklist = {**CRITERIA, **JUDGMENT, "VQ-01": 5}
         _, labels, outputs = self._early(tmp_path, runner, checklist, SCORE="82", ATTEMPT_COUNT="1")
         assert labels == ["ai-approved"] and outputs["nothing_to_repair"] == "false"
+
+    def _verdict(self, runner: Path, **fields: str | list[str]) -> None:
+        verdict = {"version": 1, "status": "none", "new": "clean", "prev": "clean", "added": [], "removed": []}
+        (runner / "readiness-verdict.json").write_text(json.dumps({**verdict, **fields}), encoding="utf-8")
+
+    HOLD = {"status": "regression", "new": "blocked", "prev": "coupled", "added": ["banned-keyword"]}
+
+    def test_a_readiness_hold_turns_an_approval_into_a_repair(self, tmp_path, runner):
+        """scatter-pitch-events/pygal (#18636): a repair wrote raw SVG `defs=` into a file the chat served."""
+        self._verdict(runner, **self.HOLD)
+        result, labels, outputs = self._early(tmp_path, runner, {**CRITERIA, **JUDGMENT, "VQ-01": 7}, SCORE="93")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert labels == ["ai-rejected"]
+        assert outputs == {"nothing_to_repair": "false", "readiness_hold": "true", "approved": "false"}
+        hold = (runner / "readiness-hold.md").read_text(encoding="utf-8")
+        assert "<!-- readiness-hold:v1 -->" in hold and "banned-keyword" in hold
+        assert "readiness hold; score 93" in result.stdout
+
+    def test_a_hold_also_overrides_nothing_to_repair(self, tmp_path, runner):
+        self._verdict(runner, **self.HOLD)
+        _, labels, outputs = self._early(tmp_path, runner, {**CRITERIA, **JUDGMENT})
+        assert labels == ["ai-rejected"] and outputs["readiness_hold"] == "true" and outputs["approved"] == "false"
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"status": "regression", "new": "blocked", "prev": "blocked", "added": ["banned-call"]},
+            {"status": "first_generation", "new": "blocked", "prev": "n/a"},
+            {"status": "none", "new": "clean", "prev": "blocked"},
+        ],
+    )
+    def test_no_hold_leaves_the_approval_as_it_was(self, tmp_path, runner, fields):
+        self._verdict(runner, **fields)
+        _, labels, outputs = self._early(tmp_path, runner, {**CRITERIA, **JUDGMENT, "VQ-01": 7}, SCORE="93")
+        assert labels == ["ai-approved"] and outputs["readiness_hold"] == "false"
+        assert not (runner / "readiness-hold.md").exists()
+
+    def test_a_regeneration_never_reaches_the_hold(self, tmp_path, runner):
+        """The regen gate owns readiness there (readiness_regression keeps the live file)."""
+        self._verdict(runner, **self.HOLD)
+        _, _, outputs = self._early(tmp_path, runner, None, IS_REGEN="true", GATE_VERDICT="merge")
+        assert outputs == {"approved": "true"}
 
     @pytest.mark.parametrize(("gate", "approved"), [("merge", "true"), ("keep", "false")])
     def test_a_regeneration_reports_the_gates_verdict(self, tmp_path, runner, gate, approved):

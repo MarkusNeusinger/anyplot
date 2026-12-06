@@ -5415,3 +5415,70 @@ class TestLastKept:
         assert render_previous_review(data, "s", "python", "altair", include_last_kept=True) == render_previous_review(
             data, "s", "python", "altair"
         )
+
+
+def _verdict_file(tmp_path: Path, **fields: Any) -> Path:
+    verdict = {"version": 1, "status": "none", "new": "clean", "prev": "clean", "added": [], "removed": []}
+    path = tmp_path / "readiness-verdict.json"
+    path.write_text(json.dumps({**verdict, **fields}), encoding="utf-8")
+    return path
+
+
+class TestReadinessHold:
+    """The first-generation path approves by score alone, so on 2026-12-05 two repairs made files the chat
+    served unusable (scatter-pitch-events/pygal wrote raw SVG `defs=`, wordcloud-basic/seaborn imported the
+    `wordcloud` package a review line asked for). Only a served file turning refused holds the approval."""
+
+    def _hold(self, tmp_path: Path, capsys: pytest.CaptureFixture[str], *extra: str, **fields: Any) -> str:
+        code = main(["readiness-hold", "--readiness", str(_verdict_file(tmp_path, **fields)), *extra])
+        assert code == 0
+        return capsys.readouterr().out.strip()
+
+    @pytest.mark.parametrize("prev", ["clean", "coupled"])
+    def test_a_served_file_turning_refused_holds(self, tmp_path, capsys, prev):
+        out = self._hold(tmp_path, capsys, status="regression", new="blocked", prev=prev, added=["banned-keyword"])
+        assert out == "true"
+
+    def test_the_added_keys_are_written_on_a_hold(self, tmp_path, capsys):
+        keys = tmp_path / "keys.txt"
+        fields = {
+            "status": "regression",
+            "new": "blocked",
+            "prev": "coupled",
+            "added": ["url-literal", "banned-import"],
+        }
+        assert self._hold(tmp_path, capsys, "--keys-out", str(keys), **fields) == "true"
+        assert keys.read_text(encoding="utf-8") == "banned-import\nurl-literal\n"
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            # a file the chat refused already, refused for something more
+            {"status": "regression", "new": "blocked", "prev": "blocked", "added": ["banned-call"]},
+            # a first generation: nothing served is lost, and a WebGL 3D spec is refused on purpose
+            {"status": "first_generation", "new": "blocked", "prev": "n/a"},
+            {"status": "excluded", "new": "blocked", "prev": "blocked"},
+            # no regression: unchanged, better, or served on both sides
+            {"status": "none", "new": "coupled", "prev": "clean"},
+            {"status": "none", "new": "clean", "prev": "blocked"},
+            # indefinite verdicts behave as before
+            {"status": "missing"},
+            {"status": "stale"},
+            {"status": "unreadable"},
+        ],
+    )
+    def test_everything_else_does_not_hold(self, tmp_path, capsys, fields):
+        keys = tmp_path / "keys.txt"
+        assert self._hold(tmp_path, capsys, "--keys-out", str(keys), **fields) == "false"
+        assert not keys.exists()
+
+    @pytest.mark.parametrize("payload", ["", "{", "[]", '{"version": 2, "status": "regression"}'])
+    def test_an_unreadable_verdict_does_not_hold(self, tmp_path, capsys, payload):
+        path = tmp_path / "verdict.json"
+        path.write_text(payload, encoding="utf-8")
+        assert main(["readiness-hold", "--readiness", str(path)]) == 0
+        assert capsys.readouterr().out.strip() == "false"
+
+    def test_a_missing_verdict_file_does_not_hold(self, tmp_path, capsys):
+        assert main(["readiness-hold", "--readiness", str(tmp_path / "absent.json")]) == 0
+        assert capsys.readouterr().out.strip() == "false"

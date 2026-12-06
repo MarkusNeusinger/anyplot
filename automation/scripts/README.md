@@ -178,7 +178,11 @@ with `adapt_regression`, and so does one whose predecessor passes the static
 check with an unknown smoke run while the new source fails the static check.
 With `--readiness`, the verdict file of `readiness_record.py`, a merge also
 becomes keep with `readiness_regression` when that verdict is `regression`;
-every other status changes nothing. Two sources say who draws each side's data:
+every other status changes nothing. `readiness-hold --readiness FILE` asks the
+same verdict for the path without a gate (a fresh generation, a forced
+regeneration): it prints `true` only for a `regression` from a served file
+(`clean`, `coupled`) to `blocked`, and impl-review then rejects the review
+whatever its score; `--keys-out` gets the added refusal keys. Two sources say who draws each side's data:
 `--draw-route`, the record of `draw_route.py`, and the review's answer in
 `review_route.json`, next to `--regen-json`. A `prev_rescored` of a live file
 that draws its data itself loses its library-mastery points, and a chart the
