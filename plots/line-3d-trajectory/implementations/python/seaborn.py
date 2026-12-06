@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-06
@@ -55,10 +55,11 @@ HORIZONTAL_TEMP = "Horizontal temperature variation y"  # role: y
 VERTICAL_TEMP = "Vertical temperature variation z"  # role: z
 
 # Data: replace this block with your own table, for example df = pd.read_csv("trajectory.csv")
-# The Lorenz system with its classic parameters, integrated over 20 time units from a point
-# on the attractor, so the path switches between both wings from the start
+# The Lorenz system with its classic parameters, integrated over 12 time units from a point
+# on the attractor, so the path switches between both wings from the start; 2000 samples over
+# that span keep the steps short enough for the fast outer loops to read as smooth curves
 sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0
-times = np.linspace(0.0, 20.0, 2000)
+times = np.linspace(0.0, 12.0, 2000)
 solution = solve_ivp(
     lambda _, s: [sigma * (s[1] - s[0]), s[0] * (rho - s[2]) - s[1], s[0] * s[1] - beta * s[2]],
     (times[0], times[-1]),
