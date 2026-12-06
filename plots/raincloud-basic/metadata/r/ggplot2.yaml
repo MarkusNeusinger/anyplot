@@ -2,44 +2,47 @@ library: ggplot2
 language: r
 specification_id: raincloud-basic
 created: '2026-05-27T05:34:43Z'
-updated: '2026-05-27T05:56:55Z'
-generated_by: claude-opus
-workflow_run: 26492746834
+updated: '2026-12-06T22:24:30Z'
+generated_by: claude-sonnet
+workflow_run: 47709171245
 issue: 1876
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - 'Spec-exact raincloud: half-violin ribbon rising from each baseline, box with
-    median and quartiles on the baseline, and a translucent rain band below, in horizontal
-    orientation'
-  - Bimodal Sleep-deprived group (fast ~470 ms and slow ~640 ms clusters) shows precisely
-    what a box plot alone would hide
-  - Theme tokens threaded through every chrome element and the box fill; both renders
-    pass the readability check with identical Imprint data colors
-  - 'Idiomatic ggplot2 composition: per-group density() via group_modify into geom_ribbon,
-    geom_boxplot(orientation = ''y''), expansion() and a labels function for the ms
-    ticks'
+  - 'Spec-exact raincloud in horizontal orientation: a per-group half-violin ribbon
+    rises from each baseline, a box with median and quartiles sits on the baseline,
+    and a translucent rain band (alpha 0.55, one-sided jitter span 0.20) falls below
+    it'
+  - The bimodal Sleep-deprived group (fast ~470 ms and slow ~640 ms clusters) shows
+    exactly the structure a box plot alone would hide
+  - Theme tokens threaded through every chrome element, the grid (INK at 15 %) and
+    the box fill (ELEVATED_BG); both renders pass the readability check with identical
+    Imprint data colors
+  - 'Idiomatic ggplot2 composition: layer-specific data frames on one continuous y
+    scale, density() per group via group_modify into geom_ribbon, geom_boxplot(orientation
+    = ''y''), .data[[col]] pronouns from column constants, expansion() and a labels
+    function for the ms ticks'
   weaknesses:
   - 'Suggestion: the whisker lines sit exactly on the cloud''s baseline outline, so
-    the whiskers do not read as part of the box; a slightly thicker box linewidth
-    or a baseline outline only on the curved edge would separate them.'
+    the whiskers do not read as part of the box; drawing the ribbon outline only along
+    the curved edge would separate them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no pure white.
-      Chrome: bold dark title 'Reaction Time by Condition · raincloud-basic · r · ggplot2 · anyplot.ai' across the top; category labels Caffeinated / Sleep-deprived / Control in INK at the left; '300 ms'-'900 ms' ticks in soft grey; 'Reaction time' axis title; thin x-only grid and an x axis line. All readable.
-      Data: Control in #009E73 (bottom), Sleep-deprived in lavender #C475FD (clearly bimodal, ~470 and ~640 ms), Caffeinated in blue #4467A3 (top). Each row: translucent half-violin rising from the baseline, cream-filled box with a colored median on the baseline, and a band of translucent rain points below (jitter span 0.20 of a row).
+      Chrome: bold dark title 'Reaction Time by Condition · raincloud-basic · r · ggplot2 · anyplot.ai' (~81 % of the width, fully inside the canvas); category labels Caffeinated / Sleep-deprived / Control in INK at the left; '200 ms'-'900 ms' ticks in INK_SOFT; 'Reaction time' axis title; faint x-only grid at INK 15 % and a thin x axis line. All readable.
+      Data: Control in #009E73 (bottom), Sleep-deprived in #C475FD (clearly bimodal, ~470 and ~640 ms), Caffeinated in #4467A3 (top). Each row: translucent half-violin rising from the baseline, cream-filled box with a colored median on the baseline, and a band of translucent rain points below. Clouds and rain stay clear of neighboring rows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no pure black.
-      Chrome: title, category labels, ticks and axis title in light ink; grid lines light grey and subtle. No dark-on-dark text.
-      Data: green / lavender / blue identical to the light render; box fill flips to #242420, one step above the page, with the colored outline and median carrying the box; rain points remain visible; brand green reads well.
+      Chrome: title, category labels, ticks and axis title in light ink; grid subtle; no dark-on-dark text.
+      Data: green / lavender / blue identical to the light render; box fill flips to #242420 with the colored outline and median carrying the box; rain points remain visible; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,53 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly (title 11 pt bold, axis title 10, x ticks
-          9, category labels 11) and readable in both themes; no dark-on-dark or light-on-light
-          text
+        comment: All text sized explicitly (title 12 bold, axis title 10, x ticks
+          9, category labels 11) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Cloud, box and rain bands stay vertically separate inside every row;
-          no text collides with data; rain overlap in dense regions is permitted by
-          the spec
+        comment: Cloud, box and rain stay separate inside every row; no text touches
+          data; rain overlap in dense regions is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 140 points per group at size 1.1, alpha 0.55 suits the density; cloud
-          ribbons alpha 0.55 with a 0.5 outline; boxes outlined in the category color.
-          No legend (N/A)
+        comment: 140 points per group at size 1.1, alpha 0.55 suit the density; clouds
+          alpha 0.55 with an outline; no legend (N/A)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue Imprint hues separate under CVD; color is redundant
-          with the y labels
+        comment: Green / lavender / blue separate under CVD; color is redundant with
+          the row labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the three rows fill the panel with
-          headroom for the top cloud; nothing overflows
+        comment: Canvas 3200x1800 (gate passed); three rows fill the panel with headroom
+          for the top cloud; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Reaction time'' axis title with ms units on every tick; y title
-          suppressed because the category labels are self-describing'
+        comment: '''Reaction time'' with ms on every tick; y title omitted because
+          the category labels describe themselves'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Control = #009E73, then #C475FD and #4467A3 in canonical Imprint
-          order; backgrounds #FAF8F1 / #1A1A17; box fill token flips (#242420 dark)'
+          order; backgrounds #FAF8F1 / #1A1A17; grid at INK 15 % per the token table'
     design_excellence:
       score: 11
       max: 20
@@ -107,25 +107,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: deliberate hierarchy - category labels at 11 pt in
-          INK against soft INK_SOFT ticks, bold title, theme-specific box fill token
-          instead of the page color'
+        comment: 'Above default: category labels at 11 pt in INK set against INK_SOFT
+          ticks, bold title, an elevated box fill token instead of the page color'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: grid density chosen for the chart - x-only grid,
-          y grid and all ticks removed, only an x axis line, and expansion() tuned
-          per side so the top cloud has headroom'
+        comment: 'Above default: x-only grid, y grid and all tick marks removed, expansion()
+          tuned per side so the top cloud has headroom'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: the bimodal Sleep-deprived group is the focal point
-          the data was built around - exactly the structure a box plot alone would
-          hide'
+        comment: 'Above default: the bimodal Sleep-deprived group is a focal point
+          the data was built around, contrasting with two unimodal groups'
     spec_compliance:
       score: 15
       max: 15
@@ -135,32 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct raincloud: half-violin, box and rain per category; no extra
-          layers (no mean markers, reference lines or callouts)'
+        comment: Correct raincloud; no mean markers, reference lines or callouts (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation (C1); cloud above, box on, rain below each
-          baseline (C2); cloud flat edge on the baseline and clear of neighbors (C3);
-          rain translucent (alpha 0.55) with one-sided jitter span 0.20 (C4); only
-          the three layers (C5); box shows median and quartiles
+        comment: C1 horizontal; C2 cloud above, box on, rain below; C3 flat edge on
+          the baseline, clear of neighbors; C4 translucent narrow rain band; C5 only
+          the three layers; box shows median and quartiles
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Values on x, categories on y; every rain point at its value; x axis
-          covers all data and the KDE tails; readable 100 ms ticks
+          covers all data and KDE tails with readable 100 ms ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Reaction Time by Condition · raincloud-basic · r · ggplot2
-          · anyplot.ai' matches the format; legend suppressed, category labels identify
-          the rows directly
+        comment: Title follows the format with a descriptive prefix; legend suppressed,
+          rows labelled directly
     data_quality:
       score: 15
       max: 15
@@ -170,8 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unimodal narrow, unimodal shifted and bimodal wide groups - shows
-          what the plot type is for
+        comment: Narrow unimodal, shifted unimodal and wide bimodal groups show what
+          the plot type is for
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,8 +177,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Reaction times of ~300-750 ms are realistic for a choice RT task;
-          140 per group inside the 20-300 range (no Check values in the spec)
+        comment: Reaction times ~250-750 ms are realistic for a choice task; 140 per
+          group inside 20-300; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -212,8 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: KDE via base density() inside group_modify; no hand-written algorithm,
-          no fake UI
+        comment: KDE via base density() inside group_modify; ggplot2 has no half-violin
+          geom; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,7 +215,7 @@ review:
         passed: true
         comment: ggsave plot-{THEME}.png with ragg at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -229,30 +223,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: separate data per layer, geom_boxplot(orientation
-          = ''y''), expansion(add = ...) and a labels function in scale_x_continuous
-          - idiomatic grammar composition'
+        comment: 'Above default: separate data per layer on one continuous y scale,
+          geom_boxplot(orientation = ''y''), expansion(add = ...) and a labels function
+          in scale_x_continuous'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: 'Above default: layer-specific data frames composed on one continuous
-          y scale with mapped breaks/labels - the grammar''s layering does what a
-          half-violin geom would'
+        passed: true
+        comment: 'Default: nothing beyond the grammar''s ordinary layering'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-9715f26d62
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:21:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep:
   - kde
   styling:
   - alpha-blending
   - minimal-chrome
+  - grid-styling

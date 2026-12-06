@@ -2,150 +2,138 @@ library: ggplot2
 language: r
 specification_id: probability-weibull
 created: '2026-06-07T23:04:09Z'
-updated: '2026-06-07T23:19:08Z'
+updated: '2026-12-06T22:24:25Z'
 generated_by: claude-sonnet
-workflow_run: 27107254366
+workflow_run: 47709190995
 issue: 4668
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Correct Weibull probability paper implementation: log x-axis, linearized CDF
-    y-axis with proper probability labels (1%–99%), and straight-line Weibull fit'
-  - 'All required spec features present: beta/eta parameter annotation box, 63.2%
-    horizontal reference line with vertical drop to x-axis (characteristic life guide),
-    and clear failure vs censored distinction'
-  - 'Statistically rigorous: Benard''s median rank approximation using n_total in
-    denominator (correct for censored data), OLS fit on linearized Weibull coordinates'
-  - 'Full Imprint palette compliance with semantic exceptions: #009E73 (failures),
-    #AE3030 matte red (censored/suspended — semantically justified), #4467A3 blue
-    (fitted line)'
-  - 'Perfect theme-adaptive chrome: both renders pass readability checks; light (#FAF8F1)
-    and dark (#1A1A17) backgrounds correct; all text tokens (INK/INK_SOFT/INK_MUTED)
-    properly applied'
-  - 'Idiomatic ggplot2 usage: grammar-of-graphics layering, scale_x_log10(), scale_color_manual()
-    + scale_shape_manual() for dual-encoding legend, annotate() for labels'
-  - 'Clean KISS code: flat structure, set.seed(42), all imports used, dynamic title
-    font size calculated from title length'
+  - 'Correct Weibull probability paper: scale_x_log10 with comma labels and a linearized
+    ln(-ln(1-F)) axis labelled in probabilities including 63.2 %, so the Weibull fit
+    is a straight line'
+  - 'Suspensions handled the reliability-engineering way: Johnson''s adjusted ranks
+    with Benard''s approximation, so every staggered suspension sits at its removal
+    time and the rank it has reached, mixed among the failures'
+  - 'Fit and annotation agree: beta = 2.03 and eta = 6834 h in the card, and the dashed
+    63.2 % guide meets the line exactly where the vertical drop marks eta on the time
+    axis'
+  - Failures and suspensions differ by shape (filled vs hollow) and by Imprint green
+    vs lavender, merged into one legend with Failure first via matching breaks in
+    scale_color_manual and scale_shape_manual
+  - 'Clean theme threading: subtle 15 % grid, L-shaped axis lines, ELEVATED_BG parameter
+    card and legend strip, all text readable in both themes'
   weaknesses:
-  - 'VQ-01 minor: y-axis has 11 probability tick labels (1%, 5%, 10%, 20%, 30%, 50%,
-    63.2%, 80%, 90%, 95%, 99%) at size=8pt — slightly dense at mobile scale (~400px);
-    consider dropping 1–2 intermediate labels (e.g. 30%, 80%) to give more breathing
-    room'
-  - 'DE-01/DE-02: All four spines kept via panel.border — for a Weibull probability
-    plot this is defensible (enclosed paper analogy), but removing top/right spines
-    would better align with the style guide''s default aesthetic; could be improved
-    by using panel.border = element_blank() and explicit element_line on left/bottom
-    axes instead'
-  - 'LM-02: The Weibull y-axis is constructed via manual breaks/labels on scale_y_continuous
-    rather than a formal ggplot2 trans object (e.g. custom scales::trans_new(''weibull'',
-    ...)) — a missed opportunity to use ggplot2''s scale transformation system more
-    idiomatically'
-  - Censored point y-placement at median(weibull_y) is a statistical simplification
-    (all censored obs at same rank) — visually acceptable but could be improved by
-    using Johnson's adjusted rank method to assign individual positions
+  - 'Suggestion: a scales::new_transform(''weibull'', ...) on the y axis would make
+    the probability paper a ggplot2 scale instead of precomputed coordinates with
+    manual breaks.'
+  - 'Suggestion: the ''63.2%'' text at 2.5 mm (about 7 pt) repeats the 63.2% tick
+    label; labelling the guide as ''characteristic life'' would tell the reader something
+    the axis does not.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct surface, not pure white.
-      Chrome: Title "probability-weibull · r · ggplot2 · anyplot.ai" in bold dark ink, comfortably fitting ~75% of plot width. Axis labels "Time to Failure (hours)" and "Cumulative Failure Probability" in dark INK at 10pt. Y-axis tick labels show 11 probability values (1%–99%) in INK_SOFT at 8pt — readable but dense. X-axis tick labels (comma-formatted hours) clear.
-      Data: ~35 filled green (#009E73) circles for failures, 1 hollow red (#AE3030) circle for censored at ~10,000 h. Blue (#4467A3) solid fitted line runs from ~800 to ~13,000 h. Dashed grey horizontal reference line at 63.2% with label. Dashed grey vertical line drops from 63.2% crossing to x-axis at ~6,700 h. Parameter annotation box (ELEVATED_BG fill, 0.3 border) shows "β (shape) = 2.07 / η (scale) = 6730 h". Legend at bottom: Censored (suspended) [hollow red] / Failure [filled green].
-      Legibility verdict: PASS — all text clearly readable against light background. No light-on-light failures.
+      Background: warm off-white #FAF8F1 across the canvas.
+      Chrome: bold dark title 'probability-weibull · r · ggplot2 · anyplot.ai' top left; axis titles 'Time to failure (hours)' and 'Cumulative failure probability' in dark ink; y ticks 1 %-99 % including 63.2 %, x ticks 1,000 / 3,000 / 10,000 on a log scale, all readable; subtle grid; L-shaped axis lines; beta = 2.03 / eta = 6834 h card on a lighter elevated fill; legend strip at the bottom (Failure, Censored (suspended)).
+      Data: about 31 filled green #009E73 failure circles along a straight blue #4467A3 fit line from about 700 to 16,000 h; about 9 hollow lavender #C475FD suspensions at staggered times between about 3,800 and 10,500 h, mixed among the failures; grey dashed 63.2 % guide meeting the fit line at about 6,800 h with a vertical dashed drop to the time axis; small '63.2%' label above the guide at the left.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface.
-      Chrome: Title in light #F0EFE8 text, clearly visible. Axis labels and tick labels in INK_SOFT (#B8B7B0) — readable. Grid lines subtle. Annotation box uses elevated dark bg (#242420) with appropriate border. Legend text in B8B7B0 against dark background.
-      Data: Colors are identical to light render — same #009E73 green filled markers, same #AE3030 hollow red censored marker, same #4467A3 blue fitted line. The 63.2% reference lines and labels remain clearly visible. No dark-on-dark failures observed.
-      Legibility verdict: PASS — all text clearly readable against dark background. Brand green #009E73 is highly visible. No chrome-flipping failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink, all readable; grid subtle; parameter card and legend strip on #242420 with light text; no dark-on-dark text.
+      Data: identical categorical colors to the light render (green failures, lavender hollow suspensions, blue fit line); dashed guides in light grey remain visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (axis.title=10, axis.text=8, title
-          dynamically scaled). Readable in both themes. Minor: 11 y-axis probability
-          labels slightly dense at mobile scale.'
+        comment: All sizes set explicitly (title 17 pt bold, axis titles 10 pt, ticks
+          and legend 8 pt, parameter card 3.5 mm); every label reads in both themes;
+          the title spans about 72 % of the width.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements. Parameter annotation, 63.2% label,
-          and legend are all well-positioned.
+        comment: No text collisions; the 63.2% label sits clear above its guide. Hollow
+          suspensions touch neighbouring failures near 3,700 h and 5,500 h but every
+          mark stays distinguishable, as the spec permits.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~35 failure points at size=2.8 appropriate for this density. Hollow
-          censored marker clearly distinguishable. Fitted line at linewidth=1.0 well
-          visible.
+        comment: 40 markers at size 2.8, alpha 0.85, stroke 1.2 suit the density;
+          the 1.0 mm fit line and the dashed guides are distinct; legend glyphs match
+          the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Redundant encoding: failures vs censored distinguished by both color
-          (green vs red) AND shape (filled vs hollow). CVD-safe.'
+        comment: Failures and suspensions differ by shape (filled vs hollow) as well
+          as color, so the distinction survives CVD.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 correct. Plot fills canvas well with balanced margins.
-          Legend at bottom near data. No clipping.
+        comment: 3200x1800 canvas; the panel fills the width with balanced margins,
+          legend strip directly below the axis title; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Time to Failure (hours)'' with log scale, Y: ''Cumulative Failure
-          Probability'' — both descriptive with units.'
+        comment: '''Time to failure (hours)'' with its unit and ''Cumulative failure
+          probability'' read as text for a reader.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Failure) = #009E73. Censored uses #AE3030 with semantic
-          justification (suspended/lost). Fitted line uses #4467A3. Backgrounds: #FAF8F1
-          light / #1A1A17 dark. Both renders theme-correct.'
+        comment: 'Failures #009E73, suspensions #C475FD (Imprint position 2), fit
+          line #4467A3; page colors and chrome theme-correct in both renders; categorical
+          colors identical across themes.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above configured default: Imprint palette with semantic exceptions,
-          styled annotation box with ELEVATED_BG, clean font hierarchy. Not exceptional
-          but thoughtful.'
+        passed: false
+        comment: 'Beyond the baseline: the beta/eta values on an ELEVATED_BG card
+          with a thin ink border, and the reference guides set in INK_MUTED dashes
+          so they read as secondary to the data.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Very subtle grid (linewidth=0.15, minor grid blanked). Generous margins.
-          Panel border kept on all 4 sides — defensible for Weibull paper analogy
-          but departs from style-guide L-shape default.
+        passed: false
+        comment: 'Beyond the baseline: minor grid removed for the uneven probability
+          ticks, the 63.2% guide stops at its crossing with the fit line instead of
+          running across the panel, legend on an unframed elevated strip.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Good storytelling: 63.2% reference line + vertical drop guides viewer
-          to read characteristic life; parameter annotation explains the fitted line;
-          failure vs censored distinction narrates the data collection story.'
+        passed: false
+        comment: 'The vertical drop from the 63.2% crossing down to the time axis
+          lets the reader read eta off the axis: a focal point chosen beyond the Notes''
+          horizontal line.'
     spec_compliance:
       score: 15
       max: 15
@@ -155,30 +143,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Weibull probability plot: log x-axis, linearized CDF y-axis,
-          fitted line, both failure and censored series.'
+        comment: Weibull probability plot on Weibull paper.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: log x-axis, linearized Weibull y-axis, fitted
-          line, beta/eta annotation, median rank (Benard''s), censored vs failure
-          visual distinction, 63.2% reference line.'
+        comment: 'Log x axis, linearized ln(-ln(1-F)) y axis, fitted line annotated
+          with beta and eta, median-rank plotting positions, hollow vs filled for
+          censored units, horizontal 63.2% reference line: every Note and every ''A
+          good version shows'' bullet met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = time to failure (log scale), Y = cumulative failure probability
-          (linearized Weibull). All data visible on axes.
+        comment: Failures sit at their times and Johnson-adjusted Benard median ranks;
+          suspensions at the adjusted rank they have reached at their removal time;
+          axes fitted to the data, x ticks 1,000/3,000/10,000 with separators.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''probability-weibull · r · ggplot2 · anyplot.ai'' correct.
-          Legend: ''Failure'' and ''Censored (suspended)'' match data.'
+        comment: Title in the mandated format; legend entries 'Failure' and 'Censored
+          (suspended)' read as text; the 63.2% guide carries a direct label.
     data_quality:
       score: 15
       max: 15
@@ -188,23 +177,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: failure points on probability scale, censored
-          observations, fitted line, characteristic life reference, parameter estimates.'
+        comment: Shows failures and staggered suspensions mixed among them, the fit,
+          both parameters and the characteristic life.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Turbine blade fatigue-life data with right-censoring at 10,000 hours.
-          Real engineering scenario, neutral topic, plausible Weibull(2.3, 8000) parameters.
+        comment: 'Turbine blade fatigue life with suspended units: a neutral, real
+          reliability-engineering scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Hours to failure in 800–12,000 range realistic for turbine components.
-          Estimated β=2.07, η=6730 h reasonable for simulated data from true(2.3,
-          8000).
+        comment: Hours 1,200-13,000 plausible for blade fatigue; beta = 2.03 and eta
+          = 6834 h agree with the drawn line (the 63.2% crossing and the vertical
+          drop read at about 6,800 h on the log axis) and are near the simulated Weibull(2.3,
+          8000) with 40 units. No Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -214,60 +204,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: imports → tokens → data → plot → save. No functions
-          or classes.'
+        comment: Reads top to bottom (tokens, columns, data, plot, save); one one-line
+          weibull() helper above its first use; no entry-point function.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: set.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales, ragg — all actually used.
+        comment: ggplot2, scales (alpha, label_comma) and ragg are all used; tibble
+          is called with its namespace.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic R. No over-engineering. Statistical simplification
-          (censored at median) is acceptable for readability.
+        comment: Appropriate complexity; the fit uses lm() on the linearized coordinates.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via sprintf. ragg::agg_png device used
-          correctly.
+        comment: Saves plot-{THEME}.png via ggsave with ragg::agg_png at 8x4.5 in,
+          400 dpi; current ggplot2 4 API (linewidth, border.colour).
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expertly uses ggplot2 grammar: scale_x_log10(), scale_y_continuous
-          with custom breaks/labels for Weibull probability scale, dual scale_color_manual
-          + scale_shape_manual, annotate(), geom_segment(), proper theme() layering.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Custom Weibull probability paper y-axis (manual breaks mapping F
-          values through log(-log(1-F))) is a distinctive use of scale customization.
-          Could have used a formal scales::trans_new() transformation for more idiomatic
-          ggplot2 scale composition.
+        passed: false
+        comment: 'Default: geoms and manual scales used correctly, .data[[ ]] pronouns
+          for column names; the Weibull axis is manual breaks on precomputed coordinates
+          rather than a scale transform, so nothing beyond the expected patterns.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: nothing distinctive beyond what the library prompt mandates.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:20:37Z'
 impl_tags:
-  dependencies:
-  - scales
-  - ragg
+  dependencies: []
   techniques:
   - annotations
   - manual-ticks
@@ -276,5 +264,8 @@ impl_tags:
   - data-generation
   dataprep:
   - regression
+  - cumulative-sum
   styling:
+  - minimal-chrome
   - alpha-blending
+  - grid-styling
