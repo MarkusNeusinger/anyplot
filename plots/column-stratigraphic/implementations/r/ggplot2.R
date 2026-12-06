@@ -8,54 +8,74 @@ library(dplyr)
 library(tibble)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-GRID        <- if (THEME == "light") "#D8D5CC" else "#33332E"
+GRID        <- alpha(INK, 0.15)
 
 # Imprint palette — canonical order, first series ALWAYS #009E73.
 # Lithology is encoded primarily by the FGDC/USGS-style fill pattern; the colour
 # is a secondary tint, so the categories take the Imprint palette in order.
-LITH_COLORS <- c(
-  Sandstone    = "#009E73",  # 1 — brand green (first series)
-  Shale        = "#C475FD",  # 2 — lavender
-  Limestone    = "#4467A3",  # 3 — blue
-  Siltstone    = "#BD8233",  # 4 — ochre
-  Conglomerate = "#AE3030"   # 5 — matte red
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
+
+# Constants
+BASAL_LITHOLOGY <- "Conglomerate"  # a basal conglomerate marks an unconformity at its base
+# Standard symbol per rock type; an unknown lithology takes the next symbol in this order.
+STIPPLE <- 1L; LAMINAE <- 2L; BRICK <- 3L; DASHES <- 4L; CLASTS <- 5L  # pattern ids
+PATTERN_OF      <- c(Sandstone = STIPPLE, Shale = LAMINAE, Limestone = BRICK,
+                     Siltstone = DASHES, Conglomerate = CLASTS)
+
+# Columns: set these to your table's column names
+TOP       <- "Top (m)"        # role: top
+BOTTOM    <- "Bottom (m)"     # role: bottom
+LITHOLOGY <- "Lithology"      # role: lithology
+FORMATION <- "Formation"      # role: formation
+AGE       <- "Age"            # role: age
+
+# Data: replace this block with your own table, for example df <- read.csv("borehole.csv", check.names = FALSE)
+set.seed(42)
+df <- tibble::tibble(
+    !!TOP       := c(0,   26,  54,  86,  112, 150, 176, 214),
+    !!BOTTOM    := c(26,  54,  86,  112, 150, 176, 214, 250),
+    !!LITHOLOGY := c("Sandstone", "Shale", "Limestone", "Siltstone",
+                     "Sandstone", "Conglomerate", "Shale", "Limestone"),
+    !!FORMATION := c("Belly River Fm", "Wapiabi Fm", "Greenhorn Fm", "Joli Fou Fm",
+                     "Viking Fm", "Cadomin Fm", "Nikanassin Fm", "Fernie Fm"),
+    !!AGE       := c("Campanian", "Santonian", "Cenomanian", "Albian",
+                     "Albian", "Aptian", "Tithonian", "Toarcian")
 )
 
-# --- Data: a synthetic borehole section (depth increases downward) ----------
-layers <- tibble(
-  top       = c(0,   26,  54,  86,  112, 150, 176, 214),
-  bottom    = c(26,  54,  86,  112, 150, 176, 214, 250),
-  lithology = c("Sandstone", "Shale", "Limestone", "Siltstone",
-                "Sandstone", "Conglomerate", "Shale", "Limestone"),
-  formation = c("Belly River Fm", "Wapiabi Fm", "Greenhorn Fm", "Joli Fou Fm",
-                "Viking Fm", "Cadomin Fm", "Nikanassin Fm", "Fernie Fm"),
-  age       = c("Campanian", "Santonian", "Cenomanian", "Albian",
-                "Albian", "Aptian", "Tithonian", "Toarcian")
-)
-layers$lithology <- factor(layers$lithology, levels = names(LITH_COLORS))
+# Plot: reads only df and the constants above
+df[[LITHOLOGY]] <- factor(df[[LITHOLOGY]], levels = unique(df[[LITHOLOGY]]))
+lith_colors <- setNames(IMPRINT_PALETTE[seq_along(levels(df[[LITHOLOGY]]))],
+                        levels(df[[LITHOLOGY]]))
+depth_max <- max(df[[BOTTOM]], na.rm = TRUE)
 
-# A sub-Cretaceous unconformity (Aptian conglomerate over Tithonian shale).
-UNCONFORMITY <- 176
+# The unconformity sits at the base of the basal conglomerate.
+unconformity <- suppressWarnings(max(df[[BOTTOM]][df[[LITHOLOGY]] %in% BASAL_LITHOLOGY], na.rm = TRUE))
+has_unconformity <- is.finite(unconformity)
 
-# --- Build the lithology patterns natively (line / dot / clast primitives) ---
+# Build the lithology patterns natively (line / dot / clast primitives).
 # ggplot2 has no native fill-texture geom, so each rock type's standard symbol
 # is composed from segments, points and open circles laid inside the layer box.
-seg_rows <- list(); dot_rows <- list(); clast_rows <- list()
-si <- 0L; di <- 0L; ci <- 0L
+seg_rows <- list(tibble(x = numeric(), xend = numeric(), y = numeric(), yend = numeric()))
+dot_rows <- list(tibble(x = numeric(), y = numeric()))
+clast_rows <- list(tibble(x = numeric(), y = numeric(), r = numeric()))
+si <- 1L; di <- 1L; ci <- 1L
+lith_levels <- levels(df[[LITHOLOGY]])
 
-for (i in seq_len(nrow(layers))) {
-    t <- layers$top[i]; b <- layers$bottom[i]
-    lit <- as.character(layers$lithology[i])
+for (i in seq_len(nrow(df))) {
+    t <- df[[TOP]][i]; b <- df[[BOTTOM]][i]
+    if (is.na(t) || is.na(b) || is.na(df[[LITHOLOGY]][i])) next
+    lit <- as.character(df[[LITHOLOGY]][i])
+    pattern <- unname(PATTERN_OF[lit])
+    if (is.na(pattern)) pattern <- (match(lit, lith_levels) - 1L) %% CLASTS + 1L
 
-    if (lit == "Limestone") {
+    if (pattern == BRICK) {
         # Brick: full-width courses with staggered vertical joints.
         courses <- seq(t + 7, b - 3, by = 9)
         si <- si + 1L
@@ -68,12 +88,12 @@ for (i in seq_len(nrow(layers))) {
                                          y = courses[j], yend = courses[j + 1])
             }
         }
-    } else if (lit == "Shale") {
+    } else if (pattern == LAMINAE) {
         # Continuous, closely spaced horizontal laminae.
         lines_y <- seq(t + 4, b - 3, by = 4.5)
         si <- si + 1L
         seg_rows[[si]] <- tibble(x = 0.05, xend = 0.95, y = lines_y, yend = lines_y)
-    } else if (lit == "Siltstone") {
+    } else if (pattern == DASHES) {
         # Broken (dashed) horizontal lines, staggered between rows.
         rows <- seq(t + 4, b - 3, by = 5)
         for (j in seq_along(rows)) {
@@ -83,7 +103,7 @@ for (i in seq_len(nrow(layers))) {
             seg_rows[[si]] <- tibble(x = xs, xend = xs + 0.14,
                                      y = rows[j], yend = rows[j])
         }
-    } else if (lit == "Sandstone") {
+    } else if (pattern == STIPPLE) {
         # Stipple: regular dot grid, offset on alternate rows.
         rows <- seq(t + 4, b - 3, by = 5.5)
         for (j in seq_along(rows)) {
@@ -92,7 +112,7 @@ for (i in seq_len(nrow(layers))) {
             di <- di + 1L
             dot_rows[[di]] <- tibble(x = xs, y = rep(rows[j], length(xs)))
         }
-    } else if (lit == "Conglomerate") {
+    } else if (pattern == CLASTS) {
         # Scattered clasts as open circles of varying size.
         n <- max(8L, round((b - t) * 0.7))
         ci <- ci + 1L
@@ -109,40 +129,42 @@ clast_df <- bind_rows(clast_rows)
 
 # Wavy line marking the unconformity contact.
 wave <- tibble(x = seq(0, 1, length.out = 160))
-wave$y <- UNCONFORMITY + 1.8 * sin(wave$x * 2 * pi * 7)
+wave$y <- unconformity + 1.8 * sin(wave$x * 2 * pi * 7)
+wave <- wave[has_unconformity, ]
+wave_label <- tibble(x = -0.12, y = unconformity)[has_unconformity, ]
 
-# --- Plot -------------------------------------------------------------------
+mid <- (df[[TOP]] + df[[BOTTOM]]) / 2
+
 p <- ggplot() +
-    geom_rect(data = layers,
-              aes(xmin = 0, xmax = 1, ymin = top, ymax = bottom, fill = lithology),
-              color = NA, alpha = 0.62) +
+    geom_rect(data = df,
+              aes(xmin = 0, xmax = 1, ymin = .data[[TOP]], ymax = .data[[BOTTOM]],
+                  fill = .data[[LITHOLOGY]]),
+              color = NA, alpha = 0.7) +
     geom_segment(data = seg_df, aes(x = x, xend = xend, y = y, yend = yend),
                  color = INK, linewidth = 0.35) +
     geom_point(data = dot_df, aes(x = x, y = y), color = INK, size = 0.9) +
     geom_point(data = clast_df, aes(x = x, y = y, size = r),
                shape = 1, stroke = 0.5, color = INK) +
     scale_size_identity() +
-    geom_rect(data = layers,
-              aes(xmin = 0, xmax = 1, ymin = top, ymax = bottom),
+    geom_rect(data = df,
+              aes(xmin = 0, xmax = 1, ymin = .data[[TOP]], ymax = .data[[BOTTOM]]),
               fill = NA, color = INK_SOFT, linewidth = 0.5) +
     geom_path(data = wave, aes(x = x, y = y), color = INK, linewidth = 0.9) +
-    annotate("text", x = -0.12, y = UNCONFORMITY, label = "unconformity",
-             hjust = 1, fontface = "italic", size = 2.8, color = INK_SOFT) +
-    geom_text(data = layers,
-              aes(x = 1.1, y = (top + bottom) / 2 - 3.8, label = formation),
-              hjust = 0, fontface = "bold", size = 3.3, color = INK) +
-    geom_text(data = layers,
-              aes(x = 1.1, y = (top + bottom) / 2 + 4.8, label = lithology),
-              hjust = 0, fontface = "italic", size = 2.9, color = INK_SOFT) +
-    geom_text(data = layers,
-              aes(x = -0.08, y = (top + bottom) / 2, label = age),
-              hjust = 1, size = 3.0, color = INK_SOFT) +
-    scale_fill_manual(values = LITH_COLORS, name = "Lithology",
-                      breaks = names(LITH_COLORS)) +
-    scale_y_reverse(breaks = seq(0, 250, 25),
+    geom_text(data = wave_label, aes(x = x, y = y), label = "unconformity",
+              hjust = 1, fontface = "italic", size = 3.2, color = INK_SOFT) +
+    geom_text(data = df,
+              aes(x = 1.1, y = mid - 3.8, label = .data[[FORMATION]]),
+              hjust = 0, fontface = "bold", size = 3.6, color = INK) +
+    geom_text(data = df,
+              aes(x = 1.1, y = mid + 4.8, label = .data[[LITHOLOGY]]),
+              hjust = 0, fontface = "italic", size = 3.3, color = INK_SOFT) +
+    geom_text(data = df,
+              aes(x = -0.08, y = mid, label = .data[[AGE]]),
+              hjust = 1, size = 3.4, color = INK_SOFT) +
+    scale_fill_manual(values = lith_colors, name = LITHOLOGY) +
+    scale_y_reverse(breaks = seq(0, depth_max, 25),
                     expand = expansion(mult = c(0.03, 0.03))) +
     coord_cartesian(xlim = c(-1.5, 2.6), clip = "off") +
-    guides(fill = guide_legend(override.aes = list(alpha = 0.62))) +
     labs(title = "column-stratigraphic · r · ggplot2 · anyplot.ai",
          y = "Depth (m)", x = NULL) +
     theme_minimal(base_size = 9) +
@@ -162,7 +184,7 @@ p <- ggplot() +
         legend.position    = "right",
         legend.title       = element_text(color = INK, size = 11),
         legend.text        = element_text(color = INK_SOFT, size = 9),
-        legend.background   = element_rect(fill = ELEVATED_BG, color = INK_SOFT,
+        legend.background  = element_rect(fill = ELEVATED_BG, color = INK_SOFT,
                                           linewidth = 0.3),
         legend.key         = element_rect(fill = ELEVATED_BG, color = NA),
         plot.margin        = margin(t = 14, r = 16, b = 14, l = 16)
