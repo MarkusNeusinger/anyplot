@@ -4,7 +4,6 @@
 #' Quality: 80/100 | Updated: 2026-11-22
 
 library(ggplot2)
-library(dplyr)
 library(ragg)
 
 # --- Theme tokens -----------------------------------------------------------
@@ -12,22 +11,23 @@ THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID     <- alpha(INK, 0.15)
 
 # Imprint palette: position 1 for bullish, position 5 (semantic red) for bearish
 BULL <- "#009E73"
 BEAR <- "#AE3030"
 
 # --- Columns ----------------------------------------------------------------
-DATE  <- "Date"          # role: time
-CLOSE <- "Close ($)"     # role: value
-BRICK <- "Brick index"   # role: x
-LOW   <- "Brick low ($)"   # role: ymin
-HIGH  <- "Brick high ($)"  # role: ymax
-MOVE  <- "Direction"     # role: group
+DATE  <- "Date"          # role: date
+CLOSE <- "Close ($)"     # role: close
+BRICK <- "Brick index"
+LOW   <- "Brick low ($)"
+HIGH  <- "Brick high ($)"
+MOVE  <- "Direction"
 
 BRICK_SIZE <- 1.0
 
-# --- Data -------------------------------------------------------------------
+# Data
 set.seed(42)
 n <- 250
 prices <- tibble::tibble(
@@ -37,37 +37,34 @@ prices <- tibble::tibble(
 
 # Renko construction: a brick is added only when the close moves one full brick
 # beyond the top (up) or bottom (down) of the last brick.
-build_renko <- function(close, brick_size) {
-  top <- bottom <- floor(close[1] / brick_size) * brick_size
-  lows <- highs <- numeric(0)
-  dirs <- character(0)
-  for (p in close) {
-    while (p >= top + brick_size) {
-      lows <- c(lows, top)
-      highs <- c(highs, top + brick_size)
-      dirs <- c(dirs, "Bullish")
-      top <- top + brick_size
-      bottom <- top - brick_size
-    }
-    while (p <= bottom - brick_size) {
-      lows <- c(lows, bottom - brick_size)
-      highs <- c(highs, bottom)
-      dirs <- c(dirs, "Bearish")
-      bottom <- bottom - brick_size
-      top <- bottom + brick_size
-    }
+top <- bottom <- floor(prices[[CLOSE]][1] / BRICK_SIZE) * BRICK_SIZE
+lows <- highs <- numeric(0)
+dirs <- character(0)
+for (p in prices[[CLOSE]]) {
+  while (p >= top + BRICK_SIZE) {
+    lows <- c(lows, top)
+    highs <- c(highs, top + BRICK_SIZE)
+    dirs <- c(dirs, "Bullish")
+    top <- top + BRICK_SIZE
+    bottom <- top - BRICK_SIZE
   }
-  tibble::tibble(
-    !!BRICK := seq_along(lows),
-    !!LOW   := lows,
-    !!HIGH  := highs,
-    !!MOVE  := dirs
-  )
+  while (p <= bottom - BRICK_SIZE) {
+    lows <- c(lows, bottom - BRICK_SIZE)
+    highs <- c(highs, bottom)
+    dirs <- c(dirs, "Bearish")
+    bottom <- bottom - BRICK_SIZE
+    top <- bottom + BRICK_SIZE
+  }
 }
 
-df <- build_renko(prices[[CLOSE]], BRICK_SIZE)
+df <- tibble::tibble(
+  !!BRICK := seq_along(lows),
+  !!LOW   := lows,
+  !!HIGH  := highs,
+  !!MOVE  := dirs
+)
 
-# --- Plot -------------------------------------------------------------------
+# Plot
 p <- ggplot(df) +
   geom_rect(
     aes(
@@ -87,8 +84,9 @@ p <- ggplot(df) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major = element_line(color = INK, linewidth = 0.1),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
+    axis.line        = element_line(color = INK_SOFT),
     axis.title       = element_text(color = INK, size = 10),
     axis.text        = element_text(color = INK_SOFT, size = 8),
     plot.title       = element_text(color = INK, size = 12),
