@@ -83,7 +83,14 @@ p <- ggplot(cal, aes(x = week_in_month, y = day_label, fill = commits)) +
     data = peak_panel, aes(xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf),
     inherit.aes = FALSE, fill = IMPRINT_PALETTE[1], alpha = 0.10
   ) +
-  geom_tile(color = PAGE_BG, linewidth = 0.9, width = 0.85, height = 0.8) +
+  geom_tile(
+    data = \(d) filter(d, !is.na(commits)),
+    color = PAGE_BG, linewidth = 0.9, width = 0.85, height = 0.8
+  ) +
+  geom_tile(
+    data = \(d) filter(d, is.na(commits)), aes(color = "No data"),
+    fill = INK_MUTED, linewidth = 0.9, width = 0.85, height = 0.8
+  ) +
   geom_tile(
     data = peak_day, aes(x = week_in_month, y = day_label),
     inherit.aes = FALSE, fill = NA, color = INK, linewidth = 1.1,
@@ -91,9 +98,17 @@ p <- ggplot(cal, aes(x = week_in_month, y = day_label, fill = commits)) +
   ) +
   scale_fill_gradientn(
     colours = SEQ_FIELDS$colours, values = SEQ_FIELDS$values,
-    na.value = INK_MUTED, name = COMMITS,
-    guide = guide_colorbar(barwidth = 14, barheight = 0.6, ticks = FALSE)
+    name = COMMITS, guide = guide_colorbar(
+      order = 1, ticks = FALSE,
+      theme = theme(legend.key.width = unit(14, "lines"), legend.key.height = unit(0.6, "lines"))
+    )
   ) +
+  # Missing days: the tile border is the page colour, the key shows the grey fill
+  scale_color_manual(values = c("No data" = PAGE_BG), name = NULL,
+                     guide = guide_legend(
+                       order = 2,
+                       theme = theme(legend.key.width = unit(1.2, "lines"), legend.key.height = unit(1.2, "lines"))
+                     )) +
   scale_x_continuous(breaks = NULL) +
   facet_wrap(~month_label, ncol = 4) +
   labs(title = title_str, subtitle = subtitle_str, x = NULL, y = NULL) +
@@ -114,8 +129,7 @@ p <- ggplot(cal, aes(x = week_in_month, y = day_label, fill = commits)) +
     legend.position   = "bottom",
     legend.background = element_rect(fill = PAGE_BG, color = NA),
     legend.text       = element_text(color = INK_SOFT, size = 8),
-    legend.title      = element_text(color = INK, size = 10),
-    plot.margin       = margin(t = 12, r = 16, b = 10, l = 10)
+    legend.title      = element_text(color = INK, size = 10),    plot.margin       = margin(t = 12, r = 16, b = 10, l = 10)
   )
 
 # Save
