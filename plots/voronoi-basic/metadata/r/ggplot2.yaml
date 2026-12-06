@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: voronoi-basic
 created: '2026-05-17T15:46:15Z'
-updated: '2026-11-22T06:55:58Z'
+updated: '2026-12-06T23:40:53Z'
 generated_by: claude-sonnet
-workflow_run: 44995448415
+workflow_run: 47716910359
 issue: 3415
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,52 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 82
 review:
   strengths:
+  - Cells computed as exact half-plane intersections and drawn with geom_polygon,
+    so every edge is straight and every cell a convex polygon clipped to the box (C1,
+    C2)
   - 'Neighbour-aware colouring: each cell takes the first Imprint colour unused by
     the cells it shares an edge with, so adjacent cells always differ (C4)'
-  - Correct square 2400×2400 canvas with a coord_fixed full-bleed panel clipped exactly
-    to the 0–100 box
-  - Seed markers invert fill and outline with the theme (page fill, ink outline) and
-    stand out from every cell fill in both renders
-  - Style-guide font sizes and theme tokens threaded through every chrome element;
-    both themes read cleanly
-  - Adaptable data block with X_COORD / Y_COORD constants read through .data[[...]]
+  - Hairline cell borders in the page colour keep every boundary visible in both themes
+  - Seed markers invert fill and outline with the theme and, with coord_fixed(clip
+    = "off"), show whole even at the box edge
+  - Reader axis titles with units ('Easting (km)', 'Northing (km)') through adaptable
+    X_COORD / Y_COORD constants
   weaknesses:
-  - 'VQ-03 (both): the two seeds at about (70.6, 0.3) and (72, 0.8) are drawn as half
-    circles cut off by the bottom panel edge → show the whole marker at its data value.
-    Likely cause: coord_fixed() clips layers to the panel; coord_fixed(clip = "off").'
-  - 'SC-02 (both): cell edges are visibly stair-stepped along every diagonal boundary
-    instead of straight (C2) → straight polygon edges. Likely cause: the 700×700 nearest-seed
-    raster (geom_raster) approximates the cells; clip each cell as an intersection
-    of half-planes and draw it with geom_polygon.'
-  - 'VQ-06 (both): axis titles are the bare identifiers ''x'' and ''y'' → a reader
-    label with a unit, e.g. ''Easting (km)'' / ''Northing (km)''. Likely cause: X_COORD
-    / Y_COORD set to ''x'' / ''y''.'
-  - 'DQ-02 (both): the seeds are 25 abstract random points on a unitless 0–100 square
-    with generic ''x'' / ''y'' columns → a named spatial context such as store or
-    cell-tower locations in km. Likely cause: the column constants and the runif data
-    block.'
-  - 'CQ-03 (code): line 7 library(dplyr) is never used → remove. Likely cause: copied
-    from the skeleton.'
+  - 'DQ-02 (both): the axes say Easting/Northing in km, but nothing names what the
+    25 seeds are, so the partition reads as abstract random points → name the seed
+    type (for example store or cell-tower locations) in a descriptive title prefix
+    or the axis/column naming. Likely cause: the runif data block with no named context.'
   - 'Suggestion: seed labels, which the Data allows, would tie each cell to an identifiable
     location.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 outside a square full-bleed panel; 2400×2400 canvas.
-      Chrome: bold title 'voronoi-basic · r · ggplot2 · anyplot.ai' top left in dark ink, axis titles 'x' and 'y', tick labels 0/25/50/75/100 in INK_SOFT, thin INK_SOFT panel frame; all readable.
-      Data: 25 Voronoi cells filled from the Imprint palette (green #009E73, lavender, blue, ochre, red, cyan), adjacent cells always in different colours; seeds as page-coloured circles with dark outlines at their exact coordinates. Edges show a fine staircase; two seeds at y≈0 are cut in half by the bottom edge.
+      Background: warm off-white #FAF8F1 around a square full-bleed panel; 2400x2400 canvas.
+      Chrome: bold title 'voronoi-basic · r · ggplot2 · anyplot.ai' top left in dark ink; axis titles 'Easting (km)' and 'Northing (km)'; ticks 0/25/50/75/100 in INK_SOFT; thin INK_SOFT panel frame; all readable.
+      Data: 25 straight-edged convex Voronoi cells filled from the Imprint palette (#009E73 green first, lavender, blue, ochre, red, cyan), adjacent cells always differ; thin off-white hairline borders between cells; seeds as page-filled circles with dark outlines at their exact coordinates, the two at y≈0 now whole circles over the bottom frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks in light gray INK_SOFT, light frame; no dark-on-dark text.
-      Data: cell colours identical to the light render; seed markers invert to dark fill with light outline and stand out on every fill.
+      Chrome: title and axis titles in light ink, ticks in light grey INK_SOFT, light frame; no dark-on-dark text.
+      Data: cell colours identical to the light render; cell borders flip to the dark page colour; seed markers invert to dark fill with light outline and stand out on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -72,15 +61,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the two close seeds near (94, 38) touch but stay
-          distinguishable
+        comment: No text collisions; the close seed pair near (94, 38) touches but
+          stays distinguishable
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Seed markers stand out on every fill, but the two seeds at y≈0 are
-          half cut by the panel edge (defect line)
+        passed: true
+        comment: Seed markers stand out on every fill in both themes; coord_fixed(clip
+          = "off") shows the two seeds at y≈0 as whole circles
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -93,22 +82,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400×2400 canvas; the coord_fixed panel fills it with tight,
-          balanced margins
+        comment: Square 2400×2400 canvas filled by the coord_fixed panel with balanced
+          12 pt margins
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles are the bare identifiers 'x' and 'y' with no unit or
-          meaning (defect line)
+        passed: true
+        comment: '''Easting (km)'' and ''Northing (km)'' are reader labels with a
+          unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint palette starting with #009E73; backgrounds #FAF8F1 / #1A1A17;
-          chrome flips correctly'
+          cell colours identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -124,8 +113,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Full-bleed cells with expand = 0 inside a thin INK_SOFT frame, and
-          seed markers whose fill and outline invert with the theme
+        comment: Hairline cell borders in the page colour make the tiling read as
+          cut paper, with a full-bleed expand = 0 panel and seed markers whose fill
+          and outline invert with the theme
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,7 +123,7 @@ review:
         passed: false
         comment: Partition displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,25 +134,26 @@ review:
         comment: Voronoi diagram, single partition, no overlays
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Cells clipped to the box (C1), seeds at their coordinates (C3), adjacent
-          cells differ in colour (C4), no overlays (C6); but the raster leaves stair-stepped,
-          not straight, edges (C2, defect line)
+        passed: true
+        comment: Cells clipped to the box (C1), straight convex polygon edges from
+          half-plane intersection (C2), seeds at their coordinates (C3), adjacent
+          cells differ in colour with visible borders (C4), no overlays (C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seeds at their exact x/y; nearest-seed assignment is correct
+        comment: Seeds at their exact x/y; axes 0–100 cover all data; ticks every
+          25
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'voronoi-basic · r · ggplot2 · anyplot.ai' is correct; legend
-          N/A
+          N/A (fills are identity colours carrying no variable)
     data_quality:
       score: 14
       max: 15
@@ -179,17 +170,17 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Neutral, but the seeds are abstract random points on a unitless 0–100
-          square (defect line)
+        comment: Neutral and spatial (km easting/northing), but nothing says what
+          the 25 seeds are (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0–100 range sensible for coordinates; no Check values in the spec;
-          nearest-seed distances computed, not placed
+        comment: A 100 × 100 km region is sensible; no Check values in the spec; cells
+          computed from the bisectors, not placed
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script; clip_half_plane is a pure geometry helper above its
+          first use, the rest are lambdas passed to lapply/Filter
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,17 +198,17 @@ review:
         comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: library(dplyr) is loaded but no dplyr function is used (defect line)
+        passed: true
+        comment: ggplot2 and ragg both used; tibble called by namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No Voronoi package is installed for R; the grid assignment and greedy
-          colouring are short and clear
+        comment: No Voronoi routine is available in the R set; the Sutherland-Hodgman
+          clip is short and clear
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,7 +224,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Standard ggplot2 layering: geom_raster + scale_fill_identity + coord_fixed'
+        comment: 'Standard ggplot2 layering: geom_polygon with group + scale_fill_identity
+          + coord_fixed'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -241,15 +234,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
-  rendered_at: '2026-11-22T06:52:22Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:37:09Z'
 impl_tags:
   dependencies: []
   techniques:
+  - patches
   - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
   styling:
   - edge-highlighting
