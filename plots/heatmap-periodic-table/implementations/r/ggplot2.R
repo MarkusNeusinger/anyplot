@@ -173,14 +173,14 @@ p <- ggplot(tiles, aes(x = dx, y = dy)) +
   geom_text(
     data = subset(tiles, !is.na(an)),
     aes(x = dx - 0.40, y = dy + 0.36, label = an, color = txt_col),
-    size = 1.6, hjust = 0, vjust = 1
+    size = 2.1, hjust = 0, vjust = 1
   ) +
 
   # Property value, bottom of the tile, only where known
   geom_text(
     data = subset(tiles, !is.na(en)),
     aes(x = dx, y = dy - 0.34, label = sprintf("%.2f", en), color = txt_col),
-    size = 1.6, vjust = 0
+    size = 2.1, vjust = 0
   ) +
 
   scale_fill_gradientn(
@@ -189,14 +189,12 @@ p <- ggplot(tiles, aes(x = dx, y = dy)) +
     na.value = TILE_EMPTY,
     limits   = en_lim,
     name     = VALUE,
-    guide    = guide_colorbar(
-      title.position = "top",
-      barwidth       = unit(10, "cm"),
-      barheight      = unit(0.4, "cm")
-    )
+    guide    = guide_colorbar()
   ) +
 
   scale_color_identity() +
+
+  coord_fixed(ratio = 1) +
 
   scale_x_continuous(
     breaks = sort(unique(df[[GROUP]])),
@@ -208,7 +206,8 @@ p <- ggplot(tiles, aes(x = dx, y = dy)) +
     expand = c(0.04, 0.04)
   ) +
 
-  labs(title = title_str, x = GROUP, y = PERIOD) +
+  labs(title = title_str, x = GROUP, y = PERIOD,
+       caption = "Grey tiles: no Pauling value") +
 
   theme_minimal(base_size = 8) +
   theme(
@@ -228,7 +227,11 @@ p <- ggplot(tiles, aes(x = dx, y = dy)) +
     legend.title      = element_text(color = INK, size = 10),
     legend.position   = "bottom",
     legend.direction  = "horizontal",
-    legend.margin     = margin(t = 4)
+    legend.margin     = margin(t = 4),
+    legend.title.position = "top",
+    legend.key.width  = unit(2, "cm"),
+    legend.key.height = unit(0.4, "cm"),
+    plot.caption      = element_text(color = INK_SOFT, size = 8, hjust = 0.5)
   )
 
 # --- Save -------------------------------------------------------------------
