@@ -12,17 +12,18 @@ THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 
 # Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Columns: set these to your table's column names -------------------------
+# Columns: set these to your table's column names
 QUARTER <- "Quarter"          # role: category
-PRODUCT <- "Product"          # role: group
+PRODUCT <- "Product"          # role: component
 REVENUE <- "Revenue (USD)"    # role: value
 
-# --- Data: replace this block with your own table ----------------------------
+# Data: replace this block with your own table
 set.seed(42)
 df <- tibble::tibble(
   !!QUARTER := rep(c("Q1", "Q2", "Q3", "Q4"), each = 3),
@@ -35,7 +36,7 @@ df <- tibble::tibble(
   )
 )
 
-# --- Plot -------------------------------------------------------------------
+# Plot
 df <- df |>
   mutate(across(all_of(c(QUARTER, PRODUCT)), \(v) factor(v, levels = unique(v))))
 
@@ -43,7 +44,7 @@ df_totals <- df |>
   group_by(.data[[QUARTER]]) |>
   summarize(total = sum(.data[[REVENUE]]), .groups = "drop")
 
-fmt_millions <- function(x) paste0("$", format(round(x / 1e6, 2), nsmall = 2), "M")
+fmt_millions <- scales::label_dollar(scale = 1e-6, suffix = "M", accuracy = 0.01)
 
 p <- ggplot(df, aes(x = .data[[QUARTER]], y = .data[[REVENUE]], fill = .data[[PRODUCT]])) +
   geom_col(position = "stack", width = 0.6) +
@@ -72,7 +73,7 @@ p <- ggplot(df, aes(x = .data[[QUARTER]], y = .data[[REVENUE]], fill = .data[[PR
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major   = element_line(color = INK, linewidth = 0.1),
+    panel.grid.major   = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor   = element_blank(),
     panel.grid.major.x = element_blank(),
     axis.title         = element_text(color = INK, size = 10),
