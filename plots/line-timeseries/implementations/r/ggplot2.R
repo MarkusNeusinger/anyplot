@@ -13,7 +13,6 @@ PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 GRID     <- scales::alpha(INK, 0.15)  # faint grid — element_line has no alpha arg
-MUTED    <- if (THEME == "light") "#6B6A63" else "#A8A79F"  # Imprint muted anchor — trend line
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")  # Imprint palette
 
@@ -39,10 +38,6 @@ df <- tibble::tibble(
 
 # Plot: reads only df and the constants above
 p <- ggplot(df, aes(x = .data[[DATE]], y = .data[[TEMPERATURE]])) +
-  geom_smooth(
-    method = "loess", span = 0.3, se = FALSE,
-    color = MUTED, linewidth = 0.8, linetype = "dashed"
-  ) +
   geom_line(color = IMPRINT_PALETTE[1], linewidth = 2) +
   scale_x_date(
     date_breaks = "1 month",

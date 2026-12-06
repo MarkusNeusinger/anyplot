@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: lollipop-grouped
 created: '2026-05-17T22:39:38Z'
-updated: '2026-11-22T08:13:24Z'
+updated: '2026-12-06T21:27:28Z'
 generated_by: claude-sonnet
-workflow_run: 45001327894
+workflow_run: 47703387611
 issue: 3485
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,33 +12,31 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-grouped/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - geom_linerange(aes(ymin = 0)) and geom_point share one position_dodge(width =
     0.6), so every stem ends exactly at its marker and groups are evenly offset
   - Regions sorted by total revenue computed from the data (South, West, North, East),
     meeting the spec's meaningful-order property
-  - 'Theme tokens threaded through every chrome element; Imprint palette identical
-    in both renders with #009E73 first'
+  - 'Theme tokens threaded through every chrome element, including a 15% INK grid
+    and an ELEVATED_BG legend panel; Imprint palette identical in both renders with
+    #009E73 first'
   - Canonical 3200x1800 canvas with style-guide font sizes; clean y-only grid
   weaknesses:
-  - 'DQ-02 (both): the three series are labelled ''Product A'', ''Product B'', ''Product
-    C'', which reads as generic placeholder data → name real product lines (e.g. ''Laptops'',
-    ''Tablets'', ''Accessories''). Likely cause: the PRODUCT values in the tibble.'
   - 'Suggestion: data in which one product overtakes another in some region would
     give the grouped comparison more to show.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: title 'lollipop-grouped · r · ggplot2 · anyplot.ai' top-left in dark ink; y-axis title 'Revenue ($ millions)', x-axis title 'Region', tick labels 0-3 and South/West/North/East in soft dark grey; subtle horizontal grid only; legend 'Product' on the right. All readable.
-      Data: four region groups sorted by total (South, West, North, East), each with three thin stems from zero to circular markers: Product A #009E73 (green, first), Product B #C475FD (lavender), Product C #4467A3 (blue); same order in every group, wider gaps between groups than within.
+      Chrome: title 'lollipop-grouped · r · ggplot2 · anyplot.ai' top-left in dark ink; y-axis title 'Revenue ($ millions)', x-axis 'Region', ticks 0-3 and South/West/North/East in soft dark grey; subtle horizontal grid only; legend 'Product' on a slightly lighter elevated panel at right. All readable.
+      Data: four region groups sorted by total (South, West, North, East), each with three thin stems from zero to circular markers: Laptops #009E73 (first), Tablets #C475FD, Accessories #4467A3; same order in every group, wider gaps between groups than within.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels and legend text in light grey, grid lines light grey and subtle; no dark-on-dark text.
-      Data: identical colors, positions and sizes to the light render; green, lavender and blue all stand out on the dark surface.
+      Chrome: title and axis titles in light ink, ticks and legend text light grey, faint grid; legend on a slightly lighter #242420 panel; no dark-on-dark text.
+      Data: identical colors, positions and sizes to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,14 +55,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; lollipops within each group are clearly separated
+        comment: No text collisions; lollipops within each group clearly separated
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 12 sparse markers at size 5.5 with 0.9 mm stems are prominent; legend
-          glyphs show point and stem in the series colors in both themes
+          glyphs show point and stem in series colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,8 +88,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order, first series #009E73; backgrounds
-          #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'Imprint palette canonical order, #009E73 first; backgrounds #FAF8F1
+          / #1A1A17; grid INK at 15%, legend panel ELEVATED_BG'
     design_excellence:
       score: 8
       max: 20
@@ -107,14 +105,13 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met (y-grid only); nothing beyond
+        comment: Spine and grid rules (y-grid only); nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed sorted by total as the Notes ask; no own hierarchy
-          beyond that
+        comment: Data sorted by total as the Notes ask; no own hierarchy beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -124,22 +121,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped lollipop chart, vertical orientation fits the short
+        comment: Correct grouped lollipop chart; vertical orientation fits the short
           region labels
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thin stems from zero, circular markers, side-by-side offset, legend,
-          categories sorted by total (C1-C4 all met)
+        comment: Thin stems from zero, circular markers, side-by-side dodge, legend,
+          categories sorted by total (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Region on x, revenue on y from 0, color by product; every stem ends
-          exactly at its marker
+          at its marker
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -148,7 +145,7 @@ review:
         comment: Title 'lollipop-grouped · r · ggplot2 · anyplot.ai' correct; legend
           'Product' with matching entries
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -156,22 +153,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: One lollipop per region x product, 4 groups x 3 series, shared baseline
-          and group spacing all visible
+        comment: 4 regions x 3 series, shared zero baseline and group spacing all
+          visible
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Regional revenue by product is plausible and neutral, but the products
-          are labelled 'Product A/B/C' (defect line)
+        passed: true
+        comment: 'Regional revenue for Laptops / Tablets / Accessories: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 1.7-3.2 $M plausible; region totals South 8.3 > West 7.5 >
-          North 6.9 > East 6.3 checked against the x order
+        comment: Values 1.7-3.2 $M plausible; totals South 8.3 > West 7.5 > North
+          6.9 > East 6.3 match the x order
     code_quality:
       score: 10
       max: 10
@@ -215,8 +212,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: geom_linerange(aes(ymin = 0)) sharing one position_dodge with geom_point
-          is the ggplot2-native grouped lollipop; .data pronoun and factor levels
+        comment: geom_linerange(aes(ymin = 0)) and geom_point share one position_dodge
+          object, the grammar-native grouped lollipop; .data pronoun and factor levels
           drive order
       - id: LM-02
         name: Distinctive Features
@@ -226,8 +223,8 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
-  rendered_at: '2026-11-22T08:09:54Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T21:24:34Z'
 impl_tags:
   dependencies: []
   techniques:

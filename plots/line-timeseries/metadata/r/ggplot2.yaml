@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: line-timeseries
 created: '2026-09-05T08:24:09Z'
-updated: '2026-12-06T21:18:45Z'
+updated: '2026-12-06T21:25:50Z'
 generated_by: claude-sonnet
-workflow_run: 47702438181
+workflow_run: 47703198546
 issue: 2006
 language_version: 4.6.1
 library_version: 4.0.3
@@ -25,24 +25,19 @@ review:
   - 'Theme tokens thread through every chrome element; title, axis titles and ticks
     readable in both renders, #009E73 line identical in both'
   weaknesses:
-  - 'SC-04 (both): the dashed muted-gray loess curve is a second line style a reader
-    must tell apart from the data, but it has no legend entry or direct label → key
-    it (for example a legend entry ''LOESS trend'') or remove the layer. Likely cause:
-    geom_smooth(color = MUTED, linetype = "dashed") with a fixed colour and no aes
-    mapping or label.'
   - 'Suggestion: name a place in the axis title or data context (for example a weather
     station) so the series reads as a concrete measurement.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1; not pure white.
-      Chrome: bold near-black title "line-timeseries · r · ggplot2 · anyplot.ai" top-left (about 46 % of the width); axis titles "Date" and "Outdoor Temperature (°C)" in dark ink; month ticks Jan–Jul and y ticks -10°C/0°C/10°C/20°C in soft gray; faint grid on both axes; left and bottom axis lines only. All readable.
-      Data: one thick #009E73 line of 182 daily readings from about -10 °C in January to about 17 °C in late June, with weekly wobble and noise; a thin dashed muted-gray loess curve underneath, visible mostly at the ends, with no legend.
+      Chrome: bold near-black title "line-timeseries · r · ggplot2 · anyplot.ai" top-left (about 46 % of the width); axis titles "Date" and "Outdoor Temperature (°C)" in dark ink; horizontal month ticks Jan–Jul and y ticks -10°C/0°C/10°C/20°C in soft gray; faint grid on both axes; left and bottom axis lines only, no tick marks. All readable.
+      Data: one thick #009E73 line of 182 daily readings rising from about -10 °C in January to about 17 °C in late June, with weekly wobble and day-to-day noise; no other layer, no legend (single series).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17; not pure black.
       Chrome: same layout with off-white title and axis titles, light-gray tick labels and axis lines, faint light grid; no dark-on-dark text.
-      Data: identical #009E73 line and values as the light render; the loess curve uses the lighter muted tone (chrome-level change only).
+      Data: identical #009E73 line and values as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,34 +49,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold, axis titles 10 pt, ticks 8 pt, set explicitly;
+        comment: Title 12 pt bold, axis titles 10 pt, ticks 8 pt set explicitly; all
           readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the dashed loess curve runs under the data line
-          without hiding any observation
+        comment: No text collisions; month ticks horizontal with ample room
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 182-point line at linewidth 2 reads clearly on both surfaces
+        comment: 182-point daily line at linewidth 2 reads clearly on both surfaces;
+          spikes still distinguishable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One green series with strong contrast on both surfaces; no red-green
+        comment: Single green series with strong contrast on both surfaces; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing clipped
+        comment: 3200x1800, plot fills the canvas with balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,8 +88,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Data line #009E73; backgrounds #FAF8F1 / #1A1A17; muted anchor for
-          the trend; both renders theme-correct'
+        comment: 'Data line #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -111,15 +106,16 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: 'Axis L, no tick marks, faint grid: the baseline, nothing beyond'
+        comment: 'Axis lines L-shaped, no tick marks, faint grid: the baseline, nothing
+          beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the unkeyed loess overlay sets no readable hierarchy
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,21 +129,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 true date axis, C2 monthly %b ticks horizontal (no collisions),
-          C3 grid on both axes, C5 y axis spans the data; C4 n/a (no missing values)
+        comment: C1 true date axis, C2 monthly %b ticks at calendar intervals, horizontal
+          without collisions, C3 grid on both axes, C5 y axis spans the data; C4 n/a
+          (no missing values)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, temperature on y, all 182 observations at their own values
+        comment: Date on x, temperature on y, all 182 observations at their own values;
+          y not forced to zero
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; the dashed gray loess curve has no legend entry or
-          direct label (defect line)
+        passed: true
+        comment: Title in the mandated format; single series needs no legend (C6)
     data_quality:
       score: 15
       max: 15
@@ -157,7 +154,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Date axis with calendar ticks, seasonal trend, weekly wobble and
+        comment: Date axis with calendar ticks, seasonal warm-up, weekly wobble and
           daily noise over six months
       - id: DQ-02
         name: Realistic Context
@@ -170,8 +167,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked 4+14·sin(2π(d−109)/365): about −10 °C in January to about
-          17 °C end of June, matching the axis; no Check values in the spec'
+        comment: 'Checked 4+14·sin(2π(d−109)/365) plus noise: about −10 °C in January
+          to about 17 °C end of June, matching the axis; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -199,45 +196,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Loess from geom_smooth, nothing written out
+        comment: Appropriate complexity; nothing written out that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg::agg_png at 8x4.5 in, 400 dpi
+        comment: plot-{THEME}.png via ragg::agg_png at 8x4.5 in, 400 dpi; current
+          API (linewidth)
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: 'Beyond the mandated pattern: scale_x_date(date_breaks) with scales::label_date
-          and scales::label_number(suffix=''°C'')'
+        comment: 'Idiomatic ggplot2 grammar: geom_line on a Date column with scale_x_date(date_breaks)
+          and scales labellers; the default, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing distinctive beyond the library prompt
+        comment: Nothing distinctive beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T21:16:00Z'
+  rendered_at: '2026-12-06T21:23:15Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - layer-composition
-  - manual-ticks
+  techniques: []
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
-  - regression
   - time-series
   styling:
-  - minimal-chrome
   - grid-styling
