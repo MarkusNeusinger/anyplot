@@ -15,26 +15,29 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 DIV_MID     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"  # Imprint diverging midpoint for fields
 
 # Columns: set these to your table's column names
-LONGITUDE <- "Longitude"   # role: x
-LATITUDE  <- "Latitude"    # role: y
-ANOMALY   <- "ΔT (°C)"     # role: z
+LONGITUDE <- "Longitude (°E)"  # role: x
+LATITUDE  <- "Latitude (°N)"   # role: y
+ANOMALY   <- "ΔT (°C)"         # role: z
 
-# Data: ocean temperature anomaly on a 60x60 regular grid; replace with your own table, for example df <- read.csv("anomaly.csv", check.names = FALSE)
+# Data: ocean temperature anomaly on a 100x100 regular grid over 150-160 °E, 30-40 °N; replace with your own table, for example df <- read.csv("anomaly.csv", check.names = FALSE)
 set.seed(42)
-axis_values <- seq(-3, 3, length.out = 60)
-grid <- expand.grid(x = axis_values, y = axis_values)
+lon <- seq(150, 160, length.out = 100)
+lat <- seq(30, 40, length.out = 100)
+grid <- expand.grid(lon = lon, lat = lat)
+gx <- (grid$lon - 155) * 0.6  # field coordinates, -3 to 3
+gy <- (grid$lat - 35) * 0.6
 df <- tibble::tibble(
-  !!LONGITUDE := grid$x,
-  !!LATITUDE  := grid$y,
-  !!ANOMALY   := 2.8 * exp(-((grid$x - 1.2)^2 + (grid$y - 0.8)^2) / 1.5) +
-                 1.6 * exp(-((grid$x + 1.5)^2 + (grid$y - 1.3)^2) / 2.0) -
-                 2.2 * exp(-((grid$x - 0.3)^2 + (grid$y + 1.9)^2) / 1.2) -
-                 1.5 * exp(-((grid$x + 1.8)^2 + (grid$y + 0.6)^2) / 1.8)
+  !!LONGITUDE := grid$lon,
+  !!LATITUDE  := grid$lat,
+  !!ANOMALY   := 2.8 * exp(-((gx - 1.2)^2 + (gy - 0.8)^2) / 1.5) +
+                 1.6 * exp(-((gx + 1.5)^2 + (gy - 1.3)^2) / 2.0) -
+                 2.2 * exp(-((gx - 0.3)^2 + (gy + 1.9)^2) / 1.2) -
+                 1.5 * exp(-((gx + 1.8)^2 + (gy + 0.6)^2) / 1.8)
 )
 
 # Plot: reads only df and the constants above
 p <- ggplot(df, aes(x = .data[[LONGITUDE]], y = .data[[LATITUDE]])) +
-  geom_tile(aes(fill = .data[[ANOMALY]])) +
+  geom_raster(aes(fill = .data[[ANOMALY]]), interpolate = TRUE) +
   geom_contour(aes(z = .data[[ANOMALY]]), color = INK, linewidth = 0.4, alpha = 0.7, bins = 12) +
   scale_fill_gradient2(
     low      = "#AE3030",
