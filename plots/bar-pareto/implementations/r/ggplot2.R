@@ -20,36 +20,45 @@ IMPRINT_PALETTE <- c(
 )
 ANYPLOT_AMBER <- "#DDCC77"
 
-# --- Data ---
+# Columns: set these to your table's column names
+CATEGORY <- "Defect category"  # role: category
+COUNT    <- "Defect count"     # role: count
+
+# Constants
+PARETO_SHARE <- 0.8  # reference line at the 80/20 threshold
+
+# Data
 # Manufacturing defect data: two root causes dominate (Pareto principle)
-defect_data <- data.frame(
-    category = c(
+# Replace this block with your own table, for example df <- read.csv("defects.csv", check.names = FALSE)
+df <- tibble::tibble(
+    !!CATEGORY := c(
         "Surface Scratches", "Misalignment", "Paint Defects",
         "Weld Flaws", "Assembly Gaps", "Contamination",
         "Thread Damage", "Other"
     ),
-    count = c(500, 300, 80, 55, 30, 18, 10, 7)
+    !!COUNT := c(500, 300, 80, 55, 30, 18, 10, 7)
 )
 
-# Sort descending and compute cumulative sums
-defect_data <- defect_data |>
-    arrange(desc(count)) |>
-    mutate(
-        category  = factor(category, levels = category),
-        cum_count = cumsum(count)
-    )
-
-total_count     <- sum(defect_data$count)
-threshold_count <- 0.8 * total_count
-
-# --- Plot ---
+# Plot
 plot_title <- "Manufacturing Defects · bar-pareto · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(defect_data, aes(x = category)) +
+# Sort descending and compute cumulative sums
+df <- df |>
+    arrange(desc(.data[[COUNT]])) |>
+    mutate(
+        cum_count = cumsum(coalesce(.data[[COUNT]], 0)),
+        !!CATEGORY := factor(.data[[CATEGORY]], levels = unique(.data[[CATEGORY]]))
+    )
+
+total_count     <- sum(df[[COUNT]], na.rm = TRUE)
+threshold_count <- PARETO_SHARE * total_count
+n_vital         <- which(df$cum_count >= threshold_count)[1]
+
+p <- ggplot(df, aes(x = .data[[CATEGORY]])) +
 
     # Bars (primary axis: raw counts, fill-mapped for legend)
     geom_col(
-        aes(y = count, fill = "Defect count"),
+        aes(y = .data[[COUNT]], fill = COUNT),
         width = 0.7,
         alpha = 0.92
     ) +
@@ -77,18 +86,18 @@ p <- ggplot(defect_data, aes(x = category)) +
     # Annotation: highlight where cumulative % crosses 80%
     annotate(
         "text",
-        x     = 2.5,
-        y     = threshold_count + total_count * 0.04,
-        label = "Top 2 → 80% of defects",
-        color = ANYPLOT_AMBER,
-        size  = 2.6,
+        x     = n_vital + 0.5,
+        y     = threshold_count - total_count * 0.05,
+        label = sprintf("Top %d → %d%% of defects", n_vital, round(PARETO_SHARE * 100)),
+        color = INK_SOFT,
+        size  = 3.1,
         hjust = 0
     ) +
 
     # Dual y-axis: primary = count, secondary = cumulative %
     scale_y_continuous(
-        name     = "Defect count",
-        limits   = c(0, total_count),
+        name     = COUNT,
+        limits  = c(0, total_count),
         expand   = expansion(mult = c(0, 0)),
         labels   = scales::comma,
         sec.axis = sec_axis(
@@ -104,7 +113,7 @@ p <- ggplot(defect_data, aes(x = category)) +
     # Legend: fill scale for bars
     scale_fill_manual(
         name   = NULL,
-        values = c("Defect count" = IMPRINT_PALETTE[1])
+        values = setNames(IMPRINT_PALETTE[1], COUNT)
     ) +
 
     # Legend: color scale for line and reference
@@ -124,7 +133,7 @@ p <- ggplot(defect_data, aes(x = category)) +
     ) +
 
     labs(
-        x     = "Defect category",
+        x     = CATEGORY,
         title = plot_title
     ) +
 
