@@ -33,13 +33,20 @@ MAGNITUDE <- "Magnitude (dB)"  # role: magnitude_db
 PHASE     <- "Phase (°)"       # role: phase_deg
 
 # Data: replace this block with your own table, for example df <- read.csv("response.csv", check.names = FALSE)
-# Transfer function G(s) = 10 / (s(s+1)(s+5)) — type-1 system with two real poles
+# Transfer function G(s) = K / ((s^2/wn^2 + 2*zeta*s/wn + 1)(s/p + 1)):
+# an underdamped pole pair (resonance near wn) plus one real pole
 freq_hz <- 10^seq(log10(0.005), log10(50), length.out = 500)
 omega   <- 2 * pi * freq_hz
+gain_k  <- 1.2   # DC gain
+wn      <- 2     # natural frequency of the pole pair (rad/s)
+zeta    <- 0.25  # damping ratio of the pole pair
+pole_p  <- 10    # real pole (rad/s)
+re_den  <- 1 - (omega / wn)^2
+im_den  <- 2 * zeta * omega / wn
 df <- tibble::tibble(
   !!FREQUENCY := freq_hz,
-  !!MAGNITUDE := 20 * log10(10 / (omega * sqrt(1 + omega^2) * sqrt(25 + omega^2))),
-  !!PHASE     := -90 - atan(omega) * (180 / pi) - atan(omega / 5) * (180 / pi)
+  !!MAGNITUDE := 20 * log10(gain_k / (sqrt(re_den^2 + im_den^2) * sqrt(1 + (omega / pole_p)^2))),
+  !!PHASE     := -(atan2(im_den, re_den) + atan(omega / pole_p)) * (180 / pi)
 )
 
 # Plot: reads only df and the constants above
@@ -83,8 +90,8 @@ margin_df <- tibble::tibble(
 )
 
 ann_df <- tibble::tibble(
-  freq  = c(pc_freq * 2.0, gc_freq * 2.5),
-  value = c(pc_mag - 0.25 * diff(range(mag)), gc_phase + 0.12 * diff(range(phase))),
+  freq  = c(pc_freq * 0.5, gc_freq * 2.5),
+  value = c(pc_mag - 0.2 * diff(range(mag)), gc_phase + 0.08 * diff(range(phase))),
   label = c(sprintf("GM = %.1f dB", gain_margin),
             sprintf("PM = %.1f°", phase_margin)),
   panel = factor(panels, levels = panels)
