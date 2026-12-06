@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-basic: Basic Line Plot
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: pending | Created: 2026-06-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-06
 
 //# anyplot-orientation: landscape
 
