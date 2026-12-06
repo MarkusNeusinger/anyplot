@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' span-basic: Basic Span Plot (Highlighted Region)
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-07-25
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -26,64 +24,87 @@ mix_color <- function(c1, c2, amount) {
 }
 GRID_COLOR <- mix_color(PAGE_BG, INK, 0.18)
 
-# --- Data --------------------------------------------------------------------
-dates <- seq(as.Date("2000-01-01"), as.Date("2012-12-01"), by = "month")
-n     <- length(dates)
+# Constants
+VERTICAL       <- "vertical"        # direction value of a span along the x axis
+BASELINE       <- 100               # starting level of the index, the edge of the caution zone
+BASELINE_LABEL <- "Below baseline"  # text for the horizontal span
 
-recessions <- tibble::tibble(
-  start = as.Date(c("2001-03-01", "2007-12-01")),
-  end   = as.Date(c("2001-11-01", "2009-06-01")),
-  label = c("2001", "2008")
-)
+# Columns: set these to your table's column names
+START     <- "start"              # role: start
+END       <- "end"                # role: end
+DIRECTION <- "direction"          # role: direction
+DATE      <- "Year"               # role: extra
+INDEX     <- "Market Index Value" # role: extra
+
+# Data: replace this block with your own table, for example df <- read.csv("spans.csv", check.names = FALSE)
+# One row per month of the series, the date as a decimal year; the first rows also carry the spans (start, end, direction).
+set.seed(42)
+n     <- 13 * 12
+dates <- 2000 + (seq_len(n) - 1) / 12  # decimal years, one per month
+
+recession_start <- c(2001 + 2 / 12, 2007 + 11 / 12)
+recession_end   <- c(2001 + 10 / 12, 2009 + 5 / 12)
 
 recession_flag <- rep(0, n)
-for (i in seq_len(nrow(recessions))) {
+for (i in seq_along(recession_start)) {
   recession_flag <- recession_flag +
-    as.numeric(dates >= recessions$start[i] & dates <= recessions$end[i])
+    as.numeric(dates >= recession_start[i] & dates <= recession_end[i])
 }
 
 monthly_step <- ifelse(recession_flag > 0,
                         rnorm(n, mean = -0.9, sd = 1.0),
                         rnorm(n, mean = 0.5, sd = 1.0))
-market_index <- tibble::tibble(
-  date  = dates,
-  index = 100 + cumsum(monthly_step)
+index <- BASELINE + cumsum(monthly_step)
+
+# Span edges are numbers: decimal years for vertical spans, index values for the horizontal one
+span_start <- c(recession_start, floor(min(index)) - 1)
+span_end   <- c(recession_end, BASELINE)
+span_dir   <- c(VERTICAL, VERTICAL, "horizontal")
+pad        <- n - length(span_start)
+
+df <- tibble::tibble(
+  !!DATE      := dates,
+  !!INDEX     := index,
+  !!START     := c(span_start, rep(NA_real_, pad)),
+  !!END       := c(span_end, rep(NA_real_, pad)),
+  !!DIRECTION := c(span_dir, rep(NA_character_, pad))
 )
 
-# Horizontal span: caution zone whenever the index falls below its starting
-# baseline of 100 (demonstrates the spec's "horizontal" direction alongside
-# the vertical recession spans above).
-baseline_zone <- tibble::tibble(
-  xmin = min(dates),
-  xmax = max(dates),
-  ymin = floor(min(market_index$index)) - 1,
-  ymax = 100
-)
-
-# --- Title (scaled for length per anyplot title-fontsize rule) --------------
+# Plot: reads only df and the constants above
 plot_title <- "Market Index · span-basic · r · ggplot2 · anyplot.ai"
 title_size <- round(12 * min(1.0, 67 / nchar(plot_title)))
 title_size <- max(title_size, 8)
 
-# --- Plot ---------------------------------------------------------------------
-p <- ggplot(market_index, aes(x = date, y = index)) +
+spans      <- df[!is.na(df[[DIRECTION]]), ]
+vertical   <- spans[spans[[DIRECTION]] == VERTICAL, ]
+horizontal <- spans[spans[[DIRECTION]] != VERTICAL, ]
+vertical$label    <- floor((vertical[[START]] + vertical[[END]]) / 2)
+x_min <- min(df[[DATE]])
+x_max <- max(df[[DATE]])
+
+p <- ggplot(df, aes(x = .data[[DATE]], y = .data[[INDEX]])) +
   geom_rect(
-    data        = baseline_zone,
-    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+    data        = horizontal,
+    aes(ymin = .data[[START]], ymax = .data[[END]]),
+    xmin        = x_min,
+    xmax        = x_max,
     inherit.aes = FALSE,
     fill        = AMBER,
     alpha       = 0.2
   ) +
   geom_rect(
-    data        = recessions,
-    aes(xmin = start, xmax = end, ymin = -Inf, ymax = Inf),
+    data        = vertical,
+    aes(xmin = .data[[START]], xmax = .data[[END]]),
+    ymin        = -Inf,
+    ymax        = Inf,
     inherit.aes = FALSE,
     fill        = NEUTRAL,
     alpha       = 0.25
   ) +
   geom_text(
-    data        = recessions,
-    aes(x = start + (end - start) / 2, y = Inf, label = label),
+    data        = vertical,
+    aes(x = .data[[START]] + (.data[[END]] - .data[[START]]) / 2, label = label),
+    y           = Inf,
     inherit.aes = FALSE,
     vjust       = 1.6,
     size        = 2.6,
@@ -91,19 +112,19 @@ p <- ggplot(market_index, aes(x = date, y = index)) +
   ) +
   annotate(
     "text",
-    x     = dates[round(n * 0.97)],
-    y     = (baseline_zone$ymin + baseline_zone$ymax) / 2,
-    label = "Below baseline",
+    x     = x_min + (x_max - x_min) * 0.97,
+    y     = (horizontal[[START]] + horizontal[[END]]) / 2,
+    label = BASELINE_LABEL,
     hjust = 1,
     size  = 2.6,
     color = INK_SOFT
   ) +
   geom_line(color = IMPRINT_PALETTE[1], linewidth = 1.0) +
-  scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
+  scale_x_continuous(breaks = scales::breaks_width(2), labels = \(v) format(v, trim = TRUE, scientific = FALSE)) +
   labs(
     title = plot_title,
-    x     = "Year",
-    y     = "Market Index Value"
+    x     = DATE,
+    y     = INDEX
   ) +
   theme_minimal(base_size = 8) +
   theme(
