@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-basic: Basic Line Plot
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 87/100 | Created: 2026-06-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-06
 
 //# anyplot-orientation: landscape
 
@@ -24,20 +24,6 @@ const temperatures = monthLabels.map((_, i) => {
   return +(seasonal + noise).toFixed(1);
 });
 
-// Focal-point storytelling: emphasise the per-cycle summer peak and winter trough
-const peakIdx = [0, 12].map((s) => {
-  const slice = temperatures.slice(s, s + 12);
-  return s + slice.indexOf(Math.max(...slice));
-});
-const troughIdx = [0, 12].map((s) => {
-  const slice = temperatures.slice(s, s + 12);
-  return s + slice.indexOf(Math.min(...slice));
-});
-const focal = new Set([...peakIdx, ...troughIdx]);
-
-// Subtle tinted fill below the line (low-alpha brand green works on both themes)
-const fillTint = "rgba(0, 158, 115, 0.12)";
-
 // Mount canvas into the harness container
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -50,15 +36,14 @@ new Chart(canvas, {
       label: "Mean temperature",
       data: temperatures,
       borderColor: t.palette[0],
-      backgroundColor: fillTint,
       borderWidth: 3.5,
-      pointRadius: temperatures.map((_, i) => (focal.has(i) ? 8 : 5)),
-      pointHoverRadius: temperatures.map((_, i) => (focal.has(i) ? 10 : 7)),
+      pointRadius: 5,
+      pointHoverRadius: 7,
       pointBackgroundColor: t.palette[0],
       pointBorderColor: t.pageBg,
-      pointBorderWidth: temperatures.map((_, i) => (focal.has(i) ? 2.5 : 1.5)),
-      tension: 0.3,
-      fill: "origin",
+      pointBorderWidth: 1.5,
+      tension: 0,
+      fill: false,
     }],
   },
   options: {
@@ -71,7 +56,7 @@ new Chart(canvas, {
         display: true,
         text: "line-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 32, weight: "normal" },
+        font: { size: 32, weight: "600" },
         padding: { top: 8, bottom: 28 },
       },
       legend: { display: false },
@@ -91,7 +76,7 @@ new Chart(canvas, {
           display: true,
           text: "Month",
           color: t.ink,
-          font: { size: 18 },
+          font: { size: 22 },
           padding: { top: 12 },
         },
       },
