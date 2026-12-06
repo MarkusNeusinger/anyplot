@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' chessboard-pieces: Chess Board with Pieces for Position Diagrams
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-11-17
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -20,8 +20,8 @@ WHITE_PIECE  <- "#FFFFFF"
 BLACK_PIECE  <- "#1A1A17"
 
 # Columns: set these to your table's column names
-SQUARE <- "square"  # role: category (algebraic notation, e.g. e4)
-PIECE  <- "piece"   # role: category (K/Q/R/B/N/P white, k/q/r/b/n/p black)
+SQUARE <- "square"  # role: square
+PIECE  <- "piece"   # role: piece
 
 # Data: replace this block with your own position, e.g. Scholar's Mate or a puzzle
 set.seed(42)
@@ -41,10 +41,10 @@ files <- letters[1:8]
 board <- expand.grid(col = 1:8, row = 1:8) |>
   mutate(light = (col + row) %% 2 == 1)  # h1 (col 8, row 1) is a light square
 
-# Solid glyphs (U+265A-265F) carry the piece color; outline glyphs (U+2654-2659)
-# drawn on top give white pieces a dark contour on light squares
-solid_glyph   <- c(k = "♚", q = "♛", r = "♜", b = "♝", n = "♞", p = "♟")
-outline_glyph <- c(k = "♔", q = "♕", r = "♖", b = "♗", n = "♘", p = "♙")
+# Solid glyphs (U+265A-265F) carry the piece color; white pieces get a
+# near-black copy of the same glyph stamped around it, which forms their contour
+solid_glyph <- c(k = "♚", q = "♛", r = "♜", b = "♝", n = "♞", p = "♟")
+OUTLINE_WIDTH <- 0.014  # contour half-width in board units (one square = 1)
 
 placed <- df |>
   mutate(
@@ -56,15 +56,19 @@ placed <- df |>
     ink   = ifelse(white, WHITE_PIECE, BLACK_PIECE)
   )
 
+angles  <- seq(0, 2 * pi, length.out = 17)[-17]
+outline <- tidyr::crossing(filter(placed, white),
+                           tibble::tibble(dx = OUTLINE_WIDTH * cos(angles), dy = OUTLINE_WIDTH * sin(angles)))
+
 PIECE_SIZE <- 11  # geom_text size in mm: about 70% of a square
 
 p <- ggplot() +
   geom_tile(data = board, aes(x = col, y = row, fill = light), color = NA) +
   scale_fill_manual(values = c(`TRUE` = LIGHT_SQUARE, `FALSE` = DARK_SQUARE), guide = "none") +
+  geom_text(data = outline, aes(x = col + dx, y = row + dy, label = solid),
+            size = PIECE_SIZE, family = "DejaVu Sans", color = BLACK_PIECE) +
   geom_text(data = placed, aes(x = col, y = row, label = solid, color = ink),
             size = PIECE_SIZE, family = "DejaVu Sans") +
-  geom_text(data = filter(placed, white), aes(x = col, y = row, label = outline_glyph[kind]),
-            size = PIECE_SIZE, family = "DejaVu Sans", color = BLACK_PIECE) +
   scale_color_identity() +
   scale_x_continuous(breaks = 1:8, labels = files, expand = c(0, 0)) +
   scale_y_continuous(breaks = 1:8, labels = as.character(1:8), expand = c(0, 0)) +
