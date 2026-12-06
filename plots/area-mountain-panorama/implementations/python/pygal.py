@@ -4,6 +4,7 @@ Library: pygal 3.1.3 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-05
 """
 
+import functools
 import os
 import re
 
@@ -85,6 +86,14 @@ def midpoint_displacement(start, end, amp):
 
 
 ridge = np.clip(midpoint_displacement(3100.0, 3000.0, 310.0), 2750.0, 3350.0)
+# Each stretch of ridge between two summits sinks, shape kept, until it stays 250 m below the lower of them
+# (the background range 100 m below), so a low summit still rises clear of the skyline around it
+positions = np.array([pos for _, pos, _ in peaks])
+elevations = np.array([elev for _, _, elev in peaks], dtype=float)
+saddle_tops = np.minimum(np.r_[elevations[0], elevations], np.r_[elevations, elevations[-1]]) - 250.0
+stretch = np.searchsorted(positions, angle)
+for k, top in enumerate(saddle_tops):
+    ridge[stretch == k] -= max(0.0, ridge[stretch == k].max(initial=-np.inf) - top)
 for (_, pos, elev), ratio in zip(peaks, asym, strict=False):
     left_w = unit * (5.0 + (elev - 3000) / 220.0)
     width = np.where(angle <= pos, left_w, left_w * ratio)
@@ -94,6 +103,8 @@ for _, pos, elev in peaks:  # keep each summit the local apex despite the noise
     near = np.abs(angle - pos) < 1.2 * unit
     ridge[near] = np.minimum(ridge[near], elev - 2.0)
 depth = np.clip(midpoint_displacement(3300.0, 3200.0, 240.0), 3050.0, 3650.0) + rng.normal(size=len(angle)) * 10.0
+for k, top in enumerate(saddle_tops):
+    depth[stretch == k] -= max(0.0, depth[stretch == k].max(initial=-np.inf) - (top + 150.0))
 
 df = pd.DataFrame({ANGLE: angle, ELEVATION: ridge, DEPTH: depth, PEAK: None, SUMMIT: np.nan, FOCAL: False})
 for name, pos, elev in peaks:
@@ -203,32 +214,54 @@ if last[ELEVATION] == first[ELEVATION]:  # equal summits: read the y scale from 
 x_off = p1x - first[ANGLE] * x_scale
 y_off = p1y - first[ELEVATION] * y_scale
 
-# Greedy tiers, left to right: each label takes the lowest tier (centered, else shifted to one side of
-# its leader) where it clears the labels already placed and no leader rising to a higher tier crosses it
+# Label tiers, left to right: each label takes the lowest tier (centered, else shifted to one side of its
+# leader) where it clears the labels already placed and no leader rising to a higher tier crosses it. When a
+# summit finds no such place, the search moves the labels before it; only when no layout clears every label
+# does a label fall back to the emptiest tier
 focal_xs = (summits.loc[summits[FOCAL], ANGLE] * x_scale + x_off).tolist()
-tier_ends = [-np.inf] * (LABEL_TIERS + 1)  # right end of the last label or leader on each tier
+xs = (summits[ANGLE] * x_scale + x_off).tolist()
+focal_flags = summits[FOCAL].astype(bool).tolist()
+spans = []
+for sx, is_focal, peak_name in zip(xs, focal_flags, summits[PEAK], strict=True):
+    width = 0.66 * (48 if is_focal else 38) * len(str(peak_name))
+    spans.append(
+        {"middle": (sx - width / 2, sx + width / 2), "start": (sx - 12, sx + width), "end": (sx - width, sx + 12)}
+    )
+
+
+def fits(i, tier, anchor, ends):
+    """Whether label i clears the labels on its tier and no leader to a higher tier crosses a lower label."""
+    left, right = spans[i][anchor]
+    return focal_flags[i] or (
+        ends[tier] + LABEL_GAP <= left
+        and all(ends[t] + LABEL_GAP / 2 <= xs[i] for t in range(tier))
+        and not any(left - LABEL_GAP < fx < right + LABEL_GAP for fx in focal_xs)
+    )
+
+
+@functools.cache
+def place(i, ends, strict=True):
+    """(tier, anchor) per label from summit i on; ends holds the right end of the last label or leader per tier."""
+    if i == len(xs):
+        return ()
+    tiers = [LABEL_TIERS] if focal_flags[i] else range(LABEL_TIERS)
+    options = [(tier, anchor) for tier in tiers for anchor in ("middle", "start", "end") if fits(i, tier, anchor, ends)]
+    for tier, anchor in options if strict else [*options, (int(np.argmin(ends[:LABEL_TIERS])), "middle")]:
+        right = spans[i][anchor][1]
+        after = tuple(max(end, right if t == tier else xs[i]) if t <= tier else end for t, end in enumerate(ends))
+        rest = place(i + 1, after, strict)
+        if rest is not None:
+            return ((tier, anchor), *rest)
+    return None
+
+
+no_labels = (-np.inf,) * (LABEL_TIERS + 1)
+layout = place(0, no_labels) or place(0, no_labels, strict=False)
+
 label_parts = []
-for _, row in summits.iterrows():
+for (_, row), sx, (tier, anchor) in zip(summits.iterrows(), xs, layout, strict=True):
     is_focal = bool(row[FOCAL])
     name_fs, elev_fs = (48, 40) if is_focal else (38, 36)
-    sx = row[ANGLE] * x_scale + x_off
-    width = 0.66 * name_fs * len(str(row[PEAK]))
-    spans = {"middle": (sx - width / 2, sx + width / 2), "start": (sx - 12, sx + width), "end": (sx - width, sx + 12)}
-    candidates = [
-        (tier, anchor)
-        for tier in ([LABEL_TIERS] if is_focal else range(LABEL_TIERS))
-        for anchor in ("middle", "start", "end")
-        if is_focal
-        or (
-            tier_ends[tier] + LABEL_GAP <= spans[anchor][0]
-            and all(tier_ends[t] + LABEL_GAP / 2 <= sx for t in range(tier))
-            and not any(spans[anchor][0] - LABEL_GAP < fx < spans[anchor][1] + LABEL_GAP for fx in focal_xs)
-        )
-    ]
-    tier, anchor = candidates[0] if candidates else (int(np.argmin(tier_ends[:LABEL_TIERS])), "middle")
-    tier_ends[tier] = max(tier_ends[tier], spans[anchor][1])
-    for t in range(tier):
-        tier_ends[t] = max(tier_ends[t], sx)
     name = str(row[PEAK]).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # SVG-safe text
     sy_summit = row[ELEVATION] * y_scale + y_off
     sy_label = (tallest + TIER_STEP * (tier + 1)) * y_scale + y_off
