@@ -16,7 +16,7 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 GRID        <- alpha(INK, 0.15)
 
-# Imprint palette: green (failures), matte red (censored, semantic: suspended), blue (fit)
+# Imprint palette: green (failures), lavender (suspended units), blue (fit)
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
@@ -25,24 +25,31 @@ TIME     <- "Time to failure (hours)"        # role: time_to_failure
 PROB     <- "Cumulative failure probability" # role: cumulative_probability
 CENSORED <- "Censored"                       # role: is_censored
 
-# Data: turbine blade fatigue life, Weibull(shape = 2.3, scale = 8000), right-censored at 10,000 h.
+# Data: turbine blade fatigue life, Weibull(shape = 2.3, scale = 8000); units still running at a
+# staggered removal time are suspensions (right-censored).
 # Replace this block with your own table, for example df <- read.csv("life.csv", check.names = FALSE)
 set.seed(42)
 n_total     <- 40
-all_times   <- 8000 * (-log(runif(n_total)))^(1 / 2.3)
-is_censored <- all_times > 10000
-times       <- pmin(all_times, 10000)
+life        <- 8000 * (-log(runif(n_total)))^(1 / 2.3)
+removal     <- runif(n_total, 4000, 14000)
+times       <- pmin(life, removal)
+is_censored <- life > removal
 ord         <- order(times)
 times       <- times[ord]
 is_censored <- is_censored[ord]
 
-# Benard's median rank (i - 0.3) / (n + 0.4) for the failures; censored runs sit at the median rank
-ranks <- (seq_len(sum(!is_censored)) - 0.3) / (n_total + 0.4)
-cens_prob <- 1 - exp(-exp(median(log(-log(1 - ranks)))))
+# Johnson's adjusted ranks: each failure advances the rank by (n + 1 - previous) / (1 + units left);
+# a suspension is plotted at Benard's median rank (rank - 0.3) / (n + 0.4) of the rank it has reached
+adj_rank <- numeric(n_total)
+prev     <- 0
+for (i in seq_len(n_total)) {
+  if (!is_censored[i]) prev <- prev + (n_total + 1 - prev) / (1 + n_total - i + 1)
+  adj_rank[i] <- prev
+}
 
 df <- tibble::tibble(
-  !!TIME   := times,
-  !!PROB   := c(ranks, rep(cens_prob, sum(is_censored))),
+  !!TIME     := times,
+  !!PROB     := (adj_rank - 0.3) / (n_total + 0.4),
   !!CENSORED := is_censored
 )
 
@@ -96,9 +103,9 @@ p <- ggplot() +
   scale_x_log10(labels = label_comma()) +
   scale_y_continuous(breaks = wb_breaks, labels = f_labels,
                      limits = c(y_lo, max(wb_breaks) + 0.1)) +
-  scale_color_manual(name = NULL,
-                     values = c("Failure" = IMPRINT_PALETTE[1], "Censored (suspended)" = IMPRINT_PALETTE[5])) +
-  scale_shape_manual(name = NULL, values = c("Failure" = 19, "Censored (suspended)" = 1)) +
+  scale_color_manual(name = NULL, breaks = c("Failure", "Censored (suspended)"),
+                     values = c("Failure" = IMPRINT_PALETTE[1], "Censored (suspended)" = IMPRINT_PALETTE[2])) +
+  scale_shape_manual(name = NULL, breaks = c("Failure", "Censored (suspended)"), values = c("Failure" = 19, "Censored (suspended)" = 1)) +
   labs(title = plot_title, x = TIME, y = PROB) +
   theme_minimal(base_size = 8) +
   theme(
