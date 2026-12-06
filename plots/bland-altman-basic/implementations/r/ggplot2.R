@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bland-altman-basic: Bland-Altman Agreement Plot
 #' Library: ggplot2 | R
-#' Quality: 88/100 | Created: 2026-08-11
+#' Quality: pending | Created: 2026-08-11
 
 library(ggplot2)
 library(tibble)
