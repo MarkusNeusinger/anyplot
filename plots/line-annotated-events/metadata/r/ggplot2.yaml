@@ -2,134 +2,127 @@ library: ggplot2
 language: r
 specification_id: line-annotated-events
 created: '2026-09-05T06:37:02Z'
-updated: '2026-09-05T06:50:24Z'
+updated: '2026-12-06T14:57:00Z'
 generated_by: claude-sonnet
-workflow_run: 33950111487
+workflow_run: 47663155786
 issue: 2997
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - Alternating annotation heights (label_step 1/2) keep all five event labels legible
-    with zero overlap against the price line or each other
-  - Correct anyplot title format, dollar-formatted y-axis ticks, and clean theme adaptation
-    between light/dark renders — data colors (brand green line, matte-red event markers)
-    stay identical, only chrome (INK/INK_SOFT/PAGE_BG) flips
-  - 'Idiomatic layered ggplot2 grammar: geom_vline + geom_line + geom_segment + geom_point
-    + geom_label composed cleanly, KISS script structure with set.seed(42) for reproducibility'
-  - Canvas is exactly 3200x1800 via a single dual-theme .R file driven by ANYPLOT_THEME,
-    saved with ragg::agg_png as required
+  - Alternating two-row label layout keeps all five event boxes apart and clear of
+    the price line in both themes
+  - Event markers in Imprint position 2 lavender, distinct from the green line and
+    free of any semantic sentiment, identical across themes
+  - Event dots sit on the price at each event date, so each annotation reads as a
+    price reaction
+  - Subtle INK-at-15% y-only grid with the dashed event verticals carrying the x reference
+  - 'Idiomatic tidy-eval layering: events derived from the same df with dplyr and
+    mapped via .data[[...]] across five geoms'
   weaknesses:
-  - panel.grid.major.y uses raw color = INK at full opacity, rendering as bold solid
-    black (light theme) / white (dark theme) horizontal rules — much stronger than
-    the style guide's 15-25% subtle target. The ggplot2 library prompt explicitly
-    says to 'use a faint INK color' since ggplot2 doesn't expose grid alpha; blend
-    INK toward PAGE_BG (e.g. a fixed light/dark gray-ink hex) instead of using the
-    full-strength INK token.
-  - Event markers, leader lines, and dots all use IMPRINT_PALETTE[5] (#AE3030, the
-    semantic 'bad/loss/error' anchor) for every event — including the three positive
-    'Earnings Beat' events and the neutral 'New Product Launch'. Spending the semantic-red
-    anchor on good-news events breaks the red=bad convention; switch generic event
-    markers to a neutral/ink tone or the next ordinal categorical color (lavender,
-    position 2) since sentiment isn't being encoded.
-  - Annotation label text (geom_label size=3.0) sits right at the same visual weight
-    as the axis tick labels — legible at full resolution but leaves little margin
-    once scaled to a ~400px mobile width; a slightly larger size would add safety
-    margin.
+  - 'Suggestion: the dashed grey verticals continue above the label boxes to the panel
+    top; ending them at the box would tidy the top band.'
+  - 'Suggestion: ''Closing Price (USD)'' would name the unit in the axis title as
+    well as in the ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "line-annotated-events · r · ggplot2 · anyplot.ai" in dark ink at top-left, clearly legible. Y-axis "Closing Price" with dollar-formatted ticks ($140-$180), X-axis "Trading Date (2024)" with month ticks (Feb-Dec). Horizontal major gridlines at each $10 tick render as solid dark lines — readable but bolder/higher-contrast than the style guide's subtle 15-25%-opacity target. Five gray dashed vertical lines mark exact event dates; five bordered cream-colored label boxes ("Q4'23 Earnings Beat", "Q1 Earnings Miss", "Q2 Earnings Beat", "New Product Launch", "Q3 Earnings Beat") sit at alternating heights above the line, connected to red dots on the price line via short solid red leader segments.
-      Data: Brand-green (#009E73) daily closing-price line, matte-red (IMPRINT_PALETTE[5]) event dots/leader lines/vlines. All text renders in dark ink and is fully readable against the light background — no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'line-annotated-events · r · ggplot2 · anyplot.ai' dark ink top-left (~55% width); axis titles 'Trading Date (2024)' and 'Closing Price' dark; ticks Feb-Dec and $140-$180 in soft ink; subtle light-grey horizontal grid; left/bottom axis lines.
+      Data: brand-green #009E73 daily closing price line; five grey dashed verticals at event dates; lavender #C475FD dots on the line with solid lavender stems up to cream label boxes in two alternating rows (Q4'23 Earnings Beat, Q1 Earnings Miss, Q2 Earnings Beat, New Product Launch, Q3 Earnings Beat). No overlap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and tick labels now render in light ink (white/light-gray), remaining fully legible against the dark background. Gridlines flip to light-colored solid horizontal lines, dashed event-date verticals flip to light gray — same bold-relative-to-target weight as light render but readable and not dark-on-dark.
-      Data: Line color and event-marker red are pixel-identical to the light render — only chrome (background, text, grid, label-box fill/border) flipped, confirming correct theme-adaptive token usage.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink, fully readable; grid faint light grey; label boxes switch to the dark elevated fill with light text and border. No dark-on-dark text.
+      Data: green line and lavender event dots/stems identical to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (base_size=8, axis.title=10, axis.text=8,
-          plot.title=12); readable in both themes; title fits within expected width
-          for the mandated string
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks 8, event
+          labels 3.5 mm ≈ 10 pt); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating label_step heights keep all 5 event annotations clear
-          of the line and of each other
+        comment: Staggered label rows keep all five event boxes clear of each other
+          and of the price line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width 1.0 and event dot size 2.8 well-matched to ~230-point
-          daily series
+        comment: '1.0 linewidth for ~250 daily closes, 2.8 event dots, 0.5 stems:
+          all clearly visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line vs. red markers plus shape/position redundancy, not hue-only
+        comment: Green line vs lavender event markers differ in hue and lightness;
+          events also carry position and dashed lines
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well, tight balanced margins, nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; the top expansion
+          holds the label rows; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Closing Price'' with $-formatted ticks, ''Trading Date (2024)''
-          — descriptive with implied units'
+        comment: '''Trading Date (2024)'' and ''Closing Price'' with dollar-formatted
+          ticks'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'First series correctly #009E73 and backgrounds/chrome are theme-correct,
-          but the semantic-red anchor (#AE3030) is used for ALL events including positive
-          earnings beats, misapplying the red=bad convention'
+        passed: true
+        comment: 'Line #009E73, events in Imprint position 2 (#C475FD), identical
+          in both renders; grid at INK 15%; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Thoughtful annotation layout and color use, clearly above defaults,
-          short of publication-grade polish
+        passed: false
+        comment: 'Above baseline: elevated-surface label boxes with a thin INK_SOFT
+          border and small radius, event color threaded through dot and stem, label
+          text in INK at a size that balances the axis titles'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        comment: Spines/minor-grid removed and whitespace is fine, but major gridlines
-          use full-opacity INK rather than a faint tone as the ggplot2 prompt recommends,
-          giving a bolder-than-intended grid
+        passed: false
+        comment: 'Grid density chosen for the chart: y-only major grid (the event
+          verticals carry the x reference), axis ticks dropped, top expansion sized
+          for exactly two label rows'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        comment: Annotations directly correlate real events with price inflection
-          points, exactly what the spec asks for
+        passed: false
+        comment: Event dots placed on the price line at each event date turn the annotations
+          into readable price reactions; the purple stem leads the eye from label
+          to the price
     spec_compliance:
       score: 15
       max: 15
@@ -138,46 +131,57 @@ review:
         name: Plot Type
         score: 5
         max: 5
-        comment: Correct annotated line plot with event markers
+        passed: true
+        comment: Annotated line plot with event markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: Vertical event lines, distinct-colored/dashed markers, alternating-height
-          labels to avoid overlap — all present
+        passed: true
+        comment: Dashed vertical lines at every event date, distinct color, a label
+          per event at alternating heights (C1-C4 met); single event type, so no key
+          needed (C5 conditional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: date/value on line, event_date/event_label correctly mapped via interpolated
-          dot_y
+        passed: true
+        comment: Date on x, price on y, events at their own dates and closing values;
+          y axis follows the data with room for labels; two-month ticks and $ ticks
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title matches mandated format exactly; no legend needed for single
-          series
+        passed: true
+        comment: Title matches the mandated format; single event type is directly
+          labelled, no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        comment: Shows both earnings beats and a miss with realistic volatility, could
-          include one more extreme swing
+        passed: true
+        comment: Earnings beats, a miss and a product launch over a year of daily
+          prices with real swings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Neutral, realistic stock-price-with-earnings-events scenario
+        passed: true
+        comment: Realistic, neutral stock-price scenario with quarterly earnings and
+          a product launch
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Plausible daily return distribution (mean 0.0006, sd 0.016) and price
-          range for a mid-cap stock
+        passed: true
+        comment: 'Checked: prices $139-$173 from 0.06% mean / 1.6% sd daily returns,
+          plausible for a mid-cap; earnings dates fall one per quarter on trading
+          days'
     code_quality:
       score: 10
       max: 10
@@ -186,44 +190,56 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: Linear imports/data/plot/save, no functions
+        passed: true
+        comment: Imports -> tokens -> column constants -> Data -> Plot -> Save, top
+          level only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
+        passed: true
         comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: ggplot2, dplyr, ragg all used
+        passed: true
+        comment: ggplot2, dplyr and ragg all used; tibble called by namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Appropriate complexity, no fake functionality
+        passed: true
+        comment: 'Lean: events derived from df with one filter/mutate'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: ggsave via ragg::agg_png with plot-{THEME}.png naming
+        passed: true
+        comment: ggsave with ragg to plot-{THEME}.png; geom_label uses the ggplot2
+          4 border.colour/linewidth API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        comment: Expert layered grammar-of-graphics composition (vline+line+segment+point+label)
+        passed: false
+        comment: Tidy-eval .data[[...]] mapping across five layered geoms, events
+          derived from the same df with dplyr, scales::dollar_format and expansion()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        comment: geom_label auto-boxes and layered geom composition are ggplot2-flavored,
-          though the concept could be approximated in other libraries with more manual
-          effort
+        passed: false
+        comment: geom_label with border.colour / label.r boxes and scale_x_date date_breaks;
+          some ggplot2-specific features beyond the generic default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:53:19Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -233,7 +249,7 @@ impl_tags:
   - data-generation
   dataprep:
   - time-series
-  - interpolation
+  - cumulative-sum
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
