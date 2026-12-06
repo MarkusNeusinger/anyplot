@@ -1,13 +1,11 @@
 #' anyplot.ai
 #' candlestick-basic: Basic Candlestick Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-11-27
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens ------------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -21,8 +19,16 @@ GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide grid tone
 BULL_COLOR <- "#009E73"  # bullish / gain
 BEAR_COLOR <- "#AE3030"  # bearish / loss
 
-# --- Data --------------------------------------------------------------------
-# NovaTech Corp (NVTK) — 40 trading days, Jan–Mar 2024
+# Columns: set these to your table's column names
+DATE  <- "Date"          # role: date
+OPEN  <- "Open (USD)"    # role: open
+HIGH  <- "High (USD)"    # role: high
+LOW   <- "Low (USD)"     # role: low
+CLOSE <- "Close (USD)"   # role: close
+
+# Data: replace this block with your own table, for example df <- read.csv("ohlc.csv", check.names = FALSE)
+# NovaTech Corp (NVTK) — 40 trading days, Jan–Feb 2024
+set.seed(42)
 all_dates   <- seq(as.Date("2024-01-02"), by = "day", length.out = 60)
 trade_dates <- all_dates[!weekdays(all_dates) %in% c("Saturday", "Sunday")]
 trade_dates <- head(trade_dates, 40)
@@ -47,29 +53,31 @@ for (i in seq_len(n)) {
     price       <- close_i
 }
 
-df <- data.frame(
-    date      = trade_dates,
-    x         = seq_len(n),
-    open      = opens,
-    high      = highs,
-    low       = lows,
-    close     = closes
+df <- tibble::tibble(
+    !!DATE  := trade_dates,
+    !!OPEN  := opens,
+    !!HIGH  := highs,
+    !!LOW   := lows,
+    !!CLOSE := closes
 )
-df$direction   <- ifelse(df$close >= df$open, "up", "down")
-df$body_top    <- pmax(df$open, df$close)
-df$body_bottom <- pmin(df$open, df$close)
+
+# Plot: reads only df and the constants above
+n              <- nrow(df)
+df$x           <- seq_len(n)
+df$direction   <- ifelse(df[[CLOSE]] >= df[[OPEN]], "up", "down")
+df$body_top    <- pmax(df[[OPEN]], df[[CLOSE]])
+df$body_bottom <- pmin(df[[OPEN]], df[[CLOSE]])
 df$xmin        <- df$x - 0.38
 df$xmax        <- df$x + 0.38
 
-# --- X-axis breaks -----------------------------------------------------------
+# Weekly tick labels on the trading-day index (weekend gaps removed)
 break_idx    <- seq(1, n, by = 5)
-break_labels <- format(trade_dates[break_idx], "%b %d")
+break_labels <- format(df[[DATE]][break_idx], "%b %d")
 
-# --- Plot --------------------------------------------------------------------
 p <- ggplot(df) +
     # High-low wicks
     geom_segment(
-        aes(x = x, xend = x, y = low, yend = high, color = direction),
+        aes(x = x, xend = x, y = .data[[LOW]], yend = .data[[HIGH]], color = direction),
         linewidth = 0.45, show.legend = FALSE
     ) +
     # Open-close bodies
