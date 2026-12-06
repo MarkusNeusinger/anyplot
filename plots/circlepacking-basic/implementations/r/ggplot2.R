@@ -1,6 +1,7 @@
 #' anyplot.ai
 #' circlepacking-basic: Circle Packing Chart
-#' Library: ggplot2 4 | R 4.4.1
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
