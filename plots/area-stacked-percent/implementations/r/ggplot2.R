@@ -12,6 +12,7 @@ THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
@@ -23,7 +24,7 @@ REVENUE <- "Revenue (USD billion)"   # role: value
 # Cloud infrastructure revenue by vendor, quarterly, 2020-2024
 set.seed(42)
 quarters <- seq(as.Date("2020-01-01"), as.Date("2024-10-01"), by = "quarter")
-vendors <- c("Vendor A", "Vendor B", "Vendor C", "Vendor D", "Vendor E")
+vendors <- c("Nimbus", "Stratus", "Cumulus", "Aether", "Zephyr")
 n_periods <- length(quarters)
 
 trend <- rbind(
@@ -64,7 +65,7 @@ for (i in seq_len(nrow(label_df))[-1]) {
     label_df$ylabel[i] <- label_df$ylabel[i - 1] + min_gap
   }
 }
-label_df$label_x <- last_quarter + 60
+label_df$label_x <- last_quarter + 45
 
 title_text <- "Cloud Market Share · area-stacked-percent · r · ggplot2 · anyplot.ai"
 title_fontsize <- round(12 * min(1.0, 67 / nchar(title_text)))
@@ -85,10 +86,10 @@ p <- ggplot(df, aes(x = .data[[QUARTER]], y = .data[[REVENUE]], fill = .data[[VE
   scale_color_manual(values = IMPRINT_PALETTE, guide = "none") +
   scale_y_continuous(labels = scales::percent_format(), expand = c(0, 0)) +
   scale_x_date(
-    expand = expansion(mult = c(0, 0.02), add = c(0, 250)),
+    expand = c(0, 0),
     date_labels = "%Y", date_breaks = "1 year"
   ) +
-  coord_cartesian(clip = "off") +
+  coord_cartesian(xlim = range(df[[QUARTER]]), expand = FALSE, clip = "off") +
   labs(
     title = title_text,
     x = QUARTER,
@@ -99,14 +100,14 @@ p <- ggplot(df, aes(x = .data[[QUARTER]], y = .data[[REVENUE]], fill = .data[[VE
     legend.position     = "none",
     plot.background     = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background    = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major.y  = element_line(color = INK, linewidth = 0.2),
+    panel.grid.major.y  = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor    = element_blank(),
     panel.grid.major.x  = element_blank(),
     axis.title          = element_text(color = INK, size = 10),
     axis.text           = element_text(color = INK_SOFT, size = 8),
     axis.ticks          = element_blank(),
     plot.title          = element_text(color = INK, size = title_fontsize),
-    plot.margin         = margin(t = 5, r = 34, b = 5, l = 5)
+    plot.margin         = margin(t = 5, r = 85, b = 5, l = 5)
   )
 
 # --- Save -------------------------------------------------------------------
