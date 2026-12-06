@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' marimekko-basic: Basic Marimekko Chart
-#' Library: ggplot2 | R
-#' Quality: pending | Created: 2026-07-24
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
