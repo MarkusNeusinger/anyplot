@@ -40,6 +40,16 @@ def test_versions_are_pinned_exactly_in_the_agents_extra_and_installed() -> None
     assert f"tree-sitter-language-pack=={version('tree-sitter-language-pack')}" in agents
 
 
+def test_the_pipelines_r_checks_group_pins_the_same_two_versions() -> None:
+    """impl-generate runs the R checks in a venv of the `r-checks` group: its grammars must be the service's."""
+    project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    agents = project["project"]["optional-dependencies"]["agents"]
+    group = project["dependency-groups"]["r-checks"]
+    assert sorted(pin for pin in group if pin.startswith("tree-sitter")) == sorted(
+        pin for pin in agents if pin.startswith("tree-sitter")
+    )
+
+
 def test_the_service_reads_grammars_only_through_the_registry_that_never_downloads() -> None:
     """The pack's `get_language`, `get_parser`, `download`, `init` and `prefetch` fetch a missing grammar; its
     `LanguageRegistry` loads from the grammar directory alone, so no module under agents/ uses anything else."""

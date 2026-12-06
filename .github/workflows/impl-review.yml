@@ -476,6 +476,42 @@ jobs:
             rm -rf "$VENV"
           fi
 
+      # The interpreter for the R form check (R only). The checker reads R with
+      # tree-sitter, so it runs in a venv of its own with the two tree-sitter
+      # packages at the versions uv.lock pins, from a bare tree of this
+      # workflow's ref with empty agents/__init__.py files, and with the
+      # grammars fetched under $RUNNER_TEMP/r-form. The R smoke run arrives
+      # staged from impl-generate, so nothing here runs R. As for the readiness
+      # scan, the runner's temp directory and `-P` keep the PR head off every
+      # import path. A failed step leaves no interpreter: the static check
+      # then fails to run, the R file's record reads `error`, and the adapt
+      # route stays closed.
+      - name: Prepare the R form check
+        if: steps.lang.outputs.language == 'r'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          RF="$RUNNER_TEMP/r-form"
+          rm -rf "$RF"; mkdir -p "$RF/tree"
+          mapfile -t PINS < <(git show "$GITHUB_SHA:uv.lock" \
+            | awk '/^name = "(tree-sitter|tree-sitter-language-pack)"$/ { gsub(/"/, "", $3); name = $3; getline; gsub(/"/, "", $3); print name "==" $3 }')
+          if [ "${#PINS[@]}" -ne 2 ] \
+             || ! git archive "$GITHUB_SHA" agents/anyplot/code agents/anyplot/schemas.py agents/anyplot/language.py \
+                    core tools/__init__.py tools/tree_sitter_grammars.py | tar -x -C "$RF/tree"; then
+            echo "::warning::the R form check could not copy its tree or pins from ${GITHUB_SHA}; R records read error"
+            rm -rf "$RF"
+            exit 0
+          fi
+          : > "$RF/tree/agents/__init__.py"; : > "$RF/tree/agents/anyplot/__init__.py"
+          cd "$RUNNER_TEMP"
+          if ! python3 -I -m venv "$RF/venv" \
+             || ! "$RF/venv/bin/python" -I -m pip install --isolated --only-binary :all: --quiet \
+                  --disable-pip-version-check "${PINS[@]}" \
+             || ! env XDG_CACHE_HOME="$RF/cache" PYTHONPATH="$RF/tree" "$RF/venv/bin/python" -P -m tools.tree_sitter_grammars; then
+            echo "::warning::the R form check's interpreter or grammars are not ready; R records read error"
+            rm -rf "$RF"
+          fi
+
       # Regen = the pair already has an implementation on main. Decided here
       # from origin/main, never from the PR's `regen` label (a lost label must
       # not route a regeneration into the repair loop and its cascading
@@ -1276,15 +1312,20 @@ jobs:
       # The mirror parses the PR's source with `ast` on the pinned python3
       # ("Set up Python"): ruff writes PEP 758 `except A, B:` for py314, which
       # an older interpreter would report as `layout: does not parse`.
+      # An R file gets the same step with the R form check
+      # (agents/anyplot/code/profiles/r/form.py, same arguments and exit
+      # codes) in place of the mirror, run by "Prepare the R form check"'s
+      # interpreter, and the R smoke runs impl-generate staged.
       - name: Adaptability check (record-only)
         id: adapt
-        if: steps.lang.outputs.language == 'python' && steps.render_stop.outputs.stopped != 'true'
+        if: (steps.lang.outputs.language == 'python' || steps.lang.outputs.language == 'r') && steps.render_stop.outputs.stopped != 'true'
         continue-on-error: true
         timeout-minutes: 5
         env:
           SPEC_ID: ${{ steps.pr.outputs.specification_id }}
           LIBRARY: ${{ steps.pr.outputs.library }}
           LANGUAGE: ${{ steps.lang.outputs.language }}
+          EXT: ${{ steps.lang.outputs.ext }}
           IS_REGEN: ${{ steps.regen.outputs.is_regen }}
           GCS_OK: ${{ steps.gcs.outcome == 'success' }}
           # Off unless the owner sets the repository variable to exactly `true`.
@@ -1294,10 +1335,20 @@ jobs:
           CHANGE_REQUEST_PRESENT: ${{ steps.regen_ctx.outputs.change_request_present || 'false' }}
         run: |
           OUT="$RUNNER_TEMP/adapt"
-          IMPL="plots/${SPEC_ID}/implementations/python/${LIBRARY}.py"
+          IMPL="plots/${SPEC_ID}/implementations/${LANGUAGE}/${LIBRARY}${EXT}"
           SPEC="plots/${SPEC_ID}/specification.md"
           NEW_REC=/tmp/anyplot-adapt-new.json
           PREV_REC=/tmp/anyplot-adapt-prev.json
+          # The static check: the checker mirror for Python, the R form check
+          # for R. Without its interpreter the R command fails to run, which
+          # the record reads as `error`.
+          if [ "$LANGUAGE" = "r" ]; then
+            RF="$RUNNER_TEMP/r-form"
+            STATIC=(env PYTHONPATH="$RF/tree" TREE_SITTER_LANGUAGE_PACK_LIBS_DIR="$(echo "$RF"/cache/anyplot/tree-sitter-grammars-*)"
+                    PYTHONDONTWRITEBYTECODE=1 "$RF/venv/bin/python" -P -m agents.anyplot.code.profiles.r.form check)
+          else
+            STATIC=(python3 "$RUNNER_TEMP/regen-tools/adaptability_check.py" check)
+          fi
 
           # 1. A stale record must never stand in for this run's.
           rm -f "$NEW_REC" "$PREV_REC"
@@ -1329,7 +1380,7 @@ jobs:
           # 3. The checker mirror on the PR's file (exit 0 pass or excluded,
           # 1 fail, 2 unreadable input), then its record.
           NEW_EXIT=0
-          python3 "$RUNNER_TEMP/regen-tools/adaptability_check.py" check "$IMPL" \
+          "${STATIC[@]}" "$IMPL" \
             --spec "$SPEC" --spec-id "$SPEC_ID" --out "$OUT/static-new.json" \
             > /dev/null && NEW_EXIT=0 || NEW_EXIT=$?
           python3 "$RUNNER_TEMP/regen-tools/adapt_record.py" record --side new \
@@ -1348,10 +1399,10 @@ jobs:
             # stored score, so the copy lives under $RUNNER_TEMP and goes
             # right after the check.
             mkdir -p "$OUT/prev-src"
-            PREV_SRC="$OUT/prev-src/${LIBRARY}.py"
+            PREV_SRC="$OUT/prev-src/${LIBRARY}${EXT}"
             PREV_EXIT=0
             if git show "origin/main:${IMPL}" > "$PREV_SRC" 2>/dev/null; then
-              python3 "$RUNNER_TEMP/regen-tools/adaptability_check.py" check "$PREV_SRC" \
+              "${STATIC[@]}" "$PREV_SRC" \
                 --spec "$SPEC" --spec-id "$SPEC_ID" --out "$OUT/static-prev.json" \
                 > /dev/null && PREV_EXIT=0 || PREV_EXIT=$?
             else
@@ -1378,7 +1429,7 @@ jobs:
             if GITHUB_OUTPUT="$ROUTE_OUT" python3 "$RUNNER_TEMP/regen-tools/regen_gate.py" adapt-route \
                  --spec-id "$SPEC_ID" --library "$LIBRARY" \
                  --adapt-new "$NEW_REC" --adapt-prev "$PREV_REC" --adapt-pair "$OUT/pair.json" \
-                 --prev-impl /tmp/anyplot-prev-impl.py --new-impl "$IMPL" "${ROUTE_FLAGS[@]}"; then
+                 --prev-impl "/tmp/anyplot-prev-impl${EXT}" --new-impl "$IMPL" "${ROUTE_FLAGS[@]}"; then
               ROUTE=$(sed -n 's/^adapt_route=//p' "$ROUTE_OUT" | tail -n 1)
               WHY=$(sed -n 's/^adapt_why=//p' "$ROUTE_OUT" | tail -n 1)
             else

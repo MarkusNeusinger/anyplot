@@ -2,7 +2,7 @@
 
 Every implementation is code that someone points at other data. A reader copies it from the plot page and swaps in a CSV; the "Use with my data" agent replaces the sample with the user's table. Write it so that one replaceable block holds the sample, each column is named once, and the plot code derives everything else from the table.
 
-This file is the convention, in one place. `prompts/plot-generator.md` applies it, and each `prompts/library/{library}.md` has a "Data block" section with the library's idiom. For Python, a static checker and a perturbation smoke run test it: the generator runs both as its self-check (`prompts/workflow-prompts/impl-generate-claude.md`, Step 3c). R, Julia and JavaScript follow the same convention without a checker yet.
+This file is the convention, in one place. `prompts/plot-generator.md` applies it, and each `prompts/library/{library}.md` has a "Data block" section with the library's idiom. For Python and R, a static checker and a perturbation smoke run test it: the generator runs both as its self-check (`prompts/workflow-prompts/impl-generate-claude.md`, Step 3c). Julia and JavaScript follow the same convention without a checker yet.
 
 ## The six zones
 
@@ -155,6 +155,6 @@ R, Julia and JavaScript use the same zones with their own comment syntax:
 | Julia (Makie) | `# Data`, `# Plot` | `const QUARTER = "Quarter"  # role: category` | `df`, a `DataFrame` keyed by the constants |
 | JavaScript | `// Data`, `// Plot` | `const QUARTER = "Quarter";  // role: category` | `const data`, an array of records, one object per row keyed by the constants |
 
-The rules for the plot code apply unchanged: colors per category from the palette, labels and limits from the data, callout targets from a rule. Each library prompt's "Data block" section shows the idiom. No checker runs on these languages yet, so the convention applies to new files; on a regeneration it is no reason to rewrite working data code.
+The rules for the plot code apply unchanged: colors per category from the palette, labels and limits from the data, callout targets from a rule. Each library prompt's "Data block" section shows the idiom.
 
-For R, a static form check (`agents/anyplot/code/profiles/r/form.py`) now exists, but only as a catalogue report: no generation or regeneration runs it, so the sentence above still holds for R.
+R is checked as Python is: the static form check (`agents/anyplot/code/profiles/r/form.py`) and the R smoke run (`agents/anyplot/code/profiles/r/smoke.py`) are the generator's Step 3c, so an R file that does not follow the convention is converted on a regeneration too. No checker runs on Julia and JavaScript yet, so there the convention applies to new files; on a regeneration it is no reason to rewrite working data code.

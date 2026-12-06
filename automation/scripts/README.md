@@ -133,8 +133,9 @@ The route counts when every one of these holds; the first that fails is the
 record's `why`:
 
 - The new implementation is Python or R (`ADAPT_LANGUAGES`); any other
-  language is `not_python`. Until the workflows run the R checks, an R pair
-  has no records and reads `no_record`.
+  language is `not_python`. An R pair whose R checks could not run (no
+  prepared venv in impl-generate or impl-review) has no smoke run or an
+  `error` static result, and the route stays off.
 - Both records are valid for this pair, and each status follows from its
   static and smoke statuses (`derived_adapt_status`, the table of
   `adapt_record.py` `derive_status`); otherwise `record_invalid`.
@@ -270,9 +271,8 @@ merges with the admin token.
 
 ### `adapt_record.py`
 Adapt records (stdlib). `impl-review.yml`'s "Adaptability check (record-only)"
-runs `record` once per side of a Python pair (an R pair once the workflows run
-the R checks; the record has the same form for both, and until then an R pair
-has no record and the gate reads `no_record`): the PR head (`--side new`) and, on
+runs `record` once per side of a Python or R pair (the record has the same form
+for both): the PR head (`--side new`) and, on
 a regeneration, the predecessor from `origin/main` (`--side prev`). It combines
 the checker mirror's `--out` record (verbatim, plus its exit code) with the
 smoke run that impl-generate staged under `staging/.../adapt/`. A missing staged

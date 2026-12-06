@@ -1519,7 +1519,8 @@ def test_the_selfcheck_names_each_missing_part_of_the_data_block():
 
 
 def test_a_regeneration_reports_the_data_block_and_never_asks_to_fix_it():
-    """On a regeneration the working data code stays: `data-block` turns advisory, every other rule stays."""
+    """On a regeneration `data-block` turns advisory and every other rule stays. An R regeneration converts its
+    data code by the form check of Step 3c, so its line points there instead of saying the code stays."""
     source = R.replace("p <- ggplot(df", R_NO_BLOCK + "p <- ggplot(df")
     kwargs = {"spec_id": SPEC, "language": "r", "library": "ggplot2", "shape": "table"}
     lines, code = selfcheck_lines(source, regeneration=True, **kwargs)
@@ -1527,11 +1528,18 @@ def test_a_regeneration_reports_the_data_block_and_never_asks_to_fix_it():
     assert lines == [
         "data-block (advisory on a regeneration): the file misses part of the Data block layout of its library "
         "prompt: no `# Data` marker line at column 0; no column constant with a trailing `# role:` comment in the "
-        "file; no column-0 `df <-` in the file; a regeneration keeps its working data code, so this is not fixed "
-        "→ prompts/library/ggplot2.md: “the column constants above the block, one `# Data` block that builds a "
-        "`tibble` keyed by them and ends in `df`, and plot code below `# Plot`”",
+        "file; no column-0 `df <-` in the file; a regeneration converts its data code as the form check of Step 3c "
+        "says, so fix it there → prompts/library/ggplot2.md: “the column constants above the block, one `# Data` "
+        "block that builds a `tibble` keyed by them and ends in `df`, and plot code below `# Plot`”",
         "contract: pass (advisory: data-block)",
     ]
+    assert "a regeneration keeps its working data code" not in "\n".join(lines)
+    # Julia and JavaScript keep their working data code on a regeneration.
+    julia, code = selfcheck_lines(
+        JULIA, spec_id=SPEC, language="julia", library="makie", shape="table", regeneration=True
+    )
+    assert code == 0
+    assert "; a regeneration keeps its working data code, so this is not fixed → prompts/library/makie.md" in julia[0]
     # The other rules are fixed on a regeneration as before, and the palette stays advisory beside it.
     broken = source.replace('sprintf("plot-%s.png", THEME)', '"plot.png"').replace('"#009E73"', '"#F0D9B5"')
     lines, code = selfcheck_lines(broken, regeneration=True, **kwargs)

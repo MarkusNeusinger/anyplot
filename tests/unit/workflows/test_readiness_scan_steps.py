@@ -149,9 +149,11 @@ class Runner:
     ],
 )
 def test_the_step_is_record_only_python_only_and_follows_the_smoke_run(workflow: str, condition: str) -> None:
-    names = _names(workflow)
+    # The smoke run clears $RUNNER_TEMP/adapt first. impl-generate's R smoke run, which clears it for R
+    # files, sits between them; it never runs in a Python job.
+    names = [name for name in _names(workflow) if name != "Adaptability smoke run (R, record-only)"]
     step = _step(workflow, STEP)
-    assert names[names.index(SMOKE_STEP) + 1] == STEP  # the smoke run clears $RUNNER_TEMP/adapt first
+    assert names[names.index(SMOKE_STEP) + 1] == STEP
     assert step["if"] == condition
     assert step["continue-on-error"] is True and step["timeout-minutes"] == 5
     assert "id" not in step  # no later step can key a decision on it

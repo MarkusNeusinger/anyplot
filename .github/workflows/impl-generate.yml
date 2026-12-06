@@ -619,9 +619,13 @@ jobs:
           source .venv/bin/activate
           uv pip install pillow pyyaml
 
+      # readr: the R smoke run ("Prepare the R checks") reads data.csv with
+      # it, as the agent chat does; the implementations never load it.
       - name: Setup R + ggplot2
         if: steps.inputs.outputs.language == 'r'
         uses: ./.github/actions/setup-r
+        with:
+          readr: "true"
 
       - name: Setup Julia + Makie
         if: steps.inputs.outputs.language == 'julia'
@@ -911,6 +915,66 @@ jobs:
           git commit --allow-empty -m "feat(${LIBRARY}): implement ${SPEC_ID}" -m "$ORIGIN_NOTE" -- "$IMPL_FILE"
           git push -u origin "$BRANCH"
           echo "**Adopted:** \`${IMPL_FILE}\` from \`${SOURCE_REF}\` (${SOURCE_SHA})${AUTHOR}" >> "$GITHUB_STEP_SUMMARY"
+
+      # The R checks (R only): the static form check and the perturbation
+      # smoke run of agents/anyplot/code/profiles/r/, Python modules that read
+      # R with tree-sitter and run it with Rscript. The job has no agent
+      # runtime, so they run from a bare tree of this workflow's ref with empty
+      # agents/__init__.py files, as the readiness self-check does, in a venv
+      # of their own: the `r-checks` dependency group exactly as uv.lock pins
+      # it, with the tree-sitter grammars fetched into the same directory. The
+      # launcher `r-check form|smoke` is the session's Step 3c
+      # (impl-generate-claude.md names its path). "Adaptability smoke run (R,
+      # record-only)" uses the venv and the grammars but copies the tree
+      # afresh. A failed step leaves no launcher: the session reports the
+      # check as not run, and impl-review reads the smoke run as missing.
+      - name: Prepare the R checks
+        if: steps.inputs.outputs.language == 'r'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          RC: /tmp/anyplot-r-checks
+        run: |
+          rm -rf "$RC"; mkdir -p "$RC/tree" "$RC/project"
+          if ! git archive "$GITHUB_SHA" agents/anyplot/code agents/anyplot/data agents/anyplot/schemas.py \
+                 agents/anyplot/language.py core tools/__init__.py tools/tree_sitter_grammars.py | tar -x -C "$RC/tree" \
+             || ! git show "$GITHUB_SHA:pyproject.toml" > "$RC/project/pyproject.toml" \
+             || ! git show "$GITHUB_SHA:uv.lock" > "$RC/project/uv.lock"; then
+            echo "::warning::the R checks could not copy their tree from ${GITHUB_SHA}; they do not run"
+            rm -rf "$RC"
+            exit 0
+          fi
+          : > "$RC/tree/agents/__init__.py"; : > "$RC/tree/agents/anyplot/__init__.py"
+          # The project copy only names the packages: --no-install-project
+          # never builds it, and --frozen never re-locks.
+          if ! UV_PROJECT_ENVIRONMENT="$RC/venv" uv sync --frozen --no-install-project --only-group r-checks \
+                 --project "$RC/project" --quiet \
+             || ! (cd "$RC" && env XDG_CACHE_HOME="$RC/cache" PYTHONPATH="$RC/tree" \
+                     "$RC/venv/bin/python" -P -m tools.tree_sitter_grammars); then
+            echo "::warning::the R checks' venv or grammars are not ready; they do not run"
+            rm -rf "$RC"
+            exit 0
+          fi
+          GRAMMARS=$(echo "$RC"/cache/anyplot/tree-sitter-grammars-*)
+          if [ ! -d "$GRAMMARS" ]; then
+            echo "::warning::the R checks found no grammar directory under ${RC}/cache; they do not run"
+            rm -rf "$RC"
+            exit 0
+          fi
+          cat > "$RC/r-check" <<LAUNCHER
+          #!/bin/sh
+          # r-check form|smoke ARGS: the R form check or the R smoke run of ${GITHUB_SHA}.
+          case "\$1" in
+            form) module=agents.anyplot.code.profiles.r.form ;;
+            smoke) module=agents.anyplot.code.profiles.r.smoke ;;
+            *) echo "usage: r-check form|smoke ARGS" >&2; exit 2 ;;
+          esac
+          shift
+          export PYTHONPATH="$RC/tree" TREE_SITTER_LANGUAGE_PACK_LIBS_DIR="$GRAMMARS" PYTHONDONTWRITEBYTECODE=1
+          exec "$RC/venv/bin/python" -P -m "\$module" "\$@"
+          LAUNCHER
+          chmod +x "$RC/r-check"
+          echo "::notice::R checks: the form check and the smoke run of ${GITHUB_SHA} run as ${RC}/r-check"
 
       # The session's own readiness check (Python only): Step 3c of
       # impl-generate-claude.md runs `readiness_scan.py check` on the file it
@@ -1574,7 +1638,7 @@ jobs:
           echo "::notice::Implementation verified present, metadata committed"
 
       # ========================================================================
-      # Adaptability smoke run (record-only, Python only)
+      # Adaptability smoke run (record-only, Python and R)
       # ========================================================================
       # docs/concepts/adaptable-code.md, "Perturbation smoke run" and "The adapt
       # route": the new source runs on perturbed tables (core/smoke_run.py run);
@@ -1587,8 +1651,8 @@ jobs:
       # GCS Staging" stages them under adapt/, never promoted. Record-only: no exit
       # code gates, continue-on-error keeps a crash or a timeout from failing
       # the job, and a missing artifact reads as `missing` in impl-review (no
-      # repair trigger, design "No repair trigger"). The other languages have
-      # no runner yet (design "Rollout" step 6), so the step skips them.
+      # repair trigger, design "No repair trigger"). R has its own step below;
+      # Julia and JavaScript have no runner yet (design "Rollout" step 6).
       - name: Adaptability smoke run (record-only)
         id: adapt_smoke
         if: steps.inputs.outputs.language == 'python'
@@ -1634,6 +1698,69 @@ jobs:
           fi
           rm -rf "$OUT/prev-src"
           echo "::notice::adapt_smoke spec=${SPEC_ID} lib=${LIBRARY} staged=$(cd "$OUT" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ')"
+
+      # The same for R, with the R smoke run (agents/anyplot/code/profiles/r/
+      # smoke.py): the new file on perturbed tables, then on a regeneration
+      # the pair with the predecessor from origin/main (both themes, Rscript
+      # with the theme env, as the generator renders) and the predecessor's
+      # own run. Its records carry the keys of the Python ones and the
+      # language r, so "Upload to GCS Staging" stages them under adapt/ and
+      # impl-review reads them as it reads Python's. The venv and the grammars
+      # come from "Prepare the R checks"; the tree is copied afresh from this
+      # workflow's ref, never the one the session could reach. The session
+      # could have changed the venv and the grammars, as it could R's own
+      # package library and Python's workspace .venv, so this step holds no
+      # more than the session held: it gets no OIDC request, and Google Cloud
+      # is authenticated only after it. Record-only, as above: no exit code
+      # gates, and without the prepared venv nothing runs and nothing is staged.
+      - name: Adaptability smoke run (R, record-only)
+        id: adapt_smoke_r
+        if: steps.inputs.outputs.language == 'r'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          SPEC_ID: ${{ steps.inputs.outputs.specification_id }}
+          LIBRARY: ${{ steps.inputs.outputs.library }}
+          RC: /tmp/anyplot-r-checks
+        run: |
+          # This step runs model-written code: it gets no way to mint an OIDC
+          # token (the job has id-token for Claude and Google Cloud).
+          unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          OUT="$RUNNER_TEMP/adapt"; TOOLS="$RUNNER_TEMP/r-smoke-tools"
+          rm -rf "$OUT" "$TOOLS"; mkdir -p "$OUT/prev-src" "$TOOLS"
+          GRAMMARS=$(echo "$RC"/cache/anyplot/tree-sitter-grammars-*)
+          if [ ! -x "$RC/venv/bin/python" ] || [ ! -d "$GRAMMARS" ]; then
+            echo "::warning::adapt_smoke_r has no prepared venv (see \"Prepare the R checks\"); no adaptability record is staged"
+            rm -rf "$OUT"
+            exit 0
+          fi
+          if ! git archive "$GITHUB_SHA" agents/anyplot/code agents/anyplot/data agents/anyplot/schemas.py \
+                 agents/anyplot/language.py core | tar -x -C "$TOOLS" \
+             || [ ! -f "$TOOLS/agents/anyplot/code/profiles/r/smoke.py" ]; then
+            echo "::warning::adapt_smoke_r could not copy the R smoke run from ${GITHUB_SHA}; no adaptability record is staged"
+            rm -rf "$OUT"
+            exit 0
+          fi
+          : > "$TOOLS/agents/__init__.py"; : > "$TOOLS/agents/anyplot/__init__.py"
+          RUN=(env PYTHONPATH="$TOOLS" TREE_SITTER_LANGUAGE_PACK_LIBS_DIR="$GRAMMARS" PYTHONDONTWRITEBYTECODE=1
+               "$RC/venv/bin/python" -P -m agents.anyplot.code.profiles.r.smoke)
+          IMPL="plots/${SPEC_ID}/implementations/r/${LIBRARY}.R"
+          SPEC="plots/${SPEC_ID}/specification.md"
+          "${RUN[@]}" run "$IMPL" --spec "$SPEC" --spec-id "$SPEC_ID" --library "$LIBRARY" \
+            --out "$OUT/new-smoke.json" || true
+          if git cat-file -e "origin/main:${IMPL}" 2>/dev/null; then
+            git show "origin/main:${IMPL}" > "$OUT/prev-src/${LIBRARY}.R"
+            "${RUN[@]}" pair --new "$IMPL" --prev "$OUT/prev-src/${LIBRARY}.R" --library "$LIBRARY" \
+              --out-dir "$OUT" --out "$OUT/pair.json" || true
+            "${RUN[@]}" run "$OUT/prev-src/${LIBRARY}.R" --spec "$SPEC" --spec-id "$SPEC_ID" --library "$LIBRARY" \
+              --skip-if-static-fails --out "$OUT/prev-smoke.json" || true
+          fi
+          # The generator's Step 3c attempt log, when it ran the self-check.
+          if [ -f /tmp/anyplot-selfcheck.jsonl ]; then
+            cp /tmp/anyplot-selfcheck.jsonl "$OUT/selfcheck.jsonl"
+          fi
+          rm -rf "$OUT/prev-src"
+          echo "::notice::adapt_smoke_r spec=${SPEC_ID} lib=${LIBRARY} staged=$(cd "$OUT" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ')"
 
       # ========================================================================
       # Readiness scan (record-only, Python only)

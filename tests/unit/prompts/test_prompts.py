@@ -1365,6 +1365,7 @@ GENERATE_PROMPT = WORKFLOW_PROMPTS_DIR / "impl-generate-claude.md"
 REPAIR_PROMPT = WORKFLOW_PROMPTS_DIR / "impl-repair-claude.md"
 ALL_LIBRARY_PROMPTS = sorted(path.name for path in LIBRARY_PROMPTS_DIR.glob("*.md"))
 PYTHON_AMENDMENT = "For Python (`LANGUAGE=python`)"
+PYTHON_R_AMENDMENT = "For Python and R (`LANGUAGE=python` or `LANGUAGE=r`)"
 
 
 def _python_block_after(content: str, heading: str) -> str:
@@ -1471,13 +1472,23 @@ class TestAdaptableCode:
 
     def test_step_3c_follows_3b_and_never_blocks(self) -> None:
         content = GENERATE_PROMPT.read_text()
-        start = content.index("### Step 3c: Adaptability self-check (Python only)")
+        start = content.index("### Step 3c: Adaptability self-check (Python and R)")
         assert content.index("### Step 3b:") < start < content.index("## Step 4:")
         step = content[start : content.index("## Step 4:")]
         assert (
             "python -m core.smoke_run selfcheck plots/{SPEC_ID}/implementations/python/{LIBRARY}.py "
             "--log /tmp/anyplot-selfcheck.jsonl"
         ) in step
+        # R runs the same two checks through the launcher impl-generate's "Prepare the R checks" writes.
+        assert (
+            "/tmp/anyplot-r-checks/r-check smoke selfcheck plots/{SPEC_ID}/implementations/r/{LIBRARY}.R "
+            "--log /tmp/anyplot-selfcheck.jsonl"
+        ) in step
+        assert "/tmp/anyplot-r-checks/r-check smoke pair --new" in step
+        assert "Julia and JavaScript skip this step." in step
+        # The base rules the generator reads first say the same.
+        generator = (PROMPTS_DIR / "plot-generator.md").read_text()
+        assert "4. **For Python and R**, run the adaptability self-check" in generator
         assert "10-minute timeout" in step
         assert "**At most three attempts in total,**" in step
         assert "Adaptability never blocks the implementation" in step
@@ -1493,7 +1504,7 @@ class TestAdaptableCode:
         ) in step
         # Each sentence that keeps a session from damaging a plot for a clean check, pinned on its own.
         for sentence in (
-            "One attempt runs both commands, and you fix what both report before you re-render.",
+            "One attempt runs both commands (for R, the one), and you fix what both report before you re-render.",
             "Adaptability never blocks the implementation, and neither does readiness",
             "**Remove every refusal of the readiness check that you can remove without making the plot worse,** "
             "on a regeneration also the ones the previous file already had.",
@@ -1639,10 +1650,20 @@ class TestAdaptableCode:
             "7. ✅ If regenerating:",
         ],
     )
-    def test_the_five_regen_amendments_are_python_only(self, anchor: str) -> None:
-        """The same prompt serves every language; R, Julia and JavaScript keep today's regen mindset."""
+    def test_the_five_regen_amendments_are_python_and_r_only(self, anchor: str) -> None:
+        """The same prompt serves every language; Julia and JavaScript keep today's regen mindset."""
         line = next(line for line in GENERATE_PROMPT.read_text().splitlines() if anchor in line)
-        assert PYTHON_AMENDMENT in line
+        assert PYTHON_R_AMENDMENT in line
+
+    def test_julia_and_javascript_keep_their_working_data_code(self) -> None:
+        content = GENERATE_PROMPT.read_text()
+        assert (
+            "- **Julia and JavaScript (`LANGUAGE=julia` or `LANGUAGE=javascript`):** the Data block convention "
+            "applies to new files. On a regeneration it is no reason to rewrite working data code"
+        ) in content
+        r_conversion = next(line for line in content.splitlines() if "**Converting an R file (`LANGUAGE=r`).**" in line)
+        assert "/tmp/anyplot-r-checks/r-check form check plots/{SPEC_ID}/implementations/r/{LIBRARY}.R" in r_conversion
+        assert "toward an identical picture" in r_conversion
 
     def test_repair_treats_checker_lines_as_real_defects(self) -> None:
         content = REPAIR_PROMPT.read_text()
@@ -1927,18 +1948,20 @@ class TestGeneratorSelfChecks:
             "    --regeneration {IS_REGENERATION}"
         )
         assert command in step
-        # The one exception the step names: a regeneration keeps its working data code.
+        # The one exception the step names: a regeneration keeps its working data code in Julia and JavaScript,
+        # and in R the form check of Step 3c, not this line, says what the data code becomes.
         exception = (
             "**On a regeneration, a `data-block` line is not fixed** (R, Julia and JavaScript): the check marks it "
-            "`(advisory on a regeneration)`, and the working data code stays"
+            "`(advisory on a regeneration)`. In Julia and JavaScript the working data code stays, as the "
+            "regeneration mindset above says; in R, the form check of Step 3c says what the data code must become."
         )
         assert exception in step
         assert step.count("data-block") == 1
-        # The final check says the same, so it never asks a regeneration to convert its data code.
+        # The final check says the same, so it never asks a Julia or JavaScript regeneration to convert its data code.
         final_check = next(line for line in content.splitlines() if line.startswith("9. ✅"))
         assert final_check.endswith(
             "for every language, the file follows the zones of `prompts/adaptable-code.md`, except that a "
-            "regeneration in R, Julia and JavaScript keeps its working data code"
+            "regeneration in Julia and JavaScript keeps its working data code"
         )
         for sentence in (
             "It exits 0 when nothing must be fixed, 1 when something must, and 2 when it cannot read the file.",

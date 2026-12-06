@@ -23,13 +23,16 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
+from agents.anyplot.code import treesitter
 from automation.scripts import adapt_record as ar
+from tests.catalogue_pin import PINNED_PLOTS
 from tests.unit.workflows.test_pipeline_retry_gaps import _calls, _code_only, _run, _step, _steps
 
 
@@ -107,7 +110,11 @@ def _outputs(path: Path) -> list[tuple[str, str]]:
 class Pair:
     """A PR head (the converted fixture) over origin/main (the catalogue's file before its conversion), plus staging."""
 
-    def __init__(self, tmp_path: Path) -> None:
+    defaults: dict[str, str] = {"SPEC_ID": SPEC_ID, "LIBRARY": LIB, "LANGUAGE": "python", "EXT": ".py"}
+
+    def __init__(
+        self, tmp_path: Path, *, impl: str = IMPL, spec: str = SPEC, prev: Path = UNCONVERTED, new: Path = FIXTURE
+    ) -> None:
         self.tmp = tmp_path
         self.work = tmp_path / "work"
         self.runner = tmp_path / "runner"
@@ -117,7 +124,7 @@ class Pair:
         self.gsutil_log = tmp_path / "gsutil_log"
         self.work.mkdir()
         _git(tmp_path, self.work, "init", "-q", "-b", "main")
-        for rel, source in ((IMPL, UNCONVERTED), (SPEC, REPO_ROOT / SPEC)):
+        for rel, source in ((impl, prev), (spec, REPO_ROOT / spec)):
             path = self.work / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
@@ -125,10 +132,10 @@ class Pair:
         _git(tmp_path, self.work, "commit", "-q", "-m", "main")
         _git(tmp_path, self.work, "update-ref", "refs/remotes/origin/main", "HEAD")
         _git(tmp_path, self.work, "checkout", "-q", "--detach")
-        (self.work / IMPL).write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+        (self.work / impl).write_text(new.read_text(encoding="utf-8"), encoding="utf-8")
         _git(tmp_path, self.work, "commit", "-q", "-am", "converted")
-        self.new_text = (self.work / IMPL).read_text(encoding="utf-8")
-        self.prev_text = UNCONVERTED.read_text(encoding="utf-8")
+        self.new_text = (self.work / impl).read_text(encoding="utf-8")
+        self.prev_text = prev.read_text(encoding="utf-8")
         # The workflow-ref copies "Checkout PR code" takes, with the adapt-route stub.
         tools = self.runner / "regen-tools"
         tools.mkdir(parents=True)
@@ -146,7 +153,7 @@ class Pair:
             for theme in ("light", "dark"):
                 (self.bucket / side / f"plot-{theme}.png").write_bytes(b"\x89PNG")
         # Regen context's sanitized predecessor (adapt-route reads its line count).
-        self.tmp_file("anyplot-prev-impl.py").write_text(self.prev_text, encoding="utf-8")
+        self.tmp_file(f"anyplot-prev-impl{Path(impl).suffix}").write_text(self.prev_text, encoding="utf-8")
 
     def tmp_file(self, name: str) -> Path:
         return self.tmp / name
@@ -171,7 +178,7 @@ class Pair:
 
     def run(self, **env: str) -> tuple[subprocess.CompletedProcess[str], dict[str, str], list[tuple[str, str]]]:
         script = _step("impl-review.yml", ADAPT)["run"]
-        for path in (*PINNED_RECORDS, "/tmp/anyplot-prev-impl.py", "/tmp/anyplot-canvas-gate.txt"):
+        for path in (*PINNED_RECORDS, "/tmp/anyplot-prev-impl${EXT}", "/tmp/anyplot-canvas-gate.txt"):
             assert path in script, path
         script = script.replace("/tmp/anyplot-", f"{self.tmp}/anyplot-")
         bin_dir = self.tmp / "bin"
@@ -183,9 +190,7 @@ class Pair:
         if not python3.exists():
             python3.symlink_to(sys.executable)
         defaults = {
-            "SPEC_ID": SPEC_ID,
-            "LIBRARY": LIB,
-            "LANGUAGE": "python",
+            **self.defaults,
             "IS_REGEN": "true",
             "GCS_OK": "true",
             "ADAPT_REVIEW_FREE": "true",
@@ -424,7 +429,7 @@ class TestAdaptStepRuns:
         assert out["prev_status"] == "unknown"
 
     @staticmethod
-    def _stage_real_pair(pair, *, new_text: str, prev_text: str) -> None:
+    def _stage_real_pair(pair, *, new_text: str, prev_text: str, library: str = LIB) -> None:
         """The real gate, and a pair.json as `core.smoke_run pair` writes it for these two sources."""
         shutil.copyfile(TOOLS / "regen_gate.py", pair.runner / "regen-tools" / "regen_gate.py")
         identity = {"old_size": [3200, 1800], "new_size": [3200, 1800], "differing": 0, "fraction": 0.0011}
@@ -435,7 +440,7 @@ class TestAdaptStepRuns:
             {
                 "v": 1,
                 "tool": "core.smoke_run pair",
-                "library": LIB,
+                "library": library,
                 "themes": ["light", "dark"],
                 "new": {**side, "code_sha256": ar.code_sha256(new_text)},
                 "prev": {**side, "code_sha256": ar.code_sha256(prev_text)},
@@ -463,6 +468,129 @@ class TestAdaptStepRuns:
         assert (out["route"], out["why"], out["review_skipped"]) == ("false", "pair_stale", "false"), result.stdout
 
 
+R_SPEC_ID, R_LIB = "line-basic", "ggplot2"
+R_IMPL = f"plots/{R_SPEC_ID}/implementations/r/{R_LIB}.R"
+R_SOURCE = PINNED_PLOTS / R_SPEC_ID / "implementations" / "r" / f"{R_LIB}.R"
+"""The pinned catalogue's line-basic ggplot2 file: it passes the R form check."""
+PREPARE_R = "Prepare the R form check"
+
+
+@pytest.fixture(scope="module")
+def r_form_tree(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The bare tree "Prepare the R form check" extracts, with its empty package files."""
+    tree = tmp_path_factory.mktemp("r-form-tree")
+    ignore = shutil.ignore_patterns("__pycache__")
+    for rel in ("agents/anyplot/code", "core"):
+        shutil.copytree(REPO_ROOT / rel, tree / rel, ignore=ignore)
+    for rel in ("agents/anyplot/schemas.py", "agents/anyplot/language.py"):
+        shutil.copyfile(REPO_ROOT / rel, tree / rel)
+    (tree / "agents" / "__init__.py").write_text("", encoding="utf-8")
+    (tree / "agents" / "anyplot" / "__init__.py").write_text("", encoding="utf-8")
+    return tree
+
+
+class RPair(Pair):
+    """An R regeneration: the pinned line-basic ggplot2 file over a copy without its role comments (it fails the
+    R form check), with "Prepare the R form check"'s layout under $RUNNER_TEMP/r-form: the bare tree, this
+    interpreter behind the venv's path, and the grammars the tests load."""
+
+    defaults = {"SPEC_ID": R_SPEC_ID, "LIBRARY": R_LIB, "LANGUAGE": "r", "EXT": ".R"}
+
+    def __init__(self, tmp_path: Path, tree: Path) -> None:
+        prev = tmp_path / "prev.R"
+        prev.write_text(re.sub(r" +# role:.*$", "", R_SOURCE.read_text(encoding="utf-8"), flags=re.M), "utf-8")
+        super().__init__(tmp_path, impl=R_IMPL, spec=f"plots/{R_SPEC_ID}/specification.md", prev=prev, new=R_SOURCE)
+        form = self.runner / "r-form"
+        (form / "venv" / "bin").mkdir(parents=True)
+        python = form / "venv" / "bin" / "python"
+        python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
+        python.chmod(0o755)
+        (form / "tree").symlink_to(tree)
+        (form / "cache" / "anyplot").mkdir(parents=True)
+        grammars = os.environ.get(treesitter.GRAMMARS_DIR_ENV) or str(treesitter.development_grammars_dir())
+        (form / "cache" / "anyplot" / "tree-sitter-grammars-1.25.0").symlink_to(grammars)
+
+
+@pytest.fixture
+def r_pair(tmp_path: Path, r_form_tree: Path) -> RPair:
+    return RPair(tmp_path, r_form_tree)
+
+
+class TestAdaptStepRunsR:
+    def test_an_r_conversion_inside_the_route_skips_the_review(self, r_pair):
+        result, out, ordered = r_pair.run()
+        _done(result, ordered)
+        assert out == {
+            "new_status": "pass",
+            "prev_status": "fail",
+            "route": "true",
+            "why": "route",
+            "review_skipped": "true",
+        }
+        new, prev = r_pair.record("new"), r_pair.record("prev")
+        assert new is not None and prev is not None
+        assert (new["language"], new["status"], new["static"]["status"], new["smoke"]["status"]) == (
+            "r",
+            "pass",
+            "pass",
+            "pass",
+        )
+        assert (prev["language"], prev["status"], prev["static"]["status"]) == ("r", "fail", "fail")
+        assert "side=new status=pass static=pass smoke=pass" in result.stdout
+        # Without its role comments the predecessor has no column constants.
+        assert re.search(r"side=prev status=fail static=fail smoke=skipped rules=\S*columns", result.stdout)
+
+    def test_adapt_route_gets_the_r_paths(self, r_pair):
+        r_pair.run()
+        (call,) = r_pair.route_calls()
+        assert call[call.index("--prev-impl") + 1] == str(r_pair.tmp_file("anyplot-prev-impl.R"))
+        assert call[call.index("--new-impl") + 1] == R_IMPL
+        assert not (r_pair.runner / "adapt" / "prev-src").exists()
+
+    def test_without_the_r_interpreter_the_records_read_error(self, r_pair):
+        """A failed "Prepare the R form check" leaves no venv: the static check cannot run, and no route opens."""
+        shutil.rmtree(r_pair.runner / "r-form")
+        TestAdaptStepRuns._stage_real_pair(r_pair, new_text=r_pair.new_text, prev_text=r_pair.prev_text, library=R_LIB)
+        result, out, ordered = r_pair.run()
+        _done(result, ordered)
+        new = r_pair.record("new")
+        assert new is not None
+        assert (new["status"], new["why"], new["static"]["status"]) == ("unknown", "static_error", "error")
+        assert (out["route"], out["review_skipped"]) == ("false", "false"), result.stdout
+
+    def test_the_real_gate_routes_this_r_pair(self, r_pair):
+        TestAdaptStepRuns._stage_real_pair(r_pair, new_text=r_pair.new_text, prev_text=r_pair.prev_text, library=R_LIB)
+        result, out, ordered = r_pair.run()
+        _done(result, ordered)
+        assert (out["route"], out["why"]) == ("true", "route"), result.stdout
+
+
+class TestPrepareRFormCheck:
+    def test_r_only_bounded_and_between_the_checkout_and_the_check(self):
+        step = _step("impl-review.yml", PREPARE_R)
+        assert step["if"] == "steps.lang.outputs.language == 'r'"
+        assert step["continue-on-error"] is True
+        assert step["timeout-minutes"] == 3
+        names = [s.get("name") for s in _steps("impl-review.yml")]
+        assert names.index("Checkout PR code") < names.index(PREPARE_R) < names.index(ADAPT)
+        script = step["run"]
+        assert 'git archive "$GITHUB_SHA"' in script and 'git show "$GITHUB_SHA:uv.lock"' in script
+        assert "-P -m tools.tree_sitter_grammars" in script
+        adapt = _step("impl-review.yml", ADAPT)["run"]
+        assert '"$RF/venv/bin/python" -P -m agents.anyplot.code.profiles.r.form check' in adapt
+
+    def test_its_pins_are_the_agents_extras(self, tmp_path):
+        """The awk program reads exactly the two tree-sitter pins from uv.lock, the versions the service runs."""
+        script = _step("impl-review.yml", PREPARE_R)["run"]
+        (program,) = re.findall(r"awk '([^']+)'", script)
+        result = subprocess.run(
+            ["awk", program, str(REPO_ROOT / "uv.lock")], capture_output=True, text=True, check=True
+        )
+        project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        agents = project["project"]["optional-dependencies"]["agents"]
+        assert result.stdout.splitlines() == [pin for pin in agents if pin.startswith("tree-sitter")]
+
+
 class TestAdaptStepWiring:
     def test_order_canvas_gate_then_mirror_then_the_review(self):
         names = [s.get("name") for s in _steps("impl-review.yml")]
@@ -478,11 +606,15 @@ class TestAdaptStepWiring:
         assert names.index("Download plot images from staging") < names.index(ADAPT)
         assert names.index(ADAPT) < names.index("Hide the previous review") < names.index("Run AI Quality Review")
 
-    def test_python_only_record_only_and_bounded(self):
+    def test_python_and_r_record_only_and_bounded(self):
         step = _step("impl-review.yml", ADAPT)
         assert step["id"] == "adapt"
         # Not after a render hash mismatch: the step could skip the review for the adapt route.
-        assert step["if"] == "steps.lang.outputs.language == 'python' && steps.render_stop.outputs.stopped != 'true'"
+        assert step["if"] == (
+            "(steps.lang.outputs.language == 'python' || steps.lang.outputs.language == 'r')"
+            " && steps.render_stop.outputs.stopped != 'true'"
+        )
+        assert step["env"]["EXT"] == "${{ steps.lang.outputs.ext }}"
         assert step["continue-on-error"] is True
         assert step["timeout-minutes"] == 5
         assert "exit 1" not in _code_only(step["run"])
