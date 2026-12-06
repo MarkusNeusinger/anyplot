@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' box-notched: Notched Box Plot
 #' Library: ggplot2 | R
-#' Quality: 87/100 | Created: 2026-08-18
+#' Quality: pending | Created: 2026-08-18
 
 library(ggplot2)
 library(ragg)
