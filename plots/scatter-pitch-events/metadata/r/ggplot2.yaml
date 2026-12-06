@@ -2,45 +2,62 @@ library: ggplot2
 language: r
 specification_id: scatter-pitch-events
 created: '2026-06-21T06:08:34Z'
-updated: '2026-06-21T06:25:31Z'
+updated: '2026-12-06T15:35:55Z'
 generated_by: claude-sonnet
-workflow_run: 27895328570
+workflow_run: 47666970339
 issue: 4417
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - Complete FIFA-accurate pitch geometry including center circle, penalty arcs, corner
-    arcs, penalty spots, and goal rectangles
-  - Elegant triple aesthetic encoding (color + shape + alpha) with properly merged
-    Event type legend and separate Outcome legend
-  - Directional arrows for both passes and shots with distinct styling per event type
-  - Correct Imprint palette in canonical order; full theme-adaptive chrome switches
-    correctly between light and dark renders
-  - Realistic synthetic match data with event types distributed across tactically
-    appropriate pitch zones
+  - 'Accurate FIFA geometry from named constants: penalty areas, goal areas, centre
+    circle, spots, halfway line, corner arcs curving into the pitch, goals'
+  - Triple encoding of event type (Imprint color + shape) and outcome (alpha), with
+    color and shape merged into one legend through shared scale names
+  - Outcome legend keys drawn in the ink token via guide_legend(override.aes), visible
+    in both themes
+  - One geom_segment(arrow = arrow()) layer for every event with an end position,
+    colored by event type
+  - Theme-adaptive pitch fill and line color; chrome correct in both renders
   weaknesses:
-  - Shot arrows in the attacking third form a dense fan that is hard to parse individually
-    — consider reducing arrow linewidth to 0.5 or alpha to 0.40 for cleaner readability
-  - 'Corner arc geometry for two corners (top-left at (0,68) and bottom-right at (105,0))
-    draws the arc outside the pitch boundary rather than inward; correct ranges: ca2
-    should use seq(-pi/2, 0) and ca4 should use seq(pi, 3*pi/2)'
+  - 'VQ-03 (both): unsuccessful passes are #009E73 at alpha 0.35 on the #3a7d2e /
+    #1e4a18 pitch and almost disappear, and successful passes and their arrows sit
+    at low contrast on the same green, so the unsuccessful events do not remain visible
+    as the spec asks → a marker that stands off the pitch for both outcomes, e.g.
+    a hollow shape or a page-colored outline for unsuccessful events instead of alpha
+    0.35, or a pitch tone the green marks contrast with. Likely cause: scale_alpha_manual(unsuccessful
+    = 0.35) with PITCH_FILL close in hue to IMPRINT_PALETTE[1].'
+  - 'SC-02 (both): the penalty arcs span only 0.82π–1.18π and stop about 2 m short
+    of the penalty-area line instead of meeting it at x = 88.5 / 16.5 → arc angles
+    from acos(5.5 / 9.15), about ±0.705π around the box side (right) and ±0.295π (left).
+    Likely cause: arc_angles <- seq(pi * 0.82, pi * 1.18) and seq(-pi * 0.18, pi *
+    0.18).'
+  - 'SC-02 (light): the goals are white outlines on the #FAF8F1 page outside the pitch
+    and barely visible → a line color that contrasts with the page, e.g. INK_SOFT,
+    for the goal rectangles. Likely cause: color = PITCH_LINE on the goal annotate(''rect'')
+    layers.'
+  - 'VQ-05 (both): the pitch fills about 59 % of the canvas width, with a wide empty
+    band between title and pitch and below the x axis → a pitch that uses more of
+    the canvas, e.g. tighter xlim/ylim padding or the legend at the bottom. Likely
+    cause: coord_fixed on an 8 x 4.5 in canvas with the legend on the right.'
+  - 'Suggestion: drop the axis ticks and labels, which the spec permits leaving out,
+    to give the pitch more room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 page background; pitch filled with dark green #3a7d2e — correct and visually distinct from page
-      Chrome: Title "scatter-pitch-events · r · ggplot2 · anyplot.ai" at size 12 in dark ink #1A1A17, clearly readable. Axis labels "Pitch length (m)" and "Pitch width (m)" in dark ink size 10. Tick labels (0, 30, 60, 90 on x; 0-, 20-, 40-, 60- on y) in secondary ink #4A4A44 size 8. Legend box with subtle border shows Event type (4 colored+shaped entries) and Outcome (alpha-differentiated grey circles). All chrome is dark on off-white — fully readable.
-      Data: Pass markers (green circles #009E73) with green arrow trajectories in midfield/attacking third; shot markers (lavender diamonds #C475FD) with lavender arrows converging on right goal; tackle markers (blue triangles #4467A3) in midfield; interception markers (ochre squares #BD8233) in defensive/middle third. Successful events alpha=0.90, unsuccessful alpha=0.35. First series is #009E73 (passes). Imprint palette canonical order used.
+      Background: warm off-white #FAF8F1 page; pitch filled #3a7d2e green with white markings at 105:68, centre circle round.
+      Chrome: title 'scatter-pitch-events · r · ggplot2 · anyplot.ai', axis titles 'Pitch length (m)' / 'Pitch width (m)', ticks 0/30/60/90 and 0/20/40/60, Event type and Outcome legends in elevated boxes; all dark text, readable.
+      Data: passes #009E73 circles with green arrows across the middle and attacking thirds, shots #C475FD diamonds with lavender arrows fanning into the right goal, tackles #4467A3 triangles and interceptions #BD8233 squares in the defensive and middle thirds; unsuccessful events at low opacity, unsuccessful passes nearly invisible on the green; corner arcs curl inward; penalty arcs short and detached from the box; goals faint white on the page.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 page background; pitch switches to deeper forest green #1e4a18 with lighter pitch line color #C8C8B8 — correct theme adaptation
-      Chrome: Title and axis labels render in light ink #F0EFE8, clearly readable against dark background. Tick labels in #B8B7B0 (secondary dark theme ink). Legend box uses elevated dark background #242420 with subtle border. All chrome adapts correctly — no dark-on-dark failures detected.
-      Data: All four event type colors (green, lavender, blue, ochre) are identical to light render — only chrome flips. Brand green #009E73 remains clearly visible on the dark green pitch background.
+      Background: warm near-black #1A1A17 page; pitch #1e4a18 dark green with #C8C8B8 lines.
+      Chrome: title, axis titles and ticks in light ink, legend boxes #242420 with light text; outcome keys light circles; no dark-on-dark text.
+      Data: identical categorical colors and positions to the light render; goals clearly visible against the page; unsuccessful passes still faint on the pitch.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,79 +66,79 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 12pt, axis 10pt, ticks 8pt, legend
-          8pt); readable in both themes. Legend text slightly compact but legible.
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all explicitly
+          set and readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shot arrows cluster densely in attacking third causing partial overlap;
-          main content remains readable.
+        comment: No text collisions; arrows crossing markers in midfield and the shot
+          fan are permitted by the spec.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: 220 events at size=2.8 with alpha outcome encoding well-adapted to
-          medium density; dense shot arrow area slightly hard to parse.
+        passed: false
+        comment: Unsuccessful passes (#009E73 at alpha 0.35) almost vanish on the
+          green pitch, and pass markers and arrows are low-contrast against it (defect
+          line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; shape encoding provides redundant discrimination.
+        comment: Imprint colors plus redundant shapes per event type; no red-green
+          signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Correct 3200x1800 landscape; coord_fixed preserves 105:68 aspect
-          ratio; good margins.
+        passed: false
+        comment: Pitch fills about 59 % of the canvas width with a wide empty band
+          under the title and around the pitch (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Pitch length (m) and Pitch width (m) — descriptive with units.
+        comment: Pitch length (m) / Pitch width (m), descriptive with units.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (pass) uses #009E73; Imprint canonical order; backgrounds
-          #FAF8F1/#1A1A17; both renders theme-correct.'
+        comment: 'Passes #009E73 first, Imprint canonical order, page #FAF8F1 / #1A1A17,
+          chrome correct in both themes; the green pitch fill is a spec-allowed background.'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: accurate FIFA pitch geometry with all required markings,
-          dual arrow layers, three simultaneous aesthetic mappings — clearly above
-          defaults.'
+        passed: false
+        comment: Style-guide baseline with a theme-adaptive pitch fill and line color;
+          nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid correctly omitted; theme_minimal with clean legend border; generous
-          margins.
+        passed: false
+        comment: 'Grid and spines removed, elevated legend boxes: the baseline, nothing
+          beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spatial event distribution across pitch zones tells tactical story;
-          alpha outcome encoding adds narrative layer.
+        passed: false
+        comment: Events displayed by zone; no focal point chosen beyond the Notes.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -129,28 +146,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Soccer pitch event map with scatter markers on accurate pitch diagram.
+        comment: Soccer pitch event map with markers and arrows on a pitch diagram.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features: pitch outline, penalty areas, goal areas, center
-          circle, halfway line, corner arcs, goal posts, distinct marker shapes, outcome
-          via alpha, directional arrows, green pitch background, correct aspect ratio.'
+        passed: false
+        comment: Corner arcs now curve into the pitch; penalty arcs are short detached
+          pieces that stop about 2 m short of the box line, and the goals are white
+          on the off-white page in the light render (defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=pitch length (0-105m), y=pitch width (0-68m); full range displayed.
+        comment: x = pitch length 0-105 m, y = width 0-68 m; markers at their coordinates,
+          arrows from start to end; whole pitch in view.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: scatter-pitch-events · r · ggplot2 · anyplot.ai. Separate
-          Event type and Outcome legends with correct labels.'
+        comment: Mandated title; merged Event type legend (color + shape) and Outcome
+          legend with reader-facing labels.
     data_quality:
       score: 15
       max: 15
@@ -160,22 +178,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four event types with realistic proportions; both outcome states;
-          arrows for both eligible types; all pitch zones covered.
+        comment: All four event types, both outcomes, arrows for passes and shots,
+          events across the zones.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic first-half attacking build-up data; tactically appropriate
-          zone distributions; neutral sports analytics context.
+        comment: Synthetic match segment with tactically plausible zones; neutral
+          sports context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: FIFA-standard 105x68m pitch; 220 events realistic for match segment;
-          70% pass success rate factually plausible.
+        comment: 'Checked in code and render: pitch 105 x 68 m, penalty area 16.5
+          x 40.32 m, goal area 5.5 x 18.32 m, centre circle 9.15 m, penalty spot 11
+          m, goal 7.32 m; 220 events within 50-500.'
     code_quality:
       score: 10
       max: 10
@@ -185,62 +204,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: imports → theme tokens → data → plot layers → save.'
+        comment: 'Reads top to bottom: tokens, constants, data, plot, save; no functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42)
+        comment: set.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg imported; both used.
+        comment: ggplot2 and ragg, both used; tibble called via namespace.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized idiomatic ggplot2 layering; no fake interactivity;
-          linewidth= used correctly.
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via ragg::agg_png.
+        comment: Saves plot-{THEME}.png via ragg::agg_png at 3200x1800.
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Extensive annotate() for geometric primitives; geom_segment() with
-          arrow=; triple scale_*_manual with shared names for combined legends; coord_fixed()
-          for aspect ratio.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: 'annotate(path) for circular arcs using trigonometry is distinctly
-          ggplot2''s layered approach. Small deduction: corner arc angle ranges incorrect
-          for two corners.'
+        passed: false
+        comment: Column constants read via .data[[...]], shared scale names merge
+          color and shape into one legend, guide_legend(override.aes) keys the outcome
+          legend in ink, geom_segment(arrow = arrow()).
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: annotate() pitch drawing and coord_fixed() are standard ggplot2;
+          nothing distinctive beyond the defaults.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T15:32:01Z'
 impl_tags:
-  dependencies:
-  - ragg
+  dependencies: []
   techniques:
   - layer-composition
-  - annotations
-  - custom-legend
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - publication-ready
