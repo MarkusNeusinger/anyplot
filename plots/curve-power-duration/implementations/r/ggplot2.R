@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' curve-power-duration: Mean-Maximal Power Duration Curve
 #' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 88/100 | Created: 2026-06-13
+#' Quality: pending | Created: 2026-06-13
 
 library(ggplot2)
 library(ragg)
