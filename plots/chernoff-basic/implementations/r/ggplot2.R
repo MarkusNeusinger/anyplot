@@ -9,8 +9,6 @@ library(tibble)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens ------------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -19,30 +17,44 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data: mtcars performance metrics per model -------------------------------
+# Columns: set these to your table's column names
+CAR   <- "Car"                          # role: observation_id
+CYL   <- "Cylinders"                    # role: extra
+VARIABLES <- c(                         # role: variable_
+  "Fuel economy (mpg)", "Quarter-mile time (s)", "Power (hp)", "Weight (1000 lb)",
+  "Displacement (cu in)", "Rear axle ratio", "Carburetors"
+)
+
+# Data: replace this block with your own table, for example df <- read.csv("cars.csv", check.names = FALSE)
+set.seed(42)
 cars <- c(
   "Mazda RX4", "Datsun 710", "Hornet Sportabout", "Duster 360",
   "Merc 240D", "Merc 280", "Cadillac Fleetwood", "Fiat 128",
   "Honda Civic", "Toyota Corolla", "Dodge Challenger", "Camaro Z28",
   "Porsche 914-2", "Ferrari Dino", "Volvo 142E"
 )
+df <- tibble::rownames_to_column(mtcars, CAR) |>
+  dplyr::filter(.data[[CAR]] %in% cars) |>
+  dplyr::select(all_of(c(CAR, "cyl", "mpg", "qsec", "hp", "wt", "disp", "drat", "carb"))) |>
+  rlang::set_names(c(CAR, CYL, VARIABLES)) |>
+  tibble::as_tibble()
 
-faces <- rownames_to_column(mtcars, "car") |>
-  filter(car %in% cars) |>
+# Plot: reads only df and the constants above
+MPG <- VARIABLES[1]; QSEC <- VARIABLES[2]; HP <- VARIABLES[3]; WT <- VARIABLES[4]
+DISP <- VARIABLES[5]; DRAT <- VARIABLES[6]; CARB <- VARIABLES[7]
+faces <- df |>
   mutate(
-    car       = factor(car, levels = cars),
-    cyl_group = factor(cyl, levels = c(4, 6, 8),
-                        labels = c("4 cyl", "6 cyl", "8 cyl")),
-    # Each performance metric is rescaled onto its own facial-feature range
-    face_width  = rescale(mpg,  to = c(0.65, 1.05)),
-    eye_size    = rescale(qsec, to = c(0.05, 0.12)),
-    eye_spacing = rescale(hp,   to = c(0.22, 0.42)),
-    brow_slant  = rescale(wt,   to = c(20, -20)),
-    nose_length = rescale(disp, to = c(0.14, 0.32)),
-    mouth_curve = rescale(drat, to = c(-1, 1)),
-    mouth_width = rescale(carb, to = c(0.30, 0.50))
-  ) |>
-  arrange(car)
+    car       = factor(.data[[CAR]], levels = unique(.data[[CAR]])),
+    cyl_group = factor(paste(.data[[CYL]], "cyl"), levels = paste(sort(unique(.data[[CYL]])), "cyl")),
+    # Each variable is rescaled onto its own facial-feature range
+    face_width  = rescale(.data[[MPG]],  to = c(0.65, 1.05)),
+    eye_size    = rescale(.data[[QSEC]], to = c(0.05, 0.12)),
+    eye_spacing = rescale(.data[[HP]],   to = c(0.22, 0.42)),
+    brow_slant  = rescale(.data[[WT]],   to = c(20, -20)),
+    nose_length = rescale(.data[[DISP]], to = c(0.14, 0.32)),
+    mouth_curve = rescale(.data[[DRAT]], to = c(-1, 1)),
+    mouth_width = rescale(.data[[CARB]], to = c(0.30, 0.50))
+  )
 
 # --- Facial-feature geometry helpers ------------------------------------------
 ellipse_pts <- function(cx, cy, rx, ry, n = 60) {
@@ -117,13 +129,18 @@ eyebrows_df <- bind_rows(eyebrows_list)
 nose_df     <- bind_rows(nose_list)
 mouth_df    <- bind_rows(mouth_list)
 
-# --- Plot ----------------------------------------------------------------------
 title_text     <- "Car Performance Profiles · chernoff-basic · r · ggplot2 · anyplot.ai"
 title_fontsize <- round(12 * min(1, 67 / nchar(title_text)))
+# Key: which variable drives which facial feature
+key_text <- paste0(
+  "Key: face width = ", MPG, " · eye size = ", QSEC, " · eye spacing = ", HP, "\n",
+  "eyebrow slant = ", WT, " (heavier = frown) · nose length = ", DISP, "\n",
+  "mouth curve = ", DRAT, " · mouth width = ", CARB
+)
 
 p <- ggplot() +
   geom_polygon(data = outline_df, aes(x, y, group = car, fill = cyl_group),
-               color = INK_SOFT, linewidth = 0.35, alpha = 0.9) +
+               color = INK_SOFT, linewidth = 0.35) +
   geom_polygon(data = eyes_df, aes(x, y, group = interaction(car, side)),
                fill = PAGE_BG, color = INK, linewidth = 0.35) +
   geom_point(data = pupils_df, aes(x, y), color = INK, size = 1.6) +
@@ -133,10 +150,10 @@ p <- ggplot() +
                color = INK, linewidth = 0.7, lineend = "round") +
   geom_path(data = mouth_df, aes(x, y, group = car),
             color = INK, linewidth = 0.9, lineend = "round") +
-  scale_fill_manual(values = IMPRINT_PALETTE[1:3], name = "Cylinders") +
+  scale_fill_manual(values = rep_len(IMPRINT_PALETTE, nlevels(faces$cyl_group)), name = CYL) +
   coord_equal(xlim = c(-1.15, 1.15), ylim = c(-1.05, 1.05), expand = FALSE) +
   facet_wrap(~ car, ncol = 5, labeller = label_wrap_gen(width = 11)) +
-  labs(title = title_text) +
+  labs(title = title_text, caption = key_text) +
   theme_void(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -151,6 +168,8 @@ p <- ggplot() +
     legend.text        = element_text(color = INK_SOFT, size = 9),
     legend.background  = element_rect(fill = PAGE_BG, color = NA),
     legend.key         = element_rect(fill = PAGE_BG, color = NA),
+    plot.caption       = element_text(color = INK_SOFT, size = 8, hjust = 0.5,
+                                      lineheight = 1.1, margin = margin(t = 8)),
     plot.margin        = margin(20, 24, 20, 24)
   )
 
