@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' band-basic: Basic Band Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-11-27
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -22,47 +20,57 @@ IMPRINT_PALETTE <- c(
     "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# Data — 60-month temperature forecast with widening 95% CI
+# Constants
+MONTHS_PER_YEAR <- 12  # x breaks fall on year boundaries
+BAND_LABEL      <- "95% CI"
+CENTER_LABEL    <- "Central Forecast"
+
+# Columns: set these to your table's column names
+MONTH  <- "Forecast Horizon"          # role: x
+CENTER <- "Temperature (°C)"          # role: y_center
+LOWER  <- "Lower 95% bound (°C)"      # role: y_lower
+UPPER  <- "Upper 95% bound (°C)"      # role: y_upper
+
+# Data: replace this block with your own table, for example df <- read.csv("forecast.csv", check.names = FALSE)
+set.seed(42)
 months    <- seq_len(60)
 base_temp <- 13.5 + 0.03 * months + 7.5 * sin(2 * pi * (months - 3) / 12)
-noise     <- rnorm(60, sd = 0.35)
-y_center  <- base_temp + noise
+y_center  <- base_temp + rnorm(60, sd = 0.35)
 band_half <- 1.0 + 0.018 * months  # uncertainty grows with forecast horizon
-y_lower   <- y_center - band_half
-y_upper   <- y_center + band_half
-
-df <- data.frame(
-    month    = months,
-    y_center = y_center,
-    y_lower  = y_lower,
-    y_upper  = y_upper
+df <- tibble::tibble(
+    !!MONTH  := months,
+    !!CENTER := y_center,
+    !!LOWER  := y_center - band_half,
+    !!UPPER  := y_center + band_half
 )
 
-p <- ggplot(df, aes(x = month)) +
+# Plot: reads only df and the constants above
+year_breaks <- seq(min(df[[MONTH]], na.rm = TRUE), max(df[[MONTH]], na.rm = TRUE), by = MONTHS_PER_YEAR)
+p <- ggplot(df, aes(x = .data[[MONTH]])) +
     geom_ribbon(
-        aes(ymin = y_lower, ymax = y_upper, fill = "95% CI"),
+        aes(ymin = .data[[LOWER]], ymax = .data[[UPPER]], fill = BAND_LABEL),
         alpha = 0.4,
         color = NA
     ) +
     geom_line(
-        aes(y = y_center, color = "Central Forecast"),
+        aes(y = .data[[CENTER]], color = CENTER_LABEL),
         linewidth = 1.2
     ) +
     scale_fill_manual(
-        values = c("95% CI" = IMPRINT_PALETTE[1]),
+        values = setNames(IMPRINT_PALETTE[1], BAND_LABEL),
         guide  = guide_legend(order = 1, override.aes = list(alpha = 0.5))
     ) +
     scale_color_manual(
-        values = c("Central Forecast" = IMPRINT_PALETTE[2]),
+        values = setNames(IMPRINT_PALETTE[2], CENTER_LABEL),
         guide  = guide_legend(order = 2, override.aes = list(linewidth = 1.5))
     ) +
     scale_x_continuous(
-        breaks = c(1, 13, 25, 37, 49),
-        labels = paste0("Year ", 1:5)
+        breaks = year_breaks,
+        labels = paste0("Year ", seq_along(year_breaks))
     ) +
     labs(
-        x        = "Forecast Horizon",
-        y        = "Temperature (°C)",
+        x        = MONTH,
+        y        = CENTER,
         title    = "band-basic · r · ggplot2 · anyplot.ai",
         subtitle = "Seasonal temperature forecast with widening 95% confidence interval",
         fill     = NULL,
