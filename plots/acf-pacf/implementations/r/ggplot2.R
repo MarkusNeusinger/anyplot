@@ -35,10 +35,10 @@ FUNCTION    <- "Function"
 SIGNIFICANT <- "Significant"
 
 # Columns: set these to your table's column names
-VALUE <- "Observation value"  # role: value
+VALUE <- "Daily temperature anomaly (°C)"  # role: value
 
 # Data: replace this block with your own table, for example df <- read.csv("series.csv", check.names = FALSE)
-# Synthetic AR(2) series (phi1 = 0.7, phi2 = -0.3): ACF decays, PACF cuts off after lag 2
+# Daily temperature anomalies as an AR(2) series (phi1 = 0.7, phi2 = -0.3): ACF decays, PACF cuts off after lag 2
 set.seed(42)
 df <- tibble::tibble(
   !!VALUE := as.numeric(arima.sim(model = list(ar = c(0.7, -0.3)), n = 300, sd = 0.5))
@@ -68,12 +68,13 @@ p <- ggplot(corr_df, aes(x = .data[[LAG]], y = .data[[CORRELATION]])) +
     values = c("TRUE" = IMPRINT_PALETTE[1], "FALSE" = INK_MUTED),
     guide  = "none"
   ) +
-  facet_wrap(vars(.data[[FUNCTION]]), ncol = 1, scales = "free_y") +
+  facet_wrap(vars(.data[[FUNCTION]]), ncol = 1, scales = "free_y", strip.position = "left") +
   scale_x_continuous(breaks = scales::breaks_width(5)) +
   labs(
-    x     = LAG,
-    y     = CORRELATION,
-    title = "acf-pacf · r · ggplot2 · anyplot.ai"
+    x       = LAG,
+    y       = NULL,
+    title   = "acf-pacf · r · ggplot2 · anyplot.ai",
+    caption = "Dashed lines: 95 % confidence bounds (±1.96/√N). Green stems fall outside the bounds."
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -88,6 +89,10 @@ p <- ggplot(corr_df, aes(x = .data[[LAG]], y = .data[[CORRELATION]])) +
     axis.text        = element_text(color = INK_SOFT,   size = 8),
     plot.title       = element_text(color = INK,        size = 12,
                                     margin = margin(b = 8)),
+    strip.placement  = "outside",
+    plot.caption     = element_text(color = INK_SOFT,   size = 8, hjust = 0,
+                                    margin = margin(t = 8)),
+    plot.caption.position = "plot",
     strip.text       = element_text(color = INK,        size = 10, face = "bold"),
     strip.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.4),
     plot.margin      = margin(t = 12, r = 12, b = 12, l = 12)
