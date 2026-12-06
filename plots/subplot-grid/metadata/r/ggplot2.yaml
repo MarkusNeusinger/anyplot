@@ -2,119 +2,107 @@ library: ggplot2
 language: r
 specification_id: subplot-grid
 created: '2026-09-09T19:11:46Z'
-updated: '2026-09-09T19:24:24Z'
+updated: '2026-12-06T23:18:51Z'
 generated_by: claude-sonnet
-workflow_run: 34393099097
+workflow_run: 47714719751
 issue: 2782
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Fixed the attempt-1 rejection reason: the top row (Daily Temperature, Weekly
-    Rainfall) now shares a common `date_range` via `scale_x_date(limits = date_range,
-    ...)` on both panels, so the implementation demonstrates both the shared-axis
-    mode and the independent-axis mode the spec explicitly requires.'
-  - Combines four genuinely distinct plot types (line, bar, histogram, scatter+regression)
-    in a 2x2 grid, matching the spec's core distinction between a subplot grid and
-    repeated faceting.
-  - Theme-adaptive tokens (PAGE_BG/INK/INK_SOFT) are threaded consistently through
-    all four panels and the outer grid::textGrob title in both renders; typography
-    now shares one FONT_FAMILY between the outer title and the ggplot theme, addressing
-    the prior font-mismatch concern.
-  - 'Full Imprint palette compliance: temperature line and scatter use #009E73 (position
-    1), rainfall bars use #4467A3 (position 3, blue for the water association), histogram
-    uses #C475FD (position 2) -- identical data colors across light and dark renders.'
-  - Increased plot.margin (t=14, r=16, b=10, l=12, up from the prior attempt's tighter
-    values) gives noticeably more breathing room around the title and panel grid.
-  - 'Clean, reproducible KISS code: single script, set.seed(42), every import (ggplot2,
-    dplyr, scales, ragg, gridExtra) is actually used, saved via ragg::agg_png at the
-    correct 2400x2400 square canvas.'
+  - Four distinct plot types (line, bar, histogram, scatter) in one 2x2 grid read
+    as related views of one weather station, which is the spec's point against facets
+  - The top row shares one date axis (scale_x_date with a common limits range), and
+    the bottom row keeps independent axes, so both of the spec's axis modes are visible
+  - Theme tokens run through every panel and the shared textGrob title; the Imprint
+    colors are identical in both renders, with blue chosen for rainfall
+  - Binning and the regression are computed in the layers (geom_histogram, geom_smooth
+    with method = "lm"), and the code reads top to bottom without functions
   weaknesses:
-  - Scatter markers (geom_point size=2.5, alpha=0.7) for the 84-point temp-vs-humidity
-    panel could be slightly more prominent -- this is medium-density data, not the
-    sparse (<50 point) case, but a touch more size/opacity would sharpen the correlation
-    panel further.
-  - 'Design Excellence is solid but not exceptional: the theme is a well-executed
-    anyplot_theme rather than a distinctive bespoke look, and the data-storytelling
-    hook (the dashed regression line in the correlation panel) is the only explicit
-    visual-hierarchy device across all four panels -- consider one more emphasis technique
-    (e.g. highlighting the late-season rainfall spike) to sharpen the narrative.'
-  - 'Library Mastery is midrange: gridExtra::arrangeGrob is the standard (not particularly
-    distinctive) way to combine independent ggplot2 grobs in R -- fine for correctness,
-    but doesn''t showcase a more advanced R/grid technique beyond the shared textGrob
-    title.'
+  - 'SC-04 (both): the dashed grey line in the Temp vs Humidity panel is a linear
+    fit with no key or label, so a reader has to guess what it shows → name it, for
+    example in the panel title ("Temp vs Humidity · dashed: linear fit") or a subtitle.
+    Likely cause: geom_smooth() added without a matching label in labs().'
+  - 'Suggestion: panel titles at 12 pt match the 12 pt figure title; a smaller or
+    lighter panel title would separate the figure title from the panel titles.'
+  - 'Suggestion: patchwork (named in the library prompt for grid layouts) aligns the
+    panels by construction and can collect a shared title with plot_annotation().'
+  - 'Suggestion: anchor the histogram bins (boundary = 0 with binwidth = 2) so the
+    bin edges fall on round humidity values.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1) across the full 2400x2400 canvas, consistent with the anyplot light-theme surface -- not pure white.
-      Chrome: Outer title "subplot-grid · r · ggplot2 · anyplot.ai" reads clearly in dark ink at the top, comfortably within canvas bounds (no clipping). Each of the four panel titles ("Daily Temperature", "Weekly Rainfall", "Humidity Distribution", "Temp vs Humidity") and their axis titles/tick labels ("Date"/"Temp (°C)", "Date"/"Rain (mm)", "Humidity (%)"/"Days", "Temp (°C)"/"Humidity (%)") render in dark ink, fully legible against the light background. Subtle horizontal gridlines are visible but unobtrusive; axis lines are thin and soft-toned; no tick marks. No text is light-on-light anywhere.
-      Data: Top-left is a green (#009E73) daily temperature line over ~12 weeks (Jun-Aug), rising then falling seasonally with day-to-day noise. Top-right is a blue (#4467A3) bar chart of weekly rainfall totals sharing the same date axis/range as the temperature panel, mostly low with a late-season spike. Bottom-left is a purple (#C475FD) histogram of humidity percentage, roughly bell-shaped with a slight right tail. Bottom-right is a green (#009E73) scatter of temperature vs. humidity with a dashed gray regression line showing a mild negative trend. First categorical series is confirmed #009E73.
+      Background: warm off-white #FAF8F1 across the 2400x2400 square canvas, not pure white.
+      Chrome: figure title 'subplot-grid · r · ggplot2 · anyplot.ai' centered at the top in dark ink; panel titles Daily Temperature, Weekly Rainfall, Humidity Distribution and Temp vs Humidity at 12 pt; axis titles Date / Temp (°C), Date / Rain (mm), Humidity (%) / Days, Temp (°C) / Humidity (%) at 10 pt; tick labels at 8 pt in soft grey. All readable. The y-only grid is subtle, the L-shaped axis lines are soft, and there are no tick marks. Plot areas line up along rows and columns with even gutters.
+      Data: green #009E73 daily temperature line (Jun–Aug, rising to about 26 °C and falling back), blue #4467A3 weekly rainfall bars on the same date range as the temperature panel (shared axis), a lavender #C475FD humidity histogram with page-colored bin outlines, and a green scatter of temperature against humidity (84 points, alpha 0.75) with a dashed grey linear fit sloping down.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17) across the full canvas, consistent with the anyplot dark-theme surface -- not pure black.
-      Chrome: The same outer title and all four panel titles/axis titles/tick labels now render in light ink (off-white/light gray) against the dark surface, fully legible with no dark-on-dark elements anywhere. Gridlines and axis lines remain subtle but visible.
-      Data: All four panels show data-ink colors identical to the light render -- green line/scatter (#009E73), blue bars (#4467A3), purple histogram (#C475FD), and the same dashed gray regression line -- confirming only chrome (background + text + grid) flipped between themes, not the data palette.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: figure title, panel titles and axis titles in light ink, tick labels in light grey, all readable; no dark-on-dark text; the grid stays subtle but visible.
+      Data: green, blue and lavender are identical to the light render; the histogram outlines and the fit line take the dark theme's page color and INK_SOFT light grey; the brand green is clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via a shared theme; readable in both
-          themes and at reduced scale, title fits without clipping
+        comment: Sizes set explicitly at the style-guide references (ticks 8, axis
+          titles 10, panel titles 12 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements across any of the four panels
+        comment: No text collides with text or data in any panel; the dense scatter
+          stays readable at alpha < 1
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Line width, bar width, histogram bins are well matched to density;
-          scatter markers (size=2.5, alpha=0.7) for 84 points could be a touch more
-          prominent
+        comment: Line width 1.0 for 84 daily values, solid bars, page-colored histogram
+          outlines, and the scatter's 84 points at alpha < 1 fit their densities
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast between panel colors, alpha=0.7 handles scatter overplotting,
-          no red-green-only encoding
+        comment: Each panel is single-hue; no hue-only distinction; strong contrast
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas correct; increased plot.margin gives the 2x2 grid
-          balanced breathing room, nothing cut off
+        comment: 2x2 grid fills the square canvas; even gutters; title close to the
+          top; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All axis labels carry units (°C, %, mm, Days, Date)
+        comment: 'Temp (°C), Rain (mm), Humidity (%), Days, Date: descriptive, with
+          units where they apply'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, other panels use canonical Imprint positions
-          2/3, theme-correct backgrounds and chrome in both renders'
+        comment: '#009E73 first, #C475FD and #4467A3 (blue chosen for rain) from Imprint,
+          identical in both themes; #FAF8F1 / #1A1A17 backgrounds and theme-correct
+          chrome'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -122,24 +110,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom minimal theme with semantic per-panel color choices, clearly
-          above library defaults but not a strikingly bespoke look
+        comment: 'Beyond the baseline: one hue per panel picked for its meaning (blue
+          for rain), one shared chrome theme across all four panels'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle y-only grid, no ticks, soft axis lines, histogram bin edges
-          colored to match background; margins now generous
+        comment: 'Beyond the baseline: y-only grid with no ticks chosen for these
+          panels, and histogram bins separated by page-colored outlines'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Coherent weather-station narrative and a regression line guide the
-          correlation panel; only one explicit emphasis device across four panels
+        comment: 'Data choice tells one station''s summer: the top row is linked on
+          one date axis, and the fit line puts the inverse temperature-humidity relation
+          in focus'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -147,55 +136,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct heterogeneous subplot grid, matching the spec's distinction
-          from faceting
+        comment: A heterogeneous 2x2 subplot grid (line, bar, histogram, scatter),
+          not facets
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Now demonstrates BOTH shared axes (date_range shared between temp
-          and rainfall panels) AND independent axes (histogram, scatter) -- the attempt-1
-          gap is fixed
+        comment: Configurable ncol/nrow grid, shared date axis on the top row, independent
+          axes below, distinct plot types, even spacing, a title on every panel
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned in all four panels, axes show the full data
-          range
+        comment: All marks at their data values; bars from zero; axes fitted to the
+          data with round ticks
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches 'subplot-grid · r · ggplot2 · anyplot.ai' exactly;
-          no legend needed since each panel is single-series with a descriptive panel
-          title
+        passed: false
+        comment: Title format correct; the dashed fit line in the scatter panel has
+          no key or label (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows a strong range of plot types and relationships (trend, aggregation,
-          distribution, correlation)
+        comment: Four distinct plot types, both shared and independent axes, a trend,
+          a distribution and a relation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral weather-station scenario
+        comment: A real, neutral weather-station log
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature, humidity, and rainfall values and their inverse temp/humidity
-          relationship are all physically plausible for a summer season
+        comment: 'Checked: summer temperatures 17–26 °C off the axis, humidity 64–88
+          % falling with temperature, weekly rain 0–23 mm; no check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -205,8 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> four ggplot definitions -> combine -> save,
-          no functions/classes
+        comment: Imports, tokens, columns, Data, four panels, combine, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,49 +205,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, scales, ragg, gridExtra are all actually used
+        comment: ggplot2, dplyr, scales, ragg and gridExtra are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a 4-panel dashboard, no fake functionality
+        comment: Binning and the fit are left to geom_histogram and geom_smooth; nothing
+          to trim
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png via ragg::agg_png, current API throughout
+        comment: plot-{THEME}.png via ragg::agg_png at 2400x2400
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic ggplot2 layering and theme composition; gridExtra::arrangeGrob
-          is the standard R approach for combining independent ggplot objects
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Shared textGrob title plus a shared date-axis linkage across two
-          panels is a fairly specific R/grid technique, but not exceptionally distinctive
+        comment: Correct ggplot2 layering and a shared theme object; the grid is assembled
+          with gridExtra::arrangeGrob rather than patchwork, which the library prompt
+          names for grid layouts
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Generic usage; nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:15:12Z'
 impl_tags:
   dependencies:
-  - gridextra
+  - gridExtra
   techniques:
   - subplots
-  - layer-composition
+  - regression-line
+  - shared-axes
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
-  - time-series
+  - binning
+  - aggregation
   - regression
   styling:
   - minimal-chrome
