@@ -31,13 +31,13 @@ n_per_arm    <- 110
 follow_up    <- 36  # months of administrative follow-up
 arm_names    <- c("Standard care", "New therapy")
 arm_rate     <- c(1 / 17, 1 / 25)
-arm          <- rep(arm_names, each = n_per_arm)
+arm_assigned <- rep(arm_names, each = n_per_arm)
 event_time   <- rexp(2 * n_per_arm, rate = rep(arm_rate, each = n_per_arm))
 dropout_time <- runif(2 * n_per_arm, 18, follow_up)
 df <- tibble::tibble(
   !!TIME  := pmin(event_time, dropout_time, follow_up),
   !!EVENT := as.integer(event_time <= pmin(dropout_time, follow_up)),
-  !!ARM   := arm
+  !!ARM   := arm_assigned
 )
 
 # Plot: reads only df and the constants above
@@ -102,7 +102,7 @@ p <- ggplot(km_curve, aes(x = time, y = surv, color = arm, fill = arm)) +
   geom_step(linewidth = 1.0) +
   geom_point(
     data = censor_marks, aes(x = time, y = surv, color = arm),
-    shape = 3, size = 2.5, stroke = 1, show.legend = FALSE
+    shape = "|", size = 3, stroke = 1, show.legend = FALSE
   ) +
   scale_color_manual(values = IMPRINT_PALETTE) +
   scale_fill_manual(values = IMPRINT_PALETTE) +
