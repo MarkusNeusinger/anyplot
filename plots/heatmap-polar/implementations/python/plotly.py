@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-06
@@ -29,6 +29,7 @@ SEQ_FIELDS = (
 MAX_ANGULAR_LABELS = 8  # label at most this many angular positions, at an even step
 MAX_RING_LABELS = 9  # more rings than this get a label at an even step, so the boxes never touch
 LABEL_SPOKE = 45  # direction of the ring labels, degrees counterclockwise from the right: the upper right
+HOLE = 0.16  # open hub, as a fraction of the radius, so the innermost ring is wider than its label
 
 # Columns: set these to your table's column names
 HOUR = "Hour of day"  # role: angular
@@ -88,11 +89,12 @@ plot_h = HEIGHT - MARGIN["t"] - MARGIN["b"]
 radius = min(plot_w, plot_h) / 2
 spoke = np.radians(LABEL_SPOKE)
 ring_every = int(np.ceil(len(ring_names) / MAX_RING_LABELS))
+ring_mid = [HOLE + (1 - HOLE) * (d + 0.5) / len(ring_names) for d in range(len(ring_names))]
 ring_labels = [
     {
         "text": name,
-        "x": 0.5 + (d + 0.5) / len(ring_names) * radius / plot_w * np.cos(spoke),
-        "y": 0.5 + (d + 0.5) / len(ring_names) * radius / plot_h * np.sin(spoke),
+        "x": 0.5 + ring_mid[d] * radius / plot_w * np.cos(spoke),
+        "y": 0.5 + ring_mid[d] * radius / plot_h * np.sin(spoke),
         "xref": "paper",
         "yref": "paper",
         "xanchor": "center",
@@ -123,6 +125,7 @@ fig.update_layout(
     },
     polar={
         "bgcolor": PAGE_BG,
+        "hole": HOLE,
         "domain": {"x": [0.0, 1.0], "y": [0.0, 1.0]},
         "angularaxis": {
             "direction": "clockwise",
