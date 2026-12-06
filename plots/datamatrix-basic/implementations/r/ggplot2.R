@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' datamatrix-basic: Basic Data Matrix 2D Barcode
 #' Library: ggplot2 | R
-#' Quality: 81/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
