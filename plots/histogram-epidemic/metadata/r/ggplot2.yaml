@@ -16,36 +16,35 @@ quality_score: 85
 review:
   strengths:
   - 'All required epi-curve features present: gapless daily stacked bars by classification,
-    annotated intervention lines, cumulative line on a labelled secondary axis'
+    annotated dashed intervention lines, cumulative line on a labelled secondary axis'
   - 'Idiomatic ggplot2: geom_col stacking, scale_x_date with date_breaks/date_labels,
     sec_axis with an exact inverse transform, label_comma'
   - Event labels placed in reserved headroom above the bars, clear of data in both
     themes
-  - Theme-adaptive chrome threaded through every element; grid at INK 15 %, unframed
-    elevated legend; Imprint order 1-3 identical across themes
+  - Theme-adaptive chrome threaded through every element; Imprint order 1-3 identical
+    across themes
   - Secondary axis title and ticks share the cumulative line's muted ink, tying the
     scale to its line
   weaknesses:
   - 'CQ-04 (code): the daily totals are computed twice with tapply(df$cases, df$date,
-    sum) (once inside y_max, once as total_by_date) and geom_line carries a redundant
-    linetype = "solid" → compute total_by_date once and take y_max <- max(total_by_date);
-    drop the default linetype. Likely cause: the y_max line written before the cumulative
-    block.'
+    sum) (lines 60 and 63) and geom_line carries the default linetype = "solid" (line
+    81) → compute total_by_date once, take y_max <- max(total_by_date), drop the default
+    linetype. Likely cause: the y_max line written before the cumulative block.'
   - 'Suggestion: the two-line event labels use hjust = -0.12, which offsets each line
     by its own width, so ''Vaccination'' and ''campaign'' start at different x; a
     fixed nudge with hjust = 0 would left-align them.'
   - 'Suggestion: secondary-axis breaks chosen so they align with the primary 100-case
-    grid lines would let the cumulative scale read off the same grid.'
+    grid lines would let the cumulative scale be read off the same grid.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title 'histogram-epidemic · r · ggplot2 · anyplot.ai' top-left; legend 'Case classification' on an elevated off-white strip at the top; axis titles 'Date of symptom onset', 'New cases', right-hand 'Cumulative cases' (muted ink); x ticks Jan 22 - Apr 15 at 2-week steps rotated 30°; y 0-300, secondary 0-8,000; subtle horizontal grid. All text dark and readable.
-      Data: gapless daily stacked bars, Confirmed #009E73 on top, Probable #C475FD middle, Suspect #4467A3 at the bottom; two-wave shape peaking ~205 mid-February and ~95 mid-March with a thin April tail; grey cumulative S-curve rising to ~6,650; dashed dark-grey lines at Feb 05 'School closures' and Feb 20 'Vaccination campaign', labels in the headroom above the bars.
+      Chrome: bold title 'histogram-epidemic · r · ggplot2 · anyplot.ai' top-left (~52 % of width); legend 'Case classification' on an elevated off-white strip at the top; axis titles 'Date of symptom onset', 'New cases', right-hand 'Cumulative cases' in muted ink; x ticks Jan 22 - Apr 15 at 2-week steps rotated 30 deg; left y 0-300, right y 0-8,000; subtle horizontal grid only. All text dark and readable.
+      Data: gapless daily stacked bars, Confirmed #009E73 on top, Probable #C475FD middle, Suspect #4467A3 at the bottom; two waves peaking ~205 mid-February and ~95 mid-March with a thin April tail; grey cumulative S-curve rising to ~6,650; dashed dark-grey lines at Feb 05 'School closures' and Feb 20 'Vaccination campaign', labels in the headroom above the bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and legend title in light cream; tick labels and legend text in soft light grey; legend on #242420 elevated strip; grid faint light lines; no dark-on-dark text.
+      Chrome: title, axis titles and legend title in light cream; tick labels and legend text in soft light grey; legend on the #242420 elevated strip; faint light grid; no dark-on-dark text.
       Data: bar colors identical to the light render (#009E73, #C475FD, #4467A3); cumulative line and dashed event lines switch to light grey and stay clearly visible over the bars.
       Legibility verdict: PASS
   criteria_checklist:
@@ -58,36 +57,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 12, axis titles 10, ticks 8 incl.
-          secondary axis, annotations ~9.4 pt); all readable in both themes.
+        comment: Explicit sizes (title 12 bold, axis titles 10, ticks 8, secondary
+          title 9, annotations ~9.4 pt); every text element readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Event annotations sit in the headroom above the bars, clear of bars
-          and the cumulative line; no text collisions.
+        comment: Event labels sit in the reserved headroom above the bars; no text
+          collides with text or data.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stacked daily bars, 0.9 lw cumulative line and dashed event lines
+        comment: 90 daily stacked bars, 0.9 lw cumulative line and dashed event lines
           all clearly visible in both themes; legend swatches match the bar fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint 1-3 (green, lavender, blue) differ in lightness and hue;
+        comment: Imprint 1-3 (green, lavender, blue) differ in hue and lightness;
           no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 (gate passed); chart fills the canvas with legend on top
-          and both y-axes, nothing cut off.
+        comment: 3200x1800 (gate passed); chart fills the canvas with top legend and
+          both y-axes; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,9 +99,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order 1-3; grid INK at 15 %; legend
-          on elevated fill without frame; backgrounds #FAF8F1 / #1A1A17; colors identical
-          across themes.'
+        comment: 'First series #009E73, Imprint order 1-3, identical across themes;
+          backgrounds #FAF8F1 / #1A1A17; grid INK at 15 %; legend on elevated fill
+          without frame.'
     design_excellence:
       score: 10
       max: 20
@@ -111,24 +110,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: the secondary axis title and ticks share the cumulative
-          line''s muted ink, tying the second scale to its line; bold title hierarchy.'
+        passed: true
+        comment: 'One step beyond baseline: the secondary axis title and ticks take
+          the cumulative line''s muted ink, tying that scale to its line.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Event labels placed in reserved headroom above the bars (expansion
-          0.22), x-grid removed for a date axis, unframed legend - refinement beyond
-          baseline.
+        passed: true
+        comment: 'Headroom reserved (expansion 0.22) for the event labels, x-grid
+          removed on the date axis so bars read cleanly: one refinement step beyond
+          the spine/grid rules.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Story elements (interventions, cumulative) are what the Notes prescribe;
-          no own focal point beyond them.
+        comment: Interventions and cumulative line are what the Notes prescribe; no
+          own focal point beyond them.
     spec_compliance:
       score: 15
       max: 15
@@ -144,16 +143,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Daily bins for a 90-day outbreak (C2), stacking by classification
-          with legend (C3), two annotated dashed intervention lines (C4), cumulative
-          line on a labelled secondary axis (C5), 2-week date ticks (C2) - all present.
+        comment: C1 gapless bars from zero, C2 daily bins for a 90-day outbreak with
+          2-week ticks, C3 stacked by classification with legend in fixed order, C4
+          two annotated dashed intervention lines, C5 non-decreasing cumulative line
+          on a labelled secondary axis - all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date to x, counts to y from zero, case_type to fill; cumulative line
-          on sec_axis via an exact inverse transform; all 90 days shown.
+        comment: Date to x, counts to y from zero, case type to fill; cumulative via
+          sec_axis with the exact inverse transform; all 90 days shown.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two waves, stacked classes, a long thin tail, intervention events
-          and a cumulative burden - all aspects of an epi curve shown.
+        comment: Two waves, three stacked classes, a thin tail, two interventions
+          and the cumulative burden - all aspects of an epi curve.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +184,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Peak ~205 daily cases, ~6,650 cumulative, roughly 62/27/11 % confirmed/probable/suspect
-          - plausible; spec carries no Check values.
+        comment: 'Checked: peak ~205 daily cases, ~6,650 cumulative, roughly 62/27/11
+          % confirmed/probable/suspect - plausible; the spec carries no Check values.'
     code_quality:
       score: 9
       max: 10
@@ -195,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens, data, plot, save; no functions.'
+        comment: 'Flat script: tokens, column constants, data, plot, save; no functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,22 +207,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales (alpha, label_comma), ragg - all used.
+        comment: ggplot2, scales (alpha, label_comma), ragg all used; tibble called
+          namespaced.
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
         passed: false
-        comment: tapply(df$cases, df$date, sum) computed twice (lines for y_max and
-          total_by_date) where max(total_by_date) replaces the first; redundant linetype
-          = 'solid' (defect line).
+        comment: tapply(df$cases, df$date, sum) computed twice (lines 60 and 63) where
+          max(total_by_date) replaces the first, and geom_line carries the default
+          linetype = 'solid' (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: sprintf('plot-%s.png', THEME) with ragg::agg_png at 8x4.5 in, 400
-          dpi.
+          dpi; current API.
     library_mastery:
       score: 6
       max: 10
@@ -231,21 +232,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Idiomatic grammar: geom_col(position = ''stack''), scale_x_date(date_breaks,
-          date_labels), expansion(), label_comma(), layered geoms with inherit.aes
-          = FALSE.'
+        passed: true
+        comment: 'Idiomatic grammar beyond the mandated baseline: geom_col stacking,
+          scale_x_date(date_breaks, date_labels), expansion(), label_comma(), layered
+          geoms with inherit.aes = FALSE.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: sec_axis(~ . / scale_factor) - ggplot2's transform-based secondary
-          axis - drives the cumulative scale with matching tick labels.
+          axis - drives the cumulative scale with its own tick labels.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
   rendered_at: '2026-11-30T14:19:06Z'
+  last_kept:
+    pr: 18780
+    code: no_visible_improvement
+    note: '#18780 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
