@@ -2,136 +2,121 @@ library: ggplot2
 language: r
 specification_id: line-stepwise
 created: '2026-09-05T08:03:53Z'
-updated: '2026-09-05T08:24:10Z'
+updated: '2026-12-06T21:10:11Z'
 generated_by: claude-sonnet
-workflow_run: 33953998078
+workflow_run: 47701478880
 issue: 2600
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stepwise/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stepwise/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 82
 review:
   strengths:
-  - Correct use of geom_step(direction = "hv") plus geom_point() cleanly demonstrates
-    the horizontal-persistence / vertical-jump structure the spec asks for
-  - Largest single change is called out with a dashed guide line, a highlighted ring
-    marker, and a caption stating the exact value and location — a genuine focal point
-    beyond the raw step shape
-  - 'Theme-adaptive chrome is correctly wired: PAGE_BG/INK/INK_SOFT flip between light
-    (#FAF8F1) and dark (#1A1A17) while the brand-green data color stays identical
-    across both renders'
-  - Title format, axis labels, and canvas dimensions (8x4.5in @ 400dpi landscape)
-    all match the anyplot conventions exactly
-  - 'Clean, reproducible, single-purpose script: set.seed(42), no unused imports,
-    no fake interactivity'
+  - 'geom_step(direction = "hv") with geom_point markers on the stops draws a clean
+    post-aligned staircase: every plateau flat, every floor change a vertical jump'
+  - 36 stops with 4-14 min dwells give long, readable plateaus, so persistence and
+    instantaneous change both read at a glance
+  - Theme tokens thread through every chrome element; the grid uses the 15 % INK token
+    and the brand green is identical in both renders
+  - Column constants plus .data pronoun mapping keep the Data block swappable; flat,
+    seeded, reproducible script
   weaknesses:
-  - 'Data is too dense and too random for a step-plot showcase: 90 stops with 1-6
-    minute gaps over ~340 minutes means most horizontal ''plateau'' segments are only
-    a few pixels wide, so the chart reads as a chaotic vertical comb/spaghetti pattern
-    rather than clearly legible discrete steps — the core step-plot feature (long,
-    readable horizontal persistence) is undersold. Reduce point count (e.g. 30-40
-    stops) or widen the average dwell time so plateaus are visually distinguishable.'
-  - Because floor changes are drawn from a uniform random distribution excluding immediate
-    repeats, there is no discernible pattern (e.g. rush-hour clustering, common-floor
-    bias) — purely random noise makes the data feel arbitrary rather than a plausible
-    elevator log; a light Poisson/likely-floor weighting would read as more realistic.
-  - With so many closely spaced steps, point markers and step corners overlap heavily
-    in several regions (e.g. 100-130 min, 200-230 min, 280-300 min), reducing the
-    visibility of individual data points.
-  - Marker size (2.2) is uniform across the whole series; given the visual crowding,
-    a smaller marker or added transparency would reduce the appearance of clutter.
+  - 'Suggestion: the dashed guide line at 230 min is drawn exactly on the +10 jump
+    it marks and half-hides that stroke; the callout is not requested by the spec,
+    so dropping it would leave the jump unobstructed.'
+  - 'Suggestion: the Data section names 50-500 points; a count of about 50 stops with
+    the same dwell range would sit inside it while keeping the plateaus readable.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: Dark title ("Elevator Floor Position · line-stepwise · r · ggplot2 · anyplot.ai") clearly readable at top-left. Axis titles ("Elapsed Time (minutes)", "Floor") and tick labels are dark/soft-dark and legible against the light background. Horizontal gridlines at each even floor value are visible but not overpowering. Caption at bottom-left ("Largest single change: +10 floors at 97 min elapsed") is legible in soft ink.
-      Data: All step lines, points, and the highlighted jump marker are brand green (#009E73). No red-green or other palette colors present (single series). A dashed soft-ink vertical guide marks the jump location, and a larger ringed green marker (white/cream-outlined) highlights the jump endpoint.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Elevator Floor Position · line-stepwise · r · ggplot2 · anyplot.ai' top-left in dark ink (~64 % width); axis titles 'Elapsed Time (minutes)' and 'Floor', tick labels 0-300 and 2-12 in soft dark ink; caption 'Largest single change: +10 floors at 230 min elapsed' bottom-left; subtle y-only grid; left and bottom axis lines. All readable.
+      Data: one #009E73 step line (hv) with small green markers on 36 stops between floors 1 and 12 over ~310 min; plateaus clearly flat, jumps vertical. A dashed soft-ink vertical line at 230 min and a larger ringed green marker at floor 12 mark the largest jump.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: Title and axis titles render in light ink, tick labels in a softer light gray — all clearly legible against the dark background. No dark-on-dark text observed anywhere (title, axis labels, tick labels, caption all pass). Gridlines are light and subtle, visible without dominating.
-      Data: Step lines, points, and the highlighted jump marker are the same brand green (#009E73) as the light render — confirmed identical hue across both themes. The highlighted marker's outline switches to the dark page background color as expected (chrome-only flip).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, tick labels and caption in soft light gray; grid subtle light lines; no dark-on-dark text anywhere.
+      Data: the same #009E73 step line, markers and highlight as in the light render (identical color); the ring outline switches to the dark page color, the dashed guide to light soft ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, ticks, and caption all legible in both themes
-          at explicit font sizes
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8, caption 7); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: No text overlap, but dense random steps cause heavy line/point crowding
-          in several x-ranges
+        comment: No text collisions; title, axes and caption clear of the data
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Markers uniformly sized and visible individually, but crowding from
-          step density reduces distinguishability
+        comment: '36 stops with 1.8-size markers and a 1.1 step line: every plateau
+          and jump is distinct in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, no red-green reliance
+        comment: Single brand-green series, no color-only distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), title ~64% width, no overflow or
-          clipping
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units on the time axis
+        comment: '''Elapsed Time (minutes)'' with unit; ''Floor'' is a unitless count'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, chrome correctly theme-adaptive, identical
-          data color both themes'
+        comment: 'Series #009E73; backgrounds #FAF8F1/#1A1A17; grid at INK 15 % alpha
+          in both themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Custom theme and highlight marker, but overall busyness from data
-          density undercuts polish
+        passed: false
+        comment: 'The style-guide baseline: explicit type hierarchy and theme tokens,
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines minimized, vertical grid removed, generous margins; horizontal
-          grid is a bit assertive
+        passed: false
+        comment: The style guide's spine and grid rules met (y-only subtle grid, ticks
+          removed), nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Jump annotation + caption create a real focal point, but the noisy
-          random walk dilutes the overall narrative
+        passed: false
+        comment: The jump callout (dashed vline, ring marker, caption) is an annotation
+          layer the spec does not request and earns no credit; otherwise data displayed
     spec_compliance:
       score: 15
       max: 15
@@ -141,50 +126,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: geom_step with direction="hv" is a correct, idiomatic step plot
+        comment: geom_step step line plot, correct type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Shows persistence plateaus and instantaneous jumps as required
+        comment: C1 only horizontal/vertical segments, C2 one 'hv' (post) alignment,
+          C3 legible staircase, C4 small markers on data points; Notes on persistence
+          and instantaneous jumps all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = elapsed minutes, Y = floor, full data range shown
+        comment: x = elapsed minutes, y = floor; axes fitted to the data, readable
+          ticks; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; no legend
-          needed for single series
+        comment: Title 'Elevator Floor Position · line-stepwise · r · ggplot2 · anyplot.ai'
+          matches the format; single series, no legend needed (N/A)
     data_quality:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: Discrete jumps shown, but plateau/persistence aspect is undersold
-          by excessive point density
+        comment: Plateaus of different length and jumps of different height up and
+          down are all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Elevator floor position is a plausible, neutral real-world use case
+        comment: Elevator floor log is a plausible, neutral scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Purely uniform-random floor selection with no pattern reads as noise
-          rather than a believable log
+        passed: true
+        comment: Floors 1-12 and 4-14 min dwells over ~310 min are sensible; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,7 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat Imports, theme tokens, column constants, Data block, Plot, Save;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,48 +195,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales, ragg all actually used
+        comment: ggplot2, scales (alpha, breaks_width) and ragg are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png; current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: geom_step, scale_y_continuous(breaks_width()), theme_minimal layering
-          all idiomatic
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Ringed highlight marker (shape=21 with fill/stroke) and dashed guide
-          line are a nice distinctive touch
+        passed: false
+        comment: 'Default: geom_step + geom_point, .data pronoun mapping; idiomatic
+          but nothing beyond the library prompt'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: no distinctive ggplot2 feature beyond the mandated pattern'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T21:06:56Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
-  - alpha-blending
-  - edge-highlighting
   - grid-styling
+  - edge-highlighting
