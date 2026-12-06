@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' audiogram-clinical: Clinical Audiogram
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-06-15
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -22,38 +20,41 @@ RIGHT_COLOR <- "#AE3030"  # Imprint matte red — right ear (O marker)
 LEFT_COLOR  <- "#4467A3"  # Imprint blue — left ear (X marker)
 BAND_ALPHA  <- 0.12       # severity band fill opacity
 
-# --- Data -------------------------------------------------------------------
-# Noise-induced bilateral high-frequency sensorineural hearing loss
-# Classic 4 kHz notch pattern from occupational noise exposure
-frequencies <- c(125, 250, 500, 1000, 2000, 4000, 8000)
+# --- Columns ----------------------------------------------------------------
+FREQUENCY <- "Frequency (Hz)"       # role: frequency
+RIGHT_EAR <- "Right Ear (O)"        # role: threshold_right
+LEFT_EAR  <- "Left Ear (X)"         # role: threshold_left
+THRESHOLD <- "Hearing Level (dB HL)"
 
-right_thresholds <- c(10, 10, 15, 15, 20, 55, 65)  # right ear: high-freq slope
-left_thresholds  <- c(10, 15, 15, 20, 25, 60, 70)  # left ear: slightly worse
-
-df <- data.frame(
-  frequency = rep(frequencies, 2),
-  threshold = c(right_thresholds, left_thresholds),
-  ear       = factor(
-    rep(c("Right Ear (O)", "Left Ear (X)"), each = 7),
-    levels = c("Right Ear (O)", "Left Ear (X)")
-  )
+# Data
+# Noise-induced bilateral high-frequency sensorineural hearing loss (4 kHz notch)
+# Replace this block with your own table, e.g. df <- read.csv("audiogram.csv", check.names = FALSE)
+df <- tibble::tibble(
+  !!FREQUENCY := c(125, 250, 500, 1000, 2000, 4000, 8000),
+  !!RIGHT_EAR := c(10, 10, 15, 15, 20, 55, 65),  # right ear: high-freq slope
+  !!LEFT_EAR  := c(10, 15, 15, 20, 25, 60, 70)   # left ear: slightly worse
 )
 
-# --- Plot -------------------------------------------------------------------
+# Plot: reads only df and the constants above
 PLOT_TITLE <- "audiogram-clinical · r · ggplot2 · anyplot.ai"
+
+# One row per ear and frequency; ear keeps the data's column order for the legend
+df_long <- tidyr::pivot_longer(df, cols = all_of(c(RIGHT_EAR, LEFT_EAR)),
+                               names_to = "ear", values_to = THRESHOLD)
+df_long$ear <- factor(df_long$ear, levels = c(RIGHT_EAR, LEFT_EAR))
 
 # coord_cartesian extends the view to the full audiometric range without
 # removing any data rows (unlike scale limits which censor OOB points)
-X_LO <- 110   # slightly below 125 Hz for left-side breathing room
-X_HI <- 9000  # slightly above 8000 Hz for right-side breathing room
+X_LO <- min(df[[FREQUENCY]]) * 0.88  # slightly below the lowest frequency
+X_HI <- max(df[[FREQUENCY]]) * 1.125  # slightly above the highest frequency
 Y_LO <- -10   # best hearing at top of audiogram
 Y_HI <- 120   # profound loss at bottom
 
-p <- ggplot(df, aes(x = frequency, y = threshold,
-                    color    = ear,
-                    shape    = ear,
-                    linetype = ear,
-                    group    = ear)) +
+p <- ggplot(df_long, aes(x = .data[[FREQUENCY]], y = .data[[THRESHOLD]],
+                         color    = ear,
+                         shape    = ear,
+                         linetype = ear,
+                         group    = ear)) +
 
   # Severity bands — rendered first so data layers sit on top.
   # xmin/xmax cover the full coord_cartesian x range to avoid edge gaps.
@@ -92,8 +93,8 @@ p <- ggplot(df, aes(x = frequency, y = threshold,
 
   # Logarithmic frequency axis with audiometric tick labels
   scale_x_log10(
-    breaks = c(125, 250, 500, 1000, 2000, 4000, 8000),
-    labels = c("125", "250", "500", "1k", "2k", "4k", "8k")
+    breaks = df[[FREQUENCY]],
+    labels = \(b) ifelse(b >= 1000, paste0(b / 1000, "k"), b)
   ) +
 
   # Inverted hearing level axis (0 dB at top, increasing loss downward).
@@ -112,21 +113,21 @@ p <- ggplot(df, aes(x = frequency, y = threshold,
   # Unified legend: color + shape + linetype merged by matching NULL name
   scale_color_manual(
     name   = NULL,
-    values = c("Right Ear (O)" = RIGHT_COLOR, "Left Ear (X)" = LEFT_COLOR)
+    values = setNames(c(RIGHT_COLOR, LEFT_COLOR), c(RIGHT_EAR, LEFT_EAR))
   ) +
   scale_shape_manual(
     name   = NULL,
-    values = c("Right Ear (O)" = 1, "Left Ear (X)" = 4)
+    values = setNames(c(1, 4), c(RIGHT_EAR, LEFT_EAR))
   ) +
   scale_linetype_manual(
     name   = NULL,
-    values = c("Right Ear (O)" = "solid", "Left Ear (X)" = "dashed")
+    values = setNames(c("solid", "dashed"), c(RIGHT_EAR, LEFT_EAR))
   ) +
 
   labs(
     title = PLOT_TITLE,
-    x     = "Frequency (Hz)",
-    y     = "Hearing Level (dB HL)"
+    x     = FREQUENCY,
+    y     = THRESHOLD
   ) +
 
   theme_minimal(base_size = 8) +
