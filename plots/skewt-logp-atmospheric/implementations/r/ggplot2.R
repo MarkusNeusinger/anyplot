@@ -19,7 +19,7 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Constants
-SKEW          <- 45   # degrees C of skew per decade of pressure
+SKEW          <- 112  # degrees C of skew per decade of pressure, tuned so isotherms read at 45 degrees on this panel
 STD_LEVELS    <- c(1000, 850, 700, 500, 400, 300, 200, 100)  # labelled isobars (hPa)
 MOIST_STARTS  <- c(4, 10, 16, 22, 28, 34)    # surface temperatures of the pseudo-adiabats (C)
 DRY_THETAS    <- seq(265, 390, by = 10)      # potential temperatures of the dry adiabats (K)
