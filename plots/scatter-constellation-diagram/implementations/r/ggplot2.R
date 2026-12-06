@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' scatter-constellation-diagram: Digital Modulation Constellation Diagram
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 89/100 | Created: 2026-06-18
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens ---
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -16,6 +14,7 @@ INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
+# Imprint palette
 IMPRINT_PALETTE <- c(
   "#009E73",  # 1 brand green — received symbols
   "#C475FD",  # 2 lavender
@@ -27,54 +26,65 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 lime
 )
 
-# --- Data ---
+# Columns: set these to your table's column names
+I_COMP       <- "i"        # role: i
+Q_COMP       <- "q"        # role: q
+IDEAL_I_COMP <- "ideal_i"  # role: ideal_i
+IDEAL_Q_COMP <- "ideal_q"  # role: ideal_q
+
+# Constants
+N_PER_POINT <- 100          # received symbols per ideal point (1600 in total)
+SIGMA       <- sqrt(0.05)   # SNR ~20 dB: noise power = mean signal power (10) / 100, per component
+
+# Data: replace this block with your own table, for example df <- read.csv("symbols.csv", check.names = FALSE)
 # 16-QAM: 16 ideal symbol positions on a 4x4 grid at +/-1, +/-3
-qam_levels <- c(-3, -1, 1, 3)
-ideal_grid <- expand.grid(ideal_i = qam_levels, ideal_q = qam_levels)
-
-# SNR ~20 dB: signal_power = mean(i^2 + q^2) = 10 across 16-QAM grid
-# noise_power = signal_power / 100 = 0.1 → per-component sigma = sqrt(0.05)
-n_per_point <- 100   # 1600 received symbols total
-sigma       <- sqrt(0.05)
-
-received <- do.call(rbind, lapply(seq_len(nrow(ideal_grid)), function(idx) {
-  data.frame(
-    i       = ideal_grid$ideal_i[idx] + rnorm(n_per_point, 0, sigma),
-    q       = ideal_grid$ideal_q[idx] + rnorm(n_per_point, 0, sigma),
-    ideal_i = ideal_grid$ideal_i[idx],
-    ideal_q = ideal_grid$ideal_q[idx]
+set.seed(42)
+ideal_grid <- expand.grid(ideal_i = c(-3, -1, 1, 3), ideal_q = c(-3, -1, 1, 3))
+df <- do.call(rbind, lapply(seq_len(nrow(ideal_grid)), function(idx) {
+  tibble::tibble(
+    !!I_COMP       := ideal_grid$ideal_i[idx] + rnorm(N_PER_POINT, 0, SIGMA),
+    !!Q_COMP       := ideal_grid$ideal_q[idx] + rnorm(N_PER_POINT, 0, SIGMA),
+    !!IDEAL_I_COMP := ideal_grid$ideal_i[idx],
+    !!IDEAL_Q_COMP := ideal_grid$ideal_q[idx]
   )
 }))
 
+# Plot: reads only df and the constants above
+ideal_pts <- unique(df[, c(IDEAL_I_COMP, IDEAL_Q_COMP)])
+
 # EVM: rms error vector magnitude / rms ideal signal amplitude × 100%
-error_rms  <- sqrt(mean((received$i - received$ideal_i)^2 +
-                        (received$q - received$ideal_q)^2))
-signal_rms <- sqrt(mean(ideal_grid$ideal_i^2 + ideal_grid$ideal_q^2))
+error_rms  <- sqrt(mean((df[[I_COMP]] - df[[IDEAL_I_COMP]])^2 +
+                        (df[[Q_COMP]] - df[[IDEAL_Q_COMP]])^2, na.rm = TRUE))
+signal_rms <- sqrt(mean(ideal_pts[[IDEAL_I_COMP]]^2 + ideal_pts[[IDEAL_Q_COMP]]^2))
 evm_label  <- sprintf("EVM = %.1f%%", error_rms / signal_rms * 100)
 
-# Decision boundaries fall midway between symbol rows and columns
-boundaries <- c(-2, 0, 2)
-axis_lim   <- c(-4.5, 4.5)
+# Decision boundaries fall midway between neighbouring symbol rows and columns
+levels_i   <- sort(unique(df[[IDEAL_I_COMP]]))
+levels_q   <- sort(unique(df[[IDEAL_Q_COMP]]))
+bound_i    <- head(levels_i, -1) + diff(levels_i) / 2
+bound_q    <- head(levels_q, -1) + diff(levels_q) / 2
+lim        <- max(abs(c(levels_i, levels_q))) * 1.5
+axis_lim   <- c(-lim, lim)
 
-# --- Plot ---
 # Title character count: ~56 < 67 baseline → default title size of 12pt
 plot_title <- "scatter-constellation-diagram · r · ggplot2 · anyplot.ai"
 
 p <- ggplot() +
   # Dashed decision-region boundaries
-  geom_vline(xintercept = boundaries,
+  geom_vline(xintercept = bound_i,
              linetype = "dashed", color = INK_SOFT, linewidth = 0.45, alpha = 0.65) +
-  geom_hline(yintercept = boundaries,
+  geom_hline(yintercept = bound_q,
              linetype = "dashed", color = INK_SOFT, linewidth = 0.45, alpha = 0.65) +
   # Received symbols — semi-transparent to reveal density clusters
-  geom_point(data = received, aes(x = i, y = q, color = "Received Symbols"),
+  geom_point(data = df, aes(x = .data[[I_COMP]], y = .data[[Q_COMP]], color = "Received Symbols"),
              size = 0.9, alpha = 0.30, shape = 16) +
   # Ideal constellation points — prominent cross markers (engineering convention)
-  geom_point(data = ideal_grid, aes(x = ideal_i, y = ideal_q, color = "Ideal Points"),
+  geom_point(data = ideal_pts,
+             aes(x = .data[[IDEAL_I_COMP]], y = .data[[IDEAL_Q_COMP]], color = "Ideal Points"),
              size = 4.5, shape = 3, stroke = 2.0) +
   # EVM annotation (bottom-right corner)
   annotate("text",
-           x = 4.25, y = -4.1,
+           x = lim * 0.944, y = -lim * 0.911,
            label = evm_label,
            color = INK_SOFT, size = 4.0, hjust = 1) +
   scale_color_manual(
@@ -91,8 +101,8 @@ p <- ggplot() +
       stroke = c(0.0, 1.5)
     )
   )) +
-  scale_x_continuous(limits = axis_lim, breaks = qam_levels) +
-  scale_y_continuous(limits = axis_lim, breaks = qam_levels) +
+  scale_x_continuous(limits = axis_lim, breaks = levels_i) +
+  scale_y_continuous(limits = axis_lim, breaks = levels_q) +
   coord_fixed() +
   labs(
     title = plot_title,
