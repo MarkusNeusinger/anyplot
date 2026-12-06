@@ -1,169 +1,125 @@
 #' anyplot.ai
 #' windbarb-basic: Wind Barb Plot for Meteorological Data
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-11-22
+#' Quality: 82/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
 
+# Theme tokens
+THEME     <- Sys.getenv("ANYPLOT_THEME", "light")
+PAGE_BG   <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
+INK       <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
+INK_SOFT  <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID      <- alpha(INK, 0.15)
+# Imprint palette: position 1 is the only series
+BARB_COLOR <- "#009E73"
+
+# Columns: set these to your table's column names
+LON  <- "Longitude (deg)"       # role: x
+LAT  <- "Latitude (deg)"        # role: y
+U_KT <- "Zonal wind u (kt)"     # role: u
+V_KT <- "Meridional wind v (kt)" # role: v
+
+# Data: replace this block with your own table, for example df <- read.csv("winds.csv", check.names = FALSE)
+# A 9x7 grid of surface stations around a simulated Northern Hemisphere cyclone
+# (Rankine vortex, counterclockwise, 15 % inflow).
 set.seed(42)
+grid <- expand.grid(lon = seq(-82, -56, length.out = 9), lat = seq(32, 48, length.out = 7))
+dx   <- grid$lon + 69
+dy   <- grid$lat - 40
+r    <- sqrt(dx^2 + dy^2)
+speed <- ifelse(r < 6, 62 * r / 6, 62 * 6 / pmax(r, 0.01))
+flow_x <- -dy / pmax(r, 0.01) * 0.85 - dx / pmax(r, 0.01) * 0.15
+flow_y <-  dx / pmax(r, 0.01) * 0.85 - dy / pmax(r, 0.01) * 0.15
+flow_norm <- pmax(sqrt(flow_x^2 + flow_y^2), 0.01)
+df <- tibble::tibble(
+  !!LON  := grid$lon,
+  !!LAT  := grid$lat,
+  !!U_KT := flow_x / flow_norm * speed,
+  !!V_KT := flow_y / flow_norm * speed
+)
 
-# --- Theme tokens -------------------------------------------------------------
-THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
-PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
-INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
-INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
-GRID_COLOR  <- if (THEME == "light") "#E4E2DB" else "#2F2F2C"
-IMPRINT   <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
-                 "#AE3030", "#2ABCCD", "#954477")
-BARB_COLOR  <- IMPRINT[1]
+# Plot: reads only df and the constants above
+# Barb geometry in screen units (1 unit = 1 degree of longitude), so that staffs
+# keep their true direction on a map-correct aspect (1 deg latitude is 1 / cos(lat) longer).
+ASP       <- 1 / cos(mean(df[[LAT]], na.rm = TRUE) * pi / 180)
+STAFF_LEN <- 2.0
+BARB_LEN  <- 0.8
+BARB_SP   <- 0.3
 
-# --- Wind field data ----------------------------------------------------------
-# 9x7 grid of surface weather stations over eastern North America
-# Simulates a Northern Hemisphere cyclone (counterclockwise circulation)
-nx <- 9; ny <- 7
-lons <- seq(-82, -56, length.out = nx)
-lats <- seq(32, 48, length.out = ny)
-stations <- expand.grid(lon = lons, lat = lats)
+x0    <- df[[LON]]
+y0    <- df[[LAT]]
+spd   <- sqrt(df[[U_KT]]^2 + df[[V_KT]]^2)
+ux    <- -df[[U_KT]] / pmax(spd, 1e-9)   # staff points to where the wind comes from
+uy    <- -df[[V_KT]] / pmax(spd, 1e-9)
+bx    <-  uy                             # barbs on the clockwise side of the staff
+by    <- -ux
 
-cx <- -70; cy <- 41             # low-pressure centre
-dr_lon <- stations$lon - cx
-dr_lat <- stations$lat - cy
-r      <- sqrt(dr_lon^2 + dr_lat^2)
+# Decompose the speed, rounded to 5 kt, into pennants (50), full (10) and half (5) barbs
+spd_r  <- round(spd / 5) * 5
+n50    <- spd_r %/% 50
+n10    <- (spd_r %% 50) %/% 10
+n5     <- (spd_r %% 10) / 5
+counts <- ifelse(is.na(spd) | spd < 2.5, 0, n50 + n10 + n5)
 
-# Rankine vortex: speed rises to r_max then falls off
-r_max   <- 6.0
-max_spd <- 55                   # knots at peak radius
-speed_kt <- ifelse(r < r_max,
-                   max_spd * r / r_max,
-                   max_spd * r_max / pmax(r, 0.01))
+# One row per feather: pennants from the tip, then full barbs, then half barbs
+i    <- rep(seq_along(spd), counts)
+slot <- sequence(counts) - 1
+is_pen  <- slot < n50[i]
+is_half <- slot >= n50[i] + n10[i]
+pos  <- STAFF_LEN - (slot + (is_half & counts[i] == 1)) * BARB_SP
+len  <- ifelse(is_half, 0.5 * BARB_LEN, BARB_LEN)
 
-# CCW rotation (NH cyclone) with 15 % inward convergence
-tan_lon  <- -dr_lat;  tan_lat <- dr_lon
-tan_norm <- pmax(sqrt(tan_lon^2 + tan_lat^2), 0.01)
-inward_lon <- -dr_lon / pmax(r, 0.01)
-inward_lat <- -dr_lat / pmax(r, 0.01)
-inflow  <- 0.15
+# Screen offsets -> data coordinates (latitude offsets divided by ASP)
+feather <- data.frame(
+  x    = x0[i] + pos * ux[i],
+  y    = y0[i] + pos * uy[i] / ASP,
+  xend = x0[i] + pos * ux[i] + len * bx[i],
+  yend = y0[i] + (pos * uy[i] + len * by[i]) / ASP
+)
+staff <- data.frame(
+  x = x0[counts > 0], y = y0[counts > 0],
+  xend = x0[counts > 0] + STAFF_LEN * ux[counts > 0],
+  yend = y0[counts > 0] + STAFF_LEN * uy[counts > 0] / ASP
+)
 
-stations$u <- ((tan_lon / tan_norm) * (1 - inflow) + inward_lon * inflow) * speed_kt
-stations$v <- ((tan_lat / tan_norm) * (1 - inflow) + inward_lat * inflow) * speed_kt
+# Pennants: triangle of tip, base on the staff, and the outer corner
+pn <- is_pen
+pennants <- data.frame(
+  x      = c(x0[i][pn] + pos[pn] * ux[i][pn],
+             x0[i][pn] + (pos[pn] - BARB_SP) * ux[i][pn],
+             feather$xend[pn] - BARB_SP * ux[i][pn]),
+  y      = c(y0[i][pn] + pos[pn] * uy[i][pn] / ASP,
+             y0[i][pn] + (pos[pn] - BARB_SP) * uy[i][pn] / ASP,
+             feather$yend[pn] - BARB_SP * uy[i][pn] / ASP),
+  pen_id = rep(seq_len(sum(pn)), 3)
+)
 
-# --- Barb geometry ------------------------------------------------------------
-STAFF_LEN <- 1.15   # staff length in degrees
-BARB_LEN  <- 0.42   # full barb feather length in degrees
-BARB_SP   <- 0.16   # spacing between barbs along the staff
+stations <- data.frame(x = x0, y = y0)
+calm     <- stations[which(spd < 2.5), ]
 
-# Build segment list and pennant polygon list for one station.
-# Standard meteorological barb convention (Northern Hemisphere):
-#   staff  = points FROM which wind blows
-#   barbs  = right of the staff when looking from base to tip
-#   half barb = 5 kt, full barb = 10 kt, pennant (filled triangle) = 50 kt
-make_barb_geometry <- function(x0, y0, u, v, staff_len, barb_len, barb_sp) {
-  spd <- sqrt(u^2 + v^2)
-  if (is.na(spd) || spd < 2.5) {
-    return(list(segs = NULL, pens = NULL, calm = data.frame(x = x0, y = y0)))
-  }
-
-  ux <- -u / spd;  uy <- -v / spd   # staff unit vector (upwind direction)
-  bx <-  uy;       by <- -ux        # barb unit vector (right of staff, NH)
-
-  segs_list <- list()
-  pen_list  <- list()
-
-  # Staff
-  segs_list[[1]] <- data.frame(
-    x    = x0,                   y    = y0,
-    xend = x0 + staff_len * ux,  yend = y0 + staff_len * uy
-  )
-
-  # Decompose rounded speed into barb counts
-  spd_r <- round(spd / 5) * 5
-  n50   <- spd_r %/% 50;  rem <- spd_r - n50 * 50
-  n10   <- rem   %/% 10;  rem <- rem   - n10 * 10
-  n5    <- rem   %/% 5
-
-  pos <- staff_len   # current position along staff from base, start at tip
-
-  # Pennants (50 kt each) — filled triangles placed first from the tip
-  for (i in seq_len(n50)) {
-    tx  <- x0 + pos * ux;                ty  <- y0 + pos * uy
-    bx2 <- x0 + (pos - barb_sp) * ux;   by2 <- y0 + (pos - barb_sp) * uy
-    px  <- bx2 + barb_len * bx;         py  <- by2 + barb_len * by
-    pen_list[[length(pen_list) + 1]] <- data.frame(
-      x      = c(tx, bx2, px),
-      y      = c(ty, by2, py),
-      pen_id = paste0(round(x0, 3), "_", round(y0, 3), "_p", i)
-    )
-    pos <- pos - barb_sp
-  }
-
-  # Full barbs (10 kt each)
-  for (i in seq_len(n10)) {
-    ax <- x0 + pos * ux;  ay <- y0 + pos * uy
-    segs_list[[length(segs_list) + 1]] <- data.frame(
-      x    = ax,  y    = ay,
-      xend = ax + barb_len * bx,  yend = ay + barb_len * by
-    )
-    pos <- pos - barb_sp
-  }
-
-  # Half barbs (5 kt each)
-  for (i in seq_len(n5)) {
-    ax <- x0 + pos * ux;  ay <- y0 + pos * uy
-    segs_list[[length(segs_list) + 1]] <- data.frame(
-      x    = ax,  y    = ay,
-      xend = ax + 0.5 * barb_len * bx,  yend = ay + 0.5 * barb_len * by
-    )
-    pos <- pos - barb_sp
-  }
-
-  list(
-    segs = do.call(rbind, segs_list),
-    pens = if (length(pen_list) > 0) do.call(rbind, pen_list) else NULL,
-    calm = NULL
-  )
-}
-
-# Collect geometry for all stations
-geom_list <- lapply(seq_len(nrow(stations)), function(i) {
-  make_barb_geometry(stations$lon[i], stations$lat[i],
-                     stations$u[i], stations$v[i],
-                     STAFF_LEN, BARB_LEN, BARB_SP)
-})
-
-barb_segs <- do.call(rbind, lapply(geom_list, function(g) g$segs))
-pennants  <- do.call(rbind, lapply(geom_list, function(g) g$pens))
-calm_pts  <- do.call(rbind, lapply(geom_list, function(g) g$calm))
-station_pts <- data.frame(x = stations$lon, y = stations$lat)
-
-# --- Plot --------------------------------------------------------------------
 p <- ggplot() +
-  geom_point(data = station_pts, aes(x = x, y = y),
-             color = BARB_COLOR, size = 0.8, alpha = 0.9) +
-  geom_segment(data = barb_segs,
+  geom_point(data = stations, aes(x = x, y = y), color = BARB_COLOR, size = 0.8) +
+  geom_segment(data = staff, aes(x = x, y = y, xend = xend, yend = yend),
+               color = BARB_COLOR, linewidth = 0.6, lineend = "round") +
+  geom_segment(data = feather[!is_pen, ],
                aes(x = x, y = y, xend = xend, yend = yend),
-               color = BARB_COLOR, linewidth = 0.6, lineend = "round")
-
-if (!is.null(pennants) && nrow(pennants) > 0) {
-  p <- p + geom_polygon(data = pennants, aes(x = x, y = y, group = pen_id),
-                         fill = BARB_COLOR, color = NA)
-}
-
-if (!is.null(calm_pts) && nrow(calm_pts) > 0) {
-  p <- p + geom_point(data = calm_pts, aes(x = x, y = y),
-                       shape = 1, color = BARB_COLOR, size = 3, stroke = 0.8)
-}
-
-p <- p +
-  scale_x_continuous(breaks = seq(-80, -60, by = 5),
-                     labels = function(x) paste0(abs(x), "°W")) +
-  scale_y_continuous(breaks = seq(35, 45, by = 5),
-                     labels = function(y) paste0(y, "°N")) +
-  coord_cartesian(xlim = c(-84, -54), ylim = c(30, 50)) +
+               color = BARB_COLOR, linewidth = 0.6, lineend = "round") +
+  geom_polygon(data = pennants, aes(x = x, y = y, group = pen_id),
+               fill = BARB_COLOR, color = BARB_COLOR, linewidth = 0.3) +
+  geom_point(data = calm, aes(x = x, y = y), shape = 1, color = BARB_COLOR,
+             size = 4, stroke = 0.8) +
+  scale_x_continuous(breaks = scales::breaks_width(5),
+                     labels = function(v) paste0(abs(v), "°W")) +
+  scale_y_continuous(breaks = scales::breaks_width(5),
+                     labels = function(v) paste0(v, "°N")) +
+  coord_fixed(ratio = ASP,
+              xlim = range(x0, na.rm = TRUE) + c(-2.6, 2.6),
+              ylim = range(y0, na.rm = TRUE) + c(-1.9, 1.9)) +
   labs(
-    title    = paste0("Surface Winds · windbarb-basic · r · ggplot2 · anyplot.ai"),
-    subtitle = "Simulated NH cyclone — half barb = 5 kt  ·  full barb = 10 kt  ·  pennant = 50 kt",
+    title    = "Surface Winds · windbarb-basic · r · ggplot2 · anyplot.ai",
+    subtitle = "half barb = 5 kt  ·  full barb = 10 kt  ·  pennant = 50 kt",
     x        = "Longitude",
     y        = "Latitude"
   ) +
@@ -171,25 +127,25 @@ p <- p +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major = element_line(color = GRID_COLOR, linewidth = 0.2),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
     panel.border     = element_blank(),
     axis.line        = element_line(color = INK_SOFT, linewidth = 0.25),
     axis.ticks       = element_line(color = INK_SOFT, linewidth = 0.2),
-    axis.title       = element_text(color = INK,       size = 10),
-    axis.text        = element_text(color = INK_SOFT,  size = 8),
-    plot.title       = element_text(color = INK,       size = 12, face = "bold"),
-    plot.subtitle    = element_text(color = INK_MUTED, size = 8),
+    axis.title       = element_text(color = INK,      size = 10),
+    axis.text        = element_text(color = INK_SOFT, size = 8),
+    plot.title       = element_text(color = INK,      size = 12, face = "bold"),
+    plot.subtitle    = element_text(color = INK_SOFT, size = 8),
     plot.margin      = margin(t = 10, r = 10, b = 8, l = 8)
   )
 
-# --- Save --------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
   device   = ragg::agg_png,
-  width    = 8,
-  height   = 4.5,
+  width    = 6,
+  height   = 6,
   units    = "in",
   dpi      = 400
 )
