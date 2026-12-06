@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: pictogram-basic
 created: '2026-06-03T14:10:07Z'
-updated: '2026-12-06T22:05:09Z'
+updated: '2026-12-06T22:13:05Z'
 generated_by: claude-sonnet
-workflow_run: 47707064117
+workflow_run: 47708000922
 issue: 4674
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,42 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - 'Correct Imprint assignment by rank: leading row #009E73, then positions 2-5 in
-    canonical order, identical across both themes'
-  - Muted slot rings give every row a full-length track, so row lengths compare like
-    bars against a shared capacity
-  - Icon unit chosen as a round number from the data (38/8 -> 5 kt), keeping every
-    row at most eight icons
-  - Layered geom_point grammar with scale_alpha_identity() reading the stored fraction
-    column directly
-  - Theme tokens threaded through every text element; no dark-on-dark or light-on-light
-    text in either render
+  - Fractional remainders are drawn as discs cut at the fraction of their width (geom_polygon
+    of a circle clipped at x_cut), so Grapes' 0.2 and Apples' 0.6 read as parts of
+    an icon, not smaller whole icons
+  - Muted empty-slot rings give every row a full-length eight-slot track, so row lengths
+    compare like bars against one shared capacity
+  - Icon unit computed as a round number from the data (38/8 = 4.75 -> 5 kt), keeping
+    every row at most eight icons; icon counts 7.6, 6.2, 4.8, 3.8, 2.4 match the values
+  - coord_fixed() keeps the polygon discs round at any canvas, and grouped geom_polygon
+    layers draw rings and fills from tidy data frames
+  - Theme tokens reach every text element; both renders readable with no dark-on-dark
+    or light-on-light text, and the Imprint colors are identical across themes
   weaknesses:
-  - 'SC-01 (both): the top category is highlighted (its value label set in bold) and
-    the subtitle is an insight callout (''Apples leads at 38 kt — 3.2× the smallest
-    category''); the basic variant''s characteristic bullet excludes highlighted rows
-    and callouts → plain value labels for every row and no insight subtitle. Likely
-    cause: the fontface column in label_df and the computed subtitle in labs().'
-  - 'SC-02 (both): each fractional remainder is a whole circle faded by alpha = fraction,
-    so it reads as a lighter whole icon rather than part of an icon (Grapes'' 0.2
-    remainder is a full-size pale disc) → draw the partial icon cut or filled in proportion
-    to the fraction (for example a circle clipped to the fraction of its width, or
-    a geom_rect/geom_polygon segment). Likely cause: the partial layer maps fill_alpha
-    to alpha via scale_alpha_identity() instead of cutting the shape.'
+  - 'Suggestion: the unit legend''s ● in the caption is drawn in muted ink while every
+    row''s icons are colored; matching it to the first row''s #009E73 would tie the
+    legend glyph more visibly to the marks it explains.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "pictogram-basic · r · ggplot2 · anyplot.ai" top-left in dark ink; subtitle "Apples leads at 38 kt — 3.2× the smallest category" in soft ink; category labels Apples, Grapes, Oranges, Mangoes, Strawberries on the left in dark ink; value labels "38 kt" (bold), "31 kt", "24 kt", "19 kt", "12 kt" right of the grid; caption "Each ● represents 5 thousand tons | faded icon = partial unit" in muted ink. No axes, ticks or gridlines. All text readable.
-      Data: 5 rows x 8 slots of circles. Apples #009E73 (7 full + 0.6 faded), Grapes #C475FD (6 + 0.2 pale), Oranges #4467A3 (4 + 0.8), Mangoes #BD8233 (3 + 0.8), Strawberries #AE3030 (2 + 0.4). Unused slots are muted grey rings. First series is #009E73.
+      Chrome: bold title "pictogram-basic · r · ggplot2 · anyplot.ai" in dark ink above the grid; category labels Apples, Grapes, Oranges, Mangoes, Strawberries right-aligned on the left in dark ink; value labels "38 kt", "31 kt", "24 kt", "19 kt", "12 kt" in one column right of the grid in soft ink; caption "Each ● represents 5 thousand tons | a partly filled icon is a fraction of one unit" in muted ink. No value axis, ticks or gridlines. All text readable.
+      Data: 5 rows x 8 slots of large circles with thin muted outlines. Apples #009E73 7 full + a disc filled 0.6 of its width; Grapes #C475FD 6 + a 0.2 sliver; Oranges #4467A3 4 + 0.8; Mangoes #BD8233 3 + 0.8; Strawberries #AE3030 2 + 0.4. Unused slots are empty grey rings. First (top) series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and category labels in light ink, subtitle and value labels in light soft ink, caption in light muted ink; no dark-on-dark text. Slot rings light grey and visible.
-      Data: categorical colors identical to the light render (green, lavender, blue, ochre, red); partial icons fade toward the dark page, still distinguishable by their ring outline. Brand green clearly visible.
+      Chrome: title and category labels in light ink, value labels in light soft ink, caption in light muted ink; slot rings light grey and visible. No dark-on-dark text.
+      Data: categorical colors identical to the light render (green, lavender, blue, ochre, red); cut partial discs read clearly against the dark page inside their rings. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,50 +52,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 12 pt, category labels 10 pt, value labels ~10 pt, subtitle
-          and caption 9 pt: all at or above the style-guide references and readable
-          in both themes'
+        comment: Title 12 pt, category labels 10 pt, value labels 3.5 mm (~10 pt),
+          caption 9 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; value labels sit in their own column right of the
-          icon grid
+        comment: No collisions; value labels in their own column right of the grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Full icons, partial icons and empty slot rings all visible in both
-          themes at size 5 for 40 slots
+        comment: Large discs, cut partial discs and empty rings all visible in both
+          themes for 40 slots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues; every row is also identified by its left label,
-          so color is never the sole signal
+        comment: Distinct Imprint hues; every row also labeled on the left, so color
+          is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); grid fills the width, nothing clipped,
-          balanced margins
+        comment: Canvas gate passed (3200x1800); icon grid fills the canvas with balanced
+          margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No value axis (permitted by the spec); the caption states the unit
-          in words with units
+        comment: No value axis (permitted by C5); the caption states the unit with
+          its unit of measure
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Leading row #009E73, then Imprint positions 2-5 in order; backgrounds
+        comment: 'Top row #009E73, then Imprint positions 2-5 in order; backgrounds
           #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 9
@@ -112,58 +103,54 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: clean typography and hierarchy, nothing beyond
-          it that the variant does not exclude'
+        passed: false
+        comment: 'The style-guide baseline: clean typography and hierarchy, nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Muted rings mark every icon slot, giving each row a full-length track
-          so row length reads against a common capacity; value labels aligned in one
-          column
+        passed: false
+        comment: Muted rings mark every slot, giving each row a full-length track
+          against a shared capacity; value labels aligned in one column
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The focal emphasis (insight subtitle, bold top value) is a highlight
-          the basic variant excludes and earns no credit
+        passed: false
+        comment: Data displayed in value order, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct pictogram, but the bold top-category value and the insight
-          subtitle are a highlight/callout the -basic variant (C4) excludes (defect
-          line)
+        passed: true
+        comment: Pictogram rows of one icon type, category labels left, no highlights,
+          reference lines or callouts
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Unit legend, left labels, left-aligned rows present; the partial
-          icon is a whole circle faded by alpha rather than cut or filled in proportion
-          (C3, defect line)
+        passed: true
+        comment: Unit legend (C2), left-aligned rows of identical icons (C1), partial
+          icon cut in proportion to the fraction (C3), basic rows only (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Icon counts match values (7.6, 6.2, 4.8, 3.8, 2.4 icons of 5 kt);
-          all categories shown
+        comment: Icon counts 7.6, 6.2, 4.8, 3.8, 2.4 at 5 kt match 38, 31, 24, 19,
+          12; all categories shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; unit legend in the caption uses the same
-          circle glyph; rows directly labeled
+        comment: Title in the mandated format; caption legend states the unit with
+          the same circle glyph; rows directly labeled
     data_quality:
       score: 15
       max: 15
@@ -173,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full icons, fractional remainders on every row, very different row
-          lengths
+        comment: Full icons, a fractional remainder on every row of different sizes
+          (0.2-0.8), very different row lengths
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,8 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 12-38 kt with a 5 kt unit gives 2.4-7.6 icons per row; checked the
-          computed unit (38/8=4.75 -> 5) and icon counts in the render
+        comment: 12-38 kt with a 5 kt unit; checked the computed unit (38/8 = 4.75
+          -> 5) and the cut fractions in the render (Grapes 0.2, Apples 0.6)
     code_quality:
       score: 10
       max: 10
@@ -197,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down script; the lapply builder is a function passed to an iterator
+        comment: Top-down script; slot_disc() is a short helper above its first use,
+          the rest are lambdas passed to lapply
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,8 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; nice-number unit computed in four lines;
-          split() for layer data
+        comment: Appropriate complexity; the circle-clip geometry is a few vectorized
+          lines
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,39 +212,37 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png via ragg::agg_png at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Layered geom_point grammar (slot rings, full, partial), scale_alpha_identity
-          reading the stored fraction column, named scale_color_manual, factor levels
-          for row order
+        passed: false
+        comment: 'Layered grouped geom_polygon, scale_fill_manual with a named map,
+          coord_fixed: sound ggplot2 grammar, nothing beyond it'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates; aes(fontface) serves
-          the excluded highlight
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:01:21Z'
+  rendered_at: '2026-12-06T22:10:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - patches
+  - manual-ticks
   - annotations
-  - custom-legend
   patterns:
-  - iteration-over-groups
+  - data-generation
   - matrix-construction
-  dataprep:
-  - binning
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - publication-ready
