@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -37,6 +37,9 @@ SPIN_ALLOWED <- "Spin allowed"    # role: spin_allowed
 # element mixes them; both roots are real term energies, and because the
 # mixing never vanishes the two roots approach without crossing.
 C_B <- 4.42
+# Upper edge of the plotted E/B range; the upper roots 1Eg(G) and 1A1g(S) leave
+# it at moderate field strength, so only their part inside the range is kept.
+Y_LIMIT <- 80
 field_strength <- seq(0, 40, length.out = 321)
 
 blocks <- tibble::tribble(
@@ -75,7 +78,7 @@ df <- bind_rows(
     group_by(delta_over_b) |>
     mutate(energy_over_b = energy - energy[term == ground_term]) |>
     ungroup() |>
-    filter(!term %in% c("1Eg(G)", "1A1g(S)")) |>
+    filter(energy_over_b <= Y_LIMIT) |>
     transmute(
         !!DELTA_OVER_B := delta_over_b,
         !!TERM         := term,
@@ -101,24 +104,29 @@ term_plotmath <- function(term) {
     paste0("''^", parts[2], "*", parts[3], index, origin)
 }
 
-# Direct labels at the right edge of every curve; labels closer than one text
-# height are pushed apart upward (the curves themselves stay at their values).
-label_gap <- 0.04 * diff(range(df[[ENERGY]]))
+# Direct labels at the last plotted point of every curve: the right edge for
+# most, the top edge for the curves that leave the range. Labels at the right
+# edge closer than one text height are pushed apart upward (the curves
+# themselves stay at their values).
+label_gap <- 0.04 * Y_LIMIT
 curve_labels <- df |>
-    filter(.data[[DELTA_OVER_B]] == max(.data[[DELTA_OVER_B]])) |>
+    group_by(.data[[TERM]]) |>
+    slice_max(.data[[DELTA_OVER_B]], n = 1) |>
+    ungroup() |>
     arrange(.data[[ENERGY]]) |>
     mutate(
         symbol  = vapply(.data[[TERM]], term_plotmath, character(1)),
         label_y = .data[[ENERGY]]
     )
-for (i in seq_len(nrow(curve_labels))[-1]) {
-    curve_labels$label_y[i] <- max(curve_labels$label_y[i],
-                                   curve_labels$label_y[i - 1] + label_gap)
+at_edge <- which(curve_labels[[DELTA_OVER_B]] == max(df[[DELTA_OVER_B]]))
+for (i in seq_along(at_edge)[-1]) {
+    curve_labels$label_y[at_edge[i]] <- max(curve_labels$label_y[at_edge[i]],
+                                            curve_labels$label_y[at_edge[i - 1]] + label_gap)
 }
 
 # Plot
 x_max <- max(df[[DELTA_OVER_B]])
-y_max <- ceiling(max(df[[ENERGY]]) / 10) * 10
+y_max <- Y_LIMIT
 p <- ggplot(df, aes(.data[[DELTA_OVER_B]], .data[[ENERGY]], group = .data[[TERM]],
                     color = .spin, linetype = .spin, linewidth = .spin)) +
     geom_line(lineend = "round") +
