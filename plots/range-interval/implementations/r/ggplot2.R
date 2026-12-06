@@ -7,8 +7,6 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -18,37 +16,42 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 BRAND       <- "#009E73"  # Imprint palette position 1 — first categorical series
 
-# --- Data -------------------------------------------------------------------
-df <- data.frame(
-  month = c("Jan", "Feb", "Mar", "Apr", "May", "Jun",
-            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
-  min_temp = c(-2, 1, 8, 14, 20, 25, 28, 27, 22, 15, 7, 0),
-  max_temp = c(5, 9, 16, 22, 28, 32, 35, 34, 28, 20, 12, 6)
-) %>%
-  mutate(month = factor(month, levels = unique(month)))
+# Columns: set these to your table's column names
+MONTH    <- "Month"             # role: category
+MIN_TEMP <- "Minimum (°C)"      # role: min_value
+MAX_TEMP <- "Maximum (°C)"      # role: max_value
 
-# --- Plot -------------------------------------------------------------------
-p <- ggplot(df, aes(x = month, ymin = min_temp, ymax = max_temp)) +
+# Data: replace this block with your own table, for example df <- read.csv("temps.csv", check.names = FALSE)
+df <- tibble::tibble(
+  !!MONTH    := c("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+  !!MIN_TEMP := c(-2, 1, 8, 14, 20, 25, 28, 27, 22, 15, 7, 0),
+  !!MAX_TEMP := c(5, 9, 16, 22, 28, 32, 35, 34, 28, 20, 12, 6)
+)
+
+# Plot: reads only df and the constants above
+df <- df %>% mutate(across(all_of(MONTH), \(v) factor(v, levels = unique(v))))
+p <- ggplot(df, aes(x = .data[[MONTH]], ymin = .data[[MIN_TEMP]], ymax = .data[[MAX_TEMP]])) +
   geom_linerange(
     color = BRAND,
     linewidth = 2.8,
     alpha = 0.85
   ) +
   geom_point(
-    aes(y = min_temp),
+    aes(y = .data[[MIN_TEMP]]),
     color = BRAND,
     size = 2.2,
     alpha = 0.95
   ) +
   geom_point(
-    aes(y = max_temp),
+    aes(y = .data[[MAX_TEMP]]),
     color = BRAND,
     size = 2.2,
     alpha = 0.95
   ) +
   labs(
     title = "range-interval · r · ggplot2 · anyplot.ai",
-    x = "Month",
+    x = MONTH,
     y = "Temperature (°C)"
   ) +
   theme_minimal(base_size = 8) +
