@@ -2,142 +2,143 @@ library: ggplot2
 language: r
 specification_id: bar-3d-categorical
 created: '2026-09-04T22:22:00Z'
-updated: '2026-09-04T22:44:41Z'
+updated: '2026-12-06T16:51:10Z'
 generated_by: claude-sonnet
-workflow_run: 33924415847
+workflow_run: 47674678674
 issue: 5248
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - Sophisticated hand-built isometric 3D projection in ggplot2 (which has no native
-    3D support) using trigonometric projection, correct painter's-algorithm draw ordering,
-    and per-face directional shading (top/left/right) for a convincing extruded-cube
-    illusion
-  - 'All three overlap issues flagged in Attempt 1 are fully resolved: the legend
-    now has proper internal padding so ''Compound'' no longer touches the border,
-    the ''Phosphate''/''Compound'' fertilizer tick labels are cleanly spaced, and
-    the clustered value labels (6.2/5.0/6.9 and 5.7/6.0/5.0) no longer collide thanks
-    to the collision-avoidance nudging logic'
-  - 'Correct Imprint palette usage: first series (Organic) is #009E73, remaining fertilizers
-    (Nitrogen, Phosphate, Compound) follow canonical palette order, and data colors
-    are pixel-identical between light and dark renders'
-  - Theme-adaptive chrome is fully correct in both renders — no dark-on-dark or light-on-light
-    failures anywhere (title, axis titles, tick labels, legend, caption all flip correctly)
-  - Matches the spec's recommended default viewing angle (elevation 30°, azimuth 45°),
-    includes base-plane grid lines relating bars to their categorical position, and
-    adds value labels since the grid is under 25 bars — all per the specification's
-    explicit notes
+  - 'Isometric 3D bars built from ggplot2''s own grammar: geom_polygon faces with
+    per-face shading (lighter top, mid and dark sides) via scale_fill_identity, drawn
+    in painter''s order so occlusion is correct'
+  - A projected vertical value axis starting at 0 with ticks 0-8 and an italic unit
+    title lets bar heights be read off the chart, alongside a base-plane grid and
+    edge-aligned categorical tick labels
+  - Data ordered from lowest to highest expected yield so every one of the 20 bar
+    tops and its value label stays visible from the 30/45 degree view
+  - 'Theme tokens thread through all chrome: title, axis titles, ticks, legend box
+    and caption flip correctly; Imprint colors identical in both renders, first series
+    #009E73'
+  - 'Adaptable structure: column constants, a replaceable Data block and plot code
+    that reads only df'
   weaknesses:
-  - A couple of the 20 grid cells (appears to be Phosphate on 1-2 soil types) are
-    fully occluded behind taller neighboring bars from this viewing angle, so their
-    value labels never render — the data exists but can't be read off the chart for
-    those specific combinations. Consider a slightly different azimuth/elevation,
-    extra bar spacing, or subtle top-face alpha so no bar is ever fully hidden.
-  - Category tick labels (soil types, fertilizer names) are quite small (~6.5-7.7pt
-    equivalent) — legible at full 3200x1800 resolution but become hard to read once
-    scaled down to mobile width (~400px); a modest size increase for the axis category
-    ticks would help.
-  - There is a noticeably large empty gap between the right edge of the bar cluster
-    and the legend box; pulling the legend horizontally closer to the chart would
-    improve canvas balance.
+  - 'VQ-01 (both): the fertilizer tick labels (Organic … Compound) are drawn at geom_text
+    size 2.5 (about 7 pt), below the style guide''s 8 pt tick reference and smaller
+    than the 8.5 pt soil labels → at least 2.8 (about 8 pt, +0.3 mm). Likely cause:
+    geom_text(data = fert_ticks, size = 2.5). VQ-01 (dark): the bold #F0EFE8 value
+    labels sit on the lightened top faces (e.g. 4.6 / 4.4 on pale green, 8.3 / 7.0
+    on pale ochre) at low contrast → keep them on a contrasting surface (place them
+    clear above the top face). Likely cause: labels_df py offset of +0.2 places the
+    text over the shade(base_hex, 0.35) top face.'
+  - 'VQ-02 (both): the fertilizer tick labels ''Nitrogen'' and ''Compound'' run together
+    into one string along the front edge, and value labels such as 4.6 and 6.2 straddle
+    the back edge of their top face onto the bar behind → separate the category labels
+    (larger gap or anchored per cell with hjust) and raise the value labels clear
+    of the face edges. Likely cause: fert_ticks placed at y = -0.5 with angle 26.6
+    and no hjust; label offset +0.2.'
+  - 'SC-02 (both): color encodes the fertilizer, which the x grid position already
+    shows, not the value or a third categorical variable as the spec''s characteristic
+    bullet (C4) asks → map the fill to the value (imprint_seq with a color bar) or
+    drop the color channel to a single hue. Likely cause: fert_colors keyed by FERTILIZER.'
+  - 'Suggestion: the caption ''Bar height = Crop yield (tons/hectare)'' repeats the
+    value-axis title and could be dropped.'
+  - 'Suggestion: the empty band between the bar grid and the legend could be tightened
+    so the chart sits more centred.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Bold dark title "bar-3d-categorical · r · ggplot2 · anyplot.ai" is clearly legible at the top. Italic axis-group labels "Soil Type" and "Fertilizer" are legible along their respective diagonal edges. Category tick labels (Peat, Silt, Sandy, Loam, Clay / Organic, Nitrogen, Phosphate, Compound) are all readable and cleanly spaced with no merging (verified by zoomed crop - "Phosphate" and "Compound" no longer touch, unlike Attempt 1). The "Fertilizer" legend box on the right has proper internal padding; "Compound" no longer touches the box border. Caption "Bar height = Crop yield (tons/hectare)" is legible at the bottom.
-      Data: Twenty bars form a 4 (fertilizer) x 5 (soil type) isometric grid, each with a lighter top face and darker side faces for pseudo-3D shading. First series (Organic) renders in Imprint green #009E73; Nitrogen/Phosphate/Compound follow the canonical Imprint order (lavender, blue, ochre). Value labels sit above each visible bar top and no longer collide (verified by zoomed crop of the previously-clustered 5.0/6.9/5.7/7.4/6.0/5.0/6.5 group - all now cleanly separated). Two of the twenty grid cells (Phosphate bars for 1-2 soil types) appear fully hidden behind taller neighboring bars due to the isometric occlusion - their labels are not visible anywhere in the render.
-      Legibility verdict: PASS (all rendered text is readable; the occlusion issue is a visibility-of-data problem, not a text-legibility problem)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "bar-3d-categorical · r · ggplot2 · anyplot.ai" centred at top; a vertical value axis at the left rear corner with ticks 0, 2, 4, 6, 8 and the italic title "Crop yield (tons/hectare)"; italic axis titles "Soil type" and "Fertilizer" aligned with the two front edges; soil tick labels Loam/Silt/Peat/Clay/Sandy and smaller fertilizer ticks Organic/Phosphate/Nitrogen/Compound ("Nitrogen Compound" nearly run together); legend "Fertilizer" in an elevated box at top right; caption at the bottom. All text dark and readable.
+      Data: 20 isometric bars on a 4 x 5 base-plane grid with gaps, each with light top, mid left and dark right faces and page-coloured outlines; Organic #009E73, Phosphate #C475FD, Nitrogen #4467A3, Compound #BD8233. Every bar top is visible with a bold value label (3.7-8.3); some labels straddle their top face's back edge.
+      Legibility verdict: PASS (fertilizer ticks small, about 7 pt)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Title, caption, axis-group labels, and category tick labels correctly flip to light ink (INK/INK_SOFT tokens) and remain clearly readable - no dark-on-dark failures anywhere. Legend box background flips to the elevated dark tone with light text, fully legible.
-      Data: Bar colors are pixel-identical to the light render (Organic=#009E73 green, Nitrogen=lavender, Phosphate=blue, Compound=ochre) - only chrome (background, text, grid) changed, as required. The same occlusion of 2 Phosphate bars reproduces identically since it's geometry-driven, not theme-driven.
-      Legibility verdict: PASS (no dark-on-dark or light-on-light failures found)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, value-axis ticks and title, axis titles, category ticks, legend text and caption all flip to light ink; legend box #242420 with light border. No dark-on-dark text.
+      Data: bar colours identical to the light render; face outlines now dark. Value labels are light ink; on the pale top faces (green 4.6/4.4, ochre 8.3/7.0) the contrast is reduced but they stay legible.
+      Legibility verdict: PASS (reduced contrast of value labels on pale top faces)
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes at full resolution;
-          category tick labels are quite small and become harder to read at mobile
-          (~400px) scale
+        comment: Fertilizer tick labels at about 7 pt below the 8 pt reference; light
+          value labels low-contrast on pale top faces in dark (defect line)
       - id: VQ-02
         name: No Overlap
+        score: 5
+        max: 6
+        passed: true
+        comment: '''Nitrogen Compound'' tick labels run together; some value labels
+          straddle face edges (defect line)'
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All three Attempt-1 overlap issues (tick-label merge, legend border
-          touch, clustered value labels) verified fixed via zoomed crops
-      - id: VQ-03
-        name: Element Visibility
-        score: 4
-        max: 6
-        passed: true
-        comment: Bars are well-sized where visible, but ~2 of 20 grid cells are fully
-          occluded behind taller neighbors and never render a visible label
+        comment: All 20 bars and their tops visible, faces clearly separated
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe categorical hues, no red-green-only encoding
+        comment: Distinct Imprint hues, not red-green, plus position encoding
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization and balanced margins; noticeable empty gap
-          between bar cluster and legend
+        comment: Drawing uses the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis-group labels plus units given via caption
+        comment: '''Crop yield (tons/hectare)'' with unit, ''Soil type'', ''Fertilizer'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for remaining series, identical
-          across themes, theme-correct chrome in both renders'
+        comment: 'Imprint canonical order, first #009E73, correct backgrounds both
+          themes'
     design_excellence:
-      score: 17
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Hand-built isometric projection with per-face shading and correct
-          occlusion ordering, well beyond generic defaults
+        comment: Three-tone per-face shading and italic edge-aligned axis titles go
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: theme_void chrome, subtle grid, generous whitespace; legend/tick
-          spacing issues from Attempt 1 now fixed
+        comment: Page-coloured face outlines separate faces; category labels rotated
+          to their edge angles
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Color-by-fertilizer plus value labels create a clear focal point,
-          no longer undercut by label clutter
+        passed: false
+        comment: Data displayed, no focal point chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,29 +146,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D bar chart over a 2D categorical grid
+        comment: 3D bar chart on a categorical grid
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Bar spacing, elevation 30/azimuth 45 default view, base-plane grid
-          lines, value labels under 25 bars, color encodes second categorical dimension
-          - all present
+        comment: Gaps, 30/45 view, base grid, value axis, labels present; color encodes
+          the x category, not value or a third variable (C4, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Two categorical axes correctly define grid position, height correctly
-          encodes yield
+        comment: Heights proportional, value axis starts at 0 with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches spec, legend labels match fertilizer
-          categories
+        comment: Mandated title; legend titled 'Fertilizer' matches colors
     data_quality:
       score: 15
       max: 15
@@ -177,33 +175,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full factorial 4x5 design with varied baselines and modifiers plus
-          noise
+        comment: Full 4x5 factorial grid with varied heights
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible agronomy scenario (fertilizer x soil type
-          x crop yield)
+        comment: Neutral fertilizer x soil field trial
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Yield values (3.9-8.0 tons/hectare) and relative fertilizer/soil
-          effects are realistic
+        comment: Yields 3.7-8.3 t/ha plausible; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions (project_iso, shade) used, justified by
-          the manual 3D-projection math ggplot2 has no native support for
+        comment: Top-to-bottom; project_iso and shade are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,50 +209,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used
+        comment: ggplot2, dplyr, ragg used; tidyr via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a bespoke isometric chart, no fake functionality
+        comment: Appropriate for a hand-projected 3D chart
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with plot-{THEME}.png via ragg::agg_png
+        comment: ggsave plot-{THEME}.png via ragg
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Assembles the projection from ggplot2's own grammar (geom_polygon/geom_path/geom_text/scale_fill_identity)
-          rather than reaching for another library
+        comment: geom_polygon/geom_path/geom_text with scale_fill_identity, the default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Hand-rolled isometric projection + painter's algorithm is a distinctive
-          workaround for ggplot2's lack of native 3D support
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T16:47:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - annotations
-  - manual-ticks
+  - custom-legend
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
+  - matrix-construction
   dataprep: []
   styling:
-  - minimal-chrome
   - edge-highlighting
+  - minimal-chrome
+  - publication-ready
