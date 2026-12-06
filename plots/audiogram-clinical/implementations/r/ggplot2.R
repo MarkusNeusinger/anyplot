@@ -58,31 +58,15 @@ p <- ggplot(df_long, aes(x = .data[[FREQUENCY]], y = .data[[THRESHOLD]],
 
   # Severity bands — rendered first so data layers sit on top.
   # xmin/xmax cover the full coord_cartesian x range to avoid edge gaps.
-  annotate("rect", xmin = X_LO, xmax = X_HI, ymin = Y_LO, ymax = 25,
-           fill = "#009E73", alpha = BAND_ALPHA) +
-  annotate("rect", xmin = X_LO, xmax = X_HI, ymin = 25,   ymax = 40,
-           fill = "#DDCC77", alpha = BAND_ALPHA) +
-  annotate("rect", xmin = X_LO, xmax = X_HI, ymin = 40,   ymax = 55,
-           fill = "#BD8233", alpha = BAND_ALPHA) +
-  annotate("rect", xmin = X_LO, xmax = X_HI, ymin = 55,   ymax = 70,
-           fill = "#BD8233", alpha = BAND_ALPHA * 1.5) +
-  annotate("rect", xmin = X_LO, xmax = X_HI, ymin = 70,   ymax = 90,
-           fill = "#AE3030", alpha = BAND_ALPHA) +
-  annotate("rect", xmin = X_LO, xmax = X_HI, ymin = 90,   ymax = Y_HI,
-           fill = "#AE3030", alpha = BAND_ALPHA * 1.8) +
+  annotate("rect", xmin = X_LO, xmax = X_HI,
+           ymin = c(Y_LO, 25, 40, 55, 70, 90),
+           ymax = c(25, 40, 55, 70, 90, Y_HI),
+           fill = c("#009E73", "#DDCC77", "#BD8233", "#BD8233", "#AE3030", "#AE3030"),
+           alpha = BAND_ALPHA * c(1, 1, 1, 1.5, 1, 1.8)) +
 
   # Severity labels at 1000 Hz (log-centre of x-axis, all data in Normal zone here)
-  annotate("text", x = 1000, y = 7.5,  label = "Normal",
-           size = 3.5, color = INK_MUTED, hjust = 0.5, fontface = "italic") +
-  annotate("text", x = 1000, y = 32.5, label = "Mild",
-           size = 3.5, color = INK_MUTED, hjust = 0.5, fontface = "italic") +
-  annotate("text", x = 1000, y = 47.5, label = "Moderate",
-           size = 3.5, color = INK_MUTED, hjust = 0.5, fontface = "italic") +
-  annotate("text", x = 1000, y = 62.5, label = "Mod. Severe",
-           size = 3.5, color = INK_MUTED, hjust = 0.5, fontface = "italic") +
-  annotate("text", x = 1000, y = 80,   label = "Severe",
-           size = 3.5, color = INK_MUTED, hjust = 0.5, fontface = "italic") +
-  annotate("text", x = 1000, y = 105,  label = "Profound",
+  annotate("text", x = 1000, y = c(7.5, 32.5, 47.5, 62.5, 80, 105),
+           label = c("Normal", "Mild", "Moderate", "Mod. Severe", "Severe", "Profound"),
            size = 3.5, color = INK_MUTED, hjust = 0.5, fontface = "italic") +
 
   # Connecting lines drawn before points so markers appear on top
