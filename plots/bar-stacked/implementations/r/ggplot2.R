@@ -8,63 +8,78 @@ library(dplyr)
 library(ragg)
 library(scales)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)
 
 # Imprint categorical palette — first series is always brand green
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data -----------------------------------------------------------------
+# --- Columns ------------------------------------------------------------
+MONTH      <- "Month"          # role: category
+DEPARTMENT <- "Department"     # role: component
+EXPENSE    <- "Expense ($K)"   # role: value
+
+# Data
 # Monthly department budget breakdown, in thousands of dollars.
-department_levels   <- c("Engineering", "Sales", "Marketing", "Support")
+set.seed(42)
 department_baseline <- c(Engineering = 120, Sales = 80, Marketing = 50, Support = 40)
 
-expense_df <- tibble::tibble(
-  month = rep(factor(month.abb[1:6], levels = month.abb[1:6]), times = length(department_levels)),
-  department = factor(rep(department_levels, each = 6), levels = department_levels),
-  expense = as.vector(sapply(department_baseline, function(base) {
+df <- tibble::tibble(
+  !!MONTH      := rep(month.abb[1:6], times = length(department_baseline)),
+  !!DEPARTMENT := rep(names(department_baseline), each = 6),
+  !!EXPENSE    := as.vector(sapply(department_baseline, function(base) {
     pmax(round(base + rnorm(6, mean = 0, sd = base * 0.12)), 5)
   }))
 )
 
-totals_df <- expense_df %>%
-  group_by(month) %>%
-  summarise(total = sum(expense), .groups = "drop")
+# Plot
+df <- df |> mutate(across(all_of(c(MONTH, DEPARTMENT)), \(v) factor(v, levels = unique(v))))
 
-# --- Plot -------------------------------------------------------------------
-p <- ggplot(expense_df, aes(x = month, y = expense, fill = department)) +
+totals_df <- df |>
+  group_by(.data[[MONTH]]) |>
+  summarise(total = sum(.data[[EXPENSE]]), .groups = "drop")
+
+# In-segment label color: dark ink on light fills, white on dark fills
+fill_colors <- rep_len(IMPRINT_PALETTE, nlevels(df[[DEPARTMENT]]))
+fill_luma   <- colSums(col2rgb(fill_colors) * c(0.299, 0.587, 0.114)) / 255
+label_colors <- ifelse(fill_luma > 0.5, "#1A1A17", "#FFFFFF")
+label_colors <- setNames(label_colors, levels(df[[DEPARTMENT]]))
+
+p <- ggplot(df, aes(x = .data[[MONTH]], y = .data[[EXPENSE]], fill = .data[[DEPARTMENT]])) +
   geom_col(position = "stack", width = 0.65, color = PAGE_BG, linewidth = 0.3) +
   geom_text(
-    aes(label = dollar(expense, prefix = "$", suffix = "K")),
+    aes(label = dollar(.data[[EXPENSE]], prefix = "$", suffix = "K"),
+        color = .data[[DEPARTMENT]]),
     position = position_stack(vjust = 0.5),
     size = 2.6,
     fontface = "bold",
-    color = "#FFFFFF"
+    show.legend = FALSE
   ) +
   geom_text(
     data = totals_df,
-    aes(x = month, y = total, label = dollar(total, prefix = "$", suffix = "K")),
+    aes(x = .data[[MONTH]], y = total, label = dollar(total, prefix = "$", suffix = "K")),
     inherit.aes = FALSE,
     vjust = -0.6,
     size = 3.2,
     color = INK
   ) +
-  scale_fill_manual(values = IMPRINT_PALETTE[1:4], name = "Department") +
+  scale_fill_manual(values = fill_colors) +
+  scale_color_manual(values = label_colors) +
   scale_y_continuous(
     labels = label_dollar(prefix = "$", suffix = "K"),
     expand = expansion(mult = c(0, 0.12))
   ) +
   labs(
     title = "bar-stacked · r · ggplot2 · anyplot.ai",
-    x = "Month",
-    y = "Expense ($K)"
+    x = MONTH,
+    y = EXPENSE,
+    fill = DEPARTMENT
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -72,7 +87,7 @@ p <- ggplot(expense_df, aes(x = month, y = expense, fill = department)) +
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.x = element_blank(),
     panel.grid.minor   = element_blank(),
-    panel.grid.major.y = element_line(color = INK, linewidth = 0.25),
+    panel.grid.major.y = element_line(color = GRID, linewidth = 0.3),
     axis.ticks         = element_blank(),
     axis.title         = element_text(color = INK, size = 10),
     axis.text          = element_text(color = INK_SOFT, size = 8),
