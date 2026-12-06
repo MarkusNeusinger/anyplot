@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-05
+Quality: 87/100 | Updated: 2026-12-06
 """
 
 import os
@@ -264,7 +264,8 @@ bg_df = pd.DataFrame(
         STAR: [f"BG{i}" for i in range(n_bg)],
         RA: np.random.uniform(0, 24, n_bg),
         DEC: np.degrees(np.arcsin(np.random.uniform(np.sin(np.radians(-44)), 1, n_bg))),
-        MAGNITUDE: np.random.uniform(3.5, 5.5, n_bg),
+        # star counts grow about threefold per magnitude, so most field stars sit near the faint limit
+        MAGNITUDE: 2 * np.log10(np.random.uniform(10 ** (3.5 / 2), 10 ** (5.5 / 2), n_bg)),
         CONSTELLATION: "---",
     }
 )
@@ -483,82 +484,7 @@ sns.scatterplot(
     zorder=4,
 )
 
-# Label placement: each label takes the spot near its anchor that keeps the most room
-# to the stars, the figure lines and the labels already set (all in points on the canvas)
-ax.apply_aspect()  # the polar disc squares its box at draw time; do it now so the transform is final
-pt_per_px = 72 / fig.dpi
-star_pts = ax.transData.transform(sky.loc[located, [THETA, RADIUS]].to_numpy()) * pt_per_px
-star_radii = np.sqrt(np.interp(sky.loc[located, MAGNITUDE], mag_range, star_sizes)) / 2
-rim_theta = np.linspace(0, 2 * np.pi, 180)
-rim_pts = ax.transData.transform(np.column_stack([rim_theta, np.full(180, 90 - SOUTH_LIMIT)])) * pt_per_px
-obstacles = [np.column_stack([star_pts, star_radii]), np.column_stack([rim_pts, np.full(180, 2)])]
-for s1, s2 in edges:
-    if s1 in star_lookup and s2 in star_lookup:
-        ends = ax.transData.transform([list(star_lookup[s1].values()), list(star_lookup[s2].values())]) * pt_per_px
-        obstacles.append(np.column_stack([np.linspace(*ends, 7)[1:-1], np.zeros(5)]))
-
-
-def place_label(anchor, text, fontsize, min_gap, gaps):
-    """Offset (points) for a centred label around anchor that sits farthest from the obstacles."""
-    half_w, half_h = 0.34 * fontsize * len(text), 0.5 * fontsize
-    blocked = np.vstack(obstacles)
-    best, best_score = (0.0, 0.0), -np.inf
-    for gap in min_gap + np.asarray(gaps):
-        for angle in np.radians(np.arange(0, 360, 22.5)):
-            offset = np.array([np.cos(angle) * (gap + half_w), np.sin(angle) * (gap + half_h)])
-            samples = anchor + offset + np.column_stack([np.linspace(-half_w, half_w, 7), np.zeros(7)])
-            dist = np.hypot(*(samples[:, None, :] - blocked[None, :, :2]).transpose(2, 0, 1)) - blocked[:, 2]
-            score = min(dist.min() - half_h, 6) - 0.1 * gap
-            if score > best_score:
-                best, best_score = tuple(offset), score
-    placed = anchor + best + np.column_stack([np.linspace(-half_w, half_w, 7), np.zeros(7)])
-    obstacles.append(np.column_stack([placed, np.full(7, half_h + 1.5)]))
-    return best
-
-
-text_stroke = [pe.withStroke(linewidth=2.4, foreground=PAGE_BG)]
-
-# Names of the brightest stars, next to their point
-for _, star in figure_stars[figure_stars[MAGNITUDE] < BRIGHT_LIMIT].iterrows():
-    anchor = ax.transData.transform((star[THETA], star[RADIUS])) * pt_per_px
-    marker_r = np.sqrt(np.interp(star[MAGNITUDE], mag_range, star_sizes)) / 2
-    ax.annotate(
-        star[STAR],
-        xy=(star[THETA], star[RADIUS]),
-        xytext=place_label(anchor, star[STAR], 6.5, marker_r + 1, (0, 3)),
-        textcoords="offset points",
-        fontsize=6.5,
-        color=INK,
-        fontstyle="italic",
-        ha="center",
-        va="center",
-        path_effects=text_stroke,
-        zorder=5,
-    )
-
-# Constellation names near the centroid of each figure, averaged on the chart plane
-plane = figure_stars.assign(
-    px=figure_stars[RADIUS] * np.sin(figure_stars[THETA]), py=figure_stars[RADIUS] * np.cos(figure_stars[THETA])
-)
-centroids = plane.groupby(CONSTELLATION, sort=False)[["px", "py"]].mean()
-for abbr, row in centroids.iterrows():
-    name = CONSTELLATION_NAMES.get(abbr, abbr).upper()
-    centroid = (np.arctan2(row["px"], row["py"]), np.hypot(row["px"], row["py"]))
-    ax.annotate(
-        name,
-        xy=centroid,
-        xytext=place_label(ax.transData.transform(centroid) * pt_per_px, name, 6, -8, (0, 6, 12, 18)),
-        textcoords="offset points",
-        fontsize=6,
-        color=BRAND,
-        fontweight="bold",
-        ha="center",
-        va="center",
-        path_effects=text_stroke,
-        zorder=5,
-    )
-
-# Grid: RA hour spokes and declination rings, both labelled
+# Grid: RA hour spokes and declination rings, both labelled; set before the labels, which keep clear of them
 ax.set_xticks(np.radians(np.arange(0, 360, 30)))
 ax.set_xticklabels([f"{h}h" for h in range(0, 24, 2)])
 dec_rings = np.arange(60, SOUTH_LIMIT - 1, -30)
@@ -566,15 +492,149 @@ ax.set_yticks(90 - dec_rings)
 ax.set_yticklabels([f"{d:+d}°" for d in dec_rings])
 ax.set_rlabel_position(142.5)
 ax.tick_params(axis="x", labelsize=8, pad=2)
-ax.tick_params(axis="y", labelsize=6.5, labelcolor=INK_MUTED)
+ax.tick_params(axis="y", labelsize=8, labelcolor=INK_MUTED)
 ax.grid(True)
 ax.spines["polar"].set_edgecolor(INK_SOFT)
 ax.spines["polar"].set_linewidth(0.8)
 ax.set_xlabel("")
 ax.set_ylabel("")
 
+# Label placement: each label takes the spot near its anchor, inside the sky disc, that keeps the most
+# room to the stars, the figure lines, the Dec ring labels and the labels already set. Obstacles are
+# rounded boxes on the canvas in points: centre x, centre y, half width, half height, corner radius,
+# and the weight of an overlap (a field star may slip under a label's edge; another label may not, and
+# a figure star least of all).
+fig.canvas.draw()  # the polar disc squares its box and places its tick labels at draw time
+renderer = fig.canvas.get_renderer()
+pt_per_px = 72 / fig.dpi
+disc_centre = ax.transData.transform((0, 0)) * pt_per_px
+disc_radius = np.hypot(*(ax.transData.transform((0, 90 - SOUTH_LIMIT)) * pt_per_px - disc_centre))
+star_pts = ax.transData.transform(sky.loc[located, [THETA, RADIUS]].to_numpy()) * pt_per_px
+star_radii = np.sqrt(np.interp(sky.loc[located, MAGNITUDE], mag_range, star_sizes)) / 2
+star_weights = np.where(named_mask[located], 4, 0.25)
+obstacles = [np.column_stack([star_pts, np.zeros((len(star_pts), 2)), star_radii, star_weights])]
+for s1, s2 in edges:
+    if s1 in star_lookup and s2 in star_lookup:
+        ends = ax.transData.transform([list(star_lookup[s1].values()), list(star_lookup[s2].values())]) * pt_per_px
+        length = np.nan_to_num(np.hypot(*(ends[1] - ends[0])))  # a star off the projection gives no length
+        samples = np.linspace(*ends, max(int(length / 1.5), 2))  # one every 1.5 pt
+        obstacles.append(np.column_stack([samples, np.zeros((len(samples), 2)), np.full((len(samples), 2), 0.5)]))
+for tick_label in ax.get_yticklabels():
+    box = tick_label.get_window_extent(renderer)
+    obstacles.append([[*((box.p0 + box.p1) / 2 * pt_per_px), *(box.size / 2 * pt_per_px), 1, 1]])
+label_boxes = {}  # every placed label as an obstacle to the others
+
+
+def place_label(label, anchor, gaps, own, rivals):
+    """Move a centred label to the spot around anchor (pt) that keeps the most room to the obstacles
+    and lies nearer its own stars than any rival star (both as discs: x, y, radius in pt)."""
+    # the inked part of the text: its line box also holds room for descenders and accents it may not use
+    line_box = label.get_window_extent(renderer)
+    _, ink_h, ink_d = renderer.get_text_width_height_descent(label.get_text(), label.get_fontproperties(), False)
+    line_d = renderer.get_text_width_height_descent("lp", label.get_fontproperties(), False)[2]
+    ink_dy = (max(ink_d, line_d) - ink_d + (ink_h - line_box.height) / 2) * pt_per_px  # ink centre above line centre
+    half_w, half_h = line_box.width * pt_per_px / 2 + 1, ink_h * pt_per_px / 2 + 1  # + the halo
+    angles = np.radians(np.arange(0, 360, 10))
+    offsets = np.vstack(
+        [np.zeros((1, 2))]
+        + [np.column_stack([np.cos(angles) * (gap + half_w), np.sin(angles) * (gap + half_h)]) for gap in gaps]
+    )
+    blocked = np.vstack(obstacles + [box for other, box in label_boxes.items() if other is not label])
+    reach = np.abs(offsets).max(axis=0).sum() + half_w + half_h + 3  # obstacles farther off cannot change the score
+    blocked = blocked[np.hypot(*(blocked[:, :2] - anchor).T) - blocked[:, 2:5].sum(axis=1) < reach]
+    centres = anchor + offsets + [0, ink_dy]
+    # signed distance between the label box and each obstacle box: negative inside, by the overlap depth
+    dx = np.abs(centres[:, [0]] - blocked[:, 0]) - half_w - blocked[:, 2]
+    dy = np.abs(centres[:, [1]] - blocked[:, 1]) - half_h - blocked[:, 3]
+    clearance = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - blocked[:, 4]
+    clearance = np.where(clearance < 0, clearance * blocked[:, 5], clearance)
+    # room to the rim, from the label corner farthest from the pole
+    corner = np.hypot(*(np.abs(centres - disc_centre) + [half_w, half_h]).T)
+    clearance = np.column_stack([clearance, disc_radius - 2 - corner])
+    # a spot nearer a rival star than its own would name the wrong star or figure
+    own_gap, rival_gap = (
+        (
+            np.hypot(
+                np.maximum(np.abs(centres[:, [0]] - discs[:, 0]) - half_w, 0),
+                np.maximum(np.abs(centres[:, [1]] - discs[:, 1]) - half_h, 0),
+            )
+            - discs[:, 2]
+        ).min(axis=1, initial=np.inf)
+        for discs in (own, rivals)
+    )
+    misread = 2 * np.maximum(own_gap - rival_gap + 2, 0)
+    # the tightest obstacle counts, every overlap adds to it, and nearer spots win a tie
+    score = np.minimum(clearance.min(axis=1), 3) + np.minimum(clearance, 0).sum(axis=1) - 0.05 * np.hypot(*offsets.T)
+    k = np.argmax(score - misread)
+    label.xyann = tuple(offsets[k])
+    label_boxes[label] = [[*centres[k], half_w, half_h, 1.5, 1]]
+
+
+text_stroke = [pe.withStroke(linewidth=2.4, foreground=PAGE_BG)]
+
+# Names of the brightest stars, next to their point
+figure_discs = np.column_stack(
+    [
+        ax.transData.transform(figure_stars[[THETA, RADIUS]].to_numpy()) * pt_per_px,
+        np.nan_to_num(np.sqrt(np.interp(figure_stars[MAGNITUDE], mag_range, star_sizes))) / 2,
+    ]
+)
+star_spots = []  # (label, anchor, gaps, own stars, rival stars), all in pt, placed below
+for _, star in figure_stars[figure_stars[MAGNITUDE] < BRIGHT_LIMIT].iterrows():
+    marker_r = np.sqrt(np.interp(star[MAGNITUDE], mag_range, star_sizes)) / 2
+    name_label = ax.annotate(
+        star[STAR],
+        xy=(star[THETA], star[RADIUS]),
+        xytext=(0, 0),
+        textcoords="offset points",
+        fontsize=8,
+        color=INK,
+        fontstyle="italic",
+        ha="center",
+        va="center",
+        path_effects=text_stroke,
+        zorder=5,
+    )
+    anchor = ax.transData.transform((star[THETA], star[RADIUS])) * pt_per_px
+    is_star = (figure_stars[STAR] == star[STAR]).to_numpy()
+    gaps = marker_r + np.array([1, 3, 5, 8])
+    star_spots.append((name_label, anchor, gaps, figure_discs[is_star], figure_discs[~is_star]))
+
+# Constellation names near the centroid of each figure, averaged on the chart plane
+plane = figure_stars.assign(
+    px=figure_stars[RADIUS] * np.sin(figure_stars[THETA]), py=figure_stars[RADIUS] * np.cos(figure_stars[THETA])
+)
+centroids = plane.groupby(CONSTELLATION, sort=False)[["px", "py"]].mean()
+centroid_polar = np.column_stack(
+    [np.arctan2(centroids["px"], centroids["py"]), np.hypot(centroids["px"], centroids["py"])]
+)
+centroid_pts = ax.transData.transform(centroid_polar) * pt_per_px
+name_spots = []
+for k, (abbr, centroid) in enumerate(zip(centroids.index, centroid_polar, strict=True)):
+    name_label = ax.annotate(
+        CONSTELLATION_NAMES.get(abbr, abbr).upper(),
+        xy=centroid,
+        xytext=(0, 0),
+        textcoords="offset points",
+        fontsize=8,
+        color=BRAND,
+        fontweight="bold",
+        ha="center",
+        va="center",
+        path_effects=text_stroke,
+        zorder=5,
+    )
+    in_figure = (figure_stars[CONSTELLATION] == abbr).to_numpy()
+    gaps = [-4, 0, 4, 8, 14, 20, 28]
+    name_spots.append((name_label, centroid_pts[k], gaps, figure_discs[in_figure], figure_discs[~in_figure]))
+
+# Star names first, then constellation names; a second pass lets each label look again
+# with every other label in place
+for spot in (star_spots + name_spots) * 2:
+    place_label(*spot)
+
 # Keys in the free corners: magnitude → point size (bottom left), guide curves (bottom right)
-key_style = {"frameon": False, "fontsize": 6.5, "title_fontsize": 7, "labelcolor": INK_SOFT, "borderaxespad": 0}
+key_style = {"frameon": False, "fontsize": 8, "title_fontsize": 8, "labelcolor": INK_SOFT, "borderaxespad": 0}
 size_key = ax.legend(
     [ax.scatter([], [], s=size, color=INK, edgecolor=PAGE_BG, linewidth=0.5) for size in key_sizes],
     [f"{mag:+.0f}" for mag in key_mags],
@@ -597,6 +657,7 @@ ax.legend(
     loc="lower right",
     bbox_to_anchor=(1.07, -0.07),
     handlelength=2.2,
+    markerfirst=False,  # entries flush right, so the short first row leaves the 10h label free
     **key_style,
 )
 

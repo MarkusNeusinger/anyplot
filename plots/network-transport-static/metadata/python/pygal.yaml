@@ -2,10 +2,10 @@ library: pygal
 language: python
 specification_id: network-transport-static
 created: '2026-01-09T23:51:43Z'
-updated: '2026-12-05T21:16:55Z'
+updated: '2026-12-06T08:42:52Z'
 generated_by: claude-opus-5-5
-adopted_from: ca3c16bea5b3995fbbc549296a73b8567a9c8596 (ca3c16bea5b3995fbbc549296a73b8567a9c8596)
-workflow_run: 47568485214
+adopted_from: 0a1a3d9cc5893797cd5df57924ef7a0c18171a0a (0a1a3d9cc5893797cd5df57924ef7a0c18171a0a)
+workflow_run: 47627858950
 issue: 3463
 language_version: 3.14.10
 library_version: 3.1.3
@@ -13,50 +13,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/python/pygal/plot-dark.html
-quality_score: 79
+quality_score: 86
 review:
   strengths:
-  - Every station sits at its provided x/y coordinates, mapped linearly onto the canvas
-    below the title; no layout algorithm moves a node
-  - Every route carries its own 'RE 1 | 06:00 → 06:25' label in a pill outlined in
-    its route color, placed on its own edge and clear of the station nodes, so it
-    is plain which edge each label belongs to
-  - Arrowheads in the route color end at the border of the destination node, so the
-    travel direction reads at a glance in both themes
-  - Route types are colored by Imprint positions 1-3 and named in a legend whose glyphs
-    are line-plus-arrow samples matching the edges
-  - Theme tokens (PAGE_BG, INK, INK_SOFT, ELEVATED_BG) are threaded through every
-    text, pill and frame, so both renders read cleanly
-  - SVG <title> elements on edges and nodes give full route details on hover in the
-    HTML output, as the Notes suggest
+  - Every station sits at its provided coordinates via a pygal XY dot series; only
+    the text labels are placed, never the nodes.
+  - Each of the 15 routes carries its own 'ID | dep → arr' label beside its own edge,
+    clear of the station nodes, with chevron arrowheads visible at the destination
+    border.
+  - 'Routes are colored by type in Imprint order (RE #009E73, EX #C475FD, LO #4467A3)
+    with a bottom legend naming each type, identical in both themes.'
+  - 'The timetable is internally consistent: RE 1, RE 5 and EX 10 continue across
+    legs with plausible connection times (RE 1 arrives North Park 06:25, departs 06:30).'
+  - 'Library-native interactivity: per-value formatters give each route and station
+    a hover tooltip (departures/arrivals per station) in the HTML output.'
+  - Theme tokens threaded through pygal Style; stations drawn with an elevated fill
+    and ink outline read cleanly on both backgrounds.
   weaknesses:
-  - 'LM-01 (code): pygal is never imported; the whole chart is an SVG string built
-    by hand (el() calls for edges, labels, nodes and legend, lines 116-410) and handed
-    to cairosvg → no pygal call takes the data; pygal has no network type, so an XY
-    chart with one series per route (chart.add(route_id, [(x1, y1), (x2, y2)]) with
-    stroke) and one for the stations would let pygal draw the edges and nodes. Likely
-    cause: the hand-built SVG route chosen for the network.'
-  - 'VQ-02 (both): the ''University'' name pill is placed right of its node, on top
-    of the EX 11 edge to Tech Campus, hiding most of that short line → place the pill
-    where no edge runs (above or below the node). Likely cause: pill_conflict() scoring
-    leaves the right-hand candidate as the minimum although it covers a segment.'
-  - 'Suggestion: lengthen the University → Tech Campus edge in the example coordinates
-    so the EX 11 label can sit on its own line instead of hanging below it.'
+  - 'VQ-03 (both): the ''Stations'' legend swatch is a solid ink square (near-black
+    in light, near-white in dark) while the station nodes are page-colored discs with
+    an ink outline, so the glyph does not match the marks it explains → a swatch with
+    the elevated fill and ink outline like the nodes. Likely cause: the Stations series
+    color is INK in Style.colors while the nodes get a per-value node style.'
+  - 'VQ-02 (both): the station name ''East Harbor'' touches the outgoing RE 4 edge
+    at its last letters → clear the edge by at least 4 px. Likely cause: the station-name
+    placement scores the below-side candidate as free because segment_hits samples
+    only 41 points per edge with a 6 px margin and the box width estimate (CHAR_W=0.53)
+    undershoots the rendered text.'
+  - 'Suggestion: include at least one station pair served by two routes (for example
+    a second hourly RE 1 run) so the perpendicular-offset logic for parallel services
+    shows in the render.'
+  - 'Suggestion: narrower legend columns would keep the four entries grouped instead
+    of spread across the full width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: bold title "network-transport-static · python · pygal · anyplot.ai" with a softer subtitle "Regional Rail Network - Morning Schedule"; station name pills (dark bold text on elevated off-white, muted outline); route label pills; legend "Route types" bottom right. All text dark and readable.
-      Data: 12 green #009E73 station circles with dark outline at their coordinates; 15 directed edges with arrowheads — RE routes in #009E73, EX in #C475FD, LO in #4467A3; each edge labeled "ID | dep → arr" in a pill outlined in its route color. The University pill covers the short EX 11 edge to Tech Campus.
+      Background: warm off-white #FAF8F1, no axes or grid (schematic network).
+      Chrome: title "network-transport-static · python · pygal · anyplot.ai" centred in dark ink; all 10 station names and 15 route labels in dark ink, readable; bottom legend (RE - Regional Express, EX - Express, LO - Local, Stations) readable.
+      Data: 10 stations as off-white discs with ink outlines; route edges in #009E73 (RE), #C475FD (EX), #4467A3 (LO), each with a chevron arrowhead at the destination node border; each edge labeled "ID | dep → arr" beside its own line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, station names, route labels and legend in light ink on dark elevated pills; no dark-on-dark text anywhere.
-      Data: identical categorical colors to the light render (green/purple/blue edges, green nodes, now with a light outline); same layout and labels.
+      Chrome: title, station names, route labels and legend in light ink; no dark-on-dark text.
+      Data: same route colors as the light render (green, purple, blue); stations as dark discs with light outlines; arrowheads visible; layout identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -64,74 +67,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 60 px, names 40 px, route labels 38 px bold, legend 40 px;
-          all readable in both themes
+        comment: Title 60px, labels 38px, legend 42px on 3200x1800; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: false
-        comment: The University name pill sits on the EX 11 edge and hides most of
-          it (defect line); all other labels clear
+        passed: true
+        comment: '''East Harbor'' name touches the RE 4 edge (defect line); all other
+          labels clear'
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Nodes, 5 px edges and arrowheads clearly visible; legend glyphs match
-          the edges in both themes
+        comment: Edges and arrowheads clear; Stations legend swatch does not match
+          the outlined nodes (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue are CVD-distinguishable and every edge also
-          carries its route id
+        comment: Green/purple/blue distinguishable under CVD; labels carry route IDs
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the canvas below the title; nothing cut off, legend
-          in free corner
+        comment: Network fills the canvas below the title; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (schematic network); descriptive subtitle and legend
-          title
+        comment: 'N/A: schematic network without axes; title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 for route types, first = #009E73; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: Imprint positions 1-3 in canonical order, identical across themes;
+          backgrounds correct
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Typographic hierarchy (bold title, soft subtitle, bold station names,
-          route-colored label pills on elevated surface) beyond the baseline
+        passed: true
+        comment: Elevated-fill station discs with ink outlines and a single label
+          type size give a clean, consistent hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Label pills steer clear of nodes and arrowheads through a placement
-          search; rounded, consistent pill styling
+        passed: true
+        comment: Collision-scored label placement keeps route labels off lines, arrowheads
+          and nodes; generous whitespace
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed clearly; no focal point chosen beyond the Notes
+        passed: true
+        comment: Route IDs continuing across legs (RE 1, RE 5, EX 10) let the reader
+          follow individual train runs through the network
     spec_compliance:
       score: 15
       max: 15
@@ -141,28 +142,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Directed transport network with labeled stations and route edges
+        comment: Directed transport network with stations at coordinates
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Station labels, arrows at destination border, 'ID | dep → arr' edge
-          labels, positions from x/y, route-type colors with legend, hover titles;
-          no parallel pair in the data, so offsets are not exercised
+        comment: Labels, arrows, 'ID | dep → arr' edge labels, route-type colors with
+          legend, tooltips, offset logic for parallel pairs all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stations at their provided coordinates via a linear transform; nothing
-          displaced
+        comment: Stations at provided x/y; no layout algorithm
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend names RE/EX/LO with readable labels
+        comment: Title format correct; legend names route types
     data_quality:
       score: 15
       max: 15
@@ -172,22 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 stations, 15 routes, three route types, hub stations; conditional
-          parallel-pair feature not triggered by the data
+        comment: Hub, branches, convergence, three route types; no parallel pair in
+          the data, a conditional requirement that deducts nothing
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible regional rail morning schedule with consistent continuing
-          services (RE 1, RE 5, EX 10)
+        comment: Plausible regional rail morning timetable, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Travel times 15-40 min, arrivals after departures, connections consistent;
-          no Check values in the Notes
+        comment: 'Checked: every arrival after its departure, 15-40 min legs, connections
+          consistent; 10 stations, 15 routes within spec range'
     code_quality:
       score: 10
       max: 10
@@ -197,65 +195,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level flow with short helpers (to_svg, esc, el, box_overlaps,
-          pill_conflict) above first use; no main or class
+        comment: Top-to-bottom; small layout helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, cairosvg, pandas all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No call computes the label placement; no dead code or fake UI
+        comment: Long but each part serves the label placement; no named shorter call
+          replaces it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: pygal is not imported, the SVG is built
-          by hand (defect line)'
+        passed: true
+        comment: pygal XY with Style tokens; probe render parsed by regex is a workaround,
+          default kept
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: The file draws the data; no pygal feature used
+        passed: true
+        comment: Per-value print_labels, per-value formatter tooltips and node styles,
+          allow_interruptions with None breaks to draw many segments in one series
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T21:14:03Z'
-  drawn_by_file: unused
+  rendered_at: '2026-12-06T08:39:46Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
   - annotations
-  - custom-legend
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
