@@ -9,47 +9,27 @@ library(tidyr)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)
 
-# --- Data -----------------------------------------------------------------
-# Simulated hourly wind observations from a coastal weather station over one
-# year: a prevailing south-westerly flow plus a background of variable winds.
-n <- 4380
-from_prevailing <- runif(n) < 0.7
-direction_raw <- ifelse(
-  from_prevailing,
-  rnorm(n, mean = 225, sd = 32),
-  runif(n, 0, 360)
-)
-direction <- direction_raw %% 360
-speed <- rweibull(n, shape = 2.1, scale = 9)
+# Imprint palette, canonical order
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-compass <- c(
+# Constants
+COMPASS <- c(
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"
 )
-sector_idx <- floor(((direction + 11.25) %% 360) / 22.5) + 1
-sector <- factor(compass[sector_idx], levels = compass)
+SPEED_BREAKS <- c(0, 5, 10, 15, 20, Inf)
+SPEED_LABELS <- c("0-5", "5-10", "10-15", "15-20", "20+")
 
-speed_breaks <- c(0, 5, 10, 15, 20, Inf)
-speed_labels <- c("0-5", "5-10", "10-15", "15-20", "20+")
-speed_bin <- cut(speed, breaks = speed_breaks, labels = speed_labels, right = FALSE)
-
-wind <- tibble::tibble(sector = sector, speed_bin = speed_bin)
-
-wind_freq <- wind %>%
-  count(sector, speed_bin, name = "n") %>%
-  complete(sector, speed_bin, fill = list(n = 0)) %>%
-  mutate(pct = 100 * n / sum(n))
-
-# --- Colors -----------------------------------------------------------------
+# Imprint ramp helper
 # imprint_seq (single-polarity, calm -> strong): brand green -> blue.
 # A straight RGB/Lab blend crosses the cyan hues on the "short way" between
 # green and blue, where the sRGB gamut is narrower - chroma dips in the
@@ -72,10 +52,41 @@ imprint_seq_lch <- function(hex_from, hex_to, n) {
   rgb_mat <- pmin(pmax(convertColor(lab_mat, from = "Lab", to = "sRGB"), 0), 1)
   grDevices::rgb(rgb_mat[, 1], rgb_mat[, 2], rgb_mat[, 3])
 }
-speed_colors <- imprint_seq_lch("#009E73", "#4467A3", length(speed_labels))
-names(speed_colors) <- speed_labels
+# Columns: set these to your table's column names
+DIRECTION <- "Wind direction (degrees)"  # role: direction
+SPEED     <- "Wind speed (m/s)"          # role: speed
 
-# --- Plot ---------------------------------------------------------------
+# Data: replace this block with your own table, for example df <- read.csv("wind.csv", check.names = FALSE)
+# Simulated hourly wind observations from a coastal weather station over one
+# year: a prevailing south-westerly flow plus a background of variable winds.
+set.seed(42)
+n <- 4380
+from_prevailing <- runif(n) < 0.7
+direction_raw <- ifelse(
+  from_prevailing,
+  rnorm(n, mean = 225, sd = 32),
+  runif(n, 0, 360)
+)
+df <- tibble::tibble(
+  !!DIRECTION := direction_raw %% 360,
+  !!SPEED     := rweibull(n, shape = 2.1, scale = 9)
+)
+
+# Plot: reads only df and the constants above
+sector_idx <- floor(((df[[DIRECTION]] + 11.25) %% 360) / 22.5) + 1
+wind <- tibble::tibble(
+  sector    = factor(COMPASS[sector_idx], levels = COMPASS),
+  speed_bin = cut(df[[SPEED]], breaks = SPEED_BREAKS, labels = SPEED_LABELS, right = FALSE)
+)
+
+wind_freq <- wind %>%
+  count(sector, speed_bin, name = "n") %>%
+  complete(sector, speed_bin, fill = list(n = 0)) %>%
+  mutate(pct = 100 * n / sum(n))
+
+speed_colors <- imprint_seq_lch(IMPRINT_PALETTE[1], IMPRINT_PALETTE[3], length(SPEED_LABELS))
+names(speed_colors) <- SPEED_LABELS
+
 p <- ggplot(wind_freq, aes(x = sector, y = pct, fill = speed_bin)) +
   geom_col(
     width = 1,
@@ -91,14 +102,14 @@ p <- ggplot(wind_freq, aes(x = sector, y = pct, fill = speed_bin)) +
     labels = function(x) paste0(x, "%"),
     expand = expansion(mult = c(0, 0.06))
   ) +
-  scale_fill_manual(values = speed_colors, name = "Wind Speed (m/s)") +
+  scale_fill_manual(values = speed_colors, name = SPEED) +
   labs(title = "windrose-basic · r · ggplot2 · anyplot.ai") +
   guides(fill = guide_legend(title.position = "top", nrow = 1)) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major   = element_line(color = scales::alpha(INK, 0.18), linewidth = 0.3),
+    panel.grid.major   = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor   = element_blank(),
     axis.text.x        = element_text(color = INK_SOFT, size = 9),
     axis.text.y        = element_text(color = INK_SOFT, size = 7),
