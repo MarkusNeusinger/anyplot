@@ -8,8 +8,6 @@ library(dplyr)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens ------------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -25,58 +23,60 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 LABEL_DARK  <- "#1A1A17"
 LABEL_LIGHT <- "#FFFDF6"
 
-# --- Data ---------------------------------------------------------------------
+# Columns: set these to your table's column names
+FISCAL_YEAR <- "Fiscal Year"           # role: category
+COMPONENT   <- "Spend Category"        # role: component
+SPEND       <- "Spend (million USD)"  # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("spend.csv", check.names = FALSE)
+set.seed(42)
 fiscal_years <- c("FY2021", "FY2022", "FY2023", "FY2024", "FY2025")
 categories   <- c("Compute", "Storage", "Networking", "Support & Security")
-
-base_spend <- c(
-  "Compute"             = 24,
-  "Storage"             = 12,
-  "Networking"          = 7,
-  "Support & Security"  = 5
-)
+base_spend   <- c(24, 12, 7, 5)
 compute_growth <- c(0, 4, 9, 15, 22)  # AI-driven compute demand outpaces other spend
+grid <- expand.grid(year = fiscal_years, comp = categories, stringsAsFactors = FALSE)
+df <- tibble::tibble(
+  !!FISCAL_YEAR := grid$year,
+  !!COMPONENT   := grid$comp,
+  !!SPEND       := base_spend[match(grid$comp, categories)] +
+    ifelse(grid$comp == categories[1], compute_growth[match(grid$year, fiscal_years)], 0) +
+    round(rnorm(nrow(grid), mean = 0, sd = 1.4), 1)
+)
 
-df <- expand.grid(fiscal_year = fiscal_years, category = categories, stringsAsFactors = FALSE) %>%
-  mutate(
-    fiscal_year    = factor(fiscal_year, levels = fiscal_years),
-    category       = factor(category, levels = categories),
-    year_idx       = as.integer(fiscal_year),
-    spend_millions = base_spend[as.character(category)] +
-      ifelse(category == "Compute", compute_growth[year_idx], 0) +
-      round(rnorm(n(), mean = 0, sd = 1.4), 1)
-  ) %>%
-  group_by(fiscal_year) %>%
-  mutate(share = spend_millions / sum(spend_millions)) %>%
-  ungroup() %>%
+# Plot: reads only df and the constants above
+df <- df |>
+  mutate(across(all_of(c(FISCAL_YEAR, COMPONENT)), \(v) factor(v, levels = unique(v)))) |>
+  group_by(.data[[FISCAL_YEAR]]) |>
+  mutate(share = .data[[SPEND]] / sum(.data[[SPEND]])) |>
+  ungroup() |>
   mutate(label_text = ifelse(share >= 0.05, sprintf("%.0f%%", share * 100), ""))
 
-label_ink <- c(
-  "Compute"             = LABEL_DARK,
-  "Storage"             = LABEL_DARK,
-  "Networking"          = LABEL_LIGHT,
-  "Support & Security"  = LABEL_DARK
-)
+# Label ink per component: dark on light fills, light on dark fills
+fill_cols  <- IMPRINT_PALETTE[seq_len(nlevels(df[[COMPONENT]]))]
+fill_lum   <- apply(col2rgb(fill_cols) / 255, 2, function(ch) {
+  lin <- ifelse(ch <= 0.03928, ch / 12.92, ((ch + 0.055) / 1.055)^2.4)
+  sum(lin * c(0.2126, 0.7152, 0.0722))
+})
+label_ink  <- setNames(ifelse(fill_lum > 0.2, LABEL_DARK, LABEL_LIGHT), levels(df[[COMPONENT]]))
 
-# --- Plot ----------------------------------------------------------------------
 title_text <- "Cloud Infrastructure Spend Mix · bar-stacked-percent · r · ggplot2 · anyplot.ai"
 title_size <- round(12 * min(1, 67 / nchar(title_text)))
 
-p <- ggplot(df, aes(x = fiscal_year, y = spend_millions, fill = category)) +
+p <- ggplot(df, aes(x = .data[[FISCAL_YEAR]], y = .data[[SPEND]], fill = .data[[COMPONENT]])) +
   geom_col(position = "fill", width = 0.65, color = PAGE_BG, linewidth = 1.2) +
   geom_text(
-    aes(label = label_text, color = category),
+    aes(label = label_text, color = .data[[COMPONENT]]),
     position  = position_fill(vjust = 0.5),
     size      = 3.4,
     fontface  = "bold",
     show.legend = FALSE
   ) +
   scale_y_continuous(labels = percent_format(), expand = c(0, 0)) +
-  scale_fill_manual(values = IMPRINT_PALETTE, name = "Spend Category") +
+  scale_fill_manual(values = IMPRINT_PALETTE, name = COMPONENT) +
   scale_color_manual(values = label_ink, guide = "none") +
   labs(
     title = title_text,
-    x     = "Fiscal Year",
+    x     = FISCAL_YEAR,
     y     = "Share of Annual Cloud Spend"
   ) +
   theme_minimal(base_size = 8) +
