@@ -159,18 +159,28 @@ def _side(value: Any) -> tuple[str, frozenset[str], bool] | None:
 
 
 def code_sha256(text: str) -> str:
-    """The SHA-256 of a source without its leading docstring header.
+    """The SHA-256 of a source without its leading Python docstring or R ``#'`` header.
 
     The rule of ``core.smoke_run.code_sha256`` and ``adapt_record.code_sha256``,
     reimplemented because this file runs alone (a parity test holds the three
     together). impl-review rewrites the header when it stores a review; the
     code below it is what the validator scans.
     """
-    body = text.lstrip()
-    if body.startswith('"""'):
-        end = body.find('"""', 3)
-        if end != -1:
-            body = body[end + 3 :]
+    if text.startswith("#'"):
+        pos = 0
+        while text.startswith("#'", pos):
+            newline = text.find("\n", pos)
+            if newline == -1:
+                pos = len(text)
+                break
+            pos = newline + 1
+        body = text[pos:].lstrip()
+    else:
+        body = text.lstrip()
+        if body.startswith('"""'):
+            end = body.find('"""', 3)
+            if end != -1:
+                body = body[end + 3 :]
     return hashlib.sha256(body.strip().encode("utf-8")).hexdigest()
 
 

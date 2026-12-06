@@ -31,6 +31,7 @@ from core.smoke_run import (
     stale_labels,
     traceback_error,
 )
+from tests.catalogue_pin import PINNED_PLOTS
 
 
 FIXTURES = Path(__file__).parent / "fixtures" / "adaptability"
@@ -384,6 +385,73 @@ class TestHelpers:
         assert rescored != PASSING and code_sha256(rescored) == code_sha256(PASSING)
         assert code_sha256(PASSING + "\nprint(1)\n") != code_sha256(PASSING)
         assert code_sha256("x = 1\n") == code_sha256("\n\nx = 1")
+
+    def test_code_sha256_ignores_leading_r_roxygen_header(self) -> None:
+        body = "library(ggplot2)\ndf <- data.frame(x = 1:4, y = c(3, 1, 4, 2))\n"
+        pending = (
+            "#' anyplot.ai\n"
+            "#' line-basic: Basic Line Plot\n"
+            "#' Library: ggplot2 3.5.1 | R 4.4.1\n"
+            "#' Quality: pending | Created: 2026-10-29\n\n" + body
+        )
+        scored = (
+            "#' anyplot.ai\n"
+            "#' line-basic: Basic Line Plot\n"
+            "#' Library: ggplot2 4.0.3 | R 4.6.1\n"
+            "#' Quality: 82/100 | Updated: 2026-12-05\n" + body
+        )
+        crlf = "#' anyplot.ai\r\n#' Quality: 82/100 | Updated: 2026-12-05\r\n\r\n" + body
+        assert code_sha256(pending) == code_sha256(scored) == code_sha256(body) == code_sha256(crlf)
+        assert code_sha256("#' anyplot.ai\n#' Quality: pending") == code_sha256("")
+        assert code_sha256("#' anyplot.ai\n#' Quality: pending\n") == code_sha256("")
+        # Code edits, plain # comments, and #' comments after a blank line or code must change the hash.
+        assert code_sha256(scored.replace("c(3, 1, 4, 2)", "c(3, 1, 4, 9)")) != code_sha256(scored)
+        assert code_sha256("# Theme tokens\nx <- 1\n") != code_sha256("# Other tokens\nx <- 1\n")
+        assert code_sha256("# Theme tokens\nx <- 1\n") != code_sha256("x <- 1\n")
+        assert code_sha256("#' anyplot.ai\n# Data\nx <- 1\n") != code_sha256("#' anyplot.ai\n# Plot\nx <- 1\n")
+        assert code_sha256("\n#' after blank line\nx <- 1\n") != code_sha256("x <- 1\n")
+        assert code_sha256("#' anyplot.ai\nx <- 1\n#' doc a\nf <- function() 1\n") != code_sha256(
+            "#' anyplot.ai\nx <- 1\n#' doc b\nf <- function() 1\n"
+        )
+
+    @pytest.mark.parametrize(
+        ("rel_path", "expected_sha"),
+        [
+            # """ anyplot.ai + Updated:
+            (
+                "acf-pacf/implementations/python/altair.py",
+                "1738f6422eda53e14b56922a16a11a9fb853f7b460623881a6c29f870c59d1bd",
+            ),
+            # """ anyplot.ai + Created:
+            (
+                "arc-basic/implementations/python/pygal.py",
+                "7cd5de94b89c380284560d2d84def81c377bd045e0df90626d2bca26a7879cc4",
+            ),
+            # """ anyplot.ai immediately followed by a # comment line
+            (
+                "bullet-basic/implementations/python/letsplot.py",
+                "040d4be2c4f78977f08a33399cb3f5005fec1ac92ea58e3bc5311c90039d687b",
+            ),
+            # """anyplot.ai + Quality: pending
+            (
+                "calibration-beer-lambert/implementations/python/seaborn.py",
+                "3dd18b520e0f40551576fd6277e6f8246939473dd9a0c311e982525a6560c330",
+            ),
+            # """anyplot.ai + scored
+            (
+                "sparkline-basic/implementations/python/bokeh.py",
+                "b61e4adaaa63c2b1301bc8178306d3554fe154dab7d207c7bed5c227bf5162c1",
+            ),
+        ],
+    )
+    def test_code_sha256_preserves_pinned_python_hashes(self, rel_path: str, expected_sha: str) -> None:
+        text = (PINNED_PLOTS / rel_path).read_text(encoding="utf-8")
+        assert code_sha256(text) == expected_sha
+
+    def test_code_sha256_preserves_pinned_leading_comment_python_hash(self) -> None:
+        assert code_sha256("# Theme tokens\nx = 1\n") == (
+            "3bd8d1413e74338f840dd2513db4da6463136cdf73ea0123c4867c6e25a13a84"
+        )
 
     def test_the_traceback_names_the_innermost_line_of_the_script(self, tmp_path: Path) -> None:
         script = tmp_path / "matplotlib.py"

@@ -1,4 +1,4 @@
-"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python pair.
+"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python or R pair.
 
 The record format is the interface to the regen gate (`regen_gate.py adapt-route` and
 `decide --adapt-new/--adapt-prev`), so the tests pin the derived status table, the
@@ -9,6 +9,7 @@ other code: `code_sha256` with `core.smoke_run` and `RULE_ORDER` with `core.adap
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import subprocess
 import sys
@@ -152,7 +153,20 @@ class TestSharedCopies:
     def test_code_sha256_matches_core_smoke_run(self):
         """The staged smoke runs carry core.smoke_run's hash; a drift would make every one stale."""
         smoke_run = pytest.importorskip("core.smoke_run", reason="core.smoke_run arrives with PR 2 part B")
-        for text in (SOURCE, UNCONVERTED.read_text(encoding="utf-8"), "x = 1\n", ""):
+        assert inspect.getsource(ar.code_sha256) == inspect.getsource(smoke_run.code_sha256)
+        r_headed = "#' anyplot.ai\n#' bar-grouped: Grouped Bar Chart\n#' Quality: pending\n\nlibrary(ggplot2)\n"
+        r_scored = r_headed.replace("Quality: pending", "Quality: 82/100 | Updated: 2026-12-05")
+        for text in (
+            SOURCE,
+            UNCONVERTED.read_text(encoding="utf-8"),
+            r_headed,
+            r_scored,
+            "#' anyplot.ai\n#' Quality: pending",
+            "# plain R comment\nx <- 1\n",
+            "\n#' after blank line\nx <- 1\n",
+            "x = 1\n",
+            "",
+        ):
             assert ar.code_sha256(text) == smoke_run.code_sha256(text)
 
     def test_rule_order_is_the_checkers(self):
@@ -549,3 +563,81 @@ class TestWithTheMirror:
         assert record["static"]["status"] == ("pass" if exit_code == 0 else "fail")
         if status == "fail":
             assert "rules=layout,columns,interface" in ar.notice_line(record)
+
+
+R_SOURCE = (
+    "#' anyplot.ai\n"
+    "#' bar-grouped: Grouped Bar Chart\n"
+    "#' Library: ggplot2 4.0.3 | R 4.6.1\n"
+    "#' Quality: pending | Created: 2026-12-05\n\n"
+    "library(ggplot2)\n"
+    "df <- data.frame(x = 1:3, y = c(2, 4, 6))\n"
+)
+R_STATIC_PASS = {**STATIC_PASS, "version": 1}
+
+
+class TestRRecord:
+    """R (``ggplot2``) adapt records and ``#'`` header freshness across re-reviews."""
+
+    def _r_record(self, tmp_path: Path, *, source_text: str, smoke_source_text: str = R_SOURCE) -> dict[str, Any]:
+        src = tmp_path / "ggplot2.R"
+        src.write_text(source_text, encoding="utf-8")
+        smoke: dict[str, Any] = {
+            "v": 1,
+            "tool": "agents.anyplot.code.profiles.r.smoke run",
+            "checker_version": 1,
+            "source": str(src),
+            "code_sha256": smoke_run.code_sha256(smoke_source_text),
+            "spec": "bar-grouped",
+            "library": "ggplot2",
+            "language": "r",
+            "shape": "table",
+            "color_role": "group",
+            "static_status": "pass",
+            "themes": ["light", "dark"],
+            "status": "pass",
+            "why": "-",
+            "error": None,
+            "sample": {
+                "status": "pass",
+                "rows": 3,
+                "columns": {"category": "Quarter", "group": "Product line", "value": "Sales"},
+                "error": None,
+                "line": None,
+            },
+            "results": [RESULT_PASS, RESULT_ADVISORY_FAIL],
+            "failed": [],
+            "advisory_failed": ["missing_nullable"],
+            "seconds": 3.4,
+        }
+        assert set(smoke) == set(smoke_run.SmokeRun(src, "matplotlib", ("light",)).to_dict())
+        return ar.build_record(
+            side="new",
+            spec="bar-grouped",
+            lib="ggplot2",
+            language="r",
+            source=src,
+            static=_write(tmp_path / "static.json", R_STATIC_PASS),
+            static_exit=0,
+            smoke=_write(tmp_path / "smoke.json", smoke),
+        )
+
+    def test_r_record_stays_fresh_across_roxygen_header_rewrites(self, tmp_path):
+        scored = R_SOURCE.replace(
+            "Quality: pending | Created: 2026-12-05", "Quality: 82/100 | Updated: 2026-12-06"
+        ).replace("ggplot2 4.0.3 | R 4.6.1", "ggplot2 4.0.4 | R 4.6.2")
+        record = self._r_record(tmp_path, source_text=scored)
+        assert (record["language"], record["lib"], record["checker_version"]) == ("r", "ggplot2", 1)
+        assert (record["status"], record["why"], record["smoke"]["fresh"]) == ("pass", "-", True)
+        assert regen_gate.adapt_record_problem(record, "new", "bar-grouped", "ggplot2", "r") is None
+
+    def test_prepending_roxygen_header_to_headerless_r_source_stays_fresh(self, tmp_path):
+        body_only = "library(ggplot2)\ndf <- data.frame(x = 1:3, y = c(2, 4, 6))\n"
+        record = self._r_record(tmp_path, source_text=R_SOURCE, smoke_source_text=body_only)
+        assert (record["status"], record["why"], record["smoke"]["fresh"]) == ("pass", "-", True)
+
+    def test_changing_r_code_below_header_marks_smoke_stale(self, tmp_path):
+        edited = R_SOURCE.replace("c(2, 4, 6)", "c(2, 4, 7)")
+        record = self._r_record(tmp_path, source_text=edited)
+        assert (record["status"], record["why"]) == ("unknown", "smoke_stale")
+        assert (record["smoke"]["status"], record["smoke"]["fresh"]) == ("stale", False)

@@ -181,15 +181,26 @@ _main()
 
 
 def code_sha256(text: str) -> str:
-    """SHA-256 of a source without its leading docstring header (the workflow rewrites `Quality:` and `Updated:`).
+    """SHA-256 of a source without its leading Python docstring or R ``#'`` header.
 
-    impl-review's record step reimplements this byte for byte; a parity test pins the two.
+    Workflows rewrite ``Quality:`` and ``Updated:`` in the header; ``core.smoke_run``
+    and ``adapt_record.py`` keep byte-for-byte identical copies, pinned by a test.
     """
-    body = text.lstrip()
-    if body.startswith('"""'):
-        end = body.find('"""', 3)
-        if end != -1:
-            body = body[end + 3 :]
+    if text.startswith("#'"):
+        pos = 0
+        while text.startswith("#'", pos):
+            newline = text.find("\n", pos)
+            if newline == -1:
+                pos = len(text)
+                break
+            pos = newline + 1
+        body = text[pos:].lstrip()
+    else:
+        body = text.lstrip()
+        if body.startswith('"""'):
+            end = body.find('"""', 3)
+            if end != -1:
+                body = body[end + 3 :]
     return hashlib.sha256(body.strip().encode("utf-8")).hexdigest()
 
 

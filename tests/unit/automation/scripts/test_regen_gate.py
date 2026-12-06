@@ -3402,7 +3402,7 @@ class TestAdaptRoute:
     @pytest.mark.parametrize(
         ("adapt", "why"),
         [
-            ({"language": "r"}, "not_python"),
+            ({"language": "julia"}, "not_python"),
             ({"language": "javascript"}, "not_python"),
             ({"new": None}, "no_record"),
             ({"prev": None}, "no_record"),
@@ -3518,7 +3518,7 @@ class TestAdaptRoute:
         assert _why(_adapt_inp(adapt=_adapt(prev="pass", pair=None))) == "prev_passes"
         assert _why(_adapt_inp(adapt=_adapt(new="fail", pair=None))) == "new_fails"
         assert _why(_adapt_inp(adapt=_adapt(new="unknown", prev="pass"))) == "new_unknown"
-        assert _why(_adapt_inp(adapt=_adapt(language="r", new=None))) == "not_python"
+        assert _why(_adapt_inp(adapt=_adapt(language="julia", new=None))) == "not_python"
         assert _why(_adapt_inp(canvas_failed=True, prev_source=None)) == "no_sources"
         light = _pair(light=_identity(0.3, new_size=(3200, 1799)), dark=_identity(0.3))
         assert _why(_adapt_inp(adapt=_adapt(pair=light))) == "size_changed"
@@ -3565,7 +3565,7 @@ class TestAdaptRoute:
         static = adapt_assess(_adapt_inp(adapt=_adapt(prev="unknown", new="fail")), None)
         assert (static.regression, static.static_regression, static.why) == (True, True, "prev_unknown")
         for adapt in (
-            _adapt(prev="pass", new="fail", language="r"),
+            _adapt(prev="pass", new="fail", language="julia"),
             _adapt(prev="pass", new=_adapt_record("new", "fail", v=2)),
             _adapt(prev="pass", new=None),
             _adapt(prev="pass", new="unknown"),
@@ -3879,7 +3879,7 @@ class TestFormPath:
                 prev=_adapt_record("prev", "fail"),
                 pair=_DIFFERENT,
             ),
-            _adapt(language="r", pair=_DIFFERENT),
+            _adapt(language="julia", pair=_DIFFERENT),
         ],
         ids=["prev-other-spec", "new-other-lib", "status-not-derived", "not-python"],
     )
@@ -3990,7 +3990,7 @@ class TestChangeRequestPath:
             (_adapt(prev="pass", pair=None), "the render pair from impl-generate is missing"),
             (_adapt(prev="pass", new=None), "an adaptability record is missing"),
             (_adapt(prev=_adapt_record("prev", "pass", spec="scatter-basic")), "malformed or names another pair"),
-            (_adapt(prev="pass", language="r"), "only Python implementations"),
+            (_adapt(prev="pass", language="julia"), "only Python and R implementations"),
         ],
         ids=[
             "identity-both",
@@ -4002,7 +4002,7 @@ class TestChangeRequestPath:
             "no-pair",
             "no-record",
             "foreign",
-            "r",
+            "julia",
         ],
     )
     def test_renders_not_shown_the_same_keep(self, adapt, why):
@@ -4294,7 +4294,7 @@ class TestAdaptRecord:
             (_adapt(), False),  # adapt input without the flag: the route did not hold before the review
             (AdaptInput(route_held=True), True),
             (AdaptInput(), None),
-            (AdaptInput(language="r"), None),
+            (AdaptInput(language="julia"), None),
         ],
     )
     def test_route_pre_review(self, adapt, expected):
@@ -4319,7 +4319,7 @@ class TestAdaptRecord:
         assert record["adapt"]["why"] == "no_record" and validate_record(record) == []
 
     def test_not_python(self):
-        result = decide(_inp(adapt=AdaptInput(language="r")))
+        result = decide(_inp(adapt=AdaptInput(language="julia")))
         assert self._record(result, score=85, prev_stored=90)["adapt"]["why"] == "not_python"
 
     def test_a_size_change_records_a_null_fraction(self):
@@ -4404,7 +4404,7 @@ class TestAdaptSummary:
 
     def test_no_line_without_adapt_input(self):
         assert "Adapt route" not in render_summary(decide(_inp()), "90", 85)
-        assert "Adapt route" not in render_summary(decide(_inp(adapt=AdaptInput(language="r"))), "90", 85)
+        assert "Adapt route" not in render_summary(decide(_inp(adapt=AdaptInput(language="julia"))), "90", 85)
 
     def test_every_reason_has_a_text(self):
         for why in ADAPT_WHY:
@@ -4565,9 +4565,9 @@ class TestAdaptCli:
         assert record["adapt"]["why"] == "no_record" and record["adapt"]["route_pre_review"] is None
 
     def test_a_non_python_pair_records_not_python(self, tmp_path, monkeypatch, capsys):
-        (tmp_path / "prev.R").write_text("x <- 1\n", encoding="utf-8")
-        (tmp_path / "ggplot2.R").write_text("x <- 2\n", encoding="utf-8")
-        extra = ["--prev-impl", str(tmp_path / "prev.R"), "--new-impl", str(tmp_path / "ggplot2.R")]
+        (tmp_path / "prev.jl").write_text("x = 1\n", encoding="utf-8")
+        (tmp_path / "makie.jl").write_text("x = 2\n", encoding="utf-8")
+        extra = ["--prev-impl", str(tmp_path / "prev.jl"), "--new-impl", str(tmp_path / "makie.jl")]
         notice, outputs, record = self._decide(tmp_path, monkeypatch, capsys, extra, adapt=False)
         assert "adapt_" not in notice
         assert outputs["adapt_why"] == "not_python" and record["adapt"]["why"] == "not_python"
@@ -4661,6 +4661,416 @@ class TestAdaptRunnerCopy:
         )
         assert decided.returncode == 0, decided.stderr
         assert "code=adapt_identity" in out.read_text(encoding="utf-8").splitlines()
+
+
+R_LIB = "ggplot2"
+R_PREV_SOURCE = (
+    "#' anyplot.ai\n"
+    "#' bar-grouped: Grouped Bar Chart\n"
+    "#' Library: ggplot2 4.0.3 | R 4.6.1\n"
+    "#' Quality: 88/100 | Updated: 2026-10-29\n\n" + "".join(f"v_{i} <- {i}\n" for i in range(95))
+)
+R_NEW_SOURCE = (
+    "#' anyplot.ai\n"
+    "#' bar-grouped: Grouped Bar Chart\n"
+    "#' Library: ggplot2 4.0.3 | R 4.6.1\n"
+    "#' Quality: pending | Updated: 2026-12-05\n\n" + "".join(f"v_{i} <- {i}\n" for i in range(105))
+)
+
+
+def _r_adapt_record(side: str, status: str, **overrides: Any) -> dict[str, Any]:
+    """An R adapt record built from R's ``form.py check --out`` (version 1) and R smoke JSON."""
+    static, smoke = _SIDE_STATUSES[status]
+    record: dict[str, Any] = {
+        "v": 1,
+        "side": side,
+        "spec": ADAPT_SPEC,
+        "lib": R_LIB,
+        "language": "r",
+        "checker_version": 1,
+        "status": status,
+        "why": "-",
+        "lines": 100 if side == "prev" else 110,
+        "code_sha256": "r51aa07" if side == "prev" else "r9b2f3c",
+        "static": {
+            "status": static,
+            "exit": 0 if static == "pass" else 1,
+            "version": 1,
+            "shape": "table",
+            "color_role": "group",
+            "block": {"start": 12, "end": 22},
+            "constants": {"category": "QUARTER", "group": "PRODUCT_LINE", "value": "SALES"},
+            "findings": [],
+            "lines": [],
+        },
+        "smoke": {"status": smoke, "why": "-", "fresh": True, "failed": [], "advisory_failed": [], "results": []},
+    }
+    if side == "new":
+        record["selfcheck"] = {"attempts": 1, "first": "pass"}
+    record.update(overrides)
+    return record
+
+
+def _r_pair(light: dict | None = None, dark: dict | None = None, **overrides: Any) -> dict[str, Any]:
+    """Render-pair record for ``ggplot2`` in the ``core.smoke_run pair`` schema."""
+    render = {"status": "ok", "size": [3200, 1800], "seconds": 2.4}
+    pair_rec: dict[str, Any] = {
+        "v": 1,
+        "tool": "agents.anyplot.code.profiles.r.smoke pair",
+        "library": R_LIB,
+        "themes": ["light", "dark"],
+        "new": {"code_sha256": "r9b2f3c", "renders": {"light": render, "dark": render}, "error": None, "line": None},
+        "prev": {"code_sha256": "r51aa07", "renders": {"light": render, "dark": render}, "error": None, "line": None},
+        "identity": {"light": light or _identity(0.0012), "dark": dark or _identity(0.0008)},
+        "status": "identical",
+        "why": "-",
+    }
+    pair_rec.update(overrides)
+    return pair_rec
+
+
+def _r_adapt(
+    *, new: Any = "pass", prev: Any = "fail", pair: Any = _FILE, language: str | None = "r", **fields: Any
+) -> AdaptInput:
+    def load(value: Any, side: str) -> tuple[Any, str | None]:
+        if value is None:
+            return None, "missing"
+        return (_r_adapt_record(side, value), None) if isinstance(value, str) else (value, None)
+
+    new_value, new_error = load(new, "new")
+    prev_value, prev_error = load(prev, "prev")
+    pair_value, pair_error = (_r_pair(), None) if pair is _FILE else load(pair, "pair")
+    return AdaptInput(
+        library=R_LIB,
+        language=language,
+        new=new_value,
+        prev=prev_value,
+        pair=pair_value,
+        new_error=new_error,
+        prev_error=prev_error,
+        pair_error=pair_error,
+        **fields,
+    )
+
+
+def _r_inp(
+    score: int | None = 85, regen: Any = _FILE, *, adapt: AdaptInput | None = None, **overrides: Any
+) -> GateInput:
+    fields: dict[str, Any] = {
+        "spec_id": ADAPT_SPEC,
+        "score": score,
+        "regen": _regen(improvements=[]) if regen is _FILE else regen,
+        "known_weakness_ids": KNOWN,
+        "new_checklist": NEW_CHECKLIST,
+        "prev_source": R_PREV_SOURCE,
+        "new_source": R_NEW_SOURCE,
+        "source_language": "r",
+        "adapt": adapt or _r_adapt(),
+    }
+    fields.update(overrides)
+    return GateInput(**fields)
+
+
+class TestRAdaptGate:
+    """R (``ggplot2``) pairs through the adapt route, form path, change-request path, and regressions."""
+
+    def test_r_pair_routes_without_and_with_review(self):
+        unreviewed = decide(_r_inp(score=None, regen=None, adapt=_r_adapt(review_skipped=True, route_held=True)))
+        assert (unreviewed.verdict, unreviewed.code) == (MERGE, "adapt_identity")
+        assert unreviewed.adapt is not None
+        assert (unreviewed.adapt.why, unreviewed.adapt.counted, unreviewed.adapt.review) == ("route", True, "skipped")
+        assert (unreviewed.adapt.version, unreviewed.adapt.route_pre_review) == (1, True)
+
+        reviewed = decide(_r_inp())
+        assert (reviewed.verdict, reviewed.code) == (MERGE, "adapt_identity")
+        assert reviewed.adapt is not None
+        assert (reviewed.adapt.why, reviewed.adapt.counted, reviewed.adapt.review) == ("route", True, "ran")
+        assert reviewed.adapt.route_pre_review is False
+        record = build_record(reviewed, spec_id=ADAPT_SPEC, library=R_LIB, score=85, prev_stored=88)
+        assert record["adapt"]["counted"] is True and validate_record(record) == []
+
+    @pytest.mark.parametrize(
+        ("new", "prev"),
+        [
+            (_r_adapt_record("prev", "pass"), "fail"),
+            ("pass", _r_adapt_record("new", "fail")),
+            (_r_adapt_record("new", "pass", spec="other-spec"), "fail"),
+            ("pass", _r_adapt_record("prev", "fail", lib="plotnine")),
+        ],
+        ids=["new-is-prev-side", "prev-is-new-side", "new-other-spec", "prev-other-lib"],
+    )
+    def test_r_records_of_another_side_or_pair_never_open_the_route(self, new, prev):
+        result = decide(_r_inp(adapt=_r_adapt(new=new, prev=prev)))
+        assert result.adapt is not None
+        assert (result.adapt.why, result.adapt.counted) == ("record_invalid", False)
+        assert result.code != "adapt_identity"
+
+    def test_r_pair_cli_adapt_route_and_decide(self, tmp_path, monkeypatch, capsys):
+        (tmp_path / "adapt-new.json").write_text(json.dumps(_r_adapt_record("new", "pass")), encoding="utf-8")
+        (tmp_path / "adapt-prev.json").write_text(json.dumps(_r_adapt_record("prev", "fail")), encoding="utf-8")
+        (tmp_path / "pair.json").write_text(json.dumps(_r_pair()), encoding="utf-8")
+        (tmp_path / "anyplot-prev-impl.R").write_text(R_PREV_SOURCE, encoding="utf-8")
+        (tmp_path / "ggplot2.R").write_text(R_NEW_SOURCE, encoding="utf-8")
+        flags = [
+            "--adapt-new",
+            str(tmp_path / "adapt-new.json"),
+            "--adapt-prev",
+            str(tmp_path / "adapt-prev.json"),
+            "--adapt-pair",
+            str(tmp_path / "pair.json"),
+            "--prev-impl",
+            str(tmp_path / "anyplot-prev-impl.R"),
+            "--new-impl",
+            str(tmp_path / "ggplot2.R"),
+        ]
+        route_out = tmp_path / "route_out"
+        monkeypatch.setenv("GITHUB_OUTPUT", str(route_out))
+        assert main(["adapt-route", "--spec-id", ADAPT_SPEC, "--library", R_LIB, *flags]) == 0
+        capsys.readouterr()
+        assert _outputs(route_out) == {
+            "adapt_route": "true",
+            "adapt_why": "route",
+            "adapt_prev": "fail",
+            "adapt_new": "pass",
+        }
+
+        decide_out = tmp_path / "decide_out"
+        monkeypatch.setenv("GITHUB_OUTPUT", str(decide_out))
+        (tmp_path / "review_regen.json").write_text(json.dumps(_regen(improvements=[])), encoding="utf-8")
+        (tmp_path / "review_checklist.json").write_text(json.dumps(_checklist_json(NEW_CHECKLIST)), encoding="utf-8")
+        record_path = tmp_path / "record.json"
+        args = [
+            "decide",
+            "--spec-id",
+            ADAPT_SPEC,
+            "--library",
+            R_LIB,
+            "--score",
+            "85",
+            "--prev-stored",
+            "88",
+            "--regen-json",
+            str(tmp_path / "review_regen.json"),
+            "--prev-renders",
+            "available",
+            "--record-out",
+            str(record_path),
+            *flags,
+        ]
+        assert main(args) == 0
+        capsys.readouterr()
+        outputs = _outputs(decide_out)
+        assert (outputs["verdict"], outputs["code"], outputs["adapt_counted"], outputs["adapt_why"]) == (
+            "merge",
+            "adapt_identity",
+            "true",
+            "route",
+        )
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        assert record["lib"] == R_LIB and record["code"] == "adapt_identity"
+        assert validate_record(record) == []
+
+    def test_r_pair_carries_on_form_path_when_renders_differ(self):
+        different = _r_pair(light=_identity(0.02), dark=_identity(0.15), status="different")
+        result = decide(_r_inp(adapt=_r_adapt(pair=different)))
+        assert (result.verdict, result.code) == (MERGE, "adapt_form")
+        assert result.adapt is not None and (result.adapt.why, result.adapt.counted) == ("identity_both", False)
+
+    def test_r_pair_carries_on_change_request_path(self):
+        regen = _regen(improvements=[], change_request_applied=True)
+        result = decide(_r_inp(regen=regen, change_request_present=True, adapt=_r_adapt(prev="pass")))
+        assert (result.verdict, result.code) == (MERGE, "change_request_identity")
+        assert result.adapt is not None and (result.adapt.why, result.adapt.counted) == ("prev_passes", False)
+
+    def test_r_adapt_regression_keeps_full_and_static_only(self):
+        full = decide(_r_inp(regen=_regen(), adapt=_r_adapt(prev="pass", new="fail", pair=None)))
+        assert (full.verdict, full.code) == (KEEP, "adapt_regression")
+        assert full.adapt is not None and (full.adapt.regression, full.adapt.static_regression) == (True, False)
+
+        prev_unknown = _r_adapt_record("prev", "unknown")
+        static_only = decide(_r_inp(regen=_regen(), adapt=_r_adapt(prev=prev_unknown, new="fail", pair=None)))
+        assert (static_only.verdict, static_only.code) == (KEEP, "adapt_regression")
+        assert static_only.adapt is not None
+        assert (static_only.adapt.regression, static_only.adapt.static_regression) == (True, True)
+
+    def test_r_records_refuse_crafted_status_stale_smoke_and_missing_or_stale_pair(self):
+        crafted = {
+            **_r_adapt_record("new", "pass"),
+            "static": {**_r_adapt_record("new", "pass")["static"], "status": "pass"},
+            "smoke": {**_r_adapt_record("new", "pass")["smoke"], "status": "missing"},
+        }
+        assert adapt_record_problem(crafted, "new", ADAPT_SPEC, R_LIB, "r") == (
+            "status does not follow from static and smoke"
+        )
+        crafted_res = decide(_r_inp(adapt=_r_adapt(new=crafted)))
+        assert (crafted_res.verdict, crafted_res.code) == (KEEP, "no_visible_improvement")
+        assert crafted_res.adapt is not None and crafted_res.adapt.why == "record_invalid"
+
+        stale_new = {
+            **_r_adapt_record("new", "unknown"),
+            "smoke": {**_r_adapt_record("new", "unknown")["smoke"], "status": "stale", "fresh": False},
+        }
+        stale_prev = {
+            **_r_adapt_record("prev", "unknown"),
+            "smoke": {**_r_adapt_record("prev", "unknown")["smoke"], "status": "stale", "fresh": False},
+        }
+        assert _why(_r_inp(adapt=_r_adapt(new=stale_new))) == "new_unknown"
+        assert _why(_r_inp(adapt=_r_adapt(prev=stale_prev))) == "prev_unknown"
+        assert decide(_r_inp(adapt=_r_adapt(new=stale_new))).verdict == KEEP
+
+        assert _why(_r_inp(adapt=_r_adapt(pair=None))) == "pair_missing"
+        missing_cr = decide(
+            _r_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                change_request_present=True,
+                adapt=_r_adapt(prev="pass", pair=None),
+            )
+        )
+        assert (missing_cr.verdict, missing_cr.code) == (KEEP, "no_visible_improvement")
+        assert "the render pair from impl-generate is missing" in missing_cr.reason
+
+        stale_pair = _r_pair(new={**_r_pair()["new"], "code_sha256": "other_sha"})
+        assert _why(_r_inp(adapt=_r_adapt(pair=stale_pair))) == "pair_stale"
+        stale_cr = decide(
+            _r_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                change_request_present=True,
+                adapt=_r_adapt(prev="pass", pair=stale_pair),
+            )
+        )
+        assert (stale_cr.verdict, stale_cr.code) == (KEEP, "no_visible_improvement")
+        assert "made from other source versions" in stale_cr.reason
+
+    def test_language_mismatches_are_record_invalid(self):
+        py_for_r = {**_r_adapt_record("new", "pass"), "language": "python"}
+        assert adapt_record_problem(py_for_r, "new", ADAPT_SPEC, R_LIB, "r") == "language is not r"
+        assert _why(_r_inp(adapt=_r_adapt(new=py_for_r))) == "record_invalid"
+
+        r_for_py = _adapt_record("new", "pass", language="r")
+        assert adapt_record_problem(r_for_py, "new", ADAPT_SPEC, ADAPT_LIB, "python") == "language is not python"
+        assert _why(_adapt_inp(adapt=_adapt(new=r_for_py))) == "record_invalid"
+
+        # Both sides agree with each other, but disagree with adapt.language (--new-impl).
+        both_py_under_r = _r_adapt(
+            language="r", new=py_for_r, prev={**_r_adapt_record("prev", "fail"), "language": "python"}
+        )
+        assert _why(_r_inp(adapt=both_py_under_r)) == "record_invalid"
+        both_py_cr = decide(
+            _r_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                change_request_present=True,
+                adapt=_r_adapt(
+                    language="r", new=py_for_r, prev={**_r_adapt_record("prev", "pass"), "language": "python"}
+                ),
+            )
+        )
+        assert (both_py_cr.verdict, both_py_cr.code) == (KEEP, "no_visible_improvement")
+        assert "malformed or names another pair" in both_py_cr.reason
+
+        both_r_under_py = _adapt(language="python", new=r_for_py, prev=_adapt_record("prev", "fail", language="r"))
+        assert _why(_adapt_inp(adapt=both_r_under_py)) == "record_invalid"
+        both_r_cr = decide(
+            _request_inp(
+                adapt=_adapt(language="python", new=r_for_py, prev=_adapt_record("prev", "pass", language="r"))
+            )
+        )
+        assert (both_r_cr.verdict, both_r_cr.code) == (KEEP, "no_visible_improvement")
+        assert "malformed or names another pair" in both_r_cr.reason
+
+        julia_rec = {**_r_adapt_record("new", "pass"), "language": "julia"}
+        assert adapt_record_problem(julia_rec, "new", ADAPT_SPEC, R_LIB) == "language is not one of python, r"
+
+        # Without --new-impl (language=None), a mixed-language pair of otherwise valid records still fails closed.
+        py_prev = {**_r_adapt_record("prev", "fail"), "language": "python"}
+        mixed = _r_adapt(language=None, new=_r_adapt_record("new", "pass"), prev=py_prev)
+        assessed = adapt_assess(_r_inp(adapt=mixed), None)
+        assert (assessed.why, assessed.new, assessed.prev, assessed.regression) == ("record_invalid", None, None, False)
+        mixed_cr = decide(
+            _r_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                change_request_present=True,
+                adapt=_r_adapt(
+                    language=None,
+                    new=_r_adapt_record("new", "pass"),
+                    prev={**_r_adapt_record("prev", "pass"), "language": "python"},
+                ),
+            )
+        )
+        assert (mixed_cr.verdict, mixed_cr.code) == (KEEP, "no_visible_improvement")
+        assert "malformed or names another pair" in mixed_cr.reason
+
+    @pytest.mark.parametrize(("language", "library", "ext"), [("julia", "makie", "jl"), ("javascript", "d3", "js")])
+    def test_julia_and_javascript_records_stay_not_python(self, tmp_path, monkeypatch, capsys, language, library, ext):
+        new_rec = {**_r_adapt_record("new", "pass"), "lib": library, "language": language}
+        prev_rec = {**_r_adapt_record("prev", "fail"), "lib": library, "language": language}
+        pair_rec = _r_pair(library=library)
+        adapt = AdaptInput(
+            library=library,
+            language=language,
+            new=new_rec,
+            prev=prev_rec,
+            pair=pair_rec,
+            new_error=None,
+            prev_error=None,
+            pair_error=None,
+        )
+        assessed = adapt_assess(_r_inp(adapt=adapt, source_language=language), None)
+        assert (assessed.why, assessed.counted, assessed.new, assessed.prev, assessed.regression) == (
+            "not_python",
+            False,
+            None,
+            None,
+            False,
+        )
+        assert assessed.route_pre_review is None
+
+        cr_res = decide(
+            _r_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                change_request_present=True,
+                source_language=language,
+                adapt=adapt,
+            )
+        )
+        assert (cr_res.verdict, cr_res.code) == (KEEP, "no_visible_improvement")
+        assert "only Python and R implementations have the adaptability check" in cr_res.reason
+
+        sub = tmp_path / language
+        sub.mkdir()
+        (sub / "adapt-new.json").write_text(json.dumps(new_rec), encoding="utf-8")
+        (sub / "adapt-prev.json").write_text(json.dumps(prev_rec), encoding="utf-8")
+        (sub / "pair.json").write_text(json.dumps(pair_rec), encoding="utf-8")
+        (sub / f"prev.{ext}").write_text("x = 1\n", encoding="utf-8")
+        (sub / f"{library}.{ext}").write_text("x = 2\n", encoding="utf-8")
+        out = sub / "gh_output"
+        monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+        rc = main(
+            [
+                "adapt-route",
+                "--spec-id",
+                ADAPT_SPEC,
+                "--library",
+                library,
+                "--adapt-new",
+                str(sub / "adapt-new.json"),
+                "--adapt-prev",
+                str(sub / "adapt-prev.json"),
+                "--adapt-pair",
+                str(sub / "pair.json"),
+                "--prev-impl",
+                str(sub / f"prev.{ext}"),
+                "--new-impl",
+                str(sub / f"{library}.{ext}"),
+            ]
+        )
+        assert rc == 0
+        capsys.readouterr()
+        assert _outputs(out) == {
+            "adapt_route": "false",
+            "adapt_why": "not_python",
+            "adapt_prev": "n/a",
+            "adapt_new": "n/a",
+        }
 
 
 # ---------------------------------------------------------------------------
