@@ -2,54 +2,57 @@ library: plotly
 language: python
 specification_id: wordcloud-basic
 created: '2025-12-24T09:51:15Z'
-updated: '2026-08-04T23:12:42Z'
-generated_by: claude-sonnet
-workflow_run: 30957764111
+updated: '2026-12-06T13:37:41Z'
+generated_by: claude-opus-5-5
+adopted_from: cf197bad6c3ddd32cdfaf1b2046ab3cb61c67c94 (cf197bad6c3ddd32cdfaf1b2046ab3cb61c67c94)
+workflow_run: 47655651751
 issue: 1012
-language_version: 3.13.14
-library_version: 6.9.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/python/plotly/plot-dark.html
-quality_score: 79
+quality_score: 87
 review:
   strengths:
-  - Plotly go.Scatter(mode='text') with one trace per category gives native click-to-toggle
-    legend filtering in the HTML
-  - hovertemplate with customdata surfaces each word's exact frequency on hover
-  - Font size maps linearly from frequency (16-40 px) in one compact, centred cloud
-  - Theme tokens threaded through title, legend box and hover label; both renders
-    read cleanly
+  - 'Words are drawn by plotly itself: one go.Scatter(mode="text") trace per category
+    with per-point textfont size arrays, so the legend names the categories and toggles
+    them on click'
+  - Centre-out packing places the most frequent terms (NumPy, pandas, SQL, TensorFlow,
+    Git) in the core of a compact, cohesive cloud with no word touching another in
+    either render
+  - Font size grows linearly with frequency from 40 % of the largest size, so the
+    smallest words (Statsmodels, NLTK) stay readable while the leaders plainly dominate
+  - 'Preprocessed vocabulary: each tool once, proper nouns and acronyms in their usual
+    case (NumPy, pandas, scikit-learn, AWS)'
+  - 'Theme threading is complete: title in INK, legend on the elevated surface with
+    an INK_SOFT border, identical Imprint category colors in both renders'
+  - hovertemplate with customdata shows each word's frequency and category in the
+    HTML output
   weaknesses:
-  - 'VQ-02, SC-02 (both): ''AWS'' and ''Keras'' touch with no gap and read as one
-    word ''AWSKeras'', and ''Airflow'' and ''MLflow'' nearly touch, breaking the spec''s
-    no-touching layout → a visible gap around every word. Likely cause: hard-coded
-    word positions in word_data packed without padding.'
-  - 'VQ-07 (both): the fifth category ''Cloud & AI Toolkits'' is drawn in #2ABCCD,
-    skipping the fifth canonical Imprint slot #AE3030 although no category means bad,
-    loss or error → #AE3030 for the fifth category. Likely cause: the hand-picked
-    five-color IMPRINT list omits #AE3030.'
-  - 'Suggestion: ''Arial Black'' is not installed in the render environment, so the
-    high-frequency words fall back to a serif face beside sans-serif Arial words;
-    one family would keep the typography consistent.'
-  - 'Suggestion: pandas and scikit-learn are conventionally written in lowercase;
-    ''Pandas'' and ''Scikit-learn'' could follow their usual case.'
+  - 'Suggestion: the hand-written packing and the ASCII font-metric table (lines 25-147)
+    are long; a short comment pointing to wordcloud.WordCloud(...).generate_from_frequencies()
+    as the alternative would help readers who adapt the file, even though its random
+    placement gives a different layout.'
+  - 'Suggestion: the legend glyphs (''Aa'' at the legend font size) are small next
+    to the legend text; a slightly larger itemsizing would make the color key quicker
+    to read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered dark-ink title "wordcloud-basic · python · plotly · anyplot.ai"; no axes or grid; a bordered horizontal legend at the bottom with five colored 'Aa' glyphs (rendered in a serif fallback) and dark-grey labels. All readable.
-      Data: 28 tool names, 16-40 px by frequency, packed into one compact centred cloud, colored by category: green #009E73 (first), lavender #C475FD, blue #4467A3, ochre #BD8233, cyan #2ABCCD. High-frequency words render in a serif fallback face, the rest in sans-serif. 'AWS' and 'Keras' touch and read as 'AWSKeras'; 'Airflow' and 'MLflow' nearly touch. Nothing clipped.
+      Background: warm off-white #FAF8F1 across the whole canvas, no axes or grid.
+      Chrome: title "wordcloud-basic · python · plotly · anyplot.ai" centred at the top in near-black INK, about half the canvas width; legend "Tool category" at the right on the elevated off-white surface with a thin grey border, five entries in INK_SOFT. All text readable.
+      Data: 30 data-science tool names packed centre-out into a compact cloud; NumPy, pandas, SQL, TensorFlow, Git, PyTorch largest, Statsmodels, NLTK, Dask, MLflow smallest but readable. Colors by category: Data Wrangling #009E73 (first), ML & Deep Learning #C475FD, Visualization & BI #4467A3, Data Engineering & Ops #BD8233, Cloud & AI Toolkits #AE3030. No word touches or overlaps another; nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink; legend box on #242420 with light-grey labels and a light border; no dark-on-dark text.
-      Data: word colors identical to the light render; blue #4467A3 words are the dimmest but readable; the same AWS/Keras contact.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title in light INK; legend on the #242420 elevated surface with a light grey border, entries in light INK_SOFT. No dark-on-dark text anywhere.
+      Data: identical layout and identical Imprint category colors to the light render; the red #AE3030 words (AWS, Azure, NLTK, OpenCV, Google Cloud) and the blue #4467A3 words remain readable on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,75 +60,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Word, title and legend sizes explicitly set; all text readable in
-          both themes
+        comment: Title 18 pt, legend 12 pt, words from about 11 to 28 pt layout size;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: '''AWS'' and ''Keras'' touch and read as ''AWSKeras''; ''Airflow''
-          and ''MLflow'' nearly touch (defect line)'
+        passed: true
+        comment: GAP_EM clearance keeps every word clear of its neighbours; legend
+          sits outside the cloud
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 28 words with a clear 16-40 px range; legend glyphs visible in both
-          themes
+        comment: Smallest words still readable; legend glyphs colored like the words
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues with a legend naming each category; no red-green sole
-          signal
+        comment: Imprint palette, categories also named in the legend and the hover
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Compact cloud fills the plot area between title and legend; nothing
-          clipped
+        comment: Cloud centred in its area and uses most of the canvas beside the
+          legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (hidden); title in the mandated format
+        comment: 'N/A: no axes on a word cloud; title in the mandated format'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Fifth category takes #2ABCCD instead of the fifth canonical slot
-          #AE3030 (defect line); chrome theme-correct'
+        passed: true
+        comment: 'Imprint positions 1-5 in canonical order, first #009E73; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline; the intended Arial Black weight cue renders
-          as a serif fallback, so no deliberate typographic hierarchy
+        passed: true
+        comment: 'Beyond baseline: measured font metrics so every word box is exact,
+          a legend sized to its longest text on the elevated surface'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Hidden axes and a bordered legend meet the baseline; nothing beyond
+        passed: true
+        comment: 'Beyond baseline: a uniform clearance of 0.3 em around every word
+          and the cloud recentred on its own extent'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Size and category color as the spec allows; no focal hierarchy beyond
-          it
+        passed: true
+        comment: Centre-out packing puts the most frequent tools at the focal core,
+          a hierarchy the implementation chose
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,26 +136,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Word cloud of text marks; no excluded layers
+        comment: Correct basic word cloud; category color is allowed by the Notes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 broken: ''AWS'' touches ''Keras'' (defect line); C1, C3, C4,
-          C5 met'
+        passed: true
+        comment: 'Size by frequency, layout without axes, preprocessed terms, color
+          with a legend, no extra layers: all characteristic bullets met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Font size linear in frequency; positions are layout (exempt)
+        comment: Size maps linearly to frequency; positions are layout (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; legend names the five categories in reader text
+        comment: Mandated title; legend titled 'Tool category' with readable category
+          names
     data_quality:
       score: 15
       max: 15
@@ -162,19 +166,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full size range plus a category color encoding
+        comment: 30 words over a 45-95 frequency range show the full size hierarchy
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Data-science tool ecosystem, real and neutral
+        comment: Plausible, neutral data-science tool ecosystem
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 28 words, frequencies 45-95; spec has no Check values
+        comment: Frequencies 45-95 sensible; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -184,65 +188,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with no functions or classes; adaptability-check lines
-          are no CQ-01 deduction
+        comment: Top to bottom; one short helper advance_em above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data
+        comment: Deterministic data and deterministic packing
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os and plotly.graph_objects, both used
+        comment: os, numpy, pandas, plotly all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact word_data dict with precomputed positions
+        comment: The centre-out packing is a layout no available call reproduces (WordCloud
+          places words at random free spots), so it is not deducted
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png 800x450 scale 4 plus write_html
+        comment: Saves plot-{THEME}.png at 3200x1800 and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: go.Scatter(mode='text') per category; correct, default
+        passed: true
+        comment: go.Scatter text mode with per-point textfont size arrays and one
+          trace per category for a native legend
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hovertemplate with customdata shows each word's frequency; per-category
-          traces give click-to-toggle legend filtering
+        comment: hovertemplate with customdata for frequency and category; legend
+          click toggles a category
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 18544
-    code: regression
-    note: '#18544 was kept because the review found it worse than the live version
-      here: The cloud lost its compact packing: words are spread loosely across the
-      plot with large empty patches and a lone ''Airflow'' in the bottom-left corner,
-      where the predecessor formed one dense, centred cl. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-06T13:35:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
-  patterns: []
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
