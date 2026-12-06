@@ -6,47 +6,94 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens (Imprint palette, theme-adaptive chrome)
-THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
-PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
-ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
-INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
-INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+THEME     <- Sys.getenv("ANYPLOT_THEME", "light")
+PAGE_BG   <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
+INK       <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
+INK_SOFT  <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+INK_MUTED <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
-# Imprint palette — semantic mapping: positive→green, neutral→ochre, negative→red
-IMPRINT_PALETTE <- c(
-    "Strongly Agree"    = "#009E73",   # brand green (positive)
-    "Agree"             = "#4467A3",   # blue
-    "Neutral"           = "#BD8233",   # ochre
-    "Disagree"          = "#C475FD",   # lavender
-    "Strongly Disagree" = "#AE3030"    # matte red (negative)
-)
+# Imprint palette: the ordered Likert levels take steps of the diverging marks
+# ramp instead (matte red pole, grey midpoint, brand green pole)
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
+RAMP_GOOD <- IMPRINT_PALETTE[1]
+RAMP_BAD  <- IMPRINT_PALETTE[5]
+RAMP_MID  <- if (THEME == "light") "#6B6A63" else "#686762"
 
-categories <- names(IMPRINT_PALETTE)
+# Ribbon opacity: stable respondents, the dominant direction of a category pair,
+# and the minor direction (stronger on dark so thin strands keep standing out)
+ALPHA_STABLE   <- if (THEME == "light") 0.55 else 0.62
+ALPHA_DOMINANT <- if (THEME == "light") 0.38 else 0.46
+ALPHA_MINOR    <- if (THEME == "light") 0.16 else 0.24
 
-# Climate policy opinion survey: 500 respondents tracked across 3 quarterly waves
-# Transition matrices show increasing polarization over time
+KIND_ALPHA <- c(minor = ALPHA_MINOR, dominant = ALPHA_DOMINANT, stable = ALPHA_STABLE)
+
+# Constants: the ordered answer scale, listed from the bottom of each column up
+LEVELS <- c("Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree")
+SURVEY_QUESTION <- "Support for a national carbon tax"
+
+# Columns: set these to your table's column names
+WAVE   <- "Transition between waves"  # role: wave
+SOURCE <- "Opinion in source wave"    # role: source_category
+TARGET <- "Opinion in target wave"    # role: target_category
+FLOW   <- "Respondents"               # role: flow_count
+
+# Data: replace this block with your own table, for example df <- read.csv("flows.csv", check.names = FALSE)
+# One row per transition between neighbouring waves: 500 respondents, 3 waves
+set.seed(42)
 m12 <- matrix(c(
     65, 12,  3,  0,  0,   # Strongly Agree →
     10,110, 15,  5,  0,   # Agree →
      3, 18, 72, 25, 12,   # Neutral →
      0,  5, 15, 78, 12,   # Disagree →
      0,  0,  2,  8, 30    # Strongly Disagree →
-), nrow = 5, byrow = TRUE, dimnames = list(categories, categories))
-
+), nrow = 5, byrow = TRUE, dimnames = list(LEVELS, LEVELS))
 m23 <- matrix(c(
     68,  8,  2,  0,  0,   # Strongly Agree →
     12,115, 12,  6,  0,   # Agree →
      2, 12, 63, 22,  8,   # Neutral →
      0,  4, 10, 90, 12,   # Disagree →
      0,  0,  1,  8, 45    # Strongly Disagree →
-), nrow = 5, byrow = TRUE, dimnames = list(categories, categories))
+), nrow = 5, byrow = TRUE, dimnames = list(LEVELS, LEVELS))
+as_rows <- function(m, label) {
+    g <- expand.grid(src = rownames(m), tgt = colnames(m), stringsAsFactors = FALSE)
+    g$n    <- m[cbind(g$src, g$tgt)]
+    g$wave <- label
+    g[g$n > 0, ]
+}
+flows <- rbind(
+    as_rows(m12, "Wave 1 (January) → Wave 2 (April)"),
+    as_rows(m23, "Wave 2 (April) → Wave 3 (July)")
+)
+df <- tibble::tibble(
+    !!WAVE   := flows$wave,
+    !!SOURCE := flows$src,
+    !!TARGET := flows$tgt,
+    !!FLOW   := flows$n
+)
 
-wave_x  <- c(1.0, 2.0, 3.0)
-node_w  <- 0.10
+# Plot: reads only df and the constants above
+transitions <- unique(df[[WAVE]])
+wave_names  <- unique(c(sub(" → .*", "", transitions), sub(".* → ", "", transitions)))
+n_waves     <- length(wave_names)
+wave_x      <- seq_len(n_waves)
+node_w      <- 0.10
+
+present    <- unique(c(df[[SOURCE]], df[[TARGET]]))
+categories <- c(intersect(LEVELS, present), setdiff(present, LEVELS))
+level_cols <- setNames(colorRampPalette(c(RAMP_GOOD, RAMP_MID, RAMP_BAD))(length(categories)), categories)
+
+# One flow matrix per transition (rows = source category, columns = target)
+mats <- lapply(transitions, function(tr) {
+    d <- df[df[[WAVE]] == tr, ]
+    m <- matrix(0, length(categories), length(categories), dimnames = list(categories, categories))
+    m[cbind(match(d[[SOURCE]], categories), match(d[[TARGET]], categories))] <- d[[FLOW]]
+    m
+})
+
+# Respondents per category and wave: sources of each transition, targets of the last
+wave_totals <- c(lapply(mats, rowSums, na.rm = TRUE), list(colSums(mats[[length(mats)]], na.rm = TRUE)))
 
 # Compute stacked y-positions for each category at a wave
 stack_pos <- function(totals, gap_frac = 0.025) {
@@ -66,11 +113,10 @@ stack_pos <- function(totals, gap_frac = 0.025) {
     pos
 }
 
-pos1 <- stack_pos(setNames(rowSums(m12), categories))
-pos2 <- stack_pos(setNames(colSums(m12), categories))
-pos3 <- stack_pos(setNames(colSums(m23), categories))
+wave_pos <- lapply(wave_totals, stack_pos)
 
-# Compute flow y-segments — stacked within each node in category order
+# Compute flow y-segments, stacked within each node in category order; a
+# changer flow is "dominant" when it outweighs the opposite flow of its pair
 flow_segs <- function(mat, pfrom, pto) {
     src_off <- setNames(pfrom$y_bot, pfrom$category)
     tgt_off <- setNames(pto$y_bot,   pto$category)
@@ -78,11 +124,12 @@ flow_segs <- function(mat, pfrom, pto) {
     for (from_c in categories) {
         for (to_c in categories) {
             cnt <- mat[from_c, to_c]
-            if (cnt == 0) next
+            if (is.na(cnt) || cnt == 0) next
             y1b <- src_off[[from_c]]
             y2b <- tgt_off[[to_c]]
+            kind <- if (from_c == to_c) "stable" else if (isTRUE(cnt > mat[to_c, from_c])) "dominant" else "minor"
             rows[[length(rows) + 1]] <- data.frame(
-                from = from_c, to = to_c, count = cnt,
+                from = from_c, to = to_c, count = cnt, kind = kind,
                 y1_bot = y1b, y1_top = y1b + cnt,
                 y2_bot = y2b, y2_top = y2b + cnt,
                 stringsAsFactors = FALSE
@@ -93,9 +140,6 @@ flow_segs <- function(mat, pfrom, pto) {
     }
     do.call(rbind, rows)
 }
-
-segs12 <- flow_segs(m12, pos1, pos2)
-segs23 <- flow_segs(m23, pos2, pos3)
 
 # S-curve bezier ribbon polygon (control points keep curve horizontal at nodes)
 bezier_ribbon <- function(x1, x2, y1b, y1t, y2b, y2t, n = 80) {
@@ -112,103 +156,91 @@ make_ribbons <- function(segs, x1, x2) {
         s   <- segs[i, ]
         rbn <- bezier_ribbon(x1, x2, s$y1_bot, s$y1_top, s$y2_bot, s$y2_top)
         rbn$from      <- s$from
-        rbn$is_stable <- s$from == s$to
+        rbn$kind      <- s$kind
         rbn$ribbon_id <- paste0(s$from, "_", s$to, "_x", x1)
         rbn
     }))
 }
 
-ribbons <- rbind(
-    make_ribbons(segs12, wave_x[1], wave_x[2]),
-    make_ribbons(segs23, wave_x[2], wave_x[3])
-)
+ribbons <- do.call(rbind, lapply(seq_along(mats), function(k) {
+    make_ribbons(flow_segs(mats[[k]], wave_pos[[k]], wave_pos[[k + 1]]), wave_x[k], wave_x[k + 1])
+}))
 
-# Split stable (same category) vs. changer ribbons for distinct visual treatment
-ribbons_changers <- ribbons[!ribbons$is_stable, ]
-ribbons_stable   <- ribbons[ribbons$is_stable,  ]
-
-# Node rectangles for all 3 waves
-node_rects <- do.call(rbind, lapply(list(
-    list(pos = pos1, wx = wave_x[1]),
-    list(pos = pos2, wx = wave_x[2]),
-    list(pos = pos3, wx = wave_x[3])
-), function(pw) {
+# Node rectangles for all waves
+node_rects <- do.call(rbind, lapply(seq_len(n_waves), function(k) {
+    pos <- wave_pos[[k]]
     data.frame(
-        category = pw$pos$category,
-        xmin  = pw$wx - node_w / 2,
-        xmax  = pw$wx + node_w / 2,
-        ymin  = pw$pos$y_bot,
-        ymax  = pw$pos$y_top,
-        y_mid = pw$pos$y_mid,
-        x_ctr = pw$wx,
-        total = pw$pos$total,
+        category = pos$category,
+        xmin = wave_x[k] - node_w / 2, xmax = wave_x[k] + node_w / 2,
+        ymin = pos$y_bot, ymax = pos$y_top,
         stringsAsFactors = FALSE
     )
 }))
 
 # Wave column headers
-wave_top <- max(pos1$y_top, pos2$y_top, pos3$y_top)
+wave_top <- max(vapply(wave_pos, function(p) max(p$y_top), numeric(1)))
 headers <- data.frame(
     x     = wave_x,
     y     = wave_top * 1.14,
-    label = c("Wave 1\n(January)", "Wave 2\n(April)", "Wave 3\n(July)")
+    label = sub(" \\(", "\n(", wave_names)
 )
 
-# Category + count labels: left of Wave 1 nodes, right of Wave 3 nodes
+# Category + count labels: left of the first wave, right of the last wave
 wrap_cat <- function(cat) gsub("Strongly ", "Strongly\n", cat)
+first_pos <- wave_pos[[1]]
+last_pos  <- wave_pos[[n_waves]]
 
 cat_left <- data.frame(
-    x        = wave_x[1] - node_w / 2 - 0.04,
-    y        = pos1$y_mid,
-    label    = paste0(wrap_cat(pos1$category), "\n(", pos1$total, ")"),
-    category = pos1$category,
-    hjust    = 1.0,
-    stringsAsFactors = FALSE
+    x     = wave_x[1] - node_w / 2 - 0.04,
+    y     = first_pos$y_mid,
+    label = paste0(wrap_cat(first_pos$category), "\n(", first_pos$total, ")"),
+    hjust = 1.0
 )
 cat_right <- data.frame(
-    x        = wave_x[3] + node_w / 2 + 0.04,
-    y        = pos3$y_mid,
-    label    = paste0(wrap_cat(pos3$category), "\n(", pos3$total, ")"),
-    category = pos3$category,
-    hjust    = 0.0,
-    stringsAsFactors = FALSE
-)
-
-# Wave 2 count labels (right side of Wave 2 nodes)
-w2_counts <- data.frame(
-    x     = wave_x[2] + node_w / 2 + 0.025,
-    y     = pos2$y_mid,
-    label = as.character(pos2$total),
+    x     = wave_x[n_waves] + node_w / 2 + 0.04,
+    y     = last_pos$y_mid,
+    label = paste0(wrap_cat(last_pos$category), "\n(", last_pos$total, ")"),
     hjust = 0.0
 )
 
-# Net change Wave 1 → Wave 3 for polarization subtitle
-w1_totals  <- setNames(pos1$total, pos1$category)
-w3_totals  <- setNames(pos3$total, pos3$category)
+# Count labels beside the nodes of the middle waves (none with only two waves)
+mid_waves <- seq_len(n_waves)[-c(1, n_waves)]
+w_counts <- data.frame(x = numeric(), y = numeric(), label = character(), hjust = numeric())
+for (k in mid_waves) {
+    w_counts <- rbind(w_counts, data.frame(
+        x     = wave_x[k] + node_w / 2 + 0.025,
+        y     = wave_pos[[k]]$y_mid,
+        label = as.character(wave_pos[[k]]$total),
+        hjust = 0.0
+    ))
+}
 
-# Title: scale fontsize for long title string
-title_str    <- "alluvial-opinion-flow · r · ggplot2 · anyplot.ai"
+# Title and subtitle: net change between the first and last wave from the totals
+net        <- last_pos$total - first_pos$total
+up         <- which.max(net)
+down       <- which.min(net)
+short_wave <- sub(" \\(.*", "", wave_names)
+signed     <- function(v) paste0(ifelse(v < 0, "−", "+"), abs(v))
+title_str    <- paste0(SURVEY_QUESTION, " · alluvial-opinion-flow · r · ggplot2 · anyplot.ai")
 title_fs     <- max(8L, round(12L * 67L / nchar(title_str)))
 subtitle_str <- paste0(
-    "Polarization trend (Wave 1→3): Neutral −42  ·  ",
-    "Strongly Disagree +25  ·  shaded ribbons = stable respondents"
+    "Net change ", short_wave[1], "→", sub("Wave ", "", short_wave[n_waves]), ": ",
+    first_pos$category[down], " ", signed(net[down]), "  ·  ",
+    first_pos$category[up], " ", signed(net[up]), "\n",
+    "Strong ribbons = stable respondents  ·  medium = dominant direction of a switch  ·  faint = opposite direction"
 )
 
 p <- ggplot() +
-    # Changer ribbons (cross-category flows) drawn first at lower opacity
-    geom_polygon(
-        data  = ribbons_changers,
-        aes(x = x, y = y, group = ribbon_id, fill = from),
-        alpha = 0.20,
-        color = NA
-    ) +
-    # Stable (same-category) ribbons emphasized with higher opacity
-    geom_polygon(
-        data  = ribbons_stable,
-        aes(x = x, y = y, group = ribbon_id, fill = from),
-        alpha = 0.52,
-        color = NA
-    ) +
+    # Ribbon layers, faintest first: minor-direction changers, the dominant
+    # direction of each category pair (the net flow), then stable respondents
+    lapply(names(KIND_ALPHA), function(kind) {
+        geom_polygon(
+            data  = ribbons[ribbons$kind == kind, ],
+            aes(x = x, y = y, group = ribbon_id, fill = from),
+            alpha = KIND_ALPHA[[kind]],
+            color = NA
+        )
+    }) +
     # Nodes
     geom_rect(
         data      = node_rects,
@@ -216,37 +248,38 @@ p <- ggplot() +
         color     = PAGE_BG,
         linewidth = 0.35
     ) +
-    # Category + count labels (Wave 1 left, Wave 3 right)
+    # Category + count labels (first wave left, last wave right)
     geom_text(
-        data     = cat_left,
-        aes(x = x, y = y, label = label, hjust = hjust, color = category),
-        size     = 3.0,
+        data       = cat_left,
+        aes(x = x, y = y, label = label, hjust = hjust),
+        size       = 3.0,
+        color      = INK,
         lineheight = 0.85
     ) +
     geom_text(
-        data     = cat_right,
-        aes(x = x, y = y, label = label, hjust = hjust, color = category),
-        size     = 3.0,
+        data       = cat_right,
+        aes(x = x, y = y, label = label, hjust = hjust),
+        size       = 3.0,
+        color      = INK,
         lineheight = 0.85
     ) +
-    # Wave 2 count labels
+    # Count labels of the middle waves
     geom_text(
-        data  = w2_counts,
+        data  = w_counts,
         aes(x = x, y = y, label = label, hjust = hjust),
         size  = 2.8,
         color = INK_MUTED
     ) +
     # Wave headers
     geom_text(
-        data     = headers,
+        data       = headers,
         aes(x = x, y = y, label = label),
-        size     = 3.2,
-        color    = INK,
-        fontface = "bold",
+        size       = 3.2,
+        color      = INK,
+        fontface   = "bold",
         lineheight = 0.9
     ) +
-    scale_fill_manual(values  = IMPRINT_PALETTE, guide = "none") +
-    scale_color_manual(values = IMPRINT_PALETTE, guide = "none") +
+    scale_fill_manual(values = level_cols, guide = "none") +
     labs(title = title_str, subtitle = subtitle_str) +
     theme_void() +
     theme(
@@ -259,7 +292,7 @@ p <- ggplot() +
         ),
         plot.subtitle   = element_text(
             color  = INK_MUTED,
-            size   = 7,
+            size   = 7.5,
             hjust  = 0.5,
             margin = margin(b = 8)
         ),
@@ -267,6 +300,7 @@ p <- ggplot() +
     ) +
     coord_cartesian(clip = "off")
 
+# Save
 ggsave(
     filename = sprintf("plot-%s.png", THEME),
     plot     = p,
