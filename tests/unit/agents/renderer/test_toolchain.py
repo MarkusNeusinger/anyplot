@@ -166,6 +166,20 @@ class TestRPackages:
         pipeline = re.findall(r'"([^"]+)"', call.group(1))
         assert _listed(TOOLCHAIN_DIR / "r-packages.txt") == [*pipeline, "readr"]
 
+    def test_readr_installs_only_on_request_and_from_the_same_snapshot(self) -> None:
+        """The R smoke run reads data.csv with readr; the implementations never load it."""
+        script = _setup_r_install_script()
+        assert len(re.findall(r"packagemanager\.posit\.co", script)) == 1, "one options(repos = ...) for both calls"
+        list_call = re.search(r"install\.packages\(\s*c\(", script)
+        readr_call = re.search(
+            r'if \(identical\(Sys\.getenv\("SETUP_R_READR"\), "true"\)\) \{\s*install\.packages\("readr"', script
+        )
+        assert list_call and readr_call and list_call.start() < readr_call.start()
+        action = yaml.safe_load(SETUP_R.read_text(encoding="utf-8"))
+        assert action["inputs"]["readr"]["default"] == "false"
+        install = next(step for step in action["runs"]["steps"] if step.get("name") == "Install R packages")
+        assert install["env"]["SETUP_R_READR"] == "${{ inputs.readr }}"
+
     def test_the_snapshot_is_setup_rs_for_debian_13(self) -> None:
         pipeline = re.search(
             r"packagemanager\.posit\.co/cran/__linux__/(\w+)/(\d{4}-\d{2}-\d{2})", _setup_r_install_script()

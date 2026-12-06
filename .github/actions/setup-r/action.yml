@@ -12,6 +12,13 @@ inputs:
     # Bump together with the snapshot date below: Posit Package Manager serves
     # resolute binaries per R minor version, so a new R needs a snapshot that has them.
     default: "4.6.1"
+  readr:
+    description: >-
+      "true" also installs readr from the same snapshot: the R smoke run
+      (agents/anyplot/code/profiles/r/smoke.py) reads its data.csv with it, as
+      the agent chat's loader does. The implementations never load it.
+    required: false
+    default: "false"
 
 runs:
   using: "composite"
@@ -73,7 +80,13 @@ runs:
       # pull in Suggests (sf, Hmisc, maps, quantreg, ...) — none of which the
       # implementations need, and several of which require apt packages we
       # don't install.
+      #
+      # readr installs in the same call, so it comes from the same snapshot;
+      # the agent renderer's list (agents/renderer/toolchain/r-packages.txt)
+      # is this one plus readr.
       shell: bash
+      env:
+        SETUP_R_READR: ${{ inputs.readr }}
       run: |
         Rscript -e '
           options(
@@ -86,6 +99,9 @@ runs:
               "systemfonts", "textshaping", "patchwork"),
             dependencies = c("Depends", "Imports", "LinkingTo")
           )
+          if (identical(Sys.getenv("SETUP_R_READR"), "true")) {
+            install.packages("readr", dependencies = c("Depends", "Imports", "LinkingTo"))
+          }
         '
 
     - name: Smoke-test ggplot2 renders a PNG
@@ -93,10 +109,15 @@ runs:
       # distro ICU by soname; str_detect() then calls into it. A Posit binary
       # built for another Ubuntu release installs without error and fails only
       # here, at load time, instead of in the middle of a generation run.
+      # install.packages only warns when a package fails, so readr, when asked
+      # for, is loaded here too.
       shell: bash
+      env:
+        SETUP_R_READR: ${{ inputs.readr }}
       run: |
         Rscript -e '
           library(ggplot2); library(ragg); library(tidyr); library(stringr)
+          if (identical(Sys.getenv("SETUP_R_READR"), "true")) library(readr)
           stopifnot(str_detect("anyplot", "plot"))
           tmp <- tempfile(fileext = ".png")
           ggsave(tmp, ggplot(mtcars, aes(wt, mpg)) + geom_point(),

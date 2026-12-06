@@ -225,10 +225,22 @@ jobs:
       if: steps.check.outputs.should_test == 'true'
       uses: ./.github/actions/setup-node
 
+    # R, its packages and readr, as impl-generate gets them: the R smoke run's
+    # tests execute Rscript (tests/unit/agents/code/test_profile_r_smoke.py),
+    # and ANYPLOT_REQUIRE_R below makes them fail instead of skipping when R
+    # is missing.
+    - name: Set up R
+      if: steps.check.outputs.should_test == 'true'
+      uses: ./.github/actions/setup-r
+      with:
+        readr: "true"
+
     # Unit tests (mocked dependencies) and integration tests (SQLite in memory)
     # for every author; the e2e tests against real PostgreSQL are in test-e2e.
     - name: Run unit + integration tests with coverage
       if: steps.check.outputs.should_test == 'true'
+      env:
+        ANYPLOT_REQUIRE_R: "1"
       run: |
         uv run pytest tests/unit tests/integration \
           -v --tb=short \
