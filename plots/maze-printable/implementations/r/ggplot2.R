@@ -7,8 +7,6 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME     <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG   <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -19,7 +17,15 @@ IMPRINT_PALETTE <- c(
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# --- Maze generation (randomized depth-first backtracker) ---------------
+# Columns: set these to your table's column names
+X_START <- "x"     # role: extra
+X_END   <- "xend"  # role: extra
+Y_START <- "y"     # role: extra
+Y_END   <- "yend"  # role: extra
+
+# Data: replace this block with your own wall segments, for example df <- read.csv("walls.csv")
+# Maze generation (randomized depth-first backtracker)
+set.seed(42)
 # A spanning tree over the cell grid guarantees exactly one path between
 # any two cells, so start and goal have a single unique solution route.
 maze_width  <- 22
@@ -87,9 +93,10 @@ border_walls <- tibble::tibble(
   yend = c(maze_height, 0,               maze_height, maze_height)
 )
 
-walls <- bind_rows(vertical_walls, horizontal_walls, border_walls)
+df <- bind_rows(vertical_walls, horizontal_walls, border_walls)
 
-# --- Start / goal markers --------------------------------------------------
+# Plot: reads only df and the maze size above
+# Start / goal markers
 markers <- tibble::tibble(
   label = c("S", "G"),
   x     = c(0.5, maze_width - 0.5),
@@ -106,15 +113,15 @@ subtitle_text <- sprintf(
 
 p <- ggplot() +
   geom_segment(
-    data = walls, aes(x = x, xend = xend, y = y, yend = yend),
+    data = df, aes(x = .data[[X_START]], xend = .data[[X_END]], y = .data[[Y_START]], yend = .data[[Y_END]]),
     color = INK, linewidth = 1.3, lineend = "square", linejoin = "mitre"
   ) +
   geom_point(
-    data = markers, aes(x = x, y = y, color = color),
+    data = markers, aes(x = .data[[X_START]], y = .data[[Y_START]], color = color),
     size = 9, show.legend = FALSE
   ) +
   geom_text(
-    data = markers, aes(x = x, y = y, label = label),
+    data = markers, aes(x = .data[[X_START]], y = .data[[Y_START]], label = label),
     color = PAGE_BG, size = 4.2, fontface = "bold"
   ) +
   scale_color_identity() +
