@@ -305,11 +305,14 @@ R_STYLE_KEYWORDS = STYLE_KEYWORDS | frozenset(
 
 
 @dataclass(frozen=True)
-class _Constant:
+class Constant:
     name: str
     role: str
     value: Node
     line: int
+
+
+_Constant = Constant
 
 
 @dataclass
@@ -392,7 +395,7 @@ def check_source(
 
     rsrc = _build_source(src)
     record.block = rsrc.block
-    constants = _column_constants(src)
+    constants = column_constants(src)
     record.constants = {constant.role: constant.name for constant in constants if constant.role != EXTRA_ROLE}
 
     record.findings.extend(_check_layout(rsrc, resolved_shape))
@@ -594,7 +597,7 @@ def _check_layout(rsrc: _RSource, shape: Shape) -> list[Finding]:
 # rule 2: columns -----------------------------------------------------------------------------
 
 
-def _column_constants(src: Source) -> list[_Constant]:
+def column_constants(src: Source) -> list[Constant]:
     """Top-level single-name assignments with a `# role:` comment on one of their lines."""
     by_line: dict[int, str] = {}
     for node in comments(src.root):
@@ -603,18 +606,21 @@ def _column_constants(src: Source) -> list[_Constant]:
             if match:
                 by_line[first_line(node)] = match.group("rest").split("#", 1)[0].strip()
 
-    constants: list[_Constant] = []
+    constants: list[Constant] = []
     for stmt in statements(src.root):
         asg = r_assignment(src, stmt)
         if asg is None or asg.operator not in LEFT_ASSIGNMENTS or asg.target.type != "identifier" or asg.name is None:
             continue
         role = next((by_line[line] for line in range(first_line(stmt), last_line(stmt) + 1) if line in by_line), None)
         if role is not None:
-            constants.append(_Constant(name=asg.name, role=role, value=asg.value, line=first_line(stmt)))
+            constants.append(Constant(name=asg.name, role=role, value=asg.value, line=first_line(stmt)))
     return constants
 
 
-def _r_string_vector(src: Source, node: Node) -> tuple[str, ...] | None:
+_column_constants = column_constants
+
+
+def r_string_vector(src: Source, node: Node) -> tuple[str, ...] | None:
     """Strings of an unnamed `c("a", "b", ...)` vector literal, or None."""
     node = r_unwrap(node)
     if node.type != "call" or r_callee(src, node) != "c":
@@ -631,6 +637,9 @@ def _r_string_vector(src: Source, node: Node) -> tuple[str, ...] | None:
             return None
         values.append(text)
     return tuple(values)
+
+
+_r_string_vector = r_string_vector
 
 
 def _check_columns(
