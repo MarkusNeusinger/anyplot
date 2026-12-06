@@ -63,11 +63,6 @@ p <- ggplot() +
     # Reference duration guides
     geom_vline(xintercept = REF_DUR, color = INK_MUTED, linewidth = 0.35,
                linetype = "dashed", alpha = 0.55) +
-    # CP model: dashed, secondary
-    geom_line(
-        data = df, na.rm = TRUE, linewidth = 1.0,
-        aes(x = .data[[DURATION]], y = .data[[MODEL]], color = LBL_MODEL, linetype = LBL_MODEL)
-    ) +
     # Empirical MMP: solid, primary
     geom_line(
         data = df, linewidth = 1.3,
@@ -76,6 +71,11 @@ p <- ggplot() +
     geom_point(
         data = dots, aes(x = .data[[DURATION]], y = .data[[POWER]]),
         color = IMPRINT_PALETTE[1], size = 1.8, alpha = 0.75, show.legend = FALSE
+    ) +
+    # CP model: dashed, secondary, drawn on top so it stays visible where it meets the MMP line
+    geom_line(
+        data = df, na.rm = TRUE, linewidth = 1.0,
+        aes(x = .data[[DURATION]], y = .data[[MODEL]], color = LBL_MODEL, linetype = LBL_MODEL)
     ) +
     annotate("text", x = REF_DUR, y = top_power * 1.07, label = REF_LABELS,
              color = INK_MUTED, size = 3.0, hjust = -0.12, vjust = 1) +
