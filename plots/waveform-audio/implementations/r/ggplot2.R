@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' waveform-audio: Audio Waveform Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 89/100 | Created: 2026-06-03
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -15,12 +13,19 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 
 # Imprint palette — position 1 is always first series (brand green)
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data: synthetic seismogram with P-wave and S-wave arrivals
+# Columns: set these to your table's column names
+TIME      <- "Time (s)"            # role: time
+AMPLITUDE <- "Normalized Amplitude" # role: amplitude
+PHASE     <- "Seismic phase"       # role: extra
+
+# Data: synthetic seismogram with P-wave and S-wave arrivals, replace this block with your own table, for example df <- read.csv("waveform.csv", check.names = FALSE)
+set.seed(42)
 n         <- 8000
 time      <- seq(0, 2, length.out = n)
 
@@ -39,51 +44,56 @@ coda_env   <- ifelse(time >= coda_start, exp(-2.0 * (time - coda_start)), 0)
 coda_wave  <- 0.20 * coda_env * sin(2 * pi * 2 * (time - coda_start) + 0.8)
 
 raw       <- noise + p_wave + s_wave + coda_wave
-amplitude <- raw / max(abs(raw)) * 0.92
+phase     <- ifelse(time >= coda_start, "Coda",
+             ifelse(time >= s_arrival, "S",
+             ifelse(time >= p_arrival, "P", "Noise")))
 
-df <- data.frame(time = time, amplitude = amplitude)
+df <- tibble::tibble(
+  !!TIME      := time,
+  !!AMPLITUDE := raw / max(abs(raw)) * 0.92,
+  !!PHASE     := phase
+)
 
-# Title length-based font size (baseline 67 chars → size 12)
+# Plot: reads only df and the constants above
 plot_title <- paste0(
   "Seismic P-wave & S-wave Arrivals · ",
   "waveform-audio · r · ggplot2 · anyplot.ai"
 )
-title_size <- max(8L, round(12 * 67 / nchar(plot_title)))
+title_size <- max(10L, round(12 * 67 / nchar(plot_title)))
 
-# Plot
-p <- ggplot(df, aes(x = time)) +
+# Arrival markers: first sample of each labelled phase
+arrivals <- sapply(c("P", "S"), function(ph) min(df[[TIME]][df[[PHASE]] == ph]))
+label_y  <- max(df[[AMPLITUDE]]) + 0.05
+
+p <- ggplot(df, aes(x = .data[[TIME]])) +
   geom_ribbon(
-    aes(ymin = pmin(amplitude, 0), ymax = pmax(amplitude, 0)),
+    aes(ymin = pmin(.data[[AMPLITUDE]], 0), ymax = pmax(.data[[AMPLITUDE]], 0)),
     fill  = IMPRINT_PALETTE[1],
     alpha = 0.78
   ) +
   geom_hline(yintercept = 0, color = INK_MUTED, linewidth = 0.4) +
-  geom_vline(xintercept = p_arrival, color = INK_SOFT,
+  geom_vline(xintercept = arrivals[["P"]], color = INK_SOFT,
              linetype = "dashed", linewidth = 0.5) +
-  geom_vline(xintercept = s_arrival, color = INK_SOFT,
+  geom_vline(xintercept = arrivals[["S"]], color = INK_SOFT,
              linetype = "dotdash", linewidth = 0.5) +
-  annotate("text", x = p_arrival + 0.04, y = 0.90,
-           label = "P", color = INK, size = 3.5, hjust = 0, fontface = "bold") +
-  annotate("text", x = s_arrival + 0.04, y = 0.90,
-           label = "S", color = INK, size = 3.5, hjust = 0, fontface = "bold") +
-  scale_x_continuous(
-    breaks = seq(0, 2, by = 0.25),
-    expand = expansion(mult = 0, add = 0.01)
-  ) +
+  annotate("text", x = arrivals + 0.04, y = label_y,
+           label = names(arrivals), color = INK, size = 3.5, hjust = 0,
+           fontface = "bold") +
+  scale_x_continuous(expand = expansion(mult = 0, add = 0.01)) +
   scale_y_continuous(
     limits = c(-1.05, 1.05),
     breaks = c(-1, -0.5, 0, 0.5, 1)
   ) +
   labs(
-    x     = "Time (s)",
-    y     = "Normalized Amplitude",
+    x     = TIME,
+    y     = AMPLITUDE,
     title = plot_title
   ) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major = element_line(color = INK_MUTED, linewidth = 0.2),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
     panel.border     = element_blank(),
     axis.line        = element_line(color = INK_SOFT, linewidth = 0.4),
