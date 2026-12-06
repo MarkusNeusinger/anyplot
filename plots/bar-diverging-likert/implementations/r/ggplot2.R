@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bar-diverging-likert: Likert Scale Diverging Bar Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-11-28
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -23,72 +23,63 @@ INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 DIV_MID_MARKS  <- if (THEME == "light") "#6B6A63" else "#686762"
 likert_palette <- colorRampPalette(c("#AE3030", DIV_MID_MARKS, "#4467A3"))(5)
 
-# --- Survey data: Employee Benefits Survey ---
-questions <- c(
-  "Health insurance",
-  "PTO allowance",
-  "Dental & vision",
-  "Flexible hours",
-  "Remote work options",
-  "Parental leave",
-  "Retirement plan",
-  "Prof. development",
-  "Mental health support",
-  "Annual bonus"
+# Columns: set these to your table's column names
+QUESTION          <- "Question"           # role: question
+STRONGLY_DISAGREE <- "Strongly Disagree"  # role: strongly_disagree
+DISAGREE          <- "Disagree"           # role: disagree
+NEUTRAL           <- "Neutral"            # role: neutral
+AGREE             <- "Agree"              # role: agree
+STRONGLY_AGREE    <- "Strongly Agree"     # role: strongly_agree
+
+# Data: replace this block with your own table, for example df <- read.csv("survey.csv", check.names = FALSE)
+set.seed(42)
+df <- tibble::tibble(
+  !!QUESTION          := c("Health insurance", "PTO allowance", "Dental & vision", "Flexible hours",
+                           "Remote work options", "Parental leave", "Retirement plan",
+                           "Prof. development", "Mental health support", "Annual bonus"),
+  !!STRONGLY_DISAGREE := c( 4,  5,  6,  8, 10,  8, 12, 15, 18, 22),
+  !!DISAGREE          := c( 8, 10, 11, 12, 15, 18, 20, 20, 22, 28),
+  !!NEUTRAL           := c(12, 15, 18, 20, 18, 20, 18, 22, 20, 18),
+  !!AGREE             := c(45, 42, 40, 38, 35, 32, 30, 28, 25, 22),
+  !!STRONGLY_AGREE    := c(31, 28, 25, 22, 22, 22, 20, 15, 15, 10)
 )
 
-survey_raw <- data.frame(
-  question          = questions,
-  strongly_disagree = c( 4,  5,  6,  8, 10,  8, 12, 15, 18, 22),
-  disagree          = c( 8, 10, 11, 12, 15, 18, 20, 20, 22, 28),
-  neutral           = c(12, 15, 18, 20, 18, 20, 18, 22, 20, 18),
-  agree             = c(45, 42, 40, 38, 35, 32, 30, 28, 25, 22),
-  strongly_agree    = c(31, 28, 25, 22, 22, 22, 20, 15, 15, 10)
-)
+# Plot: reads only df and the constants above
+LEVELS <- c(STRONGLY_DISAGREE, DISAGREE, NEUTRAL, AGREE, STRONGLY_AGREE)
 
-# Sort by net agreement (agree + strongly_agree - disagree - strongly_disagree)
-survey_sorted <- survey_raw %>%
-  mutate(net_agreement = (agree + strongly_agree) - (disagree + strongly_disagree)) %>%
-  arrange(net_agreement) %>%
-  mutate(question = factor(question, levels = question))
+# Sort by net agreement (agree + strongly agree - disagree - strongly disagree)
+net_agreement <- (df[[AGREE]] + df[[STRONGLY_AGREE]]) - (df[[DISAGREE]] + df[[STRONGLY_DISAGREE]])
+question_order <- df[[QUESTION]][order(net_agreement)]
 
-# Reshape to long format for diverging bar chart
-# Neutral is split in half: negative half on left, positive half on right
-# Factor level order controls stacking direction: neutral nearest center, strong responses outermost
-df_long <- survey_sorted %>%
-  select(question, strongly_disagree, disagree, neutral, agree, strongly_agree) %>%
+# Neutral is split in half: negative half on left, positive half on right.
+# Factor level order controls stacking: the outermost level comes first on each side.
+LEFT_NEUTRAL  <- paste(NEUTRAL, "(left)")
+RIGHT_NEUTRAL <- paste(NEUTRAL, "(right)")
+df_long <- df %>%
   mutate(
-    neutral_neg       = -neutral / 2,
-    neutral_pos       =  neutral / 2,
-    disagree          = -disagree,
-    strongly_disagree = -strongly_disagree
+    !!LEFT_NEUTRAL     := -.data[[NEUTRAL]] / 2,
+    !!RIGHT_NEUTRAL    :=  .data[[NEUTRAL]] / 2,
+    !!DISAGREE         := -.data[[DISAGREE]],
+    !!STRONGLY_DISAGREE := -.data[[STRONGLY_DISAGREE]]
   ) %>%
-  select(-neutral) %>%
+  select(all_of(c(QUESTION, STRONGLY_DISAGREE, DISAGREE, LEFT_NEUTRAL, STRONGLY_AGREE, AGREE, RIGHT_NEUTRAL))) %>%
   pivot_longer(
-    cols      = -question,
+    cols      = -all_of(QUESTION),
     names_to  = "response",
     values_to = "pct"
   ) %>%
   mutate(
-    # For horizontal diverging bars in ggplot2 position_stack:
-    # Both sides stack so that the highest factor level sits nearest 0, hence
-    # the outermost level comes first on each side
-    response = factor(response, levels = c(
-      "strongly_disagree", "disagree", "neutral_neg",
-      "strongly_agree", "agree", "neutral_pos"
-    )),
+    question   = factor(.data[[QUESTION]], levels = question_order),
+    response   = factor(response, levels = c(STRONGLY_DISAGREE, DISAGREE, LEFT_NEUTRAL,
+                                             STRONGLY_AGREE, AGREE, RIGHT_NEUTRAL)),
     abs_pct    = abs(pct),
     label_text = ifelse(abs_pct >= 8, paste0(round(abs_pct), "%"), "")
   )
 
-# Fill colors: neutral_neg and neutral_pos share the muted center color
-fill_colors <- c(
-  "neutral_neg"       = likert_palette[3],
-  "disagree"          = likert_palette[2],
-  "strongly_disagree" = likert_palette[1],
-  "neutral_pos"       = likert_palette[3],
-  "agree"             = likert_palette[4],
-  "strongly_agree"    = likert_palette[5]
+# Diverging ramp: red (disagree) -> muted midpoint (neutral) -> blue (agree)
+fill_colors <- setNames(
+  likert_palette[c(3, 2, 1, 3, 4, 5)],
+  c(LEFT_NEUTRAL, DISAGREE, STRONGLY_DISAGREE, RIGHT_NEUTRAL, AGREE, STRONGLY_AGREE)
 )
 
 # Title: 66 chars (within 67-char baseline → fontsize stays at 12)
@@ -107,8 +98,8 @@ p <- ggplot(df_long, aes(x = pct, y = question, fill = response)) +
   geom_vline(xintercept = 0, color = INK_SOFT, linewidth = 0.6) +
   scale_fill_manual(
     values = fill_colors,
-    breaks = c("strongly_disagree", "disagree", "neutral_neg", "agree", "strongly_agree"),
-    labels = c("Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"),
+    breaks = c(STRONGLY_DISAGREE, DISAGREE, LEFT_NEUTRAL, AGREE, STRONGLY_AGREE),
+    labels = LEVELS,
     name   = NULL
   ) +
   scale_x_continuous(

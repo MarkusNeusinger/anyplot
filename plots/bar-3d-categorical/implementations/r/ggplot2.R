@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 80/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -63,7 +63,6 @@ fertilizers <- levels(df[[FERTILIZER]])
 soils <- levels(df[[SOIL]])
 n_fert <- length(fertilizers)
 n_soil <- length(soils)
-fert_colors <- setNames(IMPRINT_PALETTE[seq_len(n_fert)], fertilizers)
 
 # Bar footprint with a gap on every side, height scaled to a fixed drawing height
 BAR_W <- 0.62
@@ -86,7 +85,7 @@ for (row in seq_len(nrow(df))) {
   y0 <- bar$j + MARGIN
   y1 <- y0 + BAR_W
   h <- bar[[YIELD]] * HEIGHT_SCALE
-  base_hex <- fert_colors[[as.character(bar[[FERTILIZER]])]]
+  base_hex <- IMPRINT_PALETTE[1]
 
   face_specs <- list(
     list(corners = list(c(x0, y0, h), c(x1, y0, h), c(x1, y1, h), c(x0, y1, h)), fill_hex = shade(base_hex, 0.35)),
@@ -106,7 +105,7 @@ for (row in seq_len(nrow(df))) {
   }
 
   top_center <- project_iso(x0 + BAR_W / 2, y0 + BAR_W / 2, h)
-  labels_rows[[row]] <- data.frame(px = top_center$x, py = top_center$y + 0.2, label = sprintf("%.1f", bar[[YIELD]]))
+  labels_rows[[row]] <- data.frame(px = top_center$x, py = top_center$y, label = sprintf("%.1f", bar[[YIELD]]))
 }
 faces_df <- bind_rows(faces)
 labels_df <- bind_rows(labels_rows)
@@ -137,29 +136,22 @@ value_axis_title <- project_iso(AXIS_X, AXIS_Y, y_top * HEIGHT_SCALE)
 
 # Category tick labels along the two front edges
 fert_ticks <- bind_rows(lapply(seq_len(n_fert), function(i) {
-  p <- project_iso(i - 0.5, -0.5, 0)
+  p <- project_iso(i - 0.5, -0.25, 0)
   data.frame(px = p$x, py = p$y, label = fertilizers[i])
 }))
 soil_ticks <- bind_rows(lapply(seq_len(n_soil), function(j) {
   p <- project_iso(-0.4, j - 0.5, 0)
   data.frame(px = p$x, py = p$y, label = soils[j])
 }))
-fert_axis_label <- project_iso(n_fert / 2, -1.15, 0)
+fert_axis_label <- project_iso(n_fert / 2, -2.1, 0)
 soil_axis_label <- project_iso(-1.15, n_soil / 2, 0)
 
 # Theme-adaptive chrome: bespoke isometric canvas without cartesian axes
 anyplot_theme <- theme_void(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
-    legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
-    legend.margin     = margin(t = 6, r = 12, b = 6, l = 8),
-    legend.text       = element_text(color = INK_SOFT, size = 9, margin = margin(r = 6)),
-    legend.title      = element_text(color = INK, size = 10),
     plot.title        = element_text(color = INK, size = 12, face = "bold", hjust = 0.5),
-    plot.caption      = element_text(color = INK_SOFT, size = 8, hjust = 0.5),
-    legend.position   = "right",
-    legend.justification = "top",
-    legend.box.margin = margin(t = 60, l = -20)
+    plot.caption      = element_text(color = INK_SOFT, size = 8, hjust = 0.5)
   )
 
 p <- ggplot() +
@@ -173,17 +165,15 @@ p <- ggplot() +
   geom_text(data = ticks_df, aes(x = px, y = y0, label = label), color = INK_SOFT, size = 3.2, hjust = 1) +
   annotate("text", x = value_axis_title$x - 0.15, y = value_axis_title$y + 0.4, label = YIELD,
            color = INK, size = 3.2, fontface = "italic", hjust = 0) +
-  geom_point(
-    data = data.frame(group = factor(fertilizers, levels = fertilizers)),
-    aes(x = 0, y = 0, color = group), alpha = 0
+  geom_label(
+    data = labels_df, aes(x = px, y = py, label = label), fill = ELEVATED_BG, color = INK, size = 2.8,
+    fontface = "bold", linewidth = 0, label.padding = unit(0.12, "lines"), label.r = unit(0.1, "lines")
   ) +
-  geom_text(data = labels_df, aes(x = px, y = py, label = label), color = INK, size = 3.0, fontface = "bold") +
-  geom_text(data = fert_ticks, aes(x = px, y = py, label = label), color = INK_SOFT, size = 2.5, angle = 26.6) +
+  geom_text(data = fert_ticks, aes(x = px, y = py, label = label), color = INK_SOFT, size = 2.8, angle = -26.6, hjust = 0) +
   geom_text(data = soil_ticks, aes(x = px, y = py, label = label), color = INK_SOFT, size = 3.0, angle = -26.6) +
   annotate("text", x = fert_axis_label$x, y = fert_axis_label$y, label = FERTILIZER, color = INK, size = 3.6, angle = 30, fontface = "italic") +
   annotate("text", x = soil_axis_label$x, y = soil_axis_label$y, label = SOIL, color = INK, size = 3.6, angle = -30, fontface = "italic") +
   scale_fill_identity() +
-  scale_color_manual(values = fert_colors, name = FERTILIZER, guide = guide_legend(override.aes = list(alpha = 1, size = 5, shape = 15))) +
   scale_x_continuous(expand = expansion(add = 0.6)) +
   coord_fixed(ratio = 1) +
   labs(
