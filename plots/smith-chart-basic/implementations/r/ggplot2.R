@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' smith-chart-basic: Smith Chart for RF/Impedance
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 88/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -95,8 +95,9 @@ p <- ggplot() +
   # VSWR reference circle
   geom_path(data = vswr_circle, aes(x = x, y = y),
             color = IMPRINT[3], linewidth = 0.5, linetype = "dashed") +
-  annotate("text", x = -0.36, y = -0.43, hjust = 0.5, lineheight = 0.9,
-           label = sprintf("VSWR\n= %g", VSWR_REF), size = 3.8, color = IMPRINT[3]) +
+  annotate("label", x = -0.36, y = -0.43, hjust = 0.5, lineheight = 0.9,
+           label = sprintf("VSWR\n= %g", VSWR_REF), size = 3.8, color = IMPRINT[3],
+           fill = PAGE_BG, linewidth = 0, label.padding = unit(0.12, "lines")) +
   # Matched-load centre marker
   geom_point(aes(x = 0, y = 0), color = INK_SOFT, size = 1.8, shape = 3) +
   # Impedance locus with start and end markers
@@ -107,11 +108,13 @@ p <- ggplot() +
   # Frequency labels
   geom_text(data = label_pts[c(1, 3), ], aes(x = gre, y = gim, label = lbl),
             color = INK, size = 3.8, hjust = -0.25, lineheight = 0.9) +
-  geom_text(data = label_pts[2, ], aes(x = gre + 0.12, y = gim - 0.05, label = lbl),
-            color = INK, size = 3.8, hjust = 0, vjust = 1, lineheight = 0.9) +
+  geom_label(data = label_pts[2, ], aes(x = gre + 0.12, y = gim - 0.05, label = lbl),
+             color = INK, size = 3.8, hjust = 0, vjust = 1, lineheight = 0.9,
+             fill = PAGE_BG, linewidth = 0, label.padding = unit(0.12, "lines")) +
   # Resistance value labels just above the real axis, right of their own circle
-  annotate("text", x = (R_VALS - 1) / (R_VALS + 1) + 0.02, y = 0.025,
+  annotate("label", x = (R_VALS - 1) / (R_VALS + 1) + 0.02, y = 0.025,
            label = as.character(R_VALS), size = 3.4, color = INK_SOFT,
+           fill = PAGE_BG, linewidth = 0, label.padding = unit(0.1, "lines"),
            hjust = 0, vjust = 0) +
   coord_fixed(xlim = c(-1.1, 1.1), ylim = c(-1.1, 1.1)) +
   labs(title = "smith-chart-basic · r · ggplot2 · anyplot.ai") +
