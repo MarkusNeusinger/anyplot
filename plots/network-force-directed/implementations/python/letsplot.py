@@ -46,6 +46,9 @@ EDGE_COLOR = "#1A1A17" if THEME == "light" else "#F0EFE8"
 # Imprint palette: all eight positions, one per community in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Constants
+LAYOUT_SEED = 186  # the layout's own seed, so any table gets the same layout on every run
+
 # Columns: set these to your table's column names
 SOURCE = "Source"  # role: source
 TARGET = "Target"  # role: target
@@ -98,8 +101,10 @@ team_by_node = {
     **dict(zip(df[TARGET], df[TARGET_TEAM], strict=True)),
 }
 
-# Force-directed layout (Fruchterman-Reingold)
-positions = np.random.rand(n, 2) * 2 - 1
+# Force-directed layout (Fruchterman-Reingold), vectorised over node pairs and edges; the start positions come
+# from a local generator, not from the global one that only the sample's Data block seeds
+rng = np.random.default_rng(LAYOUT_SEED)
+positions = rng.random((n, 2)) * 2 - 1
 k = 0.5
 iterations = 200
 for iteration in range(iterations):
