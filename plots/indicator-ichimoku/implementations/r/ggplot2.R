@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -126,7 +126,7 @@ ALL_FILLS <- c(
 )
 LINE_TYPES <- setNames(c("solid", "solid", "dotted", "dashed", "dashed"), LINE_BREAKS)
 
-title_str <- "Nikkei 225 · indicator-ichimoku · r · ggplot2 · anyplot.ai"
+title_str <- "Sample Equity Index · indicator-ichimoku · r · ggplot2 · anyplot.ai"
 title_fs  <- max(8, round(12 * 67 / nchar(title_str)))
 
 p <- ggplot(df, aes(x = .data[[DATE]])) +
