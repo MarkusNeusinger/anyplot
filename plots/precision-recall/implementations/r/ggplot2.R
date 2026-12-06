@@ -1,15 +1,13 @@
 #' anyplot.ai
 #' precision-recall: Precision-Recall Curve
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-09-05
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 library(scales)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -20,20 +18,27 @@ INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data ---------------------------------------------------------------
+# Columns: set these to your table's column names
+LABEL        <- "Fraud (1 = fraud)"                 # role: y_true
+SCORE_COLS   <- c("Tuned model", "Baseline model")  # role: y_scores
+
+# Data: replace this block with your own table, for example df <- read.csv("scores.csv", check.names = FALSE)
 # Fraud detection: 5% of transactions are fraudulent (heavily imbalanced),
 # comparing a weak baseline classifier against a tuned one.
+set.seed(42)
 n <- 3000
-positive_rate <- 0.05
-y_true <- rbinom(n, 1, positive_rate)
-
+y_true <- rbinom(n, 1, 0.05)
 baseline_scores <- plogis(ifelse(y_true == 1, rnorm(n, 1.0, 1.0), rnorm(n, -1.0, 1.0)))
 tuned_scores    <- plogis(ifelse(y_true == 1, rnorm(n, 2.2, 1.0), rnorm(n, -2.2, 1.0)))
+df <- tibble(y_true, tuned_scores, baseline_scores)
+names(df) <- c(LABEL, SCORE_COLS)
 
-scores_df <- bind_rows(
-  tibble(model = "Tuned model",    y_true = y_true, y_score = tuned_scores),
-  tibble(model = "Baseline model", y_true = y_true, y_score = baseline_scores)
-)
+# Plot: reads only df and the constants above
+positive_rate <- mean(df[[LABEL]])
+scores_df <- df %>%
+  pivot_longer(all_of(SCORE_COLS), names_to = "model", values_to = "y_score") %>%
+  mutate(model = factor(model, levels = SCORE_COLS), y_true = .data[[LABEL]]) %>%
+  select(model, y_true, y_score)
 
 # Precision/recall at every threshold, walking scores from high to low.
 pr_curve <- scores_df %>%
@@ -58,7 +63,7 @@ pr_curve <- pr_curve %>%
 
 model_labels <- pr_curve %>%
   distinct(model, model_label) %>%
-  arrange(match(model, c("Tuned model", "Baseline model")))
+  arrange(model)
 
 baseline_df <- tibble(recall = c(0, 1), precision = positive_rate)
 
@@ -94,7 +99,7 @@ p <- ggplot() +
     data = pr_curve, aes(x = recall, y = precision, color = model_label),
     linewidth = 1.1
   ) +
-  scale_color_manual(values = IMPRINT_PALETTE[1:2], breaks = model_labels$model_label, name = NULL) +
+  scale_color_manual(values = IMPRINT_PALETTE, breaks = model_labels$model_label, name = NULL) +
   scale_linetype_manual(values = c("Baseline (random)" = "dashed"), name = NULL) +
   scale_x_continuous(expand = expansion(mult = c(0.01, 0.1))) +
   scale_y_continuous(expand = expansion(mult = c(0.02, 0.05))) +
