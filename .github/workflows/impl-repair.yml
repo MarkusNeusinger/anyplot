@@ -364,7 +364,7 @@ jobs:
           python-version: '3.14'
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
 
       - name: Install Python plotting dependencies
         if: steps.lang.outputs.language == 'python'
@@ -456,7 +456,7 @@ jobs:
         id: claude
         continue-on-error: true
         timeout-minutes: 45
-        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6  # v1
         env:
           # Foreground only, as in impl-generate: a session that ends its turn to wait for a
           # background command or a Monitor watch is cut off with nothing pushed.
@@ -545,7 +545,7 @@ jobs:
         if: steps.claude.outcome == 'failure' && steps.claude_cost.outputs.stopped != 'true'
         id: claude_retry
         timeout-minutes: 45
-        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6  # v1
         env:
           # As the first attempt: foreground only.
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
